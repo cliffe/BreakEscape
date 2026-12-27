@@ -5238,6 +5238,205 @@ All of these are optional. Without them a scenario behaves as before. The full r
 
 Deadlines pause in chats only when `doom.drift.pauseIn` includes `conversation` (default `['vm']`). Then `graceNpc` only covers a deadline already passed as its chat opens; without it, `graceNpc` is the only hold, for that one NPC.
 
+### Topic clues (`social.deduction.topicClues`)
+
+A topic-clue case deals its clues at game creation, so every game is a new puzzle. Each suspect has three topics (`location`, `interests`, `belongings`) and a fixed number of clue cells per topic. The server picks which clue sits in each cell, how many suspects are guilty (from `cultists`), and which clues go undealt. Players find clues by reading logs, OSINT, errands, finds, one break-in per suspect, and by asking the suspects about each other. Talk is hearsay: an innocent answers truthfully; a cultist asked about a cultist (themselves included) names a clue nobody holds this game. The browser never sees a role, an unread clue, or whether an answer was a lie.
+
+It is opt-in. The mode is on when `topicClues` is an object; without it nothing changes. It replaces `roleSets` and `guiltyCount` (the validator refuses either beside it). The validator's `TC` rules (TC1 to TC17, `scripts/validate_social/topic_clues.rb`) check it; the full design is in `tmp/handover/be0-clue-build/ENGINE_PLAN_A.md` sections 1 and 6.
+
+**How clues are dealt.**
+- **Key clues** are the ones a profile rule names. They carry `count`, and every copy is dealt every game.
+- **Ordinary clues** have no `count`. Each topic's ordinary clues are its pool. The dealer deals them with repeats between people (two suspects may both own a scarf), never the same clue twice to one person, and always leaves at least one kind in each pool undealt. A lie names an undealt clue, so a lie is never something a suspect owns. TC6 asks for at least `tiles[topic] + 1` ordinary clues per topic, and for key copies that fit the topic's cells.
+- **Hidden clues** (`"hidden": true` in `topicClues.clues`) are kept out of sight: the dealer never puts one in a cell a reader lists or in the opening cell, so they turn up only in a room, a break-in or an answer. The validator errors when a hidden clue has no such cell to go to. Nothing in the browser marks a hidden clue.
+- **Cells** are ordinary intel facts with fixed ids `tc_<suspect>_<topic>_<index>`. They carry `deduction.topic` and no `deduction.clue`: the dealer writes the clue. The dealer also shuffles a person's clues within a topic, so the clue at index 0 changes from game to game. A source that shows "one belonging of everyone" lists the index-0 belongings cells.
+- **`solution`** is written by the dealer at creation. Author it as `{}`.
+
+**Readers** are logs that list one cell for every suspect (the door log, the camera stills). At deal the dealer appends one row per suspect to the log source's `seedRows`, filling `{suspect}`, `{name}`, `{words}` and any `rowVars` key. `words` gives every clue of the topic either a string (how this source shows it, at most 40 characters) or `null` (this source could not see it: the row shows `notSeen`). Every suspect gets a row either way, so the log never gives the deal away by its length. Reading the log earns only the cells shown in words. Keep the words the same length and form, so no row stands out (TC15).
+
+**Talking.** The ink hub offers one `#ask_about` choice; the engine builds the Who, then Topic menu (at most six choices, with Back). A suspect can be asked once the player holds one of their `openers`. Asked questions disappear. Each new answer costs `askCost` threat, counts towards `askCap`, or both; a replayed answer is free. The answer is the clue's `said` line, or, when the speaker has `chat.frames` for that topic, a frame with the clue's `x` filled in. The server stores the first answer, so asking again on a reload reads the same. A frame must not hint at whether the answer is true, so give each speaker frames that suit every clue.
+
+**Engine-set ink variables** (declare the ones you use as `VAR ... = false` or `0`; the server sets them at every load): `tc_open_<suspect>`, `tc_mark_<suspect>` (booleans), `tc_held_<suspect>`, `tc_held_<suspect>_<topic>`, `tc_held_<topic>`, `tc_openers`, `tc_breakins`, `tc_asked` (integers). An ink `VAR tc_...` not on this list is an error (TC16).
+
+**A complete example to copy.** Five neutral suspects on a coast (`ash`, `bram`, `cole`, `dara`, `eve`), each an NPC in a room. Tiles 1, 2 and 2 give 25 cells. Rename the ids and words to fit your mission; keep the cell id pattern. The `<%# %>` lines are ERB comments: they vanish when the scenario renders, so the block works pasted into a `scenario.json.erb`. Only the keys this mode adds or changes are shown in full; the rest of `social.deduction` (`title`, `verdictNoun`, `brief`, `verdicts`, `stakes` and so on) is today's shape.
+
+```erb
+<%# ---- Inside the scenario root. The door log and camera stills are readers: the dealer appends their rows. %>
+"logSources": {
+  "door_log":      { "title": "Harbour door log", "events": ["badge_swipe"], "seedRows": [] },
+  "camera_stills": { "title": "Quay camera stills", "events": ["badge_swipe"], "seedRows": [] }
+},
+<%# ---- askCost and breakInCost name doom sources. repeat must cover the most uses: suspects x suspects x 3 asks (75), suspects break-ins (5). %>
+"doom": {
+  "label": "Suspicion", "max": 100, "start": 0,
+  "sources": {
+    "tc_ask":     { "amount": 2, "reason": "Word gets round that you are asking questions", "repeat": 75 },
+    "tc_breakin": { "amount": 8, "reason": "Someone notices their things were moved", "repeat": 5 }
+  }
+},
+"social": {
+  "intelFacts": {
+    <%# ---- The 25 cells: tc_<suspect>_<topic>_<index>. topic, never clue. Every route has a place (TC12) and every cell a route that is not npc (TC16). %>
+    <%# Location index 0 is listed by the door log; belongings index 0 by the camera stills, so each such cell lists that reader as an ops route (TC14). %>
+    "tc_ash_location_0":    { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_ash_interests_0":   { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "interests",  "routes": [ { "via": "osint",  "id": "ash_profile",   "place": "Ash's club page" } ] } },
+    "tc_ash_interests_1":   { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "interests",  "routes": [ { "via": "favour", "id": "ash",           "place": "A favour for Ash" } ] } },
+    "tc_ash_belongings_0":  { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_ash_belongings_1":  { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "belongings", "routes": [ { "via": "object", "id": "ash_locker",    "place": "Ash's locker" } ] } },
+    "tc_bram_location_0":   { "subject": "bram", "deduction": { "suspect": "bram", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_bram_interests_0":  { "subject": "bram", "deduction": { "suspect": "bram", "topic": "interests",  "routes": [ { "via": "osint",  "id": "bram_profile",  "place": "Bram's club page" } ] } },
+    "tc_bram_interests_1":  { "subject": "bram", "deduction": { "suspect": "bram", "topic": "interests",  "routes": [ { "via": "favour", "id": "bram",          "place": "A favour for Bram" } ] } },
+    "tc_bram_belongings_0": { "subject": "bram", "deduction": { "suspect": "bram", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_bram_belongings_1": { "subject": "bram", "deduction": { "suspect": "bram", "topic": "belongings", "routes": [ { "via": "object", "id": "bram_locker",   "place": "Bram's locker" } ] } },
+    "tc_cole_location_0":   { "subject": "cole", "deduction": { "suspect": "cole", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_cole_interests_0":  { "subject": "cole", "deduction": { "suspect": "cole", "topic": "interests",  "routes": [ { "via": "osint",  "id": "cole_profile",  "place": "Cole's club page" } ] } },
+    "tc_cole_interests_1":  { "subject": "cole", "deduction": { "suspect": "cole", "topic": "interests",  "routes": [ { "via": "favour", "id": "cole",          "place": "A favour for Cole" } ] } },
+    "tc_cole_belongings_0": { "subject": "cole", "deduction": { "suspect": "cole", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_cole_belongings_1": { "subject": "cole", "deduction": { "suspect": "cole", "topic": "belongings", "routes": [ { "via": "object", "id": "cole_locker",   "place": "Cole's locker" } ] } },
+    "tc_dara_location_0":   { "subject": "dara", "deduction": { "suspect": "dara", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_dara_interests_0":  { "subject": "dara", "deduction": { "suspect": "dara", "topic": "interests",  "routes": [ { "via": "osint",  "id": "dara_profile",  "place": "Dara's club page" } ] } },
+    "tc_dara_interests_1":  { "subject": "dara", "deduction": { "suspect": "dara", "topic": "interests",  "routes": [ { "via": "favour", "id": "dara",          "place": "A favour for Dara" } ] } },
+    "tc_dara_belongings_0": { "subject": "dara", "deduction": { "suspect": "dara", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_dara_belongings_1": { "subject": "dara", "deduction": { "suspect": "dara", "topic": "belongings", "routes": [ { "via": "object", "id": "dara_locker",   "place": "Dara's locker" } ] } },
+    "tc_eve_location_0":    { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_eve_interests_0":   { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "interests",  "routes": [ { "via": "osint",  "id": "eve_profile",   "place": "Eve's club page" } ] } },
+    "tc_eve_interests_1":   { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "interests",  "routes": [ { "via": "favour", "id": "eve",           "place": "A favour for Eve" } ] } },
+    "tc_eve_belongings_0":  { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_eve_belongings_1":  { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [ { "via": "object", "id": "eve_locker",    "place": "Eve's locker" } ] } },
+    <%# ---- A story mark: an ordinary fact (never a cell, never in a profile) that opens the "About the ... you found" talk. %>
+    "ash_mark": { "subject": "ash", "text": "Answered the fake harbour-master email." }
+  },
+  "deduction": {
+    "suspects": ["ash", "bram", "cole", "dara", "eve"],
+    <%# ---- Required in this mode: the guilty count is drawn evenly from this range. No guiltyCount. %>
+    "cultists": { "min": 1, "max": 3 },
+    "solution": {},
+    <%# ---- Exactly these three slot ids, in menu order. The label is per mission; the icon is the casebook's topic picture. %>
+    "slots": [
+      { "id": "location",   "label": "Last night", "perSuspect": "exactlyOne", "icon": "slot-where" },
+      { "id": "interests",  "label": "Interests",  "perSuspect": "oneOrMore",  "icon": "slot-want" },
+      { "id": "belongings", "label": "Belongings", "perSuspect": "oneOrMore",  "icon": "slot-has" }
+    ],
+    <%# ---- Key clues carry count; ordinary clues do not. Pools here: location 3 of 4 kinds, interests 5 of 6, belongings 5 of 6. %>
+    <%# With "boardView": "icons" every clue also needs an icon (DL45). %>
+    "clues": {
+      "key_slipway": { "slot": "location",   "label": "The slipway",      "count": 2 },
+      "loc_chapel":  { "slot": "location",   "label": "The chapel" },
+      "loc_inn":     { "slot": "location",   "label": "The inn" },
+      "loc_quay":    { "slot": "location",   "label": "The quay" },
+      "loc_home":    { "slot": "location",   "label": "At home" },
+      "key_almanac": { "slot": "interests",  "label": "The tide almanac", "count": 2 },
+      "key_bells":   { "slot": "interests",  "label": "The drowned bells", "count": 2 },
+      "int_fishing": { "slot": "interests",  "label": "Fishing" },
+      "int_choir":   { "slot": "interests",  "label": "The choir" },
+      "int_cards":   { "slot": "interests",  "label": "Cards" },
+      "int_birds":   { "slot": "interests",  "label": "Seabirds" },
+      "int_charts":  { "slot": "interests",  "label": "Old sea charts" },
+      "int_garden":  { "slot": "interests",  "label": "Gardening" },
+      "key_pendant": { "slot": "belongings", "label": "A pale-gold pendant", "count": 1 },
+      "key_tattoo":  { "slot": "belongings", "label": "A wave tattoo",       "count": 2 },
+      "key_medal":   { "slot": "belongings", "label": "A lifeboat medal",    "count": 3 },
+      "bel_scarf":   { "slot": "belongings", "label": "A red scarf" },
+      "bel_pipe":    { "slot": "belongings", "label": "A clay pipe" },
+      "bel_watch":   { "slot": "belongings", "label": "A pocket watch" },
+      "bel_flask":   { "slot": "belongings", "label": "A hip flask" },
+      "bel_compass": { "slot": "belongings", "label": "A brass compass" },
+      "bel_lantern": { "slot": "belongings", "label": "A storm lantern" }
+    },
+    <%# ---- atLeast: "any n of these". Here line 3 is any two of four signs. %>
+    "profiles": [
+      { "id": "line1", "label": "The gold", "text": "Anyone wearing a pendant of pale gold.",
+        "rule": { "has": "key_pendant" } },
+      { "id": "line2", "label": "The bells", "text": "Anyone at the slipway who listens for the drowned bells, unless they hold a lifeboat medal.",
+        "rule": { "all": [ { "has": "key_slipway" }, { "has": "key_bells" }, { "not": { "has": "key_medal" } } ] } },
+      { "id": "line3", "label": "Two signs", "text": "Anyone with any two of: the slipway, the tide almanac, a wave tattoo, a lifeboat medal.",
+        "rule": { "atLeast": { "n": 2, "of": ["key_slipway", "key_almanac", "key_tattoo", "key_medal"] } } }
+    ],
+    "topicClues": {
+      <%# ---- Cells per suspect per topic, 1 to 3 each. %>
+      "tiles": { "location": 1, "interests": 2, "belongings": 2 },
+      <%# ---- One entry per clue (TC5). text: casebook sentence; said: the spoken answer; x: the short thing a chat frame fills in. %>
+      <%# All subject-free, so they read right about anyone; 60 characters at most (x 40), no { in them. saidSelf is optional. %>
+      "clues": {
+        "key_slipway": { "text": "Was down at the slipway last night.", "said": "Down at the slipway, late on.", "x": "the slipway" },
+        "loc_chapel":  { "text": "Was at the chapel last night.",      "said": "At the chapel, I think.",      "x": "the chapel" },
+        "loc_inn":     { "text": "Was at the inn last night.",         "said": "In the inn, most of the night.", "x": "the inn" },
+        "loc_quay":    { "text": "Was on the quay last night.",        "said": "Out on the quay.",             "x": "the quay" },
+        "loc_home":    { "text": "Stayed at home last night.",         "said": "Home, early.",                 "x": "home", "saidSelf": "I was home early." },
+        "key_almanac": { "text": "Keeps a tide almanac.",              "said": "Always reading that tide almanac.", "x": "the tide almanac" },
+        "key_bells":   { "text": "Listens for the drowned bells.",     "said": "Goes on about the drowned bells.", "x": "the drowned bells" },
+        "int_fishing": { "text": "Goes fishing.",                      "said": "Fishing, mostly.",             "x": "fishing", "saidSelf": "I fish, mostly." },
+        "int_choir":   { "text": "Sings in the choir.",                "said": "Sings in the choir.",          "x": "the choir" },
+        "int_cards":   { "text": "Plays cards.",                       "said": "Cards, at the inn.",           "x": "cards" },
+        "int_birds":   { "text": "Watches seabirds.",                  "said": "Watches the seabirds.",        "x": "seabirds" },
+        "int_charts":  { "text": "Collects old sea charts.",           "said": "Collects old sea charts.",     "x": "old sea charts" },
+        "int_garden":  { "text": "Keeps a garden.",                    "said": "Keeps a garden.",              "x": "the garden" },
+        <%# hidden: never in a reader's cell or the opening cell, so the camera stills never show it. %>
+        "key_pendant": { "text": "Keeps a pale-gold pendant out of sight.", "said": "Wears a gold pendant, under the collar.", "x": "a pale-gold pendant", "hidden": true },
+        "key_tattoo":  { "text": "Has a wave tattoo.",                 "said": "Has a wave tattoo on the wrist.", "x": "a wave tattoo" },
+        "key_medal":   { "text": "Holds a lifeboat medal.",            "said": "Got a lifeboat medal, years back.", "x": "a lifeboat medal" },
+        "bel_scarf":   { "text": "Wears a red scarf.",                 "said": "That red scarf, always.",      "x": "a red scarf" },
+        "bel_pipe":    { "text": "Smokes a clay pipe.",                "said": "Smokes a clay pipe.",          "x": "a clay pipe" },
+        "bel_watch":   { "text": "Carries a pocket watch.",            "said": "Carries a pocket watch.",      "x": "a pocket watch" },
+        "bel_flask":   { "text": "Carries a hip flask.",               "said": "Never without a hip flask.",   "x": "a hip flask" },
+        "bel_compass": { "text": "Carries a brass compass.",           "said": "Carries a brass compass.",     "x": "a brass compass" },
+        "bel_lantern": { "text": "Keeps a storm lantern.",             "said": "Keeps a storm lantern.",       "x": "a storm lantern" }
+      },
+      <%# ---- Readers: words for EVERY clue of the topic, a string (40 max) or null (this source cannot see it). A hidden clue's words should be null. %>
+      "readers": {
+        "door_log": { "topic": "location", "index": 0, "place": "The door log",
+                      "row": { "at": "Mon {time}", "event": "badge_swipe", "as": "{suspect}", "detail": { "door": "{words}" } },
+                      "rowVars": { "ash": { "time": "22:10" }, "bram": { "time": "22:25" }, "cole": { "time": "22:40" },
+                                   "dara": { "time": "23:05" }, "eve": { "time": "23:30" } },
+                      "words": { "key_slipway": "Slipway gate", "loc_chapel": "Chapel door", "loc_inn": "Inn side door",
+                                 "loc_quay": "Quay gate", "loc_home": "Front door" },
+                      "notSeen": "No card used" },
+        "camera_stills": { "topic": "belongings", "index": 0, "place": "The camera stills",
+                      "row": { "at": "Mon 21:00", "event": "badge_swipe", "as": "{suspect}", "detail": { "seen": "{words}" } },
+                      "words": { "key_pendant": null, "key_tattoo": "Tattoo on the wrist", "key_medal": "Medal on the coat",
+                                 "bel_scarf": "Red scarf", "bel_pipe": "Clay pipe in hand", "bel_watch": "Watch chain",
+                                 "bel_flask": "Hip flask in hand", "bel_compass": null, "bel_lantern": "Lantern in hand" },
+                      "notSeen": "Nothing of note" }
+      },
+      <%# ---- The free first clue, an interests cell, earned at creation. It also opens talk with cole. %>
+      "opening":    { "cell": "tc_cole_interests_0", "place": "The case pack" },
+      <%# ---- Holding any listed fact lets the player ask that suspect. Each needs a route that needs no asking (TC9). %>
+      "openers":    { "ash": ["tc_ash_interests_0"], "bram": ["tc_bram_interests_0"], "cole": ["tc_cole_interests_0"],
+                      "dara": ["tc_dara_interests_0"], "eve": ["tc_eve_interests_0"] },
+      "storyMarks": { "ash": "ash_mark" },
+      <%# ---- One break-in per suspect: the player picks the topic. A missing suspect is a warning (TC17). %>
+      "breakIns":   { "ash":  { "object": "ash_locker",  "name": "Ash's locker" },
+                      "bram": { "object": "bram_locker", "name": "Bram's locker" },
+                      "cole": { "object": "cole_locker", "name": "Cole's locker" },
+                      "dara": { "object": "dara_locker", "name": "Dara's locker" },
+                      "eve":  { "object": "eve_locker",  "name": "Eve's locker" } },
+      <%# ---- Optional: ask a suspect by phone. The id is an NPC with npcType "phone". %>
+      "contacts":   { "bram": { "phone": "bram_phone" } },
+      "places":     { "harbour_office": "the harbour office" },
+      <%# ---- At least one of askCost and askCap; both is fine (TC11). %>
+      "askCost":    { "doomSource": "tc_ask" },
+      "askCap":     { "perSpeaker": 3 },
+      "breakInCost": { "doomSource": "tc_breakin" },
+      "chat": {
+        <%# The player's question per topic. {name} is allowed here only: choice labels are never voiced. %>
+        "questions": {
+          "location":   { "other": "Where was {name} last night?",    "self": "Where were you last night?" },
+          "interests":  { "other": "What is {name} into?",            "self": "What are you into?" },
+          "belongings": { "other": "Anything {name} always carries?", "self": "Anything you always carry?" }
+        },
+        <%# Optional answer frames per speaker and topic (server-only). {x} once; other frames may use {name}, {she}, {her}. %>
+        <%# Write frames that fit any clue: the frame must not hint at whether the answer is true. %>
+        "frames": {
+          "dara": {
+            "interests": { "other": ["{name}? Mad about {x}, {she} is.", "All {she} talks about is {x}."],
+                           "self":  ["I've a soft spot for {x}.", "Mostly {x}, if you must know."] }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
 ### Ink tags
 
 See `README_ink_best_practices.md`, "Deduction Tags".
