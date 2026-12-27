@@ -432,6 +432,31 @@ test('the step total holds for the whole run, and the casebook steps end on the 
     u.skip();
 });
 
+test('a reload keeps the step number and the total; a relaunch clears the saved count', () => {
+    reset();
+    const t = new TutorialManager();
+    t.start(() => {});
+    const total = runList(t).length;
+    const saved = g().engine_tutorial_cb_count;
+    assert.equal(saved.split('|').length, total);
+    assert.equal(progress(), `Step 1 of ${total}`);
+    t.skip();
+    reset();
+    // the reload: open and key are done, the count comes back with the progress
+    g().engine_tutorial_cb_count = saved;
+    g().engine_tutorial_cb_started = true;
+    g().engine_tutorial_cb_opened = true;
+    g().engine_tutorial_cb_key = true;
+    const u = new TutorialManager();
+    u.start(() => {});
+    assert.equal(u.steps[u.currentStep].casebookStep, 'laptop');
+    assert.equal(progress(), `Step 3 of ${total}`);
+    u.skip();
+    cb.resetProgress(win);
+    assert.equal(g().engine_tutorial_cb_count, false);
+    win.__tutorialCasebookTracker?.stop?.();
+});
+
 test('the first prompt says it covers the casebook and laptop, only when they are to come', () => {
     const text = (scenario, prepare = () => {}) => {
         reset(scenario);

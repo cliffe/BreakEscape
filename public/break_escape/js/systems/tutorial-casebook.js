@@ -33,7 +33,9 @@ export const FLAGS = Object.freeze({
     osint: 'engine_tutorial_cb_osint',
     started: 'engine_tutorial_cb_started',
     done: 'engine_tutorial_cb_done',
-    declined: 'engine_tutorial_cb_declined'
+    declined: 'engine_tutorial_cb_declined',
+    // the step ids the run counts, 'open|key|...', so a reload keeps "Step n of m"
+    count: 'engine_tutorial_cb_count'
 });
 
 // objective: desktop; objectiveTouch: touch-first devices; objectiveCompact: the phone layout,
@@ -284,13 +286,30 @@ export function markDeclined(w = win()) { setFlag(w, FLAGS.declined); w?.__tutor
 
 /** A relaunch from the preferences starts the steps again; a clue already found still counts. */
 export function resetProgress(w = win()) {
-    for (const k of [FLAGS.opened, FLAGS.key, FLAGS.laptop, FLAGS.osint, FLAGS.started, FLAGS.done, FLAGS.declined]) clearFlag(w, k);
+    for (const k of [FLAGS.opened, FLAGS.key, FLAGS.laptop, FLAGS.osint, FLAGS.started, FLAGS.done, FLAGS.declined, FLAGS.count]) clearFlag(w, k);
     if (casebookConfig(w?.gameScenario)) {
         try { w?.stateSync?.sync?.(); } catch (e) { /* the next sync carries it */ }
     }
     // Watch again: what the player does during the relaunched basics counts, as it did the first time
     const t = w?.__tutorialCasebookTracker;
     if (t) t.start(); else startTracker(w);
+}
+
+/**
+ * The step ids this run counts. The first run of a game saves them with the progress; a reload reads
+ * them back, so the total stays and a step keeps its number. A saved list that lacks a step to come
+ * (the run changed shape) is replaced.
+ */
+export function countIds(w, ids) {
+    const g = globalsOf(w);
+    const raw = g?.[FLAGS.count];
+    const saved = typeof raw === 'string' && raw ? raw.split('|') : null;
+    if (saved && ids.every((id) => saved.includes(id))) return saved;
+    if (g && ids.length) {
+        g[FLAGS.count] = ids.join('|');
+        try { w.stateSync?.sync?.(); } catch (e) { /* the next sync carries it */ }
+    }
+    return ids;
 }
 
 // ---------------------------------------------------------------- highlights
@@ -389,7 +408,7 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
 
 const api = {
     STEP_IDS, FLAGS, DEFAULT_WORDS, casebookConfig, openNow, inTutorialScene, keyVisible, heldClues,
-    noteKeyShown, clueFindable, startTracker, planRun, isSettled, markStarted, markDone, markDeclined, resetProgress, targetFor, buildSteps
+    noteKeyShown, clueFindable, startTracker, planRun, isSettled, markStarted, markDone, markDeclined, resetProgress, countIds, targetFor, buildSteps
 };
 
 if (typeof window !== 'undefined') window.tutorialCasebook = api;

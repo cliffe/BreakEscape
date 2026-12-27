@@ -46,6 +46,8 @@ const PROMPT_MAX_WAIT_MS = 10 * 60 * 1000;
 // A casebook step done by doing it moves on by itself after this long, so "Done" is seen first
 const CASEBOOK_AUTO_ADVANCE_MS = 800;
 const TARGET_CLASS = 'tutorial-target';
+// A step's name in the saved count (FLAGS.count in tutorial-casebook.js)
+const stepId = (s) => s.casebookStep || s.title;
 const OVER_MINIGAME_CLASS = 'tutorial-over-minigame';
 // On the body while the strip lies over a scene: the scene's shell gets room to scroll clear of it
 const STRIP_BODY_CLASS = 'tutorial-strip-over-minigame';
@@ -209,6 +211,7 @@ export class TutorialManager {
         this.casebookRun = false;
         // The steps this run counts (start sets it; showStep falls back to the steps)
         this.counted = null;
+        this.countIds = null;
 
         // Track player actions for tutorial progression
         this.playerMoved = false;
@@ -583,6 +586,11 @@ export class TutorialManager {
         this.casebookRun = !!cbCfg;
         // The steps this run counts, fixed now so the total never moves; one done later leaves a gap
         this.counted = this.skipDone ? this.steps.filter((s) => !this.stepAlreadyDone(s)) : this.steps;
+        // Saved with the progress, so a reload keeps both the number and the total
+        this.countIds = null;
+        if (this.casebookRun) {
+            try { this.countIds = cb.countIds?.(window, this.counted.map(stepId)) || null; } catch (e) { this.countIds = null; }
+        }
 
         // Collapse objectives panel on a compact phone so it doesn't obscure the tutorial.
         // setCollapsed keeps this out of the player's own toggle record and the Objectives step
@@ -838,7 +846,10 @@ export class TutorialManager {
 
         // Update UI
         const overlay = this.tutorialOverlay;
-        overlay.querySelector('.tutorial-progress').textContent = `Step ${counted.indexOf(step) + 1} of ${counted.length}`;
+        const ids = this.countIds;
+        const n = ids ? ids.indexOf(stepId(step)) + 1 : 0;
+        overlay.querySelector('.tutorial-progress').textContent = n > 0
+            ? `Step ${n} of ${ids.length}` : `Step ${counted.indexOf(step) + 1} of ${counted.length}`;
         overlay.querySelector('.tutorial-title').textContent = step.title;
         overlay.querySelector('.tutorial-instruction').textContent = step.instruction;
         overlay.querySelector('.tutorial-objective-text').textContent = step.objective;
