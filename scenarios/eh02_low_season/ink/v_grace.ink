@@ -164,9 +164,9 @@ Grace Adeyemi: I don't gossip. I do notice things.
 ~ se_intel_hs_lorna_r = true
 Grace Adeyemi: Well enough. I asked her about the kitchen yesterday.
 {v_hs_mark_lorna_r:
-    Grace Adeyemi: I knocked for Lorna in her room behind the desk. Her tide table had high water ringed. #grant_fact:hs_lorna_r
+    Grace Adeyemi: I knocked for Lorna in her room off the laundry. Her tide table had high water ringed. #grant_fact:hs_lorna_r
 - else:
-    Grace Adeyemi: I knocked for Lorna in her room behind the desk. Just the staff rota on her desk. #grant_fact:hs_lorna_r
+    Grace Adeyemi: I knocked for Lorna in her room off the laundry. Just the staff rota on her desk. #grant_fact:hs_lorna_r
 }
 -> hub
 
