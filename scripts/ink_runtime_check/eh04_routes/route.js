@@ -16,7 +16,7 @@
 //   {"expect": {"name": value}}        a global, or else an ink variable of the last talk
 //   {"visits": {"knot": n}}            times the last talk's NPC has entered the knot, across reloads
 //   {"lines": {"Narrator": n, "*": n}} lines by speaker in the last talk ("*" = all)
-//   {"newLine": "Agent HaX"}           that speaker's first line of the last talk differs from every earlier newLine
+//   {"newLine": "Handler"}          that speaker's first line of the last talk differs from every earlier newLine
 //   {"choiceCount": n}                 choices waiting at the end of the last talk
 //   {"offered": [...]} / {"notOffered": [...]}   substrings of the waiting choices
 //   {"tags": {"quest:v_x": n}}         times a tag has been seen since the route began
@@ -28,7 +28,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/eh04_rlyeh';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { hax: 'r_hax', captain: 'r_captain', kit: 'r_kit', pilar: 'r_pilar', clerk: 'r_clerk', solheim: 'r_solheim', brooks: 'r_brooks', bell: 'r_bell', ito: 'r_ito', karimi: 'r_karimi', steps: 'r_steps', deep: 'r_deep', captain_run: 'r_captain_run' };
+const FILES = { handler: 'r_handler', captain: 'r_captain', kit: 'r_kit', pilar: 'r_pilar', clerk: 'r_clerk', solheim: 'r_solheim', brooks: 'r_brooks', bell: 'r_bell', ito: 'r_ito', karimi: 'r_karimi', steps: 'r_steps', deep: 'r_deep', captain_run: 'r_captain_run' };
 const CAP = 30;
 
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;

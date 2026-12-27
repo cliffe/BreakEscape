@@ -19,7 +19,7 @@ VAR cap_left = false
     Captain Abena Owusu: Yes?
     -> hub
 }
-Captain Abena Owusu: You're HaX's investigator. Sit if you like. I can't, with this leg.
+Captain Abena Owusu: You're the handler's investigator. Sit if you like. I can't, with this leg.
 Captain Abena Owusu: I need five people at their posts to get us off this mud, and I can't trust any of them.
 -> hub
 

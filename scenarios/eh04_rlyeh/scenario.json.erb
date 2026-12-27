@@ -36,10 +36,24 @@ v_comms_box_pins  = v_pins.call # C2
 
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
 v_ink = ->(n) { "scenarios/eh04_rlyeh/ink/r_#{n}.json" }
+# Cast voices, shared by every record a character speaks from. The Handler and narrator (both Charon) are written
+# on their own records.
+v_voice = {
+  'captain' => ['Gacrux', "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace."],
+  'kit' => ['Puck', "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace."],
+  'solheim' => ['Kore', "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace."],
+  'brooks' => ['Despina', "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace."],
+  'bell' => ['Iapetus', 'A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.'],
+  'ito' => ['Achird', "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace."],
+  'karimi' => ['Enceladus', 'A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.'],
+  'pilar' => ['Vindemiatrix', "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace."],
+  'clerk' => ['Schedar', "A supply ship's radio clerk. Bored and pedantic; a flat, even pace."]
+}.transform_values { |name, style| { 'name' => name, 'style' => style, 'language' => 'en-GB' }.to_json }
 v_crew = lambda do |s, name, sprite, x, y, held = []|
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
+      "voice": #{v_voice.fetch(s)},
       "behavior": #{v_fight}, "itemsHeld": #{held.to_json} }
   J
 end
@@ -48,6 +62,7 @@ v_steps = lambda do |s, name, sprite, x, y|
   <<~J.strip
     { "id": "#{s}_steps", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call('steps').to_json}, "currentKnot": "start",
+      "voice": #{v_voice.fetch(s)},
       "nonCombatant": true, "hiddenIf": "!globalVars.pq_#{s}_helped",
       "eventMappings": [
         { "eventPattern": "room_entered:door_steps", "condition": "globalVars.pq_#{s}_helped", "setVisible": true },
@@ -61,7 +76,7 @@ end
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
   "narrator": { "id": "narrator", "skipTextValidation": true,
-    "voice": { "name": "Charon", "style": "A calm, low narrator. Unhurried and plain.", "language": "en-GB" } },
+    "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
   "startPosition": { "x": 5, "y": 6 },
 <%# Last entry whose global holds wins: the bridge by the muster alarm after the stamp, then the run deck once entered.
     Feet boxes checked against the maps: bridge (2,4) sat in the left table and the recorder dock; run deck (5,6) in the porch's south box. %>
@@ -77,7 +92,7 @@ end
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["hax"], "observations": "Agent HaX is on speed dial." },
+      "npcIds": ["handler"], "observations": "The handler is on speed dial." },
     { "type": "case-file", "id": "rlyeh_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each of the crew goes in here.",
       "minigameData": { "mode": "deduction" } }
@@ -529,10 +544,12 @@ v_objs = {
         <%= v_crew.call('ito', 'Jun Ito', 'jun_ito', 7, 4,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }]) %>,
-        { "id": "hax", "displayName": "Agent HaX", "npcType": "phone", "avatar": "assets/characters/agent_hax_headshot.png",
-          "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start",
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Agent HaX" } },
+        { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
+          "voice": { "name": "Charon", "language": "en-US", "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler" } },
         { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
+          "voice": <%= v_voice.fetch('clerk') %>,
           "storyPath": <%= v_ink.call('clerk').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
             { "type": "notes", "id": "hut_box_code_note", "name": "Key box code", "takeable": true, "readable": true,
@@ -564,6 +581,7 @@ v_objs = {
       "npcs": [
         { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 5.5 },
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
+          "voice": <%= v_voice.fetch('captain') %>,
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
 <%# She goes up to the run deck at the muster: one captain on screen at a time, after a reload too. %>
           "hiddenIf": "globalVars.pq_finale",
@@ -592,6 +610,7 @@ v_objs = {
                  'text' => "Survey laptop: #{v_bell_password}" }]) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 7, "y": 7.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
+          "voice": <%= v_voice.fetch('kit') %>,
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
             { "type": "lockpick", "id": "kit_lockpick", "name": "Lockpick set", "takeable": true,
@@ -613,6 +632,7 @@ v_objs = {
       "npcs": [
         { "id": "pilar", "displayName": "Pilar Ocampo", "npcType": "person", "position": { "x": 5, "y": 4 },
           "spriteSheet": "pilar_ocampo", "spriteVisemes": "assets/characters/pilar_ocampo_visemes.png",
+          "voice": <%= v_voice.fetch('pilar') %>,
           "storyPath": <%= v_ink.call('pilar').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
             { "type": "key", "id": "bag_key_ring", "opens_lock": "bag_key_ring", "name": "Kit bag key ring", "takeable": true,
@@ -692,6 +712,7 @@ end
 v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcType' => 'person', 'position' => { 'x' => 3, 'y' => 3.5 },
            'spriteSheet' => 'abena_owusu', 'spriteVisemes' => 'assets/characters/abena_owusu_visemes.png',
            'storyPath' => v_ink.call('captain_run'), 'currentKnot' => 'start', 'nonCombatant' => true,
+           'voice' => JSON.parse(v_voice.fetch('captain')),
            'behavior' => { 'initiallyHidden' => true }, 'eventMappings' => v_shown.call("globalVars.rlyeh_grade !== ''") }
 %>
       "npcs": <%= JSON.pretty_generate(v_run) %>,
@@ -714,12 +735,17 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "playlist": "end", "autoStop": true, "disableClose": true, "fade": true,
       "headerText": "R'LYEH // MUSTER", "statusText": "CASE CLOSED",
       "closingCard": { "lines": [
-        { "text": "You got every one of them, and nobody innocent paid for it.", "condition": "globalVars.rlyeh_grade === 'best'" },
-        { "text": "Not a clean night. Someone innocent paid, or one of them is still loose.", "condition": "globalVars.rlyeh_grade === 'middle'" },
-        { "text": "Too much went wrong tonight, and the ship will pay for it.", "condition": "globalVars.rlyeh_grade === 'full'" },
-        { "text": "Every call went their way. They have what they came for.", "condition": "globalVars.rlyeh_grade === 'fed'" },
+        { "text": "You stopped every one of them and hurt nobody else. One figure still watches from the rail.", "condition": "globalVars.rlyeh_grade === 'best'" },
+        { "text": "One or two of your calls went wrong, and there are two figures on deck now.", "condition": "globalVars.rlyeh_grade === 'middle'" },
+        { "text": "Most of your calls went wrong. The crew stay below, and the figures keep the deck.", "condition": "globalVars.rlyeh_grade === 'full'" },
+        { "text": "Not one call went right, and they have what they came for.", "condition": "globalVars.rlyeh_grade === 'fed'" },
+        { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
+        { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2" },
+        { "text": "You hurt three or more innocent people.", "condition": "globalVars.r_wronged_n >= 3" },
         { "text": "You left one of them free on deck.", "condition": "globalVars.r_standing_n === 1" },
-        { "text": "You left at least two of them free on deck.", "condition": "globalVars.r_standing_n >= 2" }
+        { "text": "You left at least two of them free on deck.", "condition": "globalVars.r_standing_n >= 2" },
+        { "text": "You did one of them a favour.", "condition": "globalVars.r_altar_n === 1" },
+        { "text": "You did two or more of them a favour.", "condition": "globalVars.r_altar_n >= 2" }
       ] },
       "credits": [
         { "text": "R'LYEH", "style": "title" },

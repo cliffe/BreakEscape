@@ -1,4 +1,4 @@
-// Agent HaX on the sat-link. Home knot `start` is the text thread: opt-in hints, a nudge then
+// The handler on the sat-link. Home knot `start` is the text thread: opt-in hints, a nudge then
 // the method, never a code or what a cell shows. `opening_call` rings at the start
 // (timedConversation): LORE_LINES_EH04 section 1, R-H1, R-H2, R-H3, R-H5x, R-H6, word for word.
 
@@ -61,13 +61,13 @@ VAR se_intel_karimi_c = false
 ~ return hx_errand_n < 2 or hx_calls_n < 2 or hx_end_n < 1
 
 === start ===
-Agent HaX: Message me if you're stuck. I'll give you a pointer, and only if you ask.
+Handler: I'm on this line if you need me. Ask once for a pointer, twice for the method.
 -> hub
 
 === hub ===
 { hx_left:
     ~ hx_left = false
-    Agent HaX: What do you need?
+    Handler: What do you need?
 }
 -> topics
 
@@ -100,85 +100,86 @@ Agent HaX: Message me if you're stuck. I'll give you a pointer, and only if you 
 + [Something else.] -> hub.topics
 
 === engine_door_hint ===
-Agent HaX: That door wants a card. Ask the captain what happened last night.
+Handler: That door wants a card. Ask the captain what happened last night.
 -> hub
 
 === controller_hint ===
-Agent HaX: It wants the engine login. That went round by email this morning. Try the bridge PC.
+Handler: It wants the engine login. That went round by email this morning. Try the bridge PC.
 -> hub
 
 === dock_hint ===
 { pq_solheim_revealed or pq_solheim_beaten or pq_solheim_wronged:
-    Agent HaX: It reads voyage recorders. Try the radio spares drawer for the Skerry's.
+    Handler: It reads voyage recorders. Try the radio spares drawer for the Skerry's.
 - else:
-    Agent HaX: It reads voyage recorders. Ask Ingrid about the Skerry's.
+    Handler: It reads voyage recorders. Ask Ingrid about the Skerry's.
 }
 -> hub
 
 === run_hint ===
-Agent HaX: Look for the run controls on the deck.
+Handler: Look for the run controls on the deck.
 -> hub
 
 === start_hint ===
-Agent HaX: The captain. Her cabin's the door on the east side of the bridge.
+Handler: The captain. Her cabin's the door on the east side of the bridge.
 -> hub
 
 === logins_hint ===
 ~ hx_logins_n += 1
 { hx_logins_n:
-- 1: Agent HaX: The captain has the bridge login. Ask her about the engine first.
-- else: Agent HaX: If you'd rather not ask her, the incident locker in her cabin has a card with her spare numbers.
+- 1: Handler: The captain has the bridge login. Ask her about the engine first.
+- else: Handler: If you'd rather not ask her, the incident locker in her cabin has a card with her spare numbers.
 }
 -> hub
 
 === locks_hint ===
 ~ hx_locks_n += 1
 { hx_locks_n:
-- 1: Agent HaX: Kit fixes things in the mess. Pilar watches the brig. Between them they can open most of this ship.
-- else: Agent HaX: Ask Kit about tools and he'll lend you his picks. Ask Pilar about the bags and she'll give you the keys.
+- 1: Handler: Kit fixes things in the mess. Pilar watches the brig. Between them they can open most of this ship.
+- else: Handler: Ask Kit about tools and he'll lend you his picks. Ask Pilar about the bags and she'll give you the keys.
 }
 -> hub
 
 === hut_hint ===
 ~ hx_hut_n += 1
 { hx_hut_n:
-- 1: Agent HaX: The hut's key sits in a code box by its door. The camp's supply ship knows the code.
-- else: Agent HaX: Call them on the bridge radio as a ship they trust, with its call sign. Or freeze the lock with something from the engine room.
+- 1: Handler: The hut's key sits in a code box by its door. The camp's supply ship knows the code.
+- else: Handler: Call them on the bridge radio as a ship they trust, with its call sign. Or freeze the lock with something from the engine room.
 }
 -> hub
 
 === errand_hint ===
 ~ hx_errand_n += 1
 { hx_errand_n:
-- 1: Agent HaX: Each of the five wants something fetched. Find out why before you hand it over.
-- else: Agent HaX: Check their errand and their kit bag first. If you're still not sure, keep the thing.
+- 1: Handler: Each of the five wants something fetched. Find out why before you hand it over.
+- else: Handler: Check their errand and their kit bag first. If you're still not sure, keep the thing.
 }
 -> hub
 
 === calls_hint ===
 ~ hx_calls_n += 1
 { hx_calls_n:
-- 1: Agent HaX: One mark on its own proves nothing. Two marks out of four, and they're one of them.
-- else: Agent HaX: Check the casebook. Punch only the ones with two marks, then confirm. Vouch only for the clean ones.
+- 1: Handler: A single mark proves nothing. Two you've found yourself, not just been told, and they're one of them.
+- else: Handler: Check the casebook. Punch only the ones with two marks, then confirm. Vouch only for the clean ones.
 }
 -> hub
 
 === end_hint ===
 ~ hx_end_n += 1
-Agent HaX: When you're done, sound the muster alarm on the bridge. You can't change a call after that.
+Handler: When you're done, sound the muster alarm on the bridge. You can't change a call after that.
 -> hub
 
 === deck_hint ===
-Agent HaX: The run deck. Out onto the open deck and go north.
+Handler: The run deck. Out onto the open deck and go north.
 -> hub
 
 === opening_call ===
 // lint: call-knot
-Agent HaX: The city round your ship is R'lyeh. It came up out of the sea last night.
-Agent HaX: Something called Cthulhu sleeps under it. Thousands of people have been typing the same word in their sleep. That's him, dreaming.
-Agent HaX: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
-Agent HaX: In 1925 a steamer met him here. Her log says they turned round, rammed him, and got away. The Orme has an ice bow.
-Agent HaX: Six people walked over the mud from the Skerry at first light. Five are standing your posts. Some of them want him awake. Find out who before the muster.
-Agent HaX: Start with the captain, in her cabin off the bridge. I'm on the sat-link if you're stuck.
-#exit_conversation
+Handler: The city round your ship is R'lyeh. It came up out of the sea last night.
+Handler: Something called Cthulhu sleeps under it. Thousands of people have been typing the same word in their sleep. That's him, dreaming.
+Handler: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
++ [How do I stop him?]
+    Handler: In 1925 a steamer met him here. Her log says they turned round, rammed him, and got away. The Orme has an ice bow.
+    Handler: Six people walked over the mud from the Skerry at first light. Five of them now crew your ship. Some want him awake. Find out who before the muster.
+    Handler: Start with the captain, in her cabin off the bridge.
+- #exit_conversation
 -> DONE
