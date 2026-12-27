@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: Exit On The Last Line",
+  "description": "Engine test. A face-to-face chat whose last spoken line carries #exit_conversation must show and voice that line before it closes. Abena has the tag on the line; Colin, the control, has it on its own line.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "playtest": "not_ready"
+}
