@@ -5893,7 +5893,10 @@
           "takeable": false,
           "position": { "x": 10.0, "y": 1.0 },
           "sprite": "plaque1",
-          "observations": "A bronze plaque on the back wall, over the sunken font: the Order's words, worn smooth by fingers. The font below it brims with seawater that has no way in. The tide gate's panel is set in the wall to the east."
+          "observations": "A bronze plaque on the back wall, over the sunken font: the circle's words, worn smooth by fingers. The font below it brims with seawater that has no way in. The tide gate's panel is set in the wall to the east.",
+          "observationVariants": [
+            { "condition": "globalVars.lodge_order_named === true", "value": "A bronze plaque on the back wall, over the sunken font: the Order's words, worn smooth by fingers. The font below it brims with seawater that has no way in. The tide gate's panel is set in the wall to the east." }
+          ]
         },
         {
           "type": "notes",
@@ -6020,6 +6023,8 @@ CREDITS
           { "text": "CASE CLOSED", "style": "title" },
           { "text": "MEMBERS' NIGHT", "style": "subtitle" },
           { "text": "" },
+          { "text": "Words are cut into the wall over the font: THE ESOTERIC ORDER OF SUNKEN STARS.", "style": "entry", "condition": "globalVars.lodge_order_named !== true && globalVars.lodge_fed !== true" },
+          { "text": "The Order of Sunken Stars lost its rite tonight.", "style": "entry", "condition": "globalVars.lodge_fed !== true" },
           { "text": "The circle was too few, and the sea took Dagon back.", "style": "entry", "condition": "globalVars.eh_lodge_missed === 0" },
           { "text": "The circle still had voices to spare.", "style": "warning", "condition": "globalVars.eh_lodge_missed !== 0" },
           { "text": "What would have stopped the forum lure: MFA on the forum host, and not sharing the admin login.", "style": "entry", "condition": "globalVars.lodge_lure_forum_landed === true" },
@@ -6074,6 +6079,7 @@ CREDITS
           { "text": "MEMBERS' NIGHT", "style": "title" },
           { "text": "LOST", "style": "subtitle" },
           { "text": "" },
+          { "text": "Under the Athenaeum, the Esoteric Order of Sunken Stars finished its rite.", "style": "entry" },
 <%= member_credits.sub(/,\z/, '') %>
           ,{ "section": "WHAT YOU USED", "lines": [
             { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
@@ -9850,6 +9856,7 @@ CREDITS
     "lodge_gate_closed": false,
     "lodge_rite_ended": false,
     "lodge_ending": false,
+    "lodge_order_named": false,
 <% if cp_fed %>    "lodge_fed": false, "lodge_grade": "", "lodge_lost_ids": "",
     "lodge_fed_below": false,
     "lodge_fed_speaks": false,
@@ -12459,6 +12466,11 @@ CREDITS
     {"id": "lodge_deep_a_armed_t", "startOnGlobal": "lodge_deep_a_armed", "delayMs": 400, "holdWhileGlobal": ["tide_guest_on_terrace", "tide_sleeper_beast_up"],"waitUntilIdle": true, "waitForScreens": true, "settleMs": 600, "quietMs": 5700, "holdCardsUntil": {"global": "lodge_ko_deep_a", "maxMs": 60000}, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_line": true}},
     {"id": "lodge_deep_a_line_t", "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "startOnGlobal": "lodge_deep_a_line", "delayMs": 2200, "waitUntilIdle": true, "waitForScreens": true, "setGlobal": {"lodge_deep_a_lamp_out": true}, "actions": [{"type": "play_sound", "sound": "body_fall"}]},
     {"id": "lodge_deep_a_lamp_t", "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "startOnGlobal": "lodge_deep_a_lamp_out", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "setGlobal": {"lodge_deep_a_turned": true, "lodge_eddie_gone": true}, "actions": [{"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_a"]}]},
-    {"id": "lodge_eddie_go_catchup_t", "_why": "Sent out but the walk never ran (bar not loaded, or a reload): he still leaves the bar. Held while a chat is open.", "startOnGlobal": "lodge_eddie_go", "delayMs": 20000, "waitUntilIdle": true, "condition": "!globalVars.lodge_eddie_left_bar && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_left_bar": true}}<% end %>
+    {"id": "lodge_eddie_go_catchup_t", "_why": "Sent out but the walk never ran (bar not loaded, or a reload): he still leaves the bar. Held while a chat is open.", "startOnGlobal": "lodge_eddie_go", "delayMs": 20000, "waitUntilIdle": true, "condition": "!globalVars.lodge_eddie_left_bar && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_left_bar": true}}<% end %>,
+    <%# The Order's name (NAMES-BUILD item 3): not on entry, where a fight starts at once, but in the quiet after it is won. Dagon down is the only
+        way to arm the tide gate, so every route to the gate passes here, a skipped fight included. It waits out any fight still going, open
+        screens and chats; a fed game never gets it (it never has Dagon down, and the condition says so). Saved as fired, and lodge_order_named
+        guards a replay after a reload. A player who closes the gate first gets the words in the win credits instead (lodge_order_named !== true). %>
+    {"id": "lodge_order_words_t", "startOnGlobal": "lodge_dreamer_down", "delayMs": 1500, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 1500, "waitOutCombat": true, "cancelOnGlobal": "lodge_gate_closed", "condition": "globalVars.lodge_fed !== true && globalVars.lodge_order_named !== true && globalVars.lodge_gate_closed !== true", "setGlobal": {"lodge_order_named": true}, "actions": [{"type": "hint", "title": "", "message": "Words are cut into the wall over the font: THE ESOTERIC ORDER OF SUNKEN STARS. So that's who meets under the Athenaeum."}]}
   ]
 }
