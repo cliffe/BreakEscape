@@ -471,7 +471,7 @@ v_objs = {
                v_password.call(v_bridge_login)),
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"The crew's feed viewer. It runs on the bridge login.",
                v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)),
-    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 2.7, 5.78,'A locker under the chart table, with a four-digit code lock.',
+    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,'A locker under the chart table, with a four-digit code lock.',
                v_slips_in.call('chart_locker') +
                  [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
                v_pin.call(v_chart_locker_code)),
@@ -485,7 +485,7 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'recorder_dock', 'name' => 'Recorder dock', 'sprite' => 'aes_radio_charger1', 'takeable' => false,
                 'observations' => 'A dock that reads voyage recorders.',
                 'requiresItem' => 'solheim_recorder', 'requiresItemHint' => 'The dock is empty. It reads a voyage recorder.',
-                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 3.9, 5.0).tap { |h| h['position']['elevation'] = 27 }
+                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 3.55, 5.0).tap { |h| h['position']['elevation'] = 38 }
   ],
   'captain_cabin' => [
     v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 8.0, 6.5, "The captain's safe, with a four-digit PIN pad.",
@@ -499,9 +499,9 @@ v_objs = {
                v_key_lock.call('incident_key', v_incident_pins))
   ],
   'mess' => [
-    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 3.3, 1.9, "Bell's survey laptop, password protected.",
-               v_slips_in.call('bell_laptop'), v_password.call(v_bell_password)).tap { |h| h['position']['elevation'] = 16 },
-    v_at.call(v_items['bell_survey_stick'], 4.5, 2.6).tap { |h| h['position']['elevation'] = 12 }
+    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 4.3, 1.6, "Bell's survey laptop, password protected.",
+               v_slips_in.call('bell_laptop'), v_password.call(v_bell_password)).tap { |h| h['position']['elevation'] = 20 },
+    v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 }
   ],
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9, 'The engine controller. It runs on the engine login.',
@@ -531,8 +531,8 @@ v_objs = {
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')], v_pin.call(v_hut_box_code))
   ],
   'lab_hut' => [
-    v_box.call('safe', 'contact_sheet', 'Contact sheet', 'clipboard1', 5.3, 2.4, "The camp's contact sheet, on a clipboard.",
-               v_slips_in.call('contact_sheet'))
+    v_box.call('safe', 'contact_sheet', 'Contact sheet', 'clipboard1', 6.5, 2.1, "The camp's contact sheet, on a clipboard.",
+               v_slips_in.call('contact_sheet')).tap { |h| h['position']['elevation'] = 18 }
   ]
 }
 # K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 3 s later, once. No condition:
