@@ -510,7 +510,7 @@ v_objs = {
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
     v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 3, 2.5, "The camp's comms box. The router is inside. It has a small padlock.",
                v_slips_in.call('comms_box'), v_key_lock.call('comms_box_key', v_comms_box_pins)),
-    v_box.call('safe', 'hut_key_box', 'Key box', 'key_cabinet1', 7.2, 1.1,'A small key box by the hut door, with a four-digit code lock.',
+    v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_cabinet1', 6.95, 0.3, 'A small key box by the hut door, with a four-digit code lock.',
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')], v_pin.call(v_hut_box_code))
   ],
   'lab_hut' => [
