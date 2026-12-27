@@ -2350,7 +2350,7 @@ test('the laptop takes more of a large screen than a desk PC, up to its own cap'
     const { PC_LAPTOP_SCREEN_MAX } = await imp('utils/pc-monitor.js');
     const desk = pcMonitorMetrics(2560, 1440);
     const lap = pcMonitorMetrics(2560, 1440, { laptop: true });
-    assert.equal(lap.width, PC_LAPTOP_SCREEN_MAX.width);
-    assert.equal(lap.height, PC_LAPTOP_SCREEN_MAX.height);
-    assert.ok(lap.width > desk.width);
+    assert.equal(lap.screen.width, PC_LAPTOP_SCREEN_MAX.width);
+    assert.equal(lap.screen.height, PC_LAPTOP_SCREEN_MAX.height);
+    assert.ok(lap.screen.width > desk.screen.width);
 });
