@@ -56,7 +56,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 ~ hx_rooms_n += 1
 { hx_rooms_n:
 - 1: Housekeeping gets into every room. So can you, if you borrow what they use.
-- else: Housekeeping keeps a pick set on the trolley. It opens the guest rooms.
+- else: Two ways. Housekeeping keeps a pick set on the trolley. Or ask the housekeeper for her master key, with a reason that matches something she already knows to be true.
 }
 -> hub
 

@@ -24,6 +24,7 @@ v_night = [{ 'condition' => 'globalVars.pq_finale === true', 'mode' => 'dark', '
 v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
 v_ink = ->(n) { "scenarios/eh02_low_season/ink/v_#{n}.json" }
+v_ko_names = { 'lorna' => 'Lorna', 'rhys' => 'Rhys', 'grace' => 'Grace', 'samira' => 'Samira', 'colin' => 'Colin' }
 v_guest = lambda do |g, name, sprite, x, y|
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
@@ -517,7 +518,13 @@ v_objs = {
           "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Agent HaX", "skipIfGlobal": "v_briefing_done" },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && !globalVars.v_on_promenade", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "bed_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_on_promenade" } },
-            { "eventPattern": "room_entered:promenade", "condition": "globalVars.village_grade !== '' && !globalVars.v_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "promenade_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_debrief_go" } }
+            { "eventPattern": "room_entered:promenade", "condition": "globalVars.village_grade !== '' && !globalVars.v_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "promenade_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_debrief_go" } },
+            <%# One text after each knock-out: whether that guest was one of them. A guest is never both beaten and wronged. %>
+            <%= v_ko_names.flat_map { |g, name|
+              [["beaten", "#{name} was one of them. You were right."],
+               ["wronged", "#{name} wasn't one of them. You've hurt someone innocent. Check the casebook before you do that again."]].map { |k, text|
+                { 'eventPattern' => "global_variable_changed:pq_v_#{g}_#{k}", 'condition' => 'value === true', 'onceOnly' => true,
+                  'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.to_json } }.join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs['lobby'].to_json %>
