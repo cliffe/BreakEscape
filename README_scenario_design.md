@@ -584,6 +584,8 @@ Use the `startItemsInInventory` array at scenario root level. Players have these
 ]
 ```
 
+**Pinning a key tool in the tray.** The Notepad and the phone are always pinned at the tray's left, so a full tray scrolls the other slots past them and never hides them behind the "+N" cue. Add `"trayPinned": true` to an item (held at the start or taken later) to pin it the same way, right of the phone; the "+N" then counts only the slots that scroll. Keep it for the one tool the mission turns on (the lodge's attack laptop). At most two items are pinned, the first two in tray order, and on a strip too narrow to leave one slot to scroll fewer are; the rest scroll as usual. An item hidden in a holder is not pinned. The validator warns when more than two items carry it, or when it is set on a Notepad or phone. Test: `test/js/inventory-item-pinned.test.mjs`.
+
 ---
 
 ## Object Reference
