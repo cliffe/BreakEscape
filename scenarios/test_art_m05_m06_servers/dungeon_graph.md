@@ -2,7 +2,7 @@
 
 # test_art_m05_m06_servers — Scenario Graph Reference
 
-Art gallery: the mission 5 and mission 6 server room repaints. Nothing to solve; walk every door.
+Art gallery: the server room repaints (missions 5 and 6), the mission 5 corridor, the mission 4 operations office and the mission 3 hall. Nothing to solve; walk every door.
 
 ## Scenario Statistics
 
@@ -13,8 +13,8 @@ Art gallery: the mission 5 and mission 6 server room repaints. Nothing to solve;
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 8 |
-| Puzzle graph nodes / edges | 8 / 7 |
+| Rooms | 20 |
+| Puzzle graph nodes / edges | 20 / 19 |
 | Story graph nodes / edges | 0 / 0 |
 
 ## Critical Path
@@ -71,22 +71,46 @@ flowchart TD
 
   lobby_a("Lobby A")
   lobby_b("Lobby B")
+  m05_corridor("Quantum lab corridor")
   m06_south("Crypto exchange servers")
   m05_north("Quantum lab servers")
   end_a("End A")
+  m03_hall("Main hallway")
   m05_south("Quantum lab servers B")
   m06_north("Crypto exchange servers B")
   end_b("End B")
+  corridor_north("Corridor north")
+  corridor_south("Corridor south")
+  m04_ops("Operations office")
+  ops_north("Operations north")
+  ops_south("Operations south")
+  ops_west("Operations west")
+  hall_office_a("Hall office A")
+  hall_office_b("Hall office B")
+  hall_lobby("Hall lobby")
+  hall_office_e("Hall office east")
 
   lobby_a --> lobby_b
+  lobby_a --> m05_corridor
   lobby_a --> m06_south
   m06_south --> m05_north
   m05_north --> end_a
+  lobby_b --> m03_hall
   lobby_b --> m05_south
   m05_south --> m06_north
   m06_north --> end_b
+  m05_corridor --> corridor_north
+  m05_corridor --> corridor_south
+  m05_corridor --> m04_ops
+  m04_ops --> ops_north
+  m04_ops --> ops_south
+  m04_ops --> ops_west
+  m03_hall --> hall_office_a
+  m03_hall --> hall_office_b
+  m03_hall --> hall_lobby
+  m03_hall --> hall_office_e
 
-  class lobby_a,lobby_b,m06_south,m05_north,end_a,m05_south,m06_north,end_b room
+  class lobby_a,lobby_b,m05_corridor,m06_south,m05_north,end_a,m03_hall,m05_south,m06_north,end_b,corridor_north,corridor_south,m04_ops,ops_north,ops_south,ops_west,hall_office_a,hall_office_b,hall_lobby,hall_office_e room
   class node_start start
 ```
 
@@ -143,22 +167,46 @@ flowchart TD
 
   lobby_a("Lobby A")
   lobby_b("Lobby B")
+  m05_corridor("Quantum lab corridor")
   m06_south("Crypto exchange servers")
   m05_north("Quantum lab servers")
   end_a("End A")
+  m03_hall("Main hallway")
   m05_south("Quantum lab servers B")
   m06_north("Crypto exchange servers B")
   end_b("End B")
+  corridor_north("Corridor north")
+  corridor_south("Corridor south")
+  m04_ops("Operations office")
+  ops_north("Operations north")
+  ops_south("Operations south")
+  ops_west("Operations west")
+  hall_office_a("Hall office A")
+  hall_office_b("Hall office B")
+  hall_lobby("Hall lobby")
+  hall_office_e("Hall office east")
 
   lobby_a --> lobby_b
+  lobby_a --> m05_corridor
   lobby_a --> m06_south
   m06_south --> m05_north
   m05_north --> end_a
+  lobby_b --> m03_hall
   lobby_b --> m05_south
   m05_south --> m06_north
   m06_north --> end_b
+  m05_corridor --> corridor_north
+  m05_corridor --> corridor_south
+  m05_corridor --> m04_ops
+  m04_ops --> ops_north
+  m04_ops --> ops_south
+  m04_ops --> ops_west
+  m03_hall --> hall_office_a
+  m03_hall --> hall_office_b
+  m03_hall --> hall_lobby
+  m03_hall --> hall_office_e
 
-  class lobby_a,lobby_b,m06_south,m05_north,end_a,m05_south,m06_north,end_b room
+  class lobby_a,lobby_b,m05_corridor,m06_south,m05_north,end_a,m03_hall,m05_south,m06_north,end_b,corridor_north,corridor_south,m04_ops,ops_north,ops_south,ops_west,hall_office_a,hall_office_b,hall_lobby,hall_office_e room
   class node_start start
 ```
 
@@ -195,16 +243,40 @@ flowchart TD
   m05_south("Quantum lab servers B")
   m06_north("Crypto exchange servers B")
   end_b("End B")
+  m05_corridor("Quantum lab corridor")
+  corridor_north("Corridor north")
+  corridor_south("Corridor south")
+  m04_ops("Operations office")
+  ops_north("Operations north")
+  ops_south("Operations south")
+  ops_west("Operations west")
+  m03_hall("Main hallway")
+  hall_office_a("Hall office A")
+  hall_office_b("Hall office B")
+  hall_office_e("Hall office east")
+  hall_lobby("Hall lobby")
 
   lobby_a --> lobby_b
+  lobby_a --> m05_corridor
   lobby_a --> m06_south
   m06_south --> m05_north
   m05_north --> end_a
+  lobby_b --> m03_hall
   lobby_b --> m05_south
   m05_south --> m06_north
   m06_north --> end_b
+  m05_corridor --> corridor_north
+  m05_corridor --> corridor_south
+  m05_corridor --> m04_ops
+  m04_ops --> ops_north
+  m04_ops --> ops_south
+  m04_ops --> ops_west
+  m03_hall --> hall_office_a
+  m03_hall --> hall_office_b
+  m03_hall --> hall_lobby
+  m03_hall --> hall_office_e
 
-  class lobby_a,m06_south,m05_north,end_a,lobby_b,m05_south,m06_north,end_b room
+  class lobby_a,m06_south,m05_north,end_a,lobby_b,m05_south,m06_north,end_b,m05_corridor,corridor_north,corridor_south,m04_ops,ops_north,ops_south,ops_west,m03_hall,hall_office_a,hall_office_b,hall_office_e,hall_lobby room
   class node_start start
 ```
 
@@ -241,15 +313,39 @@ flowchart TD
   m05_south("Quantum lab servers B")
   m06_north("Crypto exchange servers B")
   end_b("End B")
+  m05_corridor("Quantum lab corridor")
+  corridor_north("Corridor north")
+  corridor_south("Corridor south")
+  m04_ops("Operations office")
+  ops_north("Operations north")
+  ops_south("Operations south")
+  ops_west("Operations west")
+  m03_hall("Main hallway")
+  hall_office_a("Hall office A")
+  hall_office_b("Hall office B")
+  hall_office_e("Hall office east")
+  hall_lobby("Hall lobby")
 
   lobby_a --> lobby_b
+  lobby_a --> m05_corridor
   lobby_a --> m06_south
   m06_south --> m05_north
   m05_north --> end_a
+  lobby_b --> m03_hall
   lobby_b --> m05_south
   m05_south --> m06_north
   m06_north --> end_b
+  m05_corridor --> corridor_north
+  m05_corridor --> corridor_south
+  m05_corridor --> m04_ops
+  m04_ops --> ops_north
+  m04_ops --> ops_south
+  m04_ops --> ops_west
+  m03_hall --> hall_office_a
+  m03_hall --> hall_office_b
+  m03_hall --> hall_lobby
+  m03_hall --> hall_office_e
 
-  class lobby_a,m06_south,m05_north,end_a,lobby_b,m05_south,m06_north,end_b room
+  class lobby_a,m06_south,m05_north,end_a,lobby_b,m05_south,m06_north,end_b,m05_corridor,corridor_north,corridor_south,m04_ops,ops_north,ops_south,ops_west,m03_hall,hall_office_a,hall_office_b,hall_office_e,hall_lobby room
   class node_start start
 ```

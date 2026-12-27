@@ -1,9 +1,9 @@
 {
-  "display_name": "Art gallery: mission 5 and 6 server rooms",
-  "description": "Held art only: the repainted server rooms. Nothing to solve.",
+  "display_name": "Art gallery: missions 3 to 6 rooms",
+  "description": "Held art only: the repainted rooms. Nothing to solve.",
   "difficulty_level": 1,
   "collection": "test_scenarios",
   "estimated_duration_minutes": 5,
   "test_type": "art_gallery",
-  "test_objective": "Walk every door of the two repainted server rooms"
+  "test_objective": "Walk every door of each repainted room"
 }

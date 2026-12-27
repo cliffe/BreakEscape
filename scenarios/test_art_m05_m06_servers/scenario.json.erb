@@ -1,6 +1,6 @@
 {
-  "scenario_brief": "Art gallery: the mission 5 and mission 6 server room repaints. Nothing to solve; walk every door.",
-  "endGoal": "Walk both server rooms from each side.",
+  "scenario_brief": "Art gallery: the server room repaints (missions 5 and 6), the mission 5 corridor, the mission 4 operations office and the mission 3 hall. Nothing to solve; walk every door.",
+  "endGoal": "Walk every repainted room from each side.",
   "version": "1.0",
   "show_scenario_brief": "never",
   "disableAttacks": true,
@@ -29,6 +29,7 @@
       },
       "connections": {
         "east": "lobby_b",
+        "west": "m05_corridor",
         "north": "m06_south"
       },
       "objects": [],
@@ -80,6 +81,7 @@
       },
       "connections": {
         "west": "lobby_a",
+        "east": "m03_hall",
         "north": "m05_south"
       },
       "objects": [],
@@ -119,6 +121,180 @@
       },
       "connections": {
         "south": "m06_north"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "m05_corridor": {
+      "type": "room_camp_k_qdc_hall",
+      "door_sign": "Quantum lab corridor",
+      "lighting": {
+        "mode": "on",
+        "lights": [
+          { "x": 2.7, "y": 0.6, "color": "#bfeef8", "radius": 70, "intensity": 0.35 },
+          { "x": 7.2, "y": 0.6, "color": "#bfeef8", "radius": 70, "intensity": 0.35 },
+          { "x": 3.0, "y": 3.3, "color": "#ffd9a0", "radius": 40, "intensity": 0.35 },
+          { "x": 6.4, "y": 3.2, "color": "#cfe6ff", "radius": 70, "intensity": 0.25 }
+        ]
+      },
+      "connections": {
+        "north": "corridor_north",
+        "south": "corridor_south",
+        "east": "lobby_a",
+        "west": "m04_ops"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "corridor_north": {
+      "type": "hall_1x2gu",
+      "door_sign": "Corridor north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "m05_corridor"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "corridor_south": {
+      "type": "hall_1x2gu",
+      "door_sign": "Corridor south",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "m05_corridor"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "m04_ops": {
+      "type": "room_camp_k_aes_ops",
+      "door_sign": "Operations office",
+      "lighting": {
+        "mode": "on",
+        "lights": [
+          { "x": 5.1, "y": 2.8, "color": "#ffd08a", "radius": 52, "intensity": 0.85 },
+          { "x": 2.3, "y": 0.6, "color": "#e6f4ee", "radius": 70, "intensity": 0.4 },
+          { "x": 4.4, "y": 6.6, "color": "#ffe2b8", "radius": 90, "intensity": 0.3 },
+          { "x": 7.8, "y": 6.4, "color": "#ffe2b8", "radius": 60, "intensity": 0.25 }
+        ]
+      },
+      "connections": {
+        "north": "ops_north",
+        "south": "ops_south",
+        "east": "m05_corridor",
+        "west": "ops_west"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "ops_north": {
+      "type": "hall_1x2gu",
+      "door_sign": "Operations north",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "m04_ops"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "ops_south": {
+      "type": "hall_1x2gu",
+      "door_sign": "Operations south",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "m04_ops"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "ops_west": {
+      "type": "room_office",
+      "door_sign": "Operations west",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "m04_ops"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "m03_hall": {
+      "type": "room_zds_hall_art",
+      "door_sign": "Main hallway",
+      "lighting": {
+        "mode": "on",
+        "lights": [
+          { "x": 3.3, "y": 1.3, "color": "#6fe8f8", "radius": 30, "intensity": 0.45 },
+          { "x": 6.4, "y": 1.3, "color": "#6fe8f8", "radius": 30, "intensity": 0.45 },
+          { "x": 0.8, "y": 1.0, "color": "#ffcf8a", "radius": 40, "intensity": 0.5 },
+          { "x": 9.2, "y": 1.0, "color": "#ffcf8a", "radius": 40, "intensity": 0.5 },
+          { "x": 5.0, "y": 3.1, "color": "#4fd8c8", "radius": 48, "intensity": 0.3 },
+          { "x": 2.6, "y": 3.0, "color": "#ffffff", "radius": 72, "intensity": 0.45 },
+          { "x": 7.4, "y": 3.0, "color": "#ffffff", "radius": 72, "intensity": 0.45 }
+        ]
+      },
+      "connections": {
+        "north": ["hall_office_a", "hall_office_b"],
+        "south": "hall_lobby",
+        "east": "hall_office_e",
+        "west": "lobby_b"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "hall_office_a": {
+      "type": "small_office_room1_1x1gu",
+      "door_sign": "Hall office A",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "m03_hall"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "hall_office_b": {
+      "type": "small_office_room2_1x1gu",
+      "door_sign": "Hall office B",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "m03_hall"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "hall_office_e": {
+      "type": "small_office_room3_1x1gu",
+      "door_sign": "Hall office east",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "m03_hall"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "hall_lobby": {
+      "type": "room_office",
+      "door_sign": "Hall lobby",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "north": "m03_hall"
       },
       "objects": [],
       "npcs": []

@@ -15,6 +15,12 @@
       "optional": false
     },
     {
+      "id": "m05_corridor",
+      "label": "Quantum lab corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "m06_south",
       "label": "Crypto exchange servers",
       "kind": "room",
@@ -29,6 +35,12 @@
     {
       "id": "end_a",
       "label": "End A",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "m03_hall",
+      "label": "Main hallway",
       "kind": "room",
       "optional": false
     },
@@ -49,12 +61,77 @@
       "label": "End B",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "corridor_north",
+      "label": "Corridor north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "corridor_south",
+      "label": "Corridor south",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "m04_ops",
+      "label": "Operations office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ops_north",
+      "label": "Operations north",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ops_south",
+      "label": "Operations south",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ops_west",
+      "label": "Operations west",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall_office_a",
+      "label": "Hall office A",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall_office_b",
+      "label": "Hall office B",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall_lobby",
+      "label": "Hall lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall_office_e",
+      "label": "Hall office east",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
     {
       "from": "lobby_a",
       "to": "lobby_b",
+      "soft": false
+    },
+    {
+      "from": "lobby_a",
+      "to": "m05_corridor",
       "soft": false
     },
     {
@@ -74,6 +151,11 @@
     },
     {
       "from": "lobby_b",
+      "to": "m03_hall",
+      "soft": false
+    },
+    {
+      "from": "lobby_b",
       "to": "m05_south",
       "soft": false
     },
@@ -85,6 +167,56 @@
     {
       "from": "m06_north",
       "to": "end_b",
+      "soft": false
+    },
+    {
+      "from": "m05_corridor",
+      "to": "corridor_north",
+      "soft": false
+    },
+    {
+      "from": "m05_corridor",
+      "to": "corridor_south",
+      "soft": false
+    },
+    {
+      "from": "m05_corridor",
+      "to": "m04_ops",
+      "soft": false
+    },
+    {
+      "from": "m04_ops",
+      "to": "ops_north",
+      "soft": false
+    },
+    {
+      "from": "m04_ops",
+      "to": "ops_south",
+      "soft": false
+    },
+    {
+      "from": "m04_ops",
+      "to": "ops_west",
+      "soft": false
+    },
+    {
+      "from": "m03_hall",
+      "to": "hall_office_a",
+      "soft": false
+    },
+    {
+      "from": "m03_hall",
+      "to": "hall_office_b",
+      "soft": false
+    },
+    {
+      "from": "m03_hall",
+      "to": "hall_lobby",
+      "soft": false
+    },
+    {
+      "from": "m03_hall",
+      "to": "hall_office_e",
       "soft": false
     }
   ]

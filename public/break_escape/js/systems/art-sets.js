@@ -291,6 +291,51 @@ export const ART_SETS = {
             image('camp_p_rack_patch', 'art_holding/camp_p/objects/camp_p_rack_patch.png'),
         ],
     },
+    // ---------------------------------------------------------------------------------------------------------------
+    // Mission 3 hall, mission 4 operations office, mission 5 corridor repaints. `sprites: []` as above.
+    // ---------------------------------------------------------------------------------------------------------------
+    m03_hall: {
+        note: 'm03 main hallway; gallery scenarios/test_art_m05_m06_servers',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_zds_hall_art', 'rooms/room_zds_hall_art.json'),
+            image('camp_m_zds_hall', 'art_holding/camp_m/room_zds_hall_art.png'),
+            image('camp_m_crate_hat', 'art_holding/camp_m/objects/camp_m_crate_hat.png'),
+            image('camp_m_table', 'art_holding/camp_m/objects/camp_m_table.png'),
+        ],
+    },
+    m04_ops: {
+        note: 'm04 operations office; gallery scenarios/test_art_m05_m06_servers',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_camp_k_aes_ops', 'rooms/room_camp_k_aes_ops.json'),
+            image('camp_k_aes_ops', 'art_holding/camp_k/room_camp_k_aes_ops.png'),
+            image('camp_d_thermos', 'art_holding/camp_d/objects/camp_d_thermos.png'),
+            image('camp_k_boots', 'art_holding/camp_k/objects/camp_k_boots.png'),
+            image('camp_k_drawings', 'art_holding/camp_k/objects/camp_k_drawings.png'),
+            image('camp_k_hard_hats', 'art_holding/camp_k/objects/camp_k_hard_hats.png'),
+            image('camp_k_hivis_rack', 'art_holding/camp_k/objects/camp_k_hivis_rack.png'),
+            image('camp_k_mug_blue', 'art_holding/camp_k/objects/camp_k_mug_blue.png'),
+            image('camp_k_mug_red', 'art_holding/camp_k/objects/camp_k_mug_red.png'),
+            image('camp_k_plan_wall', 'art_holding/camp_k/objects/camp_k_plan_wall.png'),
+            image('camp_k_wellies', 'art_holding/camp_k/objects/camp_k_wellies.png'),
+            image('camp_n_shift_desk', 'art_holding/camp_k/objects/camp_n_shift_desk.png'),
+        ],
+    },
+    m05_corridor: {
+        note: 'm05 main corridor; gallery scenarios/test_art_m05_m06_servers',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_camp_k_qdc_hall', 'rooms/room_camp_k_qdc_hall.json'),
+            image('camp_k_qdc_hall', 'art_holding/camp_k/room_camp_k_qdc_hall.png'),
+            image('camp_k_box', 'art_holding/camp_k/objects/camp_k_box.png'),
+            image('camp_k_chip_case', 'art_holding/camp_k/objects/camp_k_chip_case.png'),
+            image('camp_k_planter_low', 'art_holding/camp_k/objects/camp_k_planter_low.png'),
+            image('camp_k_planter_tall', 'art_holding/camp_k/objects/camp_k_planter_tall.png'),
+            image('camp_n_bench', 'art_holding/camp_k/objects/camp_n_bench.png'),
+            image('camp_n_jacket_hooks', 'art_holding/camp_k/objects/camp_n_jacket_hooks.png'),
+        ],
+    },
 };
 
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
