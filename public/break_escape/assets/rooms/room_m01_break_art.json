@@ -548,8 +548,8 @@
      "type": "",
      "visible": true,
      "width": 13,
-     "x": 93.1666666666667,
-     "y": 77.5
+     "x": 62,
+     "y": 98
     },
     {
      "gid": 116,
@@ -714,10 +714,10 @@
      "type": "",
      "visible": true,
      "gid": 6015,
-     "x": 70,
+     "x": 80,
      "y": 256,
-     "width": 58,
-     "height": 32
+     "width": 38,
+     "height": 31
     },
     {
      "id": 199,
@@ -3128,9 +3128,9 @@
     },
     {
      "id": 15,
-     "image": "../objects/qdc_recycling_bins1.png",
-     "imagewidth": 58,
-     "imageheight": 32
+     "image": "../objects/magazine_rack1.png",
+     "imagewidth": 38,
+     "imageheight": 31
     },
     {
      "id": 16,
