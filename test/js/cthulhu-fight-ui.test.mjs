@@ -45,6 +45,32 @@ test('short view: the tray moves right of the player while the fight is on, and 
     assert.equal(groupMin(), '');
 });
 
+test('short view, full tray: the widened group has no backing panel and its empty part lets taps through; its buttons still take them', () => {
+    // jsdom cascades by sheet order and ignores specificity, so the fight's rules are matched against the elements here:
+    // the panel rule is !important (the theme's [data-ui-theme] ... .tray-overflows > #player-hud-buttons is not)
+    const c = doc.getElementById('inventory-container');
+    const g = doc.getElementById('player-hud-buttons');
+    const btn = doc.createElement('div'); btn.className = 'hud-button'; g.appendChild(btn);
+    c.classList.add('tray-overflows');
+    const ui = createFightUi({ doc, scene: page(844, 390) });
+    const rules = () => [...doc.getElementById('cthulhu-fight-style').sheet.cssRules].filter(r => r.selectorText);
+    const on = (el, prop) => rules().filter(r => r.style.getPropertyValue(prop) && r.selectorText.split(',').some(sel => {
+        sel = sel.trim();
+        if (sel.endsWith('::before')) return el === c && c.matches(sel.slice(0, -8));
+        return el !== c && el.matches(sel);
+    })).map(r => [r.style.getPropertyValue(prop), r.style.getPropertyPriority(prop)]);
+    ui.sync({ fight: true });
+    assert.deepEqual(on(g, 'background'), [['none', 'important']], 'fight on a short view: no panel');
+    assert.deepEqual(on(g, 'pointer-events'), [['none', '']]);
+    assert.deepEqual(on(btn, 'pointer-events'), [['auto', '']]);
+    assert.deepEqual(on(c, 'clip-path'), [['inset(0 0 0 var(--cthulhu-tray-group, 0px))', '']], 'the row band starts right of the group');
+    ui.destroy();
+    assert.deepEqual(on(g, 'background'), [], 'back after the fight');
+    c.classList.remove('tray-overflows');
+    assert.deepEqual(on(g, 'background'), [], 'a tray that fits has no panel to clear');
+    btn.remove();
+});
+
 test('tall views and no scene: the tray never moves', () => {
     for (const ui of [createFightUi({ doc, scene: page(960, 540) }), createFightUi({ doc })]) {
         ui.sync({ fight: true });

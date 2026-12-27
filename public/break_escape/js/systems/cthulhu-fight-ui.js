@@ -38,6 +38,15 @@ body.has-doom-top #cthulhu-callout { top: calc(var(--doom-top-clear, 46px) + 4px
 body.cthulhu-tray-aside #inventory-container { right: calc(32px + max(80px, calc(72px / var(--hud-zoom, 1)))) !important;
   background: none !important; }
 body.cthulhu-tray-aside #inventory-container > #player-hud-buttons { min-width: var(--cthulhu-tray-group, auto); flex-shrink: 0; }
+/* A full tray gives the group a solid backing (ui-themes.css, [data-ui-theme] ... .tray-overflows); widened, that panel
+   would hide the player and a slam, so it goes (slots under the group are hidden by tray-under-hud anyway). The group's
+   empty part lets taps through to the deck: only its buttons take them, and the slot-row band behind it (a full tray's
+   band spans the whole visible width) is cut back to start at the group's right edge. */
+body.cthulhu-tray-aside #inventory-container.tray-overflows > #player-hud-buttons { background: none !important; }
+body.cthulhu-tray-aside #inventory-container > #player-hud-buttons { pointer-events: none; }
+body.cthulhu-tray-aside #inventory-container > #player-hud-buttons .hud-button,
+body.cthulhu-tray-aside #inventory-container > #player-hud-buttons::before { pointer-events: auto; }
+body.cthulhu-tray-aside #inventory-container.tray-overflows::before { clip-path: inset(0 0 0 var(--cthulhu-tray-group, 0px)); }
 /* The ending: the bottom HUD and its buttons fade out (the player can neither act nor be hurt) and come back with the
    calm view. Faded, nothing in them takes a tap. */
 body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #health-ui-container, body.cthulhu-hud-faded #inventory-more,
