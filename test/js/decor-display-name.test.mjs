@@ -848,3 +848,9 @@ test('eh03 ship rooms: no set code in any placed prop name, owners and phrases r
         assert.equal(describeDecor(key), obs, key);
     }
 });
+
+test('lodge props read as plain names, with no set prefix', () => {
+    assert.equal(decorDisplayName('eh_lodge_cask'), 'Cask');
+    assert.equal(decorDisplayName('lodge_uc_bucket1'), 'Bucket');
+    assert.equal(decorDisplayName('eh_lodge_dartboard_old'), 'Old dartboard');
+});
