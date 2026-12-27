@@ -808,3 +808,74 @@ test('declared calm targets: listed and a fighter is shot; any other calm fighte
     assert.equal(rt.posts.length, 1);
     assert.equal(rt.posts[0].target, 'decoy');
 });
+
+// ---- K0: shot.accuses "target" (opt-in): the confirm names the target alone; no members are sent ----------------
+
+test('accuses target: the confirm names only the calm target (staff line kept), and no members are sent', async () => {
+    const asked = [];
+    const sprites = [sprite('ana', 100, 40), sprite('bram', 140, 60), sprite('gwen', 60, 200)];
+    const { handle, rt, globals } = live({ suspects: ['ana', 'bram'], staff: ['gwen'], sprites, shotExtra: { accuses: 'target' },
+        names: { ana: 'Ana', bram: 'Bram', gwen: 'Gwen' }, confirm: async (...a) => { asked.push(a[0]); return true; } });
+    handle.draw();
+    assert.equal(await handle._fireAt(sprites[0]), 'fired');
+    assert.deepEqual(asked, ['Fire here? Ana will take it as an accusation.\nGwen will see it.']);
+    assert.equal(rt.posts.length, 1);
+    assert.equal('members' in rt.posts[0], false, 'no members key at all');
+    assert.equal(rt.posts[0].target, 'ana');
+    assert.equal(globals.bs_rounds, 5);
+});
+
+test('accuses target: a hostile target with calm members by it asks nothing; without the setting it still asks', async () => {
+    const sprites = [sprite('ana', 100, 40), sprite('bram', 140, 60), sprite('h', 200, 180)];
+    const on = live({ suspects: ['ana', 'bram'], hostile: ['h'], sprites, shotExtra: { accuses: 'target' }, confirm: async () => assert.fail('asked') });
+    on.handle.draw();
+    assert.equal(await on.handle._fireAt(sprites[2]), 'fired');
+    assert.equal('members' in on.rt.posts[0], false);
+    let asked = 0;
+    const off = live({ suspects: ['ana', 'bram'], hostile: ['h'], sprites, confirm: async () => { asked++; return true; } });
+    off.handle.draw();
+    assert.equal(await off.handle._fireAt(sprites[2]), 'fired');
+    assert.equal(asked, 1);
+    assert.deepEqual(off.rt.posts[0].members, ['ana', 'bram'], 'the lodge path sends every calm member');
+    await settle(); // the round lands before the next test swaps the window
+});
+
+test('accuses target: not_here, sync and bad_target each say their line, keep the rounds and land nothing', async () => {
+    for (const [reason, answer] of [
+        ['not_here', () => { throw refusal('not_here'); }],
+        ['bad_target', () => { throw refusal('bad_target'); }],
+        ['sync', () => ({ ok: false, reason: 'sync' })]
+    ]) {
+        const sprites = [sprite('ana', 100, 40)];
+        const { handle, said, globals, down, angry } = live({ suspects: ['ana'], sprites, shotExtra: { accuses: 'target' }, answer });
+        handle.draw();
+        assert.equal(await handle._fireAt(sprites[0]), 'refused', reason);
+        await settle();
+        assert.deepEqual(said, [MSG.refused[reason]], reason);
+        assert.equal(globals.bs_rounds, ROUNDS, `${reason}: the rounds are kept`);
+        assert.deepEqual([[...down], [...angry]], [[], []], `${reason}: no knock-out drawn, nobody turned`);
+        assert.equal(handle.inFlight(), false, `${reason}: the gate is ready again`);
+    }
+    assert.equal(MSG.refused.not_here, 'Not from here. The round stays in the gun.');
+    assert.equal(MSG.refused.sync, 'Not now. The round stays in the gun.');
+});
+
+test('ShotGate: lost, then a failed sync, then a retry: one shotId throughout', async () => {
+    const sent = [];
+    let mode = 'down';
+    const gate = new ShotGate({ rounds: () => 6, wait: noWait, request: async (body) => {
+        sent.push(body.shotId);
+        if (mode === 'down') throw netErr();
+        if (mode === 'sync') return { ok: false, reason: 'sync' };
+        return { ok: true, rounds: 5 };
+    } });
+    assert.equal(await gate.fire('a', { body: { target: 'a' } }), 'lost');
+    mode = 'sync';
+    const why = [];
+    assert.equal(await gate.fire('a', { body: { target: 'a' }, onRefused: (r) => why.push(r) }), 'refused');
+    assert.deepEqual(why, ['sync']);
+    mode = 'up';
+    assert.equal(await gate.fire('a', { body: { target: 'a' } }), 'fired');
+    assert.equal(new Set(sent).size, 1, 'the same id every time');
+    assert.equal(gate.unsent, null);
+});
