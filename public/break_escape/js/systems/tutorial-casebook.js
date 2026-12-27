@@ -291,7 +291,9 @@ export function markDeclined(w = win()) { setFlag(w, FLAGS.declined); w?.__tutor
 /** A relaunch from the preferences starts the steps again; a clue already found still counts. */
 export function resetProgress(w = win()) {
     for (const k of [FLAGS.opened, FLAGS.key, FLAGS.laptop, FLAGS.osint, FLAGS.started, FLAGS.done, FLAGS.declined]) clearFlag(w, k);
-    try { w?.stateSync?.sync?.(); } catch (e) { /* the next sync carries it */ }
+    if (casebookConfig(w?.gameScenario)) {
+        try { w?.stateSync?.sync?.(); } catch (e) { /* the next sync carries it */ }
+    }
     // Watch again: what the player does during the relaunched basics counts, as it did the first time
     const t = w?.__tutorialCasebookTracker;
     if (t) { t.reviewed = false; t.start(); } else startTracker(w);

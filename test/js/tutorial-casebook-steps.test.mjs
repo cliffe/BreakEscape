@@ -568,6 +568,13 @@ test('a relaunch syncs the cleared flags and watches again', async () => {
     t.stop();
 });
 
+test('a relaunch in a game without the setting forces no sync', () => {
+    reset({});
+    const before = syncs;
+    cb.resetProgress(win);
+    assert.equal(syncs, before);
+});
+
 // game.js's checkAndShowTutorial, run as written with its five dependencies handed in
 async function runGameCheck({ scenario = SCENARIO, globals = {}, basics = false, yes = false } = {}) {
     reset(scenario);
