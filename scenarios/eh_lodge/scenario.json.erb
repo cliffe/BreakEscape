@@ -5934,6 +5934,10 @@ CREDITS
           <%# T5 missing guest: one line when the event was dealt and settled, none otherwise %>
           { "text": "Mrs Tregear, a guest, nearly followed a fake note down to the boathouse. You talked her out of it.", "style": "entry", "condition": "globalVars.tide_guest_safe === true" },
           { "text": "Mrs Tregear followed a fake note down to the boathouse and was hurt. One call to her sister would have shown it was a lie.", "style": "warning", "condition": "globalVars.tide_guest_cost === true && globalVars.tide_guest_safe !== true" },
+          { "text": "What would have stopped the insurance call: ringing the company back on a number you already know.", "style": "entry", "condition": "globalVars.tide_caller_list_out === true" },
+          { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_refused === true && globalVars.tide_caller_list_out !== true" },
+          { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
+          { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           <%# Task lodge_case_solved completes only at go-below with no mistakes, which is exactly grade clean %>
           { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
@@ -5974,6 +5978,10 @@ CREDITS
           <%# T5 missing guest: one line when the event was dealt and settled, none otherwise %>
           { "text": "Mrs Tregear, a guest, nearly followed a fake note down to the boathouse. You talked her out of it.", "style": "entry", "condition": "globalVars.tide_guest_safe === true" },
           { "text": "Mrs Tregear followed a fake note down to the boathouse and was hurt. One call to her sister would have shown it was a lie.", "style": "warning", "condition": "globalVars.tide_guest_cost === true && globalVars.tide_guest_safe !== true" },
+          { "text": "What would have stopped the insurance call: ringing the company back on a number you already know.", "style": "entry", "condition": "globalVars.tide_caller_list_out === true" },
+          { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_refused === true && globalVars.tide_caller_list_out !== true" },
+          { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
+          { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
       }<% end %>

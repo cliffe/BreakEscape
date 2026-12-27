@@ -19,6 +19,7 @@ import { engineModuleUrl, dataUrl } from './helpers/engine-module-url.mjs';
 import { inventoryMenuUrl } from './fixtures/inventory-menu-url.mjs';
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
+import { holds } from './helpers/mapping-sim.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
 
@@ -399,3 +400,25 @@ for (const [kind, picks] of [['refused', ['Sorry, not over the phone']], ['check
         assert.equal(await b.tap(), DESK);
     });
 }
+
+test('credits: win and lost carry the caller lines once each, and never "kept it" beside a list that went out', () => {
+    const lists = [];
+    const visit = (x) => {
+        if (Array.isArray(x)) {
+            const mine = x.filter((c) => /tide_caller_|tide_sleeper_home/.test(c?.condition || ''));
+            if (mine.length) lists.push(mine);
+        }
+        if (x && typeof x === 'object') Object.values(x).forEach(visit);
+    };
+    visit(sc.music);
+    assert.equal(lists.length, 2);
+    for (const mine of lists) {
+        const on = (globals) => mine.filter((c) => holds(c.condition, { data: {}, globals })).map((c) => c.text.slice(0, 8));
+        assert.deepEqual(on({}), []);
+        assert.deepEqual(on({ tide_caller_list_out: true }), ['What wou']);
+        assert.deepEqual(on({ tide_caller_refused: true }), ['A caller']);
+        assert.deepEqual(on({ tide_caller_checked: true }), ['A caller']);
+        assert.deepEqual(on({ tide_caller_refused: true, tide_caller_list_out: true }), ['What wou']);
+        assert.deepEqual(on({ tide_sleeper_home: true }), ['A sleepw']);
+    }
+});
