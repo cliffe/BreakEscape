@@ -105,6 +105,9 @@ const model = await import(url('minigames/capture-log/capture-log-model.js'));
 const { PcSessions } = await import(url('systems/pc-sessions.js'));
 // The real keyring (no static imports); the device imports the same module copy dynamically.
 const { Keyring } = await import(url('systems/keyring.js'));
+// The real window.addNote (notes-minigame.js), kept aside: reset() puts its own stand-in there.
+await import(pathToFileURL(join(js, 'minigames/notes/notes-minigame.js')).href);
+const realAddNote = window.addNote;
 const { addToInventory, removeFromInventory, initializeInventory, processInitialInventoryItems, trayStateOf, refreshInventoryTray } = inv;
 
 // A reader: any minigame the device's rows open (a text file, a desktop).
@@ -927,12 +930,14 @@ async function wifiGame({ keyed = true } = {}) {
     if (keyed) window.gameScenario.wifiKeyed = { toldWhen: ['told_key'] };
     window.networkLinks = {};
     let wifiKeys = [];
-    api.wifiCalls = 0;
     api.get = async (path) => {
         if (path !== '/capture_secrets') return { secrets: {} };
         api.wifiCalls++;
         return { secrets: {}, wifiKeys };
     };
+    // A request still on its way from an earlier test's device lands now, not in the count
+    await settle(50);
+    api.wifiCalls = 0;
     add(HOLDER);
     refreshInventoryTray();
     await settle(30);
@@ -941,9 +946,8 @@ async function wifiGame({ keyed = true } = {}) {
 
 test('M1: a note added with no log opened badges the log, one request for a burst of finds', async () => {
     const g = await wifiGame();
-    // The load asks (two in this harness, open in HANDOVER.md); the burst below adds exactly one
     const atLoad = api.wifiCalls;
-    assert.ok(atLoad >= 1, 'asked after load');
+    assert.equal(atLoad, 1, 'asked once after load');
     assert.equal(badge(), null, 'nothing found yet');
     g.find([WK]);
     window.eventDispatcher.emit('note_added', {});
@@ -953,6 +957,19 @@ test('M1: a note added with no log opened badges the log, one request for a burs
     assert.equal(badge(), '1');
     assert.equal(api.wifiCalls, atLoad + 1, 'one request for the burst');
     assert.equal(device(), null, 'the log was never opened');
+});
+
+test('R2-M1: a note the player saves through the real addNote asks once and badges', async () => {
+    const g = await wifiGame();
+    g.find([WK]);
+    realAddNote('Desk note', 'HB-Staff: Kettle-Orbit-42');
+    realAddNote('Desk note', 'HB-Staff: Kettle-Orbit-42'); // the same note again: no signal
+    await until(() => badge() === '1');
+    await settle(30);
+    assert.equal(badge(), '1');
+    assert.equal(api.wifiCalls, 2, 'the load, then one for the note');
+    assert.equal(window.eventDispatcher.log.filter(n => n === 'note_saved').length, 1);
+    assert.equal(window.eventDispatcher.log.includes('note_added'), false);
 });
 
 test('M1: a toldWhen global asks again; any other global does not', async () => {

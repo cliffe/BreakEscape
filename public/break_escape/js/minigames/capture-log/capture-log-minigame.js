@@ -230,7 +230,7 @@ export function ensureListening() {
     // read, a toldWhen global, and once now, so a key found before a reload badges too. Never
     // inventory_changed: the tray refresh after an answer raises it, which would ask again. Each
     // handler asks nothing in a game with no keyed network.
-    for (const name of ['note_added', 'item_picked_up:*', 'wifi_card_seen']) d.on(name, onWifiFindMaybe);
+    for (const name of ['note_added', 'note_saved', 'item_picked_up:*', 'wifi_card_seen']) d.on(name, onWifiFindMaybe);
     d.on('global_variable_changed:*', onGlobalChanged);
     scheduleWifiKeys();
     return true;

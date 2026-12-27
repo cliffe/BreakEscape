@@ -1464,7 +1464,9 @@ window.addNote = function(title, text, important = false, noticeStyle = null) {
     console.log('Note created:', note);
     
     window.gameState.notes.push(note);
-    
+    // A signal of its own, for the capture log alone (found Wi-Fi keys): not note_added, which
+    // missions' event mappings listen to.
+    window.eventDispatcher?.emit?.('note_saved', { title });
     
     return note;
 };
