@@ -75,7 +75,7 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["handler"], "observations": "The handler is on speed dial." },
+      "npcIds": ["handler"], "observations": "My number's on speed dial." },
     { "type": "case-file", "id": "ship_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each of the crew goes in here.",
       "minigameData": { "mode": "deduction" } }
@@ -533,7 +533,7 @@ v_objs = {
       "npcs": [
         <%= v_crew.call('dev', 'Dev Raman', 'dev_raman', 5, 4) %>,
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
-          "voice": { "name": "Charon", "language": "en-US", "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Satellite link", "skipIfGlobal": "s_briefing_done" },
           "eventMappings": [
@@ -671,7 +671,8 @@ v_fore << v_cap
             { "text": "You left one of them free.", "condition": "globalVars.s_standing_n === 1" },
             { "text": "You left at least two of them free.", "condition": "globalVars.s_standing_n >= 2" },
             { "text": "You did one of them a favour.", "condition": "globalVars.s_altar_n === 1" },
-            { "text": "You did two or more of them a favour.", "condition": "globalVars.s_altar_n >= 2" }
+            { "text": "You did two or more of them a favour.", "condition": "globalVars.s_altar_n >= 2" },
+            { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." }
           ]
         },
         "credits": [
@@ -694,7 +695,7 @@ v_fore << v_cap
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
         { "taskId": "s_reach_foredeck", "title": "Go out to the foredeck (through the mess)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "onComplete": { "unlockTask": "s_take_debrief" } },
-        { "taskId": "s_take_debrief", "title": "Talk to the handler on your phone", "type": "manual", "status": "locked" }
+        { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked" }
       ] }
   ],
   "triggers": [

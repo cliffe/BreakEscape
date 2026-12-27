@@ -49,8 +49,8 @@ VAR dev_lost_seen = false
 === start ===
 { dev_met or dev_done(): -> hub }
 ~ dev_met = true
-Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said you'd be up.
 { pq_dev_lost: -> hub }
+Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said you'd be up.
 { pq_dev_early or pq_dev_ready:
     Dev Raman: Is that my star-sight workbook? I've been after that all evening. #set_global:pq_dev_taken:true
     ~ pq_dev_taken = true

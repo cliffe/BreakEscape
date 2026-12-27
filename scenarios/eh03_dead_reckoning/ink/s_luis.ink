@@ -49,8 +49,8 @@ VAR luis_lost_seen = false
 === start ===
 { luis_met or luis_done(): -> hub }
 ~ luis_met = true
-Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 { pq_luis_lost: -> hub }
+Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 { pq_luis_early or pq_luis_ready:
     Luis Ferreira: Ah, you've got the ninth tray. I was about to come looking for it. #set_global:pq_luis_taken:true
     ~ pq_luis_taken = true

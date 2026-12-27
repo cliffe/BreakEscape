@@ -18,7 +18,7 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
 + {kit_asked_cabins and not kit_key_given} [Can I read your cabin reports?] -> key
 + {not kit_picks_told} [Have you got any lock picks?]
     ~ kit_picks_told = true
-    Kit: My pick set's in the bosun's locker, over there. Half the deck padlocks are seized with salt, so leave it where I can find it.
+    Kit: My pick set lives in the bosun's locker, over there. Half the deck padlocks are seized with salt, so borrow it if you like. Just put it back after.
     -> hub
 + [The captain says you'll keep anyone I put down.]
     Kit: That's right. You put them down, I'll lock them in and sit on the door.

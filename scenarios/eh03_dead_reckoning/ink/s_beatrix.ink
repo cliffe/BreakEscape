@@ -49,8 +49,8 @@ VAR beatrix_lost_seen = false
 === start ===
 { beatrix_met or beatrix_done(): -> hub }
 ~ beatrix_met = true
-Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's very patient with me.
 { pq_beatrix_lost: -> hub }
+Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's very patient with me.
 { pq_beatrix_early or pq_beatrix_ready:
     Beatrix Lund: Oh, that's my camera. Wherever did you find it? #set_global:pq_beatrix_taken:true
     ~ pq_beatrix_taken = true
@@ -249,7 +249,7 @@ Beatrix Lund: I won't see it come up now. The others will, and that's enough.
 
 // Foredeck, once something has come up over the bow, if she has not left (C4 places her).
 === twist ===
-Beatrix Lund: That's what they send up first.
+Beatrix Lund: It came over the bow, dear. I can hear more of them in the water.
 + [Leave her.]
     #exit_conversation
     -> twist

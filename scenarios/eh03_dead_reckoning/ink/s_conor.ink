@@ -49,8 +49,8 @@ VAR conor_lost_seen = false
 === start ===
 { conor_met or conor_done(): -> hub }
 ~ conor_met = true
-Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit on the stool, not the transmitter.
 { pq_conor_lost: -> hub }
+Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit on the stool, not the transmitter.
 { pq_conor_early or pq_conor_ready:
     Conor Devlin: Is that my price list? Cheers, I've been looking for that. #set_global:pq_conor_taken:true
     ~ pq_conor_taken = true

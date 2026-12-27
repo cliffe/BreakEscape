@@ -49,8 +49,8 @@ VAR joan_lost_seen = false
 === start ===
 { joan_met or joan_done(): -> hub }
 ~ joan_met = true
-Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch anything with a dial on it.
 { pq_joan_lost: -> hub }
+Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch anything with a dial on it.
 { pq_joan_early or pq_joan_ready:
     Joan Kettering: That's my engine logbook you've got. I'll be wanting it back. #set_global:pq_joan_taken:true
     ~ pq_joan_taken = true
