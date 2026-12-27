@@ -158,6 +158,22 @@ test('module: place makes one spot per member with the label, type and room; dro
     assert.equal(window.bodySearch, undefined);
 });
 
+test('module: bodyOf gives the body a live spot lies on, and null for a removed spot or any other object (join_proof M)', () => {
+    const world = makeWorld();
+    world.ko.add('ded_a');
+    globalThis.window = { rooms: world.rooms, npcManager: { getNPC: (id) => world.npcs[id] }, currentPlayerRoom: 'hall' };
+    const h = BS.installBodySearch({ isSearchable: (s) => world.ko.has(s), search: () => {}, label: (s) => `Search ${s}` });
+    const a = h.place('ded_a');
+    const body = world.npcs.ded_a._sprite || world.npcs.ded_a.sprite;
+    assert.ok(body);
+    assert.equal(h.bodyOf(a), body);
+    assert.equal(h.bodyOf({ scenarioData: { type: 'body_search', suspect: 'ded_a' } }), null, 'a look-alike is not the spot');
+    assert.equal(h.bodyOf(null), null);
+    h.remove('ded_a');
+    assert.equal(h.bodyOf(a), null);
+    h.uninstall();
+});
+
 test('module: the spot is the same for any member: only the id, name and place differ', () => {
     const world = makeWorld();
     for (const s of ['ded_a', 'ded_b']) world.ko.add(s);

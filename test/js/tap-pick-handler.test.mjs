@@ -235,6 +235,34 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
+// ── join_proof M: a tap on a knocked-out member's body is a tap on her search spot ──
+// The spot (body-search.js) sits on the torso, stepped aside off the drops; a tap on her legs or on a drop lying on
+// her used to leave the spot out and open a menu of the drops alone.
+function bodyScene() {
+    const body = npc('ravi', 200, 100, { depth: 50 });                                         // figure: x 190-210, y 82-122
+    const spot = sprite('search_ravi', 172, 70, 32, 32, { originX: 0.5, originY: 0.5, depth: 4900,
+        data: { type: 'body_search', suspect: 'ravi' } });                                     // stepped aside up and left
+    const charger = sprite('charger', 198, 110, 16, 16, { depth: 10 });                        // a drop on her legs
+    const w = world({ player: { x: 185, y: 100 }, objects: [spot, charger], npcs: [body], ko: ['ravi'] });
+    w.win.bodySearch = { bodyOf: (o) => (o === spot ? body : null) };
+    return w;
+}
+test('handler body search: a tap on the body away from the spot and the drops searches her', () => {
+    const w = bodyScene();
+    w.tap(208, 95);                              // on her figure, 44 px from the spot's centre, only near the charger
+    assert.deepEqual(w.log, ['use:search_ravi']);
+});
+test('handler body search: a tap on a drop lying on her body lists the search first, then the drop', () => {
+    const w = bodyScene();
+    w.tap(205, 118);                             // on her figure and on the charger's pixels
+    assert.deepEqual(w.log, ['menu:search_ravi|charger']);
+});
+test('handler body search: a tap off her figure is unchanged (the drop alone)', () => {
+    const w = bodyScene();
+    w.tap(212, 124);                             // the charger, outside her figure
+    assert.deepEqual(w.log, ['use:charger']);
+});
+
 // ── M1: an in-reach NPC over a far object ──
 test('handler M1: a tap on Sarah\'s figure over the far directory talks to her, no menu', () => {
     const player = { x: 126, y: 71 };
