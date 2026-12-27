@@ -56,6 +56,37 @@ test('each room above the hub puts its south door on the matching hub door', () 
     }
 });
 
+// ---- doorTiles: a doors[] `tile` pins a single N/S door; without one nothing moves ----
+const pair = (extra = {}) => ({ rooms: {
+    low: { connections: { north: 'high' }, ...extra.low }, high: { connections: { south: 'low' }, ...extra.high }
+} });
+const pairDoors = (sc, pos = { low: { x: 160, y: 0 }, high: { x: 160, y: -224 } }) => {
+    const d = { low: dim, high: dim };
+    const one = (id) => calculateDoorPositionsForRoom(id, pos[id], d[id], sc.rooms[id].connections, pos, d, sc)[0];
+    return [one('low'), one('high')];
+};
+
+test('a pinned tile moves both sides of the doorway to it, whichever room carries it', () => {
+    const north = { doorTiles: [{ connectedRoom: 'high', direction: 'north', tile: 5 }] };
+    const south = { doorTiles: [{ connectedRoom: 'low', direction: 'south', tile: 5 }] };
+    const usual = pairDoors(pair());
+    for (const sc of [pair({ low: north }), pair({ high: south })]) {
+        const [a, b] = pairDoors(sc);
+        assert.equal(a.x, 160 + 176);
+        assert.equal(b.x, 160 + 176);
+        assert.deepEqual([a.y, b.y], usual.map((d) => d.y), 'only x moves');
+    }
+});
+
+test('without a usable tile the doors stay where they were', () => {
+    const usual = pairDoors(pair());
+    assert.equal(usual[0].x, usual[1].x);
+    for (const doorTiles of [[], [{ connectedRoom: 'other', direction: 'north', tile: 5 }], [{ connectedRoom: 'high', direction: 'south', tile: 5 }],
+        [{ connectedRoom: 'high', direction: 'north', tile: '5' }], [{ connectedRoom: 'high', direction: 'north' }], [null]]) {
+        assert.deepEqual(pairDoors(pair({ low: { doorTiles } })), usual);
+    }
+});
+
 // ---- outdoor rooms: an open join has no door; a room without `outdoor` keeps every door ----
 test('an open join gets no door on either side; a closed connection keeps its door', () => {
     const dimO = { widthPx: 320, heightPx: 320, stackingHeightPx: 256, widthTiles: 10, heightTiles: 10 };

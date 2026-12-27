@@ -840,6 +840,22 @@ function stackingWidthOf(dim) {
 }
 
 /**
+ * The world x a scenario pins a single N/S doorway to, or null (then the usual left/right placement stands).
+ * `tile` on a doors[] entry is the door's column, counted in tiles from that room's left edge. Either room of the
+ * pair may carry it and both sides read the same entry, so the two doors always meet. The server sends the entries
+ * as `doorTiles` ({ connectedRoom, direction, tile }), because the first page load leaves `doors` out.
+ */
+function pinnedDoorX(roomId, connectedRoom, direction, gameScenario, allPositions) {
+    const opposite = direction === 'north' ? 'south' : 'north';
+    for (const [id, to, dir] of [[roomId, connectedRoom, direction], [connectedRoom, roomId, opposite]]) {
+        const tile = gameScenario?.rooms?.[id]?.doorTiles?.find?.(d => d?.connectedRoom === to && d.direction === dir)?.tile;
+        const pos = allPositions?.[id];
+        if (Number.isInteger(tile) && pos) return pos.x + (tile + 0.5) * TILE_SIZE;
+    }
+    return null;
+}
+
+/**
  * Place a single north door with asymmetric alignment fix
  * CRITICAL: Handles negative modulo correctly and aligns with multi-door rooms
  */
@@ -870,6 +886,9 @@ function placeNorthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
             return { x: alignedDoorX, y: doorY, connectedRoom };
         }
     }
+
+    const pinnedX = pinnedDoorX(roomId, connectedRoom, 'north', gameScenario, allPositions);
+    if (pinnedX !== null) return { x: pinnedX, y: roomPosition.y + TILE_SIZE, connectedRoom };
 
     // Default: Deterministic left/right placement based on the SHARED WALL y-coordinate.
     // For a north door the shared wall IS roomPosition.y (the room's top edge), so
@@ -964,6 +983,9 @@ function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
             return { x: alignedDoorX, y: doorY, connectedRoom };
         }
     }
+
+    const pinnedX = pinnedDoorX(roomId, connectedRoom, 'south', gameScenario, allPositions);
+    if (pinnedX !== null) return { x: pinnedX, y: roomPosition.y + roomHeightPx - TILE_SIZE, connectedRoom };
 
     // Default: Deterministic placement based on the SHARED WALL y-coordinate.
     // Using the room origin would flip parity for rooms with different stacking heights

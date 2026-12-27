@@ -210,6 +210,25 @@ module BreakEscape
       assert_not game.filtered_scenario_for_bootstrap["rooms"]["start"].key?("doorStyles")
     end
 
+    test 'filtered_scenario_for_bootstrap sends doors[] tile entries as doorTiles and nothing else of the door' do
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["doors"] = [
+        { "connectedRoom" => "start", "direction" => "south", "tile" => 5, "locked" => true, "requires" => "secret-value" },
+        { "connectedRoom" => "elsewhere", "direction" => "north", "tile" => { "requires" => "secret-value" } },
+        { "connectedRoom" => "elsewhere", "direction" => "north", "tile" => "secret-value" },
+        nil
+      ]
+      game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario_data: data)
+      game.save(validate: false)
+
+      rooms = game.filtered_scenario_for_bootstrap["rooms"]
+      assert_equal [{ "connectedRoom" => "start", "direction" => "south", "tile" => 5 }], rooms["next_room"]["doorTiles"]
+      assert_not rooms["next_room"].key?("doors")
+      assert_not rooms["next_room"].key?("doorStyles")
+      assert_not rooms["start"].key?("doorTiles")
+      assert_not_includes rooms["next_room"].to_json, "secret-value"
+    end
+
     test 'filtered_scenario_for_bootstrap keeps a room lockedHint' do
       # lockedHint is the door's "how to get the key" line. unlock-system.js appends it
       # to the locked-door toast, so it must survive the bootstrap filter (lab R3 F1):

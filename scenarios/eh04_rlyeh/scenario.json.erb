@@ -749,7 +749,10 @@ end
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
       "outdoor": { "openSides": ["south"] },
       "connections": { "east": "bridge", "west": "basin", "north": "run_deck" },
-      "doors": [{"connectedRoom": "basin", "direction": "west", "doorStyle": "eh_gap_deck"}],
+      "doors": [
+        {"connectedRoom": "basin", "direction": "west", "doorStyle": "eh_gap_deck"},
+        {"connectedRoom": "run_deck", "direction": "north", "tile": 5}
+      ],
       "npcs": [
         <%= v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4, 4,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,

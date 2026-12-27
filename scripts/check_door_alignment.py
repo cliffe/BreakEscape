@@ -61,8 +61,21 @@ def pos_single(d, cur, con, cp, D):
         x, y = cp[0] - n['sw'], cp[1]
     return align(x, y)
 
-def door(rid, d, P, D):
+def pinned_x(rooms, rid, d, P):
+    """World x of a N/S door pinned by `tile` on a doors[] entry of either room (doors.js pinnedDoorX), or None."""
+    to = ((rooms.get(rid) or {}).get('connections') or {}).get(d)
+    if d not in ('north', 'south') or not isinstance(to, str): return None
+    for a, b, side in ((rid, to, d), (to, rid, OPP[d])):
+        for e in (rooms.get(a) or {}).get('doors') or []:
+            if isinstance(e, dict) and e.get('connectedRoom') == b and e.get('direction') == side:
+                if type(e.get('tile')) is int and a in P: return P[a][0] + e['tile'] * TILE + TILE // 2
+    return None
+
+def door(rid, d, P, D, rooms=None):
     p, m = P[rid], D[rid]
+    px = pinned_x(rooms or {}, rid, d, P)
+    if px is not None:
+        return (px, p[1] + (TILE if d == 'north' else m['h'] - TILE))
     if d == 'north':
         right = par(p[0], p[1]) == 1
         return (p[0] + m['sw'] - 48 if right else p[0] + 48, p[1] + TILE)
@@ -140,7 +153,7 @@ def run(path, as_json=False):
                 if not as_json: print(f'  ?? {a} {d}->{b}: reverse is {back!r}')
                 continue
             if a > b: continue  # each pair once
-            da, db = door(a, d, P, D), door(b, OPP[d], P, D)
+            da, db = door(a, d, P, D, rooms), door(b, OPP[d], P, D, rooms)
             axis = 0 if d in ('north', 'south') else 1
             ok = da[axis] == db[axis]
             if ok and axis == 1:
