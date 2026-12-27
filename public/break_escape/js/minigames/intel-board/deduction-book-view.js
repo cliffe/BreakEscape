@@ -288,7 +288,10 @@ function keyPage(ctx) {
     const { ib, S } = ctx;
     const copies = copiesOf(ib);
     const sec = h('section', { class: 'ded-key ded-book-key', 'aria-label': ib.keyHeading }, h('h3', { class: 'ded-h ded-key-title', text: ib.keyHeading }));
-    if (ib.labels.keyGuilty) sec.appendChild(h('p', { class: 'ded-line ded-book-keyintro', 'data-control': 'guilty-count', text: ib.labels.keyGuilty }));
+    // how to read the key goes above it; the count says "2 to find", since "x2" on a line means copies in play
+    if (!ib.quests && S.bookKeyIntro) sec.appendChild(h('p', { class: 'ded-line ded-book-keyhow', text: S.bookKeyIntro }));
+    const count = ib.labels.bookKeyGuilty || ib.labels.keyGuilty;
+    if (count) sec.appendChild(h('p', { class: 'ded-line ded-book-keyintro', 'data-control': 'guilty-count', text: count }));
     const lines = h('div', { class: 'ded-book-keylines' });
     for (const l of ib.quests ? [] : ib.keyLines) {
         const el = keyLineEl(l, S, 'ded-book-keyline');

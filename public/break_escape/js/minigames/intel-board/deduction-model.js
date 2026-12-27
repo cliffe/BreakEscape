@@ -1133,7 +1133,7 @@ function buildIconBoard(a) {
         tip,
         tideChip: dv ? { shown: dv.shown === true, readout: dv.readout === undefined ? null : dv.readout, labels: dv.labels === undefined ? null : dv.labels, level: typeof dv.level === 'number' ? dv.level : null } : null,
         labels: {
-            keyGuilty: k === null ? null : fillString(S.keyGuilty, { k }), readyChip: ready === null ? null : fillString(S.readyChip, { n: ready }),
+            keyGuilty: k === null ? null : fillString(S.keyGuilty, { k }), bookKeyGuilty: k === null ? null : fillString(S.bookKeyGuilty, { k }), readyChip: ready === null ? null : fillString(S.readyChip, { n: ready }),
             wordsToggle: S.wordsToggle, fitsStamp: S.fitsStamp, deducedStamp: S.deducedStamp, byCount: S.byCount, noneFit: S.noneFit, holdNow: S.holdNow, allFound: S.allFound,
             countTip: S.countTip, readyLive: S.readyLive, guiltyNoun: nouns.guilty, clearNoun: nouns.clear
         },

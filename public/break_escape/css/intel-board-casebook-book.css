@@ -133,6 +133,7 @@
 :root .ded-root[data-casebook="book"] .ded-book-key { margin-top: 14px; padding: 0; background: none; border: 0; }
 :root .ded-root[data-casebook="book"] .ded-book-key .ded-key-title { font-size: 16px; line-height: 24px; margin: 0 0 4px; }
 :root .ded-root[data-casebook="book"] .ded-book-keyintro { margin: 0 0 8px; color: var(--bk-ink); }
+:root .ded-root[data-casebook="book"] .ded-book-keyhow { margin: 0 0 8px; color: var(--bk-ink); }
 :root .ded-root[data-casebook="book"] .ded-book-keylines { display: flex; flex-wrap: wrap; gap: 6px; }
 :root .ded-root[data-casebook="book"] .ded-book-keyline { flex: 1 1 180px; min-width: 0; margin: 0; padding: 4px; border: 2px solid var(--bk-ink); background: var(--bk-paper-hi); }
 :root .ded-root[data-casebook="book"] .ded-copies { font-size: 16px; line-height: 16px; color: var(--bk-edge); white-space: nowrap; }

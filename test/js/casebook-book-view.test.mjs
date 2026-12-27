@@ -300,3 +300,17 @@ test('phone: tapping a name puts focus on that person page heading', async () =>
         assert.equal(el.dataset.suspect, `${A}okafor`);
     } finally { window.matchMedia = mm; }
 });
+
+test('the key says how to read it, above the lines, and its count has no "x" (x2 on a line means copies)', async () => {
+    const f = bookFx();
+    f.deduction.guiltyCount = 2;
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    const { scene } = await open({ social, globals });
+    const key = scene.container.querySelector('.ded-book-key');
+    const how = key.querySelector('.ded-book-keyhow');
+    assert.equal(how.textContent, S0.bookKeyIntro);
+    const lines = key.querySelector('.ded-book-keylines');
+    assert.ok(how.compareDocumentPosition(lines) & window.Node.DOCUMENT_POSITION_FOLLOWING, 'the teaching line comes before the key lines');
+    const count = key.querySelector('[data-control="guilty-count"]');
+    assert.equal(count.textContent, '2 to find');
+});

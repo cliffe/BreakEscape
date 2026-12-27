@@ -256,7 +256,9 @@ const TABLE = {
     bookCopies: 'x<n>',
     bookInk: 'Ink: certain, you saw it',
     bookPencil: 'Pencil: hearsay, someone told you',
-    bookKeyIntro: 'A cultist matches one whole line of the key.',
+    bookKeyIntro: 'Someone fits when they match one whole line of the key.',
+    // the book's count of how many fit: no "x", which the key's lines use for copies in play
+    bookKeyGuilty: '<k> to find',
     bookNoCopies: 'none in play',
     originFound: 'Found in <place>',
     originFoundAny: 'Found',
