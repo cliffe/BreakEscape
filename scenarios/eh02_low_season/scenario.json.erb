@@ -647,8 +647,8 @@ v_objs = {
     v_box.call('safe', 'lost_property', 'Lost property', 'lodge_lost_box1', 7.05, 3.95,
                "A box of things guests left behind. A lot of guests here never come back for their things.",
                [v_quest_item.call('memory_card', 'Camera memory card', 'usb1', 'A small memory card in a paper sleeve, marked R.M.', "Rhys's memory card."),
-                v_prints.merge('id' => 'v_found_prints'),
-                v_gun.merge('id' => 'v_found_revolver')])
+                v_prints.merge('id' => 'v_found_prints', 'onePerType' => true),
+                v_gun.merge('id' => 'v_found_revolver', 'onePerType' => true)])
   ],
   'back_office' => [
     v_box.call('pc', 'desk_pc', 'Office PC', 'pc6', 6.6, 2.1, 'The office PC. The door lock software is on it, behind a password.',
@@ -684,8 +684,8 @@ v_objs = {
                [v_slip.call('p_rhys', "Rhys's phone photos", 'v_seen_rhys_p')], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true }),
     # Kits: the technician's use. Clip a keylogger on the guest PC's keyboard lead; once Samira signs in for you (her
     # ink), the keylogger shows what she typed.
-    v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
-                'observations' => "The guest PC's keyboard lead, running down behind the desk.",
+    v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_bug', 'name' => 'Guest PC keyboard lead', 'sprite' => 'cable', 'takeable' => false,
+                'observations' => "The guest PC's keyboard lead, running down behind the desk. A keylogger plugged in here would record what's typed on this PC.",
                 'observationVariants' => [{ 'condition' => 'globalVars.v_samira_mail_bugged === true',
                                             'value' => 'Your keylogger is on the lead, out of sight.' }],
                 'requiresItem' => 'keylogger', 'consumesItem' => true,
@@ -697,7 +697,7 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_capture', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
                 'readable' => true, 'noticeStyle' => 'paper', 'revealOnGlobal' => 'v_samira_mail_captured',
                 'observations' => 'Your keylogger, with what Samira typed.',
-                'text' => "Typed on the guest PC:\nsamira\n#{v_samira_mail}" }, 6.4, 3.6),
+                'text' => "Typed on the guest PC:\nUser name: samira\nPassword: #{v_samira_mail}" }, 6.4, 3.6),
     v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left open in the lounge. It wants her password.",
                [v_slip.call('p_grace', "Grace's lab account", 'v_seen_grace_p')],
                v_target.call('grace', 'lounge-laptop-2', [
@@ -849,7 +849,7 @@ v_objs = {
         { "type": "safe", "id": "hk_trolley", "name": "Housekeeping trolley", "takeable": false, "sprite": "cleaning_trolley1", "position": { "x": 6, "y": 3 }, "locked": false,
           "observations": "The housekeeper's trolley. The drawer is not locked.",
           "contents": [
-            { "type": "lockpick", "id": "hk_lockpick", "name": "Pick set", "takeable": true,
+            { "type": "lockpick", "id": "hk_lockpick", "name": "Pick set", "takeable": true, "onePerType": true,
               "observations": "A pick set in a cloth roll, tucked behind the spare soaps." },
             { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
               "text": <%= "Rooms to do today: 12, 15, 16, 17, 18.\nKey safe in the kitchen: #{v_key_safe}".to_json %> }
