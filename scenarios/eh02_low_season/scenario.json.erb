@@ -527,7 +527,7 @@ v_objs = {
                [v_slip.call('p_grace', "Grace's lab account", 'v_seen_grace_p')], v_password.call(v_grace_laptop))
   ],
   'kitchen' => [
-    v_box.call('safe', 'key_safe', 'Key safe', 'key_cabinet1', 8, 2, 'A small wall safe for keys. It wants a four-digit PIN.',
+    v_box.call('safe', 'key_safe', 'Key safe', 'key_cabinet1', 8, 2, 'A small wall safe for keys. Housekeeping use it. It wants a four-digit PIN.',
                [v_quest_item.call('brass_key_ring', 'Van and boat shed keys', 'key-ring', 'A key ring with a card tag: C.T., van and boat shed. The big key is for the boat shed.', "Colin Thwaite's van and boat shed keys.")],
                { 'lockType' => 'pin', 'requires' => v_key_safe }),
     v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch, with a small lock on the door.',
