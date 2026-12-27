@@ -1973,9 +1973,11 @@ export function installDeductionRuntime({
         const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues, builtBoardView(S, deduction)) || S.nudgeHowCount];
         return parts.join(' ');
     }
+    // A2 item 2: a suspect already handed their thing (vouched for) is as settled as a judged one: no nudge
+    const nudgeSettled = (s) => judged(s) || readG(`pq_${s}_handed`) === true;
     function showNudge(s) {
         writeState(nudgedKey(s), true);
-        if (kase.closed || judged(s)) return; // judged or closed while it waited: never nudged
+        if (kase.closed || nudgeSettled(s)) return; // judged, handed or closed while it waited: never nudged
         toast(nudgeText(s));
     }
     /**
@@ -2003,7 +2005,7 @@ export function installDeductionRuntime({
         const held = heldIds();
         const hold = isChat(currentMinigame());
         for (const s of suspects) {
-            if (nudgedRaw(s) !== undefined || judged(s) || !decidable(s, held)) continue;
+            if (nudgedRaw(s) !== undefined || nudgeSettled(s) || !decidable(s, held)) continue;
             // The public global at once (an open chat reads it); only the toast waits for the chat
             writeTogether([[`${DECIDABLE}${s}`, true, { openChat: true }], [nudgedKey(s), hold ? 'pending' : true]]);
             if (!hold) toast(nudgeText(s));
