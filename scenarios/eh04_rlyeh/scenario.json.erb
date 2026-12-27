@@ -50,8 +50,13 @@ end
   "startRoom": "bridge",
   "startPosition": { "x": 5, "y": 6 },
   "resumeSpawn": [
-    { "room": "run_deck", "x": 5, "y": 6, "whenGlobal": "pq_finale" }
+    { "room": "bridge", "x": 2, "y": 4, "whenGlobal": "pq_finale" },
+    { "room": "run_deck", "x": 5, "y": 6, "whenGlobal": "r_on_run_deck" }
   ],
+  "combat": { "respawnCheckpoint": [
+    { "room": "bridge", "x": 2, "y": 4, "whenGlobal": "pq_finale" },
+    { "room": "run_deck", "x": 5, "y": 6, "whenGlobal": "r_on_run_deck" }
+  ] },
   "lighting": { "enabled": true, "defaultMode": "on" },
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
   "startItemsInInventory": [
@@ -103,6 +108,7 @@ end
     "pq_<%= s %>_early": false,
 <% end %>
     "r_recorder_docked": false,
+    "r_on_run_deck": false,
     "rlyeh_grade": "",
     "rlyeh_lost_ids": "",
     "r_wronged_n": 0,
@@ -626,6 +632,8 @@ v_objs = {
       "actions": [{ "type": "open_rite", "trigger": "auto" }] },
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
       "actions": [{ "type": "open_rite", "trigger": "auto" }] },
+    { "id": "t_r_on_run_deck", "on": "room_entered:run_deck", "once": true,
+      "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] },
     { "id": "t_r_recorder_dock", "on": "global_variable_changed:r_recorder_docked", "where": { "value": true }, "once": true,
       "actions": [{ "type": "grant_fact", "fact": "solheim_p" }] },
 <%# Route triggers: each fires when the record is read (non-takeable slips send item_picked_up with onRead). %>
