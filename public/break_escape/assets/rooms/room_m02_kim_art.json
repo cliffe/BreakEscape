@@ -724,8 +724,8 @@
      "type": "",
      "visible": true,
      "gid": 6003,
-     "x": 238,
-     "y": 250,
+     "x": 237,
+     "y": 229,
      "width": 26,
      "height": 12
     },
@@ -736,7 +736,7 @@
      "type": "",
      "visible": true,
      "gid": 6004,
-     "x": 124,
+     "x": 120,
      "y": 128,
      "width": 10,
      "height": 11
@@ -748,8 +748,8 @@
      "type": "",
      "visible": true,
      "gid": 6005,
-     "x": 266,
-     "y": 222,
+     "x": 251,
+     "y": 216,
      "width": 10,
      "height": 11
     }
