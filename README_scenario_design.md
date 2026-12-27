@@ -5242,14 +5242,15 @@ Deadlines pause in chats only when `doom.drift.pauseIn` includes `conversation` 
 
 A topic-clue case deals its clues at game creation, so every game is a new puzzle. Each suspect has three topics (`location`, `interests`, `belongings`) and a fixed number of clue cells per topic. The server picks which clue sits in each cell, how many suspects are guilty (from `topicClues.cultists`, `{ "min": 1, "max": 3 }` by default, each count equally likely; `deduction.cultists` is read when it is absent), and which clues go undealt. Players find clues by reading logs, OSINT, errands, finds, one break-in per suspect, and by asking the suspects about each other. Talk is hearsay: an innocent answers truthfully; a cultist asked about a cultist (themselves included) names a clue nobody holds this game. The browser never sees a role, an unread clue, or whether an answer was a lie.
 
-It is opt-in. The mode is on when `topicClues` is an object; without it nothing changes. It replaces `roleSets` and `guiltyCount` (the validator refuses either beside it). The validator's `TC` rules (TC1 to TC17, `scripts/validate_social/topic_clues.rb`) check it; the full design is in `tmp/handover/be0-clue-build/ENGINE_PLAN_A.md` sections 1 and 6.
+It is opt-in. The mode is on when `topicClues` is an object; without it nothing changes. It replaces `roleSets` and `guiltyCount` (the validator refuses either beside it). The validator's `TC` rules (TC1 to TC19, `scripts/validate_social/topic_clues.rb`) check it; the full design is in `tmp/handover/be0-clue-build/ENGINE_PLAN_A.md` sections 1 and 6.
 
 **How clues are dealt.**
 - **Key clues** are the ones a profile rule names. They carry `count`, and every copy is dealt every game.
 - **Ordinary clues** have no `count`. Each topic's ordinary clues are its pool. The dealer deals them with repeats between people (two suspects may both own a scarf), never the same clue twice to one person, and always leaves at least one kind in each pool undealt. A lie names an undealt clue, so a lie is never something a suspect owns. TC6 asks for at least `tiles[topic] + 1` ordinary clues per topic, and for key copies that fit the topic's cells.
-- **Hidden clues** (`"hidden": true` in `topicClues.clues`) are kept out of sight: the dealer never puts one in a cell a reader lists or in the opening cell, so they turn up only in a room, a break-in or an answer. The validator errors when a hidden clue has no such cell to go to. Nothing in the browser marks a hidden clue.
+- **Hidden clues** (`"hidden": true` in `topicClues.clues`) are kept out of sight: the dealer never puts one in a cell a reader lists or in the opening cell, so they turn up only in a room (an object listed in `objectTexts` may show one), a break-in or an answer. The validator errors when a hidden clue has no such cell to go to. Nothing in the browser marks a hidden clue.
 - **Cells** are ordinary intel facts with fixed ids `tc_<suspect>_<topic>_<index>`. They carry `deduction.topic` and no `deduction.clue`: the dealer writes the clue. The dealer also shuffles a person's clues within a topic, so the clue at index 0 changes from game to game. A source that shows "one belonging of everyone" lists the index-0 belongings cells.
 - **`solution`** is written by the dealer at creation. Author it as `{}`.
+- **The opening clue** (`topicClues.opening.cell`) is held from the start. If an OSINT post shows it, give that post `"fact": "<the opening cell>"` and `"claimOnOpen": true`: the post's fact is claimed as soon as its page opens, not when it is read. The browser's first open lands on the page holding it, a site page (`site.page`) or a social profile (`site.<profile person>`).
 
 **Readers** are logs that list one cell for every suspect (the door log, the camera stills). At deal the dealer appends one row per suspect to the log source's `seedRows`, filling `{suspect}`, `{name}`, `{words}` and any `rowVars` key. `words` gives every clue of the topic either a string (how this source shows it, at most 40 characters) or `null` (this source could not see it: the row shows `notSeen`). Every suspect gets a row either way, so the log never gives the deal away by its length. Reading the log earns only the cells shown in words. Keep the words the same length and form, so no row stands out (TC15).
 
@@ -5257,144 +5258,147 @@ It is opt-in. The mode is on when `topicClues` is an object; without it nothing 
 
 **Engine-set ink variables** (declare the ones you use as `VAR ... = false` or `0`; the server sets them at every load): `tc_open_<suspect>`, `tc_mark_<suspect>` (booleans), `tc_held_<suspect>`, `tc_held_<suspect>_<topic>`, `tc_held_<topic>`, `tc_openers`, `tc_breakins`, `tc_asked` (integers). An ink `VAR tc_...` not on this list is an error (TC16).
 
-**A complete example to copy.** Five neutral suspects on a coast (`ash`, `bram`, `cole`, `dara`, `eve`), each an NPC in a room. Tiles 1, 2 and 2 give 25 cells. Rename the ids and words to fit your mission; keep the cell id pattern. The `<%# %>` lines are ERB comments: they vanish when the scenario renders, so the block works pasted into a `scenario.json.erb`. Only the keys this mode adds or changes are shown in full; the rest of `social.deduction` (`title`, `verdictNoun`, `brief`, `verdicts`, `stakes` and so on) is today's shape.
+**A complete example to copy.** Five neutral suspects on a coast (`ash`, `bram`, `cole`, `dara`, `eve`), each an NPC in a room, with the final Eldritch Hacker clue set and icons (`tmp/handover/be0-clue-build/CLUE_SET.md`). Tiles 1, 2 and 2 give 25 cells. It deals every cultist count from 1 to 3. Rename the ids and words to fit your mission; keep the cell id pattern. The `<%# %>` lines are ERB comments: they vanish when the scenario renders, so the block works pasted into a `scenario.json.erb`. Only the keys this mode adds or changes are shown in full; the rest of `social.deduction` (`title`, `verdictNoun`, `brief`, `verdicts`, `stakes` and so on) is today's shape.
 
 ```erb
 <%# ---- Inside the scenario root. The door log and camera stills are readers: the dealer appends their rows. %>
 "logSources": {
   "door_log":      { "title": "Harbour door log", "events": ["badge_swipe"], "seedRows": [] },
-  "camera_stills": { "title": "Quay camera stills", "events": ["badge_swipe"], "seedRows": [] }
+  "camera_stills": { "title": "Quay camera stills", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Seen" }
 },
-<%# ---- askCost and breakInCost name doom sources. repeat must cover the most uses: suspects x suspects x 3 asks (75), suspects break-ins (5). %>
+<%# ---- askCost and breakInCost name doom sources. repeat must cover the most charges, or later ones add no threat (TC11 warns): %>
+<%# suspects x the askCap (5 x 3 = 15; with no askCap, suspects x suspects x 3 = 75), and one break-in per suspect (5). %>
 "doom": {
   "label": "Suspicion", "max": 100, "start": 0,
   "sources": {
-    "tc_ask":     { "amount": 2, "reason": "Word gets round that you are asking questions", "repeat": 75 },
+    "tc_ask":     { "amount": 2, "reason": "Word gets round that you are asking questions", "repeat": 15 },
     "tc_breakin": { "amount": 8, "reason": "Someone notices their things were moved", "repeat": 5 }
   }
 },
 "social": {
   "intelFacts": {
-    <%# ---- The 25 cells: tc_<suspect>_<topic>_<index>. topic, never clue. Every route has a place (TC12) and every cell a route that is not npc (TC16). %>
+    <%# ---- The 25 cells: tc_<suspect>_<topic>_<index>. topic, never clue. Every route has a place (TC12) and every cell a route that is not npc, or a break-in (TC16). %>
     <%# Location index 0 is listed by the door log; belongings index 0 by the camera stills, so each such cell lists that reader as an ops route (TC14). %>
-    "tc_ash_location_0":    { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
-    "tc_ash_interests_0":   { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "interests",  "routes": [ { "via": "osint",  "id": "ash_profile",   "place": "Ash's club page" } ] } },
-    "tc_ash_interests_1":   { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "interests",  "routes": [ { "via": "favour", "id": "ash",           "place": "A favour for Ash" } ] } },
-    "tc_ash_belongings_0":  { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
-    "tc_ash_belongings_1":  { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "belongings", "routes": [ { "via": "object", "id": "ash_locker",    "place": "Ash's locker" } ] } },
-    "tc_bram_location_0":   { "subject": "bram", "deduction": { "suspect": "bram", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
-    "tc_bram_interests_0":  { "subject": "bram", "deduction": { "suspect": "bram", "topic": "interests",  "routes": [ { "via": "osint",  "id": "bram_profile",  "place": "Bram's club page" } ] } },
-    "tc_bram_interests_1":  { "subject": "bram", "deduction": { "suspect": "bram", "topic": "interests",  "routes": [ { "via": "favour", "id": "bram",          "place": "A favour for Bram" } ] } },
-    "tc_bram_belongings_0": { "subject": "bram", "deduction": { "suspect": "bram", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
-    "tc_bram_belongings_1": { "subject": "bram", "deduction": { "suspect": "bram", "topic": "belongings", "routes": [ { "via": "object", "id": "bram_locker",   "place": "Bram's locker" } ] } },
-    "tc_cole_location_0":   { "subject": "cole", "deduction": { "suspect": "cole", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
-    "tc_cole_interests_0":  { "subject": "cole", "deduction": { "suspect": "cole", "topic": "interests",  "routes": [ { "via": "osint",  "id": "cole_profile",  "place": "Cole's club page" } ] } },
-    "tc_cole_interests_1":  { "subject": "cole", "deduction": { "suspect": "cole", "topic": "interests",  "routes": [ { "via": "favour", "id": "cole",          "place": "A favour for Cole" } ] } },
-    "tc_cole_belongings_0": { "subject": "cole", "deduction": { "suspect": "cole", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
-    "tc_cole_belongings_1": { "subject": "cole", "deduction": { "suspect": "cole", "topic": "belongings", "routes": [ { "via": "object", "id": "cole_locker",   "place": "Cole's locker" } ] } },
-    "tc_dara_location_0":   { "subject": "dara", "deduction": { "suspect": "dara", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
-    "tc_dara_interests_0":  { "subject": "dara", "deduction": { "suspect": "dara", "topic": "interests",  "routes": [ { "via": "osint",  "id": "dara_profile",  "place": "Dara's club page" } ] } },
-    "tc_dara_interests_1":  { "subject": "dara", "deduction": { "suspect": "dara", "topic": "interests",  "routes": [ { "via": "favour", "id": "dara",          "place": "A favour for Dara" } ] } },
-    "tc_dara_belongings_0": { "subject": "dara", "deduction": { "suspect": "dara", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
-    "tc_dara_belongings_1": { "subject": "dara", "deduction": { "suspect": "dara", "topic": "belongings", "routes": [ { "via": "object", "id": "dara_locker",   "place": "Dara's locker" } ] } },
-    "tc_eve_location_0":    { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
-    "tc_eve_interests_0":   { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "interests",  "routes": [ { "via": "osint",  "id": "eve_profile",   "place": "Eve's club page" } ] } },
-    "tc_eve_interests_1":   { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "interests",  "routes": [ { "via": "favour", "id": "eve",           "place": "A favour for Eve" } ] } },
-    "tc_eve_belongings_0":  { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
-    "tc_eve_belongings_1":  { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [ { "via": "object", "id": "eve_locker",    "place": "Eve's locker" } ] } },
+    <%# Belongings index 1 has no route of its own: the break-in or an answer finds it (an objectTexts object could show it too). %>
+    "tc_ash_location_0":  { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_ash_interests_0": { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "interests",  "routes": [ { "via": "osint",  "id": "ash_profile",    "place": "Ash's club page", "room": "harbour_office" } ] } },
+    "tc_ash_interests_1": { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "interests",  "routes": [ { "via": "favour", "id": "ash",           "place": "A favour for Ash" } ] } },
+    "tc_ash_belongings_0":{ "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_ash_belongings_1":{ "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "belongings", "routes": [] } },
+    "tc_bram_location_0": { "subject": "bram", "deduction": { "suspect": "bram", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_bram_interests_0":{ "subject": "bram", "deduction": { "suspect": "bram", "topic": "interests",  "routes": [ { "via": "osint",  "id": "bram_profile",   "place": "Bram's club page", "room": "harbour_office" } ] } },
+    "tc_bram_interests_1":{ "subject": "bram", "deduction": { "suspect": "bram", "topic": "interests",  "routes": [ { "via": "favour", "id": "bram",          "place": "A favour for Bram" } ] } },
+    "tc_bram_belongings_0":{ "subject": "bram", "deduction": { "suspect": "bram", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_bram_belongings_1":{ "subject": "bram", "deduction": { "suspect": "bram", "topic": "belongings", "routes": [] } },
+    "tc_cole_location_0": { "subject": "cole", "deduction": { "suspect": "cole", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_cole_interests_0":{ "subject": "cole", "deduction": { "suspect": "cole", "topic": "interests",  "routes": [ { "via": "osint",  "id": "cole_profile",   "place": "Cole's club page", "room": "harbour_office" } ] } },
+    "tc_cole_interests_1":{ "subject": "cole", "deduction": { "suspect": "cole", "topic": "interests",  "routes": [ { "via": "favour", "id": "cole",          "place": "A favour for Cole" } ] } },
+    "tc_cole_belongings_0":{ "subject": "cole", "deduction": { "suspect": "cole", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_cole_belongings_1":{ "subject": "cole", "deduction": { "suspect": "cole", "topic": "belongings", "routes": [] } },
+    "tc_dara_location_0": { "subject": "dara", "deduction": { "suspect": "dara", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_dara_interests_0":{ "subject": "dara", "deduction": { "suspect": "dara", "topic": "interests",  "routes": [ { "via": "osint",  "id": "dara_profile",   "place": "Dara's club page", "room": "harbour_office" } ] } },
+    "tc_dara_interests_1":{ "subject": "dara", "deduction": { "suspect": "dara", "topic": "interests",  "routes": [ { "via": "favour", "id": "dara",          "place": "A favour for Dara" } ] } },
+    "tc_dara_belongings_0":{ "subject": "dara", "deduction": { "suspect": "dara", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_dara_belongings_1":{ "subject": "dara", "deduction": { "suspect": "dara", "topic": "belongings", "routes": [] } },
+    "tc_eve_location_0":  { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_eve_interests_0": { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "interests",  "routes": [ { "via": "osint",  "id": "eve_profile",    "place": "Eve's club page", "room": "harbour_office" } ] } },
+    "tc_eve_interests_1": { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "interests",  "routes": [ { "via": "favour", "id": "eve",           "place": "A favour for Eve" } ] } },
+    "tc_eve_belongings_0":{ "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_eve_belongings_1":{ "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [] } },
     <%# ---- A story mark: an ordinary fact (never a cell, never in a profile) that opens the "About the ... you found" talk. %>
     "ash_mark": { "subject": "ash", "text": "Answered the fake harbour-master email." }
   },
   "deduction": {
     "suspects": ["ash", "bram", "cole", "dara", "eve"],
-    <%# ---- Required in this mode: the guilty count is drawn evenly from this range. No guiltyCount. %>
-    "cultists": { "min": 1, "max": 3 },
     "solution": {},
     <%# ---- Exactly these three slot ids, in menu order. The label is per mission; the icon is the casebook's topic picture. %>
     "slots": [
-      { "id": "location",   "label": "Last night", "perSuspect": "exactlyOne", "icon": "slot-where" },
-      { "id": "interests",  "label": "Interests",  "perSuspect": "oneOrMore",  "icon": "slot-want" },
-      { "id": "belongings", "label": "Belongings", "perSuspect": "oneOrMore",  "icon": "slot-has" }
+      { "id": "location",   "label": "Last night", "perSuspect": "exactlyOne", "icon": "relic-where" },
+      { "id": "interests",  "label": "Interests",  "perSuspect": "oneOrMore",  "icon": "relic-want" },
+      { "id": "belongings", "label": "Belongings", "perSuspect": "oneOrMore",  "icon": "slot-carry" }
     ],
-    <%# ---- Key clues carry count; ordinary clues do not. Pools here: location 3 of 4 kinds, interests 5 of 6, belongings 5 of 6. %>
-    <%# With "boardView": "icons" every clue also needs an icon (DL45). %>
+    <%# ---- The final clue set (tmp/handover/be0-clue-build/CLUE_SET.md): key clues carry count, ordinary clues do not. %>
+    <%# Pools: location 3 cells from 4 kinds, interests 5 from 6, belongings 5 from 6. Icons are the committed relic set (DL45). %>
     "clues": {
-      "key_slipway": { "slot": "location",   "label": "The slipway",      "count": 2 },
-      "loc_chapel":  { "slot": "location",   "label": "The chapel" },
-      "loc_inn":     { "slot": "location",   "label": "The inn" },
-      "loc_quay":    { "slot": "location",   "label": "The quay" },
-      "loc_home":    { "slot": "location",   "label": "At home" },
-      "key_almanac": { "slot": "interests",  "label": "The tide almanac", "count": 2 },
-      "key_bells":   { "slot": "interests",  "label": "The drowned bells", "count": 2 },
-      "int_fishing": { "slot": "interests",  "label": "Fishing" },
-      "int_choir":   { "slot": "interests",  "label": "The choir" },
-      "int_cards":   { "slot": "interests",  "label": "Cards" },
-      "int_birds":   { "slot": "interests",  "label": "Seabirds" },
-      "int_charts":  { "slot": "interests",  "label": "Old sea charts" },
-      "int_garden":  { "slot": "interests",  "label": "Gardening" },
-      "key_pendant": { "slot": "belongings", "label": "A pale-gold pendant", "count": 1 },
-      "key_tattoo":  { "slot": "belongings", "label": "A wave tattoo",       "count": 2 },
-      "key_medal":   { "slot": "belongings", "label": "A lifeboat medal",    "count": 3 },
-      "bel_scarf":   { "slot": "belongings", "label": "A red scarf" },
-      "bel_pipe":    { "slot": "belongings", "label": "A clay pipe" },
-      "bel_watch":   { "slot": "belongings", "label": "A pocket watch" },
-      "bel_flask":   { "slot": "belongings", "label": "A hip flask" },
-      "bel_compass": { "slot": "belongings", "label": "A brass compass" },
-      "bel_lantern": { "slot": "belongings", "label": "A storm lantern" }
+      "key_tide":        { "slot": "location",   "label": "Water's edge",      "icon": "relic-tide",        "count": 2 },
+      "loc_below":       { "slot": "location",   "label": "Below",             "icon": "relic-stairs" },
+      "loc_high":        { "slot": "location",   "label": "Up high",           "icon": "ladder" },
+      "loc_hall":        { "slot": "location",   "label": "The hall",          "icon": "relic-hall" },
+      "loc_quarters":    { "slot": "location",   "label": "Own quarters",      "icon": "relic-desk" },
+      "key_bells":       { "slot": "interests",  "label": "Drowned bells",     "icon": "drowned-bell",      "count": 2 },
+      "key_towns":       { "slot": "interests",  "label": "Drowned towns",     "icon": "drowned-town",      "count": 3 },
+      "int_diving":      { "slot": "interests",  "label": "Wreck diving",      "icon": "diving-helmet" },
+      "int_songs":       { "slot": "interests",  "label": "Sea songs",         "icon": "concertina" },
+      "int_finds":       { "slot": "interests",  "label": "Seabed finds",      "icon": "amphora" },
+      "int_bottles":     { "slot": "interests",  "label": "Ships in bottles",  "icon": "bottle-ship" },
+      "int_lighthouses": { "slot": "interests",  "label": "Lighthouses",       "icon": "lighthouse" },
+      "int_charts":      { "slot": "interests",  "label": "Old sea charts",    "icon": "sea-chart" },
+      "key_pendant":     { "slot": "belongings", "label": "Pale-gold pendant", "icon": "gold-pendant",      "count": 1 },
+      "key_medal":       { "slot": "belongings", "label": "Lifeboat medal",    "icon": "lifeboat-medal",    "count": 3 },
+      "key_tattoo":      { "slot": "belongings", "label": "Wave tattoo",       "icon": "relic-wave-tattoo", "count": 1 },
+      "bel_coin":        { "slot": "belongings", "label": "Wreck coin",        "icon": "relic-coin" },
+      "bel_badge":       { "slot": "belongings", "label": "Museum badge",      "icon": "relic-name-tag" },
+      "bel_compass":     { "slot": "belongings", "label": "Pocket compass",    "icon": "compass" },
+      "bel_spyglass":    { "slot": "belongings", "label": "Spyglass",          "icon": "spyglass" },
+      "bel_souwester":   { "slot": "belongings", "label": "Sou'wester",        "icon": "souwester" },
+      "bel_whistle":     { "slot": "belongings", "label": "Bosun's whistle",   "icon": "bosun-whistle" }
     },
-    <%# ---- atLeast: "any n of these". Here line 3 is any two of four signs. %>
+    <%# ---- atLeast: "any n of these". Line 3 is any three of four signs. %>
     "profiles": [
-      { "id": "line1", "label": "The gold", "text": "Anyone wearing a pendant of pale gold.",
+      { "id": "line1", "label": "The gold", "text": "Anyone with a pale-gold pendant.",
         "rule": { "has": "key_pendant" } },
-      { "id": "line2", "label": "The bells", "text": "Anyone at the slipway who listens for the drowned bells, unless they hold a lifeboat medal.",
-        "rule": { "all": [ { "has": "key_slipway" }, { "has": "key_bells" }, { "not": { "has": "key_medal" } } ] } },
-      { "id": "line3", "label": "Two signs", "text": "Anyone with any two of: the slipway, the tide almanac, a wave tattoo, a lifeboat medal.",
-        "rule": { "atLeast": { "n": 2, "of": ["key_slipway", "key_almanac", "key_tattoo", "key_medal"] } } }
+      { "id": "line2", "label": "The bells", "text": "Anyone at the water's edge and into the drowned bells, unless they hold a lifeboat medal.",
+        "rule": { "all": [ { "has": "key_tide" }, { "has": "key_bells" }, { "not": { "has": "key_medal" } } ] } },
+      { "id": "line3", "label": "Three signs", "text": "Anyone with any three of: water's edge, drowned bells, drowned towns, wave tattoo.",
+        "rule": { "atLeast": { "n": 3, "of": ["key_tide", "key_bells", "key_towns", "key_tattoo"] } } }
     ],
     "topicClues": {
+      <%# ---- The guilty count, drawn evenly from this range (default 1 to 3). Never guiltyCount or roleSets beside it (TC1). %>
+      "cultists": { "min": 1, "max": 3 },
       <%# ---- Cells per suspect per topic, 1 to 3 each. %>
       "tiles": { "location": 1, "interests": 2, "belongings": 2 },
       <%# ---- One entry per clue (TC5). text: casebook sentence; said: the spoken answer; x: the short thing a chat frame fills in. %>
       <%# All subject-free, so they read right about anyone; 60 characters at most (x 40), no { in them. saidSelf is optional. %>
       "clues": {
-        "key_slipway": { "text": "Was down at the slipway last night.", "said": "Down at the slipway, late on.", "x": "the slipway" },
-        "loc_chapel":  { "text": "Was at the chapel last night.",      "said": "At the chapel, I think.",      "x": "the chapel" },
-        "loc_inn":     { "text": "Was at the inn last night.",         "said": "In the inn, most of the night.", "x": "the inn" },
-        "loc_quay":    { "text": "Was on the quay last night.",        "said": "Out on the quay.",             "x": "the quay" },
-        "loc_home":    { "text": "Stayed at home last night.",         "said": "Home, early.",                 "x": "home", "saidSelf": "I was home early." },
-        "key_almanac": { "text": "Keeps a tide almanac.",              "said": "Always reading that tide almanac.", "x": "the tide almanac" },
-        "key_bells":   { "text": "Listens for the drowned bells.",     "said": "Goes on about the drowned bells.", "x": "the drowned bells" },
-        "int_fishing": { "text": "Goes fishing.",                      "said": "Fishing, mostly.",             "x": "fishing", "saidSelf": "I fish, mostly." },
-        "int_choir":   { "text": "Sings in the choir.",                "said": "Sings in the choir.",          "x": "the choir" },
-        "int_cards":   { "text": "Plays cards.",                       "said": "Cards, at the inn.",           "x": "cards" },
-        "int_birds":   { "text": "Watches seabirds.",                  "said": "Watches the seabirds.",        "x": "seabirds" },
-        "int_charts":  { "text": "Collects old sea charts.",           "said": "Collects old sea charts.",     "x": "old sea charts" },
-        "int_garden":  { "text": "Keeps a garden.",                    "said": "Keeps a garden.",              "x": "the garden" },
+        "key_tide":        { "text": "Was down at the slipway.",                "said": "Down at the slipway, late on.",     "x": "the slipway" },
+        "loc_below":       { "text": "Was down in the hotel cellar.",           "said": "Down in the cellar, I think.",      "x": "the cellar" },
+        "loc_high":        { "text": "Was up on the roof.",                     "said": "Up on the roof, of all places.",    "x": "the roof" },
+        "loc_hall":        { "text": "Was in the lounge with everyone.",        "said": "In the lounge with the rest.",      "x": "the lounge" },
+        "loc_quarters":    { "text": "Was in their own room.",                  "said": "In their room, all evening.",       "x": "their room", "saidSelf": "In my room, all evening." },
+        "key_bells":       { "text": "Collects tales of bells ringing under the sea.", "said": "Always on about the drowned bells.", "x": "the drowned bells" },
+        "key_towns":       { "text": "Reads up on villages the sea has taken.", "said": "Reads about the drowned villages.", "x": "the drowned villages" },
+        "int_diving":      { "text": "Dives on old wrecks.",                    "said": "Dives on the old wrecks.",          "x": "wreck diving", "saidSelf": "I dive on the wrecks." },
+        "int_songs":       { "text": "Sings the old songs of the coast.",       "said": "Sings the old coast songs.",        "x": "the old songs" },
+        "int_finds":       { "text": "Catalogues pots raised from the seabed.", "said": "Catalogues pots from the seabed.",  "x": "seabed pots" },
+        "int_bottles":     { "text": "Builds ships in bottles.",                "said": "Builds ships in bottles.",          "x": "ships in bottles" },
+        "int_lighthouses": { "text": "Photographs old lighthouses.",            "said": "Photographs the old lighthouses.",  "x": "lighthouses" },
+        "int_charts":      { "text": "Collects old sea charts.",                "said": "Collects old sea charts.",          "x": "old sea charts" },
         <%# hidden: never in a reader's cell or the opening cell, so the camera stills never show it. %>
-        "key_pendant": { "text": "Keeps a pale-gold pendant out of sight.", "said": "Wears a gold pendant, under the collar.", "x": "a pale-gold pendant", "hidden": true },
-        "key_tattoo":  { "text": "Has a wave tattoo.",                 "said": "Has a wave tattoo on the wrist.", "x": "a wave tattoo" },
-        "key_medal":   { "text": "Holds a lifeboat medal.",            "said": "Got a lifeboat medal, years back.", "x": "a lifeboat medal" },
-        "bel_scarf":   { "text": "Wears a red scarf.",                 "said": "That red scarf, always.",      "x": "a red scarf" },
-        "bel_pipe":    { "text": "Smokes a clay pipe.",                "said": "Smokes a clay pipe.",          "x": "a clay pipe" },
-        "bel_watch":   { "text": "Carries a pocket watch.",            "said": "Carries a pocket watch.",      "x": "a pocket watch" },
-        "bel_flask":   { "text": "Carries a hip flask.",               "said": "Never without a hip flask.",   "x": "a hip flask" },
-        "bel_compass": { "text": "Carries a brass compass.",           "said": "Carries a brass compass.",     "x": "a brass compass" },
-        "bel_lantern": { "text": "Keeps a storm lantern.",             "said": "Keeps a storm lantern.",       "x": "a storm lantern" }
+        "key_pendant":     { "text": "Keeps a pale-gold pendant out of sight.", "said": "Wears a gold pendant, under the collar.", "x": "a pale-gold pendant", "hidden": true },
+        "key_medal":       { "text": "Wears a lifeboat medal.",                 "said": "Got a lifeboat medal, years back.", "x": "a lifeboat medal" },
+        "key_tattoo":      { "text": "Has a wave tattooed on one wrist.",       "said": "Has a wave tattoo on the wrist.",   "x": "a wave tattoo" },
+        "bel_coin":        { "text": "Carries an old coin from a wreck.",       "said": "Carries an old wreck coin.",        "x": "a wreck coin" },
+        "bel_badge":       { "text": "Wears a museum volunteer's badge.",       "said": "Wears that museum badge.",          "x": "a museum badge" },
+        "bel_compass":     { "text": "Carries a brass pocket compass.",         "said": "Carries a brass compass.",          "x": "a brass compass" },
+        "bel_spyglass":    { "text": "Carries a folding spyglass.",             "said": "Never without a spyglass.",         "x": "a spyglass" },
+        "bel_souwester":   { "text": "Wears a yellow sou'wester.",              "said": "That yellow sou'wester, always.",   "x": "a yellow sou'wester" },
+        "bel_whistle":     { "text": "Wears a bosun's whistle on a cord.",      "said": "Wears a bosun's whistle.",          "x": "a bosun's whistle" }
       },
       <%# ---- Readers: words for EVERY clue of the topic, a string (40 max) or null (this source cannot see it). A hidden clue's words should be null. %>
+      <%# {words} goes in the row's "note" and nowhere else (TC13): the log shows it in its own column, headed by the source's noteLabel. %>
       "readers": {
         "door_log": { "topic": "location", "index": 0, "place": "The door log",
-                      "row": { "at": "Mon {time}", "event": "badge_swipe", "as": "{suspect}", "detail": { "door": "{words}" } },
+                      "row": { "at": "Mon {time}", "event": "badge_swipe", "as": "{suspect}", "result": "ok", "note": "{words}" },
                       "rowVars": { "ash": { "time": "22:10" }, "bram": { "time": "22:25" }, "cole": { "time": "22:40" },
                                    "dara": { "time": "23:05" }, "eve": { "time": "23:30" } },
-                      "words": { "key_slipway": "Slipway gate", "loc_chapel": "Chapel door", "loc_inn": "Inn side door",
-                                 "loc_quay": "Quay gate", "loc_home": "Front door" },
+                      "words": { "key_tide": "Slipway gate", "loc_below": "Cellar door", "loc_high": "Roof hatch",
+                                 "loc_hall": "Lounge door", "loc_quarters": "Guest wing door" },
                       "notSeen": "No card used" },
         "camera_stills": { "topic": "belongings", "index": 0, "place": "The camera stills",
-                      "row": { "at": "Mon 21:00", "event": "badge_swipe", "as": "{suspect}", "detail": { "seen": "{words}" } },
-                      "words": { "key_pendant": null, "key_tattoo": "Tattoo on the wrist", "key_medal": "Medal on the coat",
-                                 "bel_scarf": "Red scarf", "bel_pipe": "Clay pipe in hand", "bel_watch": "Watch chain",
-                                 "bel_flask": "Hip flask in hand", "bel_compass": null, "bel_lantern": "Lantern in hand" },
+                      "row": { "at": "Mon 21:00", "event": "badge_swipe", "as": "{suspect}", "result": "ok", "note": "{words}" },
+                      "words": { "key_pendant": null, "key_medal": "Medal on the coat", "key_tattoo": "Tattoo on the wrist",
+                                 "bel_coin": "Coin in hand", "bel_badge": "Name badge", "bel_compass": null,
+                                 "bel_spyglass": "Spyglass in hand", "bel_souwester": "Yellow hat", "bel_whistle": "Whistle on a cord" },
                       "notSeen": "Nothing of note" }
       },
       <%# ---- The free first clue, an interests cell, earned at creation. It also opens talk with cole. %>
