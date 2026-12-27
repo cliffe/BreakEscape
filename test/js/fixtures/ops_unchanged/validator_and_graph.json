@@ -5814,7 +5814,7 @@
       "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "d130886b450003af25afe9d54426ca66e59e73b00466c117fafb993fd777a86b",
+      "sourceHash": "95a1ed3b1debfd49a2d7b87ede1fb05d2b776de29447e6e8a0bd9d551fc06b0f",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5999,7 +5999,7 @@
         "1. Missing recommended: 'rooms/reception_lobby/npcs[1]' has no behavior - NPCs should have storyPath, timedMessages, timedConversation, or eventMappings",
         "2. Missing recommended: 'rooms/reception_lobby/npcs[2]' has no behavior - NPCs should have storyPath, timedMessages, timedConversation, or eventMappings",
         "",
-        "ℹ Desk boxes: legacy in 13 map(s) (room_hospital_hall, room_hospital_hall_waiting, room_hospital_hall_ward, room_hospital_meeting, room_hospital_office_cto, room_hospital_office_it, room_hospital_office_security, room_hospital_reception, room_hospital_servers, room_hospital_staff, room_hospital_storage_1x1gu, room_hospital_waiting_1x1gu, room_hospital_ward); footprint in 0",
+        "ℹ Desk boxes: legacy in 13 map(s) (room_hospital_meeting, room_hospital_office_it, room_hospital_reception, room_hospital_servers, room_hospital_staff, room_hospital_storage_1x1gu, room_hospital_ward, room_m02_corridor_art, room_m02_kim_art, room_m02_security_art, room_m02_ward_approach_art, room_m02_ward_hall_art, room_m02_ward_vestibule_art); footprint in 0",
         "",
         "✓ Validation complete!",
         "Result: 5 errors (0 known), 54 warnings",

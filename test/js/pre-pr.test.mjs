@@ -29,6 +29,7 @@ const BINDING = 'lib/break_escape/scenario_binding.rb';
 const CHATTER = 'public/break_escape/js/systems/npc-needs-chatter.js';
 const HEARING = 'public/break_escape/js/systems/room-hearing.js';
 const PLAYER = 'public/break_escape/js/core/player.js';
+const T5_LIST = 'test/support/deduction_t5.rb';
 const FIXTURE_ROUTE = `const REPO = path.resolve(__dirname, '../../..');
 require(path.join(REPO, '${INK_JS}'));
 execFileSync('ruby', ['-r', path.join(REPO, '${BINDING}')]);
@@ -94,6 +95,7 @@ function makeRepo() {
     put(repo, 'scenarios/beta_two/dungeon_graph.md', 'beta\n');
     put(repo, 'scenarios/beta_two/dungeon_graph.html', '<p>beta</p>\n');
     put(repo, 'test/js/dummy.test.mjs', 'import test from "node:test";\ntest("ok", () => {});\n');
+    put(repo, T5_LIST, 'module DeductionT5\n  SCENARIOS = %w[alpha_one gamma_three].freeze\nend\n');
     put(repo, 'tools/run-ink-routes.real.sh', readFileSync(RUNNER_SRC, 'utf8'));
     put(repo, 'scripts/ink_runtime_check/m02_routes/route.js', FIXTURE_ROUTE);
     put(repo, 'scripts/ink_runtime_check/m02_routes/r1.json', '{ "mission": "scenarios/alpha_one" }\n');
@@ -341,6 +343,94 @@ test('--quick with --list or --picks prints the files and runs nothing', () => {
         assert.match(r.stdout, /^plan js-tests \(4 naming alpha_one\)$/m);
         assert.match(r.stdout, /^  test\/js\/b-thrice\.test\.mjs$/m);
     }
+});
+
+// --quick runs the saved T5 goldens of a changed mission that DeductionT5::SCENARIOS lists.
+function t5Branch(files, { args = ['--quick'], rails = 'echo "2 runs, 2 assertions, 0 failures, 0 errors, 0 skips"', setup } = {}) {
+    const repo = makeRepo();
+    stub(repo, 'bin/rails', `#!/usr/bin/env bash\necho "\${RBENV_VERSION} \${HEAVY_SLOT_HELD:-none} $*" >> "$(dirname "$0")/../rails.ran"\n${rails}\n`);
+    if (setup) setup(repo);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'base extra');
+    git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    for (const [rel, body] of Object.entries(files)) put(repo, rel, body);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'change');
+    const r = run(repo, args, { RBENV_VERSION: '2.7.8' });
+    const ran = existsSync(join(repo, 'rails.ran')) ? readFileSync(join(repo, 'rails.ran'), 'utf8').trim() : null;
+    return { r, ran };
+}
+const ALPHA_DATA = { 'scenarios/alpha_one/data.json': '{}\n' };
+
+test('--quick runs the T5 goldens of a changed listed mission, for that id only, in a heavy slot', () => {
+    const { r, ran } = t5Branch({ ...ALPHA_DATA, 'scenarios/beta_two/data.json': '{}\n' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const dir = 'test/controllers/break_escape';
+    assert.match(ran, /^2\.7\.8 [12] /);
+    assert.ok(ran.endsWith(` test ${dir}/deduction_room_data_test.rb ${dir}/deduction_bootstrap_test.rb -n /^test_T5_(alpha_one):_/`), ran);
+    assert.match(r.stdout, /^plan t5-goldens alpha_one$/m);
+    assert.match(r.stdout, /^t5-goldens\s+PASS\s+alpha_one, \d+ s .*2 runs/m);
+    assert.match(r.stdout, /^rails-tests\s+SKIP/m);
+});
+
+test('--quick runs no golden for a mission the list does not name, or for shared ink', () => {
+    for (const file of ['scenarios/beta_two/data.json', 'scenarios/ink/hub.ink', 'docs/notes.md']) {
+        const { r, ran } = t5Branch({ [file]: '{}\n' });
+        assert.equal(ran, null, file);
+        assert.doesNotMatch(r.stdout, /t5-goldens/, file);
+    }
+});
+
+test('--quick runs no golden for a change to only mission.json or the generated graphs', () => {
+    const names = ['mission.json', 'dungeon_graph.json', 'dungeon_graph.md', 'dungeon_graph.html'];
+    const { r, ran } = t5Branch(Object.fromEntries(names.map((n) => [`scenarios/alpha_one/${n}`, '{"ok":true,"x":1}\n'])));
+    assert.equal(ran, null);
+    assert.doesNotMatch(r.stdout, /t5-goldens/);
+});
+
+test('--quick --list shows the golden step and runs nothing', () => {
+    const { r, ran } = t5Branch(ALPHA_DATA, { args: ['--quick', '--list'] });
+    assert.match(r.stdout, /^plan t5-goldens alpha_one$/m);
+    assert.equal(ran, null);
+});
+
+for (const [what, body] of [
+    ['is not Ruby', 'module DeductionT5\n'],
+    ['has no SCENARIOS', 'module DeductionT5\nend\n'],
+    ['is empty', 'module DeductionT5\n  SCENARIOS = [].freeze\nend\n'],
+]) {
+    test(`--quick warns, and does not pass quietly, when the golden list ${what}`, () => {
+        const { r, ran } = t5Branch(ALPHA_DATA, { setup: (repo) => put(repo, T5_LIST, body) });
+        assert.equal(ran, null);
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(r.stdout, /^t5-goldens\s+WARN\s+cannot read DeductionT5::SCENARIOS/m);
+        assert.match(r.stdout, /PRE-PR PASS \(warnings\)/);
+    });
+}
+
+test('--quick warns when the name filter ran no test', () => {
+    const { r } = t5Branch(ALPHA_DATA, { rails: 'echo "0 runs, 0 assertions, 0 failures, 0 errors, 0 skips"' });
+    assert.match(r.stdout, /^t5-goldens\s+WARN/m);
+});
+
+test('--quick fails on a golden that differs, names the scenario and says how to re-record it', () => {
+    const { r } = t5Branch({ ...ALPHA_DATA, 'scenarios/gamma_three/data.json': '{}\n' }, {
+        rails: 'echo "BreakEscape::DeductionRoomDataTest#test_T5_alpha_one:_every_room [x.rb:1]:"; echo "4 runs, 4 assertions, 1 failures, 0 errors, 0 skips"; exit 1',
+    });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /^t5-goldens\s+FAIL/m);
+    assert.match(r.stdout, /^FAIL t5-goldens: the saved golden for alpha_one differs/m);
+    assert.doesNotMatch(r.stdout, /golden for gamma_three/);
+    assert.match(r.stdout, /DEDUCTION_T5_WRITE=1 bin\/rails test .* -n '\/\^test_T5_\(alpha_one\):_\/'$/m);
+    assert.match(r.stdout, /dated note in test\/support\/deduction_t5\.rb/);
+    assert.match(r.stdout, /PRE-PR FAIL/);
+});
+
+test('--quick fails when the golden tests cannot run, without blaming a golden', () => {
+    const { r } = t5Branch(ALPHA_DATA, { rails: 'echo "could not connect to the database"; exit 1' });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /did not get as far as comparing a golden \(alpha_one\)/);
+    assert.doesNotMatch(r.stdout, /golden for alpha_one differs/);
 });
 
 test('refuses a Co-authored-by trailer and lists the sha', () => {

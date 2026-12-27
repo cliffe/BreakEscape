@@ -1,0 +1,7 @@
+{ "steps": [
+  {"note":"already got it, not yet checked out: the early line"},
+  {"set":{"pq_v_lorna_early":true}},
+  {"talk":"lorna","picks":["Quiet tonight","already got it"]},
+  {"visits":{"already":1,"early":1,"hand_over":0}},
+  {"tags":{"quest:v_lorna":0}}
+] }

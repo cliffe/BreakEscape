@@ -67,7 +67,8 @@ if (!skip) {
     rendered = JSON.parse(r.stdout.trim().split('\n').pop());
 }
 
-const gameSrc = readFileSync(join(js, 'core/game.js'), 'utf8');
+// room maps are registered in game.js, or in art-sets.js for the rooms loaded per scenario
+const gameSrc = ['core/game.js', 'systems/art-sets.js'].map(f => readFileSync(join(js, f), 'utf8')).join('\n');
 const typeFile = {};
 for (const m of gameSrc.matchAll(/tilemapTiledJSON\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]/g)) typeFile[m[1]] = m[2];
 const mapCache = {};

@@ -228,6 +228,7 @@ export const ART_SETS = {
             tilemapTiledJSON('room_m02_ward_hall_art', 'rooms/room_m02_ward_hall_art.json'),
             image('camp_t_ward_hall', 'art_holding/camp_t/room_m02_ward_hall_art.png'),
             image('camp_t_blanket_stool', 'art_holding/camp_t/objects/camp_t_blanket_stool.png'),
+            image('camp_t_linen_parked', 'art_holding/camp_t/objects/camp_t_linen_parked.png'),
             image('camp_t_linen_skip', 'art_holding/camp_t/objects/camp_t_linen_skip.png'),
             image('camp_t_plant', 'art_holding/camp_t/objects/camp_t_plant.png'),
             image('camp_t_screen', 'art_holding/camp_t/objects/camp_t_screen.png'),

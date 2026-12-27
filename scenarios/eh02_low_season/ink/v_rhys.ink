@@ -27,6 +27,8 @@ VAR rhys_night_heard = false
 VAR rhys_speech_done = false
 VAR rhys_caught_done = false
 VAR rhys_found_done = false
+// Set while the hand-over warning is on screen, so a reopen shows it again
+VAR rhys_confirm_open = false
 
 // The other four, for his one line after anyone is knocked out (v_rhys_saw_ko) and to drop rumours about anyone down
 VAR v_rhys_saw_ko = false
@@ -68,7 +70,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {pq_v_rhys_revealed: -> found_out}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
-+ {not pq_v_rhys_taken and not pq_v_rhys_handed} [Lost something?]
++ {not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready} [Lost something?]
     -> quest_offer
 + {pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was?]
     -> quest_reminder
@@ -118,11 +120,18 @@ Narrator: You decide to hold on to it until you've looked at Rhys's phone and hi
 -> hub
 
 === quest_confirm ===
-Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
+{ rhys_confirm_open:
+    Narrator: You still have it. Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
+- else:
+    ~ rhys_confirm_open = true
+    Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
+}
 + [On second thoughts, I'll hold on to it a bit.]
+    ~ rhys_confirm_open = false
     Rhys Morgan: You're a cruel person. Go on, then. #delivery: joking
     -> hub
 + [There you go.]
+    ~ rhys_confirm_open = false
     -> quest_give
 
 === quest_give ===

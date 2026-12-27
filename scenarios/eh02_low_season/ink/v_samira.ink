@@ -27,6 +27,8 @@ VAR samira_night_heard = false
 VAR samira_speech_done = false
 VAR samira_caught_done = false
 VAR samira_found_done = false
+// Set while the hand-over warning is on screen, so a reopen shows it again
+VAR samira_confirm_open = false
 
 // The other four, for her one line after anyone is knocked out (v_samira_saw_ko) and to drop rumours about anyone down
 VAR v_samira_saw_ko = false
@@ -72,7 +74,7 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
     -> job
 + {not samira_night_heard} [Did you get any sleep last night?]
     -> last_night
-+ {not pq_v_samira_taken and not pq_v_samira_handed} [I could find out the room numbers for you.]
++ {not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you.]
     -> quest_offer
 + {pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_early} [What was it you needed again?]
     -> quest_reminder
@@ -118,11 +120,18 @@ Narrator: You decide to hold on to it until you've looked at Samira's mail and h
 -> hub
 
 === quest_confirm ===
-Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+{ samira_confirm_open:
+    Narrator: You still have it. Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+- else:
+    ~ samira_confirm_open = true
+    Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+}
 + [Actually, I'll hang on to it for now.]
+    ~ samira_confirm_open = false
     Samira Haddad: All right. I'll keep counting heads the slow way.
     -> hub
 + [Here you are.]
+    ~ samira_confirm_open = false
     -> quest_give
 
 === quest_give ===

@@ -1,0 +1,8 @@
+{ "steps": [
+  {"note":"already got it, checked out: straight to the hand-over"},
+  {"set":{"pq_v_colin_ready":true}},
+  {"talk":"colin","picks":["already got it"]},
+  {"visits":{"already":1,"hand_over":1,"early":0}},
+  {"offered":["Here you are"]},
+  {"tags":{"quest:v_colin":0}}
+] }

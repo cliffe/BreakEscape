@@ -1,0 +1,7 @@
+{ "steps": [
+  {"note":"already holding the item when asked: no 'I'll look' choice, a true one instead"},
+  {"set":{"pq_v_lorna_ready":true}},
+  {"talk":"lorna","picks":["Quiet tonight"]},
+  {"offered":["already got it"]},
+  {"notOffered":["have a look"]}
+] }

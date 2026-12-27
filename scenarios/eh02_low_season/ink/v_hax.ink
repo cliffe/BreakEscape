@@ -25,6 +25,9 @@ VAR hx_rooms_n = 0
 VAR hx_errand_n = 0
 VAR hx_favour_n = 0
 VAR hx_calls_n = 0
+VAR hx_safe_heard = false
+// Colin's errand: the key ring in the kitchen key safe
+VAR pq_v_colin_taken = false
 // She has said the debrief closes the case, so asking again goes straight to it.
 VAR hx_debrief_warned = false
 
@@ -41,6 +44,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 + {not pq_finale and hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
 + {not pq_finale and hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
 + {not pq_finale and hx_favour_n < 2} [Should I do the guests favours?] -> favour_hint
++ {not pq_finale and pq_v_colin_taken and not hx_safe_heard} [How do I open the kitchen key safe?] -> safe_hint
 + {not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
 + {not pq_finale} [What happens when I go to bed?] -> bed_hint
 + {pq_finale and not v_on_promenade} [Where do I go now?] -> night_hint
@@ -92,6 +96,11 @@ All right. Lights out. This is where the evening ends.
 - 1: Doing a guest a favour tells you who they are. It also helps them, whoever they are.
 - else: Check their errand and their room before you hand anything over. If you're still not sure, keep it.
 }
+-> hub
+
+=== safe_hint ===
+~ hx_safe_heard = true
+Housekeeping looks after the key safe. Staff who open it every day usually write the code down somewhere.
 -> hub
 
 === calls_hint ===
@@ -174,10 +183,10 @@ Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her
 -> debrief_warning
 
 === debrief_warning ===
-~ hx_debrief_warned = true
 Agent HaX: Next is the debrief: what happened to each of them. It closes the case.
 + {not v_debrief_go} [Run the debrief.] -> run_debrief
 + [Give me a minute.]
+    ~ hx_debrief_warned = true
     Agent HaX: Take it. Message me when you're ready.
     #exit_conversation
     -> DONE
