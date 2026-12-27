@@ -343,14 +343,17 @@ module BreakEscape
     end
 
     # The queued mark to release now, or nil. While a claim is held, every mark after it waits. A claimed mark also goes
-    # ahead of a later one (a fixed event included), so the cause never trails what the same hand-over set off.
+    # ahead of a later one (a fixed event included), so the cause never trails what the same hand-over set off; any
+    # earlier mark still queued then goes ahead of both.
     def next_release(state, cfg)
       order = cfg['marks'].map { |m| m['id'] }
       held = Array(state.dig('forward', 'pending')).filter_map { |p| order.index(p['mark']) }.min
       ready = held ? state['queue'].select { |q| order.index(q) < held } : state['queue']
       head = ready.first
       claimed = state.dig('forward', 'claimed') || {}
-      ready.find { |q| claimed.key?(q) && order.index(q) < order.index(head) } || head
+      return head unless ready.any? { |q| claimed.key?(q) && order.index(q) < order.index(head) }
+
+      ready.min_by { |q| order.index(q) }
     end
 
     def release!(state, cfg, writes, active_ms)
@@ -361,7 +364,7 @@ module BreakEscape
       return unless id
 
       state['queue'].delete(id)
-      ev =fixed_mark?(cfg, id) ? fixed_event(cfg, id) : pool_event(state, cfg, id)
+      ev = fixed_mark?(cfg, id) ? fixed_event(cfg, id) : pool_event(state, cfg, id)
       cause = state.dig('forward', 'claimed', id)
       writes[cause] = true if str?(cause) # just before the due global, so the line can hang on it
       writes[ev['due']] = true

@@ -239,6 +239,25 @@ module BreakEscape
       assert_equal({ 'a_cost' => true }, step(st, ms: 4 * MIN, globals: { 'a_warned' => true }, chat: 'caller'))
     end
 
+    test 'an earlier mark waiting for the gap is not overtaken by the claimed one when a fixed mark is queued' do
+      marks = [{ 'id' => 'ev_0', 'peakRise' => 4, 'minutes' => 10 }] + block['marks']
+      pool = block['pool'] + [{ 'id' => 'z', 'due' => 'z_due', 'warned' => 'z_warned', 'cost' => 'z_cost', 'fixedTask' => 'z_fixed' }]
+      cfg = TideEventModel.config_in('tideEvents' => block('marks' => marks, 'pool' => pool))
+      st = TideEventModel.fresh_state(cfg, { 'ev_0' => 'z', 'ev_1' => 'a', 'ev_2' => 'b' })
+      st['lastClosedMs'] = MIN # an event has just closed, so ev_0 waits out the 90 s gap
+      g = { 'pq_x_helped' => true }
+      assert_equal({}, step(st, peak: 5, ms: MIN + 1_000))
+      assert_equal({}, step(st, peak: 53, ms: MIN + 2_000, globals: g), 'the hand-over claims ev_1; its rise crosses deep')
+      assert_equal({}, step(st, peak: 53, ms: MIN + 30_000, globals: g), 'hold over, still in the gap')
+      assert_equal({ 'z_due' => true }, step(st, peak: 53, ms: MIN + 90_000, globals: g), 'ev_0 first')
+      step(st, peak: 53, ms: MIN + 100_000, globals: g, tasks: ['z_fixed'])
+      assert_equal({ 'v_cause_x' => true, 'a_due' => true },
+                   step(st, peak: 53, ms: MIN + 190_000, globals: g, tasks: ['z_fixed']), 'then the claimed one')
+      step(st, peak: 53, ms: MIN + 200_000, globals: g, tasks: %w[z_fixed a_fixed])
+      assert_equal({ 'deep_due' => true },
+                   step(st, peak: 53, ms: MIN + 290_000, globals: g, tasks: %w[z_fixed a_fixed]), 'then the fixed one')
+    end
+
     test 'deadline on the tick that opens its own chat, unsolved: charged one tick after the chat closes, once' do
       st = grace_state
       g = { 'a_warned' => true }
