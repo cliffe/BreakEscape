@@ -1,0 +1,113 @@
+{
+  "scenario": "test_art_rlyeh",
+  "start_room": "bridge",
+  "nodes": [
+    {
+      "id": "bridge",
+      "label": "Bridge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "open_deck",
+      "label": "Open Deck",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "captain_cabin",
+      "label": "Captain Cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "mess",
+      "label": "Mess",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "brig",
+      "label": "Brig",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "engine_room",
+      "label": "Engine Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "basin",
+      "label": "Basin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_steps",
+      "label": "Door Steps",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "square",
+      "label": "Square",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lab_hut",
+      "label": "Lab Hut",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "bridge",
+      "to": "open_deck",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "captain_cabin",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "mess",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "brig",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "engine_room",
+      "soft": false
+    },
+    {
+      "from": "open_deck",
+      "to": "basin",
+      "soft": false
+    },
+    {
+      "from": "basin",
+      "to": "door_steps",
+      "soft": false
+    },
+    {
+      "from": "basin",
+      "to": "square",
+      "soft": false
+    },
+    {
+      "from": "square",
+      "to": "lab_hut",
+      "soft": false
+    }
+  ]
+}
