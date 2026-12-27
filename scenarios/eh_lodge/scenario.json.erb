@@ -7875,14 +7875,14 @@ CREDITS
           {
             "id": "lodge_hs_wrona_quayle_own_name",
             "saysGlobal": "lodge_hs_mark_wrona_quayle_own_name",
-            "said": { "mark": "Says she opened the rite-moved link", "clean": "Says she left the rite-moved link alone" },
+            "said": { "mark": "Says she opened the change-of-plan link", "clean": "Says she left the change-of-plan link alone" },
             "dealFrom": {
               "subject": "ded_l_quayle",
               "slot": "M"
             },
             "text": {
-              "mark": "Quayle followed the rite-moved link, I heard.",
-              "clean": "Quayle ignored the rite-moved link, I heard."
+              "mark": "Quayle followed the change-of-plan link, I heard.",
+              "clean": "Quayle ignored the change-of-plan link, I heard."
             },
             "debriefText": "The rumour about Quayle was wrong."
           },
@@ -7931,14 +7931,14 @@ CREDITS
           {
             "id": "lodge_hs_quayle_oduya_own_name",
             "saysGlobal": "lodge_hs_mark_quayle_oduya_own_name",
-            "said": { "mark": "Opened the rite-moved link", "clean": "Left the rite-moved link alone" },
+            "said": { "mark": "Opened the change-of-plan link", "clean": "Left the change-of-plan link alone" },
             "dealFrom": {
               "subject": "ded_l_oduya",
               "slot": "M"
             },
             "text": {
-              "mark": "Delphine followed the rite-moved link, I heard.",
-              "clean": "Delphine ignored the rite-moved link, I heard."
+              "mark": "Delphine followed the change-of-plan link, I heard.",
+              "clean": "Delphine ignored the change-of-plan link, I heard."
             },
             "debriefText": "The rumour about Delphine was wrong."
           },
@@ -8738,9 +8738,9 @@ CREDITS
            "marked": true,
           "slot": "M",
           "icon": "envelope-out",
-          "label": "Followed the rite-moved link",
+          "label": "Followed the change-of-plan link",
           "short": "Followed link",
-          "clause": "followed the rite-moved link"
+          "clause": "followed the change-of-plan link"
         },
         "m_unopened": {
           "slot": "M",
@@ -9427,7 +9427,7 @@ CREDITS
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
-    "description": "Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the stronger the thing below is.",
+    "description": "Knocking out the wrong person, and helping anyone who's in on it, bring the tide in. Helping the honest and beating the guilty push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the harder it goes for you down there.",
     "style": "tide",
     "icon": "wave",
     "max": 100,
@@ -9540,17 +9540,17 @@ CREDITS
     },
     "thresholds": [
       {
-        "id": "stirs", "at": 50, "label": "Wave: robes on the stair", "icon": "wave",
+        "id": "stirs", "at": 50, "label": "Wave: trouble on the stairs", "icon": "wave",
         "toast": "Your handler: \"Past the wave. Robes on the vestry stairs now, and somebody's ironed them. Dagon wakes stronger.\"",
         "actions": []
       },
       {
-        "id": "robes", "at": 70, "label": "Eye: the thing below will be awake", "icon": "eye",
+        "id": "robes", "at": 70, "label": "Eye: a harder fight below", "icon": "eye",
         "toast": "Your handler: \"Past the eye. Dagon will be awake when you get down there.\"",
         "actions": []
       },
       {
-        "id": "rite", "at": 100, "label": "Skull: the rite begins", "icon": "skull",
+        "id": "rite", "at": 100, "label": "Skull: too late, it begins", "icon": "skull",
         "toast": "Your handler: \"The skull. The rite's begun. There's singing on this line, and I'm nowhere near the sea.\"",
         "actions": [ { "type": "open_rite" } ]
       }

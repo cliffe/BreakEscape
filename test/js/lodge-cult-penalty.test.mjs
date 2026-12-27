@@ -214,10 +214,15 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
         assert.match(t, /Name an innocent and the tide comes in sooner\./);
         assert.match(t, /Help a member with their errand and their file fills in, but if they're in on it, you have helped them\./);
     }
-    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the stronger the thing below is.');
+    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping anyone who\'s in on it, bring the tide in. Helping the honest and beating the guilty push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the harder it goes for you down there.');
     // the stated most is the drift's own cap, (until - start) levels in feet
     assert.equal(((sc.doom.drift.until - sc.doom.start) * sc.doom.display.scale).toFixed(1), '0.6');
-    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: robes on the stair', 'Eye: the thing below will be awake', 'Skull: the rite begins']);
+    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: trouble on the stairs', 'Eye: a harder fight below', 'Skull: too late, it begins']);
+    // The tide panel and the casebook's signs can be read before the second call, which is the first to
+    // speak of a rite, so none of these may.
+    const early = [sc.doom.description, ...sc.doom.thresholds.map((t) => t.label),
+        ...sc.social.deduction.clues.flatMap((c) => [c.label, c.clause])];
+    for (const line of early.filter(Boolean)) assert.doesNotMatch(line, /\b(rite|circle|cult\w*|dagon|robes?)\b/i, line);
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
     // The gauge line is said once in the handler, in tide_how (the hub's "How does the tide work?")
     assert.equal(handler.split('Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.').length - 1, 1, 'said once, in tide_how');
