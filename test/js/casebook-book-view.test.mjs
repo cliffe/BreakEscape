@@ -1,0 +1,208 @@
+// The casebook book (deduction-book-view.js) in jsdom: five boxes a row, hearsay in place of an empty tile, the clue's
+// words and source on hover and tap, the read-only verdict in the row, the "new" mark, and boards without the flag left
+// as they were. The jsdom set-up and copy list are the icon board view test's.
+// Run with: bin/test-js test/js/casebook-book-view.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../..');
+const js = join(root, 'public/break_escape/js');
+const FX = JSON.parse(readFileSync(join(here, 'fixtures/social/deduction-board.json'), 'utf8'));
+
+const dir = mkdtempSync(join(tmpdir(), 'casebook-book-view-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+for (const rel of ['minigames/intel-board/intel-board-minigame.js', 'minigames/intel-board/board-model.js',
+    'minigames/intel-board/deduction-model.js', 'minigames/intel-board/casebook-entries.js', 'minigames/intel-board/deduction-view.js', 'minigames/intel-board/deduction-icon-view.js', 'minigames/intel-board/deduction-book-view.js', 'minigames/intel-board/icon-art.js',
+    'systems/social-deduction.js', 'systems/deduction-strings.js', 'systems/doom-model.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'utils/npc-headshot.js',
+    'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
+    'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
+    'systems/global-writer.js', 'systems/social-influence.js', 'ui/influence-bar.js']) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
+}
+
+const dom = new JSDOM('<!doctype html><head></head><body></body>', { pretendToBeVisual: true, url: 'http://localhost/' });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+globalThis.MutationObserver = dom.window.MutationObserver;
+globalThis.Image = class { set src(v) { this._src = v; setTimeout(() => this.onerror?.(), 0); } get src() { return this._src; } };
+for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
+window.stateSync = { sync: () => {} };
+window.MinigameFramework = { currentMinigame: null, endMinigame() {} };
+
+const { IntelBoardMinigame } = await import(pathToFileURL(join(dir, 'minigames/intel-board/intel-board-minigame.js')));
+const { deductionStrings } = await import(pathToFileURL(join(dir, 'systems/deduction-strings.js')));
+const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')));
+const S0 = deductionStrings({});
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const A = 'ded_a_';
+const OKAFOR = ['a_okafor_pass', 'a_okafor_want', 'a_okafor_carry_1', 'a_okafor_carry_2'];
+
+function iconify(fx, extra) {
+    const f = clone(fx);
+    const d = f.deduction;
+    d.boardView = 'icons';
+    for (const [c, def] of Object.entries(d.clues)) def.icon = `ic-${c.replace(/_/g, '-')}`;
+    d.slots.forEach((y, i) => { y.icon = `slot-${i}`; y.short = `s${i}`; });
+    if (extra) extra(d, f);
+    return f;
+}
+function pub(held = [], mutate, fx = iconify(FX.A)) {
+    const f = clone(fx);
+    const social = { deduction: f.deduction, people: f.people, intelFacts: {} };
+    for (const id of held) social.intelFacts[id] = f.intelFacts[id];
+    if (mutate) mutate(social);
+    const globals = {};
+    for (const id of held) globals[`se_intel_${id}`] = true;
+    return { social, globals };
+}
+function grant(scene, ...ids) {
+    for (const id of ids) { scene.social.intelFacts[id] = FX.A.intelFacts[id]; window.gameState.globalVariables[`se_intel_${id}`] = true; }
+}
+
+function stubRuntime(globals, caseView = {}) {
+    const rt = {
+        calls: [], verdicts: {}, caseView,
+        setMark(s, mark, opts = {}) {
+            rt.calls.push(['setMark', s, mark, opts]);
+            globals[`ded_mark:${s}`] = mark === 'undecided' ? null : { mark, profile: opts.profile || null, because: opts.because || [] };
+            return { ok: true };
+        },
+        markDeducedSeen(sid) { rt.calls.push(['markDeducedSeen', sid]); if (globals[`ded_dseen:${sid}`] === true) return false; globals[`ded_dseen:${sid}`] = true; return true; },
+        markSeen() {}, async submitFinal() { return { ok: true }; }, async retryCall() { return { ok: true }; }, async declineRetry() { return { ok: true }; },
+        finishDebrief() { return Promise.resolve(); },
+        lastVerdict(s) { return rt.verdicts[s] || null; },
+        markTipSeen(tip) { rt.calls.push(['markTipSeen', tip]); if (globals['ded_tip:count'] === true) return false; globals['ded_tip:count'] = true; return true; },
+        getState() { return { case: caseView, truth: null, held: [], decidable: {} }; }
+    };
+    return rt;
+}
+
+let current = null;
+async function open({ social, globals, caseView = {}, params = {}, heard = [] }) {
+    current?.cleanup?.();
+    document.body.innerHTML = '';
+    document.head.innerHTML = '';
+    delete window.doomBar;
+    window.gameState = { globalVariables: globals, deductionCase: { heard } };
+    window.gameScenario = { social };
+    const rt = stubRuntime(globals, caseView);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const scene = new IntelBoardMinigame(container, { mode: 'deduction', runtime: rt, ...params });
+    scene._sceneType = 'intel-board';
+    window.MinigameFramework.currentMinigame = scene;
+    scene.init();
+    scene.start();
+    await scene.deductionReady;
+    current = scene;
+    return { scene, rt };
+}
+const card = (scene, id) => scene.container.querySelector(`.ded-card[data-suspect="${A}${id}"]`);
+const tiles = (scene, id) => [...card(scene, id).querySelectorAll('.ded-tile')];
+const click = (el) => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+const rowOf = (scene, id) => scene.container.querySelector(`.ded-book-row[data-suspect="${A}${id}"]`);
+const boxes = (scene, id) => [...rowOf(scene, id).querySelectorAll('.ded-book-tiles .ded-book-tile, .ded-book-tiles .ded-book-hs')];
+const tipOf = (scene) => scene.container.querySelector('.ded-cluetip:not([hidden])');
+const hover = (el) => el.dispatchEvent(new window.MouseEvent('mouseenter'));
+const leave = (el) => el.dispatchEvent(new window.MouseEvent('mouseleave'));
+
+/** A book case: the icon case with casebook "book" and a third thing Okafor carries, so a row has five clues. */
+function bookFx() {
+    const f = iconify(FX.A, (d) => { d.casebook = 'book'; d.skeleton.a_okafor_carry_3 = { suspect: `${A}okafor`, slot: 'carry' }; });
+    const c = clone(f.intelFacts.a_okafor_carry_2);
+    c.label = 'Okafor: a third thing';
+    c.text = 'Okafor: a third thing.';
+    f.intelFacts.a_okafor_carry_3 = c;
+    return f;
+}
+async function openBook(held, { heard = [], seen = [] } = {}) {
+    const { social, globals } = pub(held, null, bookFx());
+    for (const id of seen) globals[`ded_seen:${id}`] = true;
+    return open({ social, globals, heard });
+}
+const HEARD = [{ n: 1, about: `${A}okafor`, topic: 'want', clue: 'wants_codex', from: `${A}venn`, text: 'Okafor wants the Codex, I hear.' }];
+
+test('a row has one box per clue: five tiles, found or not', async () => {
+    const { scene } = await openBook(['a_okafor_pass', 'a_okafor_carry_1']);
+    assert.ok(scene.container.querySelector('.ded-book'));
+    assert.equal(boxes(scene, 'okafor').length, 5);
+    assert.equal(boxes(scene, 'okafor').filter((b) => b.dataset.state === 'shown').length, 2);
+});
+
+test('hearsay takes the place of an empty tile of its topic, not a sixth box', async () => {
+    const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+    const b = boxes(scene, 'okafor');
+    assert.equal(b.length, 5);
+    assert.equal(b.filter((x) => x.classList.contains('ded-book-hs')).length, 1);
+    assert.ok(b[1].classList.contains('ded-book-hs'), 'the want box holds the hearsay');
+    assert.equal(b[1].dataset.slot, 'want');
+    assert.equal(b[1].dataset.state, 'pencil');
+});
+
+test('hover and tap on a ledger clue show its words and where it came from', async () => {
+    const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+    const [found, heard] = boxes(scene, 'okafor');
+    hover(found);
+    assert.equal(tipOf(scene).querySelector('.ded-cluetip-text').textContent, 'Certain: Okafor: In the lecture hall. From the pass notes in the hall.');
+    leave(found);
+    assert.equal(tipOf(scene), null);
+    hover(heard);
+    assert.match(tipOf(scene).textContent, /^Hearsay: Okafor wants the Codex, I hear\. Helen Venn said so\./);
+    leave(heard);
+    click(found);
+    assert.ok(tipOf(scene).classList.contains('is-pinned'));
+    assert.match(tipOf(scene).textContent, /From the pass notes in the hall\./);
+    leave(boxes(scene, 'okafor')[0]);
+    assert.ok(tipOf(scene), 'a pinned clue stays up');
+    click(boxes(scene, 'okafor')[0]);
+    assert.equal(tipOf(scene), null);
+});
+
+test('the verdict in a row is read-only: the mark buttons are on the person page', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    const row = rowOf(scene, 'okafor');
+    const v = row.querySelector(`[data-control="verdict-${A}okafor"]`);
+    assert.equal(v.tagName, 'SPAN');
+    assert.equal(v.dataset.mark, 'undecided');
+    assert.equal(row.querySelector('.ded-marks, .ded-radio, [data-control^="mark-"]'), null);
+    assert.ok(scene.container.querySelector('.ded-book-person [data-control^="mark-"]'));
+});
+
+test('without casebook "book" the icon and text boards are as before', async () => {
+    const t = pub(['a_okafor_pass'], null, clone(FX.A));
+    const { scene: text } = await open(t);
+    const icons = pub(['a_okafor_pass']);
+    const check = (scene) => {
+        assert.equal(scene.container.querySelector('.ded-book'), null);
+        assert.equal(scene.container.querySelector('[data-casebook]'), null);
+        assert.equal(document.getElementById('intel-board-casebook-book-css'), null);
+    };
+    check(text);
+    assert.ok(text.container.querySelector('.ded-profiles'));
+    const { scene } = await open(icons);
+    check(scene);
+    assert.ok(scene.container.querySelector('.ded-cards-icons'));
+    assert.equal(tiles(scene, 'okafor').length, 4);
+});
+
+test('the new mark: only on a found tile with no ded_seen, and gone once it is looked at', async () => {
+    const { scene } = await openBook(['a_okafor_pass', 'a_okafor_carry_1'], { seen: ['a_okafor_pass'] });
+    const marked = [...rowOf(scene, 'okafor').querySelectorAll('.ded-book-new')];
+    assert.equal(marked.length, 1);
+    const tile = marked[0].closest('.ded-book-tile');
+    assert.equal(tile.dataset.fact, 'a_okafor_carry_1');
+    hover(tile);
+    assert.equal(tile.querySelector('.ded-book-new'), null);
+    leave(tile);
+    click(boxes(scene, 'okafor')[0]);
+    assert.equal(rowOf(scene, 'okafor').querySelector('.ded-book-new'), null, 'it stays gone after a redraw');
+});

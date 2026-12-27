@@ -125,9 +125,17 @@ function clueAnchor(el, id, text, ctx) {
     el.dataset.tipText = text;
     el.addEventListener('mouseenter', () => { if (!st.clueTip) showTip(root, st, el, rerender, S, false); });
     el.addEventListener('mouseleave', () => hideTip(root, st));
-    el.addEventListener('focus', () => { if (!st.clueTip || st.clueTip === id) showTip(root, st, el, rerender, S, st.clueTip === id); });
+    el.addEventListener('focus', () => { if (st.shut === id) return;
+        if (!st.clueTip || st.clueTip === id) showTip(root, st, el, rerender, S, st.clueTip === id); });
     el.addEventListener('blur', () => hideTip(root, st));
-    el.addEventListener('click', () => { st.clueTip = st.clueTip === id ? null : id; st.refocus = id; rerender(); });
+    el.addEventListener('click', () => {
+        const shut = st.clueTip === id;
+        st.clueTip = shut ? null : id;
+        st.refocus = id;
+        // a second click closes the words: the focus handed back after the redraw must not show them again
+        st.shut = shut ? id : null;
+        rerender();
+    });
     return el;
 }
 
@@ -502,6 +510,7 @@ export function renderBookBoard(root, model, handlers, st) {
         st.offTile = () => document.removeEventListener('pointerdown', onDown, true);
     }
     if (st.refocus) { const el = root.querySelector(`[data-tip="${st.refocus}"]`); st.refocus = null; if (el) el.focus({ preventScroll: true }); }
+    st.shut = null;
     watch(root, st, rerender);
     st.rendered = true;
     return msgs;
