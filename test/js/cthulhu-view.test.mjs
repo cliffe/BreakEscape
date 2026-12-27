@@ -74,18 +74,23 @@ test('camera: eases to the framing on the fight clock, adds the recoil look-up, 
     v.setVisible(true);
     assert.deepEqual(offs.at(-1), [3, -7], 'starts from the old offset');
     t += 200; sc.handlers.update();
-    assert.ok(offs.at(-1)[1] > -7 && offs.at(-1)[1] < 141, 'half way');
+    assert.ok(offs.at(-1)[1] > -7 && offs.at(-1)[1] < 105, 'half way');
     t += 250; sc.handlers.update();
-    assert.deepEqual(offs.at(-1), [3, 141]);
+    assert.deepEqual(offs.at(-1), [3, 105]);
     v.setState('recoil'); v.recoil(); t += 1500; sc.handlers.update();
-    assert.deepEqual(offs.at(-1), [3, 141 + 60]);
+    assert.deepEqual(offs.at(-1), [3, 105 + 60]);
     v.setState('high'); sc.handlers.update();
-    assert.deepEqual(offs.at(-1), [3, 141]);
+    assert.deepEqual(offs.at(-1), [3, 105]);
     v.setVisible(false);
     assert.deepEqual(offs.at(-1), [3, -7], 'leaving the room');
     v.setVisible(true); t += 500; sc.handlers.update();
-    v.setState('down'); v.beat(3); t += 3400; sc.handlers.update();
-    assert.deepEqual(offs.at(-1), [3, 141], 'held through the last beat');
+    v.setState('ending'); v.beat(1);
+    for (const [n, ms] of [[1, 2500], [2, 3000], [3, 3400]]) {
+        if (n > 1) v.beat(n);
+        for (let e = 0; e < ms; e += 500) { t += Math.min(500, ms - e); sc.handlers.update(); assert.deepEqual(offs.at(-1), [3, 105], `held in beat ${n}`); }
+    }
+    t += 100; v.setState('down'); v.beat(3); sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, 105], 'held as the down state takes over');
     t += 200; sc.handlers.update(); t += 450; sc.handlers.update();
     assert.deepEqual(offs.at(-1), [3, -7], 'eased back once the ending is over');
     v.setState('high'); t += 500; sc.handlers.update();
@@ -102,6 +107,6 @@ test('camera: reduced motion has no recoil look-up', () => {
     const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: true, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 80 }) });
     v.setVisible(true); t += 500; sc.handlers.update();
     v.setState('recoil'); v.recoil(); t += 1500; sc.handlers.update();
-    assert.equal(Math.max(...offs), 141);
+    assert.equal(Math.max(...offs), 105);
     v.destroy();
 });

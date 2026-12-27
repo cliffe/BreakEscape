@@ -14,7 +14,7 @@
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
-import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawFoam, drawSky, drawSeaSpecks } from './cthulhu-scenery.js';
+import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
@@ -69,7 +69,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     const tex = (k) => scene.textures?.exists?.(PICTURE.texturePrefix + k);
 
     let visible = false, rows = 0, dmg = 0, state = 'idle', destroyed = false;
-    let recoilAt = -1, hitFlashAt = -1, runningUp = false, beatN = 0, beatAt = 0;
+    let recoilAt = -1, hitFlashAt = -1, runningUp = false, beatN = 0, beatAt = 0, endAt = -1;
     const slams = new Map();   // slam -> { at, g }
     let horns = [];            // { x, y, at }
     let riseLayer = null;
@@ -107,8 +107,18 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const c = cam();
         return { viewH: c?.worldView?.height || c?.height || 390, hudPx: 80 };
     };
-    const endMs = () => (cfg.ms?.beats ?? [0]).at(-1) ?? 0;
-    const endingOver = () => state === 'down' && (beatN !== 3 || now() - beatAt >= endMs());
+    // The ending's own clock: beats 1-3 run from endAt. The controller's beat() calls keep it in step; a first beat(3)
+    // with no beat before it (a reload in or after the ending) replays all three from the start.
+    const beatsMs = () => cfg.ms?.beats ?? [2500, 3000, 3500];
+    /** { n: 1|2|3, k: 0..1 } inside the ending, { n: 4 } once it is over (calm), null before it. */
+    const ending = () => {
+        if (beatN === 0 || endAt < 0) return state === 'down' ? { n: 4, k: 1 } : null;
+        let el = now() - endAt;
+        const b = beatsMs();
+        for (let i = 0; i < b.length; i++) { if (el < b[i]) return { n: i + 1, k: Math.max(0, el) / b[i] }; el -= b[i]; }
+        return { n: 4, k: 1 };
+    };
+    const endingOver = () => state === 'down' && ending()?.n === 4;
     const baseTarget = () => {
         if (endingOver()) return saved.y;
         const m = metrics();
@@ -161,6 +171,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const w = SCENERY.pillar.width + shut;
         drawPillar(stone, { innerX: iL + shut, baseY: lineY, side: -1, width: w, seed: 0 });
         drawPillar(stone, { innerX: iR - shut, baseY: lineY, side: 1, width: w, seed: 17 });
+        drawLintel(stone, { innerX: iL + shut, baseY: lineY, side: -1, seed: 3 });
+        drawLintel(stone, { innerX: iR - shut, baseY: lineY, side: 1, seed: 29 });
     };
 
     /** A thin stream of ichor from (x, y0) to y1 that wanders a pixel pair, breaks up near its end, with a lit drop crawling down. */
@@ -246,6 +258,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                 eye(PICTURE.eyeLeft, dmg < 2);
                 eye(PICTURE.eyeRight, true);
             }
+            maskWingTops(g, { left, top, lineY });
             if (dmg >= 1) drawStump(left, top, lineY, t);
             if (dmg >= 2) {   // the left eye is dark (the base picture's socket) and weeps ichor; the right one flares
                 for (const [i, [x, y0, len]] of PICTURE.tears.entries()) drip(left + x, top + y0, Math.min(top + y0 + len, lineY - 2), t, i);
@@ -326,7 +339,12 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         },
         slamCancel(s) { slams.delete(s); },
         horn(s) { horns.push({ x: s.x, y: s.y, at: now() }); },
-        beat(n) { if (n !== beatN) { beatN = n; beatAt = now(); } },
+        beat(n) {
+            if (n === beatN) return;
+            const b = beatsMs();
+            endAt = beatN === 0 && n === 3 ? now() : now() - b.slice(0, n - 1).reduce((a, v) => a + v, 0);
+            beatN = n; beatAt = now();
+        },
         rise(p) {
             if (p === null) { closeRise(); return; }
             const cam = scene.cameras?.main;

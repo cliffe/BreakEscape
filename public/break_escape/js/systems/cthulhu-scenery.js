@@ -10,7 +10,7 @@ export const SCENERY = Object.freeze({
     // Camera framing (game px). At 844x390 with the player at the wheel, the waterline sits at lineY. Desktop views
     // show as much of him as fits, clamped so the player stays hudClearPx above the bottom HUD.
     framing: Object.freeze({
-        lineY: 168,           // waterline on screen on a touch screen
+        lineY: 132,           // waterline on screen on a touch screen (player at y 300, clear of the HUD strip at ~332)
         deckBelowPx: 200,     // at least this much view below the waterline (deck to dodge on)
         eyesTopPx: 40,        // the eyes stay below the call-out strip at the top
         eyeRow: 226,          // the picture row of the top of his eyes
@@ -33,7 +33,11 @@ export const SCENERY = Object.freeze({
         starDim: 0x3c4a4e, cloud: Object.freeze([0x0b1317, 0x0e181c, 0x121f24]) }),
     stone: Object.freeze({ face: 0x22282a, faceAlt: 0x283032, faceDark: 0x1a1f21, shade: 0x131719, top: 0x343d3f, mortar: 0x0b0d0e,
         lit: 0x7d968c, litDim: 0x415048, moss: 0x26331f, wet: 0x6f8a86, dark: 0x030505 }),
-    pillar: Object.freeze({ inner: 64, width: 136, height: 560 }),   // inner: picture x the pillar covers to
+    pillar: Object.freeze({ inner: 64, width: 136, height: 440 }),   // inner: picture x the pillar covers to
+    // Broken lintel stubs reaching inward from both pillars over his wings' flat top edge (picture row 0, x 39-176 and
+    // 506-641) at every fight height (low 250 to recoil 330): rows above the waterline, reach from the inner edge.
+    // They stop at picture x 188 / 500; his head is never left of x 212 or right of 474.
+    lintel: Object.freeze({ top: 372, full: 220, bottom: 204, reach: 124, taper: 80 }),
     world: Object.freeze({ left: 700, right: 700, up: 760, down: 560 }),   // px drawn round the room
     vault: Object.freeze({ w: 128, h: 22, lip: 4, rise: 8 }),       // the opening at the waterline
     mist: Object.freeze({ count: 44, ichor: 30 }),                  // 74 particles at most
@@ -244,6 +248,84 @@ export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pill
     g.fillStyle(C.dark, 1); g.fillRect(x0, baseY - 6 * s, width * s, 6 * s);
     g.fillStyle(C.wet, 1);
     for (let x = x0; x < x0 + width * s; x += 8 * s) if (hash(x, seed + 14) > 0.6) g.fillRect(x, baseY - 6 * s, 2 * u, s * 2);
+}
+
+/**
+ * A broken lintel stub springing inward from a pillar's inner edge (side -1: left pillar, reaching right). Courses of
+ * rough blocks from `top` down to `full` rows above the waterline reach their whole length (ragged at the broken end);
+ * below that a corbel tapers to `bottom`. The underside and the broken ends catch the light; weed hangs from the foot.
+ */
+export function drawLintel(g, { innerX, baseY, side, s = 1, seed = 0, L = SCENERY.lintel }) {
+    const C = SCENERY.stone, u = 2 * s, dir = -side;            // dir: inward
+    let y = baseY - L.top * s;
+    for (let row = 0; y < baseY - L.bottom * s; row++) {
+        const h = Math.min((18 + 2 * Math.floor(hash(row, seed + 41) * 6)) * s, baseY - L.bottom * s - y);
+        if (h < 4 * s) break;
+        const corbel = y + h > baseY - L.full * s;                 // the tapering foot
+        const reach = (corbel ? L.taper : L.reach) * s + u * Math.floor(hash(row, seed + 42) * (corbel ? 3 : 7)) - (corbel ? 0 : 3 * u);
+        // Blocks from the pillar inward; the last one broken short and chipped.
+        let bx = 0, n = 0;
+        while (bx < reach - 2 * u) {
+            const bw = Math.min(reach - bx, (30 + 2 * Math.floor(hash(row * 17 + n, seed + 43) * 10)) * s);
+            const last = bx + bw >= reach - 2 * u;
+            const x0 = dir > 0 ? innerX + bx : innerX - bx - bw;
+            const pick = hash(n, row + seed * 5);
+            g.fillStyle(C.mortar, 1); g.fillRect(x0, y, bw, h);
+            const xs = dir > 0 ? x0 : x0 + u, bwIn = bw - u;
+            g.fillStyle([C.faceDark, C.face, C.faceAlt][Math.floor(pick * 3)], 1); g.fillRect(xs, y + u, bwIn, h - 2 * u);
+            g.fillStyle(C.top, 1); g.fillRect(xs, y + u, bwIn, u);
+            g.fillStyle(C.shade, 1); g.fillRect(xs, y + h - 2 * u, bwIn, u);
+            for (let q = 0; q < 3; q++) {
+                const r = hash(q + n * 3, row + seed * 9);
+                g.fillStyle(r > 0.5 ? C.shade : C.top, 1);
+                g.fillRect(xs + u + even((bwIn - 3 * u) * hash(q, n + row * 7 + seed)), y + 2 * u + even(Math.max(0, h - 5 * u) * r), u, u);
+            }
+            if (last) {
+                // The broken end: bites out of its top and foot, a lit face where it snapped.
+                const ex = dir > 0 ? xs + bwIn : xs;                  // the broken face
+                const b1 = u * (1 + Math.floor(hash(row, seed + 44) * 4)), b2 = u * (1 + Math.floor(hash(row, seed + 45) * 3));
+                g.fillStyle(C.litDim, 1); g.fillRect(dir > 0 ? ex - u : ex, y + u + b2, u, h - 3 * u - b2);
+                g.fillStyle(C.lit, 1); g.fillRect(dir > 0 ? ex - u : ex, y + u + b2 + even((h - 3 * u - b2) * 0.4), u, 2 * u);
+                g.fillStyle(C.mortar, 1); g.fillRect(dir > 0 ? ex - b1 : ex, y + u, b1, b2);   // chipped corner, dark
+            }
+            bx += bw; n++;
+        }
+        y += h;
+    }
+    // The underside of the foot: a dim lit lip and a little weed hanging into the gateway.
+    const yb = baseY - L.bottom * s;
+    const w = L.taper * s;
+    const x0 = dir > 0 ? innerX : innerX - w;
+    g.fillStyle(C.litDim, 1); g.fillRect(x0 + (dir > 0 ? 0 : u), yb - u, w - u, u);
+    for (let i = 0; i < 5; i++) {
+        if (hash(i, seed + 46) < 0.35) continue;
+        const wx = dir > 0 ? innerX + even(hash(i, seed + 47) * (w - 2 * u)) : innerX - even(hash(i, seed + 47) * (w - 2 * u)) - u;
+        g.fillStyle(C.moss, 1); g.fillRect(wx, yb, u, even((4 + hash(i, seed + 48) * 14) * s));
+    }
+}
+
+/** The sky's colour dy px above the waterline (the bands of drawSky, without the dashed joins). */
+export function skyAt(dy, s = 1) {
+    const K = SCENERY.sky;
+    return dy <= K.bandRows[2] * s ? K.bands[3] : dy <= K.bandRows[1] * s ? K.bands[2] : dy <= K.bandRows[0] * s ? K.bands[1] : K.bands[0];
+}
+
+/**
+ * Tears his wings' flat top edge (picture row 0) into a ragged one by painting the sky over its top rows, for heights
+ * where the lintel stubs do not cover it (surfacing, sinking). spans: picture [x0, x1) runs; top: the screen row of
+ * picture row 0; left: the screen x of picture x 0.
+ */
+export function maskWingTops(g, { left, top, lineY, spans = [[39, 178], [504, 642]], depth = 14 }) {
+    for (const [a, b] of spans) {
+        for (let x = a - (a % 2); x < b; x += 2) {
+            const d = 2 + 2 * Math.floor(hash(x >> 1, 57) * hash(x >> 3, 58) * depth / 2 + (hash(x >> 2, 59) > 0.8 ? 3 : 0));
+            for (let yy = 0; yy < d; yy += 2) {
+                const y = top + yy;
+                if (y >= lineY - 4) break;
+                g.fillStyle(skyAt(lineY - y), 1); g.fillRect(left + x, y, 2, 2);
+            }
+        }
+    }
 }
 
 // ---- foam ------------------------------------------------------------------------------------------------------------

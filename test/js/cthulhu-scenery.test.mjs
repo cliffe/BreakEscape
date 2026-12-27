@@ -8,17 +8,18 @@ import { FIGHT_DEFAULTS } from '../../public/break_escape/js/systems/cthulhu-fig
 const H = FIGHT_DEFAULTS.heights;
 const W = FIGHT_DEFAULTS.waterlineY;
 
-test('phone 844x390: waterline at 168, player at 336, eyes inside the view at every height', () => {
-    const f = framingOffset({ viewH: 390, hudPx: 80, touch: true, highRows: H.high, waterlineY: W });
-    assert.deepEqual(f, { line: 168, offsetY: 141, playerY: 336 });
+test('phone 844x390: waterline at 132, player at 300 above the HUD strip, eyes inside the view at every height', () => {
+    const f = framingOffset({ viewH: 390, hudPx: 58, touch: true, highRows: H.high, waterlineY: W });
+    assert.deepEqual(f, { line: 132, offsetY: 105, playerY: 300 });
+    assert.ok(f.playerY + 24 <= 332, 'the player stands clear of the HUD strip (~y 332)');
     assert.ok(390 - f.line >= SCENERY.framing.deckBelowPx, 'deck to dodge on');
     for (const rows of [H.high, H.low, H.lowAfterHit2]) {
         const r = framingRows(f.line, rows);
         assert.ok(r.eyesTop >= SCENERY.framing.eyesTopPx, `eyes below the call-out at ${rows}`);
         assert.ok(r.eyesBottom <= f.line - 4 - 8, `eyes 8 px clear of the foam at ${rows}`);
     }
-    assert.equal(framingRows(f.line, H.high).eyesTop, 84);
-    assert.deepEqual([framingRows(f.line, H.low).eyesTop, framingRows(f.line, H.low).eyesBottom], [144, 156]);
+    assert.deepEqual([framingRows(f.line, H.high).eyesTop, framingRows(f.line, H.high).eyesBottom], [48, 60]);
+    assert.deepEqual([framingRows(f.line, H.low).eyesTop, framingRows(f.line, H.low).eyesBottom], [108, 120]);
     assert.ok(H.high - H.low >= 60);
 });
 
