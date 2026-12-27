@@ -160,6 +160,40 @@ module BreakEscape
       assert_equal [], body['loginAccounts']
     end
 
+    # T1: a sign-in PC's opt-in sharedTile follows the same rule over the network.
+    def with_shared_tile(typed:)
+      data = NS.scenario
+      data['rooms']['lobby']['npcs'] << {
+        'id' => 'crew_acct', 'displayName' => 'Deck crew', 'npcType' => 'person', 'staff' => true, 'accountOnly' => true,
+        'creds' => { 'username' => 'deckcrew', 'password' => 'crew-pass-t1-4471' }
+      }
+      sam_pc = data['rooms'].values.flat_map { |r| r['objects'] || [] }.find { |o| o['id'] == 'sam_pc' }
+      sam_pc['sharedTile'] = 'crew_acct'
+      if typed
+        data['policies']['nla'] = { 'remote' => 'allowed', 'remoteScreen' => 'typed' }
+        sam_pc['policy'] = 'nla'
+      end
+      with_office_foothold({}, data)
+    end
+
+    test 'the shared tile shows on the remote screen with exactly username and displayName' do
+      with_shared_tile(typed: false)
+      body = remote_tiles('sam_pc', OFFICE)
+      assert_response :success
+      assert_equal({ 'username' => 'deckcrew', 'displayName' => 'Deck crew' }, body['loginAccounts'].last)
+      assert_equal %w[ishaw lfox sokafor], body['loginAccounts'][0..-2].map { |t| t['username'] }.sort
+      assert_not_includes response.body, 'crew_acct'
+      assert_not_includes response.body, 'crew-pass-t1-4471'
+    end
+
+    test 'remoteScreen typed keeps the shared tile off the remote screen, and the keyboard still shows it' do
+      with_shared_tile(typed: true)
+      body = remote_tiles('sam_pc', OFFICE)
+      assert_response :success
+      assert_equal [], body['loginAccounts']
+      assert_equal 'deckcrew', keyboard_tiles('sam_pc')['loginAccounts'].last['username']
+    end
+
     test 'a headless host over a reaching foothold is 200 with headless true and no tiles' do
       with_office_foothold
       body = remote_tiles('door_box', OFFICE)
