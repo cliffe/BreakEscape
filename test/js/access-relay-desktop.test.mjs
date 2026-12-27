@@ -67,13 +67,25 @@ const { Keyring } = await imp('systems/keyring.js');
 const { ContainerMinigame, folderRouteQuery } = await imp('minigames/container/container-minigame.js');
 const { endedAssistMessage, RELAY_FOLDER_UNAVAILABLE_TEXT } = await imp('utils/remote-host-text.js');
 // unlock-system.js loads captures.js and conditional-text.js by dynamic import (keyring.js and remote-host-text.js
-// are imported above). Load them here, before any test: a module's first import reads it from disk, and under
-// load that read can outlast settle()'s few timer turns, so the sign-in screen opened after test 14's assertions had run.
+// are imported above). Loading them here spares the tests the disk read. A later import() of them is still not
+// immediate: phaser-alive-fs.mjs puts a resolve hook on Node's loader thread, so every import() waits for that
+// thread to answer. So a test waits for what it expects to see (until), never for a number of timer turns.
 await imp('systems/captures.js');
 await imp('utils/conditional-text.js');
 
 const startAction = (id) => { document.querySelector('.pc-start-btn').click(); document.getElementById(`pc-start-${id}`).click(); };
-const settle = async (n = 4) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
+const pause = (ms) => new Promise(r => setTimeout(r, ms));
+const WAIT_LIMIT_MS = 10000;
+/** Waits for cond() to hold; fails, naming what never happened, after WAIT_LIMIT_MS. */
+const until = async (what, cond) => {
+    const end = Date.now() + WAIT_LIMIT_MS;
+    while (!cond()) {
+        if (Date.now() > end) assert.fail(`timed out after ${WAIT_LIMIT_MS} ms waiting for ${what}`);
+        await pause(5);
+    }
+};
+// For "and nothing else happens", once the expected result is in: long enough for a stray reopen or fetch.
+const quiet = () => pause(500);
 
 const JAKE_PC = { id: 'jake_pc', type: 'pc', name: "Jake's PC", host: 'HB-FIN-03', lockType: 'login', locked: true, loginPicker: 'accounts' };
 const RELAY_ANSWER = { success: true, npcId: 'jake', username: 'jbrooks', displayName: 'Jake Brooks', via: 'credential',
@@ -147,12 +159,17 @@ function setup() {
 }
 
 const current = () => window.MinigameFramework.currentMinigame;
+const loaded = () => !document.querySelector('.loading');
+const alerted = (line) => alerts.some(a => a[0] === line);
+const relayDesktopUp = () => current() instanceof ContainerMinigame && !!current().relay && loaded()
+    && !!document.getElementById('pc-start-disconnect');
+const screenStarted = (type) => started.some(([t]) => t === type);
 
 async function relayDesktopOpen() {
     const r = await sessions.signInWithCredential('jake_pc', 'jake_assist', { relay: true });
     assert.equal(r.ok, true);
     assert.equal(openRelayDesktop('jake_pc'), true);
-    await settle();
+    await until('the relay desktop', relayDesktopUp);
 }
 
 test('relayLockable is the PC with remote: { relay: true } and no foothold', () => {
@@ -206,7 +223,8 @@ test('Disconnect is POST /logout and closes to the world, never the sign-in scre
     setup();
     await relayDesktopOpen();
     startAction('disconnect');
-    await settle(6);
+    await until('the disconnect', () => current() === null && !sessions.has('jake_pc') && alerted('Disconnected'));
+    await quiet(); // no sign-in screen follows
     assert.ok(calls.some(c => c[0] === 'logout' && c[1] === 'jake_pc'));
     assert.equal(sessions.has('jake_pc'), false);
     assert.equal(current(), null);
@@ -218,7 +236,8 @@ test('endedRelayPcIds closes the open relay desktop with "Jake Brooks ended the 
     setup();
     await relayDesktopOpen();
     sessions.relayAnswer({ endedRelayPcIds: ['jake_pc'] });
-    await settle();
+    await until('the ended line', () => current() === null && alerted(endedAssistMessage('Jake Brooks')));
+    await quiet(); // no sign-in screen or logout follows
     assert.equal(current(), null);
     assert.ok(alerts.some(a => a[0] === endedAssistMessage('Jake Brooks')));
     assert.equal(alerts.find(a => a[0] === endedAssistMessage('Jake Brooks'))[0], 'Jake Brooks ended the remote assist.');
@@ -231,7 +250,8 @@ test('a 403 on the relay desktop drops the session and closes to the world with 
     await sessions.signInWithCredential('jake_pc', 'jake_assist', { relay: true });
     fetchAnswer = { status: 403, body: { error: 'Not signed in: jake_pc', reason: 'no_session' } };
     openRelayDesktop('jake_pc');
-    await settle(6);
+    await until('the ended line', () => current() === null && !sessions.has('jake_pc') && alerted('Jake Brooks ended the remote assist.'));
+    await quiet(); // no sign-in screen or folder toast follows
     assert.equal(sessions.has('jake_pc'), false);
     assert.equal(current(), null);
     assert.equal(signInScreens.length, 0, 'never the sign-in screen');
@@ -245,12 +265,12 @@ test('a folder under the relay desktop names relay=1, and its Close reopens the 
     const folder = { scenarioData: { id: 'jake_docs', type: 'folder', name: 'Documents', locked: false }, sourcePcId: 'jake_pc' };
     fetchAnswer = { status: 200, body: { contents: [] } };
     window.startContainerMinigame(folder, null, false, false, { sourcePcId: 'jake_pc' });
-    await settle(6);
+    await until('the folder', () => fetches.some(u => /jake_docs/.test(u)) && current()?.containerItem === folder && loaded());
     assert.ok(fetches.some(u => /\/container\/jake_docs\?relay=1$/.test(u)), `fetched ${fetches.join(', ')}`);
     fetches.length = 0;
     fetchAnswer = { status: 200, body: { contents: [], session: { ...RELAY_ANSWER } } };
     current().complete(false);
-    await settle(6);
+    await until('the relay desktop again', relayDesktopUp);
     assert.ok(current() instanceof ContainerMinigame);
     assert.ok(current().relay, 'the relay desktop again');
     assert.ok(fetches.some(u => /\/container\/jake_pc\?relay=1$/.test(u)));
@@ -266,7 +286,8 @@ test('a reason-less folder 403 under a live relay closes the folder only; the re
     await sessions.signInWithCredential('jake_pc', 'jake_assist', { relay: true });
     fetchFor = (url) => (/jake_docs/.test(url) ? FOLDER_403 : { status: 200, body: { contents: [], session: { ...RELAY_ANSWER } } });
     window.startContainerMinigame(folderOf(), null, false, false, { sourcePcId: 'jake_pc' });
-    await settle(8);
+    await until('the relay desktop and the folder toast', () => relayDesktopUp() && alerted(RELAY_FOLDER_UNAVAILABLE_TEXT));
+    await quiet(); // no second fetch or toast
     assert.equal(sessions.isRelay('jake_pc'), true, 'the relay is kept');
     assert.ok(current() instanceof ContainerMinigame && current().relay, 'the relay desktop is open again');
     assert.ok(!alerts.some(a => /ended the remote assist/.test(a[0])), 'no ended line');
@@ -283,7 +304,8 @@ test('a reason-less folder 403 after the assist ended: the reopened desktop says
     fetchFor = (url) => (/jake_docs/.test(url) ? FOLDER_403
         : { status: 403, body: { error: 'Not signed in: jake_pc', reason: 'no_session' } });
     window.startContainerMinigame(folderOf(), null, false, false, { sourcePcId: 'jake_pc' });
-    await settle(8);
+    await until('the ended line', () => current() === null && !sessions.has('jake_pc') && alerted('Jake Brooks ended the remote assist.'));
+    await quiet(); // nothing reopens
     assert.equal(sessions.has('jake_pc'), false);
     assert.equal(current(), null);
     assert.ok(alerts.some(a => a[0] === 'Jake Brooks ended the remote assist.'));
@@ -303,13 +325,13 @@ test('a folder under a foothold session names foothold=; one at the keyboard nam
     sessions.sessions.set('lena_pc', { npcId: 'lena', username: 'lfox', via: 'password', remote: true, footholdId: 'jack_comms_port', host: 'HB-FIN-02' });
     fetchAnswer = { status: 200, body: { contents: [] } };
     window.startContainerMinigame({ scenarioData: { id: 'lena_docs', type: 'folder', name: 'Docs', locked: false }, sourcePcId: 'lena_pc' }, null, false, false, { sourcePcId: 'lena_pc' });
-    await settle(6);
+    await until('the folder under the foothold', () => fetches.some(u => /lena_docs/.test(u)) && loaded());
     assert.ok(fetches.some(u => /\/container\/lena_docs\?foothold=jack_comms_port$/.test(u)), `fetched ${fetches.join(', ')}`);
     window.MinigameFramework.endMinigame(false, null);
     fetches.length = 0;
     sessions.sessions.set('lena_pc', { npcId: 'lena', username: 'lfox', via: 'password', remote: false, footholdId: null, host: null });
     window.startContainerMinigame({ scenarioData: { id: 'lena_docs', type: 'folder', name: 'Docs', locked: false }, sourcePcId: 'lena_pc' }, null, false, false, { sourcePcId: 'lena_pc' });
-    await settle(6);
+    await until('the folder at the keyboard', () => fetches.some(u => /lena_docs/.test(u)) && loaded());
     assert.ok(fetches.some(u => /\/container\/lena_docs$/.test(u)), `fetched ${fetches.join(', ')}`);
 });
 
@@ -321,14 +343,15 @@ test('at the holder\'s keyboard the relay is no session: interactLoginPc and ope
     window.openLoginSignIn = openLoginSignIn;
     const result = await interactLoginPc(sprite);
     assert.notEqual(result, 'desktop', 'the world click never opens the relay desktop');
-    await settle();
+    await until('the sign-in screen from interactLoginPc', () => screenStarted('password'));
+    await quiet(); // no desktop fetch follows
     assert.ok(started.some(([type]) => type === 'password'), 'the sign-in screen opened');
     const screen = started.find(([type]) => type === 'password')[1];
     assert.equal(screen.signIn.current, null, 'the relay is not the current session there');
     assert.ok(!fetches.some(u => /jake_pc/.test(u)), 'no desktop fetch');
     started.length = 0;
     openLoginPc(sprite);
-    await settle();
+    await until('the sign-in screen from openLoginPc', () => screenStarted('password'));
     assert.equal(started[0]?.[0], 'password');
     assert.equal(sessions.isRelay('jake_pc'), true, 'the relay is still held');
 });
@@ -337,10 +360,11 @@ test('re-entry is by Connect: openRelayDesktop reaches the held relay again afte
     setup();
     await relayDesktopOpen();
     current().complete(false);
-    await settle();
+    await until('the close', () => current() === null);
+    await quiet(); // it stays closed
     assert.equal(current(), null, 'the relay desktop closes to the world');
     assert.equal(openRelayDesktop('jake_pc'), true);
-    await settle();
+    await until('the relay desktop again', relayDesktopUp);
     assert.ok(current()?.relay);
 });
 
@@ -349,7 +373,8 @@ test('loop guard: closing the relay desktop itself reopens nothing (its sourcePc
     await relayDesktopOpen();
     const opened = started.length;
     current().complete(false);
-    await settle(8);
+    await until('the close', () => current() === null);
+    await quiet(); // no reopen or second fetch
     assert.equal(current(), null, 'closed to the world');
     assert.equal(started.length, opened, 'no desktop reopened');
     assert.equal(fetches.filter(u => /jake_pc/.test(u)).length, 1, 'one desktop fetch only');
@@ -372,7 +397,8 @@ test('Connect on a server-held relay with an empty mirror signs in again by the 
     assert.equal(sessions.isRelay('jake_pc'), false, 'nothing mirrored');
     const kr = new Keyring();
     const r0 = await kr.connect({ scenarioData: { id: 'jake_assist_code', name: 'Remote assist code' } });
-    await settle(8);
+    await until('the relay desktop', relayDesktopUp);
+    await quiet(); // no second sign-in
     assert.equal(posts.length, 1, JSON.stringify([r0, alerts]));
     assert.equal(posts[0][1], 'jake_assist');
     assert.equal(posts[0][2].relay, true);
@@ -387,7 +413,8 @@ for (const reason of ['off', 'not_responding']) {
         await sessions.signInWithCredential('jake_pc', 'jake_assist', { relay: true });
         fetchAnswer = { status: 403, body: { error: 'PC is off: jake_pc', reason } };
         openRelayDesktop('jake_pc');
-        await settle(6);
+        await until('the PC-off line', () => current() === null && alerts.length > 0);
+        await quiet(); // no second line or sign-in screen
         assert.equal(sessions.isRelay('jake_pc'), true, 'the relay is kept');
         assert.equal(current(), null);
         assert.equal(signInScreens.length, 0);
@@ -401,7 +428,8 @@ for (const reason of ['off', 'not_responding']) {
         // The server's real folder body has no reason; the reopened desktop gets the PC-off reason
         fetchFor = (url) => (/jake_docs/.test(url) ? FOLDER_403 : { status: 403, body: { error: 'PC is off: jake_pc', reason } });
         window.startContainerMinigame(folder, null, false, false, { sourcePcId: 'jake_pc' });
-        await settle(6);
+        await until('the PC-off line', () => current() === null && alerts.length > 0);
+        await quiet(); // no second line or reopen
         assert.equal(sessions.isRelay('jake_pc'), true, 'the relay is kept');
         assert.equal(current(), null);
         assert.ok(!alerts.some(a => /ended the remote assist/.test(a[0])), 'no ended line');
