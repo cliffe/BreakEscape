@@ -781,7 +781,7 @@ v_objs = {
     { "id": "t_v_bed_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
       "actions": [ { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "hint", "title": "2 a.m.", "message": "The handle of your door turns." } ] },
     { "id": "t_v_promenade", "on": "room_entered:promenade", "once": true,
-      "actions": [ { "type": "set_global", "key": "v_on_promenade", "value": true } ] }
+      "actions": [ { "type": "set_global", "key": "v_on_promenade", "value": true }, { "type": "complete_task", "taskId": "v_go_to_bed" } ] }
 
 <%# ===== Route triggers: each fires when the slip is read (non-takeable slips send item_picked_up with onRead). ===== %>
 <%
