@@ -1,0 +1,9 @@
+{ "steps": [
+  {"note":"the in-person opening: three scene lines, the Handler, the key, Understood, the casebook, the end"},
+  {"talk":"handler_here","knot":"opening","picks":["Understood"]},
+  {"lines":{"Handler":7,"*":12}},
+  {"visits":{"opening.last":1}},
+  {"tags":{"trigger_minigame:case-file mode=deduction":1,"exit_conversation":1}},
+  {"expect":{"v_briefing_done":true}},
+  {"choiceCount":0}
+] }

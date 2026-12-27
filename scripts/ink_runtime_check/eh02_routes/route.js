@@ -29,7 +29,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/eh02_low_season';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { handler: 'v_handler', zadok: 'v_zadok', samira: 'v_samira', rhys: 'v_rhys', grace: 'v_grace', colin: 'v_colin', lorna: 'v_lorna', housekeeper: 'v_housekeeper', deep_1: 'v_deep_1', deep_2: 'v_deep_2' };
+const FILES = { handler: 'v_handler', handler_here: 'v_handler_here', zadok: 'v_zadok', samira: 'v_samira', rhys: 'v_rhys', grace: 'v_grace', colin: 'v_colin', lorna: 'v_lorna', housekeeper: 'v_housekeeper', deep_1: 'v_deep_1', deep_2: 'v_deep_2' };
 const CAP = 30;
 
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;

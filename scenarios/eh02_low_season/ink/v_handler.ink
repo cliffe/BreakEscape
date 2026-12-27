@@ -89,7 +89,9 @@ Any two of those four, and they're a cultist.
 === door_hint ===
 ~ hx_door_n += 1
 { hx_door_n:
-- 1: Hotels log every key card. The log lives on a PC somewhere staff work, not guests. The hotel's Wi-Fi box is on the upstairs landing. Your laptop picks it up when you're close.
+- 1:
+    Hotels log every key card. The log lives on a PC somewhere staff work, not guests.
+    The hotel's Wi-Fi box is on the upstairs landing. Your laptop picks it up when you're close.
 - else: That kind of PC often still has the password it shipped with. The maker prints it in the manual, and manuals end up in drawers.
 }
 -> hub

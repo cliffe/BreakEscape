@@ -186,17 +186,18 @@ module BreakEscape
       end
     end
 
-    test 'every suspect is held calm until the opening call is answered, and again from the last bell' do
+    test 'every suspect is held calm until the opening is heard, and again from the last bell' do
       SUSPECTS.each do |id|
         assert_equal 'v_fight_hold', npc(id).dig('behavior', 'hostile', 'wakeHoldGlobal'), id
       end
       assert_equal true, data['globalVariables']['v_fight_hold']
       close = trigger('t_v_hold_on_close')
-      assert_equal 'conversation_closed:v_handler', close['on']
+      assert_equal 'conversation_closed:v_handler_here', close['on']
       assert_equal false, close['once']
       assert_includes close['condition'], 'v_call_answered'
       assert_equal [{ 'type' => 'set_global', 'key' => 'v_fight_hold', 'value' => false }], close['actions']
-      loads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' }
+      assert_empty handler_maps.select { |m| m['eventPattern'] == 'game_loaded' }
+      loads = npc('v_handler_here')['eventMappings'].select { |m| m['eventPattern'] == 'game_loaded' }
       assert_equal 2, loads.size
       assert_equal [%w[v_call_answered], %w[v_briefing_done]], loads.map { |m| m['condition'].scan(/v_call_answered|v_briefing_done/) }
       loads.each do |m|
@@ -206,7 +207,39 @@ module BreakEscape
       assert_empty data['triggers'].select { |t| t['on'] == 'game_loaded' }
       bell = trigger('t_pq_last_bell')
       assert_equal({ 'type' => 'set_global', 'key' => 'v_fight_hold', 'value' => true }, bell['actions'].first)
-      assert_ink(/=== opening_call ===\n(?:\s*\/\/[^\n]*\n)*~ v_call_answered = true/, ink('v_handler'))
+      assert_ink(/=== opening ===\n(?:\s*\/\/[^\n]*\n)*~ v_call_answered = true/, ink('v_handler_here'))
+      assert_not ink('v_handler').include?('=== opening_call ===')
+    end
+
+    test 'the opening is a hidden in-person Handler that opens by itself once and is never a suspect' do
+      here = npc('v_handler_here')
+      phone = npc('v_handler')
+      assert_equal 'person', here['npcType']
+      assert_equal true, here.dig('behavior', 'initiallyHidden')
+      assert_equal true, here['nonCombatant']
+      assert_equal phone['displayName'], here['displayName']
+      assert_equal phone['voice'], here['voice']
+      assert_equal phone['avatar'], here['avatar']
+      timed = here['timedConversation']
+      assert_equal 'game_loaded', timed['waitForEvent']
+      assert_equal 'opening', timed['targetKnot']
+      assert_equal 'v_briefing_done', timed['skipIfGlobal']
+      assert_nil timed['setGlobalOnStart']
+      assert_nil phone['timedConversation']
+      assert_not_includes SUSPECTS, here['id']
+      src = ink('v_handler_here')
+      # The "seen" global is set just before the last line, which opens the casebook.
+      assert_ink(/~ v_briefing_done = true\n(?:\s*\/\/[^\n]*\n)*Handler: [^\n#]*#\s*trigger_minigame:case-file mode=deduction\n#exit_conversation/, src)
+      assert_not src.include?('journal')
+      assert_equal 'conversation_closed:v_handler_here', trigger('t_v_nar_lobby')['on']
+    end
+
+    test 'the PIN pads a hint points at say where to look, never the code' do
+      %w[rhys_phone key_safe].each do |id|
+        hint = object(id)['lockedHint']
+        assert hint.is_a?(String) && !hint.empty?, id
+        assert_no_match(/\d/, hint, id)
+      end
     end
 
     test 'going below is its own task, unlocked by going to bed, and out of the score' do
@@ -226,12 +259,12 @@ module BreakEscape
       %w[v_found_prints v_found_revolver hk_lockpick].each { |id| assert_equal true, object(id)['onePerType'], id }
     end
 
-    test 'the revolver warning comes early: on picking one up, or after the Private Eye opening call' do
+    test 'the revolver warning comes early: on picking one up, or after the Private Eye opening' do
       pickup = handler_maps.find { |m| m['eventPattern'] == 'item_picked_up:revolver' }
       assert_includes pickup['condition'], 'v_found_revolver'
       assert_equal({ 'v_gun_warned' => true }, pickup['setGlobal'])
       call = trigger('t_v_pe_gun_warn')
-      assert_equal 'conversation_closed:v_handler', call['on']
+      assert_equal 'conversation_closed:v_handler_here', call['on']
       assert_includes call['condition'], 'v_role_private_eye'
       assert_includes call['condition'], 'v_call_answered'
       assert_equal [{ 'type' => 'set_global', 'key' => 'v_gun_warned', 'value' => true }], call['actions']

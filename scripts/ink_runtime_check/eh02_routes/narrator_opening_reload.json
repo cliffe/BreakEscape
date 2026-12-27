@@ -1,7 +1,0 @@
-{ "steps": [
-  {"talk":"handler","knot":"opening_call","picks":["tell which"],"cutAfter":3},
-  {"expect":{"v_briefing_done":false}},
-  {"talk":"handler","knot":"opening_call","reload":"wipe","picks":["tell which"]},
-  {"lines":{"Narrator":2}},
-  {"expect":{"v_briefing_done":true}}
-] }
