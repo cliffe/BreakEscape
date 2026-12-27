@@ -2616,8 +2616,11 @@ export class PersonChatMinigame extends MinigameScene {
                 // Store for choice handling
                 this.lastResult = nextLine;
                 
-                // Check for exit_conversation tag FIRST (may come with empty text)
-                if (nextLine.tags && nextLine.tags.some(tag => tag.includes('exit_conversation'))) {
+                // An exit step with no line of its own closes here. One with a line goes to
+                // displayAccumulatedDialogue below, which shows and voices it, runs its tags
+                // once and then closes (it used to close here with the line never shown).
+                if (nextLine.tags && nextLine.tags.some(tag => tag.includes('exit_conversation'))
+                    && !(nextLine.text && nextLine.text.trim())) {
                     console.log('🚪 Exit conversation tag detected after blocks - closing minigame');
                     markClosedByExit(this.npcId);
                     // Process game action tags (set_global, give_item, remove_npc, etc.) before closing.
