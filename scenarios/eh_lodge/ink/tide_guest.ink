@@ -15,10 +15,11 @@ VAR asked_rush = false
     Mrs Tregear: I'm going in now. Thank you.
     -> END
 }
-{ tide_guest_left || tide_guest_cost:
+{ tide_guest_left:
     Mrs Tregear: I can't stop. I've got to get to the boathouse.
     -> END
 }
+{ tide_guest_cost: -> late }
 { pushed:
     Mrs Tregear: I've not changed my mind. I'm going once I've got my breath back.
     -> choices
@@ -35,6 +36,7 @@ Mrs Tregear: It's signed J. Trevail, the boatman.
 -> choices
 
 === choices ===
+{ tide_guest_cost && not tide_guest_left: -> late }
 * [Who brought you the note?]
     Mrs Tregear: It was under my door. I never saw who left it.
     -> choices
@@ -60,22 +62,30 @@ Mrs Tregear: It's signed J. Trevail, the boatman.
 
 === talked_down ===
 // A chat closed at the choices resumes there, past the check in start.
-{ tide_guest_left || tide_guest_cost:
+{ tide_guest_left:
     Mrs Tregear: I can't stop. I've got to get to the boathouse.
     -> END
 }
+{ tide_guest_cost: -> late }
 Mrs Tregear: You're right. Nobody honest says tell nobody.
 Mrs Tregear: I'll go in and ring her from the bar. Thank you. #complete_task:tide_guest_fixed #set_global:tide_guest_safe:true
 -> END
 
 === pushed_back ===
+{ tide_guest_cost: -> late }
 ~ pushed = true
 Mrs Tregear: Daft, am I? That's my sister out there.
 Mrs Tregear: I'll make up my own mind, thank you.
 -> END
 
 === let_go ===
+{ tide_guest_cost: -> late }
 Mrs Tregear: Yes. Yes, I'd better. I'll be quick. #set_global:tide_guest_left:true
+-> END
+
+// Time ran out while she was being talked to (the server's deadline; she was not sent).
+=== late ===
+Mrs Tregear: There's the boathouse bell. I've taken too long, and now I'm late. I have to go.
 -> END
 
 === inside ===

@@ -180,8 +180,11 @@ function talk(g) {
     };
 }
 const ask = (t) => { t.pick('Why would a boatman'); t.pick("If her boat's"); };
+// Gets the named choice on offer: the trap needs both questions first.
+const ready = (t, next) => { if (next === 'Alone, in a rush') ask(t); };
 const talkDown = (t) => { ask(t); return t.pick('Alone, in a rush'); };
 const REFUSAL = /^Mrs Tregear: I can't stop\./;
+const LATE = /^Mrs Tregear: There's the boathouse bell\..*late/;
 
 /** Server charges (or she is let go and it charges at once), then the carry delay passes with the bar loaded. */
 function carried(g) {
@@ -278,8 +281,21 @@ test('a chat closed at the choices cannot talk her down once she is let go or to
         g.closeTalk();
         g.endWalk();
         const end = t.pick('Alone, in a rush');
-        assert.match(end.lines.at(-1), REFUSAL, key);
+        assert.match(end.lines.at(-1), key === 'tide_guest_cost' ? LATE : REFUSAL, key);
         assert.deepEqual([end.tags, end.choices, g.globals.tide_guest_safe], [[], [], false], key);
+    }
+});
+
+test('time runs out mid-chat: whatever is said next, she says she is late, and nothing more is set', () => {
+    for (const next of ['Who brought', 'Why would a boatman', 'Alone, in a rush', "Don't be daft", "It's your sister"]) {
+        const g = warned();
+        const t = talk(g);
+        ready(t, next);
+        g.set('tide_guest_cost', true);
+        const end = t.pick(next);
+        assert.match(end.lines.at(-1), LATE, next);
+        assert.deepEqual([end.tags, end.choices, g.log.texts], [[], [], 1], next);
+        assert.match(talk(g).first.lines[0], LATE, `${next}: asked again`);
     }
 });
 
