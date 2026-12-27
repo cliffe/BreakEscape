@@ -141,6 +141,12 @@
     display: none;
 }
 
+/* Cut short by a small screen, the title is hidden (container-minigame.js hideCutSessionName):
+   kept in the layout so the frame can tell when it fits again */
+.pc-monitor.pc-monitor-remote-session.pc-monitor-name-cut .pc-monitor-name {
+    visibility: hidden;
+}
+
 .pc-monitor[data-narrow] .pc-monitor-cam {
     display: none;
 }

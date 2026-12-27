@@ -185,6 +185,20 @@ export function openSessionObservations(text) {
     return sentences.filter((s) => !/^\s*open (it|this|them) (from|in) the /i.test(s)).join('').trim();
 }
 
+/**
+ * A session's title cut short by a small screen ("Remote session: drop b...") is hidden: the
+ * taskbar names the session in full and the line under the bezel says what it is (review c).
+ * Checked again as the frame resizes and once the pixel font has loaded.
+ */
+export function hideCutSessionName(root) {
+    const nameEl = root?.querySelector?.('.pc-monitor-name');
+    if (!nameEl) return;
+    const check = () => root.classList.toggle('pc-monitor-name-cut', nameEl.scrollWidth > nameEl.clientWidth + 1);
+    check();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(check).observe(nameEl);
+    document.fonts?.ready?.then?.(check);
+}
+
 export const PC_OFF_TEXT = 'This PC is off.';
 
 /**
@@ -1138,7 +1152,10 @@ export class ContainerMinigame extends MinigameScene {
         // The laptop's own title: its picture and name (laptop-home.js)
         if (this.laptopDesktop) window.laptopHome?.dressFrame?.(this, this.pcMonitor);
         // A filed or link-reached session: its title at 16px (finding 34)
-        if (this.isFiledOrLinkedSession()) this.pcMonitor?.root?.classList?.add?.('pc-monitor-remote-session');
+        if (this.isFiledOrLinkedSession()) {
+            this.pcMonitor?.root?.classList?.add?.('pc-monitor-remote-session');
+            hideCutSessionName(this.pcMonitor?.root);
+        }
         // A technique session's screen is a remote view: the red frame (core plan 5.4)
         if (this.isRemoteView(window.pcSessions?.get?.(this.monitorPcId()))) this.pcMonitor?.screen?.classList?.add('desktop-frame--remote-view');
     }

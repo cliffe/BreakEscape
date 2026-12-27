@@ -901,3 +901,25 @@ test('34: openSessionObservations keeps other sentences and strips only "Open it
     assert.equal(openSessionObservations(''), '');
     assert.equal(openSessionObservations(null), '');
 });
+
+test('review c: a session title cut short is hidden, and shown again once it fits', async () => {
+    const { hideCutSessionName } = await imp('minigames/container/container-minigame.js');
+    const root = document.createElement('div');
+    root.innerHTML = '<span class="pc-monitor-name">Remote session: drop box</span>';
+    const name = root.querySelector('.pc-monitor-name');
+    let sw = 384, cw = 382;
+    Object.defineProperty(name, 'scrollWidth', { get: () => sw });
+    Object.defineProperty(name, 'clientWidth', { get: () => cw });
+    const RO = globalThis.ResizeObserver;
+    let fire = null;
+    globalThis.ResizeObserver = class { constructor(cb) { fire = cb; } observe() {} };
+    try {
+        hideCutSessionName(root);
+        assert.ok(root.classList.contains('pc-monitor-name-cut'), 'cut name hidden');
+        cw = 400; fire();
+        assert.ok(!root.classList.contains('pc-monitor-name-cut'), 'shown again when the frame grows');
+        hideCutSessionName(null);
+    } finally { globalThis.ResizeObserver = RO; }
+    const css = readFileSync(join(here, '../../public/break_escape/css/pc-monitor.css'), 'utf8');
+    assert.match(css, /\.pc-monitor-remote-session\.pc-monitor-name-cut \.pc-monitor-name \{\s*visibility: hidden;/);
+});
