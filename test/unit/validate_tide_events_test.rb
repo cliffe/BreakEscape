@@ -54,6 +54,24 @@ class ValidateTideEventsTest < ActiveSupport::TestCase
     end
   end
 
+  test 'a fix task that is not silent gets a warning, not an error' do
+    d = demo
+    assert_empty check_tide_events(d), 'the demo fix tasks are silent'
+    d['objectives'][1]['tasks'][0].delete('silent')
+    issues = check_tide_events(d)
+    assert_equal 1, issues.size, issues.inspect
+    assert_includes issues.first, 'WARNING'
+    assert_includes issues.first, "'tq_lights_fixed' needs \"silent\": true"
+  end
+
+  test 'a missing fix task is one error, with no silent warning' do
+    d = demo
+    d['objectives'][1]['tasks'].shift
+    issues = check_tide_events(d)
+    assert_equal 1, issues.size, issues.inspect
+    assert_includes issues.first, "fixedTask 'tq_lights_fixed' is not a task in objectives"
+  end
+
   test 'every fixed event needs closedBy, in the schema too' do
     d = demo
     d['tideEvents']['fixed']['deep'].delete('closedBy')
