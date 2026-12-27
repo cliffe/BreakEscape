@@ -1539,6 +1539,10 @@ export class MailComposer {
         if (!slots.length) return;
         const wrap = el('div', 'mail-compose-blanks');
         wrap.dataset.part = part;
+        // One where-to-look line for the whole row (m1). The neutral sentence only repeats the
+        // blank's own "no evidence yet", so it waits for a tap.
+        const where = el('p', 'mail-blank-gate', this._evidenceWhere());
+        let anyEmpty = false;
         for (const slot of slots) {
             const options = this.optionsFor(slot);
             const blankLabel = isStr(slot.label) ? slot.label : slot.id;
@@ -1556,11 +1560,7 @@ export class MailComposer {
                 btn.setAttribute('aria-disabled', 'true');
                 btn.dataset.empty = 'true';
                 field.appendChild(btn);
-                // One short line per empty blank: the button names what is missing, this line says
-                // where that sort of thing is found, never the value (00 §10; fix audit 3, 51). The
-                // Send line carries the one reason Send is off, so the gate sentence is not repeated.
-                const where = el('p', 'mail-blank-gate', this._evidenceWhere());
-                field.appendChild(where);
+                anyEmpty = true;
                 // Optional where-to-look pointer from the template slot (lab R15 N5), behind
                 // the same "Stuck?" disclosure the Case file board uses. It names a source,
                 // never the value, so the gate line itself stays neutral.
@@ -1582,6 +1582,7 @@ export class MailComposer {
                     }
                     where.classList.add('mail-blank-nudge');
                     where.textContent = `Pin the evidence for "${blankLabel}" from your research first, then come back.`;
+                    btn.after(where);
                     where.scrollIntoView?.({ block: 'nearest' });
                 });
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
@@ -1623,6 +1624,7 @@ export class MailComposer {
             }
             wrap.appendChild(field);
         }
+        if (anyEmpty && where.textContent !== NO_EVIDENCE_TEXT) wrap.appendChild(where);
         this.root.appendChild(wrap);
     }
 

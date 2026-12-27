@@ -77,22 +77,25 @@ test('50: a spoofing account still counts the sender blanks it shows', () => {
     assert.equal(composer.evaluateGate().ok, false);
 });
 
-test('51, 52: each empty blank says where to look once; the gate sentence shows only by Send; a tap answers under the blank', () => {
+test('51, 52, m1: empty blanks get one where-to-look line a row; the neutral one waits for a tap under the blank', () => {
     const { composer, host } = make({ globals: {}, sets: { pretext: ['pretext_sheet'] } });
     composer.chooseTemplate('pretext', 'pretext_sheet');
     const fields = [...host.querySelectorAll('.mail-blank-field')].filter((f) => f.querySelector('[data-empty="true"]'));
     assert.ok(fields.length >= 2);
-    for (const f of fields) assert.equal(f.querySelectorAll('.mail-blank-gate').length, 1);
-    assert.equal([...host.querySelectorAll('.mail-blank-gate')].every((g) => g.textContent === "You haven't found the evidence for this yet."), true);
+    assert.equal(host.querySelectorAll('.mail-blank-gate').length, 0, '"no evidence yet" is said once, by the blank');
     const all = host.textContent.split("A blank needs evidence you haven't found yet").length - 1;
     assert.equal(all, 1, 'gate sentence once, by Send');
-    const f = fields[0];
-    const btn = f.querySelector('.mail-blank');
+    const btn = fields[0].querySelector('.mail-blank');
     btn.click();
-    const line = f.querySelector('.mail-blank-gate');
+    const line = fields[0].querySelector('.mail-blank-gate');
     assert.ok(line.classList.contains('mail-blank-nudge'));
     assert.equal(line.previousElementSibling, btn, 'the reply sits right under the tapped blank');
     assert.match(line.textContent, /^Pin the evidence for/);
+
+    const named = make({ globals: {}, sets: { pretext: ['pretext_sheet'] }, over: { evidenceWhere: 'Ask around.' } });
+    named.composer.chooseTemplate('pretext', 'pretext_sheet');
+    const rows = [...named.host.querySelectorAll('.mail-compose-blanks')].filter((r) => r.querySelector('[data-empty="true"]'));
+    for (const r of rows) assert.equal(r.querySelectorAll('.mail-blank-gate').length, 1, 'one line a row');
 });
 
 test('hint: the Browser and Case file are named only when the game has both; evidenceWhere wins', () => {
