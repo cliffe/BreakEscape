@@ -174,7 +174,6 @@ let pendingRelayFolderNote = null;
 let pendingRouteFolderNote = null;
 const FOLDER_LOCKED_TEXT = 'Container is locked';
 
-// The keyboard refusal at a switched-off PC (user decision q72), if the server sends no text
 /**
  * A remote session reached through a link or filed in the capture log (findings 34): drop the
  * observations' sentences that tell the player to open it from somewhere, as it is open now.
@@ -199,6 +198,7 @@ export function hideCutSessionName(root) {
     document.fonts?.ready?.then?.(check);
 }
 
+// The keyboard refusal at a switched-off PC (user decision q72), if the server sends no text
 export const PC_OFF_TEXT = 'This PC is off.';
 
 /**

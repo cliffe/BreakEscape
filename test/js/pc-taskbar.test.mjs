@@ -902,6 +902,11 @@ test('34: openSessionObservations keeps other sentences and strips only "Open it
     assert.equal(openSessionObservations(null), '');
 });
 
+test('m5: the switched-off PC comment sits on PC_OFF_TEXT', () => {
+    const src = readFileSync(join(js, 'minigames/container/container-minigame.js'), 'utf8');
+    assert.match(src, /\/\/ The keyboard refusal at a switched-off PC[^\n]*\nexport const PC_OFF_TEXT/);
+});
+
 test('review c: a session title cut short is hidden, and shown again once it fits', async () => {
     const { hideCutSessionName } = await imp('minigames/container/container-minigame.js');
     const root = document.createElement('div');
