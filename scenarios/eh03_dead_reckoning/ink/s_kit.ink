@@ -1,28 +1,36 @@
-// Kit Barlow: skeleton stub. Wording is rewritten later; keep the conditions and tags.
+// Kit Barlow, bosun. Keep the conditions and tags on the key choice.
 
 VAR kit_asked_cabins = false
 VAR kit_key_given = false
+VAR kit_picks_told = false
 
 === start ===
-Kit: All right? I'm Kit. I look after the deck.
+Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before the weather turns.
 -> hub
 
 === hub ===
-+ {not kit_asked_cabins} [What can you tell me about the cabins?] -> cabins
-+ {kit_asked_cabins and not kit_key_given} [Can I see your cabin reports?] -> key
++ {not kit_asked_cabins} [Do you keep an eye on the cabins?] -> cabins
++ {kit_asked_cabins and not kit_key_given} [Can I read your cabin reports?] -> key
++ {not kit_picks_told} [Have you got any lock picks?]
+    ~ kit_picks_told = true
+    Kit: My pick set's in the bosun's locker, over there. Half the deck padlocks are seized with salt, so leave it where I can find it.
+    -> hub
++ [The captain says you'll keep anyone I put down.]
+    Kit: That's right. You put them down, I'll lock them in and sit on the door.
+    -> hub
 + [See you later.]
     #exit_conversation
-    Kit: Right you are.
+    Kit: Right you are. Lashings won't check themselves.
     -> hub
 
 === cabins ===
 #set_global:kit_asked_cabins:true
 ~ kit_asked_cabins = true
-Kit: I report on the cabins every morning. The captain files my sheets in her key cabinet.
+Kit: I go through every cabin each morning and write it up. The captain files my reports in her key cabinet.
 -> hub
 
 === key ===
 ~ kit_key_given = true
 #give_item:key:cabinet_key
-Kit: Here's a key to that cabinet. Look for yourself.
+Kit: Here's my key to her cabinet. Read what you like, then lock it again.
 -> hub

@@ -1,17 +1,21 @@
-// Captain Abena Owusu: skeleton stub. Wording is rewritten later; keep the conditions and tags.
+// Captain Abena Owusu. Keep the conditions and tags on the card choice.
 
 VAR cap_range_told = false
 VAR cap_card_given = false
 
 === start ===
-{ cap_range_told: -> hub }
+{ cap_range_told:
+    Captain: Anything to report?
+    -> hub
+}
 #set_global:cap_range_told:true
 ~ cap_range_told = true
+Captain: You're HaX's surveyor. Good. I can't ask my own crew, so it's down to you.
 Captain: There's at least one of them aboard. Not more than three, or they'd have the ship already.
 -> hub
 
 === hub ===
-+ {cap_range_told and not cap_card_given} [I need to get into the ship's systems.] -> card
++ {cap_range_told and not cap_card_given} [I'll need to get into the ship's systems.] -> card
 + [What if I'm sure about someone?]
     Captain: If you're sure someone's one of them, put them down. Kit will see they stay down.
     -> hub
@@ -21,14 +25,15 @@ Captain: There's at least one of them aboard. Not more than three, or they'd hav
 + [How do I finish?]
     Captain: When you've done what you can, sign off the night's log by the chart table. That ends it.
     -> hub
-+ [I'll get started.]
++ [I'll get on with it.]
     #exit_conversation
-    Captain: Go carefully.
+    Captain: Come back if you need me. I'll be here.
     -> hub
 
 === card ===
 ~ cap_card_given = true
 #give_item:keycard:master_card
 #give_item:notes:captain_login
-Captain: Take my master card. The ship login is on this note.
+Captain: Take my master card. It opens engine control.
+Captain: The ship login's on this note. It works on the bridge, engine, mess and sat-link PCs.
 -> hub
