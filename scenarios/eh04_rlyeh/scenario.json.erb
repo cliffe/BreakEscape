@@ -195,6 +195,7 @@ v_roles = [
     "r_fight_hold": true,
     "r_call_answered": false,
     "r_briefing_done": false,
+    "r_key_shown": false,
     "r_handler_first_wrong": false,
     "r_bridge_pc_bugged": false,
     "r_bridge_pc_captured": false,
@@ -783,13 +784,20 @@ end
                 }).map(&:to_json).join(",\n            ") %>
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
-    the chat opens by itself at the start until r_briefing_done. Same voice as the phone record. %>
+    the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
+    Its close after the last line opens the casebook, once. Chain no other conversation or minigame on that close. %>
         { "id": "handler_here", "displayName": "Handler", "npcType": "person", "position": { "x": 5.5, "y": 4.75 },
           "spriteSheet": "pieter_vos", "spriteVisemes": "assets/characters/pieter_vos_visemes.png", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "storyPath": <%= v_ink.call('handler_here').to_json %>, "currentKnot": "start", "nonCombatant": true, "staff": false,
           "behavior": { "initiallyHidden": true },
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "r_briefing_done" } },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "r_briefing_done" },
+          "eventMappings": [
+            { "eventPattern": "conversation_closed:handler_here", "onceOnly": true,
+              "condition": "globalVars.r_briefing_done === true && !globalVars.r_key_shown",
+              "setGlobal": { "r_key_shown": true },
+              "openMinigame": { "type": "case-file", "minigameData": { "mode": "deduction", "openKey": true } } }
+          ] },
         { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
           "voice": <%= v_voice.fetch('clerk') %>,
           "storyPath": <%= v_ink.call('clerk').to_json %>, "currentKnot": "start", "nonCombatant": true,

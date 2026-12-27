@@ -1,12 +1,12 @@
 {
  "steps": [
-  {"note": "the opening on the bridge: no choices, ends at the casebook and sets r_briefing_done"},
+  {"note": "the opening on the bridge: no choices, the closing tags set r_briefing_done and close the chat (the close mapping opens the casebook)"},
   {"expect": {"r_call_answered": false, "r_briefing_done": false}},
   {"talk": "handler_here", "knot": "opening"},
   {"choiceCount": 0},
   {"says": ["This is R'lyeh.", "Four signs give them away.", "Any two of those four, and they're a cultist. Find them before the muster.", "The four signs are in your casebook."]},
   {"expect": {"r_call_answered": true, "r_briefing_done": true}},
-  {"tags": {"trigger_minigame:case-file mode=deduction": 1, "exit_conversation": 1}},
+  {"tags": {"set_global:r_briefing_done:true": 1, "exit_conversation": 1}},
   {"note": "the text thread afterwards: no key offer once the opening is done"},
   {"talk": "handler", "knot": "start"},
   {"offered": ["Where do I start?", "Remind me how this works.", "(Close.)"]},

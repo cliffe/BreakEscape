@@ -272,6 +272,33 @@ module BreakEscape
       assert_includes data['rooms']['bridge']['npcs'].map { |n| n['id'] }, 'handler_here'
     end
 
+    test 'the opening ends on the casebook: the close mapping is the only chat or minigame on that close' do
+      closed = 'conversation_closed:handler_here'
+      assert_equal false, data['globalVariables']['r_key_shown']
+      assert_equal 'on_resume', data['show_scenario_brief']
+
+      maps = npcs.flat_map { |n| n['eventMappings'].to_a.map { |m| [n['id'], m] } }
+                 .select { |_, m| m['eventPattern'] == closed }
+      assert_equal ['handler_here'], maps.map(&:first)
+      map = maps.first.last
+      assert_equal true, map['onceOnly']
+      assert_equal 'globalVars.r_briefing_done === true && !globalVars.r_key_shown', map['condition']
+      assert_equal({ 'r_key_shown' => true }, map['setGlobal'])
+      assert_equal({ 'type' => 'case-file', 'minigameData' => { 'mode' => 'deduction', 'openKey' => true } },
+                   map['openMinigame'])
+
+      assert_empty npcs.select { |n| n.dig('timedConversation', 'waitForEvent') == closed }
+      actions = data['triggers'].select { |t| t['on'] == closed }.flat_map { |t| t['actions'] }
+      assert_equal ['set_global'], actions.map { |a| a['type'] }.uniq
+
+      src = ink('r_handler_here')
+      last_line = src[/^handler_here: [^\n]*casebook[^\n]*$/]
+      assert last_line, 'no casebook line'
+      assert_not last_line.include?('#'), 'the last spoken line carries a tag'
+      assert_ink(/casebook\.\n# set_global:r_briefing_done:true # exit_conversation\n-> DONE/, src)
+      assert_not src.include?('trigger_minigame:case-file'), 'the casebook tag is back'
+    end
+
     test 'a shot at Hamid gets a text, and each other suspect has a crewmate in the room who speaks up' do
       karimi = maps_on('npc_shot:karimi')
       assert_equal 1, karimi.size

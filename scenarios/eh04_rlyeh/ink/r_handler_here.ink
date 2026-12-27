@@ -31,8 +31,8 @@ handler_here: Survivors of another stranded ship, the Skerry, walked over the mu
 // THE KEY (K1, K2): change these two lines together. r_handler.ink key_again repeats them word for word.
 handler_here: Four signs give them away. In the engine room off watch. A name on the hut's contact sheet. An errand that doesn't add up. Something wrong in the kit bag.
 handler_here: Any two of those four, and they're a cultist. Find them before the muster.
-// EH1's opt-in openKey option goes on this trigger_minigame tag when it lands (not built here).
-handler_here: The helicopter can't take you all, and if he wakes there's nowhere far enough to fly. I'll be on your phone. The four signs are in your casebook. #trigger_minigame:case-file mode=deduction
-~ r_briefing_done = true
-#exit_conversation
+// The closing tags sit on their own line, so the last spoken line shows first. This record's
+// conversation_closed mapping then opens the casebook with its key showing (openKey).
+handler_here: The helicopter can't take you all, and if he wakes there's nowhere far enough to fly. I'll be on your phone. The four signs are in your casebook.
+# set_global:r_briefing_done:true # exit_conversation
 -> DONE
