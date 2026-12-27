@@ -31,6 +31,8 @@ VAR rhys_found_done = false
 VAR rhys_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR rhys_confirm_open = false
+// Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
+VAR back = 0
 
 // The other four, for his one line after anyone is knocked out (v_rhys_saw_ko) and to drop rumours about anyone down
 VAR v_rhys_saw_ko = false
@@ -51,13 +53,16 @@ VAR pq_v_lorna_wronged = false
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> hub}
 {not rhys_met: -> first_meeting}
-{pq_v_rhys_handed:
-    Rhys Morgan: There they are. If you ever want your picture taken, I owe you one.
-- else:
-    {pq_v_rhys_taken and not pq_v_rhys_lost:
-        Rhys Morgan: Any sign of my card?
+// After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
+{back == 0:
+    {pq_v_rhys_handed:
+        Rhys Morgan: There they are. If you ever want your picture taken, I owe you one.
     - else:
-        Rhys Morgan: Back again. Grab a chair, they're all free.
+        {pq_v_rhys_taken and not pq_v_rhys_lost:
+            Rhys Morgan: Any sign of my card?
+        - else:
+            Rhys Morgan: Back again. Grab a chair, they're all free.
+        }
     }
 }
 -> hub
@@ -74,6 +79,22 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> after_lost}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
+// Return line after a goodbye. Plain once he has beaten the player.
+{
+- back == 2:
+    ~ back = 0
+    {pq_v_rhys_lost:
+        Rhys Morgan: What now?
+    - else:
+        {pq_v_rhys_taken and not pq_v_rhys_handed:
+            Rhys Morgan: {&Any sign of my card?|Back again. Any luck with my card?}
+        - else:
+            Rhys Morgan: {&Back again?|Hiya again.|Go on, what's up?}
+        }
+    }
+- back == 1:
+    ~ back = 2
+}
 + {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and not quest_offer} [Lost something?]
     -> quest_offer
 + {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and quest_offer} [About your memory card.]
@@ -84,21 +105,23 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
     -> quest_early
 + {not pq_v_rhys_lost and pq_v_rhys_ready and not pq_v_rhys_handed} [I've got your memory card.]
     -> quest_confirm
-+ {not rhys_job_heard} [What are you taking pictures of, out here?]
+* {not rhys_job_heard} [What are you taking pictures of, out here?]
     -> job
-+ {hearsay_dealt and not se_intel_hs_grace_p and not pq_v_grace_beaten and not pq_v_grace_wronged} [Do you know Grace? She works in here too.]
+* {hearsay_dealt and not se_intel_hs_grace_p and not pq_v_grace_beaten and not pq_v_grace_wronged} [Do you know Grace? She works in here too.]
     -> rumour_grace
-+ {hearsay_dealt and not se_intel_hs_colin_r and not pq_v_colin_beaten and not pq_v_colin_wronged} [What about Colin, the fisherman?]
+* {hearsay_dealt and not se_intel_hs_colin_r and not pq_v_colin_beaten and not pq_v_colin_wronged} [What about Colin, the fisherman?]
     -> rumour_colin
-+ {not rhys_night_heard} [Quiet night last night?]
+* {not rhys_night_heard} [Quiet night last night?]
     -> last_night
 + [See you later.]
+    ~ back = 2
     #exit_conversation
     Rhys Morgan: Ta-ra.
     -> hub
 
 // His one line after the player accused him and lost the fight. The same whether he is one of them or not.
 === after_lost ===
+~ back = 0
 ~ rhys_met = true
 ~ rhys_lost_seen = true
 Rhys Morgan: Easy, now. You've had one go at me already.
@@ -137,6 +160,7 @@ Rhys Morgan: The memory card? Still in the lost-property box by the lobby desk.
     ~ pq_v_rhys_taken = true
     -> hub
 + [Maybe later.]
+    ~ back = 2
     #exit_conversation
     Rhys Morgan: Fair enough. It's not going anywhere.
     -> hub
@@ -146,6 +170,7 @@ Rhys Morgan: My memory card. It's in the lost-property box by the lobby desk.
 -> hub
 
 === quest_early ===
+~ back = 2
 #exit_conversation
 Narrator: You decide to hold on to it until you've looked at Rhys's phone and his room.
 -> hub
@@ -203,9 +228,11 @@ Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel
 // Opened by his own npc_ko mapping, 5 s after he goes down (once the server has settled the fight).
 // A fight that settles later than that finds neither global set: the chat closes without a line.
 === ko_scene ===
+~ back = 0
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
+~ back = 1
 #exit_conversation
--> END
+-> hub
 
 === after_fight ===
 {pq_v_rhys_beaten:
@@ -242,6 +269,7 @@ Rhys Morgan: Nice old boy. I went up to ask if he'd be in a photo.
 
 // His one line after another guest is knocked out. Names nobody; true whether he is one of them or not.
 === saw_ko ===
+~ back = 0
 Rhys Morgan: So guests get knocked out here now. I'll keep my back to the wall, thanks.
 ~ v_rhys_saw_ko = true
 -> hub

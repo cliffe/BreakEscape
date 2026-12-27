@@ -31,6 +31,8 @@ VAR colin_cleared_seen = false
 VAR colin_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR colin_confirm_open = false
+// Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
+VAR back = 0
 
 // The other four, for his one line after anyone is knocked out (v_colin_saw_ko) and to drop rumours about anyone down
 VAR v_colin_saw_ko = false
@@ -75,11 +77,12 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
     #set_global:pq_v_colin_taken:true
     ~ pq_v_colin_taken = true
     -> already
-+ {not colin_tide_heard} [What's so special about the morning tide?]
+* {not colin_tide_heard} [What's so special about the morning tide?]
     ~ colin_tide_heard = true
     Colin Thwaite: The bass come in on the turn. Miss it and you've driven up here for nothing.
     -> offer
 + [Maybe later.]
+    ~ back = 2
     #exit_conversation
     Colin Thwaite: Right you are.
     -> hub
@@ -91,8 +94,26 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
 { pq_v_colin_handed and not colin_done() and not colin_cleared_seen: -> after_cleared }
 { pq_v_colin_lost and not colin_lost_seen and not colin_done(): -> after_lost }
 { not v_colin_saw_ko and others_down() and not colin_done(): -> saw_ko }
-{ colin_done():
-    Colin Thwaite: I'm not talking to you.
+// Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once he has been
+// fought or accused, or has beaten the player.
+{
+- back == 2:
+    ~ back = 0
+    { colin_done():
+        Colin Thwaite: I'm not talking to you.
+    - else:
+        { pq_v_colin_lost:
+            Colin Thwaite: What now?
+        - else:
+            Colin Thwaite: {&Back again?|Still about, then?|Go on, what is it?}
+        }
+    }
+- back == 1:
+    ~ back = 2
+- else:
+    { colin_done():
+        Colin Thwaite: I'm not talking to you.
+    }
 }
 -> topics
 
@@ -100,26 +121,28 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
 + {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin.] -> after_beaten
 + {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
 + {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now.] -> after_found_out
-+ {not colin_done() and not colin_job_heard} [Why Innsmouth, of all places?] -> job
-+ {not colin_done() and not colin_night_heard} [Where were you last night?] -> night
-+ {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear?] -> box
-+ {not colin_done() and hearsay_dealt and not se_intel_hs_lorna_p and not pq_v_lorna_beaten and not pq_v_lorna_wronged} [What do you make of Lorna?] -> rumour_lorna
-+ {not colin_done() and hearsay_dealt and not se_intel_hs_samira_r and not pq_v_samira_beaten and not pq_v_samira_wronged} [Have you met Samira, the tour leader?] -> rumour_samira
+* {not colin_done() and not colin_job_heard} [Why Innsmouth, of all places?] -> job
+* {not colin_done() and not colin_night_heard} [Where were you last night?] -> night
+* {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear?] -> box
+* {not colin_done() and hearsay_dealt and not se_intel_hs_lorna_p and not pq_v_lorna_beaten and not pq_v_lorna_wronged} [What do you make of Lorna?] -> rumour_lorna
+* {not colin_done() and hearsay_dealt and not se_intel_hs_samira_r and not pq_v_samira_beaten and not pq_v_samira_wronged} [Have you met Samira, the tour leader?] -> rumour_samira
 + {not pq_v_colin_lost and not colin_done() and not pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [Did you need something?] -> reoffer
 + {not pq_v_colin_lost and not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
 + {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_handed} [I've got your key ring.] -> early
 + {not pq_v_colin_lost and not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
 + [I'll let you get on.]
+    ~ back = 2
     #exit_conversation
     { colin_done():
         Colin Thwaite: Go on, then.
     - else:
         Colin Thwaite: Tight lines.
     }
-    -> hub.topics
+    -> hub
 
 // His one line after the player accused him and lost the fight. The same whether he is one of them or not.
 === after_lost ===
+~ back = 0
 ~ colin_lost_seen = true
 Colin Thwaite: You want to pick on someone slower next time.
 { pq_v_colin_taken and not pq_v_colin_handed:
@@ -170,9 +193,10 @@ Colin Thwaite: My key ring. It's in the key safe in the kitchen. Van and boat sh
 -> hub.topics
 
 === early ===
+~ back = 2
 #exit_conversation
 Narrator: You decide to hold on to it until you've looked at Colin's tackle box and his room.
--> hub.topics
+-> hub
 
 === already ===
 { pq_v_colin_ready: -> hand_over }
@@ -213,11 +237,13 @@ Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === after_cleared ===
+~ back = 0
 ~ colin_cleared_seen = true
 Colin Thwaite: The keys are back on my belt, and that's where they're staying. If I catch anything tomorrow, you're having one.
 -> hub.topics
 
 === after_found_out ===
+~ back = 0
 ~ colin_found_seen = true
 Colin Thwaite: So you know. The boat's fuelled and the gate's open. Go and sit down.
 -> hub.topics
@@ -225,25 +251,32 @@ Colin Thwaite: So you know. The boat's fuelled and the gate's open. Go and sit d
 // Opened by his own npc_ko mapping, 5 s after he goes down (once the server has settled the fight).
 // A fight that settles later than that finds neither global set: the chat closes without a line.
 === ko_scene ===
+~ back = 0
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
+~ back = 1
 #exit_conversation
--> END
+-> hub
 
 === after_beaten ===
+~ back = 0
 ~ colin_beaten_seen = true
 -> caught_speech ->
+~ back = 2
 Colin Thwaite: They've all heard the tune tonight. They'll sing their own way down. #exit_conversation
--> END
+-> hub
 
 === after_wronged ===
+~ back = 0
 ~ colin_wronged_seen = true
 Colin Thwaite: Twenty years I've come here. I don't know what you thought I'd done.
+~ back = 2
 Colin Thwaite: Leave me be. #exit_conversation
--> END
+-> hub
 
 // His one line after another guest is knocked out. Names nobody; true whether he is one of them or not.
 === saw_ko ===
+~ back = 0
 Colin Thwaite: I heard about that. Keep your hands to yourself while we talk, eh?
 ~ v_colin_saw_ko = true
 -> hub.topics

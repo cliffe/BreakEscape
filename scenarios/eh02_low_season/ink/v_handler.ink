@@ -47,7 +47,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 + {not pq_last_bell and not pq_finale and hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
 + {not pq_last_bell and not pq_finale and hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
 + {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I do the guests any favours?] -> favour_hint
-+ {not pq_last_bell and not pq_finale and pq_v_colin_taken and not hx_safe_heard} [How do I open the kitchen key safe?] -> safe_hint
+* {not pq_last_bell and not pq_finale and pq_v_colin_taken and not hx_safe_heard} [How do I open the kitchen key safe?] -> safe_hint
 + {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
 + {not pq_last_bell and not pq_finale} [What happens when I go to bed?] -> bed_hint
 + {pq_finale and not v_on_promenade} [Where do I go now?] -> night_hint

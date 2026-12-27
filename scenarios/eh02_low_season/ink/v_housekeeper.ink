@@ -19,6 +19,8 @@ VAR pq_v_lorna_revealed = false
 VAR hk_met = false
 VAR hk_key_lent = false
 VAR hk_rooms_n = 0
+// Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
+VAR back = 0
 
 === start ===
 { hk_met: -> hub }
@@ -27,29 +29,38 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 -> hub
 
 === hub ===
-+ [I've a question about one of the rooms.] -> rooms
+{
+- back == 2:
+    ~ back = 0
+    Housekeeper: {&Back again, love?|Still up?|What can I do for you?}
+- back == 1:
+    ~ back = 2
+}
+// Each room is answered once (rooms_done counts them); the question goes once all five are used.
++ {hk_rooms_n < 5} [I've a question about one of the rooms.] -> rooms
 + {not hk_key_lent} [Could I borrow your master key?] -> key_ask
-+ {hk_key_lent} [About your key...] -> key_again
+* {hk_key_lent} [About your key...] -> key_again
 + [I'll let you get on.]
+    ~ back = 2
     #exit_conversation
     Housekeeper: Right you are.
     -> hub
 
 === rooms ===
 Housekeeper: Which one?
-+ [Fifteen.]
+* [Fifteen.]
     Housekeeper: Fifteen's the tour lady. Folders and lists, a label on everything. Tidiest room I've had all year.
     -> rooms_done
-+ [Sixteen.]
+* [Sixteen.]
     Housekeeper: Sixteen's the photographer. Camera bags all over the bed, so the bed doesn't get made. His choice.
     -> rooms_done
-+ [Seventeen.]
+* [Seventeen.]
     Housekeeper: Seventeen's the scientist. Little jars on every surface, and a note saying not to touch them. I don't.
     -> rooms_done
-+ [Eighteen.]
+* [Eighteen.]
     Housekeeper: Eighteen's Mr Thwaite. Same room for twenty years. Smells of bait, and he folds his own towels.
     -> rooms_done
-+ [The staff room.]
+* [The staff room.]
     Housekeeper: Lorna's own room. Kettle, sofa, and a desk I'm not allowed to tidy.
     -> rooms_done
 + [Never mind.] -> hub
@@ -70,13 +81,13 @@ Housekeeper: The master? What for?
     Housekeeper: She never can. Go on, then. It saves my knees the stairs.
     Housekeeper: Here. Tell her I want it back.
     -> hub
-+ [I'm from head office, checking the locks.]
+* [I'm from head office, checking the locks.]
     Housekeeper: Head office hasn't been up these stairs in ten years. Nice try, love.
     -> hub
-+ [I'm a friend of the guest in fifteen. She asked me to fetch something.]
+* [I'm a friend of the guest in fifteen. She asked me to fetch something.]
     Housekeeper: Then she can come and ask me herself. I don't let people into other people's rooms.
     -> hub
-+ [I just want a look round.]
+* [I just want a look round.]
     Housekeeper: Don't we all. No.
     -> hub
 + [Never mind.] -> hub

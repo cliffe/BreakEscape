@@ -31,6 +31,8 @@ VAR samira_found_done = false
 VAR samira_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR samira_confirm_open = false
+// Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
+VAR back = 0
 // Kits: the technician's keylogger on the guest PC's keyboard lead; she signs in once when asked to check her mail
 VAR v_samira_mail_bugged = false
 VAR v_samira_mail_captured = false
@@ -54,13 +56,16 @@ VAR pq_v_lorna_wronged = false
 {pq_v_samira_revealed: -> found_out}
 {pq_v_samira_lost and not samira_lost_seen: -> hub}
 {not samira_met: -> first_meeting}
-{pq_v_samira_handed:
-    Samira Haddad: Hello again. Everyone's where they should be, thanks to you.
-- else:
-    {pq_v_samira_taken and not pq_v_samira_lost:
-        Samira Haddad: Any luck with that room list?
+// After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
+{back == 0:
+    {pq_v_samira_handed:
+        Samira Haddad: Hello again. Everyone's where they should be, thanks to you.
     - else:
-        Samira Haddad: Still no manager. Still no list.
+        {pq_v_samira_taken and not pq_v_samira_lost:
+            Samira Haddad: Any luck with that room list?
+        - else:
+            Samira Haddad: Still no manager. Still no list.
+        }
     }
 }
 -> hub
@@ -77,11 +82,27 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
 {pq_v_samira_revealed: -> found_out}
 {pq_v_samira_lost and not samira_lost_seen: -> after_lost}
 {not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
-+ {not samira_job_heard} [You run a tour? Here, this time of year?]
+// Return line after a goodbye. Plain once she has beaten the player.
+{
+- back == 2:
+    ~ back = 0
+    {pq_v_samira_lost:
+        Samira Haddad: Yes?
+    - else:
+        {pq_v_samira_taken and not pq_v_samira_handed:
+            Samira Haddad: {&Any luck with that room list?|You again. Any sign of my list?}
+        - else:
+            Samira Haddad: {&Back again?|Hello again.|What can I do for you?}
+        }
+    }
+- back == 1:
+    ~ back = 2
+}
+* {not samira_job_heard} [You run a tour? Here, this time of year?]
     -> job
-+ {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list?]
+* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list?]
     -> check_mail
-+ {not samira_night_heard} [Did you get any sleep last night?]
+* {not samira_night_heard} [Did you get any sleep last night?]
     -> last_night
 + {not pq_v_samira_lost and not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you.]
     -> quest_offer
@@ -91,17 +112,19 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
     -> quest_early
 + {not pq_v_samira_lost and pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms.]
     -> quest_confirm
-+ {hearsay_dealt and not se_intel_hs_rhys_p and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?]
+* {hearsay_dealt and not se_intel_hs_rhys_p and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?]
     -> rumour_rhys
-+ {hearsay_dealt and not se_intel_hs_grace_r and not pq_v_grace_beaten and not pq_v_grace_wronged} [Have you spoken to Grace at all?]
+* {hearsay_dealt and not se_intel_hs_grace_r and not pq_v_grace_beaten and not pq_v_grace_wronged} [Have you spoken to Grace at all?]
     -> rumour_grace
 + [I'll leave you to it.]
+    ~ back = 2
     #exit_conversation
     Samira Haddad: Night.
     -> hub
 
 // Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
 === after_lost ===
+~ back = 0
 ~ samira_met = true
 ~ samira_lost_seen = true
 Samira Haddad: You started that, and you lost. Keep your distance.
@@ -141,6 +164,7 @@ Samira Haddad: The list of which rooms my party are in. It comes off the booking
 -> hub
 
 === quest_early ===
+~ back = 2
 #exit_conversation
 Narrator: You decide to hold on to it until you've looked at Samira's mail and her room.
 -> hub
@@ -198,9 +222,11 @@ Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fo
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
 // A fight that settles later than that finds neither global set: the chat closes without a line.
 === ko_scene ===
+~ back = 0
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
+~ back = 1
 #exit_conversation
--> END
+-> hub
 
 === after_fight ===
 {pq_v_samira_beaten:
@@ -237,6 +263,7 @@ Samira Haddad: Only to say hello. She's two doors down from me.
 
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===
+~ back = 0
 Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but from over there.
 ~ v_samira_saw_ko = true
 -> hub

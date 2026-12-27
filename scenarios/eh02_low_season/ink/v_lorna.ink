@@ -34,6 +34,8 @@ VAR lorna_cleared_seen = false
 VAR lorna_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR lorna_confirm_open = false
+// Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
+VAR back = 0
 
 // The other four, for her one line after anyone is knocked out (v_lorna_saw_ko) and to drop rumours about anyone down
 VAR v_lorna_saw_ko = false
@@ -66,6 +68,7 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
     Lorna Petrie: Breakfast is seven till nine. Don't go on the slipway after dark, it's slick.
     -> offer
 + [I'll find my own way.]
+    ~ back = 2
     #exit_conversation
     Lorna Petrie: Shout if you need anything.
     -> hub
@@ -92,11 +95,12 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
     #set_global:pq_v_lorna_taken:true
     ~ pq_v_lorna_taken = true
     -> already
-+ {not lorna_why_heard} [What do you need head office for?]
+* {not lorna_why_heard} [What do you need head office for?]
     ~ lorna_why_heard = true
     Lorna Petrie: Questions they'd rather I didn't ask. I'd still like someone to answer the phone.
     -> offer_choices
 + [Maybe later.]
+    ~ back = 2
     #exit_conversation
     Lorna Petrie: No rush. I'm here till eleven.
     -> hub
@@ -108,8 +112,26 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 { pq_v_lorna_handed and not lorna_done() and not lorna_cleared_seen: -> after_cleared }
 { pq_v_lorna_lost and not lorna_lost_seen and not lorna_done(): -> after_lost -> }
 { not v_lorna_saw_ko and others_down() and not lorna_done(): -> saw_ko }
-{ lorna_done():
-    Lorna Petrie: What now?
+// Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once she has been
+// fought or accused, or has beaten the player.
+{
+- back == 2:
+    ~ back = 0
+    { lorna_done():
+        Lorna Petrie: What now?
+    - else:
+        { pq_v_lorna_lost:
+            Lorna Petrie: What is it?
+        - else:
+            Lorna Petrie: {&Back again?|What can I do for you?|Yes?}
+        }
+    }
+- back == 1:
+    ~ back = 2
+- else:
+    { lorna_done():
+        Lorna Petrie: What now?
+    }
 }
 -> topics
 
@@ -118,26 +140,28 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 + {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
 + {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now.] -> after_found_out
 + {not pq_v_lorna_lost and not lorna_done() and not pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [Did you need something?] -> start.offer
-+ {not lorna_done() and not lorna_job_heard} [How long have you run this place?] -> job
-+ {not lorna_done() and not lorna_night_heard} [Where were you last night?] -> night
-+ {not lorna_done() and not lorna_water_heard} [Who brings the bottled water?] -> water
-+ {not lorna_done() and hearsay_dealt and not se_intel_hs_samira_p and not pq_v_samira_beaten and not pq_v_samira_wronged} [What's Samira's tour party doing here?] -> rumour_samira
-+ {not lorna_done() and hearsay_dealt and not se_intel_hs_rhys_r and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?] -> rumour_rhys
+* {not lorna_done() and not lorna_job_heard} [How long have you run this place?] -> job
+* {not lorna_done() and not lorna_night_heard} [Where were you last night?] -> night
+* {not lorna_done() and not lorna_water_heard} [Who brings the bottled water?] -> water
+* {not lorna_done() and hearsay_dealt and not se_intel_hs_samira_p and not pq_v_samira_beaten and not pq_v_samira_wronged} [What's Samira's tour party doing here?] -> rumour_samira
+* {not lorna_done() and hearsay_dealt and not se_intel_hs_rhys_r and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?] -> rumour_rhys
 + {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [What was that letter again?] -> reminder
 + {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_early and not pq_v_lorna_handed} [I've got the head office letter.] -> early
 + {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> hand_over
 + [I'll let you get on.]
+    ~ back = 2
     #exit_conversation
     { lorna_done():
         Lorna Petrie: Yes. Off you go.
     - else:
         Lorna Petrie: Desk's here if you need it.
     }
-    -> hub.topics
+    -> hub
 
 // Her one line after the player accused her and lost the fight (a tunnel: at first meeting the room details follow).
 // The same whether she is one of them or not.
 === after_lost ===
+~ back = 0
 ~ lorna_lost_seen = true
 Lorna Petrie: Raise your hands to me again and you're out of this hotel.
 { pq_v_lorna_taken and not pq_v_lorna_handed:
@@ -188,9 +212,10 @@ Lorna Petrie: A head office letter with the switchboard number. Filing tray, bac
 -> hub.topics
 
 === early ===
+~ back = 2
 #exit_conversation
 Narrator: You decide to hold on to it until you've looked at the kitchen hatch and Lorna's room.
--> hub.topics
+-> hub
 
 === already ===
 { pq_v_lorna_ready: -> hand_over }
@@ -231,11 +256,13 @@ Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === after_cleared ===
+~ back = 0
 ~ lorna_cleared_seen = true
 Lorna Petrie: I've taped that number to the phone. Somebody at head office is going to have a long morning.
 -> hub.topics
 
 === after_found_out ===
+~ back = 0
 ~ lorna_found_seen = true
 Lorna Petrie: You've seen enough, then. Your room's still twelve. I'd go to bed if I were you.
 -> hub.topics
@@ -243,25 +270,32 @@ Lorna Petrie: You've seen enough, then. Your room's still twelve. I'd go to bed 
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
 // A fight that settles later than that finds neither global set: the chat closes without a line.
 === ko_scene ===
+~ back = 0
 { pq_v_lorna_beaten and not lorna_beaten_seen: -> after_beaten }
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
+~ back = 1
 #exit_conversation
--> END
+-> hub
 
 === after_beaten ===
+~ back = 0
 ~ lorna_beaten_seen = true
 -> caught_speech ->
+~ back = 2
 Lorna Petrie: You can have the desk. It won't stop anything now. #exit_conversation
--> END
+-> hub
 
 === after_wronged ===
+~ back = 0
 ~ lorna_wronged_seen = true
 Lorna Petrie: I run a hotel. That's all I do.
+~ back = 2
 Lorna Petrie: Get away from my desk. #exit_conversation
--> END
+-> hub
 
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===
+~ back = 0
 Lorna Petrie: I've a guest out cold and no doctor till morning. Whatever that was about, not again in my hotel.
 ~ v_lorna_saw_ko = true
 -> hub.topics

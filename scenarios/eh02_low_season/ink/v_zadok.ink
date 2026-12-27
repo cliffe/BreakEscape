@@ -9,6 +9,8 @@ VAR lore_z_3 = false
 VAR lore_z_lead = false
 VAR lore_z_stop = false
 VAR zadok_met = false
+// Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
+VAR back = 0
 
 === start ===
 {not zadok_met and not lore_z_stop:
@@ -21,24 +23,38 @@ VAR zadok_met = false
 // so Z6 and a stop cut short by a reload are checked here. Within one talk the turns return to the choices.
 === hub ===
 {lore_z_3 and not lore_z_stop: -> z_stop}
-{lore_z_stop:
-    Zadok Allen: You've had the whole story. Get some sleep, if you can.
+// Return line after a goodbye; once he has told the whole story, his old top line serves for both.
+{
+- back == 2:
+    ~ back = 0
+    {lore_z_stop:
+        Zadok Allen: You've had the whole story. Get some sleep, if you can.
+    - else:
+        Zadok Allen: {&Back, are you?|Sit down, then.|You again.}
+    }
+- back == 1:
+    ~ back = 2
+- else:
+    {lore_z_stop:
+        Zadok Allen: You've had the whole story. Get some sleep, if you can.
+    }
 }
 -> choices
 
 = choices
-+ {not lore_z_stop and not lore_z_1} [Lived here long?]
+* {not lore_z_stop and not lore_z_1} [Lived here long?]
     -> z_long
-+ {not lore_z_stop and lore_z_1 and not lore_z_2} [What did the town pay?]
+* {not lore_z_stop and lore_z_1 and not lore_z_2} [What did the town pay?]
     -> z_paid
-+ {not lore_z_stop and lore_z_2 and not lore_z_3} [Who keeps it going now?]
+* {not lore_z_stop and lore_z_2 and not lore_z_3} [Who keeps it going now?]
     -> z_now
-+ {not lore_z_stop and not lore_z_lead} [Anything I should know about tonight?]
+* {not lore_z_stop and not lore_z_lead} [Anything I should know about tonight?]
     -> z_tonight
 + [Goodbye.]
+    ~ back = 2
     #exit_conversation
     Zadok Allen: Mind how you go.
-    -> hub.choices
+    -> hub
 
 === z_long ===
 Zadok Allen: All my life. When my grandad was young the fish ran out, and the boats came back empty for years.
@@ -68,6 +84,7 @@ Zadok Allen: Stay away from the harbour, and bolt your door if it has a bolt.
 -> hub.choices
 
 === z_stop ===
+~ back = 0
 Zadok Allen: I've seen what comes up off the end of that pier.
 Zadok Allen: I'm going home before the last bell, and I'm locking my door. I don't open it on Homecoming night.
 ~ lore_z_stop = true
