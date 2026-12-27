@@ -257,7 +257,9 @@ export class LaptopNetworksMinigame extends MinigameScene {
         node.appendChild(text);
         if (!go) return node;
         node.type = 'button';
-        const more = el('span', 'laptop-networks-more', '>');
+        // A network not yet joined says what a press does; a joined one opens its machines
+        const more = el('span', state === 'nearby' ? 'laptop-networks-more laptop-networks-join' : 'laptop-networks-more',
+            state === 'nearby' ? 'Join' : '>');
         more.setAttribute('aria-hidden', 'true');
         node.appendChild(more);
         this.addEventListener(node, 'click', (e) => { e.preventDefault?.(); go(); });

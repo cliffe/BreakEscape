@@ -406,6 +406,7 @@ export class CaptureLogMinigame extends MinigameScene {
 
         if (!this.root.children.length) {
             this.root.appendChild(el('p', 'capture-log-empty', 'Nothing recorded yet.'));
+            this.root.appendChild(el('p', 'capture-log-empty', 'Put a device or a page to work, then look here again.'));
         }
 
         // A row is new until the device has been opened with it listed. Only the rows that read
