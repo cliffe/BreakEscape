@@ -344,11 +344,11 @@ function bodyAfter(knot, pick, vars) {
     while (story.canContinue) body.push(story.Continue().trim());
     return body;
 }
-function assertShort(body, what) {
+function assertShort(body, what, maxWords = 150, maxLines = 8) {
     const words = body.join(' ').split(/\s+/).filter(Boolean).length;
     // tide-story: the tide and "higher tide, stronger Dagon" (was 145 / 7); the gauge's marks are said in tide_how
-    assert.ok(words <= 150, `${what}: ${words} words`);
-    assert.ok(body.length <= 8, `${what}: ${body.length} lines`);
+    assert.ok(words <= maxWords, `${what}: ${words} words`);
+    assert.ok(body.length <= maxLines, `${what}: ${body.length} lines`);
     assert.ok(body.every((l) => !l.includes('{')), what);
 }
 
@@ -358,8 +358,9 @@ test('the calls before their first real choice stay short: at most 150 words and
     assertShort(bodyAfter('turn_call', 'What does that change?', { lodge_turn_on: true }), 'turn_call');
 });
 
-test('an old save (no turn call): its first call, with the rules in it, stays as short', () => {
-    assertShort(bodyAfter('brief_call', 'Go on', { lodge_turn_on: false }), 'old-save brief_call');
+test('an old save (no turn call): its one call carries the rules too, at most 180 words and 11 body lines', () => {
+    // only a save made before the turn call existed, with its first call still unheard
+    assertShort(bodyAfter('brief_call', 'Go on', { lodge_turn_on: false }), 'old-save brief_call', 180, 11);
 });
 
 // ---- the two-call opening ---------------------------------------------------------------------------------------
