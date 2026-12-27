@@ -1,0 +1,142 @@
+{
+  "scenario": "eh04_rlyeh",
+  "start_room": "bridge",
+  "nodes": [
+    {
+      "id": "door_engine_room",
+      "label": "Engine Room<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "engine_room",
+      "label": "Engine Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_lab_hut",
+      "label": "Lab Hut<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lab_hut",
+      "label": "Lab Hut",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_run_deck",
+      "label": "Run Deck<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "run_deck",
+      "label": "Run Deck",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "bridge",
+      "label": "Bridge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "open_deck",
+      "label": "Open Deck",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "captain_cabin",
+      "label": "Captain",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "mess",
+      "label": "Mess",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "brig",
+      "label": "Brig",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "basin",
+      "label": "Basin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_steps",
+      "label": "Door Steps",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "square",
+      "label": "Square",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_engine_room",
+      "to": "engine_room",
+      "soft": false
+    },
+    {
+      "from": "door_lab_hut",
+      "to": "lab_hut",
+      "soft": false
+    },
+    {
+      "from": "door_run_deck",
+      "to": "run_deck",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "open_deck",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "captain_cabin",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "mess",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "brig",
+      "soft": false
+    },
+    {
+      "from": "open_deck",
+      "to": "basin",
+      "soft": false
+    },
+    {
+      "from": "basin",
+      "to": "door_steps",
+      "soft": false
+    },
+    {
+      "from": "basin",
+      "to": "square",
+      "soft": false
+    }
+  ]
+}
