@@ -163,9 +163,17 @@ def run(path, as_json=False):
                 west, east = (a, b) if d == 'east' else (b, a)
                 want = 0 if D[west]['w'] != D[west]['sw'] else TILE
                 ok = abs(da[0] - db[0]) == want
+            # A pinned door can miss the wall: it needs a wall tile on each side of it, in both rooms.
+            off = ''
+            if axis == 0 and pinned_x(rooms, a, d, P) is not None:
+                left = max(P[a][0], P[b][0]) + TILE
+                right = min(P[a][0] + D[a]['w'], P[b][0] + D[b]['w']) - TILE
+                if not left < da[0] < right:
+                    ok = False
+                    off = ' (the pinned `tile` is not inside the wall both rooms share)'
             if not ok: bad += 1
             line = (f"{a}({D[a]['wt']}x{D[a]['ht']}) {d}->{b}({D[b]['wt']}x{D[b]['ht']}): "
-                    f"door {da} vs {db}")
+                    f"door {da} vs {db}{off}")
             result['ok' if ok else 'bad'].append(dict(a=a, b=b, dir=d, detail=line))
             if not as_json:
                 print(f"  {'OK ' if ok else 'BAD'} {line}")

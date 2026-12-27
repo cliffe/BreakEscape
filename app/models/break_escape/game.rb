@@ -3820,7 +3820,7 @@ module BreakEscape
             kept_fields['doorStyles'] = styled unless styled.empty?
             # doorTiles: the doors[] entries that pin a north or south door to a wall tile (doors.js pinnedDoorX),
             # cut to these three keys. Both rooms must know the tile before either room loads.
-            pinned = room_data['doors'].select { |d| d.is_a?(Hash) && d['tile'].is_a?(Integer) }
+            pinned = room_data['doors'].select { |d| d.is_a?(Hash) && d['tile'].is_a?(Integer) && d['connectedRoom'].is_a?(String) && %w[north south].include?(d['direction']) }
                                        .map { |d| d.slice('connectedRoom', 'direction', 'tile') }
             kept_fields['doorTiles'] = pinned unless pinned.empty?
           end

@@ -78,6 +78,14 @@ test('a pinned tile moves both sides of the doorway to it, whichever room carrie
     }
 });
 
+test('the tile counts from the room that carries it when the two rooms start at different x', () => {
+    const pos = { low: { x: 160, y: 0 }, high: { x: 96, y: -224 } };
+    const [a, b] = pairDoors(pair({ low: { doorTiles: [{ connectedRoom: 'high', direction: 'north', tile: 5 }] } }), pos);
+    assert.deepEqual([a.x, b.x], [160 + 176, 160 + 176]);
+    const [c, d] = pairDoors(pair({ high: { doorTiles: [{ connectedRoom: 'low', direction: 'south', tile: 5 }] } }), pos);
+    assert.deepEqual([c.x, d.x], [96 + 176, 96 + 176]);
+});
+
 test('without a usable tile the doors stay where they were', () => {
     const usual = pairDoors(pair());
     assert.equal(usual[0].x, usual[1].x);

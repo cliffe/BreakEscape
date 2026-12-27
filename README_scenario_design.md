@@ -172,7 +172,7 @@ A single north or south door stands on the second wall tile from the left or rig
 "doors": [{ "connectedRoom": "run_deck", "direction": "north", "tile": 5 }]
 ```
 
-`tile` counts from this room's left edge, starting at 0. Put it on one of the two rooms; both doors move together. Each room must list only the other in that direction. Check that the floor on both sides of the new spot is clear of furniture and map colliders.
+`tile` counts from this room's left edge: 0 is the corner, so the first usable tile is 1. It must fall inside the wall both rooms share, with a wall tile on each side of it. Put it on one of the two rooms; both doors move together. Each room must list only the other in that direction. Check that the floor on both sides of the new spot is clear of furniture and map colliders.
 
 #### Gate doors (`doors[].gate`)
 

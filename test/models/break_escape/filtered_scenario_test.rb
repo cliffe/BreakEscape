@@ -216,6 +216,9 @@ module BreakEscape
         { "connectedRoom" => "start", "direction" => "south", "tile" => 5, "locked" => true, "requires" => "secret-value" },
         { "connectedRoom" => "elsewhere", "direction" => "north", "tile" => { "requires" => "secret-value" } },
         { "connectedRoom" => "elsewhere", "direction" => "north", "tile" => "secret-value" },
+        { "connectedRoom" => { "requires" => "secret-value" }, "direction" => "north", "tile" => 5 },
+        { "connectedRoom" => "elsewhere", "direction" => "secret-value", "tile" => 5 },
+        { "connectedRoom" => "elsewhere", "direction" => "east", "tile" => 5 },
         nil
       ]
       game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario_data: data)
