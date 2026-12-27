@@ -147,6 +147,19 @@ test('opens keyboard-owning, five-step strip, pretext card, nothing typed, previ
     assert.deepEqual(b.editableRows, ['brand', 'purpose', 'domain', 'logo', 'wording', 'form', 'padlock']);
 });
 
+test('the preview row opens and folds the preview', () => {
+    setGlobals();
+    const s = open();
+    const t = s.container.querySelector('.lpb-preview-toggle');
+    assert.deepEqual([t.textContent, t.getAttribute('aria-expanded')], ['Show preview', 'false']);
+    click(t);
+    assert.deepEqual([t.textContent, t.getAttribute('aria-expanded')], ['Hide preview', 'true']);
+    assert.ok(s.container.querySelector('.lpb-preview-open'));
+    click(t);
+    assert.equal(t.textContent, 'Show preview');
+    assert.equal(s.container.querySelector('.lpb-preview-open'), null);
+});
+
 test('backstop: a target outside the page map refuses and still closes', () => {
     setGlobals();
     const s = open({ targetId: 'pierce' });

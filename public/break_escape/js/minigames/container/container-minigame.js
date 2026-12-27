@@ -174,6 +174,34 @@ let pendingRelayFolderNote = null;
 let pendingRouteFolderNote = null;
 const FOLDER_LOCKED_TEXT = 'Container is locked';
 
+/**
+ * A remote session reached through a link or filed in the capture log (findings 34): drop the
+ * observations' "Open it from the capture log." sentence, as it is open now. Any other sentence,
+ * an instruction to open something else included, stays.
+ */
+export function openSessionObservations(text) {
+    if (typeof text !== 'string' || !text) return text || '';
+    const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
+    return sentences.filter((s) => !/^\s*open (it|this|them) (from|in) the capture log\s*[.!?]*\s*$/i.test(s)).join('').trim();
+}
+
+/**
+ * A session's title cut short by a small screen ("Remote session: drop b...") is hidden: the
+ * taskbar names the session in full and the line under the bezel says what it is (review c).
+ * Checked again as the frame resizes and once the pixel font has loaded. Returns the resize
+ * observer (null without one) for the screen to disconnect.
+ */
+export function hideCutSessionName(root) {
+    const nameEl = root?.querySelector?.('.pc-monitor-name');
+    if (!nameEl) return null;
+    const check = () => root.classList.toggle('pc-monitor-name-cut', nameEl.scrollWidth > nameEl.clientWidth + 1);
+    check();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(check) : null;
+    observer?.observe(nameEl);
+    document.fonts?.ready?.then?.(check);
+    return observer;
+}
+
 // The keyboard refusal at a switched-off PC (user decision q72), if the server sends no text
 export const PC_OFF_TEXT = 'This PC is off.';
 
@@ -1127,6 +1155,12 @@ export class ContainerMinigame extends MinigameScene {
         if (this.pcMonitor?.postit) makeDraggable(this.pcMonitor.postit);
         // The laptop's own title: its picture and name (laptop-home.js)
         if (this.laptopDesktop) window.laptopHome?.dressFrame?.(this, this.pcMonitor);
+        // A filed or link-reached session: its title at 16px (finding 34)
+        if (this.isFiledOrLinkedSession()) {
+            this.pcMonitor?.root?.classList?.add?.('pc-monitor-remote-session');
+            this._nameObserver?.disconnect();
+            this._nameObserver = hideCutSessionName(this.pcMonitor?.root);
+        }
         // A technique session's screen is a remote view: the red frame (core plan 5.4)
         if (this.isRemoteView(window.pcSessions?.get?.(this.monitorPcId()))) this.pcMonitor?.screen?.classList?.add('desktop-frame--remote-view');
     }
@@ -1276,7 +1310,13 @@ export class ContainerMinigame extends MinigameScene {
 
     /** The header's observations, with observationVariants resolved (m08 E5). */
     headerObservations() {
-        return resolveObjectField(this.containerItem?.scenarioData, 'observations', '') || '';
+        const text = resolveObjectField(this.containerItem?.scenarioData, 'observations', '') || '';
+        return this.isFiledOrLinkedSession?.() ? openSessionObservations(text) : text;
+    }
+
+    /** A remote session filed in the capture log (storeIn) or reached through a link (34). */
+    isFiledOrLinkedSession() {
+        return !!(this.containerItem?.scenarioData?.storeIn || this.remote?.footholdId);
     }
 
     getContainerImageUrl() {
@@ -1599,6 +1639,8 @@ export class ContainerMinigame extends MinigameScene {
         this.cachedAccounts?.destroy?.();
         this.taskbar?.destroy?.();
         this.pcMonitor?.destroy?.();
+        this._nameObserver?.disconnect();
+        this._nameObserver = null;
         if (this.exitReason !== 'item') releaseHeldEnter();
         if (typeof super.cleanup === 'function') super.cleanup();
         this.reportNetworkExit();
@@ -2198,6 +2240,8 @@ export class ContainerMinigame extends MinigameScene {
         this.taskbar = mountPcTaskbar(host, model, {
             windowTitle,
             takeable: this.isTakeable && this.desktopMode,
+            // A filed or link-reached session leaves out a Start with nothing in it (35)
+            hideIdleStart: this.isFiledOrLinkedSession(),
             shareIcon: SHARE_ICON,
             onPlace: (p) => this.taskbarPlace(p),
             onAction: (a) => this.taskbarAction(a, pcId)

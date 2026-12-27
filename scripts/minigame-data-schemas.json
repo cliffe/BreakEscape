@@ -328,7 +328,8 @@
     "required": [],
     "optional": [
       "mode",
-      "allowSubmit"
+      "allowSubmit",
+      "openKey"
     ],
     "modes": [
       "recon",

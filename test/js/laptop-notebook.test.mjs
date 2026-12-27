@@ -18,7 +18,7 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
 const put = (rel, body) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), body); };
 const copy = (rel) => put(rel, readFileSync(join(src, rel), 'utf8'));
 ['minigames/container/laptop-notebook.js', 'minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
-    'utils/display-dashes.js', 'utils/escape-html.js', 'systems/laptop-badges.js'].forEach(copy);
+    'utils/display-dashes.js', 'utils/escape-html.js', 'systems/laptop-badges.js', 'utils/scroll-cue.js'].forEach(copy);
 // What the picture helper imports, copied as found
 for (const rel of ['minigames/container/container-item-image.js']) {
     for (const m of readFileSync(join(src, rel), 'utf8').matchAll(/^import [^'"]*['"](\.[^'"]+)['"]/gm)) copy(join(dirname(rel), m[1]));

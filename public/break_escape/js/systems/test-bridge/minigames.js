@@ -691,8 +691,12 @@ export const minigameBridge = {
      * otherwise the Escape key the base class listens for. Deliberately does
      * NOT call complete()/endMinigame(), so a minigame that refuses to close
      * (disableClose cutscenes) correctly stays open.
+     *
+     * In an app opened from the attack laptop (.laptop-app-framed) the X closes the whole
+     * laptop, so a plain close() presses the frame's back button and the laptop comes back.
+     * close({ closeLaptop: true }) presses the X.
      */
-    async close() {
+    async close({ closeLaptop = false } = {}) {
         // A gameDisplay modal (a read note, the NIS form) is a plain DOM overlay on top of
         // everything, not a minigame: close it the way a player does, with a click on its X.
         // It sits above any minigame, so it goes first; the game's own close logic is untouched.
@@ -736,8 +740,11 @@ export const minigameBridge = {
         // in an m01 playtest run, did — read `returnedToContainer:false`
         // while the container was mid-reopen and showed up active on the
         // very next unrelated getState() a moment later.
-        const willReturnToContainer = !!window.pendingContainerReturn;
-        const closeBtn = mg.container.querySelector('.minigame-close-button');
+        const framed = !!mg.container.classList?.contains('laptop-app-framed');
+        const wholeLaptop = framed && closeLaptop;
+        const willReturnToContainer = !wholeLaptop && !!window.pendingContainerReturn;
+        const closeBtn = mg.container.querySelector(framed && !closeLaptop
+            ? '.laptop-frame-back' : '.minigame-close-button');
         if (closeBtn && isShown(mg, closeBtn)) {
             const refused = refuseDisabled(closeBtn, 'close');
             if (refused) return refused;

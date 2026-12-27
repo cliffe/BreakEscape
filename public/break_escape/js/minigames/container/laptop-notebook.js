@@ -12,6 +12,7 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { MinigameFramework } from '../framework/minigame-manager.js';
 import { ApiClient } from '../../api-client.js';
 import { objectIconUrl, onIconError } from './container-item-image.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 const SCENE_TYPE = 'laptop-notebook';
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -105,6 +106,7 @@ export class LaptopNotebookMinigame extends MinigameScene {
         page.appendChild(this.root);
         this.gameContainer.appendChild(page);
         this.redraw();
+        this.moreBelow = attachMoreBelowCue(this.root, { anySize: true });
     }
 
     start() {
@@ -120,6 +122,7 @@ export class LaptopNotebookMinigame extends MinigameScene {
         this.closed = true;
         if (this.onArrival) win().eventDispatcher?.off?.('inventory_changed', this.onArrival);
         this.seen();
+        this.moreBelow?.destroy();
         super.cleanup();
     }
 
@@ -227,8 +230,11 @@ export class LaptopNotebookMinigame extends MinigameScene {
             columns.appendChild(work);
         }
         this.root.appendChild(columns);
+        // The redraw emptied the scroller, cue and all: put it back at the foot
+        if (this.moreBelow?.cue) this.root.appendChild(this.moreBelow.cue);
         this.root.scrollTop = this.scrollToLearned ? 0 : top;
         this.scrollToLearned = false;
+        this.moreBelow?.update();
 
         // A disabled button cannot hold the focus: it is remembered until the answer is in
         this.lostFocus = null;

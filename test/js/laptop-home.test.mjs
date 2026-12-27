@@ -337,7 +337,7 @@ function frameScene(sceneType, { disableClose = false } = {}) {
     document.body.appendChild(container);
     const scene = {
         container, params: { disableClose }, closed: 0,
-        closeByPlayer() { this.closed += 1; container.remove(); }
+        closeByPlayer() { this.closed += 1; this.sawClosing = home.closingLaptop(); container.remove(); }
     };
     scene.x = container.querySelector('#minigame-close');
     scene.x.addEventListener('click', () => scene.closeByPlayer());
@@ -376,6 +376,7 @@ test('frame: X closes the laptop from an app and from an inner screen', () => {
             assert.equal(bar(s).querySelector('#minigame-close'), s.x, 'the app\'s own X is moved into the bar');
             s.x.click();
             assert.equal(s.closed, 1);
+            assert.equal(s.sawClosing, true, 'closing is known while the screen closes');
             assert.equal(home.closingLaptop(), true, `${app.id}: ${screens.at(-1)}`);
             assert.equal(w.pendingContainerReturn, null);
             home.markAppClosed();
@@ -393,6 +394,19 @@ test('frame: an inner screen\'s back button names where it goes', () => {
     bar(s).querySelector('.laptop-frame-back').click();
     assert.equal(home.closingLaptop(), false);
     home.markAppClosed();
+});
+
+test('frame: after the X nothing more is framed and the closing lapses on its own', async () => {
+    // a follow-up screen is open straight after, so the idle poll would never lift it
+    const w = { MinigameFramework: { currentMinigame: {} } };
+    home.markAppOpen(w, PEOPLE);
+    const s = frame('osint-browser', w);
+    s.x.click();
+    assert.equal(bar(frame('pin', w)), null, 'the next screen is not framed');
+    assert.equal(home.closingLaptop(), true, 'still shut for a 100 ms reopen');
+    await new Promise((r) => setTimeout(r, home.CLOSE_LAPSE_MS + 100));
+    assert.equal(home.closingLaptop(), false);
+    assert.equal(document.body.classList.contains('laptop-app-open'), false);
 });
 
 // Escape is the framework's own handler (base-minigame.js), so this one uses the real scene class
@@ -438,4 +452,41 @@ test('frame: nothing opened from the world is framed', () => {
     home.markAppOpen({}, { id: 'door', name: 'Door' });
     assert.equal(bar(frame('network-view', {})), null);
     home.markAppClosed();
+});
+
+test('an overlay is framed though it sets disableClose: its own way out is used', () => {
+    const PAGES = { id: 'app_pages', name: 'Page maker', laptopApp: { kind: 'page-builder' } };
+    for (const pick of ['.laptop-frame-back', '.laptop-frame-bar .minigame-close-button']) {
+        const w = { pendingContainerReturn: { laptopApp: true } };
+        home.markAppOpen(w, PAGES);
+        const scene = frameScene('landing-page-builder', { disableClose: true });
+        let left = 0;
+        scene.requestClose = () => { left += 1; scene.container.remove(); };
+        home.frameApp(scene, 'landing-page-builder', w);
+        assert.ok(bar(scene), pick);
+        scene.container.querySelector(pick).click();
+        assert.equal(left, 1, pick);
+        assert.equal(scene.closed, 0, pick);
+        assert.equal(w.pendingContainerReturn === null, pick !== '.laptop-frame-back', pick);
+        home.markAppClosed();
+    }
+});
+
+test('a join made while an app that shows networks is open is not news', () => {
+    const w = fakeWindow();
+    w.laptopHome = { seeingNetworks: home.seeingNetworks };
+    home.markAppOpen(w, NET);
+    badges.noteJoin({ footholdId: w.join('Guest') }, w);
+    assert.deepEqual(home.cards(ALL, w), []);
+    home.markAppOpen(w, PEOPLE);
+    badges.noteJoin({ footholdId: w.join('Office') }, w);
+    assert.deepEqual(kickers(home.cards(ALL, w)), ['JOINED Office']);
+    home.markAppClosed();
+});
+
+test('each app kind has a plain line; an unknown or inherited kind has none', () => {
+    assert.equal(home.appLine(PEOPLE), 'Look people up');
+    assert.equal(home.appLine(CATCH), 'What your devices caught');
+    for (const kind of ['nope', 'toString']) assert.equal(home.appLine(app('x', kind)), null);
+    assert.equal(Object.keys(home.APP_LINES).length, 10);
 });

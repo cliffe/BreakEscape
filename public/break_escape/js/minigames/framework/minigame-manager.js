@@ -406,10 +406,10 @@ export const MinigameFramework = {
             this._abandonFailedStart(this.currentMinigame, { container, notedOpener, params, sceneType });
             throw err;
         }
-        // An app opened from the attack laptop wears the laptop's frame (laptop-home.js)
-        try { window.laptopHome?.frameApp?.(this.currentMinigame, sceneType); } catch (e) { console.error('laptop frame failed', e); }
         // The ringer re-checks after this swap has finished (phone calls plan 2.9)
         try { window.phoneRinger?.onMinigameStarted?.(sceneType, params); } catch (e) { console.error('phoneRinger start hook failed', e); }
+        // An app opened from the attack laptop wears the laptop's frame (laptop-home.js)
+        try { window.laptopHome?.frameApp?.(this.currentMinigame, sceneType); } catch (e) { console.error('laptop frame failed', e); }
         
         console.log(`Started minigame: ${sceneType}`);
         return this.currentMinigame;

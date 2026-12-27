@@ -14,6 +14,7 @@ import { displayPhoneLine, otherSpeaker } from './phone-chat-speaker.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { messageClockText } from '../../systems/game-clock.js';
 import { hasHiddenChoicesBelow, numberedChoiceText } from './phone-chat-choices.js';
+import { menuHasKinds, fillKindButton } from '../helpers/choice-kinds.js';
 import { createBottomPin } from './phone-chat-scroll.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { headshotCandidates } from '../../utils/npc-headshot.js';
@@ -2046,6 +2047,9 @@ export default class PhoneChatUI {
         this.elements.choicesContainer.innerHTML = '';
         this._homeStubMenu = false;   // the minigame sets it again once it has checked the new menu
 
+        // A `#kind:<name>` tag inside a choice's brackets puts a kind icon beside it (choice-kinds.js);
+        // a menu with no tagged choice renders exactly as before
+        const withKinds = menuHasKinds(choices);
         choices.forEach((choice, index) => {
             const choiceButton = document.createElement('button');
             choiceButton.className = 'choice-button';
@@ -2053,7 +2057,9 @@ export default class PhoneChatUI {
             // Number prefix for choices 1-9, as person-chat shows (keys 1-9 pick them)
             // The plain text is kept for the player's message bubble
             choiceButton.dataset.text = displayDashes(choice.text);
-            choiceButton.textContent = numberedChoiceText(choiceButton.dataset.text, index);
+            const text = numberedChoiceText(choiceButton.dataset.text, index);
+            if (withKinds) fillKindButton(choiceButton, text, choice.tags);
+            else choiceButton.textContent = text;
             
             this.elements.choicesContainer.appendChild(choiceButton);
         });

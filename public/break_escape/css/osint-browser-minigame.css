@@ -482,7 +482,7 @@
 /* ── opened from the attack laptop: its bar has the name and the X, and the browser fills the rest ── */
 .laptop-app-framed .osint-browser-game-container { height: 100%; max-height: 900px; }
 .laptop-app-framed .ob-title { visibility: hidden; height: 0; }
-.laptop-app-framed .ob-head:not(:has(button)) { display: none; }
+.laptop-app-framed .ob-head:not(:has(button:not(.se-overlay-close))) { display: none; }
 .laptop-app-framed .ob-head { justify-content: flex-end; }
 
 /* short screens: the address and the site tabs share one row, and the site's banner is small */
@@ -495,7 +495,6 @@
     .ob-nav .ob-site { flex: 0 0 auto; justify-content: center; }
     .ob-nav .ob-site-url { display: none; }
     .ob-site-head { gap: 8px; padding-bottom: 4px; }
-    .ob-site-title, .ob-page-title { font-size: 16px; line-height: 24px; }
     .ob-logo { height: 40px; }
 }
 

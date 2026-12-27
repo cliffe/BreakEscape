@@ -90,7 +90,7 @@
 /* Large screens (finding 37): the log's window drawn at a whole x2, so its 16px text reads as
    32px instead of a small window in a 1920x1080 screen. zoom scales vw and vh too, hence /2. */
 @media (min-width: 1600px) and (min-height: 960px) {
-    .minigame-container.capture-log-minigame > .console-window {
+    .minigame-container.capture-log-minigame > [data-console-window] {
         zoom: 2;
         width: min(640px, calc(100vw / 2 - 16px));
         max-height: min(440px, calc(100vh / 2 - 40px));
@@ -156,11 +156,12 @@
     cursor: pointer;
 }
 .capture-log-back:hover, .capture-log-back:focus-visible { border-color: var(--ui-accent, #8fb3ff); outline: none; }
-/* The reader's X, moved into the bar: in flow at its end */
+/* The reader's X, moved into the bar: in flow at its end. The frame's X placement writes an
+   inline top and right for a fixed X; in the bar they would only shift it out of place. */
 .minigame-container.capture-log-finding .text-file-window-header > .minigame-close-button {
-    position: relative;
-    top: auto;
-    right: auto;
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
     flex: 0 0 auto;
     width: 40px;
     height: 40px;
@@ -216,3 +217,6 @@
     border-top: 2px solid var(--ui-line, #4c5b80);
     color: var(--ui-text, #eef1f8);
 }
+
+/* The empty log's next step sits under its box as a plain line */
+.capture-log-empty + .capture-log-empty { border: 0; padding-top: 0; }

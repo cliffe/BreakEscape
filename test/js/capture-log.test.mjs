@@ -916,6 +916,25 @@ test('fix3 33: a text reader opened from a finding gets "< Capture log" and its 
     while (MF.currentMinigame) MF.endMinigame(false, null);
 });
 
+test('m3: a finding whose reader opens after a server check is still dressed', async () => {
+    reset();
+    class SlowReader extends MinigameScene {
+        init() { super.init(); this.textFileData = { fileName: 'f' };
+            this.gameContainer.innerHTML = '<div class="text-file-window-header"></div>'; }
+    }
+    MF.registerScene('slow-reader', SlowReader);
+    window.handleObjectInteraction = () => setTimeout(() => MF.startMinigame('slow-reader', null, {}), 200);
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    click('item:cable_capture');
+    await new Promise((r) => setTimeout(r, 400));
+    const reader = MF.currentMinigame;
+    assert.ok(reader instanceof SlowReader);
+    assert.ok(reader.container.querySelector('.capture-log-back'));
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+    log.disarmReturn();
+});
+
 test('fix3 33: a reader with no text file data is left alone', () => {
     assert.equal(log.dressFinding({ container: document.createElement('div') }), false);
 });
@@ -992,4 +1011,19 @@ test('M1: a game with no keyed network asks nothing, whatever is found', async (
     await settle(30);
     assert.equal(api.wifiCalls, 0);
     assert.equal(badge(), null);
+});
+
+test('review d: a filed session row in the log drops "Open it from the capture log."', () => {
+    assert.equal(model.rowLine('A remote desktop through the drop box. Open it from the capture log.'), 'A remote desktop through the drop box.');
+    for (const keep of ['Open it in the terminal and read the last line.', 'Open it in the Networks app. Then wait.',
+        'Open it from the capture log and copy the hash.']) assert.equal(model.rowLine(keep), keep);
+    assert.equal(model.rowLine('Line one.\nOpen it from the capture log.'), 'Line one.');
+    assert.equal(model.rowLine(null), '');
+    const holder = { scenarioData: { id: 'lap', holds: { items: true } } };
+    const session = { scenarioData: { id: 's1', name: 'Remote session: drop box', storeIn: 'lap', contents: [],
+        observations: 'A remote desktop through the drop box. Open it from the capture log.' } };
+    const out = model.buildSections({ holder, items: [holder, session], globals: {} });
+    const row = [...out.sessions].find((r) => r.name === 'Remote session: drop box');
+    assert.ok(row, 'the session is listed');
+    assert.equal(row.line, 'A remote desktop through the drop box.');
 });

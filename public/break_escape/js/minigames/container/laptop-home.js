@@ -435,6 +435,10 @@ let appWatch = null;
 let openApp = null;
 let rootScene = null;
 let closingAll = false;
+let lapse = null;
+// How long after the X the laptop's screens stay shut: past the 100 ms a note or text file waits
+// before it reopens the desktop it came from
+export const CLOSE_LAPSE_MS = 400;
 
 /** An app is up from the laptop: its screens wear the laptop's frame. Lifts when nothing is left open. */
 export function markAppOpen(w = win(), app = null) {
@@ -442,6 +446,7 @@ export function markAppOpen(w = win(), app = null) {
     openApp = app?.laptopApp ? app : null;
     rootScene = null;
     closingAll = false;
+    clearTimeout(lapse);
     clearInterval(appWatch);
     let idle = 0;
     appWatch = setInterval(() => {
@@ -453,6 +458,7 @@ export function markAppOpen(w = win(), app = null) {
 }
 
 export function markAppClosed() {
+    clearTimeout(lapse);
     clearInterval(appWatch);
     appWatch = null;
     openApp = null;
@@ -504,7 +510,11 @@ export function appLine(app) {
 export function frameApp(scene, sceneType, w = win()) {
     if (!openApp || !document.body.classList.contains(APP_OPEN)) return;
     const c = scene?.container;
-    if (!c?.querySelector || scene.params?.disableClose === true || scene.laptopDesktop || UNFRAMED.has(sceneType)) return;
+    // An overlay (Page maker, People) sets disableClose only to turn off the framework's X and
+    // Escape: it has its own way out, requestClose. Anything else with it is a forced screen
+    const overlay = typeof scene?.requestClose === 'function';
+    if (!c?.querySelector || (scene.params?.disableClose === true && !overlay) || scene.laptopDesktop || UNFRAMED.has(sceneType)) return;
+    const leave = () => (overlay ? scene.requestClose() : scene.closeByPlayer?.());
     if (c.querySelector(':scope > .laptop-frame-bar')) return;
     const app = openApp;
     const kind = app.laptopApp.kind;
@@ -519,7 +529,7 @@ export function frameApp(scene, sceneType, w = win()) {
     const back = el('button', 'laptop-frame-back', `< ${backTo}`);
     back.type = 'button';
     back.setAttribute('aria-label', `Back to ${backTo}`);
-    back.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); scene.closeByPlayer?.(); });
+    back.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); leave(); });
     bar.appendChild(back);
     const src = app.iconImage || w.laptopApps?.iconFor?.(app);
     if (src) {
@@ -532,15 +542,22 @@ export function frameApp(scene, sceneType, w = win()) {
     bar.appendChild(el('span', 'laptop-frame-name', name));
 
     // The app's own X moves into the bar (its id and listener kept) and closes the laptop
-    let x = c.querySelector('#minigame-close');
+    // (an overlay redraws its own X, so the bar has one of its own and the CSS hides theirs)
+    let x = overlay ? null : c.querySelector('#minigame-close');
     if (!x) {
         x = el('button', 'minigame-close-button', '\u00D7');
         x.type = 'button';
-        x.addEventListener('click', (e) => { e.preventDefault(); scene.closeByPlayer?.(); });
+        x.addEventListener('click', (e) => { e.preventDefault(); leave(); });
     }
     x.setAttribute('aria-label', 'Close the laptop');
     x.addEventListener('click', () => {
         closingAll = true;
+        // Nothing more wears the frame; a screen the close itself opens is not the app's
+        openApp = null;
+        clearInterval(appWatch);
+        clearTimeout(lapse);
+        lapse = setTimeout(markAppClosed, CLOSE_LAPSE_MS);
+        lapse.unref?.();
         if (w.pendingContainerReturn?.laptopApp === true) w.pendingContainerReturn = null;
     }, true);
     bar.appendChild(x);

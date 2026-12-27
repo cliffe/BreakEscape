@@ -1034,12 +1034,28 @@ body.laptop-app-open .minigame-container.laptop-app-framed {
     color: #d2a94c;
 }
 body.laptop-app-open .laptop-frame-bar > .minigame-close-button.minigame-close-button.minigame-close-button {
-    position: static;
+    position: relative; /* not static: the X's ::after tap area would cover the whole bar */
+    inset: auto !important; /* drop placeCloseButton's inline offsets, which would push it out of the bar */
     flex: 0 0 auto;
     margin: 0;
 }
 /* The Networks list's own heading repeats the frame's name */
 .laptop-app-framed.laptop-app-root .laptop-networks-title { display: none; }
+/* A title bar frameApp hid (its name is in the bar) stays for a button of its own, the skin switch */
+.laptop-app-framed .console-titlebar[hidden]:not(:has(button)) { display: none; }
+/* An overlay's own X: the bar's X stands for it */
+.laptop-app-framed .se-overlay-close { display: none; }
+/* Large screens: over an app drawn at x2 (the capture log and its findings, Rogue AP), the bar
+   and its X are drawn x2 too, so they do not sit tiny above it (review a). Same threshold as
+   capture-log-minigame.css and rogue-ap.css. */
+@media (min-width: 1600px) and (min-height: 960px) {
+    body.laptop-app-open .minigame-container.laptop-app-framed:is(.capture-log-minigame, .capture-log-finding, [data-minigame="rogue-ap"]) {
+        padding-top: 112px;
+    }
+    .minigame-container.laptop-app-framed:is(.capture-log-minigame, .capture-log-finding, [data-minigame="rogue-ap"]) > .laptop-frame-bar {
+        zoom: 2;
+    }
+}
 @media (max-height: 450px) {
     body.laptop-app-open .minigame-container.laptop-app-framed { padding-top: 52px; }
     .laptop-frame-bar { height: 52px; padding: 2px 8px; }
