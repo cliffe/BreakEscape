@@ -267,7 +267,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 + {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket.] -> gwen_trick
 + [Anything in lost property?] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you.] -> gwen_hand_over
-* [Where can I get something to eat?] -> gwen_food
++ [Where can I get something to eat?] -> gwen_food
 + {tide_lights_warned and not tide_lights_reset and not tide_lights_back and not tide_lights_saved and not ded_l_steward_burned} [Where's the fuse board?] -> gwen_fuse_board
 * {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave

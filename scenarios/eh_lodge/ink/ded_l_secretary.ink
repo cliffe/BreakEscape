@@ -183,7 +183,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 + {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second?] -> siobhan_trick
 * {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Do people here reuse passwords?] -> siobhan_reuse
 + [Can you reset someone's password?] -> siobhan_reset
-* [Where is the door controller?] -> siobhan_doorctl
++ [Where is the door controller?] -> siobhan_doorctl
 + [I'll let you get back to it.] -> siobhan_leave
 
 === siobhan_talk_night ===

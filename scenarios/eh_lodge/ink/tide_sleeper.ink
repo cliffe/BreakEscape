@@ -1,6 +1,6 @@
 // The sleepwalker: a tide event in the lodge (pool "sleeper"; demo test_tide_sleepwalker, scenarios/ink/tide_sleepwalker.ink).
 // A nameless extra in striped pyjamas at the edge of the terrace. Never a suspect.
-// Speaking calmly works in two steps. Grabbing or shouting fails, and the player can try again.
+// Speaking calmly works in two steps. Grabbing and shouting both fail and can each be tried once; speaking calmly stays available.
 // Waking them sets tide_sleeper_home (they walk home) and completes tide_sleeper_fixed (the server reads it).
 
 VAR tide_sleeper_home = false
