@@ -487,12 +487,12 @@ v_objs = {
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 2.9, 4.1).tap { |h| h['position']['elevation'] = 27 }
   ],
   'captain_cabin' => [
-    v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 1.15, 6, "The captain's safe, with a four-digit PIN pad.",
+    v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 8.0, 6.5, "The captain's safe, with a four-digit PIN pad.",
                [v_paper.call('engine_check_print', 'Engine check printout', 'Engine alarm check, signed off by the captain. No faults found.', 'A signed-off printout.'),
                 { 'type' => 'notes', 'id' => 'job_note', 'name' => 'Job note', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Engine controller login: #{v_engine_login}", 'observations' => "The captain's job note." }],
                v_pin.call(v_safe_pin)),
-    v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 8.3, 6, "Key lock. The captain's spare records are filed here.",
+    v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 6.86, 1.12, "Key lock. The captain's spare records are filed here.",
                [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}", 'observations' => 'A card from the incident locker.' }],
                v_key_lock.call('incident_key', v_incident_pins))
@@ -503,9 +503,9 @@ v_objs = {
     v_at.call(v_items['bell_survey_stick'], 4.2, 2).tap { |h| h['position']['elevation'] = 12 }
   ],
   'engine_room' => [
-    v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.5, 2.5, 'The engine controller. It runs on the engine login.',
+    v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9, 'The engine controller. It runs on the engine login.',
                v_slips_in.call('engine_controller'), v_password.call(v_engine_login)),
-    v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 7.5, 2.5, 'The engine room workbench.',
+    v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 3.37, 7.72, 'The engine room workbench.',
                [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
                   .merge('sprite' => 'energy_cans1')])
   ],
@@ -530,7 +530,7 @@ v_objs = {
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')], v_pin.call(v_hut_box_code))
   ],
   'lab_hut' => [
-    v_box.call('safe', 'contact_sheet', 'Contact sheet', 'clipboard1', 5, 2.5, "The camp's contact sheet, on a clipboard.",
+    v_box.call('safe', 'contact_sheet', 'Contact sheet', 'clipboard1', 5.3, 2.4, "The camp's contact sheet, on a clipboard.",
                v_slips_in.call('contact_sheet'))
   ]
 }
@@ -586,10 +586,11 @@ end
       ]
     },
     "captain_cabin": {
-      "type": "room_ceo", "door_sign": "Captain",
+      "type": "room_eh04g_captain_cabin", "door_sign": "Captain", "doorStyle": "eh_ship",
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 3.62, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 6.38, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
       "connections": { "west": "bridge" },
       "npcs": [
-        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 5.5 },
+        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 5 },
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
           "voice": <%= v_voice.fetch('captain') %>,
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -630,7 +631,8 @@ end
       "objects": <%= v_objs["mess"].to_json %>
     },
     "engine_room": {
-      "type": "room_aes_plant", "door_sign": "Engine Room",
+      "type": "room_eh04g_engine", "door_sign": "Engine Room", "doorStyle": "eh_ship",
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 7.25, "y": 4.69, "color": "#cfeadc", "radius": 90, "intensity": 0.3, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
       "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>],
       "connections": { "west": "mess" },
       "npcs": [],
@@ -679,7 +681,8 @@ end
       "objects": <%= v_objs["square"].to_json %>
     },
     "lab_hut": {
-      "type": "room_aes_control", "door_sign": "Lab Hut",
+      "type": "room_eh04_lab_hut", "door_sign": "Lab Hut", "doorStyle": "eh_gap",
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "glow": [{"prefix": "eh04b_lantern", "color": "#ffc880", "radius": 30, "intensity": 0.5, "effect": "fire"}]},
       "locked": true, "lockType": "key", "requires": "hut_key", "keyPins": <%= v_hut_pins.to_json %>, "pickable": false,
       "connections": { "west": "square" },
       "npcs": [],
