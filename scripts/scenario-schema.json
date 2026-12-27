@@ -102,6 +102,11 @@
       "maxLength": 80,
       "description": "Optional name shown on the title screen in place of the mission's display_name (the server trims it to 80 characters). Blank falls back to display_name."
     },
+    "titleScreenSubtitle": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Optional line shown under the name on the title screen, e.g. a chapter's name (the server trims it to 80 characters). Blank shows nothing."
+    },
     "pcWallpaper": {
       "type": "string",
       "pattern": "^assets/[A-Za-z0-9_/-]+\\.png$",

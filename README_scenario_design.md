@@ -2899,10 +2899,11 @@ Values can be `false`, `true`, `0`, or `""`. The validator will error if any `se
 
 #### Title screen: `title_art` and `titleScreenName`
 
-Two optional keys dress the title screen a mission opens on. Missions that set neither look exactly as before.
+These optional keys dress the title screen a mission opens on. Missions that set neither look exactly as before.
 
 - **`title_art`** (in `mission.json`) is a painted backdrop: a path under `public/break_escape/assets/`, written `title_art/<name>.jpg` (also `.jpeg`, `.png` or `.webp`; letters, digits, `_` and `-` only, otherwise it is ignored). The awareness episodes use 1200 x 630 cards. **Composition rule: keep the right 40% of the picture calm.** The mission's name and the "press to continue" prompt are drawn there over a dark gradient on the right and bottom, so put the subject in the left 60% and leave the right side quiet (sky, wall, blur). A Hacktivity host can show the same file on course tiles at `/break_escape/assets/<path>`.
 - **`titleScreenName`** (a top-level string in `scenario.json.erb`, at most 80 characters, control characters are replaced by spaces) is the name the title screen shows in place of the mission's `display_name`. Blank or absent falls back to `display_name`. The awareness shells use it to show the episode's own name.
+- **`titleScreenSubtitle`** (a top-level string in `scenario.json.erb`, at most 80 characters, cleaned the same way) is a smaller line under the name, such as a chapter's name. It appears once the name has finished typing. Blank or absent shows nothing, and the Cyber Aware loading screen ignores it.
 
 ### Carrying choices between missions (`exportGlobals`, `importGlobals`)
 
