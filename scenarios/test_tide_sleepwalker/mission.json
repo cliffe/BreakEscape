@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: tide sleepwalker",
+  "description": "The sleepwalker tide event: slow footsteps, a person in striped pyjamas at the water's edge who can be talked home, and, if ignored, a lesser creature in the same pyjamas that comes up into the foyer and can be fought, lost to and fought again.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "tide_events_sleepwalker",
+  "test_objective": "Verify the sleepwalker can be talked home (the server reads the hidden fix task), that ignoring them brings the lesser creature after a warning, that it never comes while the big one is up, and that reloads repair both"
+}
