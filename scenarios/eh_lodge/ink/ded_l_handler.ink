@@ -157,7 +157,7 @@ This case's progress won't carry over. Start over won't help.
 Each member has four columns in your casebook: Where, Online, Bag and Mail. Any two signs, and they're a cultist. One proves nothing.
 What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
 The tide isn't weather. The rite is waking Dagon, and the water rises with him.
-Every cultist you beat weakens the rite. The water drops, and Dagon weakens.
+Every cultist you beat weakens the rite, and the water drops with it.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
 { player_role == "private_eye" and not lodge_gun_told:
     You've got a revolver. Point it at anyone and you're calling out everyone in the room. They'll all come at you.
