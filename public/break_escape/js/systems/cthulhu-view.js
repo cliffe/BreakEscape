@@ -17,6 +17,11 @@ import { glimpseDepth } from './glimpse.js';
 import { BEAT3, SCENERY, framingLine, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
     stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges } from './cthulhu-scenery.js';
 
+// The rise: picture x runs of his wings' flat top edge, and the two claws hanging from it (x 140-184, 496-542, rows
+// 0-27), masked whole so nothing floats once the edge is torn.
+const RISE_WING_SPANS = [[0, 186], [494, 688]];
+const RISE_CLAWS = [[138, 186, 30], [494, 544, 30]];
+
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
     layers: ['base', 'tentacle_left', 'tentacle_right', 'eye_left', 'eye_right'],
@@ -700,7 +705,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             const fg = riseLayer.fg; fg.clear();
             if (riseLayer.imgs.length === 0 && r > 0) { fg.fillStyle(C.silhouette, 1); fg.fillEllipse(vw / 2, lineY - r * sc / 2, 260 * sc, r * sc); }
             // His wings' flat top edge (picture row 0), torn by sky painted over it: no stone over his head here.
-            if (riseLayer.imgs.length > 0 && r > 0) maskWingTops(fg, { left, top: lineY - r * sc, lineY, s: sc, depth: 52 });
+            if (riseLayer.imgs.length > 0 && r > 0) maskWingTops(fg, { left, top: lineY - r * sc, lineY, s: sc, depth: 40, torn: true, spans: RISE_WING_SPANS, cover: RISE_CLAWS });
             const inner = SCENERY.pillar.inner * sc;
             drawFoam(fg, left + inner, left + PICTURE.w * sc - inner, lineY, now(), { reduced, s: sc });
         },

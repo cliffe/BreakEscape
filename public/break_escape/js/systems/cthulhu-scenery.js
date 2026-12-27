@@ -452,10 +452,20 @@ export function skyAt(dy, s = 1) {
  * where the lintel stubs do not cover it (surfacing, sinking). spans: picture [x0, x1) runs; top: the screen row of
  * picture row 0; left: the screen x of picture x 0.
  */
-export function maskWingTops(g, { left, top, lineY, spans = [[39, 178], [504, 642]], depth = 14, s = 1 }) {
+export function maskWingTops(g, { left, top, lineY, spans = [[39, 178], [504, 642]], depth = 14, s = 1, torn = false, cover = [] }) {
+    // torn: a smooth torn edge (noise every 16 px, eased between, +-2 px) instead of the deck's short comb; used where
+    // the picture is large (the rise). cover: [x0, x1, rows] runs masked at least that deep (the claws that hang from
+    // the cut edge, which would float once the edge above them is gone).
+    const tornAt = (x) => {
+        const i = Math.floor(x / 16), f = (x % 16) / 16, e = f * f * (3 - 2 * f);
+        const n = hash(i, 57) * (1 - e) + hash(i + 1, 57) * e;
+        let d = 2 + 2 * Math.floor((depth * (0.3 + 0.7 * n)) / 2 + (hash(x >> 1, 59) > 0.7 ? 1 : 0));
+        for (const [c0, c1, rows] of cover) if (x >= c0 && x < c1) d = Math.max(d, rows);
+        return d;
+    };
     for (const [a, b] of spans) {
         for (let x = a - (a % 2); x < b; x += 2) {
-            const d = 2 + 2 * Math.floor(hash(x >> 1, 57) * hash(x >> 3, 58) * depth / 2 + (hash(x >> 2, 59) > 0.8 ? 3 : 0));
+            const d = torn ? tornAt(x) : 2 + 2 * Math.floor(hash(x >> 1, 57) * hash(x >> 3, 58) * depth / 2 + (hash(x >> 2, 59) > 0.8 ? 3 : 0));
             for (let yy = 0; yy < d; yy += 2) {
                 const y = top + yy * s;
                 if (y >= lineY - 4 * s) break;
