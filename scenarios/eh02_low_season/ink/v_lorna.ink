@@ -26,6 +26,7 @@ VAR lorna_met = false
 VAR lorna_job_heard = false
 VAR lorna_night_heard = false
 VAR lorna_water_heard = false
+VAR lorna_why_heard = false
 VAR lorna_beaten_seen = false
 VAR lorna_wronged_seen = false
 VAR lorna_found_seen = false
@@ -72,20 +73,29 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 = offer
 // A fight lost before they met has dropped the errand
 { pq_v_lorna_lost: -> hub }
-Lorna Petrie: Actually, while you're here. Head office gave me a number that just rings out. #set_global:pq_v_lorna_taken:true
-~ pq_v_lorna_taken = true
+Lorna Petrie: Actually, while you're here. Head office gave me a number that just rings out.
 { pq_v_lorna_early or pq_v_lorna_ready:
     Lorna Petrie: They sent a letter with the proper switchboard on it. Have you seen it lying about?
 - else:
     Lorna Petrie: There's a letter from them in the back-office filing tray with the proper switchboard on it. I can't leave the desk to dig for it. Would you?
 }
+-> offer_choices
+
+// The errand is accepted only by "I'll have a look" or "I've already got it" (the tag for the casebook, the ink
+// set too: the tag applies after the next choices are built). The question shows once and comes back here.
+=== offer_choices ===
 + {not pq_v_lorna_lost and not pq_v_lorna_early and not pq_v_lorna_ready} [I'll have a look.]
-    Lorna Petrie: Thank you. It's on their letterhead, you can't miss the crest.
+    Lorna Petrie: Thank you. It's on their letterhead, you can't miss the crest. #set_global:pq_v_lorna_taken:true
+    ~ pq_v_lorna_taken = true
     -> hub
-+ {not pq_v_lorna_lost and (pq_v_lorna_early or pq_v_lorna_ready)} [I've already got it.] -> already
-+ [What do you need head office for?]
++ {not pq_v_lorna_lost and (pq_v_lorna_early or pq_v_lorna_ready)} [I've already got it.]
+    #set_global:pq_v_lorna_taken:true
+    ~ pq_v_lorna_taken = true
+    -> already
++ {not lorna_why_heard} [What do you need head office for?]
+    ~ lorna_why_heard = true
     Lorna Petrie: Questions they'd rather I didn't ask. I'd still like someone to answer the phone.
-    -> hub
+    -> offer_choices
 + [Maybe later.]
     #exit_conversation
     Lorna Petrie: No rush. I'm here till eleven.

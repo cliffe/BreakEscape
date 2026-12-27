@@ -74,8 +74,10 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> after_lost}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
-+ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready} [Lost something?]
++ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and not quest_offer} [Lost something?]
     -> quest_offer
++ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and quest_offer} [About your memory card.]
+    -> reoffer
 + {not pq_v_rhys_lost and pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was?]
     -> quest_reminder
 + {not pq_v_rhys_lost and pq_v_rhys_early and not pq_v_rhys_ready and not pq_v_rhys_handed} [I've found your memory card.]
@@ -119,10 +121,25 @@ Rhys Morgan: Then bed. This place isn't exactly jumping in the off season.
 
 === quest_offer ===
 Rhys Morgan: A memory card. A whole day's shots, and I've no copy. I must have dropped it in the lobby. #delivery: rueful
-Rhys Morgan: Lorna says someone handed it in and it's in the lost-property box by her desk. She hasn't had a second to look. Get it for me and you're a star. #set_global:pq_v_rhys_taken:true
-// Set here too: the tag applies after the next choices are built, so the offer would be listed twice.
-~ pq_v_rhys_taken = true
--> hub
+Rhys Morgan: Lorna says someone handed it in and it's in the lost-property box by her desk. She hasn't had a second to look. Get it for me and you're a star.
+-> offer_choices
+
+// Asked again from the hub after "Maybe later."
+=== reoffer ===
+Rhys Morgan: The memory card? Still in the lost-property box by the lobby desk.
+-> offer_choices
+
+// The errand is accepted only here (the tag for the casebook; set in ink too: the tag applies after the next
+// choices are built, so the offer would be listed twice).
+=== offer_choices ===
++ [I'll get it for you.]
+    Rhys Morgan: Brilliant. I'll be here. #set_global:pq_v_rhys_taken:true
+    ~ pq_v_rhys_taken = true
+    -> hub
++ [Maybe later.]
+    #exit_conversation
+    Rhys Morgan: Fair enough. It's not going anywhere.
+    -> hub
 
 === quest_reminder ===
 Rhys Morgan: My memory card. It's in the lost-property box by the lobby desk.

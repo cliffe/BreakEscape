@@ -23,6 +23,7 @@ VAR colin_met = false
 VAR colin_job_heard = false
 VAR colin_night_heard = false
 VAR colin_box_heard = false
+VAR colin_tide_heard = false
 VAR colin_beaten_seen = false
 VAR colin_wronged_seen = false
 VAR colin_found_seen = false
@@ -54,17 +55,31 @@ VAR pq_v_lorna_wronged = false
 // A fight lost before they met has dropped the errand; hub has his line for it
 { pq_v_colin_lost: -> hub }
 Colin Thwaite: Evening. Colin. Room eighteen, same week every November for twenty years.
-Colin Thwaite: You couldn't do me a favour? I left my key ring at the desk and Lorna's put it in the kitchen key safe. She keeps meaning to fetch it. #set_global:pq_v_colin_taken:true
-~ pq_v_colin_taken = true
+Colin Thwaite: You couldn't do me a favour? I left my key ring at the desk and Lorna's put it in the kitchen key safe. She keeps meaning to fetch it.
 Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before the morning tide.
+-> offer
+
+// Asked again from the hub after "Maybe later."
+=== reoffer ===
+Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back before the morning tide.
+-> offer
+
+// The errand is accepted only by "I'll keep an eye out" or "I've already got it" (the tag for the casebook, the
+// ink set too: the tag applies after the next choices are built). The question shows once and comes back here.
+=== offer ===
 + {not pq_v_colin_lost and not pq_v_colin_early and not pq_v_colin_ready} [I'll keep an eye out for it.]
-    Colin Thwaite: Good of you. I'll be here, or on the wall.
+    Colin Thwaite: Good of you. I'll be here, or on the wall. #set_global:pq_v_colin_taken:true
+    ~ pq_v_colin_taken = true
     -> hub
-+ {not pq_v_colin_lost and (pq_v_colin_early or pq_v_colin_ready)} [I've already got it.] -> already
-+ [What's so special about the morning tide?]
++ {not pq_v_colin_lost and (pq_v_colin_early or pq_v_colin_ready)} [I've already got it.]
+    #set_global:pq_v_colin_taken:true
+    ~ pq_v_colin_taken = true
+    -> already
++ {not colin_tide_heard} [What's so special about the morning tide?]
+    ~ colin_tide_heard = true
     Colin Thwaite: The bass come in on the turn. Miss it and you've driven up here for nothing.
-    -> hub
-+ [I'll leave you to your pint.]
+    -> offer
++ [Maybe later.]
     #exit_conversation
     Colin Thwaite: Right you are.
     -> hub
@@ -90,6 +105,7 @@ Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before
 + {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear?] -> box
 + {not colin_done() and hearsay_dealt and not se_intel_hs_lorna_p and not pq_v_lorna_beaten and not pq_v_lorna_wronged} [What do you make of Lorna?] -> rumour_lorna
 + {not colin_done() and hearsay_dealt and not se_intel_hs_samira_r and not pq_v_samira_beaten and not pq_v_samira_wronged} [Have you met Samira, the tour leader?] -> rumour_samira
++ {not pq_v_colin_lost and not colin_done() and not pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [Did you need something?] -> reoffer
 + {not pq_v_colin_lost and not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
 + {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_handed} [I've got your key ring.] -> early
 + {not pq_v_colin_lost and not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
