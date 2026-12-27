@@ -5231,7 +5231,8 @@ All of these are optional. Without them a scenario behaves as before. The full r
 | `fromGlobal` | `tideEvents` | The events' clock starts when this global is first true. |
 | `graceNpc` | a `tideEvents.pool` event | A deadline that falls while this NPC's chat is open is charged one tick after the chat closes, once. |
 | `graceCapSeconds` | `tideEvents` | The longest that chat can hold the charge. Default 120. |
-| `questConfirm` | `social.deduction.roleSets.rules` | A popup before every quest hand-over: `"vouch"` for the standard words, or `{ heading?, body, confirm, cancel }` with `<item>` and `<name>` filled in. Choosing to keep the item sends nothing and writes `pq_<quest>_refused` as `"kept"`, so give the ink a branch for it. |
+| `questConfirm` | `social.deduction.roleSets.rules` | A popup before every quest hand-over: `"vouch"` for the standard words, or `{ heading?, body, confirm, cancel }` with `<give>`, `<item>` and `<name>` filled in. `<give>` is the hand-over question (the standard heading): the quest's own `handOver` when it has one, else "Give `<item>` to `<name>`?". Choosing to keep the item sends nothing and writes `pq_<quest>_refused` as `"kept"`, so give the ink a branch for it. |
+| `handOver` | `social.deduction.quests.<id>` | Optional, on a quest with an item: the popup's question in natural words, as the player would say it, e.g. "Give Mei Lin her phone back?" for something of theirs, "Give Tomasz the tide table?" otherwise. Use the name the game calls them by and give the item its article; the default "Give Hargreaves's phone to Mei Lin Hargreaves?" reads badly. Plain text, 80 characters at most, not voiced. |
 
 Deadlines pause in chats only when `doom.drift.pauseIn` includes `conversation` (default `['vm']`). Then `graceNpc` only covers a deadline already passed as its chat opens; without it, `graceNpc` is the only hold, for that one NPC.
 

@@ -2848,7 +2848,7 @@
         "quests": {
           "type": "object",
           "x-id-map": true,
-          "description": "Personal quests (personal-quests plan 1.2-1.4, slice 4): member or staff id -> the quest the person asks. Replaces `favours` for a dealt case. Only title, want, unlockFact, room, item, closedBy and closedText reach the browser (PUBLIC_QUEST_KEYS); steps, cells, reward, onReveal and countsToGate stay on the server.",
+          "description": "Personal quests (personal-quests plan 1.2-1.4, slice 4): member or staff id -> the quest the person asks. Replaces `favours` for a dealt case. Only title, want, unlockFact, room, item, closedBy, closedText and handOver reach the browser (PUBLIC_QUEST_KEYS); steps, cells, reward, onReveal and countsToGate stay on the server.",
           "additionalProperties": {
             "type": "object",
             "properties": {
@@ -2857,6 +2857,7 @@
               "unlockFact": {"type": "string"},
               "room": {"type": "string"},
               "item": {"type": "string"},
+              "handOver": {"type": "string", "minLength": 1, "maxLength": 80, "description": "Optional, only with item. The hand-over popup's question in natural words, e.g. \"Give Mei Lin her phone back?\" or \"Give Tomasz the tide table?\": the name the player uses for them and the item with its article. It fills <give> in roleSets.rules.questConfirm (the vouch heading is <give>); without it <give> reads \"Give <item> to <name>?\". Plain popup text, not voiced. Public."},
               "steps": {
                 "type": "array",
                 "minItems": 2,

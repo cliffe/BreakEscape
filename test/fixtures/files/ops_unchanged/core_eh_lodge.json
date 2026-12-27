@@ -13332,7 +13332,7 @@
             ],
             "questConfirm": {
               "heading": "",
-              "body": "Give <item> to <name>? You can't take it back. If they're in the circle, this helps the rite.",
+              "body": "<give> You can't take it back. If they're in the circle, this helps the rite.",
               "confirm": "Hand it over",
               "cancel": "Keep it"
             }
@@ -14062,7 +14062,8 @@
                 "event_name": "lodge_settle_wronged:ded_l_quayle"
               }
             ],
-            "countsToGate": true
+            "countsToGate": true,
+            "handOver": "Give Prof. Quayle her slides?"
           },
           "ded_l_menon": {
             "title": "Ravi Menon's stick",
@@ -14153,7 +14154,8 @@
                 "event_name": "lodge_settle_wronged:ded_l_menon"
               }
             ],
-            "countsToGate": true
+            "countsToGate": true,
+            "handOver": "Give Ravi his memory stick back?"
           },
           "ded_l_oduya": {
             "title": "Delphine Oduya's fake notices",
@@ -14240,7 +14242,8 @@
                 "event_name": "lodge_settle_wronged:ded_l_oduya"
               }
             ],
-            "countsToGate": true
+            "countsToGate": true,
+            "handOver": "Give Delphine the trace printout?"
           },
           "ded_l_wrona": {
             "title": "Tomasz Wrona's high water",
@@ -14318,7 +14321,8 @@
                 "event_name": "lodge_settle_wronged:ded_l_wrona"
               }
             ],
-            "countsToGate": true
+            "countsToGate": true,
+            "handOver": "Give Tomasz the tide table?"
           },
           "ded_l_hargreaves": {
             "title": "Mei Lin Hargreaves's phone",
@@ -14409,7 +14413,8 @@
                 "event_name": "lodge_settle_wronged:ded_l_hargreaves"
               }
             ],
-            "countsToGate": true
+            "countsToGate": true,
+            "handOver": "Give Mei Lin her phone back?"
           },
           "ded_l_steward": {
             "title": "The hatch card mail",
@@ -25446,7 +25451,8 @@
                   "stepLabels": [
                     "Get the sign-in for Ravi's laptop.",
                     "Open the laptop bag"
-                  ]
+                  ],
+                  "handOver": "Give Ravi his memory stick back?"
                 },
                 "ded_l_oduya": {
                   "title": "Delphine Oduya's fake notices",
@@ -25456,7 +25462,8 @@
                   "stepLabels": [
                     "Read the foyer Mail relay panel or the office mailer log",
                     "Trace the notices, starting with her posts on Tidings"
-                  ]
+                  ],
+                  "handOver": "Give Delphine the trace printout?"
                 },
                 "ded_l_wrona": {
                   "title": "Tomasz Wrona's high water",
@@ -25466,7 +25473,8 @@
                   "stepLabels": [
                     "Open the tablet case",
                     "Unlock the tablet"
-                  ]
+                  ],
+                  "handOver": "Give Tomasz the tide table?"
                 },
                 "ded_l_barman": {
                   "title": "Kwame's till",
@@ -25487,7 +25495,8 @@
                   "stepLabels": [
                     "Get her password reset (Siobhan's helpdesk line)",
                     "Open the lectern laptop"
-                  ]
+                  ],
+                  "handOver": "Give Prof. Quayle her slides?"
                 },
                 "ded_l_steward": {
                   "title": "The hatch card mail",
@@ -25506,12 +25515,13 @@
                   "stepLabels": [
                     "Find where her last photo was taken (her public posts)",
                     "Open the phone"
-                  ]
+                  ],
+                  "handOver": "Give Mei Lin her phone back?"
                 }
               },
               "questConfirm": {
                 "heading": "",
-                "body": "Give <item> to <name>? You can't take it back. If they're in the circle, this helps the rite.",
+                "body": "<give> You can't take it back. If they're in the circle, this helps the rite.",
                 "confirm": "Hand it over",
                 "cancel": "Keep it"
               },
@@ -45316,7 +45326,8 @@
                   "stepLabels": [
                     "Get the sign-in for Ravi's laptop.",
                     "Open the laptop bag"
-                  ]
+                  ],
+                  "handOver": "Give Ravi his memory stick back?"
                 },
                 "ded_l_oduya": {
                   "title": "Delphine Oduya's fake notices",
@@ -45326,7 +45337,8 @@
                   "stepLabels": [
                     "Read the foyer Mail relay panel or the office mailer log",
                     "Trace the notices, starting with her posts on Tidings"
-                  ]
+                  ],
+                  "handOver": "Give Delphine the trace printout?"
                 },
                 "ded_l_wrona": {
                   "title": "Tomasz Wrona's high water",
@@ -45336,7 +45348,8 @@
                   "stepLabels": [
                     "Open the tablet case",
                     "Unlock the tablet"
-                  ]
+                  ],
+                  "handOver": "Give Tomasz the tide table?"
                 },
                 "ded_l_barman": {
                   "title": "Kwame's till",
@@ -45357,7 +45370,8 @@
                   "stepLabels": [
                     "Get her password reset (Siobhan's helpdesk line)",
                     "Open the lectern laptop"
-                  ]
+                  ],
+                  "handOver": "Give Prof. Quayle her slides?"
                 },
                 "ded_l_steward": {
                   "title": "The hatch card mail",
@@ -45376,12 +45390,13 @@
                   "stepLabels": [
                     "Find where her last photo was taken (her public posts)",
                     "Open the phone"
-                  ]
+                  ],
+                  "handOver": "Give Mei Lin her phone back?"
                 }
               },
               "questConfirm": {
                 "heading": "",
-                "body": "Give <item> to <name>? You can't take it back. If they're in the circle, this helps the rite.",
+                "body": "<give> You can't take it back. If they're in the circle, this helps the rite.",
                 "confirm": "Hand it over",
                 "cancel": "Keep it"
               },
