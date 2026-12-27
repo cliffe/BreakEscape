@@ -58,6 +58,9 @@ if [ -d "$CHECKOUT/node_modules" ] && [ ! -e "$path/node_modules" ] && [ ! -L "$
 fi
 if [ -d "$CHECKOUT/.bundle" ] && [ ! -e "$path/.bundle" ] && [ ! -L "$path/.bundle" ]; then
   cp -a -- "$CHECKOUT/.bundle" "$path/.bundle" || die "could not copy .bundle into $path"
+  if [ -f "$CHECKOUT/.bundle/config" ] && [ ! -L "$path/.bundle/config" ]; then
+    clean_bundle_config > "$path/.bundle/config" || die "could not write $path/.bundle/config"
+  fi
 fi
 mkdir -p -- "$path/tmp" && {
   echo "stream=$stream"

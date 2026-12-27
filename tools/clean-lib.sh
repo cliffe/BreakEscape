@@ -419,6 +419,28 @@ clean_wt_hold() {
 # clean_wt_dirty STATUS: the lines of `git status --porcelain` that are real work.
 clean_wt_dirty() { grep -vE '^\?\? (node_modules|\.bundle)/?$' <<<"$1"; }
 
+# clean_bundle_config: the checkout's .bundle/config with a relative BUNDLE_PATH made
+# absolute. Bundler reads a relative one from the folder it is in, and a new
+# worktree has no vendor/bundle of its own.
+clean_bundle_config() {
+  local line v
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ $line =~ ^BUNDLE_PATH:[[:space:]]*\"?([^\"]+)\"?[[:space:]]*$ ]]; then
+      v=${BASH_REMATCH[1]}
+      case "$v" in /*|'~'*) ;; *) line="BUNDLE_PATH: \"$CHECKOUT/$v\"";; esac
+    fi
+    printf '%s\n' "$line"
+  done < "$CHECKOUT/.bundle/config"
+}
+
+# clean_bundle_same DIR: DIR is the checkout's .bundle, as it is or as wt-new.sh wrote it.
+clean_bundle_same() {
+  diff -rq --no-dereference -- "$CHECKOUT/.bundle" "$1" >/dev/null 2>&1 && return 0
+  [ -f "$CHECKOUT/.bundle/config" ] && [ -f "$1/config" ] && [ ! -L "$1/config" ] &&
+    diff -rq --no-dereference --exclude=config -- "$CHECKOUT/.bundle" "$1" >/dev/null 2>&1 &&
+    clean_bundle_config | cmp -s - "$1/config"
+}
+
 # clean_wt_real_dir WT: prints node_modules or .bundle if WT has its own real
 # folder of that name. A .bundle identical to the checkout's (wt-new.sh copies
 # it) loses nothing, so it does not count. Tested directly: .gitignore hides it.
@@ -426,7 +448,7 @@ clean_wt_real_dir() {
   local x
   for x in node_modules .bundle; do
     [ -d "$1/$x" ] && [ ! -L "$1/$x" ] || continue
-    [ "$x" = .bundle ] && diff -rq --no-dereference -- "$CHECKOUT/.bundle" "$1/.bundle" >/dev/null 2>&1 && continue
+    [ "$x" = .bundle ] && clean_bundle_same "$1/.bundle" && continue
     echo "$x"; return 0
   done
   return 1

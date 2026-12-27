@@ -79,7 +79,7 @@ test('wt-new makes the worktree in .claude/worktrees, from any worktree', (ctx) 
   assert.equal(t.git(wt, 'symbolic-ref', '--short', 'HEAD'), 's/one');
   assert.equal(readlinkSync(join(wt, 'node_modules')), join(t.repo, 'node_modules'));
   assert.ok(!lstatSync(join(wt, '.bundle')).isSymbolicLink());
-  assert.equal(readFileSync(join(wt, '.bundle', 'config'), 'utf8'), 'BUNDLE_PATH: x\n');
+  assert.equal(readFileSync(join(wt, '.bundle', 'config'), 'utf8'), `BUNDLE_PATH: "${t.repo}/x"\n`);
   assert.match(readFileSync(join(wt, 'tmp', 'wt-info'), 'utf8'), /stream=s\nwho=\S+\nwhy=a test\nwhen=\d{4}-\d\d-\d\dT/);
   // A copy of the tools inside a worktree still finds the main checkout.
   mkdirSync(join(wt, 'tools'));
@@ -90,6 +90,25 @@ test('wt-new makes the worktree in .claude/worktrees, from any worktree', (ctx) 
   const second = t.run('wt-new.sh', ['s', 'two'], {}, wt, wt);
   assert.equal(second.status, 0, second.out);
   assert.ok(existsSync(join(t.wts, 's-two', 'README')));
+});
+
+test('wt-new points a relative BUNDLE_PATH at the main checkout, and wt-done still accepts the copy', (ctx) => {
+  const t = build(ctx);
+  const main = join(t.repo, '.bundle', 'config');
+  const cases = [
+    ['quoted', '---\nBUNDLE_PATH: "vendor/bundle"\nBUNDLE_JOBS: "4"\n', `---\nBUNDLE_PATH: "${t.repo}/vendor/bundle"\nBUNDLE_JOBS: "4"\n`],
+    ['absolute', 'BUNDLE_PATH: "/srv/gems"\n', 'BUNDLE_PATH: "/srv/gems"\n'],
+    ['nopath', 'BUNDLE_JOBS: "4"\n', 'BUNDLE_JOBS: "4"\n'],
+  ];
+  for (const [name, before, after] of cases) {
+    writeFileSync(main, before);
+    const wt = make(t, name);
+    assert.equal(readFileSync(join(wt, '.bundle', 'config'), 'utf8'), after);
+    assert.equal(readFileSync(main, 'utf8'), before);
+    const r = t.run('wt-done.sh', [`s-${name}`, '--apply']);
+    assert.equal(r.status, 0, r.out);
+    assert.ok(!existsSync(wt));
+  }
 });
 
 test('wt-new refuses bad names, existing branch or folder, and low space', (ctx) => {
