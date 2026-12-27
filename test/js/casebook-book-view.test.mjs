@@ -549,3 +549,20 @@ test('the column heads and the key\'s clue icons name themselves on hover, keybo
     click(keys[0]);
     assert.ok(tipOf(scene).classList.contains('is-pinned'), 'a tap pins it');
 });
+
+test('"x1" shows only where a count can be more than one; "none in play" always shows', async () => {
+    const line = () => { const el = document.createElement('div');
+        el.innerHTML = '<span class="ded-term ded-term-has"><span class="ded-keyframe"><img class="ded-glyph-img" src="/x/ic-a.png"></span></span>'
+            + '<span class="ded-term ded-term-has"><span class="ded-keyframe"><img class="ded-glyph-img" src="/x/ic-b.png"></span></span>'; return el; };
+    const ones = addCopies(line(), { 'ic-a': 1, 'ic-b': 0 }, S0);
+    assert.deepEqual([...ones.querySelectorAll('.ded-copies')].map((x) => x.dataset.copies), ['0'], 'no x1 when every clue is one of a kind');
+    const mixed = addCopies(line(), { 'ic-a': 1, 'ic-b': 2 }, S0);
+    assert.deepEqual([...mixed.querySelectorAll('.ded-copies')].map((x) => x.dataset.copies), ['1', '2'], 'x1 means something beside an x2');
+    const f = bookFx();
+    for (const c of Object.values(f.deduction.clues)) if (c.count > 1) c.count = 1;
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    const { scene } = await open({ social, globals });
+    click(scene.container.querySelector('[data-control="book-counts"]'));
+    assert.ok(!/x1/.test(scene.container.querySelector('.ded-book-counts').textContent), 'the counts page has no x1');
+    assert.ok(![...scene.container.querySelectorAll('.ded-copies')].some((x) => x.textContent === 'x1'), 'nor the key or the person page');
+});

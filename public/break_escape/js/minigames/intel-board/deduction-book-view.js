@@ -321,6 +321,8 @@ function copiesOf(ib) {
     for (const hd of ib.heads) for (const x of hd.supply) if (okIcon(x.icon)) out[String(x.icon).split('/')[0]] = x.count;
     return out;
 }
+/** "x1" says something only where a count can be more than one: in a case where every clue is one of a kind, it is left out. */
+const showCount = (copies, n) => n !== 1 || Object.values(copies).some((v) => v > 1);
 
 /**
  * The copies in play beside each clue of a key line. A has / not term holds one icon; an "any 3 of these" term
@@ -334,12 +336,12 @@ export function addCopies(el, copies, S) {
         if (term.classList.contains('ded-term-atleast')) {
             for (const fr of term.querySelectorAll('.ded-keyframe')) {
                 const base = fr.dataset.clueIcon || baseOfImg(fr.querySelector('.ded-glyph-img'));
-                if (base && base in copies) fr.appendChild(tag(copies[base]));
+                if (base && base in copies && showCount(copies, copies[base])) fr.appendChild(tag(copies[base]));
             }
             continue;
         }
         const base = baseOfImg(term.querySelector('.ded-glyph-img'));
-        if (base && base in copies) term.appendChild(tag(copies[base]));
+        if (base && base in copies && showCount(copies, copies[base])) term.appendChild(tag(copies[base]));
     }
     return el;
 }
@@ -440,7 +442,7 @@ function personPage(book, ctx, msgs) {
             if (kind === 'h' && (x.state === 'inked' || x.state === 'struck') && x.by.length) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-proof', text: proofLine(x.state, x.sourceName, x.by) }));
             const row = h('div', { class: 'ded-book-cluebtn', 'data-suspect': s },
                 art, words,
-                n === null ? null : h('span', { class: 'ded-copies', 'data-copies': String(n), text: n ? fillString(S.bookCopies, { n }) : '-' }));
+                n === null || !showCount(copies, n) ? null : h('span', { class: 'ded-copies', 'data-copies': String(n), text: n ? fillString(S.bookCopies, { n }) : '-' }));
             li.appendChild(row);
             list.appendChild(li);
         }
@@ -452,12 +454,13 @@ function personPage(book, ctx, msgs) {
 function countsPage(ctx) {
     const { ib, S } = ctx;
     const sec = h('section', { class: 'ded-book-counts', 'data-page': 'counts' }, h('h3', { class: 'ded-h', text: S.bookTabCounts }));
+    const copies = copiesOf(ib);
     for (const hd of ib.heads) {
         if (!hd.supply.length) continue;
         const ul = h('ul', { class: 'ded-book-countlist', 'aria-label': hd.label });
         for (const x of hd.supply) {
             ul.appendChild(h('li', { class: 'ded-book-countrow' }, glyph(x.icon, ''), h('span', { class: 'ded-book-countname', text: x.alt }),
-                h('span', { class: `ded-copies${x.count ? '' : ' is-none'}`, text: x.count ? fillString(S.bookCopies, { n: x.count }) : S.bookNoCopies })));
+                showCount(copies, x.count) ? h('span', { class: `ded-copies${x.count ? '' : ' is-none'}`, text: x.count ? fillString(S.bookCopies, { n: x.count }) : S.bookNoCopies }) : null));
         }
         sec.append(h('h4', { class: 'ded-book-counthead', text: hd.label }), ul);
     }
