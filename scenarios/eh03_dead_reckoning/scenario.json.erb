@@ -212,6 +212,54 @@ v_case = {
 %>
   "social": <%= JSON.pretty_generate(v_case) %>,
 
+<%# ===== C2: objects, locks, keys and evidence (ROUGH_EH03 5). ===== %>
+<%
+v_at = ->(h, x, y) { h.merge('position' => { 'x' => x, 'y' => y }) }
+v_box = lambda do |type, id, name, sprite, x, y, obs, contents, lock = {}|
+  v_at.call({ 'type' => type, 'id' => id, 'name' => name, 'takeable' => false, 'sprite' => sprite,
+              'locked' => !lock.empty?, 'observations' => obs }.merge(lock).merge('contents' => contents), x, y)
+end
+v_quest_item = lambda do |id, name, sprite, text, obs|
+  { 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => true, 'readable' => true, 'addToNotes' => false,
+    'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }
+end
+# The five errand items (5.3). Joan's logbook is also her P route 2: its text is dealt (roleSets.texts).
+v_items = {
+  'dev_workbook' => v_quest_item.call('dev_workbook', "Dev's star-sight workbook", 'notes_notebook1',
+                                      'Columns of star sights in pencil, one page a night. D. Raman on the cover.', "Dev's workbook."),
+  'joan_logbook' => v_quest_item.call('joan_logbook', "Joan's engine logbook", 'notes_ledger1',
+                                      'Nothing entered.', "Joan's engine logbook, in her own hand."),
+  'conor_price_list' => v_quest_item.call('conor_price_list', "Conor's Wi-Fi price list", 'notes_clip1',
+                                          "SHIP WI-FI. One day, one week, whole trip. Ask Conor in the radio room.", "Conor's price list for the ship's Wi-Fi."),
+  'ninth_tray' => v_quest_item.call('ninth_tray', 'The ninth tray, covered', 'mugs_tray1',
+                                    'A breakfast tray under a cloth, set apart from the other eight.', 'A covered tray, still warm.'),
+  'beatrix_camera' => v_quest_item.call('beatrix_camera', "Beatrix's camera", 'office-misc-camera',
+                                        'A small camera with a strap. B. LUND on a label underneath.', "Beatrix's camera.")
+}
+v_objs = {
+  'bridge' => [],
+  'captain_cabin' => [],
+  'radio_room' => [
+    v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 7.5, 2.5, "Conor's toolbox, his name on the lid.",
+               [v_items['conor_price_list']])
+  ],
+  'mess' => [
+    v_box.call('safe', 'galley_counter', 'Galley counter', 'cafe_counter1', 2, 2.5, 'The galley counter. Breakfast trays are set out on it.',
+               [v_items['ninth_tray']])
+  ],
+  'engine_control' => [
+    v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 3, 2.5, "The drawer under the engine log desk. Joan's name is on it.",
+               [v_items['joan_logbook']])
+  ],
+  'crew_berths' => %w[dev joan conor luis beatrix].each_with_index.map do |s, i|
+    v_box.call('safe', "footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_robing_chest1', 1.5 + 1.75 * i, 3,
+               "A footlocker at the end of a bunk. The name card says #{v_full[s]}.",
+               { 'dev' => [v_items['dev_workbook']], 'beatrix' => [v_items['beatrix_camera']] }.fetch(s, []))
+  end,
+  'foredeck' => []
+}
+%>
+
   "rooms": {
     "bridge": {
       "type": "room_aes_ops", "door_sign": "Bridge",
@@ -247,7 +295,7 @@ v_case = {
       "npcs": [
         <%= v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 5, 3) %>
       ],
-      "objects": []
+      "objects": <%= v_objs['radio_room'].to_json %>
     },
     "mess": {
       "type": "room_lw_kitchen", "door_sign": "Mess",
@@ -263,7 +311,7 @@ v_case = {
               "keyPins": <%= v_cabinet_pins.to_json %>, "observations": "A small key on a tag: CAPTAIN'S KEY CABINET." }
           ] }
       ],
-      "objects": []
+      "objects": <%= v_objs['mess'].to_json %>
     },
     "engine_control": {
       "type": "room_m10_power", "door_sign": "Engine Control",
@@ -272,12 +320,12 @@ v_case = {
       "npcs": [
         <%= v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 5, 5) %>
       ],
-      "objects": []
+      "objects": <%= v_objs['engine_control'].to_json %>
     },
     "crew_berths": {
       "type": "room_hospital_staff", "door_sign": "Crew cabins",
       "connections": { "north": "mess" },
-      "objects": []
+      "objects": <%= v_objs['crew_berths'].to_json %>
     },
     "foredeck": {
       "type": "room_lodge_terrace", "door_sign": "Foredeck",
