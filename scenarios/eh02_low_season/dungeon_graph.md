@@ -347,7 +347,7 @@ flowchart TD
   rc_lost_property_1[["Lost property"]]
   rc_memory_card_2{"Camera memory card"}
   rc_npc_lorna_petrie_3("Lorna Petrie")
-  rc_npc_agent_hax_4("Agent HaX")
+  rc_npc_handler_4("Handler")
   rc_desk_pc_5[["Office PC"]]
   rc_door_log_samira_6{"Door log: Samira"}
   rc_door_log_rhys_7{"Door log: Rhys"}
@@ -435,7 +435,7 @@ flowchart TD
   lobby --> rc_lost_property_1
   rc_lost_property_1 --> rc_memory_card_2
   lobby --> rc_npc_lorna_petrie_3
-  lobby --> rc_npc_agent_hax_4
+  lobby --> rc_npc_handler_4
   back_office --> rc_desk_pc_5
   rc_desk_pc_5 --> rc_door_log_samira_6
   rc_desk_pc_5 --> rc_door_log_rhys_7
@@ -510,6 +510,6 @@ flowchart TD
   class staff_room,room_15,room_16,room_17,room_18,promenade lock
   class rc_lost_property_1,rc_desk_pc_5,rc_booking_pc_11,rc_stills_pc_13,rc_desk_drawer_19,rc_cabinet_drawer_21,rc_filing_tray_23,rc_samira_mail_25,rc_rhys_phone_27,rc_grace_laptop_29,rc_key_safe_35,rc_kitchen_hatch_37,rc_water_crates_39,rc_tackle_box_43,rc_shoe_rack_45,rc_desk_lorna_51,rc_hk_trolley_54,rc_desk_samira_60,rc_desk_rhys_63,rc_desk_grace_66,rc_desk_colin_69 container
   class rc_memory_card_2,rc_door_log_samira_6,rc_door_log_rhys_7,rc_door_log_grace_8,rc_door_log_colin_9,rc_door_log_lorna_10,rc_party_rooms_12,rc_still_samira_14,rc_still_rhys_15,rc_still_grace_16,rc_still_colin_17,rc_still_lorna_18,rc_camera_manual_20,rc_recorder_sticky_22,rc_ho_letter_24,rc_p_samira_26,rc_p_rhys_28,rc_p_grace_30,rc_brass_key_ring_36,rc_p_lorna_38,rc_sealed_bottle_40,rc_zadok_seat_41,rc_p_colin_44,rc_shoe_samira_46,rc_shoe_rhys_47,rc_shoe_grace_48,rc_shoe_colin_49,rc_shoe_lorna_50,rc_r_lorna_52,rc_hatch_key_53,rc_hk_lockpick_55,rc_hk_clipboard_56,rc_master_key_58,rc_bed_59,rc_r_samira_61,rc_luggage_tag_62,rc_r_rhys_64,rc_bag_lid_65,rc_r_grace_67,rc_case_label_68,rc_r_colin_70,rc_tackle_key_71 item
-  class rc_npc_lorna_petrie_3,rc_npc_agent_hax_4,rc_npc_samira_haddad_31,rc_npc_rhys_morgan_32,rc_npc_grace_adeyemi_33,rc_npc_colin_thwaite_34,rc_npc_zadok_allen_42,rc_npc_housekeeper_57,rc_npc_figure_on_the_shingle_72,rc_npc_figure_on_the_shingle_73 npc
+  class rc_npc_lorna_petrie_3,rc_npc_handler_4,rc_npc_samira_haddad_31,rc_npc_rhys_morgan_32,rc_npc_grace_adeyemi_33,rc_npc_colin_thwaite_34,rc_npc_zadok_allen_42,rc_npc_housekeeper_57,rc_npc_figure_on_the_shingle_72,rc_npc_figure_on_the_shingle_73 npc
   class node_start start
 ```

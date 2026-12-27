@@ -121,20 +121,20 @@ Along the landing to the back stairs, then down to the promenade.
 
 === opening_call ===
 // lint: call-knot
-Agent HaX: You've arrived. Good. Innsmouth, the hotel on the front, one night.
-Agent HaX: Five people are staying or working there. Between one and three of them are cultists, and they worship something in the sea.
+Handler: You've arrived. Good. Innsmouth, the hotel on the front, one night.
+Handler: Five people are staying or working there. Between one and three of them are cultists, and they worship something in the sea.
 + [How do I tell which?]
-    Agent HaX: Evidence first. Door logs, shoes, what they're really here for, what's on their desks.
-    Agent HaX: Doing someone a favour shows you who they are. It helps them too, so be sure first.
+    Handler: Evidence first. Door logs, shoes, what they're really here for, what's on their desks.
+    Handler: Doing someone a favour shows you who they are. It helps them too, so be sure first.
     -> opening_end
 + [And if I get it wrong?]
-    Agent HaX: Then someone innocent gets hurt, or someone guilty walks free. Evidence before accusations.
-    Agent HaX: Doing someone a favour shows you who they are. It helps them too, so be sure first.
+    Handler: Then someone innocent gets hurt, or someone guilty walks free. Evidence before accusations.
+    Handler: Doing someone a favour shows you who they are. It helps them too, so be sure first.
     -> opening_end
 
 = opening_end
-Agent HaX: Your casebook lists four signs. Anyone who shows two of them is who you're after. Knock them out before you go to bed in room twelve.
-Agent HaX: Going to bed ends the evening. Message me if you need a pointer.
+Handler: Your casebook lists four signs. Anyone who shows two of them is who you're after. Knock them out before you go to bed in room twelve.
+Handler: Going to bed ends the evening. Message me if you need a pointer.
 Narrator: Innsmouth was rich once, which is why the hotel has a chandelier. Now half the town is shut, and visitors have started to go missing.
 Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the harbour and sings. Visitors are encouraged to attend.
 // Set last, so a reload part-way through rings the whole call again rather than losing its end.
@@ -154,8 +154,8 @@ Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the
     Narrator: Long ago the fish ran out, and this town made a deal with something under the reef. Full nets and odd gold, paid for in people.
     Narrator: The water it sends up changes whoever drinks it for long enough. Nobody here calls what comes next drowning. They call it going home.
 }
-Agent HaX: Wake up. Innsmouth's awake too, and you need to be out of that hotel.
-Agent HaX: Along the landing to the back stairs, then down to the promenade.
+Handler: Wake up. Innsmouth's awake too, and you need to be out of that hotel.
+Handler: Along the landing to the back stairs, then down to the promenade.
 #exit_conversation
 -> DONE
 
@@ -174,20 +174,20 @@ Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her
     Narrator: The figures out here with you are Deep Ones. They are a people of the sea, much older than ours, and they live under the reef.
 }
 { village_grade:
-- "best": Agent HaX: You got every call right. Nothing came out of the water for this hotel.
-- "middle": Agent HaX: You got one or two of them wrong, and something came out of the water because of it.
-- "full": Agent HaX: You got most of them wrong, so two things came out of the water.
-- "fed": Agent HaX: You got all five wrong. Get to the bus stop, and don't look at the water.
-- else: Agent HaX: You're out. Keep walking.
+- "best": Handler: You got every call right. Nothing came out of the water for this hotel.
+- "middle": Handler: You got one or two of them wrong, and something came out of the water because of it.
+- "full": Handler: You got most of them wrong, so two things came out of the water.
+- "fed": Handler: You got all five wrong. Get to the bus stop, and don't look at the water.
+- else: Handler: You're out. Keep walking.
 }
 -> debrief_warning
 
 === debrief_warning ===
-Agent HaX: Next is the debrief: what happened to each of them. It closes the case.
+Handler: Next is the debrief: what happened to each of them. It closes the case.
 + {not v_debrief_go} [Run the debrief.] -> run_debrief
 + [Give me a minute.]
     ~ hx_debrief_warned = true
-    Agent HaX: Take it. Message me when you're ready.
+    Handler: Take it. Message me when you're ready.
     #exit_conversation
     -> DONE
 

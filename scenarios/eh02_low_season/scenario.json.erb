@@ -65,7 +65,7 @@ end
   "show_scenario_brief": "on_resume",
   "startRoom": "lobby",
   "narrator": { "id": "narrator", "skipTextValidation": true,
-    "voice": { "name": "Charon", "style": "A calm, low narrator. Unhurried and plain.", "language": "en-GB" } },
+    "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
   <%# The figures on the shingle have no voice; this lets the batch list their narrator lines. %>
   "ttsNarrateUnvoicedStories": true,
   "startPosition": { "x": 5, "y": 6 },
@@ -81,7 +81,7 @@ end
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["v_hax"], "observations": "Agent HaX is on speed dial." },
+      "npcIds": ["v_hax"], "observations": "The handler is on speed dial." },
     { "type": "case-file", "id": "innsmouth_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each guest goes in here.",
       "minigameData": { "mode": "deduction" } }
@@ -598,10 +598,10 @@ v_objs = {
       "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
       "npcs": [
         <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4) %>,
-        { "id": "v_hax", "displayName": "Agent HaX", "npcType": "phone", "avatar": "assets/characters/agent_hax_headshot.png",
+        { "id": "v_hax", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start",
-          "voice": { "name": "Charon", "style": "A calm, low narrator. Unhurried and plain.", "language": "en-GB" },
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Agent HaX", "skipIfGlobal": "v_briefing_done" },
+          "voice": { "name": "Charon", "language": "en-US", "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler", "skipIfGlobal": "v_briefing_done" },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && !globalVars.v_on_promenade", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "bed_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_on_promenade" } },
             { "eventPattern": "room_entered:promenade", "condition": "globalVars.village_grade !== '' && !globalVars.v_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "promenade_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_debrief_go" } },
@@ -781,7 +781,7 @@ v_objs = {
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
         { "taskId": "v_reach_promenade", "title": "Go down the back stairs to the promenade", "type": "enter_room", "targetRoom": "promenade", "status": "active", "onComplete": { "unlockTask": "v_take_debrief" } },
-        { "taskId": "v_take_debrief", "title": "Talk to Agent HaX on your phone", "type": "manual", "status": "locked" }
+        { "taskId": "v_take_debrief", "title": "Talk to the handler on your phone", "type": "manual", "status": "locked" }
       ] }
   ],
 
