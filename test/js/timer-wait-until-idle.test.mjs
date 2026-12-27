@@ -491,3 +491,23 @@ test('waitOutCombat: a timer without it fires in a fight; a missing or throwing 
     quiet(() => missing.update(missing.startTime + 1000));
     assert.deepEqual(missing.fired, ['c']);
 });
+
+// Tide events slice 9: `holdWhileGlobal` holds a due timer (not drops it) while the named global is true
+test('holdWhileGlobal: holds while the global is true and fires once it is not; other values never hold', () => {
+    idle();
+    const d = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, holdWhileGlobal: 'deep_up', setGlobal: { a: true } }]);
+    window.gameState.globalVariables.deep_up = true;
+    quiet(() => { for (let i = 0; i < 20; i++) d.update(d.startTime + 1000 + i * 1000); });
+    assert.deepEqual(d.fired, [], 'held while the other creature is up');
+    window.gameState.globalVariables.deep_up = false;
+    quiet(() => d.update(d.startTime + 30000));
+    assert.deepEqual(d.fired, ['a']);
+    const s = make([{ id: 'b', delayMs: 1000, holdWhileGlobal: 'deep_up', setGlobal: { b: true } }]);
+    window.gameState.globalVariables.deep_up = 'yes';
+    quiet(() => s.update(s.startTime + 1000));
+    assert.deepEqual(s.fired, ['b'], 'only true holds');
+    delete window.gameState.globalVariables.deep_up;
+    const m = make([{ id: 'c', delayMs: 1000, holdWhileGlobal: 'never_declared', setGlobal: { c: true } }]);
+    quiet(() => m.update(m.startTime + 1000));
+    assert.deepEqual(m.fired, ['c'], 'a missing global never holds');
+});

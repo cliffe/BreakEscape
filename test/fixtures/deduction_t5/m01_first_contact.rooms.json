@@ -211,7 +211,7 @@
               "restartOnRetalk": false
             }
           ],
-          "type": "room_break",
+          "type": "room_m01_break_art",
           "locked": false,
           "objects": [
             {
@@ -632,7 +632,7 @@
       "body": {
         "room_id": "hallway_east",
         "room": {
-          "type": "hall_1x2gu",
+          "type": "room_m01_hall2_art",
           "locked": false,
           "objects": [],
           "lighting": {
@@ -658,7 +658,7 @@
       "body": {
         "room_id": "hallway_west",
         "room": {
-          "type": "hall_1x2gu",
+          "type": "room_m01_hall_art",
           "locked": false,
           "objects": [],
           "lighting": {
@@ -997,7 +997,7 @@
               ]
             }
           ],
-          "type": "room_it",
+          "type": "room_m01_it_art",
           "locked": true,
           "objects": [
             {
@@ -1098,7 +1098,7 @@
       "body": {
         "room_id": "kevin_office",
         "room": {
-          "type": "small_office_room1_1x1gu",
+          "type": "room_m01_kevin_art",
           "locked": false,
           "objects": [
             {
@@ -1683,7 +1683,7 @@
       "body": {
         "room_id": "manager_office",
         "room": {
-          "type": "small_office_room2_1x1gu",
+          "type": "room_m01_manager_art",
           "locked": false,
           "objects": [
             {
@@ -1904,7 +1904,7 @@
               "spriteVisemes": "assets/characters/female_scientist_visemes.png"
             }
           ],
-          "type": "small_office_room3_1x1gu",
+          "type": "room_m01_maya_art",
           "locked": false,
           "objects": [
             {
@@ -3236,7 +3236,7 @@
               ]
             }
           ],
-          "type": "room_m01_reception",
+          "type": "room_m01_reception_art",
           "objects": [
             {
               "id": "reception_desk_phone",
@@ -3379,7 +3379,7 @@
         "room_id": "server_room",
         "room": {
           "npcs": [],
-          "type": "room_servers",
+          "type": "room_m01_server_art",
           "locked": true,
           "objects": [
             {
@@ -3524,7 +3524,7 @@
       "body": {
         "room_id": "storage_closet",
         "room": {
-          "type": "small_room_storage_1x1gu",
+          "type": "room_m01_stores_art",
           "locked": false,
           "objects": [
             {

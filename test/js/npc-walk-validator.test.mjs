@@ -202,3 +202,24 @@ test('walkOut.openDoor: a boolean, and only with a room or a tile to open the do
     assert.ok(!has(walk(scenario({ walkOut: { to } })), 'openDoor'), 'no key: nothing said');
     assert.ok(has(errors(walk(scenario({ walkIn: { from: 'north_room', openDoor: true } }))), "unknown key 'openDoor'"), 'walk-out only');
 });
+
+test('walkIn.face: a compass name, walk-in only', { skip }, () => {
+    assert.deepEqual(walk(scenario({ walkIn: { face: 'south' } })), []);
+    assert.ok(has(errors(walk(scenario({ walkIn: { face: 'down' } }))), "/face' must be one of"));
+    assert.ok(has(errors(walk(scenario({ walkOut: { face: 'south' } }))), "unknown key 'face'"));
+});
+
+test('walkOut.stepOff: {dx, dy, ms}, walk-out only, never with endInView', { skip }, () => {
+    const to = { room: 'north_room', x: 3, y: 3 };
+    const stepOff = { dx: 0, dy: 24, ms: 600 };
+    assert.deepEqual(walk(scenario({ walkOut: { to, stepOff } })), []);
+    assert.deepEqual(walk(scenario({ walkOut: { stepOff } })), []);
+    for (const bad of [true, { dx: 'a', dy: 24, ms: 600 }, { dx: 0, dy: 24, ms: 0 }]) {
+        assert.ok(has(errors(walk(scenario({ walkOut: { to, stepOff: bad } }))), "/stepOff' must be an object"), JSON.stringify(bad));
+    }
+    for (const bad of ['north_room', 'offscreen', { room: 'north_room' }]) {
+        assert.ok(has(errors(walk(scenario({ walkOut: { to: bad, stepOff } }))), "'to' must be a tile"), JSON.stringify(bad));
+    }
+    assert.ok(has(errors(walk(scenario({ walkOut: { to, stepOff, endInView: true } }))), 'stepOff and endInView'));
+    assert.ok(has(errors(walk(scenario({ walkIn: { stepOff } }))), "unknown key 'stepOff'"));
+});

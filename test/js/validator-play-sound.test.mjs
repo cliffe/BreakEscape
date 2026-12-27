@@ -1,6 +1,6 @@
 // scripts/validate_scenario.rb check_action_keys for the play_sound action, and the sound keys it
 // reads from systems/sound-manager.js. Inline fixtures only.
-// Run with: node --test test/js/validator-play-sound.test.mjs
+// Run with: node test/js/validator-play-sound.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -79,15 +79,18 @@ test('a missing sound is an error; an unknown key is an error', { skip }, () => 
   assert.equal(errors(out).length, 2);
 });
 
-test('a loaded-but-not-playable key is an error', { skip }, () => {
+test('every loaded key is in the manager sound list, so play_sound can play it', () => {
   const src = readFileSync(join(root, 'public/break_escape/js/systems/sound-manager.js'), 'utf8');
   const loaded = [...src.matchAll(/load\.audio\(\s*'([^']+)'/g)].map((m) => m[1]);
   const playable = new Set(soundNamesFromSrc(src));
-  const loadedOnly = loaded.find((k) => !playable.has(k));
-  assert.ok(loadedOnly, 'sound-manager.js still loads at least one key that is not in soundNames');
-  const out = check([{ type: 'play_sound', sound: loadedOnly }]);
-  assert.match(out.join('\n'), new RegExp(`names sound '${loadedOnly}', which SoundManager cannot play`));
-  assert.equal(errors(out).length, 1);
+  assert.deepEqual(loaded.filter((k) => !playable.has(k)), []);
+});
+
+test('desk_phone_ring is on disk and passes as a play_sound key', { skip }, () => {
+  assert.ok(existsSync(join(root, 'public/break_escape/assets/sounds/desk_phone_ring.mp3')), 'the clip is committed');
+  const out = check([{ type: 'play_sound', sound: 'desk_phone_ring', times: 3, gapMs: 700, volume: 0.8 }]);
+  assert.deepEqual(errors(out), []);
+  assert.deepEqual(warns(out), []);
 });
 
 test('out-of-range volume, times and gapMs warn; a non-number is an error', { skip }, () => {

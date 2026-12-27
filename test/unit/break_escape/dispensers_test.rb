@@ -385,6 +385,7 @@ module BreakEscape
     end
 
     GAME_JS_PATH = File.expand_path('../../../public/break_escape/js/core/game.js', __dir__)
+    ART_SETS_JS_PATH = File.expand_path('../../../public/break_escape/js/systems/art-sets.js', __dir__)
 
     # m01 touch play (24 Dec): a cup on the IT room's desk was refused as "Item not found in
     # scenario". The client loads room type room_it from rooms/room_IT.json; the server read
@@ -392,7 +393,11 @@ module BreakEscape
     test 'load_map reads every room type the client loads, by the file the client loads it from' do
       pairs = File.read(GAME_JS_PATH).scan(%r{tilemapTiledJSON\('([^']+)',\s*'rooms/([^']+)\.json'\)})
       assert pairs.any? { |key, file| key == 'room_it' && file == 'room_IT' }, 'game.js loads room_it from room_IT.json'
-      pairs.each do |key, _file|
+      # Redrawn rooms load through art-sets.js. Its comments hold an example line, so they are dropped.
+      code = File.readlines(ART_SETS_JS_PATH).reject { |l| l.match?(%r{\A\s*(\*|/\*|//)}) }.join
+      art = code.scan(%r{tilemapTiledJSON\('([^']+)',\s*'rooms/([^']+)\.json'\)})
+      assert art.any?, 'art-sets.js loads room maps'
+      (pairs + art).each do |key, _file|
         assert_not_nil Dispensers.load_map(key), "no server map for client room type #{key}"
       end
     end

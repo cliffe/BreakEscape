@@ -1,0 +1,25 @@
+{
+  "scenario": "test_tide_guest",
+  "start_room": "tg_foyer",
+  "nodes": [
+    {
+      "id": "tg_foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tg_quay",
+      "label": "Quay",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "tg_foyer",
+      "to": "tg_quay",
+      "soft": false
+    }
+  ]
+}

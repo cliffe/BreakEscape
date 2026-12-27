@@ -265,7 +265,7 @@ class SoundManager {
             // UI reject
             'ui_reject',
             // Game sounds
-            'chair_roll', 'message_received', 'phone_vibrate', 'phone_ringtone', 'page_turn', 'message_sent', 'heartbeat', 'footsteps', 'drawer_open', 'rfid_unlock',
+            'chair_roll', 'message_received', 'phone_vibrate', 'phone_ringtone', 'desk_phone_ring', 'page_turn', 'message_sent', 'heartbeat', 'footsteps', 'drawer_open', 'rfid_unlock',
             'drink_gulp', 'eat_snack',
             // Combat / KO sounds
             'wilhelm_scream', 'body_fall',

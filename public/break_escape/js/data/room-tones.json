@@ -7,7 +7,9 @@
     "room_ceo": "quiet_office",
     "room_meeting": "meeting",
     "room_break": "kitchen",
-    "room_servers": "server"
+    "room_servers": "server",
+    "room_m01_it_art": "it",
+    "room_m01_server_art": "server"
   },
   "profiles": {
     "office":       { "bed": "office_ambient", "level": 1.0, "typing": true, "spots": ["copier_run", "distant_phone"] },
