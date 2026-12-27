@@ -327,8 +327,22 @@ module BreakEscape
       view = doom_rite_view
       return { status: :ok, body: { ok: true, level: nil, causes: [], drift: 0, finale: deduction_finale? } } unless view
 
-      { status: :ok, body: { ok: true, level: view['level'], max: view['max'], drift: view['drift'], causes: view['causes'],
-                             finale: deduction_finale? } }
+      body = { ok: true, level: view['level'], max: view['max'], drift: view['drift'], causes: view['causes'],
+               finale: deduction_finale? }
+      body[:fed] = true if deduction_fed_by_known_acts?
+      { status: :ok, body: body }
+    end
+
+    # The night is already lost by what the player has been told: innocents wronged and cultists helped onto the altar
+    # reach `accusation.fedAt`. Cultists still standing count at go below but are left out here, since saying so would
+    # tell the player how many are hidden.
+    def deduction_fed_by_known_acts?
+      fed_at = deduction_accusation_config['fedAt']
+      return false unless fed_at.is_a?(Integer)
+
+      handed = deduction_quests_handed
+      altar = deduction_suspects.count { |s| handed.include?(s) && deduction_quest_revealed_global?(s) }
+      altar + deduction_accusations.count { |_s, a| a.is_a?(Hash) && a['result'] == 'wronged' } >= fed_at
     end
 
     # POST deduction/go_below. Stamps the finale once a trigger is true; one-way, and it freezes the case.

@@ -15,6 +15,12 @@
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR gwen_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
+VAR tide_lights_warned = false // Synced scenario global (tide event "lights fail": the first dip)
+VAR tide_lights_cost = false // Synced scenario global, server-written (the main fuse has blown)
+VAR tide_lights_back = false // Synced scenario global (the town fixed it)
+VAR tide_lights_reset = false // Synced scenario global (the player reset the board in the dark)
+VAR tide_lights_saved = false // Synced scenario global (the player reset the board before the blackout)
+VAR gwen_lights_said = 0 // NPC-local, saved with her variables: the lights state she last spoke to
 VAR eh_circle_warned = false
 VAR ded_l_steward_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_steward_wary = false
@@ -139,6 +145,22 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
     ~ gwen_tide_said = true
     Gwen Pryce: Oh, love, my heart's still pounding. And I'll be mopping sea water off that foyer floor till midnight.
 }
+// Tide event "lights fail" (S11): one line per new lights state, said once (a reopen or reload re-enters the hub). The lines
+// for the lights coming back play only if she spoke of the fuse first. The same lines in every deal.
+~ temp lights_now = gwen_lights_state()
+{ lights_now != gwen_lights_said and not ded_l_steward_burned:
+    {
+    - lights_now == 1:
+        Gwen Pryce: The main fuse is on its way out, love, and I can't leave the desk.
+    - lights_now == 2:
+        Gwen Pryce: That's the fuse gone. The town will send someone, but it could be a while.
+    - lights_now == 3 and gwen_lights_said > 0:
+        Gwen Pryce: There we are. The town's man got them back on at last.
+    - lights_now >= 4 and gwen_lights_said > 0:
+        Gwen Pryce: That was you at the fuse board, wasn't it? Thank you, love.
+    }
+    ~ gwen_lights_said = lights_now
+}
 {
 - ded_l_steward_burned:
     { not gwen_burned_noted:
@@ -233,6 +255,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 + [Anything in lost property?] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you.] -> gwen_hand_over
 + [Where can I get something to eat?] -> gwen_food
++ {tide_lights_warned and not tide_lights_reset and not tide_lights_back and not tide_lights_saved and not ded_l_steward_burned} [Where's the fuse board?] -> gwen_fuse_board
 + {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave
 
@@ -458,6 +481,27 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for some.
 }
 -> hub.topics
+
+// Tide event "lights fail" (S11): where the board is. No key, no gate: the hall is open to everyone.
+=== gwen_fuse_board ===
+Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main switch back up and it should hold.
+-> hub.topics
+
+// 0 normal, 1 fuse going, 2 fuse blown, 3 the town fixed it, 4 the player reset it in the dark, 5 the player reset it in time
+=== function gwen_lights_state() ===
+{
+- tide_lights_saved:
+    ~ return 5
+- tide_lights_reset:
+    ~ return 4
+- tide_lights_back:
+    ~ return 3
+- tide_lights_cost:
+    ~ return 2
+- tide_lights_warned:
+    ~ return 1
+}
+~ return 0
 
 === gwen_keys ===
 ~ gwen_keys_given = true
