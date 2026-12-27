@@ -103,11 +103,13 @@ test('every art_holding picture a set\'s maps use is loaded by that set or its r
 });
 
 test('the map lines are written so the Ruby validators can read them', () => {
-    const src = readFileSync(join(js, 'systems/art-sets.js'), 'utf8');
+    const src = readFileSync(join(js, 'systems/art-sets.js'), 'utf8').replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/(^|[ \t])\/\/.*$/gm, '$1');
     const ruby = Object.fromEntries([...src.matchAll(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/g)].map(m => [m[1], 'rooms/' + m[2]]));
     for (const [id, set] of Object.entries(ART_SETS)) {
         for (const f of set.files.filter(f => f.kind === 'tilemap')) assert.equal(ruby[f.key], f.url, `${id}: ${f.key} not readable`);
     }
+    const registered = Object.values(ART_SETS).flatMap(s => s.files.filter(f => f.kind === 'tilemap').map(f => f.key));
+    assert.deepEqual(Object.keys(ruby).sort(), [...new Set(registered)].sort(), 'a map line outside the registry');
     // and no held room type is also loaded by game.js for every player
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     for (const type of Object.keys(ruby)) assert.ok(!game.includes(`tilemapTiledJSON('${type}'`), `${type} is still in game.js`);
@@ -228,6 +230,77 @@ test('preloadRoom waits for the room\'s files and records a failed one', async (
     assert.deepEqual(await art.preloadRoom({ objects: [{ type: 'zz_ok' }] }, { scene, registry: reg }), []);
     // a room that names no set resolves at once and starts nothing
     assert.deepEqual(await art.preloadRoom({ type: 'room_office' }, { scene, registry: reg }), []);
+    assert.equal(scene.load.started, 1);
+});
+
+test('held items select a set: starting or restored inventory, NPC and object itemsHeld', () => {
+    const reg = { props: { files: [art.image('zz_mug', 'zz/mug.png')] } };
+    const mug = { type: 'notes', sprite: 'zz_mug' };
+    for (const sc of [{ rooms: {}, startItemsInInventory: [mug] }, { rooms: {}, playerInventory: [mug] },
+        { rooms: {}, playerInventory: [{ scenarioData: mug }] }]) {
+        assert.deepEqual(art.artSetsForScenario(sc, reg), ['props'], JSON.stringify(sc));
+    }
+    assert.deepEqual(art.artSetsForRoom({ npcs: [{ id: 'n', itemsHeld: [mug] }] }, reg), ['props']);
+    assert.deepEqual(art.artSetsForRoom({ objects: [{ type: 'flag-station', itemsHeld: [mug] }] }, reg), ['props']);
+    assert.deepEqual(art.artSetsForRoom({ npcs: [{ id: 'n' }], objects: [{ type: 'notes' }] }, reg), []);
+});
+
+test('`when` sees the bootstrap only: social.deduction.shot selects a set when present, never a stripped key', () => {
+    const reg = {
+        gun: { when: (s) => Boolean(s.social?.deduction?.shot), files: [art.image('zz_gun', 'zz/gun.png')] },
+        fromRoom: { when: (s) => Boolean(s.rooms?.study?.objects?.length), files: [art.image('zz_room', 'zz/room.png')] },
+    };
+    // hand-built as GET /scenario sends it: navigation-only rooms, the public view of the case
+    const boot = (deduction) => ({ startRoom: 'study', rooms: { study: { type: 'room_office', connections: {} } }, social: { deduction } });
+    assert.deepEqual(art.artSetsForScenario(boot({ title: 'x', shot: true }), reg), ['gun']);
+    assert.deepEqual(art.artSetsForScenario(boot({ title: 'x', shot: false }), reg), []);
+    assert.deepEqual(art.artSetsForScenario(boot({ title: 'x' }), reg), []);
+    // the authored scenario has objects, its bootstrap does not: a test on them is false in the game
+    const authored = { rooms: { study: { type: 'room_office', objects: [{ type: 'desk' }] } } };
+    assert.deepEqual(art.artSetsForScenario(authored, reg), ['fromRoom']);
+    assert.deepEqual(art.artSetsForScenario(bootstrapOf(authored), reg), []);
+});
+
+// ---- preloadRoom: in flight, timeout, failed keys -------------------------------------------------------------
+const settled = async (p) => { let done = false; p.then(() => { done = true; }); await new Promise(r => setImmediate(r)); return done; };
+
+test('preloadRoom waits for a file an earlier call queued and is still loading', async () => {
+    const reg = { props: { files: [art.image('zz_flight', 'zz/flight.png')] } };
+    const scene = fakeScene();
+    assert.deepEqual(art.queueArtSets(scene, ['props'], reg), ['zz_flight']);
+    scene.load.isLoading = () => true;
+    const p = art.preloadRoom({ objects: [{ type: 'zz_flight' }] }, { scene, registry: reg });
+    assert.equal(await settled(p), false, 'resolved while the file was in flight');
+    scene.finish();
+    assert.deepEqual(await p, []);
+    assert.equal(scene.load.started, 0, 'the running loader is not started again');
+});
+
+test('preloadRoom gives up after 5 s when a file stalls', async (t) => {
+    const reg = { props: { files: [art.image('zz_stall', 'zz/stall.png')] } };
+    const scene = fakeScene();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let done = false;
+    const p = art.preloadRoom({ objects: [{ type: 'zz_stall' }] }, { scene, registry: reg }).then((q) => { done = true; return q; });
+    t.mock.timers.tick(4999);
+    await Promise.resolve();
+    assert.equal(done, false);
+    t.mock.timers.tick(1);
+    assert.deepEqual(await p, ['zz_stall']);
+});
+
+test('preloadRoom does not wait for, or queue again, a key that failed before', async () => {
+    const reg = { props: { files: [art.image('zz_gone', 'zz/gone.png')] } };
+    const scene = fakeScene();
+    const orig = console.error;
+    console.error = () => {};
+    try {
+        const first = art.preloadRoom({ objects: [{ type: 'zz_gone' }] }, { scene, registry: reg });
+        scene.finish(['zz_gone']);
+        await first;
+    } finally { console.error = orig; }
+    assert.deepEqual(await art.preloadRoom({ objects: [{ type: 'zz_gone' }] }, { scene, registry: reg }), []);
+    assert.deepEqual(scene.calls, []);
     assert.equal(scene.load.started, 1);
 });
 

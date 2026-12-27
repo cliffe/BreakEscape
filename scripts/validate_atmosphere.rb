@@ -2,6 +2,7 @@
 
 require 'json'
 require 'set'
+require_relative 'room_loader_art_sets'
 
 # Atmosphere effects (EH2 slice A1; public/break_escape/js/systems/atmosphere/). One entry point,
 # check_atmosphere, called by scripts/validate_scenario.rb. The schema (scenario-schema.json,
@@ -23,7 +24,6 @@ require 'set'
 
 ATMOSPHERE_KEYS_JS = File.expand_path('../public/break_escape/js/systems/atmosphere/keys.js', __dir__)
 ATMOSPHERE_GAME_JS = File.expand_path('../public/break_escape/js/core/game.js', __dir__)
-ATMOSPHERE_ART_SETS_JS = File.expand_path('../public/break_escape/js/systems/art-sets.js', __dir__)
 ATMOSPHERE_ROOMS_DIR = File.expand_path('../public/break_escape/assets/rooms', __dir__)
 WATER_LOOPS = %w[sea shore channel font].freeze
 WATER_LOOP_ROWS = { 'sea' => 64, 'shore' => 16, 'channel' => 24, 'font' => 32 }.freeze # frame heights, as LOOPS fh in water-lap.js
@@ -39,8 +39,7 @@ def atmosphere_room_size(type)
   @atmosphere_room_sizes ||= {}
   return @atmosphere_room_sizes[type] if @atmosphere_room_sizes.key?(type)
 
-  @atmosphere_loader_source ||= [ATMOSPHERE_GAME_JS, ATMOSPHERE_ART_SETS_JS].select { |f| File.exist?(f) }
-                                                                           .map { |f| File.read(f) }.join("\n")
+  @atmosphere_loader_source ||= "#{File.read(ATMOSPHERE_GAME_JS)}\n#{art_sets_loader_source(File.expand_path('..', __dir__))}"
   file = @atmosphere_loader_source[/tilemapTiledJSON\('#{Regexp.escape(type.to_s)}',\s*'rooms\/([\w.-]+)'/, 1]
   path = file && File.join(ATMOSPHERE_ROOMS_DIR, file)
   size = nil

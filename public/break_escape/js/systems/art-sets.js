@@ -14,13 +14,24 @@
  *       sprites: [...],     // optional; default: every image, spritesheet and atlas key in files
  *       doorStyles: [...],  // optional; door-styles.js ids marked `lazy: true` (their tiles/<key>.png sheets load here)
  *       requires: [...],    // optional; other set ids loaded with this one
- *       when: (scenario) => bool, // optional; a test on the whole scenario (bootstrap) that also selects the set
+ *       when: (scenario) => bool, // optional; a test on the browser's bootstrap that also selects the set (see below)
  *   }
  *
- * A set is chosen when the scenario names one of its room types (rooms[*].type), sprites (objects[].sprite or type,
- * spriteVariants, nested contents) or door styles (scenario, room or doors[] doorStyle), or when its `when` returns
- * true. Keep each map line literal, `tilemapTiledJSON('<type>', 'rooms/<file>.json')`: the Ruby validators read the
- * room types from game.js and this file with the same pattern.
+ * A set is chosen when the scenario names one of its room types (rooms[*].type), sprites (the sprite or type of an
+ * object or held item: room objects, NPC and object itemsHeld, nested contents, spriteVariants, and the starting or
+ * restored inventory) or door styles (scenario, room or doors[] doorStyle), or when its `when` returns true. Room
+ * objects and NPCs are not in the bootstrap, so their sprites are found as each room loads (preloadRoom).
+ * The inventory tray draws <img> files from assets/objects/<key>.png, not these textures: a prop the player can carry
+ * needs its picture there as well.
+ *
+ * `when(scenario)` only ever sees the browser's bootstrap (GET /scenario, filtered by the server), never the authored
+ * scenario. Rooms there carry navigation fields only (no objects or NPCs), and other keys are stripped or reduced:
+ * social.deduction holds only DeductionCase::PUBLIC_KEYS. A test on a stripped key is silently false, so check the
+ * server filter first. Example: `when: (s) => Boolean(s.social?.deduction?.shot)`; `shot` is public on the lodge
+ * branch and false on main until that lands.
+ *
+ * Keep each map line literal, `tilemapTiledJSON('<type>', 'rooms/<file>.json')`: the Ruby validators read the room
+ * types from game.js and this file with the same pattern (comments in this file are ignored).
  *
  * Wiring (no import in game.js or rooms.js; main.js imports this file):
  *   game.js preload, when the scenario JSON arrives: window.ArtSets.queueForScenario(scene, scenario)
@@ -77,6 +88,24 @@ function styleIdOf(spec) {
     return null;
 }
 
+/** Adds the sprites of objects or held items, with their contents and itemsHeld. */
+function collectItems(items, sprites) {
+    if (!Array.isArray(items)) return;
+    for (const o of items) {
+        if (!o || typeof o !== 'object') continue;
+        for (const d of [o, o.scenarioData]) {
+            if (!d || typeof d !== 'object') continue;
+            if (typeof d.sprite === 'string') sprites.add(d.sprite);
+            if (typeof d.type === 'string') sprites.add(d.type);
+            if (Array.isArray(d.spriteVariants)) {
+                for (const v of d.spriteVariants) if (typeof v?.sprite === 'string') sprites.add(v.sprite);
+            }
+            collectItems(d.contents, sprites);
+            collectItems(d.itemsHeld, sprites);
+        }
+    }
+}
+
 /** What a room asks for: { types, sprites, styles } (Sets), from a bootstrap room or a full room. */
 function collectRoom(room, out) {
     if (!room || typeof room !== 'object') return out;
@@ -87,19 +116,8 @@ function collectRoom(room, out) {
         if (!Array.isArray(list)) continue;
         for (const d of list) { const id = styleIdOf(d?.doorStyle); if (id) out.styles.add(id); }
     }
-    const walk = (objs) => {
-        if (!Array.isArray(objs)) return;
-        for (const o of objs) {
-            if (!o || typeof o !== 'object') continue;
-            if (typeof o.sprite === 'string') out.sprites.add(o.sprite);
-            if (typeof o.type === 'string') out.sprites.add(o.type);
-            if (Array.isArray(o.spriteVariants)) {
-                for (const v of o.spriteVariants) if (typeof v?.sprite === 'string') out.sprites.add(v.sprite);
-            }
-            walk(o.contents);
-        }
-    };
-    walk(room.objects);
+    collectItems(room.objects, out.sprites);
+    if (Array.isArray(room.npcs)) for (const n of room.npcs) collectItems(n?.itemsHeld, out.sprites);
     return out;
 }
 
@@ -131,17 +149,20 @@ export function withRequires(ids, registry = ART_SETS) {
     return out;
 }
 
-/** Set ids a scenario needs (the bootstrap or a full standalone scenario), `when` tests included. */
+/** Set ids a scenario needs (in the game, the server's bootstrap), `when` tests included. */
 export function artSetsForScenario(scenario, registry = ART_SETS) {
     if (!scenario || typeof scenario !== 'object') return [];
     const asks = emptyAsks();
     const s = styleIdOf(scenario.doorStyle);
     if (s) asks.styles.add(s);
     for (const room of Object.values(scenario.rooms || {})) collectRoom(room, asks);
+    // Held from the start (new game) or restored from the save (the server then drops startItemsInInventory)
+    collectItems(scenario.startItemsInInventory, asks.sprites);
+    collectItems(scenario.playerInventory, asks.sprites);
     return matchSets(asks, registry, scenario);
 }
 
-/** Set ids one room needs (its type, objects and door styles). `when` is scenario-wide and not asked here. */
+/** Set ids one room needs (its type, objects, NPCs' held items and door styles). `when` is scenario-wide and not asked here. */
 export function artSetsForRoom(roomData, registry = ART_SETS) {
     return matchSets(collectRoom(roomData, emptyAsks()), registry, null);
 }

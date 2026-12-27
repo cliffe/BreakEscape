@@ -23,6 +23,7 @@ require 'base64'
 require 'open3'
 require 'etc'
 require_relative 'validator_report'
+require_relative 'room_loader_art_sets'
 require_relative 'server_owned_globals' # scenario_server_owned_globals, carry_over_import_name, doom and lure names
 require_relative 'validate_social'
 require_relative 'validate_npc_needs'
@@ -114,8 +115,7 @@ def room_loader_source(base_dir)
   game_js = File.join(base_dir, 'public', 'break_escape', 'js', 'core', 'game.js')
   return nil unless File.exist?(game_js)
 
-  art_sets_js = File.join(base_dir, 'public', 'break_escape', 'js', 'systems', 'art-sets.js')
-  File.read(game_js) + (File.exist?(art_sets_js) ? "\n#{File.read(art_sets_js)}" : '')
+  "#{File.read(game_js)}\n#{art_sets_loader_source(base_dir)}"
 end
 
 def load_valid_room_types(base_dir)
@@ -12792,7 +12792,8 @@ def check_room_types(json_data, repo_root)
     next if valid.include?(type)
 
     issues << "❌ ERROR: room '#{room_id}' has type '#{type}', which no room map registers (no " \
-              "tilemapTiledJSON('#{type}', ...) in game.js); check the spelling or add the room map."
+              "tilemapTiledJSON('#{type}', ...) in core/game.js or systems/art-sets.js); check the spelling " \
+              "or add the room map."
   end
 
   issues

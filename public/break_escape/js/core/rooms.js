@@ -1259,7 +1259,7 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
     // A snuffable candle's unlit picture loads before the room is built, so a candle already out is built unlit
     try { await window.candleSnuff?.preloadRoom?.(roomData); } catch (e) { /* cosmetic */ }
     // Art-set props and door styles this room names (systems/art-sets.js), loaded before it is built
-    try { await window.ArtSets?.preloadRoom?.(roomData); } catch (e) { /* the default art stands in */ }
+    try { await window.ArtSets?.preloadRoom?.(roomData); } catch (e) { /* nothing stands in: a missing prop draws as missing, a missing map fails the build */ }
     let releaseSlot = null;
     let slotAt = 0;
     let inSlotMs = 0;

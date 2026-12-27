@@ -5,6 +5,7 @@
 # come from BreakEscape::HidingSpots, which the server shares.
 require 'json'
 require_relative '../lib/break_escape/hiding_spots'
+require_relative 'room_loader_art_sets'
 
 PLANT_HIDING_JS = 'public/break_escape/js/systems/plant-hiding.js'
 
@@ -22,8 +23,7 @@ def plant_hiding_tilemaps(repo_root)
   game_js = File.join(repo_root, 'public/break_escape/js/core/game.js')
   return {} unless File.exist?(game_js)
 
-  art_sets_js = File.join(repo_root, 'public/break_escape/js/systems/art-sets.js')
-  source = File.read(game_js) + (File.exist?(art_sets_js) ? "\n#{File.read(art_sets_js)}" : '')
+  source = "#{File.read(game_js)}\n#{art_sets_loader_source(repo_root)}"
   source.scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/).to_h
 end
 
