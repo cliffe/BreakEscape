@@ -13,9 +13,11 @@ module BreakEscape
   # A name not in globalVariables is skipped (the validator makes it an error). The client can
   # never write one (client_unwritable_global_names). Mirrored in scripts/server_owned_globals.rb.
   module CarriedRecord
-    # The declared names, read-only to the client. On sync_state's narrow row the block comes
-    # from the one query held_item_global_sources already makes.
+    # The declared names, read-only to the client. On sync_state's narrow row they come from the
+    # memo (HeldItemGlobals#seed_record_global_memos!), so a save reads no scenario_data.
     def carried_record_global_names
+      return record_global_memo(HeldItemGlobals::CARRIED_MEMO_KEY) unless has_attribute?(:scenario_data)
+
       _rules, declared, block = held_item_global_sources
       CarriedRecordModel.global_names(block, declared)
     end

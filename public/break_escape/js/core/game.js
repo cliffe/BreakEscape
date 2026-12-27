@@ -2033,6 +2033,8 @@ export function preload() {
         queueCharacterAtlases(this, collectCharacterSprites(loaded));
         // Animated prop sheets (candle flames) only when the scenario opts in (propAnimations)
         window.queuePropAnimationLoads?.(this, loaded);
+        // Held art sets (systems/art-sets.js): only the room maps, props and door styles this scenario uses
+        window.ArtSets?.queueForScenario?.(this, loaded);
     });
 
     // The bootstrap is an XHR load the fetch guard never sees, so its format refusal is
@@ -2739,6 +2741,8 @@ export async function create() {
 
         // A snuffable candle's unlit picture loads before the room is built, so a candle already out is built unlit
         try { await window.candleSnuff?.preloadRoom?.(startingRoomData); } catch (e) { /* cosmetic */ }
+        // Art-set props the room's own objects name (art-sets.js); the maps came with the scenario
+        try { await window.ArtSets?.preloadRoom?.(startingRoomData); } catch (e) { /* nothing stands in: a missing prop draws as missing, a missing map fails the build */ }
         createRoom(startRoomId, startingRoomData, startingRoomPosition);
         // The start room skips the loader in core/rooms.js, so it gets the same per-room syncs here
         // (UX slice 2a R5 M1: a sign-in PC in the start room had no post-it mark, since

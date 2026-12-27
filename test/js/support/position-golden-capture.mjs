@@ -32,7 +32,9 @@ puts JSON.generate(out)`;
     const r = spawnSync('ruby', ['-e', RENDER], { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, LANG: 'C.UTF-8' } });
     if (r.status !== 0) throw new Error('ruby render failed: ' + r.stderr.slice(0, 500));
     const rendered = JSON.parse(r.stdout.trim().split('\n').pop());
-    const gameSrc = readFileSync(join(js, 'core/game.js'), 'utf8');
+    // held art sets register their maps in systems/art-sets.js, the same way (its comments are ignored)
+    const artSetsSrc = readFileSync(join(js, 'systems/art-sets.js'), 'utf8').replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/(^|[ \t])\/\/.*$/gm, '$1');
+    const gameSrc = readFileSync(join(js, 'core/game.js'), 'utf8') + '\n' + artSetsSrc;
     const typeFile = {};
     for (const m of gameSrc.matchAll(/tilemapTiledJSON\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]/g)) typeFile[m[1]] = m[2];
     const mapCache = {};

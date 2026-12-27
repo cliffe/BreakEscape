@@ -5258,6 +5258,11 @@
     "una"
    ]
   },
+  "test_art_hold_camp_i": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},
