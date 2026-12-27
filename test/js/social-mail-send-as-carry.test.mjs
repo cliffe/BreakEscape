@@ -130,5 +130,5 @@ test('Send as: a part the carried draft cannot use here falls back to this accou
     assert.equal(d.templates.pretext, 'pretext_sheet');
     assert.equal(d.subject, 's_review');
     assert.equal(d.attachment, 'kit_cv');
-    assert.equal(b.carryNotice, '');
+    assert.equal(b.carryNotice, "Filled in from this account's earlier draft: To, greeting, pretext, subject.");
 });
