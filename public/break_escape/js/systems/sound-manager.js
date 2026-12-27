@@ -20,6 +20,22 @@ export const LAZY_LOOPS = {
     eh_sea_waves_rain: 'sounds/eh_sea_waves_rain.ogg'
 };
 
+// Eldritch Hacker finale one-shots (the ship's run at Cthulhu), mono OGG, synthesised by
+// tools/finale_sounds.py (original work). Fetched only for a scenario whose cthulhuFight.sounds
+// names them, through the same queue as the lodge loops; they play on the effects volume.
+export const LAZY_EFFECTS = {
+    eh_finale_hit: 'sounds/eh_finale_hit.ogg',
+    eh_finale_horn: 'sounds/eh_finale_horn.ogg',
+    eh_finale_roar: 'sounds/eh_finale_roar.ogg',
+    eh_finale_shriek: 'sounds/eh_finale_shriek.ogg',
+    eh_finale_groan: 'sounds/eh_finale_groan.ogg',
+    eh_finale_splash: 'sounds/eh_finale_splash.ogg',
+    eh_finale_drip: 'sounds/eh_finale_drip.ogg',
+    eh_finale_masonry: 'sounds/eh_finale_masonry.ogg'
+};
+
+const lazyPath = (key) => LAZY_LOOPS[key] || LAZY_EFFECTS[key];
+
 class SoundManager {
     constructor(phaserScene) {
         this.scene = phaserScene;
@@ -173,6 +189,11 @@ class SoundManager {
         for (const room of Object.values(rooms || {})) {
             if (room?.ambientSound && LAZY_LOOPS[room.ambientSound]) keys.add(room.ambientSound);
         }
+        // The finale's one-shots, after the loops: only those the scenario's cthulhuFight names
+        const fight = (typeof window !== 'undefined') ? window.gameScenario?.cthulhuFight?.sounds : null;
+        for (const key of Object.values(fight || {})) {
+            if (LAZY_EFFECTS[key]) keys.add(key);
+        }
         this.loadLoops([...keys]);
     }
 
@@ -181,7 +202,7 @@ class SoundManager {
         this._loopState = this._loopState || {};
         this._loopQueue = this._loopQueue || [];
         for (const key of keys) {
-            if (!LAZY_LOOPS[key] || this.sounds[key] || this._loopState[key]) continue;
+            if (!lazyPath(key) || this.sounds[key] || this._loopState[key]) continue;
             this._loopState[key] = 'queued';
             this._loopQueue.push(key);
         }
@@ -209,7 +230,7 @@ class SoundManager {
         const key = this._loopQueue.shift();
         this._loopActive = key;
         this._loopState[key] = 'loading';
-        load.audio(key, [LAZY_LOOPS[key]]);
+        load.audio(key, [lazyPath(key)]);
         // 'filecomplete' passes (key, type, data); 'loaderror' passes the file
         const onDone = (doneKey) => {
             if (doneKey !== key || this._loopState[key] !== 'loading') return;
@@ -220,7 +241,7 @@ class SoundManager {
         const onError = (file) => {
             if (file?.key !== key || this._loopState[key] !== 'loading') return;
             this._loopState[key] = 'failed';
-            console.warn(`Ambient loop failed to load: ${key}`);
+            console.warn(`Lazy sound failed to load: ${key}`);
         };
         // A decode failure (or no Ogg support) emits neither event, so a key still 'loading' at
         // 'complete' has failed.
@@ -231,7 +252,7 @@ class SoundManager {
             load.off('loaderror', onError);
             if (this._loopState[key] === 'loading') {
                 this._loopState[key] = 'failed';
-                console.warn(`Ambient loop failed to load: ${key}`);
+                console.warn(`Lazy sound failed to load: ${key}`);
             }
             this._loopActive = null;
             this._pumpLoops();

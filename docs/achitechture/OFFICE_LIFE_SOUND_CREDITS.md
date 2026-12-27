@@ -36,6 +36,21 @@ A room plays one ambience loop, so an outdoor room with `atmosphere` rain names 
 
 Lodge music reuses existing tracks (no new music): playlist `eh` is the five PeaceFolk tracks, `eh_threat` is CutScene Shadow Code 1 then Shadow Code 0, and the credits name Shadow Code 2 from the `end` playlist.
 
+## Finale one-shots (Eldritch Hacker, eh04)
+
+Eight one-shots for the ship's run at Cthulhu, OGG Vorbis 44.1 kHz mono, built by `tools/finale_sounds.py` from seeded noise, oscillators and resonators (no outside source, no AI service; a re-run gives the same files). They are fetched on demand: only a scenario whose `cthulhuFight.sounds` names them downloads them (`LAZY_EFFECTS` in `sound-manager.js`), 177 KB in all. Levelled to -20 to -22 LUFS with true peaks at -4 dBTP or lower, inside the range of `body_fall`, `hit_impact`, `revolver_shot` and `klaxon`. Checked by numbers and spectrograms, not by ear. Spare versions of the roar and shriek are kept outside the shipped assets. The slam reuses `body_fall`.
+
+| Key | File | Source | Licence | What was done |
+|---|---|---|---|---|
+| `eh_finale_hit` | `eh_finale_hit.ogg` | synthesised | Original work | 1.6 s, a falling-sine thud, wet squelch and stone crack, then steel resonances groaning, -20.1 LUFS |
+| `eh_finale_horn` | `eh_finale_horn.ogg` | synthesised | Original work | 2.6 s, a reed tone near 96 Hz through formants, stepping up and grunting down, with an echo, -21.0 LUFS |
+| `eh_finale_roar` | `eh_finale_roar.ogg` | synthesised | Original work | 2.5 s, a pulsed throat at 34-52 Hz through moving vowel formants, growl, rattle and bubbles, -21.2 LUFS |
+| `eh_finale_shriek` | `eh_finale_shriek.ogg` | synthesised | Original work | 1.5 s, the same throat struck: a sudden bark sagging into a wet falling moan, -21.1 LUFS |
+| `eh_finale_groan` | `eh_finale_groan.ogg` | synthesised | Original work | 3 s, the throat falling to 27 Hz under a closing low-pass, with rising bubbles, -22.1 LUFS |
+| `eh_finale_splash` | `eh_finale_splash.ogg` | synthesised | Original work | 1.1 s, a noise slap and low thump with spray and bubbles, -22.2 LUFS |
+| `eh_finale_drip` | `eh_finale_drip.ogg` | synthesised | Original work | 0.8 s, three fat drops closing in, in a stone reverb, -20.9 LUFS |
+| `eh_finale_masonry` | `eh_finale_masonry.ogg` | synthesised | Original work | 4.2 s, stick-slip stone grinding in heaves, slowing, then a boom, knock and crack, -21.2 LUFS |
+
 ## Owner's statements (23 December 2026)
 
 These are recorded as the owner gave them. No source page or licence text for them has been added to the repo.
