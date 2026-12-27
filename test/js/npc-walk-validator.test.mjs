@@ -217,6 +217,9 @@ test('walkOut.stepOff: {dx, dy, ms}, walk-out only, never with endInView', { ski
     for (const bad of [true, { dx: 'a', dy: 24, ms: 600 }, { dx: 0, dy: 24, ms: 0 }]) {
         assert.ok(has(errors(walk(scenario({ walkOut: { to, stepOff: bad } }))), "/stepOff' must be an object"), JSON.stringify(bad));
     }
+    for (const bad of ['north_room', 'offscreen', { room: 'north_room' }]) {
+        assert.ok(has(errors(walk(scenario({ walkOut: { to: bad, stepOff } }))), "'to' must be a tile"), JSON.stringify(bad));
+    }
     assert.ok(has(errors(walk(scenario({ walkOut: { to, stepOff, endInView: true } }))), 'stepOff and endInView'));
     assert.ok(has(errors(walk(scenario({ walkIn: { stepOff } }))), "unknown key 'stepOff'"));
 });

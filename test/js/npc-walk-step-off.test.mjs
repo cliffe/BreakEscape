@@ -118,6 +118,27 @@ test('a hide on camera while still walking to the edge leaves the walk going', a
     await stepped(w, b, p, { x: 160, y: 208 });
 });
 
+for (const how of ['ko', 'hostile']) {
+    test(`${how} mid fade: back on the edge tile with its body on, not hidden`, async () => {
+        const w = world();
+        const b = walker(w);
+        w.holdFades = true;
+        const p = w.manager.walkNPCOut('sam', OUT);
+        b.arrive({ x: 160, y: 224 });
+        const edge = b.npcBodyPos();
+        const at = { x: b.sprite.x, y: b.sprite.y };
+        b.sprite.x += 0; b.sprite.y += 12;   // part way over the edge
+        assert.equal(b.sprite.body.enable, false);
+        w.setHostile({ isNPCKO: () => how === 'ko', isNPCHostile: () => how === 'hostile' });
+        tick(w);
+        assert.equal(await p, how);
+        assert.equal(b.sprite.body.enable, true);
+        assert.deepEqual([b.sprite.x, b.sprite.y, b.npcBodyPos()], [at.x, at.y, edge]);
+        assert.equal(b.sprite.visible, true);
+        if (how === 'hostile') assert.deepEqual([b.homePosition.x, b.homePosition.y], [edge.x, edge.y]);
+    });
+}
+
 test('walkIn.face: turns that way, idle, on arrival; without it the direction is left alone', async () => {
     for (const face of ['south', undefined]) {
         const w = world();

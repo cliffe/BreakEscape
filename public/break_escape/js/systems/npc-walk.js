@@ -1173,6 +1173,7 @@ export function installNpcWalk(manager, env = {}) {
         const ms = Number(w.stepOff.ms) > 0 ? Number(w.stepOff.ms) : WALK_FADE_MS;
         w.phase = 'fading';
         w.fadingAt = E.now();
+        w.stepFrom = { x: p.x, y: p.y };   // where it goes back to if it is knocked out or turns mid step
         if (sprite.body) sprite.body.enable = false;   // the edge's collider must not hold it back
         if ((dx || dy) && typeof behavior.calculateDirection === 'function') behavior.direction = behavior.calculateDirection(dx, dy);
         if (dx || dy) behavior.playAnimation?.('walk', behavior.direction);
@@ -1428,6 +1429,10 @@ export function installNpcWalk(manager, env = {}) {
         const { behavior, id } = w;
         const sprite = behavior.sprite;
         if (!sprite?.visible) return false;
+        E.stopFade?.(sprite);
+        sprite.setAlpha?.(1);
+        // Mid step-off the body is off and part way over the edge: back to the edge, body on
+        if (w.stepFrom) placeBody(sprite, w.stepFrom.x, w.stepFrom.y);
         if (how === 'hostile') {
             // Drop the walk's move, or the leash is measured from its exit cell and he walks on there
             // when he gives up. His home is where he stands, in the room he is in, so the leash and the
@@ -1442,8 +1447,6 @@ export function installNpcWalk(manager, env = {}) {
             behavior._moveOnArrive = null;
             behavior._moveId = null;
         }
-        E.stopFade?.(sprite);
-        sprite.setAlpha?.(1);
         // A walk-out recorded it hidden at the trigger: a reload must find the body. A walk-in recorded it
         // shown already; the KO path records it anyway, as it always has.
         if (how === 'ko' || w.dir === 'out') {
