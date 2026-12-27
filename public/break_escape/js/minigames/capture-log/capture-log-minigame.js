@@ -28,7 +28,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import {
     SEEN_PREFIX, HOLDER_TYPE, allRows, buildSections, filedIn, isHolder, newKeys, readSeen, rowKeys
 } from './capture-log-model.js';
-import { captureBannerText, capturesReveal, loadCaptureSecrets } from './capture-rows.js';
+import { captureBannerText, capturesReveal, loadCaptureSecrets, loadWifiKeys } from './capture-rows.js';
 import { buildSignInRow } from './signin-rows.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
@@ -320,6 +320,7 @@ export class CaptureLogMinigame extends MinigameScene {
         openScene = this;
         this.loadSecrets();
         this.loadKeyring();
+        this.loadWifiKeys();
         // K5: a live token row's minutes step as the page's own clock moves (no request), as the desktop's bar does; it stops when the log closes
         this.tokenTimer = setInterval(() => this.tickTokens(), TOKEN_ROW_REFRESH_MS);
     }
@@ -334,6 +335,16 @@ export class CaptureLogMinigame extends MinigameScene {
         const top = this.root.scrollTop;
         this.redraw();
         this.root.scrollTop = top;
+    }
+
+    /**
+     * The found Wi-Fi keys (GET /capture_secrets `wifiKeys`) in the background, then a redraw. Only
+     * where the game has network links (Wi-Fi joins go through them); a failure keeps the last list.
+     */
+    async loadWifiKeys() {
+        if (typeof window === 'undefined' || !window.networkLinks) return;
+        const list = await loadWifiKeys();
+        if (list && openScene === this) this.redraw();
     }
 
     /** GET /keyring in the background, then a redraw (keyring_changed redraws too, when the rev moved). */

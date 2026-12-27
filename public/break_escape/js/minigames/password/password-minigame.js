@@ -20,7 +20,8 @@ import {
     remoteTypedLine, remoteHeadlessLine, remoteAccountsFailedLine, remoteBothFailedLine,
     notRespondingMessage, unreachableMessage, remoteOffMessage, remoteNotPermittedMessage, remoteLockedOutMessage,
     KEYRING_FAILED_TEXT, KEYBOARD_BOTH_FAILED_TEXT, FOUND_PASSWORD_LEAD_TEXT, CONNECT_WITH_TEXT, lockedSlabText,
-    kindRefusedMessage, kindRefusedShort, credentialRefusalLine, teachLine, chosenAccountLine, tokenExpiredMessage
+    kindRefusedMessage, kindRefusedShort, credentialRefusalLine, teachLine, chosenAccountLine, tokenExpiredMessage,
+    WIFI_TILES_HEADING, WIFI_TILES_GROUP_LABEL, wifiTileAriaLabel
 } from '../../utils/remote-host-text.js';
 // The portrait crop helpers live with the headshots (UX slice 2c R1 m8: the desktop bar
 // falls back the same way as a tile); exported here too for the tests and callers that
@@ -623,6 +624,9 @@ export class PasswordMinigame extends MinigameScene {
             return {
                 ...super.getTestState(),
                 join: { apId: this.join.apId, message: this.joinMessage || null },
+                // The found-key tiles under the field: where each was found (never the key)
+                wifiTiles: [...(this.gameContainer?.querySelectorAll?.('.wifi-key-tile') || [])]
+                    .map(b => ({ id: b.dataset.keyId, where: b.dataset.where })),
                 hasPasswordField: !!document.getElementById('password-field'),
                 entryHint: 'type(0, "<key>", { submit: true })'
             };
@@ -707,6 +711,7 @@ export class PasswordMinigame extends MinigameScene {
             `;
             this.setupPasswordInterface();
             this.setupEventListeners();
+            this.loadWifiTiles();
             return;
         }
 
@@ -1439,6 +1444,72 @@ export class PasswordMinigame extends MinigameScene {
         } else {
             this.showScreenMessage('The network did not respond. Try again.');
         }
+    }
+
+    /**
+     * The Join screen's found keys (the BRIEF's fill-in): GET /capture_secrets `wifiKeys` through
+     * capture-rows.js (a dynamic import, so the harnesses that copy this file need nothing more),
+     * drawn as tiles under the field, labelled by where each key was found. A tap fills the field
+     * and moves focus to Submit; the player still joins. Every found key is offered, fitting or
+     * not, and none is marked. No keys (or no answer): no block. The keys stay in the tiles'
+     * handlers, never on the scene or in the markup.
+     */
+    async loadWifiTiles(deps = {}) {
+        let list = null;
+        try {
+            const { loadWifiKeys } = await import('../capture-log/capture-rows.js');
+            list = await loadWifiKeys(deps);
+        } catch (e) { return; }
+        if (!Array.isArray(list) || !list.length || !this.gameState?.isActive || this._ending) return;
+        this.showWifiTiles(list);
+    }
+
+    /** Draw the found-key tiles (see loadWifiTiles); all text is set as textContent. */
+    showWifiTiles(list) {
+        const holder = this.gameContainer?.querySelector?.('.password-input-container');
+        if (!holder) return;
+        this.gameContainer.querySelector('#wifi-key-tiles')?.remove();
+        const box = document.createElement('div');
+        box.className = 'wifi-key-tiles';
+        box.id = 'wifi-key-tiles';
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', WIFI_TILES_GROUP_LABEL);
+        const heading = document.createElement('div');
+        heading.className = 'wifi-key-tiles-heading';
+        heading.textContent = WIFI_TILES_HEADING;
+        heading.setAttribute('aria-hidden', 'true');
+        box.appendChild(heading);
+        const row = document.createElement('div');
+        row.className = 'wifi-key-tiles-row';
+        const used = new Map();
+        for (const w of list) {
+            if (!w || typeof w.secret !== 'string' || !w.secret || typeof w.where !== 'string' || !w.where) continue;
+            // Two keys found in one place read "Desk note" and "Desk note (2)"
+            const n = (used.get(w.where) || 0) + 1;
+            used.set(w.where, n);
+            const label = n > 1 ? `${w.where} (${n})` : w.where;
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'wifi-key-tile';
+            tile.dataset.keyId = String(w.id || '');
+            tile.dataset.where = label;
+            tile.textContent = label;
+            tile.title = wifiTileAriaLabel(label);
+            tile.setAttribute('aria-label', wifiTileAriaLabel(label));
+            const secret = w.secret;
+            this.addEventListener(tile, 'click', (e) => {
+                e?.preventDefault?.();
+                if (!this.gameState?.isActive || !this.passwordField) return;
+                this.passwordField.value = secret;
+                this.gameData.password = secret;
+                this.showScreenMessage?.('');
+                (this.submitBtn || this.passwordField).focus?.();
+            });
+            row.appendChild(tile);
+        }
+        if (!row.children.length) return;
+        box.appendChild(row);
+        holder.insertAdjacentElement('afterend', box);
     }
 
     async validatePasswordWithServer(enteredPassword) {

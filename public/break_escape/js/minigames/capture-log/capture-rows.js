@@ -7,7 +7,7 @@
 // password, once a capture proof holds). loadCaptureSecrets() asks for it, after awaiting the
 // state sync so a capture made a moment ago is on the server first.
 
-import { captureList, capturesReveal, displaySecret, maskSecret, SECRET_LOADING_TEXT, SECRET_FAILED_TEXT } from '../../systems/captures.js';
+import { captureList, capturesReveal, displaySecret, maskSecret, SECRET_LOADING_TEXT, SECRET_FAILED_TEXT, rememberWifiKeys } from '../../systems/captures.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 
@@ -149,9 +149,33 @@ export async function loadCaptureSecrets(deps = {}) {
         let api = deps.ApiClient;
         if (!api) ({ ApiClient: api } = await import('../../api-client.js'));
         const resp = await api.get('/capture_secrets');
+        // The same answer carries the found Wi-Fi keys in a scenario with a keyed network
+        if (resp && Array.isArray(resp.wifiKeys)) rememberWifiKeys(resp.wifiKeys);
         return resp && resp.secrets && typeof resp.secrets === 'object' ? resp.secrets : null;
     } catch (err) {
         console.warn('[captures] could not load capture secrets', err?.message || err);
+        return null;
+    }
+}
+
+/**
+ * The found Wi-Fi keys: GET /capture_secrets after the state sync is confirmed, its `wifiKeys`
+ * cleaned and held (captures.js knownWifiKeys). Resolves to the list ([] when the answer has
+ * none: a scenario with no keyed network, or none found yet), or null on any failure. `deps` as
+ * loadCaptureSecrets. The keys are never logged.
+ */
+export async function loadWifiKeys(deps = {}) {
+    const stateSync = deps.stateSync !== undefined ? deps.stateSync
+        : (typeof window !== 'undefined' ? window.stateSync : null);
+    try { await stateSync?.syncConfirmed?.(); } catch { /* best effort: ask anyway */ }
+    try {
+        let api = deps.ApiClient;
+        if (!api) ({ ApiClient: api } = await import('../../api-client.js'));
+        const resp = await api.get('/capture_secrets');
+        if (!resp || typeof resp !== 'object') return null;
+        return rememberWifiKeys(Array.isArray(resp.wifiKeys) ? resp.wifiKeys : []);
+    } catch (err) {
+        console.warn('[captures] could not load the found Wi-Fi keys', err?.message || err);
         return null;
     }
 }
