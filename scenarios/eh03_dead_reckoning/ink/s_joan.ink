@@ -94,7 +94,7 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 + {not joan_done() and se_intel_joan_r and not joan_asked_r} [About your cabin.] -> ask_r
 + {not joan_done() and hearsay_dealt and not se_intel_hs_conor_p and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
 + {not joan_done() and hearsay_dealt and not se_intel_hs_dev_r and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
-+ {not joan_done() and not pq_joan_lost and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
+* {not joan_done() and not pq_joan_lost and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
 + {not joan_done() and not pq_joan_lost and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook.] -> early
 + {not joan_done() and not pq_joan_lost and not pq_finale and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook.] -> give
 + [I'll let you get on.]
@@ -185,7 +185,7 @@ Joan Kettering: The engine logbook. In the drawer, key on the hook board.
 === early ===
 #exit_conversation
 ~ joan_left = true
-Narrator: You decide to hold on to it until you've looked in Joan's footlocker.
+Narrator: You keep hold of it for now. You haven't finished checking up on Joan.
 -> hub.topics
 
 === give ===

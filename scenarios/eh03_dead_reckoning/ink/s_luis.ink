@@ -94,7 +94,7 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 + {not luis_done() and se_intel_luis_r and not luis_asked_r} [About your cabin.] -> ask_r
 + {not luis_done() and hearsay_dealt and not se_intel_hs_beatrix_p and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
 + {not luis_done() and hearsay_dealt and not se_intel_hs_conor_r and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
-+ {not luis_done() and not pq_luis_lost and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
+* {not luis_done() and not pq_luis_lost and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
 + {not luis_done() and not pq_luis_lost and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray.] -> early
 + {not luis_done() and not pq_luis_lost and not pq_finale and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray.] -> give
 + [I'll leave you to cook.]
@@ -182,7 +182,7 @@ Luis Ferreira: The ninth tray. End of the counter, and keep it covered.
 === early ===
 #exit_conversation
 ~ luis_left = true
-Narrator: You decide to hold on to it until you've checked the hold door log on the engine PC and looked in Luis's footlocker.
+Narrator: You keep hold of it for now. You haven't finished checking up on Luis.
 -> hub.topics
 
 === give ===

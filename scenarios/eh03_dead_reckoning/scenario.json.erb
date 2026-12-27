@@ -40,10 +40,17 @@ v_voice = {
   'abena_owusu' => ['Gacrux', "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace."],
   'kit_barlow' => ['Puck', "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace."]
 }.transform_values { |name, style| { 'name' => name, 'language' => 'en-GB', 'style' => style } }
+# A1b: a fight the player walks away from. The engine emits npc_calmed:<id> once a leashed hostile gives up; one bark says so.
+v_calm = {
+  'dev' => 'Walk away, then. Sensible.', 'joan' => "That's right, go. And stay out of my engine room.",
+  'conor' => "Yeah, you'd better run.", 'luis' => 'Go and cool off. Then come and eat.',
+  'beatrix' => "Off you go, dear. I'm too old for this."
+}
 v_crew = lambda do |s, name, sprite, x, y|
   # A member's bow figure sets s_<s>_forward when it shows (foredeck v_bow), and only then: a member's record may not
   # read how their story went (DL51), hence one relay global each.
   gone = v_gone.call("s_#{s}_forward", "globalVars.s_#{s}_forward === true")
+  gone['eventMappings'] += [{ 'eventPattern' => "npc_calmed:#{s}", 'bark' => v_calm.fetch(s) }]
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
@@ -216,6 +223,12 @@ v_p_meta = {
 }
 # id => [member, slot, mark, clean, name, container]
 v_slips = {}
+# One plain, different thing per clean cabin, all the same weight (A1b); matches the tellers' cabin rumours and the ink.
+v_cabin_clean = {
+  'dev' => 'a dry oilskin, and a book of crosswords done in pen.', 'joan' => 'a dry oilskin, and a stack of engine manuals.',
+  'conor' => 'a dry oilskin, and a heap of odd socks.', 'luis' => 'a dry oilskin, and a well-thumbed cookbook.',
+  'beatrix' => 'a dry oilskin, and a bag of knitting.'
+}
 v_s.each do |s|
   n = v_first[s]
   v_slips["door_log_#{s}"] = [s, 'N', "Last night at #{v_n_time[s]} #{n}'s card opened the steering gear room.",
@@ -226,9 +239,9 @@ v_s.each do |s|
   v_slips["scanner_#{s}"] = [s, 'V', "An unnamed handset, #{v_handset[s]}, sat by the bridge cabinet for twenty minutes from #{v_v_time[s]} last night. It paired once with #{n}'s earbuds.",
                              "Everything that has paired with #{n}'s earbuds is #{n}'s own phone.", "Scanner pairings: #{n}'s earbuds", 'scanner_pc']
   v_slips["cabin_#{s}"] = [s, 'R', "In #{n}'s cabin: a chart with tonight's track pencilled to the spot, and a wet oilskin.",
-                           "In #{n}'s cabin: their own things and a dry oilskin.", "Inside #{n}'s footlocker", "footlocker_#{s}"]
+                           "In #{n}'s cabin: #{v_cabin_clean.fetch(s)}", "Inside #{n}'s footlocker", "footlocker_#{s}"]
   v_slips["report_#{s}"] = [s, 'R', "Cabin report, #{n}: oilskin soaking wet when bunk made up. Chart under the pillow. K.B.",
-                            "Cabin report, #{n}: as every morning. K.B.", "Kit's morning report: #{n}", 'key_cabinet']
+                            "Cabin report, #{n}: bunk made up, oilskin dry. Nothing else to note. K.B.", "Kit's morning report: #{n}", 'key_cabinet']
 end
 v_p_meta.each { |id, (s, name, c)| v_slips[id] = [s, 'P', v_p_texts[id][0], v_p_texts[id][1], name, c] }
 v_flag = ->(c) { "s_seen_#{c.sub(/^footlocker_.*/, 'footlocker')}" }
@@ -279,7 +292,7 @@ v_credit = {
     'beaten' => "Joan Kettering was locked out of engine control. The crew put the engine back on the bridge's orders.",
     'wronged' => 'Joan Kettering was taken off her engine for something she never did. Nobody else knows its noises.',
     'handed_cultist' => 'Joan Kettering got her logbook back and kept the engine at full speed to the spot.',
-    'helped_innocent' => 'Joan Kettering kept the engine running off the books, and her logbook in the drawer.',
+    'helped_innocent' => 'Joan Kettering got her logbook back, and kept the old engine software running herself, off the books.',
     'standing' => 'Joan Kettering was a cultist, and she was never found out. She kept the engine at full speed for the spot.',
     'untouched' => 'Joan Kettering kept the engine turning and the lights on, as she has for twenty years.',
     'errand_open' => "Joan Kettering never got her logbook back, and kept her notes on scrap paper."

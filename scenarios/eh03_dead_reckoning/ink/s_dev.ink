@@ -95,7 +95,7 @@ Dev Raman: I'd like it back before the dawn sight.
 + {not dev_done() and se_intel_dev_r and not dev_asked_r} [About your cabin.] -> ask_r
 + {not dev_done() and hearsay_dealt and not se_intel_hs_joan_p and not pq_joan_beaten and not pq_joan_wronged} [What's Joan like to work with?] -> rumour_joan
 + {not dev_done() and hearsay_dealt and not se_intel_hs_beatrix_r and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
-+ {not dev_done() and not pq_dev_lost and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
+* {not dev_done() and not pq_dev_lost and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
 + {not dev_done() and not pq_dev_lost and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
 + {not dev_done() and not pq_dev_lost and not pq_finale and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
 + [I'll leave you to it.]
@@ -183,7 +183,7 @@ Dev Raman: My star-sight workbook. Footlocker, crew cabins.
 === early ===
 #exit_conversation
 ~ dev_left = true
-Narrator: You decide to hold on to it until you've checked Dev's phone on the bridge and looked in Dev's footlocker.
+Narrator: You keep hold of it for now. You haven't finished checking up on Dev.
 -> hub.topics
 
 === give ===

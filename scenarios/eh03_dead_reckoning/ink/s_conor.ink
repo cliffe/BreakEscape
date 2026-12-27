@@ -94,7 +94,7 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 + {not conor_done() and se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
 + {not conor_done() and hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
 + {not conor_done() and hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged} [What do you make of Joan?] -> rumour_joan
-+ {not conor_done() and not pq_conor_lost and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
+* {not conor_done() and not pq_conor_lost and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
 + {not conor_done() and not pq_conor_lost and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
 + {not conor_done() and not pq_conor_lost and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
 + [See you later.]
@@ -182,7 +182,7 @@ Conor Devlin: My price list. Toolbox, here. Key's on Joan's hook board.
 === early ===
 #exit_conversation
 ~ conor_left = true
-Narrator: You decide to hold on to it until you've checked under the tray of Conor's toolbox and looked in Conor's footlocker.
+Narrator: You keep hold of it for now. You haven't finished checking up on Conor.
 -> hub.topics
 
 === give ===

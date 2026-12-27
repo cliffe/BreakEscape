@@ -94,7 +94,7 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 + {not beatrix_done() and se_intel_beatrix_r and not beatrix_asked_r} [About your cabin.] -> ask_r
 + {not beatrix_done() and hearsay_dealt and not se_intel_hs_dev_p and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
 + {not beatrix_done() and hearsay_dealt and not se_intel_hs_luis_r and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
-+ {not beatrix_done() and not pq_beatrix_lost and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
+* {not beatrix_done() and not pq_beatrix_lost and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
 + {not beatrix_done() and not pq_beatrix_lost and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
 + {not beatrix_done() and not pq_beatrix_lost and not pq_finale and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera.] -> give
 + [I'll see you later.]
@@ -182,7 +182,7 @@ Beatrix Lund: My camera, dear. In my footlocker below.
 === early ===
 #exit_conversation
 ~ beatrix_left = true
-Narrator: You decide to hold on to it until you've checked Beatrix's posts on the mess PC and looked in Beatrix's footlocker.
+Narrator: You keep hold of it for now. You haven't finished checking up on Beatrix.
 -> hub.topics
 
 === give ===
