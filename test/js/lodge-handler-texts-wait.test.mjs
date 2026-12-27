@@ -31,7 +31,9 @@ for (const fed of [true, false]) {
             const t = m.sendTimedMessage;
             const label = `${m.eventPattern}: ${t.message}`;
             assert.equal(t.waitUntilIdle, true, `waitUntilIdle on ${label}`);
-            assert.ok(t.maxWaitMs >= 5 * 60 * 1000, `maxWaitMs of five minutes or more on ${label}`);
+            // The one exception: the news of the missing guest's loss reaches the player within a minute of it.
+            if (m.setGlobal?.lodge_guest_loss_told) assert.ok(t.delay + t.maxWaitMs <= 60 * 1000, `inside a minute on ${label}`);
+            else assert.ok(t.maxWaitMs >= 5 * 60 * 1000, `maxWaitMs of five minutes or more on ${label}`);
             assert.notEqual(t.urgent, true, `no urgent on ${label}`);
             assert.notEqual(t.deliverWhileTalking, true, `no deliverWhileTalking on ${label}`);
             assert.equal(typeof t.skipIfGlobal, 'string', `skipIfGlobal on ${label}`);

@@ -360,7 +360,7 @@ test('the carry-in waits while the Deep One is arriving, then comes once it is i
     g.closeTalk();
     g.endWalk();
     g.wait(400000);
-    assert.deepEqual([g.globals.tide_guest_carried, g.log.texts], [false, 0], 'held while arriving');
+    assert.deepEqual([g.globals.tide_guest_carried, g.log.texts], [false, 1], 'the carry-in is held while arriving; the news of the loss is not');
     g.set('tide_sleeper_deep_arriving', false);
     g.wait(400000);
     assert.equal(g.globals.tide_guest_carried, true, 'carried once the hold ends');
@@ -531,4 +531,26 @@ test('the server wrote while the page was away: the reload clears the hold, or k
     g.reload();
     g.wait(60000);
     assert.deepEqual([g.globals.tide_guest_on_terrace, g.globals.lodge_deep_a_line], [true, false]);
+});
+
+test('the handler tells of the loss at once, once, wherever the player is, long before any carry-in', () => {
+    for (const end of ['closed case', 'carried in', 'reload']) {
+        const g = warned({ terrace: false });
+        g.enter('lodge_terrace');
+        g.set('tide_sleeper_deep_arriving', true);
+        g.set('tide_guest_cost', true);
+        assert.deepEqual([g.log.texts, g.globals.tide_guest_carried], [1, false], end);
+        if (end === 'closed case') g.set('deduction_closed', true);
+        if (end === 'reload') g.reload();
+        g.set('tide_sleeper_deep_arriving', false);
+        g.wait(400000);
+        assert.equal(g.log.texts, 1, `${end}: never a second text`);
+    }
+    // the server wrote the loss while the page was away: the load sends it
+    const g = warned();
+    g.globals.tide_guest_cost = true;
+    g.reload();
+    assert.equal(g.log.texts, 1, 'sent on load');
+    g.reload();
+    assert.equal(g.log.texts, 1, 'once');
 });
