@@ -26,10 +26,14 @@
               [{ "eventPattern" => "global_variable_changed:tg_guest_cost" }.merge(after_talk).merge(gone_cost)] + [on_quay.call(gone_cost)] +
               [{ "eventPattern" => "global_variable_changed:tg_guest_left" }.merge(after_talk).merge(gone_left)] + [on_quay.call(gone_left)] +
               [{ "eventPattern" => "global_variable_changed:tg_guest_safe" }.merge(after_talk).merge(go_in)] + [on_quay.call(go_in)]
-  # In the foyer, safe: walks in from the quay once she is talked down
-  come_in = { "condition" => "globalVars.tg_guest_safe", "onceOnly" => false, "cooldown" => 0, "walkIn" => { "from" => "tg_quay" } }
-  in_maps = [{ "eventPattern" => "global_variable_changed:tg_guest_safe", "delayMs" => 600,
-               "bark" => "I'll sit in here till the tide's down." }.merge(come_in)] + repairs.call("tg_foyer", come_in)
+  # In the foyer, safe: walks in only once the quay record has gone (npc_left:tg_penrose sets tg_guest_indoors, on the
+  # handler), so there are never two of her. A reload saves the quay record hidden at the walk's start and no npc_left
+  # follows, so the game_loaded repair reads tg_guest_safe instead.
+  come_in = ->(global) { { "condition" => "globalVars.#{global}", "onceOnly" => false, "cooldown" => 0, "walkIn" => { "from" => "tg_quay" } } }
+  in_maps = [{ "eventPattern" => "global_variable_changed:tg_guest_indoors",
+               "bark" => "I'll sit in here till the tide's down." }.merge(come_in.call("tg_guest_indoors")),
+             { "eventPattern" => "game_loaded" }.merge(come_in.call("tg_guest_safe")),
+             { "eventPattern" => "room_entered:tg_foyer" }.merge(come_in.call("tg_guest_indoors"))]
   # Carried in hurt: two townsmen walk her in slowly from the quay
   carried = "globalVars.tg_guest_carried && !globalVars.tg_guest_safe"
   carry = lambda do |speed|
@@ -67,6 +71,7 @@
     "tg_guest_warned": false,
     "tg_guest_cost": false,
     "tg_guest_safe": false,
+    "tg_guest_indoors": false,
     "tg_guest_left": false,
     "tg_guest_carried": false
   },
@@ -140,7 +145,7 @@
       "scored": false,
       "unlockCondition": { "globalVariable": "tg_never" },
       "tasks": [
-        { "taskId": "tg_guest_fixed", "requireServerGlobal": "tg_guest_due", "title": "Guest kept safe", "type": "manual", "status": "locked", "scored": false },
+        { "taskId": "tg_guest_fixed", "requireServerGlobal": "tg_guest_due", "title": "Guest kept safe", "silent": true, "type": "manual", "status": "locked", "scored": false },
         { "taskId": "tg_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": false }
       ]
     }
@@ -156,8 +161,10 @@
           "avatar": "assets/characters/agent_hax_headshot.png", "phoneId": "player_phone",
           "storyPath": "scenarios/test_tide_guest/ink/tg_handler.json", "currentKnot": "start",
           "eventMappings": [
+            { "eventPattern": "npc_left:tg_penrose", "onceOnly": false, "cooldown": 0, "condition": "globalVars.tg_guest_safe",
+              "setGlobal": { "tg_guest_indoors": true } },
             { "eventPattern": "global_variable_changed:tg_guest_safe", "onceOnly": true, "condition": "globalVars.tg_guest_safe",
-              "sendTimedMessage": { "delay": 0, "message": "That's a con to get a lone guest outside. Not part of our case." } },
+              "sendTimedMessage": { "delay": 0, "message": "Mrs Penrose is safe because of you. She's nothing to do with our case, though." } },
             { "eventPattern": "global_variable_changed:tg_guest_carried", "onceOnly": true, "condition": "globalVars.tg_guest_carried && !globalVars.tg_guest_safe",
               "sendTimedMessage": { "delay": 0, "message": "A guest was hurt tonight. A fake note lured her to the boathouse alone. Not our case, but it happened on our watch." } }
           ]
@@ -172,7 +179,7 @@
           ]
         },
         {
-          "id": "tg_penrose_in", "displayName": "Mrs Penrose", "npcType": "person", "position": { "x": 9, "y": 5.5 },
+          "id": "tg_penrose_in", "displayName": "Mrs Penrose", "npcType": "person", "position": { "x": 7.5, "y": 6.8 },
           "spriteSheet": "margaret_sorensen", "spriteTalk": "assets/characters/margaret_sorensen_talk.png", "spriteVisemes": "assets/characters/margaret_sorensen_visemes.png", "storyPath": "<%= ink %>", "currentKnot": "inside",
           "_why": "Safe record: walks in from the quay once talked down.",
           "behavior": <%= hidden.to_json %>,
@@ -186,7 +193,7 @@
           "eventMappings": <%= carry_maps.call(500, 40).to_json %>
         },
         {
-          "id": "tg_townsman_a", "displayName": "Townsman", "npcType": "person", "position": { "x": 3, "y": 6 },
+          "id": "tg_townsman_a", "displayName": "Townsman", "npcType": "person", "position": { "x": 3, "y": 7.1 },
           "spriteSheet": "chidi_okeke", "spriteTalk": "assets/characters/chidi_okeke_talk.png", "spriteVisemes": "assets/characters/chidi_okeke_visemes.png", "storyPath": "<%= ink %>", "currentKnot": "townsman",
           "behavior": <%= hidden.to_json %>,
           "eventMappings": <%= carry_maps.call(0, 40, "Found her below the boathouse. Somebody hit her and took her bag.").to_json %>
@@ -217,9 +224,9 @@
           "takeable": false, "interactable": true, "active": true, "observations": "Stands in for the mission debrief.",
           "triggerOnInteract": [
             { "type": "complete_task", "taskId": "tg_task_debrief" },
-            { "type": "hint", "message": "Debrief: you kept Mrs Penrose safe. The note wanted her alone and in a hurry: a lure.", "condition": "globalVars.tg_guest_safe" },
-            { "type": "hint", "message": "Debrief: a guest, Mrs Penrose, was hurt tonight. A fake note lured her to the boathouse alone.", "condition": "globalVars.tg_guest_cost && !globalVars.tg_guest_safe" },
-            { "type": "hint", "message": "Debrief: nothing to report about the guests yet.", "condition": "!globalVars.tg_guest_safe && !globalVars.tg_guest_cost" }
+            { "type": "hint", "title": "", "message": "Debrief: you kept Mrs Penrose safe. The note wanted her alone and in a hurry: a lure.", "condition": "globalVars.tg_guest_safe" },
+            { "type": "hint", "title": "", "message": "Debrief: a guest, Mrs Penrose, was hurt tonight. A fake note lured her to the boathouse alone.", "condition": "globalVars.tg_guest_cost && !globalVars.tg_guest_safe" },
+            { "type": "hint", "title": "", "message": "Debrief: nothing to report about the guests yet.", "condition": "!globalVars.tg_guest_safe && !globalVars.tg_guest_cost" }
           ]
         },
         {
