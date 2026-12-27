@@ -12,7 +12,9 @@ export const DEFEATED_TEXT = 'You have been defeated';
 export const RESPAWN_LABEL = 'Respawn';
 export const RESPAWN_NOTE = 'Your progress is kept. You wake at the start.';
 export const STORY_LINK_TEXT = 'Fights too hard? Turn on Story mode (lighter enemy damage).';
-export const STORY_ON_TEXT = 'Story mode is on. It applies when you respawn.';
+export const STORY_ON_TEXT = 'Story mode is on. It applies when you respawn. Tap to turn it off.';
+/** A pointer press on a KO panel button counts only if it began this long after the panel appeared. */
+export const PRESS_GUARD_MS = 400;
 export const CLOCK_NOTE_PREFIX = 'The clock keeps running:';
 export const RESPAWN_NOTE_CHECKPOINT = 'Your progress is kept. You wake nearby.';
 
@@ -77,10 +79,45 @@ export function keptDamageLineFor(behaviors, sys, nameOf) {
   return '';
 }
 
+/**
+ * Give a KO panel button its action, guarded against taps left over from the fight. A pointer click counts
+ * only if its pointerdown was on this button at least PRESS_GUARD_MS after the panel appeared. A click with no
+ * press behind it (event.detail 0: Enter, Space, assistive tools) acts at once, but a key held down since the
+ * fight (repeating keydown) is stopped from clicking.
+ * @param {HTMLButtonElement} button
+ * @param {() => void} action
+ * @param {() => number} shownAt when the panel appeared, on the now() clock (Infinity before it has)
+ * @param {() => number} [now]
+ */
+export function guardPress(button, action, shownAt, now = () => performance.now()) {
+  let pressedAt = null;
+  let freshKey = false;
+  button.addEventListener('pointerdown', () => { pressedAt = now(); });
+  button.addEventListener('pointercancel', () => { pressedAt = null; });
+  button.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.repeat) e.preventDefault();
+    else freshKey = true;
+  });
+  // Space clicks on release: a release whose press this button never saw must not click
+  button.addEventListener('keyup', (e) => {
+    if (e.key !== ' ') return;
+    if (!freshKey) e.preventDefault();
+    freshKey = false;
+  });
+  button.onclick = (e) => {
+    const began = pressedAt;
+    pressedAt = null;
+    if (e && e.detail !== 0 && !(began !== null && began >= shownAt() + PRESS_GUARD_MS)) return;
+    action();
+  };
+}
+
 export class GameOverScreen {
   constructor() {
     this.overlay = null;
     this.isShowing = false;
+    this.shownAt = Infinity;
 
     this.createUI();
     this.setupEventListeners();
@@ -155,7 +192,7 @@ export class GameOverScreen {
     `;
     restartBtn.onmouseover = () => restartBtn.style.background = '#45a049';
     restartBtn.onmouseout = () => restartBtn.style.background = '#4CAF50';
-    restartBtn.onclick = () => this.restart();
+    guardPress(restartBtn, () => this.restart(), () => this.shownAt);
 
     // Main menu button
     const menuBtn = document.createElement('button');
@@ -172,7 +209,7 @@ export class GameOverScreen {
     `;
     menuBtn.onmouseover = () => menuBtn.style.background = '#666';
     menuBtn.onmouseout = () => menuBtn.style.background = '#555';
-    menuBtn.onclick = () => this.mainMenu();
+    guardPress(menuBtn, () => this.mainMenu(), () => this.shownAt);
 
     buttonsContainer.appendChild(restartBtn);
     buttonsContainer.appendChild(menuBtn);
@@ -232,7 +269,7 @@ export class GameOverScreen {
     this.clockNote = clockNote;
     this.overlay.appendChild(clockNote);
 
-    // One line that turns the Story fight difficulty on (display setting; applies from the respawn). textContent only.
+    // One line that switches the Story fight difficulty on and off (display setting; applies from the respawn). textContent only.
     const storyLink = document.createElement('button');
     storyLink.id = 'game-over-story-link';
     storyLink.type = 'button';
@@ -247,13 +284,10 @@ export class GameOverScreen {
       font-family: 'VT323', monospace;
       cursor: pointer;
     `;
-    storyLink.onclick = () => {
-      if (window.beStoryMode === true) return;
-      window.beSetStoryMode?.(true);
-      storyLink.textContent = STORY_ON_TEXT;
-      storyLink.style.textDecoration = 'none';
-      storyLink.style.cursor = 'default';
-    };
+    guardPress(storyLink, () => {
+      window.beSetStoryMode?.(window.beStoryMode !== true);
+      this.renderStoryLink();
+    }, () => this.shownAt);
     this.storyLink = storyLink;
     this.overlay.appendChild(storyLink);
 
@@ -322,6 +356,16 @@ export class GameOverScreen {
     return true;
   }
 
+  /** Write the Story line's state, in words and as aria-pressed. */
+  renderStoryLink() {
+    const storyLink = this.storyLink;
+    if (!storyLink) return;
+    const on = window.beStoryMode === true;
+    if (on) storyLink.textContent = STORY_ON_TEXT;
+    else storyLink.textContent = STORY_LINK_TEXT;
+    storyLink.setAttribute('aria-pressed', String(on));
+  }
+
   /** Rewrite the "clock keeps running" line from the live HUD clocks (hidden when none run). */
   refreshClockNote() {
     if (!this.clockNote) return;
@@ -357,12 +401,11 @@ export class GameOverScreen {
       this.clockNoteTimer = setInterval(() => this.refreshClockNote(), 500);
       this.clockNoteTimer?.unref?.();  // node tests: never keep the process alive
       if (this.storyLink) {
-        this.storyLink.textContent = STORY_LINK_TEXT;
-        this.storyLink.style.textDecoration = 'underline';
-        this.storyLink.style.cursor = 'pointer';
+        this.renderStoryLink();
         this.storyLink.style.display = this.storyModeWouldHelp() ? '' : 'none';
       }
       this.overlay.style.display = 'flex';
+      this.shownAt = performance.now();
       this.isShowing = true;
 
       // Close anything opened in the second since the knockout, so nothing
