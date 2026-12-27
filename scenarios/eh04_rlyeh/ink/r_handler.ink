@@ -37,6 +37,8 @@ VAR se_intel_brooks_c = false
 VAR se_intel_bell_c = false
 VAR se_intel_ito_c = false
 VAR se_intel_karimi_c = false
+// Kits: set as the opening call starts; lifts the hold on fights when the call ends (t_r_hold_on_close).
+VAR r_call_answered = false
 
 === function any_engine_read() ===
 ~ return se_intel_solheim_e or se_intel_brooks_e or se_intel_bell_e or se_intel_ito_e or se_intel_karimi_e
@@ -144,7 +146,7 @@ Handler: The captain. Her cabin's the door on the east side of the bridge.
 ~ hx_locks_n += 1
 { hx_locks_n:
 - 1: Handler: Kit fixes things in the mess. Pilar watches the brig. Between them they can open most of this ship.
-- else: Handler: Ask Kit about tools and he'll lend you his picks. Ask Pilar about the bags and she'll give you the keys.
+- else: Handler: Once the captain's given you the job, ask Kit about tools and he'll lend you his picks. Ask Pilar about the bags and she'll give you the keys.
 }
 -> hub
 
@@ -183,6 +185,7 @@ Handler: The run deck. Out onto the open deck and go north.
 
 === opening_call ===
 // lint: call-knot
+~ r_call_answered = true
 Handler: SAFETYNET here, what's left of the night shift. The city round your ship is R'lyeh. It came up out of the sea last night.
 Handler: Something called Cthulhu sleeps under it. Thousands of people have been typing the same word in their sleep. That's him, dreaming.
 Handler: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
