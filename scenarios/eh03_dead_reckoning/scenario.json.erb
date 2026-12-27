@@ -460,7 +460,7 @@ v_objs = {
                                           'onConfirm' => [{ 'type' => 'set_global', 'key' => 'pq_last_bell', 'value' => true }] }] }, 2.95, 4.9))
   ],
   'captain_cabin' => [
-    v_note.call('comms_sheet', 'Comms sheet', "Radio room scanner login: #{v_scanner_login}", 'A comms sheet clipped by the bunk.', 2, 2.5),
+    v_note.call('comms_sheet', 'Comms sheet', "Radio room scanner login: #{v_scanner_login}", 'A comms sheet clipped to the desk.', 2, 2.5),
     v_box.call('safe', 'key_cabinet', 'Key cabinet', 'key_cabinet1', 6.05, 0.7,'A small key cabinet on the wall, with a little lock.',
                [{ 'type' => 'keycard', 'id' => 'spare_master_card', 'name' => 'Spare master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The spare master card. #{v_sleeve}" },
@@ -489,7 +489,7 @@ v_objs = {
                   'observations' => 'A pick set in a canvas roll, behind the spare gloves.' }])
   ],
   'engine_control' => [
-    v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 3, 2.5, "The drawer under the engine log desk, with a small lock. Joan's name is on it.",
+    v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 3, 2.5, "The engine log drawer, with a small lock. Joan's name is on it.",
                [v_items['joan_logbook']], v_key_lock.call('joan_drawer_key', v_drawer_pins)),
     v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6, 2, 'Keys on hooks, each with a paper tag.',
                [v_key.call('joan_drawer_key', 'Small key: Log drawer', v_drawer_pins, 'A small key with a paper tag: Log drawer.'),
@@ -502,7 +502,7 @@ v_objs = {
   'crew_berths' => %w[dev joan conor luis beatrix].each_with_index.map do |s, i|
     x, y = [[3, 4], [5, 4], [7, 4], [4, 6.5], [6, 6.5]][i]
     v_box.call('safe', "footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_gb_crate1', x, y,
-               "A footlocker at the end of a bunk, with a small lock. The name card says #{v_full[s]}.",
+               "A footlocker with a small lock. The name card says #{v_full[s]}.",
                { 'dev' => [v_items['dev_workbook']], 'beatrix' => [v_items['beatrix_camera']] }.fetch(s, []) + v_slips_in.call("footlocker_#{s}"),
                v_key_lock.call('berth_ring', v_berth_pins))
   end,

@@ -3,12 +3,17 @@
 VAR kit_asked_cabins = false
 VAR kit_key_given = false
 VAR kit_picks_told = false
+VAR kit_left = false
 
 === start ===
 Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before the weather turns.
 -> hub
 
 === hub ===
+{ kit_left:
+    ~ kit_left = false
+    Kit: Back again?
+}
 + {not kit_asked_cabins} [Do you keep an eye on the cabins?] -> cabins
 + {kit_asked_cabins and not kit_key_given} [Can I read your cabin reports?] -> key
 + {not kit_picks_told} [Have you got any lock picks?]
@@ -20,6 +25,7 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
     -> hub
 + [See you later.]
     #exit_conversation
+    ~ kit_left = true
     Kit: Right you are. Lashings won't check themselves.
     -> hub
 

@@ -173,6 +173,7 @@ Joan Kettering: The engine logbook. In the drawer, key on the hook board.
 
 === early ===
 #exit_conversation
+~ joan_left = true
 Narrator: You decide to hold on to it until you've finished checking up on Joan.
 -> hub.topics
 
