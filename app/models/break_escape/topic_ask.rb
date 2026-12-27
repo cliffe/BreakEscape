@@ -9,7 +9,8 @@ module BreakEscape
   #   heard  [ { n, about, topic, clue, text, line, how: "heard", from, channel, place? } ]   n counts from 1
   #
   # A refusal for cap, closed case, missing opener, reach or closed talk is 200 { asked: false, reason } and spends
-  # nothing; 422 is for malformed input only. The question, cap and cost count per NEW answer; a replay costs nothing.
+  # nothing (out_of_reach also covers a speaker knocked out, departed or accused; talk_closed a wrong-name close or
+  # the scenario's talkClosed scene); 422 is for malformed input only. The question, cap and cost count per NEW answer; a replay costs nothing.
   # Nothing in any answer says whether it was true: truth and lie answers carry the same keys.
   module TopicAsk
     extend ActiveSupport::Concern
@@ -115,15 +116,35 @@ module BreakEscape
       rec = deduction_record || {}
       return 'closed' if rec['closed'] == true || deduction_finale?
       return 'no_opener' unless topic_opener_held?(speaker)
-      return 'out_of_reach' unless topic_ask_reachable?(speaker, channel)
-      if npc_talk_closed?(speaker) || deduction_accusations.key?(speaker) || deduction_quest_departed_npcs.key?(speaker)
-        return 'talk_closed'
-      end
+      return 'out_of_reach' if topic_speaker_gone?(speaker) || !topic_ask_reachable?(speaker, channel)
+      return 'talk_closed' if npc_talk_closed?(speaker) || topic_talk_closed_by_scene?(speaker, channel)
 
       cap = TopicClues.config(scenario_data).dig('askCap', 'perSpeaker')
       return 'cap_reached' if cap.is_a?(Integer) && topic_asked.keys.count { |k| k.start_with?("#{speaker}/") } >= cap
 
       nil
+    end
+
+    # BE0's ruling: someone knocked out, gone (an errand's departure) or caught (accused) answers nobody, on any channel.
+    def topic_speaker_gone?(speaker)
+      npc_defeated?(speaker) || deduction_accusations.key?(speaker) || deduction_quest_departed_npcs.key?(speaker)
+    end
+
+    # The scenario's `talkClosed` block (talk-closed.js, read from the server's own globals): while `whenGlobal` is
+    # true and `untilGlobal` (when named) is not, nobody talks in person, and by phone only its `phoneMembers` refuse.
+    def topic_talk_closed_by_scene?(speaker, channel)
+      cfg = scenario_data['talkClosed']
+      return false unless cfg.is_a?(Hash) && cfg['whenGlobal'].is_a?(String) && !cfg['whenGlobal'].empty?
+      return false unless global_true?(cfg['whenGlobal'])
+
+      until_g = cfg['untilGlobal']
+      return false if until_g.is_a?(String) && !until_g.empty? && global_true?(until_g)
+      return true unless channel == 'phone'
+
+      members = cfg['phoneMembers']
+      contact = TopicClues.config(scenario_data).dig('contacts', speaker)
+      phone = contact.is_a?(Hash) ? contact['phone'] : nil
+      members.is_a?(Array) && (members.include?(speaker) || (phone.is_a?(String) && members.include?(phone)))
     end
 
     # In person: met, and the player stands in the speaker's room (client-reported currentRoom). By phone: the case
