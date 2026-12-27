@@ -51,7 +51,7 @@ for (const [room, rm] of Object.entries(sc.rooms)) {
         if (maps.length) npcs.set(n.id, { room, npc: n, maps });
     }
 }
-const timersCfg = sc.timers.filter((t) => t.id.startsWith('tide_guest_') || t.id === 'lodge_deep_a_armed_t');
+const timersCfg = sc.timers.filter((t) => t.id.startsWith('tide_guest_') || t.id === 'lodge_deep_a_armed_t' || t.id === 'tide_sleeper_beast_t');
 
 const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const compiled = readFileSync(join(root, 'scenarios/eh_lodge/ink/tide_guest.json'), 'utf8').replace(/^\uFEFF/, '');
@@ -332,6 +332,23 @@ test('the warning waits while the sleepwalker\'s lesser creature is up; with bot
         g.wait(2000);
         g.enter('lodge_terrace');
         assert.deepEqual([g.globals.tide_guest_warned, g.seen()], [true, [TERRACE]], `warned, reload ${reload}`);
+    }
+});
+
+test('the lesser creature does not climb up while the guest is on the terrace; it comes once she is gone', () => {
+    for (const end of ['tide_guest_safe', 'tide_guest_left', 'tide_guest_cost', 'pq_seal']) {
+        for (const reload of [false, true]) {
+            const g = warned();
+            assert.equal(g.globals.tide_guest_on_terrace, true);
+            g.set('tide_sleeper_cost', true);
+            if (reload) g.reload();
+            g.wait(400000);
+            assert.notEqual(g.globals.tide_sleeper_beast_up, true, `held, ${end}, reload ${reload}`);
+            g.set(end, true);
+            g.wait(400000);
+            // a finale ends the night, so there it never comes; every other ending lets it up
+            assert.equal(g.globals.tide_sleeper_beast_up === true, end !== 'pq_seal', `${end}, reload ${reload}`);
+        }
     }
 });
 
