@@ -337,7 +337,7 @@ function frameScene(sceneType, { disableClose = false } = {}) {
     document.body.appendChild(container);
     const scene = {
         container, params: { disableClose }, closed: 0,
-        closeByPlayer() { this.closed += 1; container.remove(); }
+        closeByPlayer() { this.closed += 1; this.sawClosing = home.closingLaptop(); container.remove(); }
     };
     scene.x = container.querySelector('#minigame-close');
     scene.x.addEventListener('click', () => scene.closeByPlayer());
@@ -376,6 +376,7 @@ test('frame: X closes the laptop from an app and from an inner screen', () => {
             assert.equal(bar(s).querySelector('#minigame-close'), s.x, 'the app\'s own X is moved into the bar');
             s.x.click();
             assert.equal(s.closed, 1);
+            assert.equal(s.sawClosing, true, 'closing is known while the screen closes');
             assert.equal(home.closingLaptop(), true, `${app.id}: ${screens.at(-1)}`);
             assert.equal(w.pendingContainerReturn, null);
             home.markAppClosed();
@@ -393,6 +394,19 @@ test('frame: an inner screen\'s back button names where it goes', () => {
     bar(s).querySelector('.laptop-frame-back').click();
     assert.equal(home.closingLaptop(), false);
     home.markAppClosed();
+});
+
+test('frame: after the X nothing more is framed and the closing lapses on its own', async () => {
+    // a follow-up screen is open straight after, so the idle poll would never lift it
+    const w = { MinigameFramework: { currentMinigame: {} } };
+    home.markAppOpen(w, PEOPLE);
+    const s = frame('osint-browser', w);
+    s.x.click();
+    assert.equal(bar(frame('pin', w)), null, 'the next screen is not framed');
+    assert.equal(home.closingLaptop(), true, 'still shut for a 100 ms reopen');
+    await new Promise((r) => setTimeout(r, home.CLOSE_LAPSE_MS + 100));
+    assert.equal(home.closingLaptop(), false);
+    assert.equal(document.body.classList.contains('laptop-app-open'), false);
 });
 
 // Escape is the framework's own handler (base-minigame.js), so this one uses the real scene class

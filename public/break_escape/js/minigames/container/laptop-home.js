@@ -435,6 +435,10 @@ let appWatch = null;
 let openApp = null;
 let rootScene = null;
 let closingAll = false;
+let lapse = null;
+// How long after the X the laptop's screens stay shut: past the 100 ms a note or text file waits
+// before it reopens the desktop it came from
+export const CLOSE_LAPSE_MS = 400;
 
 /** An app is up from the laptop: its screens wear the laptop's frame. Lifts when nothing is left open. */
 export function markAppOpen(w = win(), app = null) {
@@ -442,6 +446,7 @@ export function markAppOpen(w = win(), app = null) {
     openApp = app?.laptopApp ? app : null;
     rootScene = null;
     closingAll = false;
+    clearTimeout(lapse);
     clearInterval(appWatch);
     let idle = 0;
     appWatch = setInterval(() => {
@@ -453,6 +458,7 @@ export function markAppOpen(w = win(), app = null) {
 }
 
 export function markAppClosed() {
+    clearTimeout(lapse);
     clearInterval(appWatch);
     appWatch = null;
     openApp = null;
@@ -546,6 +552,12 @@ export function frameApp(scene, sceneType, w = win()) {
     x.setAttribute('aria-label', 'Close the laptop');
     x.addEventListener('click', () => {
         closingAll = true;
+        // Nothing more wears the frame; a screen the close itself opens is not the app's
+        openApp = null;
+        clearInterval(appWatch);
+        clearTimeout(lapse);
+        lapse = setTimeout(markAppClosed, CLOSE_LAPSE_MS);
+        lapse.unref?.();
         if (w.pendingContainerReturn?.laptopApp === true) w.pendingContainerReturn = null;
     }, true);
     bar.appendChild(x);
