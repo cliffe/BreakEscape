@@ -80,6 +80,8 @@ for (const fed of [true, false]) {
 test('the route mappings are one live and one on load per route then the tide pair, before the lesson, early-fight and go-below entries', () => {
     const sc = render(true);
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
+    // Order is pinned up to the Deep One's warning text; later work appends after it (older indexes still hold)
+    const pinned = handler.eventMappings.slice(0, handler.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:tide_deep_warned') + 1);
     // The nudge towards Eddie after an early tablet case is appended after everything else
     const nudge = (m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened';
     // The tide's go-below pairs (skip untold, complete with everyone unmasked) were appended after the nudge
@@ -88,8 +90,8 @@ test('the route mappings are one live and one on load per route then the tide pa
     // The laptop pair (9D item 2: laptop_desktop_opened sets lodge_laptop_opened, then the one laptop text) was appended after those
     // The gun warning's two texts (pickup, first draw) were appended after the laptop pair
     // The Deep One's warning text (tide slice 5) was appended after the gun warning pair
-    assert.deepEqual(handler.eventMappings.slice(-1).map((m) => m.eventPattern), ['global_variable_changed:tide_deep_warned'], 'the tide warning comes last');
-    const beforeTide = handler.eventMappings.slice(0, -1);
+    assert.deepEqual(pinned.slice(-1).map((m) => m.eventPattern), ['global_variable_changed:tide_deep_warned'], 'the tide warning comes last');
+    const beforeTide = pinned.slice(0, -1);
     assert.deepEqual(beforeTide.slice(-2).map((m) => m.eventPattern), ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned'], 'the gun warning pair comes just before it');
     const maps = beforeTide.slice(0, -2);
     assert.deepEqual(maps.slice(-2).map((m) => m.eventPattern),
@@ -114,13 +116,14 @@ test('the route mappings are one live and one on load per route then the tide pa
     const below = mappings.at(-6);
     assert.deepEqual([below.eventPattern, below.skipTask], ['global_variable_changed:lodge_gone_below', 'lodge_read_profiles']);
     const tail = mappings.filter((m) => !lesson(m) && !early(m) && !forced(m) && m !== below).slice(-10);
-    assert.ok(tail.slice(0, 8).every((m) => m.unlockTask === READY), 'each route unlocks');
+    // pq_all_revealed is written mid report call, so its live row unlocks nothing (the call-closed row does)
+    assert.ok(tail.slice(0, 8).every((m, i) => (i === 2 ? !m.unlockTask : m.unlockTask === READY)), 'each route unlocks');
     assert.ok(tail.every((m) => !m.sendTimedMessage && !m.knot), 'no call or text');
     assert.ok(tail.slice(8).every((m) => !m.unlockTask), 'the tide never unlocks it: its rite cannot be closed');
     assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern), ROUTES.map((g) => `global_variable_changed:${g}`));
     assert.ok(tail.slice(4, 8).every((m) => m.eventPattern === 'game_loaded'));
     assert.deepEqual(tail.slice(8).map((m) => m.eventPattern), ['doom_threshold:rite', 'game_loaded']);
-    assert.equal(mappings.filter((m) => m.unlockTask === READY).length, 8, 'nothing earlier in the list unlocks it');
+    assert.equal(mappings.filter((m) => m.unlockTask === READY).length, 7, 'nothing earlier in the list unlocks it');
     // Each route also settles the open-way task: unmasking or an errand completes it, the other routes skip it
     const act = (m) => (m.completeTask ? 'complete' : m.skipTask ? 'skip' : 'none');
     assert.deepEqual(tail.map((m) => [m.completeTask || m.skipTask, act(m)]).map(([t, a]) => `${t}:${a}`),
@@ -151,10 +154,17 @@ test('a call ended early still leaves both opening tasks doable: the pick-up lin
     for (const l of lines) assert.match(l, /#complete_task:lodge_answer_handler$/);
 });
 
+const CLOSED = 'conversation_closed:ded_l_handler';
+// A live route; the all-unmasked one arrives mid report call, so its task shows when that call ends without a rite.
+async function openRoute(sim, g) {
+    await sim.set(g, true);
+    if (g === 'pq_all_revealed') await sim.fire(CLOSED);
+}
+
 for (const g of ROUTES) {
     test(`${g} shows the task live`, async () => {
         const sim = await makeSim(lodge);
-        await sim.set(g, true);
+        await openRoute(sim, g);
         assert.equal(sim.status(READY), 'active');
     });
     test(`a save with ${g} already set shows it on load (saves made before the change)`, async () => {
@@ -246,7 +256,7 @@ for (const g of ROUTES) {
         test(`${g} ${onLoad ? 'on load' : 'live'} ${COMPLETES.has(g) ? 'completes' : 'skips'} the open-way task, shows the go-below task, and the aim still completes`, async () => {
             const sim = await makeSim(lodge);
             await doEarlyTasks(sim);
-            if (onLoad) { sim.globals[g] = true; await sim.fire('game_loaded'); } else { await sim.set(g, true); }
+            if (onLoad) { sim.globals[g] = true; await sim.fire('game_loaded'); } else { await openRoute(sim, g); }
             assert.equal(sim.status(OPEN_WAY), COMPLETES.has(g) ? 'completed' : 'skipped');
             assert.equal(sim.status(READY), 'active');
             // Firing again changes nothing
@@ -367,7 +377,7 @@ for (const g of ROUTES) {
         test(`route ${g}, never told, gone below ${onLoad ? 'on load' : 'live'}: ticked`, async () => {
             const sim = await makeSim(lodge);
             await doEarlyTasks(sim);
-            await sim.set(g, true);
+            await openRoute(sim, g);
             assert.equal(sim.status(READY), 'active');
             if (onLoad) { sim.globals.lodge_gone_below = true; await sim.fire('game_loaded'); } else { await sim.set('lodge_gone_below', true); }
             assert.equal(sim.status(READY), 'completed');
@@ -430,4 +440,49 @@ test('the kit menu offers Go below, last, once the way down is open, and asks fi
         assert.deepEqual(lines.filter(Boolean), ["Any cultist you haven't unmasked will be waiting down there. Go now?"], g);
         assert.equal(story.variablesState.rite_call, 0, `${g}: nothing opens before yes`);
     }
+});
+
+// Starting the rite from the phone is telling the handler: the task ticks there, with no New Task toast first.
+function watchUnlocks(sim) {
+    const seen = [];
+    const unlock = sim.mgr.unlockTask.bind(sim.mgr);
+    sim.mgr.unlockTask = (id) => { if (sim.status(id) === 'locked') seen.push(id); unlock(id); };
+    return seen;
+}
+
+test('unmask everyone on the call and start the rite: ticked at once, never unlocked, stays ticked', async () => {
+    const sim = await makeSim(lodge);
+    await doEarlyTasks(sim);
+    const unlocked = watchUnlocks(sim);
+    await sim.set('pq_all_revealed', true);
+    assert.equal(sim.status(READY), 'locked');
+    assert.equal(sim.status(OPEN_WAY), 'completed');
+    assert.notEqual(sim.mgr.aimIndex.lodge_members_night.status, 'completed', 'the night is not over yet');
+    await sim.set('rite_call', 1);
+    await sim.fire(CLOSED);
+    assert.equal(sim.status(READY), 'completed');
+    assert.ok(!unlocked.includes(READY));
+    await sim.set('lodge_gone_below', true);
+    await sim.fire('game_loaded');
+    assert.equal(sim.status(READY), 'completed');
+    assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
+});
+
+test('Go below from the phone after a seal ticks it; after the finale rite_call ticks nothing', async () => {
+    const sim = await makeSim(lodge);
+    await sim.set('pq_seal', true);
+    await sim.set('rite_call', 1);
+    assert.equal(sim.status(READY), 'completed');
+    const late = await makeSim(lodge);
+    late.globals.pq_finale = true;
+    await late.set('rite_call', 1);
+    await late.fire('game_loaded');
+    assert.equal(late.status(READY), 'locked');
+});
+
+test('a save with the rite already started ticks it on load', async () => {
+    const sim = await makeSim(lodge);
+    sim.globals.rite_call = 1;
+    await sim.fire('game_loaded');
+    assert.equal(sim.status(READY), 'completed');
 });

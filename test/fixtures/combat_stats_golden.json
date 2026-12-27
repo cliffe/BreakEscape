@@ -885,6 +885,33 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
+    "ded_l_tide_sleeper_beast": {
+     "chaseSpeed": 75,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 600,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 16,
+     "currentHP": 16,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2600,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 950,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
     "ded_l_early_deep_a": {
      "chaseSpeed": 85,
      "fleeSpeed": 180,
@@ -1410,7 +1437,14 @@
     "ded_l_rite_wrona",
     "ded_l_secretary",
     "ded_l_secretary_line",
-    "ded_l_steward"
+    "ded_l_steward",
+    "ded_l_tide_caller",
+    "tide_guest_townsman_a",
+    "tide_guest_townsman_b",
+    "tide_guest_tregear",
+    "tide_guest_tregear_hurt",
+    "tide_guest_tregear_in",
+    "tide_sleeper_walker"
    ]
   },
   "lab_encoding_encryption": {
@@ -5280,6 +5314,11 @@
     "stand_guard"
    ]
   },
+  "test_art_m05_m06_servers": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6346,13 +6385,20 @@
     "t_ded_l_secretary",
     "t_ded_l_steward",
     "t_ded_l_tide_deep",
+    "t_ded_l_tide_sleeper_beast",
     "t_ded_l_wrona",
     "t_hall_gwen",
     "t_hall_hargreaves",
     "t_hall_oduya",
     "t_hall_quayle",
     "t_hall_secretary",
-    "t_hall_wrona"
+    "t_hall_wrona",
+    "t_tide_guest_townsman_a",
+    "t_tide_guest_townsman_b",
+    "t_tide_guest_tregear",
+    "t_tide_guest_tregear_hurt",
+    "t_tide_guest_tregear_in",
+    "t_tide_sleeper_walker"
    ]
   },
   "test_eh_roles": {

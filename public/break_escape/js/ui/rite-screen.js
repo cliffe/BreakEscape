@@ -21,6 +21,9 @@ export const RITE_STRINGS = Object.freeze({
     drift: 'The tide came in while you worked.',
     noCauses: 'Nothing you did pushed it.',
     below: 'Below: <tier>.', // used when the case's tier gives no `below` sentence of its own
+    lostBelow: 'You are too late to stop the rite.', // the server says the night is already lost (`fed`)
+    lostBecause: 'Too late because: <parts>',
+    lostNext: 'Go below to see how it ends, or start the evening again.',
     littleUp: 'a little higher:',
     littleDown: 'a little lower:',
     atRite: '<name> is at the rite.',
@@ -58,6 +61,7 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
     const max = Number.isFinite(d.max) && d.max > 0 ? d.max : 100;
     const tierInfo = level === null ? null : tierFor(level, tiers);
     const below = level === null ? null : belowNowView({ level, tiers, wronged, helped, lost });
+    const fed = d.fed === true;
     // One unit on the card: a feet gauge turns every amount into feet, through the gauge's own readout
     const feet = display?.format === 'unit' && display.unit === 'ft';
     // The signed amount; one that rounds to no feet reads "a little higher:" or "a little lower:"
@@ -85,13 +89,13 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
             : feet ? fill(R.tideFeet, { reading: readout(display, level, max) })
                 : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
-        belowLine: below ? (tierInfo.below || fill(R.below, { tier: below.tier })) : '',
-        because: below ? below.because : '',
+        belowLine: fed ? R.lostBelow : below ? (tierInfo.below || fill(R.below, { tier: below.tier })) : '',
+        because: !below ? '' : fed ? (below.fedParts.length ? fill(R.lostBecause, { parts: below.fedParts.join(', ') }) : '') : below.because,
         causes,
         unavailable: unavailable === true,
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `${sizeText(d.drift)} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
-        sentence: trigger === 'all_revealed' ? R.allUnmasked : R.unmasked
+        sentence: fed ? R.lostNext : trigger === 'all_revealed' ? R.allUnmasked : R.unmasked
     };
 }
 

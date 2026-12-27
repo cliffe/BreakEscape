@@ -349,6 +349,24 @@ test("the Below line is the tier's own sentence from the case, and a neutral one
   assert.ok(!JSON.stringify(RITE_STRINGS).includes('Dagon'), 'no name in the shared strings');
 });
 
+test('a night the server says is lost reads as lost, and an ordinary one is unchanged', () => {
+  const lostNight = riteView({ trigger: 'tide', data: { ...data, fed: true }, tiers: [{ at: 0, label: 'Stands', below: 'Below: it stands.' }], wronged: 3, helped: 1 });
+  assert.equal(lostNight.belowLine, 'You are too late to stop the rite.');
+  assert.equal(lostNight.because, 'Too late because: 3 innocents knocked out, 1 cultist helped');
+  assert.equal(lostNight.sentence, 'Go below to see how it ends, or start the evening again.');
+  // Lost fights raise the tide but never count towards the lost night, so they are not a reason for it
+  const fedBecause = (o) => riteView({ trigger: 'all_revealed', data: { ...data, fed: true }, tiers, ...o }).because;
+  assert.equal(fedBecause({ wronged: 3, lost: 2, helped: 1 }), 'Too late because: 3 innocents knocked out, 1 cultist helped');
+  assert.equal(fedBecause({ lost: 1, helped: 4 }), 'Too late because: 4 cultists helped');
+  assert.equal(fedBecause({ lost: 2 }), '', 'stale counts give no reason, never a wrong one');
+  for (const fed of [undefined, false, 'true']) {
+    const v = riteView({ trigger: 'tide', data: { ...data, fed }, tiers, wronged: 3 });
+    assert.equal(v.belowLine, 'Below: ROUSED.');
+    assert.equal(v.because, 'Harder because: 3 innocents knocked out');
+    assert.equal(v.sentence, RITE_STRINGS.unmasked);
+  }
+});
+
 test('a feet gauge puts the cause and drift lines in feet; a change that rounds to nothing is "a little"', () => {
   const feet = { format: 'unit', unit: 'ft', scale: 0.05, decimals: 1 };
   const causes = [{ amount: -16, reason: 'You helped', count: 2 }, { amount: 25, reason: 'Wrong one', count: 1 }, { amount: 0.5, reason: 'A nudge', count: 1 }];
