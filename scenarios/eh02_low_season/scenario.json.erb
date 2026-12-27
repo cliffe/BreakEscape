@@ -34,9 +34,19 @@ v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
 v_ink = ->(n) { "scenarios/eh02_low_season/ink/v_#{n}.json" }
 v_ko_names = { 'lorna' => 'Lorna', 'rhys' => 'Rhys', 'grace' => 'Grace', 'samira' => 'Samira', 'colin' => 'Colin' }
+# A guest's voice is the same in every deal, so no style hints at who answers to the sea.
+v_voices = {
+  'lorna'  => ['Kore', 'A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.'],
+  'rhys'   => ['Achird', 'A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.'],
+  'grace'  => ['Erinome', 'A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.'],
+  'samira' => ['Gacrux', 'A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.'],
+  'colin'  => ['Umbriel', 'An angler of about seventy. Easy-going and matter-of-fact, in no hurry.']
+}
+v_voice = ->(g) { name, style = v_voices.fetch(g); { 'name' => name, 'style' => style, 'language' => 'en-GB' }.to_json }
 v_guest = lambda do |g, name, sprite, x, y|
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
+      "voice": #{v_voice.call(g)},
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
       "behavior": #{v_fight} }
   J
@@ -56,6 +66,8 @@ end
   "startRoom": "lobby",
   "narrator": { "id": "narrator", "skipTextValidation": true,
     "voice": { "name": "Charon", "style": "A calm, low narrator. Unhurried and plain.", "language": "en-GB" } },
+  <%# The figures on the shingle have no voice; this lets the batch list their narrator lines. %>
+  "ttsNarrateUnvoicedStories": true,
   "startPosition": { "x": 5, "y": 6 },
   "resumeSpawn": [
     { "room": "room_12", "x": 5.0, "y": 3.5, "whenGlobal": "pq_finale" },
@@ -588,6 +600,7 @@ v_objs = {
         <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4) %>,
         { "id": "v_hax", "displayName": "Agent HaX", "npcType": "phone", "avatar": "assets/characters/agent_hax_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start",
+          "voice": { "name": "Charon", "style": "A calm, low narrator. Unhurried and plain.", "language": "en-GB" },
           "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Agent HaX", "skipIfGlobal": "v_briefing_done" },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && !globalVars.v_on_promenade", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "bed_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_on_promenade" } },
@@ -629,6 +642,7 @@ v_objs = {
       "npcs": [
         { "id": "v_zadok", "displayName": "Zadok Allen", "npcType": "person", "position": { "x": 7, "y": 4.5 },
           "spriteSheet": "alf_rudd", "spriteVisemes": "assets/characters/alf_rudd_visemes.png", "storyPath": <%= v_ink.call('zadok').to_json %>, "currentKnot": "start",
+          "voice": { "name": "Algenib", "style": "A very old man telling what he has seen. Gravelly, grave and slow.", "language": "en-GB" },
           "nonCombatant": true,
           <%# He goes home before the last bell (his Z5b line): hidden once pq_last_bell is set, and on any later visit. %>
           "eventMappings": [
@@ -669,6 +683,7 @@ v_objs = {
       "npcs": [
         { "id": "v_housekeeper", "displayName": "Housekeeper", "npcType": "person", "position": { "x": 3, "y": 3 },
           "spriteSheet": "housekeeper", "spriteVisemes": "assets/characters/housekeeper_visemes.png", "storyPath": <%= v_ink.call('housekeeper').to_json %>, "currentKnot": "start",
+          "voice": { "name": "Sulafat", "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.", "language": "en-GB" },
           "nonCombatant": true,
           "itemsHeld": [ { "type": "key", "id": "master_key", "opens_lock": "master_key", "name": "Housekeeping master key", "takeable": true,
             "keyPins": <%= v_master_pins.to_json %>, "observations": "A master key for the guest rooms and the staff room." } ],
