@@ -300,13 +300,13 @@ test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or
     assert.equal(haddad.nudge, true);
     assert.ok(['card', 'count'].includes(haddad.nudgeHow));
     assert.equal(haddad.nudgeLines[0], 'You have enough to decide about Samira Haddad.');
-    assert.match(haddad.nudgeLines[1], /^Check (the counts(: .+)?|what's on their card against the profiles|how many there are)\.$/);
+    assert.match(haddad.nudgeLines[1], /^Check (the counts(: .+)?|what's on their card against ‘What to look for’|how many there are)\.$/);
     assert.equal(haddad.nudgeLines.length, 2);
     // R3-1.4: a marked suspect gets no third line (nudgeMarked is gone)
     globals['ded_mark:ded_b_haddad'] = { mark: 'clear', because: [] };
     const m2 = M.buildDeductionModel(social, globals, {});
     assert.equal(m2.suspects[2].nudgeLines.length, 2);
-    assert.ok(!m2.suspects[2].nudgeLines.includes('Check your mark against the profiles.'));
+    assert.ok(!m2.suspects[2].nudgeLines.includes('Check your mark against ‘What to look for’.'));
     // judged: no nudge; closed: no nudge; nudge off: no nudge
     const judged = M.buildDeductionModel(social, globals, { verdicts: { ded_b_haddad: { value: 'clear', kind: 'final' } } });
     assert.equal(judged.suspects[2].nudge, false);
@@ -330,7 +330,10 @@ test('R1-F3 / PM2-1: nudgeHowLine says check the counts (no clue), the guilty co
     const clues = { c1: { label: 'Keycard log' }, c2: {} };
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c1', how: 'count' }] }, clues), 'Check the counts.', 'PM2-1: no clue label');
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: null, how: 'guiltyCount' }] }, clues), 'Check how many there are.');
-    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues), "Check what's on their card against the profiles.");
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues), "Check what's on their card against ‘What to look for’.");
+    // the icon board calls that list by its key heading, a mission's own if it has one
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues, 'icons'), "Check what's on their card against ‘Key’.");
+    assert.equal(STR.nudgeHowLine({ ...S, keyHeading: 'Signs' }, { decidedBy: 'card', byCount: [] }, clues, 'icons'), "Check what's on their card against ‘Signs’.");
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c2', how: 'count' }] }, clues), 'Check the counts.');
     assert.equal(STR.nudgeHowLine(S, { decidedBy: null, byCount: [] }, clues), null);
 });

@@ -282,7 +282,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         const decidable = ev.status !== D.STATUS.OPEN;
         const nudge = decidable && nudgeOn && !locked && !closed;
         const nudgeHow = nudge ? ev.decidedBy : null;
-        const howLine = nudge ? nudgeHowLine(S, ev, ded.clues) : null;
+        const howLine = nudge ? nudgeHowLine(S, ev, ded.clues, ded.boardView) : null;
         const nudgeLines = nudge ? [fillString(S.nudge, { name: info[s].name }), howLine].filter(Boolean) : [];
         const name = info[s].name;
         const noun = mark === 'guilty' ? nouns.guilty : mark === 'clear' ? nouns.clear : '';

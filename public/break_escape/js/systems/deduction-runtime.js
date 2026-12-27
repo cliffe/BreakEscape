@@ -1924,7 +1924,7 @@ export function installDeductionRuntime({
     function nudgeText(s) {
         let ev = null;
         try { ev = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()); } catch (e) { ev = null; }
-        const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues) || S.nudgeHowCount];
+        const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues, deduction.boardView) || S.nudgeHowCount];
         return parts.join(' ');
     }
     function showNudge(s) {

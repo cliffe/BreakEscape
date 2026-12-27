@@ -108,8 +108,9 @@ const TABLE = {
     nudge: 'You have enough to decide about <name>.',
     nudgeHowCount: 'Check the counts.',
     nudgeHowGuiltyCount: 'Check how many there are.',
-    nudgeHowCard: "Check what's on their card against the profiles.",
-    nudgeMarked: 'Check your mark against the profiles.',
+    // <list> is the board's own heading for that list: keyHeading (icon board) or profilesHeading (text board)
+    nudgeHowCard: "Check what's on their card against ‘<list>’.",
+    nudgeMarked: 'Check your mark against ‘<list>’.',
     nudgeSummary: 'You could settle <n> more of them now.',
     // marks as notes: the board cannot make the call (no allowSubmit, or calls are made in the world)
     boardIntroNotes: 'Check each suspect against what to look for.',
@@ -366,12 +367,12 @@ export function possessive(name) {
 
 /**
  * The nudge's "how" line (R1-F3), from an evaluation's `decidedBy` and `byCount`: a count says to check the counts (never a clue, PM2-1), a guilty-count decision says to check how many there are, a card says to check it against the
- * profiles. It names only an unmarked clue counted out (`how: 'count'`, every copy held), never a marked
+ * list on the board (by its heading there, `boardView` picks which). It names only an unmarked clue counted out (`how: 'count'`, every copy held), never a marked
  * (guilt-bearing) one or a pigeonhole/markedForced one, which may be unfound and would lean to guilt (PM-1). `clues` is `deduction.clues`.
  */
-export function nudgeHowLine(S, ev, clues) {
+export function nudgeHowLine(S, ev, clues, boardView) {
     if (!ev || !ev.decidedBy) return null;
-    if (ev.decidedBy === 'card') return S.nudgeHowCard;
+    if (ev.decidedBy === 'card') return fillString(S.nudgeHowCard, { list: boardView === 'icons' ? S.keyHeading : S.profilesHeading });
     const trace = Array.isArray(ev.byCount) ? ev.byCount : [];
     if (trace.some((t) => t && t.how === 'guiltyCount')) return S.nudgeHowGuiltyCount;
     // PM2-1: naming a clue was removed on purpose. Named versus plain would tell the player which way to call.
