@@ -176,9 +176,10 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
         // a found tile that came only from someone's words (t.told, deduction-model.js) is hearsay: "Heard from <name>", never Certain
         const tiles = r.tiles.map((t) => {
             if (t.state !== 'found') return { ...t, entry: null };
-            const text = t.text || t.alt || '';
             // the clue's own name heads its card and labels its tile, in place of the fact's label ("marlow where")
             const name = clueName(clues, t.clue, t.alt);
+            // the card's words: the fact's own sentence; with none (the model falls back to the fact's label), the clue's name
+            const text = (t.text && t.text !== t.alt ? t.text : '') || name;
             const aria = t.aria && t.alt && name !== t.alt ? t.aria.split(t.alt).join(name) : t.aria;
             t = { ...t, alt: name, label: name, ...(aria ? { aria } : {}) };
             if (!t.told) return { ...t, entry: { certain: true, text, label: name, origin: t.origin || null } };

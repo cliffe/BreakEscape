@@ -680,7 +680,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         // a verdict stored before that has none, and the line names the full truth's profile as it always did
         const heldProfiles = Array.isArray(rvS.profiles) ? rvS.profiles.filter((id) => profileLabel[id]) : null;
         let truthLine;
-        if (t.status !== D.STATUS.GUILTY) truthLine = fillString(S.truthClear, { noun: nouns.clear });
+        if (t.status !== D.STATUS.GUILTY) truthLine = fillString(ded.casebook === 'book' ? S.bookTruthClear : S.truthClear, { noun: nouns.clear });
         else if (heldProfiles === null) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': truthLabel });
         else if (heldProfiles.length === 0) truthLine = fillString(S.truthGuiltyCount, { noun: nouns.guilty });
         else if (heldProfiles.length === 1) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': profileLabel[heldProfiles[0]] });
@@ -812,7 +812,11 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         reasonedClears: cards.filter((c) => c.outcome === 'right_clear' && c.mark && c.mark.mark === 'clear' && c.mark.because.length > 0).length,
         rightGuilty, guiltyTotal: rightGuilty + missed, wrongGuilty: count('wrong_guilty'), rightClear: count('right_clear')
     };
-    summary.line = fillString(S.summary, { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear })
+    const counts = { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear };
+    // the book: plain words, and no "0 of 0" (a count shows only when there is someone it counts)
+    const bookParts = [summary.guiltyTotal > 0 ? fillString(S.bookSummaryNamed, counts) : null, summary.wrongGuilty > 0 ? fillString(S.bookSummaryWrong, counts) : null,
+        summary.rightClear + summary.wrongGuilty > 0 ? fillString(S.bookSummaryClear, counts) : null].filter(Boolean);
+    summary.line = (ded.casebook === 'book' ? bookParts.join('. ') : fillString(S.summary, counts))
         + (summary.reasonedClears > 0 ? fillString(S.summaryReasoned, { reasoned: summary.reasonedClears }) : '')
         + (summary.early > 0 ? fillString(S.summaryEarly, { early: summary.early }) : '') + '.';
 

@@ -40,7 +40,7 @@ window.MinigameFramework = { currentMinigame: null, endMinigame() {} };
 const { IntelBoardMinigame } = await import(pathToFileURL(join(dir, 'minigames/intel-board/intel-board-minigame.js')));
 const { deductionStrings } = await import(pathToFileURL(join(dir, 'systems/deduction-strings.js')));
 const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')));
-const { ledgerPlaces, addCopies } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-book-view.js')));
+const { ledgerPlaces, addCopies, keyNames, placeTip } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-book-view.js')));
 const S0 = deductionStrings({});
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -581,4 +581,114 @@ test('a new clue\'s card says "New" while it is new; opening that person\'s page
     assert.ok(rowOf(again.scene, 'okafor').querySelector('.ded-book-new'));
     click(again.scene.container.querySelector(`[data-control="person-${A}okafor"]`));
     assert.equal(rowOf(again.scene, 'okafor').querySelector('.ded-book-new'), null, 'their page was looked at');
+});
+
+// ---------------------------------------------------------------- fix 9
+const at = (el, type, x, y) => el.dispatchEvent(new window.MouseEvent(type, { bubbles: type !== 'mouseenter', clientX: x, clientY: y }));
+
+test('a redraw under a resting pointer never reopens a card: Escape closes the card, the next closes the book (head and clue)', async () => {
+    for (const pick of [(sc) => sc.container.querySelector('.ded-book-head'), (sc) => boxes(sc, 'okafor')[0]]) {
+        const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+        let ended = 0;
+        window.MinigameFramework.endMinigame = () => { ended += 1; };
+        const el = pick(scene);
+        at(el, 'mouseenter', 40, 50); at(el, 'mousemove', 40, 50); at(el, 'mousedown', 40, 50); click(el);
+        assert.ok(tipOf(scene).classList.contains('is-pinned'));
+        scene.requestClose();
+        assert.equal(tipOf(scene), null);
+        // the browser's mouseenter on the fresh element under the still pointer
+        at(pick(scene), 'mouseenter', 40, 50); at(pick(scene), 'mousemove', 40, 50);
+        assert.equal(tipOf(scene), null, 'the still pointer does not reopen it');
+        scene.requestClose();
+        assert.ok(ended > 0, 'the second Escape closes the book');
+        // a real move still opens words
+        const fresh = await openBook(['a_okafor_pass'], { heard: HEARD });
+        const e2 = pick(fresh.scene);
+        at(e2, 'mousemove', 10, 10); fresh.scene._deduction.render();
+        at(pick(fresh.scene), 'mouseenter', 41, 50);
+        assert.ok(tipOf(fresh.scene), 'a moved pointer shows the words');
+    }
+});
+
+test('a closed case on the fold: "View the debrief" heads the page on show, not the footer', async () => {
+    await phone(async () => {
+        const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
+        const { scene } = await open({ social, globals, caseView: { closed: true, disclosed: true, verdicts: {} } });
+        scene.showView('board');
+        const b = scene.container.querySelector('[data-control="view-debrief"]');
+        assert.ok(b, 'the button is drawn');
+        assert.ok(b.closest('.ded-book-page .ded-book-act'), 'inside the page on show');
+        assert.equal(b.closest('.ded-book-foot'), null);
+        click(scene.container.querySelector(`[data-control="person-${A}okafor"]`));
+        assert.ok(scene.container.querySelector('.ded-book-page .ded-book-act [data-control="view-debrief"]'), 'and on a person page');
+    });
+});
+
+test('leaving the page the book opened on clears its new marks', async () => {
+    const { scene } = await openBook(['a_okafor_pass', 'a_okafor_carry_1']);
+    const first = scene.container.querySelector('.ded-book-row').dataset.suspect;
+    assert.ok(scene.container.querySelector(`.ded-book-row[data-suspect="${first}"] .ded-book-new`));
+    const other = [...scene.container.querySelectorAll('.ded-book-row')].map((r) => r.dataset.suspect).find((x) => x !== first);
+    click(scene.container.querySelector(`[data-control="person-${other}"]`));
+    assert.equal(scene.container.querySelector(`.ded-book-row[data-suspect="${first}"] .ded-book-new`), null);
+});
+
+test('a new clue pinned by tap (hover then click) or by focus then Enter keeps "New." while open', async () => {
+    for (const how of ['tap', 'key']) {
+        const { scene } = await openBook(['a_okafor_pass', 'a_okafor_carry_1'], { seen: ['a_okafor_pass'] });
+        const tile = rowOf(scene, 'okafor').querySelector('.ded-book-new').closest('.ded-book-tile');
+        if (how === 'tap') hover(tile); else tile.focus();
+        click(tile);
+        assert.ok(tipOf(scene).classList.contains('is-pinned'));
+        assert.match(tipOf(scene).querySelector('.ded-cluetip-text').textContent, /^New\. /, `${how}: the pinned card says New`);
+        click(tipOf(scene).querySelector('.ded-cluetip-close'));
+        hover(scene.container.querySelector(`[data-tip="${tile.dataset.tip}"]`));
+        assert.doesNotMatch(tipOf(scene).querySelector('.ded-cluetip-text').textContent, /^New/, `${how}: closed, then it is seen`);
+    }
+});
+
+test('a found fact with no text of its own: the card says the clue name, not the fact label', async () => {
+    const f = bookFx();
+    delete f.intelFacts.a_okafor_pass.text;
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    const { scene } = await open({ social, globals });
+    hover(boxes(scene, 'okafor')[0]);
+    const words = tipOf(scene).querySelector('.ded-cluetip-text').textContent;
+    assert.match(words, /In the lecture hall/);
+    assert.doesNotMatch(words, /Okafor:/);
+});
+
+test('keyNames: every frame of an "any N of these" term is a named button', () => {
+    const el = document.createElement('div');
+    el.innerHTML = '<span class="ded-term ded-term-atleast" data-kind="atLeast"><span class="ded-keyframe" data-clue-icon="ic-b"><img class="ded-glyph-img" src="/x/ic-b.png"></span>'
+        + '<span class="ded-keyframe" data-clue-icon="ic-c"><img class="ded-glyph-img" src="/x/ic-c.png"><span class="ded-cap">Cee</span></span></span>';
+    const root = document.createElement('div');
+    keyNames(el, { S: S0, root, st: {}, rerender() {}, handlers: { social: { deduction: { clues: { bee: { icon: 'ic-b', label: 'Bee' } } } } } });
+    assert.deepEqual([...el.querySelectorAll('.ded-book-keybtn')].map((b) => b.getAttribute('aria-label')), ['Bee', 'Cee']);
+});
+
+test('a column head\'s card leaves its own label clear', () => {
+    const head = document.createElement('button');
+    const lab = document.createElement('span');
+    lab.className = 'ded-slot-short';
+    head.appendChild(lab);
+    head.getBoundingClientRect = () => ({ left: 100, right: 160, top: 100, bottom: 140, width: 60, height: 40 });
+    lab.getBoundingClientRect = () => ({ left: 100, right: 160, top: 140, bottom: 152, width: 60, height: 12 });
+    const tip = document.createElement('div');
+    Object.defineProperty(tip, 'offsetWidth', { value: 120 });
+    Object.defineProperty(tip, 'offsetHeight', { value: 40 });
+    placeTip(tip, head);
+    const top = parseInt(tip.style.top, 10);
+    assert.ok(top >= 152 || top + 40 <= 100, `the card (top ${top}) misses the label (140-152)`);
+});
+
+test('at the report form, the footer does not tell the player to go to the report form', async () => {
+    const f = bookFx();
+    f.deduction.verdicts = { allowed: ['final'], when: 'final', reveal: 'now' };
+    f.deduction.closeRoute = 'Send the final call from the report form on the desk.';
+    const away = await open({ ...pub(['a_okafor_pass'], null, f) });
+    assert.match(away.scene.container.querySelector('.ded-book-foot').textContent, /report form on the desk/);
+    const { scene } = await open({ ...pub(['a_okafor_pass'], null, f), params: { allowSubmit: true } });
+    assert.ok(scene.container.querySelector('[data-control="make-call"]'));
+    assert.doesNotMatch(scene.container.querySelector('.ded-book-foot').textContent, /report form on the desk/);
 });

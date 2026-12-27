@@ -202,7 +202,8 @@ test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; ever
     // 93: the revolver's three (shotConfirm, shotConfirmYes, shotWitnesses)
     // 94: accuseConfirmNoErrand and tileQuietText came in on two branches that both wrote 93
     // 117: the casebook book's twenty (bookCertain ... bookNoCopies, bookCloseClue ... bookNotes) and the origin line's three (originIn, originPhone, originEmail)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 117, 'a new overridable row updates this count');
+    // 121: the book's outcome words (bookTruthClear, bookSummaryNamed, bookSummaryWrong, bookSummaryClear)
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 121, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
@@ -1246,4 +1247,17 @@ test('closedByList: a string or a list, and either global closes the route', () 
         const c = card(M.buildDebriefModel(r.social, r.globals, { verdicts, disclosed: true }), 'ded_b_okoro');
         assert.equal(c.settling[0].closed, closed, JSON.stringify(globals));
     }
+});
+
+test('the book\'s outcome: plain words for "matched no profile", and no "0 of 0" count', () => {
+    const d = debriefB({ verdicts: {}, outcomes: { ded_b_okoro: 'right_clear', ded_b_lindqvist: 'right_clear', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' },
+        mutate: (social) => { social.deduction.casebook = 'book'; } });
+    assert.equal(card(d, 'ded_b_morgan').truth.line, 'The evidence says: Not an agent (no line of the key fits them)');
+    assert.doesNotMatch(d.summary.line, /0 of 0|profile/);
+    assert.match(d.summary.line, /^Rightly left alone: 4/);
+    const g = debriefB({ verdicts: { ded_b_okoro: { value: 'guilty', kind: 'final' } }, outcomes: { ded_b_okoro: 'right_guilty', ded_b_lindqvist: 'right_clear', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' },
+        mutate: (social) => { social.deduction.casebook = 'book'; } });
+    assert.match(g.summary.line, /^Named rightly: 1 of 1\. Rightly left alone: 3/);
+    const old = debriefB({ verdicts: {}, outcomes: { ded_b_okoro: 'right_clear', ded_b_lindqvist: 'right_clear', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' } });
+    assert.match(old.summary.line, /^Named and matched a profile: 0 of 0/, 'other cases keep their line');
 });

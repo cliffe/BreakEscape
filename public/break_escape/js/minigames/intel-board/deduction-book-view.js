@@ -72,7 +72,14 @@ function bookState(st) {
 export function placeTip(tip, anchor) {
     const vw = window.innerWidth || document.documentElement.clientWidth || 0;
     const vh = window.innerHeight || document.documentElement.clientHeight || 0;
-    const a = anchor.getBoundingClientRect();
+    // the anchor and its own label (a column head's short word hangs under the button): the words never cover either
+    const r = anchor.getBoundingClientRect();
+    const lab = anchor.querySelector ? anchor.querySelector('.ded-slot-short') : null;
+    const lr = lab ? lab.getBoundingClientRect() : null;
+    const a = lr && (lr.width || lr.height)
+        ? { left: Math.min(r.left, lr.left), right: Math.max(r.right, lr.right), top: Math.min(r.top, lr.top), bottom: Math.max(r.bottom, lr.bottom) }
+        : { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    a.width = a.right - a.left;
     const w = tip.offsetWidth || 0;
     const ht = tip.offsetHeight || 0;
     const gap = 4;
@@ -113,6 +120,8 @@ function showTip(root, st, anchor, rerender, S, pinned) {
     for (const el of root.querySelectorAll('[aria-describedby="ded-cluetip"]')) el.removeAttribute('aria-describedby');
     anchor.setAttribute('aria-describedby', 'ded-cluetip');
     if (anchor.dataset.new === 'true') {
+        // the card it was first shown for keeps its "New." while it stays open (a tap or Enter pins it next)
+        st.newOpen = anchor.dataset.tip;
         if (!st.looked) st.looked = new Set();
         st.looked.add(anchor.dataset.fact);
         delete anchor.dataset.new;
@@ -129,12 +138,20 @@ function hideTip(root, st) {
     for (const el of root.querySelectorAll('[aria-describedby="ded-cluetip"]')) el.removeAttribute('aria-describedby');
 }
 
+/** True when a mouse event comes from a pointer that has not moved since the last redraw (root._still, root._ptr). */
+function stillPointer(root, e) {
+    const p = root._ptr;
+    return !!(root._still && p && e && e.clientX === p.x && e.clientY === p.y);
+}
+
 /** Make an element a clue: hover and focus show its words, a click pins or unpins them. */
 function clueAnchor(el, id, text, ctx) {
     const { root, st, rerender, S } = ctx;
     el.dataset.tip = id;
     el.dataset.tipText = text;
-    el.addEventListener('mouseenter', () => { if (!st.clueTip) { st.shut = null; showTip(root, st, el, rerender, S, false); } });
+    // only a pointer that moved opens words: a redraw puts a fresh element under a resting pointer, and the browser's
+    // mouseenter for it (same place as the last move) must not reopen what Escape, X or a second click closed
+    el.addEventListener('mouseenter', (e) => { if (stillPointer(root, e)) return; if (!st.clueTip) { st.shut = null; showTip(root, st, el, rerender, S, false); } });
     el.addEventListener('mouseleave', () => hideTip(root, st));
     // st.shut: the clue a second click closed, or '*' after Escape (the focus a redraw hands back shows nothing)
     // a focus moved here from another element is the player's own move: an earlier Escape no longer holds it shut
@@ -177,10 +194,13 @@ function tileEl(t, i, s, tp, ctx) {
         }
         if (t.badges.includes('marked')) b.append(badgeImg('star', BASE), h('span', { class: 'ded-sr ded-marked', text: ctx.model.labels.markedWord }));
         const words = clueText(t, ctx.S);
-        if (b.dataset.new !== 'true') return clueAnchor(b, `${s}:t${i}`, words, ctx);
+        const id = `${s}:t${i}`;
+        // seen already, but its pinned card is the one first shown as new: it says so for as long as it stays open
+        if (b.dataset.new !== 'true' && ctx.st.clueTip === id && ctx.st.newOpen === id) return clueAnchor(b, id, `${ctx.model.labels.cellNew}. ${words}`, ctx);
+        if (b.dataset.new !== 'true') return clueAnchor(b, id, words, ctx);
         // while new, its card says so; showTip drops the word once it has been seen (dataset.tipPlain)
         b.dataset.tipPlain = words;
-        return clueAnchor(b, `${s}:t${i}`, `${ctx.model.labels.cellNew}. ${words}`, ctx);
+        return clueAnchor(b, id, `${ctx.model.labels.cellNew}. ${words}`, ctx);
     }
     // not found: only the topic's type icon, faded, and the public words (no clue, no clue art)
     const ty = typeIcon(tp, 'ded-book-type ded-book-empty-ic');
@@ -289,7 +309,11 @@ function ledger(book, ctx, msgs) {
         const who = h('button', { type: 'button', class: 'ded-book-who', 'data-control': `person-${s}`, 'aria-pressed': String(open) },
             headshot(s, handlers.social, BIG_FACE), h('span', { class: 'ded-card-who' }, h('span', { class: 'ded-name', text: sx.name }), sx.role ? h('span', { class: 'ded-role', text: sx.role }) : null));
         // opening a person's page is looking at their clues: their "new" marks go (ded_seen is still written when the board closes)
-        who.addEventListener('click', () => { for (const t of br.tiles) if (t.entry) lookedOf(ctx).add(t.fact); ctx.bs.person = s; ctx.bs.page = 'person'; ctx.bs.phone = 'person'; st.keyOpen = false; st.clueTip = null; st.focusHead = narrowNow(); ctx.rerender(); });
+        who.addEventListener('click', () => {
+            // the page on show was looked at too: leaving it clears its marks (the first person's page the book opens on)
+            const was = !narrowNow() && ctx.bs.page === 'person' && ctx.bs.person !== s ? book.rows.find((x) => x.suspect === ctx.bs.person) : null;
+            if (was) for (const t of was.tiles) if (t.entry) lookedOf(ctx).add(t.fact);
+            for (const t of br.tiles) if (t.entry) lookedOf(ctx).add(t.fact); ctx.bs.person = s; ctx.bs.page = 'person'; ctx.bs.phone = 'person'; st.keyOpen = false; st.clueTip = null; st.focusHead = narrowNow(); ctx.rerender(); });
         card.appendChild(who);
         const tiles = h('div', { class: 'ded-book-tiles' });
         const placed = ledgerPlaces(br);
@@ -356,20 +380,38 @@ export function addCopies(el, copies, S) {
  * The key's clue icons as buttons: each shows the clue's name on hover, keyboard focus and tap, with the same card
  * the ledger's clues use (clueAnchor). Runs after addCopies, which reads the frames' classes and data.
  */
-function keyNames(el, ctx) {
+export function keyNames(el, ctx) {
     const { S } = ctx;
-    for (const term of el.querySelectorAll('.ded-term')) {
-        const cap = term.querySelector(':scope > .ded-cap, :scope > .ded-keyframe > .ded-cap');
-        const vis = term.querySelector(':scope > .ded-keyframe, :scope > .ded-nochip');
-        const name = cap ? cap.textContent.trim() : '';
-        if (!vis || !name) continue;
-        const words = term.dataset.kind === 'not' ? `${S.leafNo} ${name}` : name;
+    const button = (vis, words) => {
         const b = h('button', { type: 'button', class: `${vis.className} ded-book-keybtn`, 'aria-label': words });
         for (const [k, v] of Object.entries(vis.dataset)) b.dataset[k] = v;
         while (vis.firstChild) b.appendChild(vis.firstChild);
         vis.replaceWith(b);
         ctx.keyTips = (ctx.keyTips || 0) + 1;
         clueAnchor(b, `key-${ctx.keyTips}`, words, ctx);
+    };
+    // "any N of these" (.ded-term-atleast, be0/clue-engine): one frame per clue, each named from its own cap, else its icon
+    const byIcon = {};
+    for (const [id, c] of Object.entries(ctx.handlers?.social?.deduction?.clues || {})) {
+        if (c && typeof c.icon === 'string') byIcon[c.icon.split('/')[0]] = (typeof c.label === 'string' && c.label.trim()) || id;
+    }
+    const readable = (x) => { const w = String(x || '').replace(/^ic[_-]+/i, '').replace(/[_-]+/g, ' ').trim(); return w ? w[0].toUpperCase() + w.slice(1) : ''; };
+    for (const term of el.querySelectorAll('.ded-term-atleast')) {
+        for (const fr of [...term.querySelectorAll('.ded-keyframe')]) {
+            const cap = fr.querySelector('.ded-cap');
+            const img = fr.querySelector('.ded-glyph-img');
+            const base = fr.dataset.clueIcon || (img ? (img.getAttribute('src') || '').split('/').pop().replace(/\.png$/, '') : '');
+            const name = (cap && cap.textContent.trim()) || byIcon[base] || readable(base);
+            if (name) button(fr, name);
+        }
+    }
+    for (const term of el.querySelectorAll('.ded-term')) {
+        if (term.classList.contains('ded-term-atleast')) continue;
+        const cap = term.querySelector(':scope > .ded-cap, :scope > .ded-keyframe > .ded-cap');
+        const vis = term.querySelector(':scope > .ded-keyframe, :scope > .ded-nochip');
+        const name = cap ? cap.textContent.trim() : '';
+        if (!vis || !name) continue;
+        button(vis, term.dataset.kind === 'not' ? `${S.leafNo} ${name}` : name);
     }
     return el;
 }
@@ -475,23 +517,32 @@ function countsPage(ctx) {
 
 // ---------------------------------------------------------------- the footer (as the icon board's)
 
-function footEl(model, handlers) {
+/** "View the debrief" once the case is closed (none while a retry is due). */
+function debriefBtn(model, handlers) {
+    if (!model.closed || handlers.retryDue) return null;
+    const b = h('button', { type: 'button', class: 'ded-btn ded-view-debrief', 'data-control': 'view-debrief', text: model.labels.viewDebrief });
+    b.addEventListener('click', () => handlers.viewDebrief());
+    return b;
+}
+
+function footEl(model, handlers, narrow) {
     const foot = h('footer', { class: 'ded-foot ded-book-foot' });
     const plain = model.notesMarkedLine || model.notesLine;
     const note = plain && model.notesFinal && handlers.S?.bookNotes ? handlers.S.bookNotes : plain;
     if (note) foot.appendChild(h('p', { class: 'ded-notes ded-footer-line', 'data-marked': String(!!model.notesMarkedLine) }, icon('pencil'), h('span', { text: note })));
     if (model.reachLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-reach-line', 'data-control': 'reach-line', text: model.reachLine }));
-    if (model.footerLine) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
+    // "Send the final call from the report form" says nothing while the player is at that form (Make the call is here)
+    const route = handlers.social?.deduction?.closeRoute;
+    const atForm = model.canSubmit && typeof route === 'string' && model.footerLine === route;
+    if (model.footerLine && !atForm) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
     if (model.canSubmit) {
         const b = h('button', { type: 'button', class: 'ded-btn ded-make-call', 'data-control': 'make-call', text: model.labels.makeCall });
         b.addEventListener('click', () => handlers.makeCall());
         foot.appendChild(b);
     }
-    if (model.closed && !handlers.retryDue) {
-        const b = h('button', { type: 'button', class: 'ded-btn ded-view-debrief', 'data-control': 'view-debrief', text: model.labels.viewDebrief });
-        b.addEventListener('click', () => handlers.viewDebrief());
-        foot.appendChild(b);
-    }
+    // on the fold the button sits at the top of the page on show (renderBookBoard), where it is always on screen
+    const deb = narrow ? null : debriefBtn(model, handlers);
+    if (deb) foot.appendChild(deb);
     return foot.childNodes.length ? foot : null;
 }
 
@@ -546,7 +597,15 @@ export function renderBookBoard(root, model, handlers, st) {
         root._bookKeys = true;
         // any key but Escape after an Escape: the shut words may show again on the next focus
         root.addEventListener('keydown', (e) => { const b = root._bookSt; if (b && e.key !== 'Escape' && b.shut === '*') b.shut = null; });
+        // where the pointer is: a move to a new place ends the stillness a redraw starts (stillPointer)
+        const at = (e) => { const p = root._ptr; if (!p || p.x !== e.clientX || p.y !== e.clientY) { root._ptr = { x: e.clientX, y: e.clientY }; root._still = false; } };
+        root.addEventListener('mousemove', at, true);
+        root.addEventListener('mousedown', at, true);
     }
+    // a redraw: until the pointer moves, a mouseenter on the fresh elements under it is not the player's move
+    root._still = true;
+    // the "New." kept on a pinned card lasts only while that card is open
+    if (st.newOpen && st.clueTip !== st.newOpen) st.newOpen = null;
     root.textContent = '';
     const ib = model.iconBoard;
     const S = handlers.S;
@@ -613,7 +672,10 @@ export function renderBookBoard(root, model, handlers, st) {
     }
     const spread = h('div', { class: 'ded-book-spread' }, narrow ? null : left, narrow ? null : h('div', { class: 'ded-book-gutter', 'aria-hidden': 'true' }), narrow ? (phonePage === 'all' ? left : right) : right, tabs);
     wrap.appendChild(h('div', { class: 'ded-book-cover' }, spread));
-    const foot = footEl(model, handlers);
+    // the fold: "View the debrief" heads the page on show, clear of the X and the tabs (the footer can fall off a short screen)
+    const deb = narrow ? debriefBtn(model, handlers) : null;
+    if (deb) { const pg = phonePage === 'all' ? left : right; pg.insertBefore(h('div', { class: 'ded-book-act' }, deb), pg.firstChild); }
+    const foot = footEl(model, handlers, narrow);
     if (foot) wrap.appendChild(foot);
     root.appendChild(wrap);
     if (keepTip) keepTip.remove();

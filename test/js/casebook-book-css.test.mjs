@@ -40,3 +40,13 @@ test('told clues are pencil at every size: pencil frame, faded colour, no found-
     assert.match(book, /\.ded-narrow \.ded-book-tile\.ded-book-told \.ded-glyph-img,[^{]*\{[^}]*saturate\(0\.35\)/);
     assert.match(rule('.ded-narrow .ded-book-pencil'), /right: 0; bottom: 0/);
 });
+
+test('fold: the mark buttons show their words, and "View the debrief" is at least 40px high at the page top', () => {
+    const at = book.indexOf('@media (max-width: 1000px), (max-height: 560px) {');
+    const block = book.slice(at, book.indexOf('}\n}', at) + 3);
+    const word = block.match(/\.ded-narrow \.ded-book-marks \.ded-radio-word \{[^}]*\}/)[0];
+    assert.match(word, /position: static/);
+    assert.doesNotMatch(word, /clip: rect/);
+    assert.match(block, /\.ded-narrow \.ded-book-act \.ded-btn \{[^}]*min-height: 40px/);
+    assert.match(block, /\.ded-narrow \.ded-book-act \{[^}]*position: sticky/);
+});
