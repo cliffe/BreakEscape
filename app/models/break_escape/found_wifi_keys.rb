@@ -143,6 +143,8 @@ module BreakEscape
         next unless card && psks.keys.any? { |k| card[:text].include?(k) }
         next unless wifi_room_served?(card, scenario['startRoom'])
         next if card[:pc] && !Array(player_state['signedInPcs']).include?(card[:pc])
+        # A story action took it away: an honest read came first, so that id is already kept (R2-m1)
+        next if Array(player_state.dig('room_states', card[:room], 'objects_removed')).include?(id)
 
         kept << id
       end

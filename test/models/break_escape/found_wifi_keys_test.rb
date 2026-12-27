@@ -323,6 +323,13 @@ module BreakEscape
       assert_equal [], game.found_wifi_keys_for_client
     end
 
+    test 'R2-m1: a card a story action has removed is not taken as looked at' do
+      data = scenario(objects: [card('wallcard', "Key #{KEY_A}")])
+      game = build_game(data, 'room_states' => { 'lobby' => { 'objects_removed' => ['wallcard'] } })
+      game.merge_wifi_cards_seen!({ 'wallcard' => true }, scenario: data)
+      assert_nil game.player_state['wifiCardsSeen']
+    end
+
     test 'a long source name is cut to the where bound' do
       long = note('n1', KEY_A, name: 'N' * 200)
       game = build_game(scenario(objects: [long]), 'inventory' => [{ 'id' => 'n1' }])

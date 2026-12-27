@@ -84,6 +84,18 @@ module BreakEscape
       refute response.parsed_body.key?('wifiKeyed')
     end
 
+    test 'the bootstrap names each toldWhen global once, names only' do
+      game = build_game
+      data = game.scenario_data.deep_dup
+      data['globalVariables'] = { 'told_key' => false }
+      data['networks']['guest']['wifi']['toldWhen'] = 'told_key'
+      data['networks']['back'] = { 'name' => 'Back', 'wifi' => { 'ssid' => 'Back', 'psk' => 'Copper-Kettle-77', 'toldWhen' => 'told_key' } }
+      game.update_column(:scenario_data, data)
+      get scenario_game_url(game), as: :json
+      assert_equal({ 'toldWhen' => ['told_key'] }, response.parsed_body['wifiKeyed'])
+      refute_includes response.body, 'Copper-Kettle-77'
+    end
+
     test "another player's game gives no keys and takes no card" do
       game = build_game(player_state: { 'wifiCardsSeen' => ['wallcard'] })
       game.update!(player: break_escape_demo_users(:other_user))
