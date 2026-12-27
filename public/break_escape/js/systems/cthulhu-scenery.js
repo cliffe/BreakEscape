@@ -174,22 +174,123 @@ export function worldEdges({ lineY, rx, ry, rw, rh, viewW = 0, viewH = 0 }) {
         T: even(lineY - Math.max(W.up, viewH / 2 + m)), B: even(ry + rh + Math.max(W.down, viewH - SCENERY.framing.deckBelowPx + m)) };
 }
 
+/** c mixed toward d by f (0..1), per channel. */
+const mix = (c, d, f) => {
+    let out = 0;
+    for (const sh of [16, 8, 0]) { const a = (c >> sh) & 255, b = (d >> sh) & 255; out |= Math.round(a + (b - a) * f) << sh; }
+    return out;
+};
+
+/**
+ * The deck below the room picture's last row (the picture is cut mid-deck): its last row's columns (rail, yellow
+ * line, plates and seams, as picture x and colour) carried on down, stepping darker every DECK.band rows to DECK.dark
+ * by DECK.fadePx, then dark to the end. Picture x runs from rx; y0 the picture's bottom, y1 where it stops.
+ */
+export const DECK = Object.freeze({
+    runs: Object.freeze([[58, 59, 0x2e3234], [59, 62, 0x696a6b], [62, 64, 0x2e3234], [64, 65, 0x3d4542], [65, 68, 0x535f59],
+        [68, 71, 0xbc9b33], [71, 442, 0x545f5a], [442, 445, 0xbc9b33], [445, 448, 0x515c56], [448, 449, 0x3d4542],
+        [449, 451, 0x292d2f], [451, 454, 0x696a6b], [454, 456, 0x292d2f]]),
+    seams: Object.freeze([128, 192, 256, 320, 384]), seam: 0x3d4542, rust: 0x93593e, post: 0xb7bab8,
+    plate: 48, firstSeam: 31, postEvery: 32, band: 8, fadePx: 112, dark: 0x0b1110, x0: 58, x1: 456
+});
+
+export function drawDeckEdge(g, rx, y0, y1) {
+    const D = DECK;
+    const bands = Math.ceil(D.fadePx / D.band);
+    for (let i = 0; i <= bands; i++) {
+        const a = y0 + i * D.band, b = i === bands ? y1 : Math.min(y1, a + D.band);
+        if (b <= a) break;
+        const f = Math.min(1, (i + 0.5) / bands) ** 0.8 * 0.92;
+        for (const [x0, x1, c] of D.runs) { g.fillStyle(mix(c, D.dark, f), 1); g.fillRect(rx + x0, a, x1 - x0, b - a); }
+        g.fillStyle(mix(D.seam, D.dark, f), 1);
+        for (const x of D.seams) g.fillRect(rx + x, a, 1, b - a);
+    }
+    // Plate seams across, rust at the crossings, and the rail's posts, all fading with the deck.
+    for (let y = y0 + D.firstSeam; y < Math.min(y1, y0 + D.fadePx); y += D.plate) {
+        const f = Math.min(1, (y - y0) / D.fadePx) ** 0.8 * 0.92;
+        g.fillStyle(mix(D.seam, D.dark, f), 1); g.fillRect(rx + 71, y, 442 - 71, 1);
+        g.fillStyle(mix(D.rust, D.dark, f), 1);
+        for (const x of D.seams) { g.fillRect(rx + x - 2, y, 5, 1); g.fillRect(rx + x, y - 2, 1, 5); }
+    }
+    for (let y = y0 + 2; y < Math.min(y1 - 3, y0 + D.fadePx); y += D.postEvery) {
+        g.fillStyle(mix(D.post, D.dark, Math.min(1, (y - y0) / D.fadePx) ** 0.8 * 0.92), 1);
+        g.fillRect(rx + 59, y, 4, 3); g.fillRect(rx + 451, y, 4, 3);
+    }
+}
+
+/**
+ * The wake below the picture: foam streaks run on from the hull's sides, slanting outward and breaking up as they go
+ * (the picture's own wake stops at its last row). free(x, y): not over a real room.
+ */
+export function drawWakeBelow(g, rx, rw, y0, y1, free = () => true) {
+    const S = SCENERY.sea, len = Math.min(120, y1 - y0);
+    for (const dir of [-1, 1]) {
+        const hull = dir < 0 ? rx + DECK.x0 : rx + DECK.x1;
+        for (let j = 0; j < 4; j++) {
+            for (let y = 0; y < len; y += 2) {
+                const k = y / len;
+                if (hash(j * 97 + y, hull) < k * 1.1 + j * 0.08) continue;
+                const out = 4 + j * 12 + y * (0.45 + 0.2 * j) + (hash(y >> 3, j + 3) - 0.5) * 4;
+                const w = 2 * (1 + Math.floor(hash(j, y + 11) * 3));
+                const x = even(dir < 0 ? hull - out - w : hull + out);
+                if (!free(x, y0 + y) || !free(x + w, y0 + y)) continue;
+                g.fillStyle(j === 0 && k < 0.3 && hash(y, j) > 0.4 ? S.foam : k < 0.5 ? S.foamDim : S.crest, 1);
+                g.fillRect(x, y0 + y, w, 2);
+            }
+        }
+    }
+}
+
+/**
+ * Thin ripples in the open sea next to the picture, as dense as the picture's own sea at its edge and thinning out
+ * over blendPx, so no rectangle shows where the picture's sea meets the painted one.
+ */
+export function drawSeaBlend(g, rx, rw, top, bottom, blendPx = 96, free = () => true) {
+    const S = SCENERY.sea;
+    for (let y = top + 2, r = 0; y < bottom; y += 3, r++) {
+        for (const dir of [-1, 1]) {
+            for (let d = 0; d < blendPx; d += 10) {
+                const p = 0.75 * (1 - d / blendPx) ** 1.6;
+                if (hash(r * 7 + d, dir + 5) > p) continue;
+                const w = 4 + 2 * Math.floor(hash(d + 3, r) * 6);
+                const x = dir < 0 ? rx - d - w - Math.floor(hash(r, d) * 6) : rx + rw + d + Math.floor(hash(r, d) * 6);
+                if (!free(x, y) || !free(x + w, y)) continue;
+                g.fillStyle(S.specks[Math.floor(hash(d, r + 9) * S.specks.length)], 1);
+                g.fillRect(x, y, w, 1);
+            }
+        }
+    }
+}
+
 /**
  * Night sky above the waterline and dark sea below it, round the room picture (rx, ry, rw, rh) and over its pale top
- * band, continuing the wake where it meets the picture's edges. Drawn once per framing and view size; Graphics `g`.
+ * band, continuing the wake where it meets the picture's edges and the deck below the picture's last row. Nothing is
+ * painted over a real room below the picture (rooms: other rooms' { x, y, w, h }), so the next room shows there.
+ * Drawn once per framing and view size; Graphics `g`.
  */
-export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH }) {
+export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = [] }) {
     const S = SCENERY.sea;
     const { L, R, T, B } = worldEdges({ lineY, rx, ry, rw, rh, viewW, viewH });
+    const bot = ry + rh;
+    const below = rooms.filter((o) => o.y >= bot - 2 && o.x < R && o.x + o.w > L && o.w > 0 && o.h > 0);
+    const free = (x, y) => !below.some((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+    /** How far down the painting goes over x0..x1: B, or the top of a real room below. */
+    const stopAt = (x0, x1) => below.reduce((m, o) => (o.x < x1 && o.x + o.w > x0 ? Math.min(m, o.y) : m), B);
+    // Column spans below the picture, split where a room below starts or ends.
+    const cuts = [...new Set([L, R, rx, rx + rw, rx + DECK.x0, rx + DECK.x1, ...below.flatMap((o) => [o.x, o.x + o.w])])]
+        .filter((x) => x >= L && x <= R).sort((a, b) => a - b);
+    const spans = cuts.slice(1).map((x1, i) => [cuts[i], x1, stopAt(cuts[i], x1)]).filter(([a, b]) => b > a);
     drawSky(g, L, R, T, lineY);
-    // Sea outside the picture: left, right, below.
+    // Sea outside the picture: left, right (to its bottom), then everything below it, column span by column span.
     g.fillStyle(S.base, 1);
-    g.fillRect(L, lineY, rx - L, B - lineY);
-    g.fillRect(rx + rw, lineY, R - rx - rw, B - lineY);
-    g.fillRect(rx, ry + rh, rw, B - ry - rh);
-    g.fillRect(rx, lineY, 2, ry + rh - lineY);            // the picture's darker edge columns
-    g.fillRect(rx + rw - 2, lineY, 2, ry + rh - lineY);
-    drawSeaSpecks(g, L, R, lineY + 2, B, (x, yy) => x < rx || x >= rx + rw || yy >= ry + rh);
+    g.fillRect(L, lineY, rx - L, bot - lineY);
+    g.fillRect(rx + rw, lineY, R - rx - rw, bot - lineY);
+    for (const [a, b, y1] of spans) if (y1 > bot) g.fillRect(a, bot, b - a, y1 - bot);
+    g.fillRect(rx, lineY, 2, bot - lineY);            // the picture's darker edge columns
+    g.fillRect(rx + rw - 2, lineY, 2, bot - lineY);
+    const deckCol = (x) => x >= rx + DECK.x0 && x < rx + DECK.x1;
+    drawSeaSpecks(g, L, R, lineY + 2, B, (x, yy) => (x < rx || x >= rx + rw || yy >= bot) && free(x, yy) && !(yy >= bot && deckCol(x)));
+    drawSeaBlend(g, rx, rw, lineY, bot, 96, free);
     // The wake runs on past the picture's edges, breaking up as it goes.
     const wake = (bands, x0, dir) => {
         for (const [a, b] of bands) {
@@ -198,6 +299,7 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH }) {
                 if (hash(k, x0 + a) < k / 20) continue;              // breaks up further out
                 const x = x0 + dir * (k * 4 + 2) - (dir < 0 ? 4 : 0);
                 const yy = even(c + k * 2 + (hash(k, a) - 0.5) * 4);   // spreading back as it runs out
+                if (!free(x, yy)) continue;
                 g.fillStyle(k < 4 && hash(k, b) > 0.5 ? S.foam : S.foamDim, 1);
                 g.fillRect(x, yy, 4, 2);
                 if (k < 6 && b - a > 14) g.fillRect(x, yy + 4, 4, 2);
@@ -206,6 +308,10 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH }) {
     };
     wake(S.wakeLeft, rx, -1);
     wake(S.wakeRight, rx + rw, 1);
+    drawWakeBelow(g, rx, rw, bot, B, free);
+    // The deck carries on below the picture, to the next real room or into the dark.
+    const deckStop = stopAt(rx + DECK.x0, rx + DECK.x1);
+    if (deckStop > bot) drawDeckEdge(g, rx, bot, deckStop);
     return { L, R, T, B };
 }
 

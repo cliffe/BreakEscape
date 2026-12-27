@@ -222,10 +222,13 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const m = room()?.map, rw = m?.widthInPixels ?? 512, rh = m?.heightInPixels ?? 320;
         const { viewW, viewH } = viewSize();
         const edges = worldEdges({ lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH });
-        const wk = `${o.x},${o.y},${cx},${lineY},${edges.L},${edges.R},${edges.T},${edges.B}`;
+        // The other rooms as they are now (a room loads when it is near): the world is never painted over one below.
+        const rooms = Object.entries(window.rooms || {}).filter(([id, r]) => id !== cfg.room && r?.position && r?.map?.widthInPixels > 0)
+            .map(([, r]) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels || 0 }));
+        const wk = `${o.x},${o.y},${cx},${lineY},${edges.L},${edges.R},${edges.T},${edges.B},${rooms.map((r) => `${r.x}:${r.y}:${r.w}:${r.h}`).join(';')}`;
         if (wk !== worldKey) {
             worldKey = wk; world.clear();
-            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH });
+            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms });
         }
         if (gone) return;
         const sk = `${cx},${lineY}`;
