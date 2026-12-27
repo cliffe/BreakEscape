@@ -31,7 +31,7 @@ v_promenade    = SecureRandom.hex(8)
 
 v_night = [{ 'condition' => 'globalVars.pq_finale === true', 'mode' => 'dark', 'ambient' => '#59627a' }]
 v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
-# Kits: v_fight_hold keeps every guest calm until the opening call ends, and again from the last bell (KITS_PLAN_V3 5).
+# Kits: v_fight_hold keeps every guest calm until the opening chat (v_handler_here) closes, and again from the last bell (KITS_PLAN_V3 5).
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100,
                            'wakeHoldGlobal' => 'v_fight_hold' } }.to_json
 v_ink = ->(n) { "scenarios/eh02_low_season/ink/v_#{n}.json" }
@@ -86,7 +86,7 @@ v_door = lambda do |sign, south_of|
 end
 %>
 {
-  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them are cultists who worship something in the sea. Look for any two of these four: roof door after midnight, out to the harbour at night, odd business that does not add up, high water ringed. Knock out the cultists. Leave the rest alone. When you are done, go to bed.",
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and at least one of them is a cultist who worships something in the sea. Look for any two of these four: roof door after midnight, out to the harbour at night, odd business that does not add up, high water ringed. Knock out the cultists. Leave the rest alone. When you are done, go to bed.",
   "endGoal": "Find out which of the five are cultists, then get through the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "lobby",
@@ -689,7 +689,8 @@ v_objs = {
                                              'Its mail page uses an encrypted connection, so nothing typed crosses the Wi-Fi in plain text.')] }
                ])),
     v_box.call('safe', 'rhys_phone', "Rhys's phone", 'phone4', 9.2, 4.8, "Rhys's phone, left charging on the side. It wants a four-digit PIN.",
-               [v_slip.call('p_rhys', "Rhys's phone photos", 'v_seen_rhys_p')], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true }),
+               [v_slip.call('p_rhys', "Rhys's phone photos", 'v_seen_rhys_p')], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true,
+                 'lockedHint' => 'A four-digit PIN. People write their codes down near where they sleep.' }),
     # Kits: the technician's use. Clip a keylogger on the guest PC's keyboard lead; once Samira signs in for you (her
     # ink), the keylogger shows what she typed.
     v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_bug', 'name' => 'Guest PC keyboard lead', 'sprite' => 'cable', 'takeable' => false,
@@ -719,7 +720,8 @@ v_objs = {
   'kitchen' => [
     v_box.call('safe', 'key_safe', 'Key safe', 'key_cabinet1', 8, 2, 'A small wall safe for keys. Housekeeping use it. It wants a four-digit PIN.',
                [v_quest_item.call('brass_key_ring', 'Van and boat shed keys', 'key-ring', 'A key ring with a card tag: C.T., van and boat shed. The big key is for the boat shed.', "Colin Thwaite's van and boat shed keys.")],
-               { 'lockType' => 'pin', 'requires' => v_key_safe }),
+               { 'lockType' => 'pin', 'requires' => v_key_safe,
+                 'lockedHint' => 'Housekeeping use this safe. Staff who open it every day usually write the code down somewhere.' }),
     v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch, with a small lock on the door.',
                [v_slip.call('p_lorna', 'The delivery book', 'v_seen_lorna_p')], v_key_lock.call('hatch_key', v_hatch_pins)),
     v_box.call('safe', 'water_crates', 'Water crates', 'eh_lodge_crate', 6.8, 7.4, 'Crates of bottled water, delivered this week.',
@@ -767,7 +769,6 @@ v_objs = {
         { "id": "v_handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler", "skipIfGlobal": "v_briefing_done" },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && !globalVars.v_on_promenade", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "bed_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_on_promenade" } },
             { "eventPattern": "room_entered:promenade", "condition": "globalVars.village_grade !== '' && !globalVars.v_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "promenade_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_debrief_go" } },
@@ -782,10 +783,7 @@ v_objs = {
                 { 'setGlobal' => { 'v_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
                 { 'eventPattern' => "global_variable_changed:pq_v_#{g}_#{k}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
-            <%# Kits: a reload with the opening call already answered lifts the hold on fights (a trigger would miss game_loaded). %>
-            <%# v_briefing_done covers a save from before v_call_answered existed: its call never rings again. %>
-            { "eventPattern": "game_loaded", "condition": "globalVars.v_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } },
-            { "eventPattern": "game_loaded", "condition": "globalVars.v_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } },
+            <%# The two game_loaded rows that lift the fight hold moved to v_handler_here with the opening (OB2). %>
             { "eventPattern": "global_variable_changed:v_gun_warned", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "About that revolver. Six rounds, and nobody in Innsmouth sells more. A shot accuses the person you aim at and nobody else, same as a punch. So be sure first." } },
             <%# The revolver warning also comes early: on picking up the one in lost property (the Private Eye: trigger t_v_pe_gun_warn). %>
@@ -807,6 +805,23 @@ v_objs = {
                   'sendTimedMessage' => { 'delay' => 500, 'message' => text, 'overMinigame' => true, 'urgent' => true } }.to_json } }.join(",\n            ") %>,
             <%# Who is down, for the shot barks (a suspect's own record sets no condition on pq_ globals). Keep these last. %>
             <%= v_shot_barks.keys.map { |g| { 'eventPattern' => "npc_ko:v_#{g}", 'onceOnly' => true, 'setGlobal' => { "v_down_#{g}" => true } }.to_json }.join(",\n            ") %>
+          ] },
+        <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
+        <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>
+        { "id": "v_handler_here", "displayName": "Handler", "npcType": "person", "position": { "x": 2, "y": 6 },
+          "spriteSheet": "pieter_vos", "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
+          "avatar": "assets/characters/pieter_vos_headshot.png",
+          "storyPath": <%= v_ink.call('handler_here').to_json %>, "currentKnot": "start",
+          "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "nonCombatant": true,
+          "behavior": { "initiallyHidden": true },
+          <%# skipIfGlobal, never setGlobalOnStart: a reload part-way plays the whole opening again. %>
+          "timedConversation": { "delay": 0, "waitForEvent": "game_loaded", "targetKnot": "opening","skipIfGlobal": "v_briefing_done" },
+          "eventMappings": [
+            <%# Kits: a reload with the opening already started lifts the hold on fights (a trigger would miss game_loaded). %>
+            <%# v_briefing_done covers a save from before v_call_answered existed: its opening never plays again. %>
+            { "eventPattern": "game_loaded", "condition": "globalVars.v_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.v_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } }
           ] }
       ],
       "objects": <%= v_objs['lobby'].to_json %>
@@ -990,13 +1005,13 @@ v_objs = {
 <%# set_global emits on every call, so the bed reopens the rite screen each time it is used. %>
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
       "actions": [ { "type": "set_global", "key": "v_fight_hold", "value": true }, { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "open_rite", "trigger": "auto" } ] },
-<%# Kits: the hold on fights lifts when the handler's call closes (any exit, Esc or X), never after the last bell. %>
-<%# Only once the opening call has been answered: a handler text read while the call still rings keeps the hold. %>
-    { "id": "t_v_hold_on_close", "on": "conversation_closed:v_handler", "once": false,
+<%# Kits: the hold on fights lifts when the opening chat closes (any exit, Esc or X, or the casebook pausing it), %>
+<%# never after the last bell. v_call_answered is set on the opening's first line. %>
+    { "id": "t_v_hold_on_close", "on": "conversation_closed:v_handler_here", "once": false,
       "condition": "globalVars.v_call_answered === true && globalVars.pq_last_bell !== true || globalVars.v_briefing_done === true && globalVars.pq_last_bell !== true",
       "actions": [ { "type": "set_global", "key": "v_fight_hold", "value": false } ] },
-<%# The Private Eye brings their own revolver, so their warning follows the opening call. %>
-    { "id": "t_v_pe_gun_warn", "on": "conversation_closed:v_handler", "once": true,
+<%# The Private Eye brings their own revolver, so their warning follows the opening chat. %>
+    { "id": "t_v_pe_gun_warn", "on": "conversation_closed:v_handler_here", "once": true,
       "condition": "globalVars.v_role_private_eye === true && globalVars.v_call_answered === true && globalVars.v_gun_warned !== true",
       "actions": [ { "type": "set_global", "key": "v_gun_warned", "value": true } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
@@ -1019,7 +1034,7 @@ end
 <% v_trigs.each do |t| %>    ,<%= JSON.generate(t) %>
 <% end %>
 <%# Narrator hooks (ROUGH_EH02 11.4): once-only globals, no text yet. The lore plan adds the lines. %>
-    ,{ "id": "t_v_nar_lobby", "on": "conversation_closed:v_handler", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_lobby", "value": true } ] }
+    ,{ "id": "t_v_nar_lobby", "on": "conversation_closed:v_handler_here", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_lobby", "value": true } ] }
     ,{ "id": "t_v_nar_landing", "on": "room_entered:landing_1", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_landing", "value": true } ] }
     ,{ "id": "t_v_nar_night", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true, "actions": [ { "type": "set_global", "key": "v_nar_night", "value": true } ] }
     ,{ "id": "t_v_nar_pier", "on": "room_entered:promenade", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_pier", "value": true } ] }
