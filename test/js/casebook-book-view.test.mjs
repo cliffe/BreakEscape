@@ -40,6 +40,7 @@ window.MinigameFramework = { currentMinigame: null, endMinigame() {} };
 const { IntelBoardMinigame } = await import(pathToFileURL(join(dir, 'minigames/intel-board/intel-board-minigame.js')));
 const { deductionStrings } = await import(pathToFileURL(join(dir, 'systems/deduction-strings.js')));
 const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')));
+const { ledgerPlaces } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-book-view.js')));
 const S0 = deductionStrings({});
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -313,4 +314,33 @@ test('the key says how to read it, above the lines, and its count has no "x" (x2
     assert.ok(how.compareDocumentPosition(lines) & window.Node.DOCUMENT_POSITION_FOLLOWING, 'the teaching line comes before the key lines');
     const count = key.querySelector('[data-control="guilty-count"]');
     assert.equal(count.textContent, '2 to find');
+});
+
+test('ledger hearsay: only a not-found tile takes it, never an out-of-reach or quiet one; the rest show as a count', () => {
+    const br = {
+        tiles: [{ slot: 'a', state: 'found', clue: 'x' }, { slot: 'a', state: 'unknown' }, { slot: 'b', state: 'out' }, { slot: 'b', state: 'quiet' }],
+        hearsay: [{ slot: 'a', clue: 'y', state: 'pencil' }, { slot: 'a', clue: 'z', state: 'pencil' }, { slot: 'b', clue: 'w', state: 'pencil' }, { slot: 'a', clue: 'x', state: 'pencil' }]
+    };
+    const out = ledgerPlaces(br);
+    assert.deepEqual([...out.entries()], [[1, 0]]);
+    assert.deepEqual(out.extra, { a: 1, b: 1 }, 'the clue already found (x) is not counted again');
+});
+
+test('every row\'s topic group is as wide as the widest row\'s, so tiles stay under the heads', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    const groups = [...scene.container.querySelectorAll('.ded-book-row .ded-tilegroup[data-slot="carry"]')];
+    assert.ok(groups.length > 1);
+    const heads = scene.container.querySelectorAll('.ded-book-head[data-slot="carry"] .ded-book-headcell').length;
+    for (const g of groups) assert.equal(g.style.getPropertyValue('--n').trim(), String(heads));
+});
+
+test('an empty clue on the person page hints at a search only when the case has one', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    const hows = [...scene.container.querySelectorAll('.ded-book-person .ded-book-clue.is-empty .ded-book-cluehow')].map((x) => x.textContent);
+    assert.ok(hows.length > 0);
+    for (const t of hows) assert.equal(t, S0.bookNotYetAsk);
+    const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
+    const { scene: s2 } = await open({ social, globals, caseView: { searchBody: true } });
+    const h2 = s2.container.querySelector('.ded-book-person .ded-book-clue.is-empty .ded-book-cluehow');
+    assert.equal(h2.textContent, S0.bookNotYetHow);
 });

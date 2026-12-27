@@ -252,6 +252,9 @@ const TABLE = {
     bookTabCounts: 'Counts',
     bookNotYet: '<topic>: not yet known',
     bookNotYetHow: 'Ask about it, or search their things',
+    // a case with no search (no accusation.searchBody): bookNotYetHow would hint at a move the player does not have
+    bookNotYetAsk: 'Ask about it, or look around',
+    bookMoreHeard: '<n> more heard: see their page',
     bookCluesOf: '<found> of <total> clues',
     bookCopies: 'x<n>',
     bookInk: 'Ink: certain, you saw it',

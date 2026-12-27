@@ -223,19 +223,20 @@ function verdictEl(model, s, sx, row, handlers, pop, st, msgs, ctx) {
 }
 
 /**
- * Where the ledger draws hearsay: a pencil item takes the place of an empty (not found, not lost) tile of its topic, in
- * the order heard, so a row keeps one box per clue. Inked and struck hearsay show only on the person page (the clue in
- * ink, or the proof, is already in the row). Returns tile index -> hearsay index.
+ * Where the ledger draws hearsay: a pencil item takes the place of a not-found tile of its topic (never a lost, out of
+ * reach or gone-quiet one, whose marker would be hidden), in the order heard, so a row keeps one box per clue. Inked and
+ * struck hearsay show only on the person page (the clue in ink, or the proof, is already in the row). Returns tile
+ * index -> hearsay index; its `extra` counts, per topic, the pencil items with no free tile (drawn as "+n").
  */
 export function ledgerPlaces(br) {
     const out = new Map();
+    out.extra = {};
     br.hearsay.forEach((x, k) => {
         // a pencil item whose clue already has a found tile in the row (told by someone else) adds nothing to the ledger
         if (x.state !== 'pencil' || br.tiles.some((t) => t.state === 'found' && t.clue === x.clue)) return;
-        const free = (ok) => br.tiles.findIndex((t, j) => t.slot === x.slot && ok(t.state) && !out.has(j));
-        let i = free((v) => v === 'unknown');
-        if (i < 0) i = free((v) => v !== 'found' && v !== 'destroyed');
+        const i = br.tiles.findIndex((t, j) => t.slot === x.slot && t.state === 'unknown' && !out.has(j));
         if (i >= 0) out.set(i, k);
+        else out.extra[x.slot] = (out.extra[x.slot] || 0) + 1;
     });
     return out;
 }
@@ -244,6 +245,8 @@ function ledger(book, ctx, msgs) {
     const { model, handlers, st, ib } = ctx;
     const pop = ctx.pop;
     const list = h('ul', { class: 'ded-cards ded-book-ledger' });
+    const S = ctx.S;
+    const widest = Object.fromEntries(book.topics.map((tp) => [tp.id, Math.max(1, ...book.rows.map((r) => r.tiles.filter((t) => t.slot === tp.id).length))]));
     for (const br of book.rows) {
         const s = br.suspect;
         const r = br.row;
@@ -258,12 +261,19 @@ function ledger(book, ctx, msgs) {
         const tiles = h('div', { class: 'ded-book-tiles' });
         const placed = ledgerPlaces(br);
         for (const tp of book.topics) {
-            const box = h('div', { class: 'ded-tilegroup', role: 'group', 'aria-label': tp.label, 'data-slot': tp.id });
+            // as wide as the widest row's group for the topic, so every row's tiles stay under the heads (m7)
+            const box = h('div', { class: 'ded-tilegroup', role: 'group', 'aria-label': tp.label, 'data-slot': tp.id, style: `--n: ${widest[tp.id]}` });
             br.tiles.forEach((t, i) => {
                 if (t.slot !== tp.id) return;
                 const k = placed.get(i);
                 box.appendChild(k === undefined ? tileEl(t, i, s, tp, ctx) : hearsayEl(br.hearsay[k], k, s, ctx, i));
             });
+            // pencil items with no free box: a count, so they are not lost from the ledger (all of them are on the person page)
+            const more = placed.extra[tp.id];
+            if (more) {
+                const words = fillString(S.bookMoreHeard, { n: more });
+                box.appendChild(h('span', { class: 'ded-book-moreheard', title: words }, h('span', { 'aria-hidden': 'true', text: `+${more}` }), sr('ded-moreheard-text', words)));
+            }
             tiles.appendChild(box);
         }
         card.appendChild(tiles);
@@ -350,7 +360,7 @@ function personPage(book, ctx, msgs) {
             if (!known) {
                 // an empty clue: the topic's type icon and what to do, nothing about the clue
                 li.append(h('span', { class: 'ded-book-clueart is-empty' }, typeIcon(tp)), h('div', { class: 'ded-book-cluewords' },
-                    h('p', { class: 'ded-book-cluename', text: fillString(S.bookNotYet, { topic: tp.label }) }), h('p', { class: 'ded-book-cluehow', text: S.bookNotYetHow })));
+                    h('p', { class: 'ded-book-cluename', text: fillString(S.bookNotYet, { topic: tp.label }) }), h('p', { class: 'ded-book-cluehow', text: ib.canSearch ? S.bookNotYetHow : S.bookNotYetAsk })));
                 list.appendChild(li);
                 continue;
             }

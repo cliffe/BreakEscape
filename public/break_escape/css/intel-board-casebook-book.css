@@ -88,7 +88,9 @@
 :root .ded-root[data-casebook="book"] .ded-role { margin: 0; font-size: 16px; line-height: 20px; color: var(--bk-edge); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 :root .ded-root[data-casebook="book"] .ded-book-tiles { display: flex; gap: 6px; }
-:root .ded-root[data-casebook="book"] .ded-tilegroup { display: flex; gap: 6px; }
+:root .ded-root[data-casebook="book"] .ded-tilegroup { position: relative; display: flex; gap: 6px; min-width: calc(var(--bk-tile) * var(--n, 1) + 6px * (var(--n, 1) - 1)); }
+:root .ded-root[data-casebook="book"] .ded-book-moreheard { position: absolute; right: -4px; top: -6px; z-index: 2; padding: 0 2px; font-size: 12px; line-height: 14px;
+    color: var(--bk-pencil); background: var(--bk-paper-hi); border: 2px solid var(--bk-pencil); pointer-events: auto; }
 :root .ded-root[data-casebook="book"] .ded-book-tile,
 :root .ded-root[data-casebook="book"] .ded-book-hs { position: relative; flex: none; width: var(--bk-tile); height: var(--bk-tile); display: flex; align-items: center; justify-content: center;
     padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }

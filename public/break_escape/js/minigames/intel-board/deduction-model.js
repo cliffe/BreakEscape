@@ -1126,6 +1126,7 @@ function buildIconBoard(a) {
         keyLines,
         quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, questItemIn: a.questItemIn, itemsHeld: a.itemsHeld, doomView: dv, closed, S }) : null,
         legend: legendOf(S, heads),
+        canSearch: cv.searchBody === true,
         heads,
         rows,
         full: fullRows,
