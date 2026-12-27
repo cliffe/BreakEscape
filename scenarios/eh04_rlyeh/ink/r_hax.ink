@@ -58,11 +58,11 @@ Agent HaX: That door wants a card. Ask the captain what happened last night.
 -> hub
 
 === controller_hint ===
-Agent HaX: It wants the engine login. That went round by email this morning, and the captain may have a note of it.
+Agent HaX: It wants the engine login. That went round by email this morning. Try the bridge PC.
 -> hub
 
 === dock_hint ===
-Agent HaX: It reads voyage recorders. Ingrid might know where the Skerry's is.
+Agent HaX: It reads voyage recorders. Ask Ingrid about the Skerry's.
 -> hub
 
 === run_hint ===
