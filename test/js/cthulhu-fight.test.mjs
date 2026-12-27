@@ -325,7 +325,7 @@ test('three hits: ending beats, v_cthulhu_down at its end, the end event once; a
     assert.equal(w.fight.rams(), 3);
     assert.equal(w.fight.state(), S.ENDING);
     assert.notEqual(w.g.v_cthulhu_down, true, 'not down until the ending has played');
-    w.run(10000);
+    w.run(11500);   // the ending: 2.5 + 3 + 5 s
     assert.equal(w.g.v_cthulhu_down, true);
     assert.equal(w.fight.state(), S.DOWN);
     assert.deepEqual(w.calls.emit.map(([e]) => e), ['cthulhu_down']);
@@ -346,7 +346,7 @@ test('a reload after the third ram but before the ending finished plays the endi
     r.fight.tick();
     assert.equal(r.fight.state(), S.ENDING);
     assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [1]);
-    r.run(10000);
+    r.run(11500);
     assert.equal(r.fight.state(), S.DOWN);
     assert.deepEqual([...new Set(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n))], [1, 2, 3]);
     assert.equal(r.g.v_cthulhu_down, true);
@@ -631,7 +631,7 @@ test('leaving the room in the ending, then coming back, replays it and finishes 
     w.room(ROOM);
     w.run(200);
     assert.equal(w.fight.state(), S.ENDING, 'not seen to its end: it plays again from beat 1');
-    w.run(10000);
+    w.run(11500);
     assert.equal(w.fight.state(), S.DOWN);
     assert.equal(w.calls.emit.length, 1);
     w.room('elsewhere'); w.run(200); w.room(ROOM); w.run(200);

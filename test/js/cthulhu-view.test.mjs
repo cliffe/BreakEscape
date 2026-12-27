@@ -86,7 +86,7 @@ test('camera: eases to the framing on the fight clock, adds the recoil look-up, 
     assert.deepEqual(offs.at(-1), [3, -7], 'leaving the room');
     v.setVisible(true); t += 500; sc.handlers.update();
     v.setState('ending'); v.beat(1);
-    for (const [n, ms] of [[1, 2500], [2, 3000], [3, 3400]]) {
+    for (const [n, ms] of [[1, 2500], [2, 3000], [3, 4900]]) {
         if (n > 1) v.beat(n);
         for (let e = 0; e < ms; e += 500) { t += Math.min(500, ms - e); sc.handlers.update(); assert.deepEqual(offs.at(-1), [3, 105], `held in beat ${n}`); }
     }
@@ -176,7 +176,7 @@ function endingView(width, height, touch) {
     return { sc, v, step };
 }
 
-const BEATS = [2500, 3000, 3500];
+const BEATS = [2500, 3000, 5000];
 
 test('frame budget: at most 3000 fillRects a frame in every beat, phone and 1080, at 60 and 30 fps', () => {
     for (const [name, w, h, touch] of [['phone', 844, 390, true], ['1080', 960, 540, false]]) for (const ms of [1000 / 60, 1000 / 30]) {
@@ -234,5 +234,98 @@ test('the full-screen rise is laid out again when the game changes size', () => 
     sc.cameras.main.width = 390; sc.cameras.main.height = 844;
     v.rise(0.6);
     assert.ok(made() > first, 'turned: a new layer');
+    v.destroy();
+});
+
+// ---- beat 3: the gate sinks; nothing of it is left behind -------------------------------------------------------------
+
+/** A scene that keeps each Graphics' mask, position, visibility and the fillRects since its last clear. */
+function stateScene() {
+    const handlers = {}, nodes = [];
+    const node = (kind) => (...args) => {
+        const n = { kind, depth: 0, mask: null, x: 0, y: 0, visible: true, rects: [], destroyed: false };
+        const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
+            if (k === 'setDepth') t.depth = a[0];
+            else if (k === 'setMask') t.mask = a[0];
+            else if (k === 'clearMask') t.mask = null;
+            else if (k === 'setPosition') { t.x = a[0]; t.y = a[1]; }
+            else if (k === 'setVisible') t.visible = a[0];
+            else if (k === 'clear') t.rects = [];
+            else if (k === 'fillRect') t.rects.push(a[1]);
+            else if (k === 'destroy') t.destroyed = true;
+            return p;
+        }) });
+        nodes.push(n); return p;
+    };
+    return {
+        handlers, nodes,
+        textures: { exists: () => true },
+        add: { image: node('image'), graphics: node('graphics'), container: node('container') },
+        make: { graphics: node('shape') },
+        events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } }
+    };
+}
+
+test('beat 3: the shut gate sinks out of sight on a phone and at 1080; leaving, coming back or a replay at any point leaves no mask or sunk stone', () => {
+    const ENDING = BEATS.reduce((a, b) => a + b, 0);
+    for (const [w, h, touch] of [[844, 390, true], [960, 540, false]]) for (let at = 0; at <= ENDING; at += 250) {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320 } } } };
+        const sc = stateScene();
+        sc.cameras.main.width = w; sc.cameras.main.height = h;
+        let t = 1000;
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch, now: () => t, viewMetrics: () => ({ viewH: h, hudPx: 58 }) });
+        const step = (ms) => { for (let e = 0; e < ms; e += 50) { t += 50; sc.handlers.update(); } };
+        const d0 = sc.nodes.find((n) => n.kind === 'image').depth;
+        const stone = sc.nodes.filter((n) => n.kind === 'graphics' && Math.abs(n.depth - (d0 + 0.0002)) < 1e-9);
+        assert.equal(stone.length, 2, 'two halves');
+        v.setVisible(true); v.damage(2); v.setState('ending'); v.beat(1);
+        for (let b = 1, el = 0; el < at; b++) {   // the controller's beats, in step with the view's clock
+            const ms = Math.min(BEATS[b - 1] ?? 50, at - el); step(ms); el += BEATS[b - 1] ?? 50;
+            if (b < 3 && el < at) v.beat(b + 1);
+        }
+        const where = `${w}x${h} at ${at} ms`;
+        // Mid-sink (beat 3, 2600-4100 ms): masked, moved down, and a short pillar (its top on screen by the end).
+        const t3 = at - BEATS[0] - BEATS[1];
+        if (t3 > 2700 && t3 < 4000) {
+            for (const s of stone) { assert.ok(s.mask, `${where}: masked at the line`); assert.ok(s.y > 0, `${where}: sunk`); }
+        }
+        v.setVisible(false);
+        for (const s of stone) assert.equal(s.mask, null, `${where}: hidden, no mask`);
+        // Back in the room: the controller starts the ending over from beat 1.
+        v.setVisible(true); v.beat(1); step(100);
+        for (const s of stone) {
+            assert.equal(s.mask, null, `${where}: replay, no mask`);
+            assert.equal(s.y, 0, `${where}: replay, the gate in place`);
+            assert.ok(Math.min(...s.rects) < 24 - 400, `${where}: replay, the whole pillar`);
+        }
+        // And once the ending is over: the calm sea, the stone hidden, nothing masked or kept.
+        step(ENDING + 200); v.setState('down');
+        step(100);
+        for (const s of stone) { assert.equal(s.mask, null, `${where}: calm, no mask`); assert.equal(s.visible, false); assert.equal(s.rects.length, 0, `${where}: calm, nothing kept`); assert.equal(s.y, 0); }
+        v.destroy();
+        assert.ok(sc.nodes.filter((n) => n.kind === 'shape').every((n) => n.destroyed), 'the mask shape is freed');
+    }
+});
+
+test('beat 3 on a phone: the crown of the sinking gate comes into view and goes under the line by 4100 ms', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320 } } } };
+    const sc = stateScene();
+    let t = 1000;
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 58 }) });
+    const step = (ms) => { for (let e = 0; e < ms; e += 50) { t += 50; sc.handlers.update(); } };
+    const d0 = sc.nodes.find((n) => n.kind === 'image').depth;
+    const stone = sc.nodes.filter((n) => n.kind === 'graphics' && Math.abs(n.depth - (d0 + 0.0002)) < 1e-9);
+    v.setVisible(true); v.damage(2); v.setState('ending');
+    v.beat(1); step(BEATS[0]); v.beat(2); step(BEATS[1]); v.beat(3);
+    const line = 24, rowsOnScreen = 132;   // a phone shows 132 rows above the waterline
+    const topNow = () => Math.min(...stone.map((s) => Math.min(...s.rects) + s.y));
+    step(2400);
+    assert.ok(topNow() < line - rowsOnScreen, 'shut and standing: the stone fills the view above the line');
+    step(1000);   // 3400 ms: about half way down
+    const mid = topNow();
+    assert.ok(mid > line - rowsOnScreen && mid < line - 20, `half sunk: its crown is on screen (${mid})`);
+    step(800);    // 4200 ms
+    assert.ok(stone.every((s) => s.visible === false), 'gone under');
     v.destroy();
 });

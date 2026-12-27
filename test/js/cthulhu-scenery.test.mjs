@@ -65,7 +65,8 @@ test('particles are pure, bounded and repeatable', () => {
     assert.ok(mid.dy < 330 - 120, 'at 70 % the halves still stand well above the water (a phone sees them)');
     for (let j = 0; j < 24; j++) assert.ok(Math.abs(cutX(j) - 344) <= SCENERY.ending.jag);
     assert.equal(stillK(1, 0.1), SCENERY.ending.stills[0][0]);
-    assert.equal(stillK(3, 0.99), SCENERY.ending.stills[2][2]);
+    assert.equal(stillK(3, 0.99), SCENERY.ending.stills[2].at(-1));
+    assert.deepEqual([0.1, 0.3, 0.5, 0.7, 0.9].map((k) => stillK(3, k)), SCENERY.ending.stills[2], "beat 3: five stills, a fifth of the beat each");
 });
 
 test('beat 1: no part of either half is drawn outside the pillars', () => {

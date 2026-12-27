@@ -44,11 +44,12 @@ export const SCENERY = Object.freeze({
     // The ending. Beat 1: the picture is cut into strips (strip rows each) along a jagged cut (jag px either way) and
     // the two halves part (spread), lean out (shear) and sink (drop). Beat 2: the gateway between the pillars goes black
     // under an arch (archRows above `top` at the middle). Beat 3: he re-forms at `reform` rows; the pillars close on
-    // the right eye (picture x eyeX), then sink (sinkPx) under black water; one ring of foam.
+    // the right eye (picture x eyeX), the shut gate holds, then sinks under black water that wells up over it; foam,
+    // a few green bubbles, calm. Beat 3 runs 5 s; its stills (reduced motion) are formed, closing, shut, half sunk, settled.
     // The halves stay inside the gate: they part a little, lean out and sink there (halfCrop clips them to it).
     ending: Object.freeze({ strip: 16, jag: 30, spread: 64, drop: 400, shear: 76, splitAt: 0.14,
-        top: 220, archRows: 44, reform: 246, eyeX: 398, sinkPx: 470,
-        stills: Object.freeze([Object.freeze([0.08, 0.5, 0.97]), Object.freeze([0.3, 0.62, 0.97]), Object.freeze([0.26, 0.55, 0.92])]),
+        top: 220, archRows: 44, reform: 246, eyeX: 398, crownPx: 40,
+        stills: Object.freeze([Object.freeze([0.08, 0.5, 0.97]), Object.freeze([0.3, 0.62, 0.97]), Object.freeze([0.182, 0.385, 0.47, 0.68, 0.92])]),
         dark: 0x030606, water: 0x060c0c })
 });
 
@@ -208,14 +209,18 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH }) {
  * wet dark foot in the water. side -1 = left (inner edge on its right), +1 = right. innerX: the x it covers to;
  * baseY: the waterline; s: whole-number scale (the rise). 2 px cells, no gradients.
  */
-export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pillar.width, height = SCENERY.pillar.height, seed = 0 }) {
+export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pillar.width, height = SCENERY.pillar.height, seed = 0,
+    look = height, crownPx = SCENERY.ending.crownPx }) {
     const C = SCENERY.stone, u = 2 * s;
     const faces = [C.faceDark, C.face, C.faceAlt];
     let y = baseY;
     for (let row = 0; y > baseY - height * s; row++) {
         const h = (16 + 2 * Math.floor(hash(row, seed + 5) * 10)) * s;
         const y0 = y - h;
-        const top = 1 - (baseY - y0) / (height * s);
+        // look: the height whose courses these are. A pillar cut short of it (the sinking gate: only the rows on screen
+        // and a little more) keeps the same courses and gets a ruined crown in its top crownPx.
+        const fromTop = y0 - (baseY - height * s);
+        const top = height < look && fromTop < crownPx * s ? 0.3 * Math.max(0, fromTop) / (crownPx * s) : 1 - (baseY - y0) / (look * s);
         const jagIn = u * Math.floor(hash(row, seed + 1) * 3);
         const jagOut = u * Math.floor(hash(row, seed + 2) * (3 + 8 * (top < 0.3 ? 1 : 0)));
         const cutTop = top < 0.15 ? even(width * s * hash(row, seed + 3) * 0.6) : 0;   // ruined crown
@@ -394,10 +399,10 @@ export function drawPuff(g, x, y, r, colour, alpha) {
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export function dither(x, y, p) { return p > (BAYER[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] + 0.5) / 16; }
 
-/** The time inside beat n under reduced motion: three stills a beat, cut between (no in-betweens). */
+/** The time inside beat n under reduced motion: the beat's stills, equal shares of it, cut between (no in-betweens). */
 export function stillK(n, k, E = SCENERY.ending) {
     const s = E.stills[n - 1];
-    return s ? s[Math.min(2, Math.floor(k * 3))] : k;
+    return s ? s[Math.max(0, Math.min(s.length - 1, Math.floor(k * s.length)))] : k;
 }
 
 // ---- beat 1: the ship goes through him -------------------------------------------------------------------------------
@@ -803,6 +808,67 @@ export function createGateway(make, { E = SCENERY.ending, L = SCENERY.lintel, M 
             for (const P of [inner, wide]) for (const g of P.rows) g?.destroy();
         }
     };
+}
+
+/**
+ * Near-black water welling up over the sinking gate between x0 and x1, s 0..1 through the sink: a ragged mound whose
+ * crest is hw * sin(pi s)^0.7 above the line (highest over the middle, low at the ends), foam along its edge, a few wet
+ * glints. Under it, the slick: solid near-black rows on the sea, `slick` 0..1 of its width (no dither: nothing hatched).
+ */
+export function drawSinkWater(g, x0, x1, lineY, s, hw, t, { reduced = false, slick = 1, mid = (x0 + x1) / 2 } = {}) {
+    const S = SCENERY.sea, E = SCENERY.ending, ph = reduced ? 0 : Math.floor(t / 110);
+    if (slick > 0) {
+        const half = Math.max(0, (x1 - x0) / 2 * slick);
+        g.fillStyle(E.water, 1);
+        for (let r = 0; r < 3; r++) {   // three 2-px rows, a little shorter each, ragged ends
+            const cut = 2 * Math.floor(hash(r, 70) * 6) + 6 * r;
+            const a = even(mid - half + cut), b = even(mid + half - cut - 2 * Math.floor(hash(r, 71) * 6));
+            if (b > a) g.fillRect(a, lineY + 2 * r, b - a, 2);
+        }
+    }
+    const crest = hw * Math.sin(Math.PI * Math.max(0, Math.min(1, s))) ** 0.7;
+    if (crest < 2) return;
+    // A swell over the gate: its top rolls (two slow waves), foam breaks along it, spray is thrown off the crest.
+    const half = (x1 - x0) / 2, c = (x0 + x1) / 2, w = reduced ? 0 : t / 260;
+    for (let x = even(x0); x < x1; x += 4) {
+        const d = Math.min(1, Math.abs(x + 2 - c) / half);
+        const roll = 2.5 * Math.sin(x / 23 + w) + 1.5 * Math.sin(x / 9 - w * 1.7);
+        const h = even(crest * (1 - d * d) ** 1.3 + roll * Math.min(1, crest / 16));
+        if (h < 2) continue;
+        g.fillStyle(E.water, 1); g.fillRect(x, lineY - h, 4, h);
+        // A dim crest line inside the swell now and then, so it reads as water.
+        if (h > 12 && hash(x >> 3, 73) > 0.7) { g.fillStyle(S.crest, 1); g.fillRect(x, lineY - h + 4 + even(hash(x >> 3, 79) * (h - 10)), 4, 2); }
+        // The foam along its edge: nearly unbroken, lit where it curls over.
+        const f = hash(x >> 2, 74 + (reduced ? 0 : Math.floor(t / 160) & 3));
+        if (f > 0.12) { g.fillStyle(f > 0.6 ? S.foam : S.foamDim, 1); g.fillRect(x, lineY - h - 2, 4, 2); }
+        if (f > 0.8) { g.fillStyle(S.foamDim, 1); g.fillRect(x + 2 * (f > 0.9 ? 1 : 0), lineY - h, 2, 2); }
+        if (s < 0.75 && hash(x >> 2, 75) > 0.86) {   // spray off the crest while the stone is going down
+            const up = 4 + 2 * Math.floor(hash(x >> 2, 76 + (reduced ? 0 : Math.floor(t / 90) & 3)) * 5);
+            g.fillStyle(S.foam, 0.9); g.fillRect(x + 2 * (hash(x, 77) > 0.5 ? 1 : 0), lineY - h - 2 - up, 2, 2);
+        }
+    }
+}
+
+/**
+ * A few green bubbles coming up where he went down, q 0..1 through the settle: each shows as a small cell on the
+ * water, swells, then pops to a broken ring and is gone.
+ */
+export function drawBubbles(g, x, lineY, q, { reduced = false, n = 7, M = SCENERY.mist } = {}) {
+    if (q <= 0 || q >= 1) return;
+    for (let i = 0; i < n; i++) {
+        const at = 0.7 * hash(i, 80), life = 0.3, u = (q - at) / life;
+        if (u < 0 || u >= 1) continue;
+        const bx = even(x + (hash(i, 81) - 0.5) * 200), by = even(lineY + 2 * Math.floor(hash(i, 82) * 3));
+        if (u < 0.7 || reduced) {   // under reduced motion a bubble is never caught popping
+            const r = u < 0.3 ? 4 : 6;
+            g.fillStyle(M.dim, 1); g.fillRect(bx - r / 2, by - r, r, r);
+            g.fillStyle(M.colour, 1); g.fillRect(bx - r / 2 + 2, by - r, r - 2, r - 2);
+            g.fillStyle(M.lit, 1); g.fillRect(bx - r / 2 + 2, by - r, 2, 2);
+        } else {   // the pop: a broken ring of lit drops
+            g.fillStyle(M.lit, 0.9);
+            g.fillRect(bx - 6, by - 4, 2, 2); g.fillRect(bx + 4, by - 4, 2, 2); g.fillRect(bx - 2, by - 8, 2, 2); g.fillRect(bx, by, 2, 2);
+        }
+    }
 }
 
 /**

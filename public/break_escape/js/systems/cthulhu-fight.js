@@ -43,7 +43,7 @@ export const FIGHT_DEFAULTS = Object.freeze({
         sinking: 2000, low: 6000, lowStory: 8000, rising: 2000, recoil: 3000,
         runUp: 2000, runUpEngine: 1500, comeAbout: 7000, comeAboutWheel: 4000,
         slamFirst: 1000, slamEvery: 2000, slamWarn: 1500, sonarEarly: 1000,
-        beats: Object.freeze([2500, 3000, 3500])
+        beats: Object.freeze([2500, 3000, 5000])
     }),
     slam: Object.freeze({ size: 64, perWindow: 3, damageFrac: 0.25, damageFracStory: 0.125, koAfter: 4, koAfterStory: 0 }),
     wheelLeavePx: 40,        // the player is off the wheel once this far from where they took it
