@@ -1,20 +1,229 @@
-// Dev Raman: skeleton stub. Full dialogue comes later.
+// Dev Raman: second officer, on the bridge. Dry, exact, trusts the stars over the screens.
+// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
+// Quest: his star-sight workbook from his footlocker in the crew cabins (item dev_workbook; steps dev_p, dev_r).
+// Mark answers (SHIP_CLUE_MATRIX 3): the player says what they found; both readings are offered, so the ink reads no deal.
 
+// Server and engine globals
 VAR pq_dev_taken = false
+VAR pq_dev_handed = false
+VAR pq_dev_revealed = false
+VAR pq_dev_helped = false
+VAR pq_dev_beaten = false
+VAR pq_dev_wronged = false
+VAR pq_dev_ready = false
+VAR pq_dev_early = false
+VAR pq_dev_refused = ""
+VAR se_intel_dev_n = false
+VAR se_intel_dev_v = false
+VAR se_intel_dev_p = false
+VAR se_intel_dev_r = false
+VAR hearsay_dealt = false
+VAR s_hs_mark_joan_p = false
+VAR s_hs_mark_beatrix_r = false
+VAR se_intel_hs_joan_p = false
+VAR se_intel_hs_beatrix_r = false
+VAR pq_joan_beaten = false
+VAR pq_joan_wronged = false
+VAR pq_beatrix_beaten = false
+VAR pq_beatrix_wronged = false
+
+// Story state
+VAR dev_met = false
+VAR dev_job_heard = false
+VAR dev_asked_n = false
+VAR dev_asked_v = false
+VAR dev_asked_p = false
+VAR dev_asked_r = false
+VAR dev_beaten_seen = false
+VAR dev_wronged_seen = false
+VAR dev_found_seen = false
+VAR dev_won_seen = false
+
+=== function dev_done() ===
+~ return pq_dev_beaten or pq_dev_wronged or pq_dev_revealed
 
 === start ===
-Dev: Evening. I'm on the bridge tonight.
+{ dev_met or dev_done(): -> hub }
+~ dev_met = true
+Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said you'd be up.
+{ pq_dev_early or pq_dev_ready:
+    Dev Raman: Is that my star-sight workbook? I've been after that all evening. #set_global:pq_dev_taken:true
+    ~ pq_dev_taken = true
+    -> hub
+}
+Dev Raman: While you're about. My star-sight workbook is in my footlocker in the crew cabins, and I can't leave the bridge on watch. #set_global:pq_dev_taken:true
+~ pq_dev_taken = true
+Dev Raman: I'd like it back before the dawn sight.
 -> hub
 
 === hub ===
-+ {not pq_dev_taken} [Is there anything you need?] -> errand
+{ pq_dev_beaten and not dev_beaten_seen: -> after_beaten }
+{ pq_dev_wronged and not dev_wronged_seen: -> after_wronged }
+{ pq_dev_helped and not dev_found_seen: -> errand_done }
+{ dev_done():
+    {
+    - pq_dev_beaten:
+        Dev Raman: Nothing to say. Watch the compass, if you like.
+    - pq_dev_wronged:
+        Dev Raman: I've nothing to say to you.
+    - else:
+        Dev Raman: I've what I need. I'm staying on this bridge till we get there.
+    }
+}
+-> topics
+
+= topics
++ {not dev_done() and not dev_job_heard} [What does a second officer do?] -> job
++ {not dev_done() and se_intel_dev_n and not dev_asked_n} [About last night and the steering gear.] -> ask_n
++ {not dev_done() and se_intel_dev_v and not dev_asked_v} [About the handsets on the scanner.] -> ask_v
++ {not dev_done() and se_intel_dev_p and not dev_asked_p} [About your phone.] -> ask_p
++ {not dev_done() and se_intel_dev_r and not dev_asked_r} [About your cabin.] -> ask_r
++ {not dev_done() and hearsay_dealt and not se_intel_hs_joan_p and not pq_joan_beaten and not pq_joan_wronged} [What's Joan like to work with?] -> rumour_joan
++ {not dev_done() and hearsay_dealt and not se_intel_hs_beatrix_r and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
++ {not dev_done() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
++ {not dev_done() and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
++ {not dev_done() and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
 + [I'll leave you to it.]
     #exit_conversation
-    Dev: All right.
-    -> hub
+    { dev_done():
+        Dev Raman: Go on, then.
+    - else:
+        Dev Raman: Mind the step on the way down.
+    }
+    -> hub.topics
 
-=== errand ===
-#set_global:pq_dev_taken:true
-~ pq_dev_taken = true
-Dev: Could you bring me my star-sight workbook? It's in my footlocker.
--> hub
+=== job ===
+~ dev_job_heard = true
+Dev Raman: Navigation. I keep the chart and the watch, and I check the autopilot against the stars.
+Dev Raman: The captain calls me a dinosaur. The stars have never needed a software update.
+-> hub.topics
+
+=== ask_n ===
+~ dev_asked_n = true
+Dev Raman: What about it?
++ [You were down by the steering gear last night.]
+    Dev Raman: It groans on the turn. I go and listen.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Dev Raman: Check away. I keep a log of where I am, if you need it.
+    -> hub.topics
+
+=== ask_v ===
+~ dev_asked_v = true
+Dev Raman: Go on.
++ [A spare handset by the bridge cabinet paired with your earbuds.]
+    Dev Raman: The owners sent it for chart updates.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Dev Raman: Fine. One phone is plenty to ignore.
+    -> hub.topics
+
+=== ask_p ===
+~ dev_asked_p = true
+Dev Raman: My phone? What about it?
++ [It paired with the bridge cabinet's maintenance port.]
+    Dev Raman: The engineer showed me the port. I check it.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Dev Raman: It makes calls and tells the time. I'm not a gadget man.
+    -> hub.topics
+
+=== ask_r ===
+~ dev_asked_r = true
+Dev Raman: You've been through my things, then.
++ [There's a chart with tonight's track to the spot, and a wet oilskin.]
+    Dev Raman: I plot my own track. I was out on the wing.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Dev Raman: Fair enough. I'd have done the same in your shoes.
+    -> hub.topics
+
+=== rumour_joan ===
+~ se_intel_hs_joan_p = true
+Dev Raman: Joan runs that engine like it's her house. You knock first.
+{ s_hs_mark_joan_p:
+    Dev Raman: Joan's got a laptop in engine control that isn't the ship's. I've seen it sending something every hour. #grant_fact:hs_joan_p
+- else:
+    Dev Raman: Joan's laptop runs the old engine software. That's all I've ever seen on it. #grant_fact:hs_joan_p
+}
+-> hub.topics
+
+=== rumour_beatrix ===
+~ se_intel_hs_beatrix_r = true
+Dev Raman: Our passenger. She asks better questions about the stars than the cadets do.
+{ s_hs_mark_beatrix_r:
+    Dev Raman: I passed Beatrix's cabin at the change. Wet oilskin on the hook, and a chart on her bunk. #grant_fact:hs_beatrix_r
+- else:
+    Dev Raman: I passed Beatrix's cabin at the change. Her oilskin was dry on the hook. #grant_fact:hs_beatrix_r
+}
+-> hub.topics
+
+=== reminder ===
+Dev Raman: My star-sight workbook. Footlocker, crew cabins.
+-> hub.topics
+
+=== early ===
+#exit_conversation
+Narrator: You decide to hold on to it until you've finished checking up on Dev.
+-> hub.topics
+
+=== give ===
+Narrator: You hold out the workbook. #quest:dev
+{ pq_dev_refused == "kept":
+    Dev Raman: Then I'll work it out by hand. I usually do.
+    -> hub.topics
+}
+{ pq_dev_refused != "":
+    -> refused
+}
+{ pq_dev_beaten:
+    -> after_beaten
+}
+{ pq_dev_helped:
+    -> errand_done
+}
+{ pq_dev_handed:
+    Dev Raman: Thanks. I check the screens against my sextant every night, because I don't trust the screens.
+    -> hub.topics
+}
+-> refused
+
+=== errand_done ===
+~ dev_found_seen = true
+Dev Raman: Thanks. That's what I steer by, and nobody else on this bridge checks my sums.
+Dev Raman: A degree or two every watch, all the way to the spot.
+Dev Raman: Whatever's down there is coming up to meet us, and I'm the one who brought her.
+-> hub.topics
+
+=== refused ===
+Narrator: That didn't go through. Try again in a moment.
+-> hub.topics
+
+=== after_beaten ===
+~ dev_beaten_seen = true
+-> caught_speech ->
+-> hub.topics
+
+=== after_wronged ===
+~ dev_wronged_seen = true
+Dev Raman: I kept the watch and checked the chart. That's all I've done.
+Dev Raman: Get off my bridge.
+-> hub.topics
+
+// His speech once he is put down as one of them (LORE_LINES_EH03 4.1).
+=== caught_speech ===
+Dev Raman: Too late. I've laid her course to the spot, and she's holding it.
+Dev Raman: I wanted to be on the bridge when it came up. I'll have to hear it from in here.
+->->
+
+// For the foredeck at a loss, only if the player helped him (C4 places him). W1 first, W2 on a later talk.
+=== won_speech ===
+{ dev_won_seen:
+    Dev Raman: Look over the bow. That's what I brought her here for.
+- else:
+    ~ dev_won_seen = true
+    Dev Raman: She's on my course, and nobody's turning her now.
+}
++ [Leave him.]
+    #exit_conversation
+    -> won_speech
