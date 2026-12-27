@@ -1,0 +1,420 @@
+<%
+# Rough eh04 (ROUGH_EH04.md, ids in D1_IDS.md). Every code here is dealt per game and drawn without reading roles.
+# Lambdas only (no def), v_ prefix, rendered with to_json, never in a spoken line.
+require 'securerandom'
+v_rng = Random.new(SecureRandom.random_number(2**62))
+v_words = %w[sounding ballast hawser davit fathom swell shoal reef lantern tideway mooring gunwale]
+v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
+v_word = -> { v_words.sample(random: v_rng) + v_digits.call(2) }
+v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
+
+v_bridge_login      = v_word.call
+v_engine_login      = v_word.call
+v_safe_pin          = v_digits.call(4)
+v_bell_password     = v_word.call
+v_chart_locker_code = v_digits.call(4)
+v_hut_box_code      = v_digits.call(4)
+v_master_card       = 'RLYEH-MASTER-01'
+# run_deck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
+v_run_deck          = SecureRandom.hex(8)
+v_lifejacket_pins = v_pins.call # lifejacket_locker, captain_key
+v_drawer_pins     = v_pins.call # radio spares drawer, spares_drawer_key (Ito)
+v_incident_pins   = v_pins.call # incident_locker, incident_key (Pilar)
+v_bag_pins        = v_pins.call # kit_bag_<s> x5, bag_key_ring (Pilar)
+v_distress_pins   = v_pins.call # distress_locker, distress_key (Karimi)
+v_hut_pins        = v_pins.call # lab_hut door, hut_key (C2 places it)
+v_comms_box_pins  = v_pins.call # C2
+
+v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
+v_ink = ->(n) { "scenarios/eh04_rlyeh/ink/r_#{n}.json" }
+v_crew = lambda do |s, name, sprite, x, y, held = []|
+  <<~J.strip
+    { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
+      "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
+      "behavior": #{v_fight}, "itemsHeld": #{held.to_json} }
+  J
+end
+# A helped cultist's second placement on door_steps, hidden until pq_<s>_helped.
+v_steps = lambda do |s, name, sprite, x, y|
+  <<~J.strip
+    { "id": "#{s}_steps", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
+      "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call('steps').to_json}, "currentKnot": "start",
+      "nonCombatant": true, "hiddenIf": "!globalVars.pq_#{s}_helped" }
+  J
+end
+%>
+{
+  "scenario_brief": "Your ship has stopped off a drowned island. Some of the five crew answer to something under it. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Put down the ones who answer to the island. Leave the rest alone. When you are done, sound the muster call on the bridge.",
+  "endGoal": "Find out which of the five answer to the island, then sound the muster.",
+  "show_scenario_brief": "on_resume",
+  "startRoom": "bridge",
+  "startPosition": { "x": 5, "y": 6 },
+  "resumeSpawn": [
+    { "room": "run_deck", "x": 5, "y": 6, "whenGlobal": "pq_finale" }
+  ],
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
+  "startItemsInInventory": [
+    { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
+      "npcIds": ["hax"], "observations": "Agent HaX is on speed dial." },
+    { "type": "case-file", "id": "rlyeh_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
+      "observations": "Your casebook. What you find on each of the crew goes in here.",
+      "minigameData": { "mode": "deduction" } }
+  ],
+  "globalVariables": {
+    "cap_rules_told": false,
+    "cap_asked_night": false,
+    "cap_asked_engine": false,
+    "cap_key_given": false,
+    "cap_pin_given": false,
+    "cap_login_given": false,
+    "kit_asked_tools": false,
+    "kit_pick_lent": false,
+    "pilar_asked_bags": false,
+    "pilar_asked_locker": false,
+    "pilar_ring_given": false,
+    "pilar_key_given": false,
+    "bell_pw_given": false,
+    "ito_key_given": false,
+    "karimi_key_given": false,
+    "clerk_con_won": false,
+    "clerk_code_given": false,
+    "pq_last_bell": false,
+    "rite_call": 0,
+    "pq_ram_stub_done": false,
+    "pq_finale": false,
+    "deduction_closed": false,
+<% %w[solheim brooks bell ito karimi].each do |s| %>
+    "deduction_verdict_<%= s %>": "",
+    "deduction_outcome_<%= s %>": "",
+    "deduction_decidable_<%= s %>": false,
+<% %w[e c p k].each do |c| %>    "se_intel_<%= s %>_<%= c %>": false,
+<% end %><% %w[p k].each do |c| %>    "se_intel_hs_<%= s %>_<%= c %>": false,
+<% end %>
+    "pq_<%= s %>_handed": false,
+    "pq_<%= s %>_revealed": false,
+    "pq_<%= s %>_seen": false,
+    "pq_<%= s %>_helped": false,
+    "pq_<%= s %>_beaten": false,
+    "pq_<%= s %>_wronged": false,
+    "pq_<%= s %>_taken": false,
+    "pq_<%= s %>_refused": "",
+<% end %>
+    "rlyeh_grade": "",
+    "rlyeh_lost_ids": "",
+    "r_wronged_n": 0,
+    "r_standing_n": 0
+  },
+  "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
+
+<%# ===== The case: people, hearsay facts, deduction with roleSets, quests, accusation. Cells, templates, texts, requiredLocks and dealVars are C2's. ===== %>
+<%
+v_s = %w[solheim brooks bell ito karimi]
+v_first = { 'solheim' => 'Ingrid', 'brooks' => 'Aaliyah', 'bell' => 'Marcus', 'ito' => 'Jun', 'karimi' => 'Hamid' }
+v_full = { 'solheim' => 'Ingrid Solheim', 'brooks' => 'Aaliyah Brooks', 'bell' => 'Dr Marcus Bell', 'ito' => 'Jun Ito', 'karimi' => 'Hamid Karimi' }
+v_role = { 'solheim' => 'Helm', 'brooks' => 'Engineer', 'bell' => 'Surveyor', 'ito' => 'Radio officer', 'karimi' => 'Lookout' }
+v_slot_names = { 'P' => 'errand', 'K' => 'kit bag' }
+
+# Ten hearsay cards, one per P and K cell. Teller i tells (i+1)'s errand and (i+4)'s kit bag, so nobody tells
+# about themselves or twice about one person. Wording is C2's: the text is left blank here (R10 until C2).
+v_cards = v_s.each_with_index.flat_map do |teller, i|
+  [[v_s[(i + 1) % 5], 'P', teller], [v_s[(i + 4) % 5], 'K', teller]]
+end
+v_facts = {}
+v_cards.each do |subj, sl, teller|
+  v_facts["hs_#{subj}_#{sl.downcase}"] = {
+    'text' => "#{v_first[teller]} told you something about #{v_first[subj]}.",
+    'label' => "#{v_full[teller]} says something about #{v_first[subj]}'s #{v_slot_names[sl]}.",
+    'subject' => subj, 'source' => teller,
+    'hearsay' => { 'suspect' => subj, 'clue' => "#{sl.downcase}_mark", 'slot' => sl, 'source' => teller }
+  }
+end
+
+v_pairs = %w[e_mark c_mark p_mark k_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
+
+v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
+v_credit = {
+  'beaten' => '%s answered to the island, and you put them down.',
+  'wronged' => 'You put %s down. They did not deserve it.',
+  'handed_cultist' => 'You vouched for %s, who answered to the island.',
+  'helped_innocent' => 'You helped %s, who meant no harm.',
+  'standing' => '%s answered to the island and was never stopped.',
+  'untouched' => '%s was left alone.',
+  'errand_open' => "%s's errand was never finished."
+}
+
+v_case = {
+  'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
+              [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
+               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Deckhand' },
+               { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => 'Master-at-arms' },
+               { 'id' => 'clerk', 'name' => 'Harbour clerk', 'role' => 'On the radio' }],
+  'intelFacts' => v_facts,
+  'deduction' => {
+    'title' => 'Who answers to the island?',
+    'verdictNoun' => { 'guilty' => 'Answers to the island', 'clear' => 'Clear' },
+    'suspects' => v_s,
+    'slots' => [
+      { 'id' => 'E', 'icon' => 'slot-where', 'label' => 'Engine room', 'perSuspect' => 'exactlyOne' },
+      { 'id' => 'C', 'icon' => 'slot-device', 'label' => 'Contact sheet', 'perSuspect' => 'exactlyOne' },
+      { 'id' => 'P', 'icon' => 'slot-has', 'label' => 'Errand', 'perSuspect' => 'exactlyOne' },
+      { 'id' => 'K', 'icon' => 'slot-access', 'label' => 'Kit bag', 'perSuspect' => 'exactlyOne' }
+    ],
+    'clues' => {
+      'e_mark' => { 'icon' => 'stairs', 'slot' => 'E', 'label' => 'In the engine room off watch', 'clause' => 'was in the engine room with no reason to be' },
+      'e_clean' => { 'icon' => 'stairs/none', 'slot' => 'E', 'label' => 'Not in the engine room' },
+      'c_mark' => { 'icon' => 'phone', 'slot' => 'C', 'label' => "On the hut's contact sheet", 'clause' => "is on the hut's contact sheet" },
+      'c_clean' => { 'icon' => 'phone/none', 'slot' => 'C', 'label' => 'Not on the sheet' },
+      'p_mark' => { 'icon' => 'briefcase', 'slot' => 'P', 'label' => 'Errand does not add up', 'clause' => 'has an errand that does not add up' },
+      'p_clean' => { 'icon' => 'briefcase/none', 'slot' => 'P', 'label' => 'Errand checks out' },
+      'k_mark' => { 'icon' => 'tide', 'slot' => 'K', 'label' => 'Something wrong in the kit bag', 'clause' => 'has something wrong in their kit bag' },
+      'k_clean' => { 'icon' => 'tide/none', 'slot' => 'K', 'label' => 'Nothing in the kit bag' }
+    },
+    'profiles' => [
+      { 'id' => 'cultist', 'label' => 'Answers to the island',
+        'text' => "Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag.",
+        'rule' => { 'any' => v_pairs } }
+    ],
+    'brief' => { 'source' => 'scenario_brief' },
+    'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
+    'solution' => v_s.to_h { |s| [s, s == 'solheim' ? 'cultist' : nil] },
+    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the ones who answer to the island. Leave the rest alone.', 'retry' => 0 },
+    'closeHint' => 'Put down anyone you are sure of. When you are done, sound the muster call on the bridge.',
+    'closeRoute' => 'Sound the muster call on the bridge when you are ready. Anyone you have not dealt with stays as they are.',
+    'boardView' => 'icons',
+    'nudge' => true,
+    'cultists' => { 'min' => 1, 'max' => 3 },
+    'gate' => 0,
+    # The validator wants a tier list for a quests case; there is no doom in the rough version.
+    'tiers' => [{ 'at' => 0, 'label' => 'Slack water' }],
+    'roleSets' => {
+      'cells' => v_s.to_h { |s| [s, %w[E C P K].to_h { |sl| [sl, "#{s}_#{sl.downcase}"] }] },
+      'questOnly' => v_s.to_h { |s| [s, %w[P K]] },
+      'rules' => { 'marksPerCultist' => 2, 'maxGeneralMarks' => 1, 'herrings' => [1, 2], 'herringMarks' => 1,
+                   'hearsayTrue' => 0.75, 'stepsPerMember' => 2, 'questConfirm' => 'vouch' },
+      # No doom in the rough version.
+      'tide' => {},
+      'hearsay' => v_cards.map do |subj, sl, teller|
+        { 'id' => "hs_#{subj}_#{sl.downcase}", 'dealFrom' => { 'subject' => subj, 'slot' => sl },
+          'saysGlobal' => "r_hs_mark_#{subj}_#{sl.downcase}",
+          'text' => { 'mark' => '', 'clean' => '' },
+          'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
+      end
+    },
+    'quests' => v_s.to_h do |s|
+      item, title, want, room, look_p, look_k = {
+        'solheim' => ['solheim_recorder', "Ingrid's recorder", "Ingrid's errand: bring her the recorder from the radio spares drawer.", 'bridge', 'Check her errand', 'Look in her kit bag'],
+        'brooks' => ['brooks_email_print', "Aaliyah's printout", "Aaliyah's errand: bring her the email from the bridge printer.", 'mess', 'Check her errand', 'Look in her kit bag'],
+        'bell' => ['bell_survey_stick', "Marcus's survey stick", "Marcus's errand: bring him the survey stick.", 'mess', 'Check his errand', 'Look in his kit bag'],
+        'ito' => ['ito_handset', "Jun's handset", "Jun's errand: bring him the handset from the radio spares drawer.", 'bridge', 'Check his errand', 'Look in his kit bag'],
+        'karimi' => ['karimi_lamp', "Hamid's lamp", "Hamid's errand: bring him the lamp from the distress locker.", 'open_deck', 'Check his errand', 'Look in his kit bag']
+      }.fetch(s)
+      [s, { 'title' => title, 'want' => want, 'room' => room, 'item' => item,
+            'steps' => [{ 'kind' => 'cell', 'id' => "#{s}_p", 'label' => look_p },
+                        { 'kind' => 'cell', 'id' => "#{s}_k", 'label' => look_k }],
+            'cells' => { '0' => ['P'], '1' => ['K'] }, 'reward' => [],
+            'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] }]
+    end,
+    'accusation' => {
+      'fedAt' => 5,
+      'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
+      'finaleRoom' => 'run_deck',
+      # The server unlocks run_deck at the stamp; this tells the browser, so the door opens without a reload.
+      'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'run_deck' }] },
+      'finaleGlobals' => { 'rlyeh_grade' => 'grade', 'rlyeh_lost_ids' => 'lost_ids', 'r_wronged_n' => 'wronged', 'r_standing_n' => 'standing' },
+      # Placeholder lines: C3 writes the 35 lines; C4 pastes them in.
+      'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, format(v_credit.fetch(o), v_first[s])] }] }
+    }
+  }
+}
+%>
+  "social": <%= JSON.pretty_generate(v_case) %>,
+
+  "rooms": {
+    "bridge": {
+      "type": "room_aes_ops", "door_sign": "Bridge",
+      "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
+      "npcs": [
+        <%= v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4, 4) %>,
+        <%= v_crew.call('ito', 'Jun Ito', 'jun_ito', 7, 4,
+              [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
+                 'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }]) %>,
+        { "id": "hax", "displayName": "Agent HaX", "npcType": "phone", "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start",
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Agent HaX" } },
+        { "id": "clerk", "displayName": "Harbour clerk", "npcType": "phone", "phoneId": "bridge_radio",
+          "storyPath": <%= v_ink.call('clerk').to_json %>, "currentKnot": "start", "nonCombatant": true,
+          "itemsHeld": [
+            { "type": "notes", "id": "hut_box_code_note", "name": "Key box code", "takeable": true, "readable": true,
+              "noticeStyle": "paper", "observations": "The code the clerk read out.",
+              "text": <%= "Hut key box: #{v_hut_box_code}".to_json %> }
+          ] }
+      ],
+      "objects": [
+        { "type": "notes", "id": "muster_call", "name": "Muster call", "sprite": "alarm_panel", "takeable": false,
+          "position": { "x": 2, "y": 3 },
+          "observations": "The muster alarm. Sounding it ends the night's calls.",
+          "triggerOnInteract": [
+            { "type": "confirm_action", "text": "Sound the muster? Every call you have made stands, and anyone you have not dealt with stays as they are.",
+              "confirmLabel": "Sound it", "cancelLabel": "Not yet",
+              "onConfirm": [
+                { "type": "set_global", "key": "pq_last_bell", "value": true },
+                { "type": "set_global", "key": "rite_call", "value": 1 }
+              ] }
+          ] },
+        { "type": "phone", "id": "bridge_radio", "name": "Bridge radio", "phoneId": "bridge_radio",
+          "npcIds": ["clerk"], "position": { "x": 7, "y": 3 }, "takeable": false,
+          "observations": "The ship's radio. The harbour office is on channel." }
+      ]
+    },
+    "captain_cabin": {
+      "type": "room_hq_director", "door_sign": "Captain",
+      "connections": { "west": "bridge" },
+      "npcs": [
+        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 4 },
+          "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
+          "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
+          "itemsHeld": [
+            { "type": "key", "id": "captain_key", "opens_lock": "captain_key", "name": "Captain's key", "takeable": true,
+              "keyPins": <%= v_lifejacket_pins.to_json %>, "observations": "A key on a tag: LIFEJACKET LOCKER." },
+            { "type": "notes", "id": "safe_pin_note", "name": "Safe PIN", "takeable": true, "readable": true,
+              "noticeStyle": "paper", "observations": "The PIN the captain gave you.",
+              "text": <%= "Captain's safe: #{v_safe_pin}".to_json %> },
+            { "type": "notes", "id": "bridge_login_note", "name": "Bridge login", "takeable": true, "readable": true,
+              "noticeStyle": "paper", "observations": "The login the captain gave you.",
+              "text": <%= "Bridge PC login: #{v_bridge_login}".to_json %> }
+          ] }
+      ],
+      "objects": []
+    },
+    "mess": {
+      "type": "room_lw_kitchen", "door_sign": "Mess",
+      "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
+      "npcs": [
+        <%= v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 7, 5) %>,
+        <%= v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 3, 4,
+              [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
+                 'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.',
+                 'text' => "Survey laptop: #{v_bell_password}" }]) %>,
+        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 6, "y": 7 },
+          "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
+          "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
+          "itemsHeld": [
+            { "type": "lockpick", "id": "kit_lockpick", "name": "Lockpick set", "takeable": true,
+              "observations": "Kit's lockpick set, on loan." }
+          ] }
+      ],
+      "objects": []
+    },
+    "engine_room": {
+      "type": "room_aes_plant", "door_sign": "Engine Room",
+      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>],
+      "connections": { "west": "mess" },
+      "npcs": [],
+      "objects": []
+    },
+    "brig": {
+      "type": "room_hospital_staff", "door_sign": "Brig",
+      "connections": { "north": "mess" },
+      "npcs": [
+        { "id": "pilar", "displayName": "Pilar Ocampo", "npcType": "person", "position": { "x": 5, "y": 4 },
+          "spriteSheet": "pilar_ocampo", "spriteVisemes": "assets/characters/pilar_ocampo_visemes.png",
+          "storyPath": <%= v_ink.call('pilar').to_json %>, "currentKnot": "start", "nonCombatant": true,
+          "itemsHeld": [
+            { "type": "key", "id": "bag_key_ring", "opens_lock": "bag_key_ring", "name": "Kit bag key ring", "takeable": true,
+              "keyPins": <%= v_bag_pins.to_json %>, "observations": "A ring of small keys, one per crew kit bag." },
+            { "type": "key", "id": "incident_key", "opens_lock": "incident_key", "name": "Incident locker key", "takeable": true,
+              "keyPins": <%= v_incident_pins.to_json %>, "observations": "A key on a tag: INCIDENT LOCKER." }
+          ] }
+      ],
+      "objects": []
+    },
+    "open_deck": {
+      "type": "room_aes_dock", "door_sign": "Open Deck",
+      "outdoor": { "openSides": ["south"] },
+      "connections": { "east": "bridge", "west": "basin", "north": "run_deck" },
+      "npcs": [
+        <%= v_crew.call('karimi', 'Hamid Karimi', 'kofi_mensah', 5, 5,
+              [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
+                 'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' }]) %>
+      ],
+      "objects": []
+    },
+    "basin": {
+      "type": "room_m09_dock", "door_sign": "Basin",
+      "outdoor": { "openSides": ["west"] },
+      "connections": { "east": "open_deck", "north": "door_steps", "south": "square" },
+      "npcs": [],
+      "objects": []
+    },
+    "square": {
+      "type": "room_lodge_terrace", "door_sign": "Square",
+      "outdoor": { "openSides": ["west", "south"] },
+      "connections": { "north": "basin", "east": "lab_hut" },
+      "npcs": [],
+      "objects": []
+    },
+    "lab_hut": {
+      "type": "room_aes_control", "door_sign": "Lab Hut",
+      "locked": true, "lockType": "key", "requires": "hut_key", "keyPins": <%= v_hut_pins.to_json %>, "pickable": false,
+      "connections": { "west": "square" },
+      "npcs": [],
+      "objects": []
+    },
+    "door_steps": {
+      "type": "room_lodge_terrace", "door_sign": "Door Steps",
+      "outdoor": { "openSides": ["north", "west"] },
+      "connections": { "south": "basin" },
+      "npcs": [
+        <%= v_steps.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3, 6) %>,
+        <%= v_steps.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 4, 5) %>,
+        <%= v_steps.call('bell', 'Dr Marcus Bell', 'marcus_bell', 5, 6) %>,
+        <%= v_steps.call('ito', 'Jun Ito', 'jun_ito', 6, 5) %>,
+        <%= v_steps.call('karimi', 'Hamid Karimi', 'kofi_mensah', 7, 6) %>
+      ],
+      "objects": []
+    },
+    "run_deck": {
+      "type": "room_aes_dock", "door_sign": "Run Deck",
+      "outdoor": { "openSides": ["north", "east"] },
+      "locked": true, "lockType": "password", "requires": <%= v_run_deck.to_json %>,
+      "connections": { "south": "open_deck" },
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "ram_stub", "name": "Run controls", "sprite": "emergency-button", "takeable": false,
+          "position": { "x": 5, "y": 4 },
+          "observations": "The run is not built yet.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "pq_ram_stub_done", "value": true }
+          ] }
+      ]
+    }
+  },
+
+  "creditsTheme": "cyber",
+  "creditsOverlay": { "operation": "R'LYEH", "ticker": ["DROWNED ISLAND", "MUSTER CALLED", "NO BOTTOM FOUND"] },
+  "music": { "events": [
+    { "trigger": "game_loaded", "playlist": "eh" },
+    { "trigger": "global_variable_changed:pq_ram_stub_done", "condition": "value === true",
+      "playlist": "victory", "autoStop": true, "fade": true,
+      "closingCard": { "lines": [
+        { "text": "You got every one of them, and nobody innocent paid for it.", "condition": "globalVars.rlyeh_grade === 'best'" },
+        { "text": "Not a clean night. Someone innocent paid, or one of them is still loose.", "condition": "globalVars.rlyeh_grade === 'middle'" },
+        { "text": "Too much went wrong tonight, and the ship will pay for it.", "condition": "globalVars.rlyeh_grade === 'full'" },
+        { "text": "Every call went their way. They have what they came for.", "condition": "globalVars.rlyeh_grade === 'fed'" }
+      ] },
+      "credits": [
+        { "text": "MISSION COMPLETE", "style": "title" },
+        { "section": "THE CREW", "memberCredits": true },
+        { "text": "The muster is over. The calls you made stand." }
+      ] }
+  ] },
+
+  "objectives": [],
+  "triggers": [
+    { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
+      "actions": [{ "type": "open_rite", "trigger": "auto" }] },
+    { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
+      "actions": [{ "type": "open_rite", "trigger": "auto" }] }
+  ]
+}
