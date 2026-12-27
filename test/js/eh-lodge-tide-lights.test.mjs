@@ -168,7 +168,14 @@ const ok = (m, g) => {
 };
 
 test('Gwen: the lights barks and the frightened line are appended after the tide runs, and fire when they should', () => {
-    const tail = maps.slice(-4);
+    // In the joined lodge the caller's cost bark (another tide event) follows these four, so find the block, then check
+    // that it sits after the tide runs and that only later events' mappings follow it.
+    const start = maps.findIndex((m) => m.eventPattern === 'global_variable_changed:tide_lights_dip2');
+    assert.ok(start > 0, 'the dip2 bark is there');
+    const tail = maps.slice(start, start + 4);
+    const lastRun = maps.reduce((at, m, i) => (/^global_variable_changed:tide_deep_/.test(m.eventPattern) ? i : at), -1);
+    assert.ok(start > lastRun, 'after the tide runs');
+    assert.deepEqual(maps.slice(start + 4).map((m) => m.eventPattern), ['global_variable_changed:tide_caller_cost']);
     assert.deepEqual(tail.map((m) => m.eventPattern), [
         'global_variable_changed:tide_lights_dip2', 'global_variable_changed:tide_lights_saved',
         'global_variable_changed:tide_lights_reset', 'npc_left_post:ded_l_steward']);
