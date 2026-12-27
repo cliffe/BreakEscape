@@ -10281,7 +10281,7 @@ CREDITS
     <%# T5 tide event "lights fail" (S11): the cost, the town's fix, and the fix before the blackout. The saved path sets tide_lights_saved,
         never tide_lights_reset, so a fix the server refuses at the deadline still leaves the blackout to happen. %>
     { "id": "t_tide_lights_cost", "on": "global_variable_changed:tide_lights_cost", "where": { "value": true }, "condition": "!globalVars.tide_lights_reset", "actions": [ { "type": "hint", "title": "", "message": "The main fuse blows. The lodge drops to its emergency lamps. The fuse board is on the back wall of the hall." } ] },
-    { "id": "t_tide_lights_back", "on": "global_variable_changed:tide_lights_back", "where": { "value": true }, "actions": [ { "type": "hint", "title": "", "message": "Someone from the town has fixed the fuse. The lights are back." } ] },
+    { "id": "t_tide_lights_back", "on": "global_variable_changed:tide_lights_back", "where": { "value": true }, "condition": "!globalVars.pq_finale", "actions": [ { "type": "hint", "title": "", "message": "Someone from the town has fixed the fuse. The lights are back." } ] },
     { "id": "t_tide_lights_saved", "on": "objective_task_completed:tide_lights_fixed", "actions": [ { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights steady." }, { "type": "set_global", "key": "tide_lights_saved", "value": true } ] },
     <%# T5 cold caller (S11): Gordon Hale's call on the foyer desk phone. %>
     { "id": "t_tide_caller_refused", "on": "global_variable_changed:tide_caller_refused", "where": { "value": true }, "actions": [ { "type": "hint", "title": "", "message": "You stopped the list going out." } ] },

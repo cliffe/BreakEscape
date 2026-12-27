@@ -136,6 +136,9 @@ test('ignored: dark until the town fixes it (3 minutes), one announcement, the b
     assert.equal(darkRooms(reload(g)), DIM_ROOMS.length, 'still dark after a reload');
     assert.equal(timer('tide_lights_back_t').delayMs, 180000);
     assert.deepEqual(townFix(g), ['Someone from the town has fixed the fuse. The lights are back.']);
+    const hint = trigger('t_tide_lights_back').condition;
+    assert.equal(evaluateActionCondition(hint, fresh(DARK)), true);
+    assert.equal(evaluateActionCondition(hint, fresh({ ...DARK, pq_finale: true })), false, 'no town-fix hint in the finale');
     assert.equal(darkRooms(g), 0);
     assert.deepEqual(useBoard(g), { said: ['The fuses look fine.'], tasks: [] });
     assert.deepEqual(townFix(reload(g)), []);
