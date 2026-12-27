@@ -198,6 +198,10 @@ v_roles = [
     "r_handler_first_wrong": false,
     "r_bridge_pc_bugged": false,
     "r_bridge_pc_captured": false,
+    "r_down_solheim": false,
+    "r_down_brooks": false,
+    "r_down_bell": false,
+    "r_down_ito": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "v_turned": false,
@@ -686,7 +690,8 @@ v_objs = {
 # K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 3 s later, once. No condition:
 # the beaten or wronged global is written after the fight settles, and ko_scene closes silently if neither is set.
 # Kits: when the player shoots a crewmate in the same room, the other one there says so (barker => [shot, line]).
-# No condition (DL51: no pq_ reads on a fight-side field), so a downed barker may still bark; accepted.
+# A downed barker says nothing: the handler sets r_down_<barker> on their knock-out (DL51: no pq_ reads on a fight-side
+# field). A false condition leaves the onceOnly mapping unspent.
 v_shot_barks = {
   'ito' => ['solheim', "You shot Ingrid! Who's going to steer now?"],
   'solheim' => ['ito', "Jun's down. Put that gun away, now."],
@@ -699,7 +704,8 @@ v_ko = lambda do |npc|
                        [{ 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 3000,
                           'conversationMode' => 'person-chat', 'targetKnot' => 'ko_scene' }]
   if (shot = v_shot_barks[h['id']])
-    h['eventMappings'] << { 'eventPattern' => "npc_shot:#{shot[0]}", 'onceOnly' => true, 'barkInRoomOnly' => true, 'bark' => shot[1] }
+    h['eventMappings'] << { 'eventPattern' => "npc_shot:#{shot[0]}", 'condition' => "globalVars.r_down_#{h['id']} !== true",
+                            'onceOnly' => true, 'barkInRoomOnly' => true, 'bark' => shot[1] }
   end
   JSON.generate(h)
 end
@@ -757,7 +763,9 @@ end
                    { 'eventPattern' => "global_variable_changed:pq_#{s}_wronged", 'condition' => "globalVars.pq_#{s}_wronged === true && globalVars.r_handler_first_wrong !== true", 'onceOnly' => true,
                      'setGlobal' => { 'r_handler_first_wrong' => true },
                      'sendTimedMessage' => { 'delay' => 1000, 'message' => "#{n} wasn't one of them. Go back over the casebook before you go for anyone else." } }]
-                }.map(&:to_json).join(",\n            ") %>
+                }.concat(%w[solheim brooks bell ito].map { |s|
+                  { 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true, 'setGlobal' => { "r_down_#{s}" => true } }
+                }).map(&:to_json).join(",\n            ") %>
           ] },
         { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
           "voice": <%= v_voice.fetch('clerk') %>,
