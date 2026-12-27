@@ -5263,6 +5263,23 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_art_m01_rooms": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "stand_in_break",
+    "stand_in_it",
+    "stand_in_kevin",
+    "stand_in_maya"
+   ]
+  },
+  "test_art_m02_rooms": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "stand_guard"
+   ]
+  },
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},

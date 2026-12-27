@@ -91,6 +91,7 @@ import { pcSessions } from '../systems/pc-sessions.js';  // Sign-in PC sessions 
 import { networkLinks } from '../systems/network-links.js';  // Footholds and the jack (slice 9.3a; sets window.networkLinks)
 import { wifiPanel } from '../systems/wifi-panel.js';  // Wi-Fi panel rows and portal (ca20 E1; sets window.wifiPanel)
 import { plantHiding } from '../systems/plant-hiding.js';  // Hide a device in any plant (plant-hiding plan; sets window.plantHiding)
+import { tilemapTiledJSON, registerRoomMaps, queueRoomMapsForScenario, missingRoomMaps, roomTypesOf, ensureRoomMaps, ensureRoomMap } from '../systems/room-maps.js';  // Room maps load only for the rooms a scenario names (sets window.RoomMaps)
 import '../systems/room-preload.js';  // Room preload planner and loader helpers (off by default; sets window.roomPreload)
 import '../systems/room-dormancy.js';  // Dormant preview rooms: camera filter, wake seams (sets window.roomDormancy; S3a)
 import '../systems/room-wake.js';  // Wake triggers and the first-entry handshake (sets window.roomWake, window.firstEntry; S3b)
@@ -124,6 +125,223 @@ function watchGameClockAnchors(clock) {
     check();
 }
 
+// Room maps (Tiled JSON), one literal line per map: the validators read the room types from these lines.
+// Only the maps a scenario's rooms name are loaded (systems/room-maps.js); every key stays here so a saved
+// game keeps its rooms. Held art sets list their own maps in systems/art-sets.js.
+export const ROOM_MAPS = [
+    tilemapTiledJSON('room_reception', 'rooms/room_reception.json'),
+    tilemapTiledJSON('room_office', 'rooms/room_office.json'),
+    tilemapTiledJSON('room_ceo', 'rooms/room_ceo.json'),
+    tilemapTiledJSON('room_closet', 'rooms/room_closet.json'),
+    tilemapTiledJSON('room_bb_store', 'rooms/room_bb_store.json'), // Biometric Breach storage closet: room_m09_tape without its m09 sign, keypad, legend and reel deck, plus a wall safe spot
+    tilemapTiledJSON('room_servers', 'rooms/room_servers.json'),
+
+    // Load new variable-sized rooms for grid system
+    tilemapTiledJSON('small_room_1x1gu', 'rooms/small_room_1x1gu.json'),
+    tilemapTiledJSON('small_room_storage_1x1gu', 'rooms/small_room_storage_1x1gu.json'),
+    tilemapTiledJSON('hall_1x2gu', 'rooms/hall_1x2gu.json'),
+
+    // Load additional office room variants
+    tilemapTiledJSON('room_meeting', 'rooms/room_meeting.json'), // Meeting room layout
+    tilemapTiledJSON('room_break', 'rooms/room_break.json'), // Meeting room layout variant
+    tilemapTiledJSON('room_it', 'rooms/room_IT.json'),     // IT office with servers and tech equipment
+    tilemapTiledJSON('room_hospital_ward', 'rooms/room_hospital_ward.json'), // Large hospital ward (2x wide) for healthcare scenarios
+    tilemapTiledJSON('room_battery_hall',  'rooms/room_battery_hall.json'),  // SIS02: industrial lithium-ion battery storage hall
+    tilemapTiledJSON('room_control_1x2gu', 'rooms/room_control_1x2gu.json'), // SIS02: SCADA control room (1x2 grid units)
+    tilemapTiledJSON('room_archive_1x2gu', 'rooms/room_archive_1x2gu.json'), // SIS03: evidence archive / document storage room (1x2 grid units)
+    tilemapTiledJSON('room_library_1x2gu', 'rooms/room_library_1x2gu.json'), // library / reading room (1x2 grid units)
+
+    // Load small office 1x1 GU room variants
+    // standard room with items along north wall, plus 2 variants with different item arrangements for variety
+    tilemapTiledJSON('small_office_room1_1x1gu', 'rooms/small_office_room1_1x1gu.json'),
+    tilemapTiledJSON('small_office_room2_1x1gu', 'rooms/small_office_room2_1x1gu.json'),
+    tilemapTiledJSON('small_office_room3_1x1gu', 'rooms/small_office_room3_1x1gu.json'),
+    tilemapTiledJSON('small_office_room4_1x1gu', 'rooms/small_office_room4_1x1gu.json'), // Left-desk small office variant
+
+    // Load small closet/utility room variants
+    tilemapTiledJSON('small_room_closet_east_connections_only_1x1gu', 'rooms/small_room_closet_east_connections_only_1x1gu.json'), // Closet with east door only
+
+    // Generated layout variants (existing tilesets/objects only)
+    tilemapTiledJSON('room_security', 'rooms/room_security.json'), // Dual-desk security office
+    tilemapTiledJSON('room_lab', 'rooms/room_lab.json'),           // Tech/lab workbench room
+    tilemapTiledJSON('room_hospital_office', 'rooms/room_hospital_office.json'), // Hospital admin office (room6)
+    tilemapTiledJSON('room_hospital_office_it', 'rooms/room_hospital_office_it.json'), // Hospital IT department: desk bank, workbench, comms rack
+    tilemapTiledJSON('room_hospital_office_cto', 'rooms/room_hospital_office_cto.json'), // Hospital executive office: one desk, meeting chairs, bookcases
+    tilemapTiledJSON('room_hospital_office_security', 'rooms/room_hospital_office_security.json'), // Hospital security office: CCTV desk, key cabinet, lockers
+    tilemapTiledJSON('room_hospital_cto_office', 'rooms/room_hospital_cto_office.json'), // Small hospital CTO office (room6)
+    tilemapTiledJSON('room_hospital_reception', 'rooms/room_hospital_reception.json'), // Hospital reception (room6)
+    tilemapTiledJSON('room_hospital_meeting', 'rooms/room_hospital_meeting.json'), // Hospital conference room (room6)
+    tilemapTiledJSON('room_hospital_servers', 'rooms/room_hospital_servers.json'), // Hospital server room (room6)
+    tilemapTiledJSON('room_hospital_hall', 'rooms/room_hospital_hall.json'), // Hospital corridor (2x1 GU, baked-in south wall)
+    tilemapTiledJSON('room_hospital_hall_ward', 'rooms/room_hospital_hall_ward.json'), // Hospital corridor variant: trolley bed, IV pump, alarm panel
+    tilemapTiledJSON('room_hospital_hall_waiting', 'rooms/room_hospital_hall_waiting.json'), // Hospital corridor variant: row of waiting seats
+    tilemapTiledJSON('room_hospital_waiting_1x1gu', 'rooms/room_hospital_waiting_1x1gu.json'), // Small hospital waiting area / vestibule (1x1 GU)
+    tilemapTiledJSON('room_hospital_storage_1x1gu', 'rooms/room_hospital_storage_1x1gu.json'), // Small hospital store room (1x1 GU)
+    tilemapTiledJSON('room_hospital_staff', 'rooms/room_hospital_staff.json'), // Hospital night staff / handover room (room6, 2x2 GU, doors on all four sides)
+    // University (campus) rooms, builder maps in scripts/generate_rooms.py (room_uni_*)
+    tilemapTiledJSON('room_uni_foyer', 'rooms/room_uni_foyer.json'), // University foyer / atrium: crest, heritage display, recruiter's stand (2x2 GU)
+    tilemapTiledJSON('room_uni_lab', 'rooms/room_uni_lab.json'), // Computer teaching lab: two benches of PCs, projector screen, whiteboard (2x2 GU)
+    tilemapTiledJSON('room_uni_common', 'rooms/room_uni_common.json'), // Student common room: lockers, kitchenette, snack machine, sofa (2x2 GU)
+    tilemapTiledJSON('room_uni_corridor', 'rooms/room_uni_corridor.json'), // University corridor: lockers, noticeboard, pigeonholes, drop box (2x1 GU, two visible floor rows)
+    tilemapTiledJSON('room_uni_library', 'rooms/room_uni_library.json'), // Library front desk: shelves, issue desk, floor safe slot (2x1 GU, two visible floor rows)
+    tilemapTiledJSON('room_uni_office', 'rooms/room_uni_office.json'), // Academic's office: door card, whiteboard slot, desk with PC (2x1 GU, two visible floor rows)
+    tilemapTiledJSON('room_uni_workshop', 'rooms/room_uni_workshop.json'), // Maker space / workshop: scoreboard and build screens, island workbench (2x2 GU)
+    tilemapTiledJSON('room_uni_lecture', 'rooms/room_uni_lecture.json'), // Lecture theatre: whiteboard, projector screen, bench and lectern, three tiered seat rows (4x2 GU)
+    tilemapTiledJSON('room_uni_special', 'rooms/room_uni_special.json'), // Special Collections: bookcases, reading table on a rug, archive safe slot (2x2 GU)
+    tilemapTiledJSON('room_uni_seminar', 'rooms/room_uni_seminar.json'), // Seminar room: whiteboard between blinds, long table, flip chart (2x2 GU)
+    tilemapTiledJSON('room_uni_staff', 'rooms/room_uni_staff.json'), // Open-plan staff office: three desk pods, kitchenette, pigeonholes, photocopier (4x2 GU)
+    tilemapTiledJSON('room_uni_foyer_night', 'rooms/room_uni_foyer_night.json'), // Foyer in the evening, fair taken down: crest, display, waiting seats (2x2 GU; crypto4)
+    tilemapTiledJSON('room_uni_common_dropin', 'rooms/room_uni_common_dropin.json'), // Common room round a drop-in table, wall screen and sofa (2x2 GU; crypto4)
+    tilemapTiledJSON('room_uni_lab3', 'rooms/room_uni_lab3.json'), // Lab 3: two PC benches, shared PC by the S door with notice and sign-in sheet (2x2 GU; crypto4)
+    // Awareness training rooms, one per company (copies of room_uni_seminar, hand-maintained with room_edit.py)
+    tilemapTiledJSON('room_aw_brightwell', 'rooms/room_aw_brightwell.json'), // Brightwell Foods finance training room (2x2 GU)
+    tilemapTiledJSON('room_aw_tarrowby', 'rooms/room_aw_tarrowby.json'), // Tarrowby Logistics depot training room (2x2 GU)
+    tilemapTiledJSON('room_aw_quayholt', 'rooms/room_aw_quayholt.json'), // Quayholt Insurance service-desk training room (2x2 GU)
+    tilemapTiledJSON('room_aw_merrin_sallow', 'rooms/room_aw_merrin_sallow.json'), // Merrin & Sallow Architects studio meeting room (2x2 GU)
+    tilemapTiledJSON('room_aw_carrholme', 'rooms/room_aw_carrholme.json'), // Carrholme Services support-services training room (2x2 GU)
+    tilemapTiledJSON('room_aw_merrin_lobby', 'rooms/room_aw_merrin_lobby.json'), // Merrin & Sallow reception lobby (E12; uses the room_aw_merrin_sallow sheet)
+    tilemapTiledJSON('room_zds_reception', 'rooms/room_zds_reception.json'), // m03 Zero Day lobby: WHITEHAT sign, marble desk, plaque, awards, leather sofa (2x2 GU)
+    tilemapTiledJSON('room_zds_conference', 'rooms/room_zds_conference.json'), // m03 boardroom: whiteboard, wall screen, walnut table, leather chairs (2x2 GU)
+    tilemapTiledJSON('room_zds_office', 'rooms/room_zds_office.json'), // m03 consultant's office: desk with PC and photo, review, camp bed (2x2 GU)
+    tilemapTiledJSON('room_zds_ceo', 'rooms/room_zds_ceo.json'), // m03 CEO office: mahogany desk, portrait, filing cabinet, drinks cabinet, rug (2x2 GU)
+    tilemapTiledJSON('room_zds_servers', 'rooms/room_zds_servers.json'), // m03 server room: two rack rows, marketplace board, wall safe, VM desk, ops bench (2x2 GU)
+    tilemapTiledJSON('room_zds_hall', 'rooms/room_zds_hall.json'), // m03 corridor: threat map, WHITEHAT sign, water cooler, planter (2x1 GU, 10x6)
+    tilemapTiledJSON('room_zds_hall_exec', 'rooms/room_zds_hall_exec.json'), // m03 executive-wing corridor: carpet, prints, clock, PRIVATE plate (2x1 GU, 10x6)
+    tilemapTiledJSON('room_aes_hall1', 'rooms/room_aes_hall1.json'), // m04 Battery Hall 1: Rack Bank C rows, dial thermometer, status display, H2 detector (4x2 GU, 20x10)
+    tilemapTiledJSON('room_aes_hall2', 'rooms/room_aes_hall2.json'), // m04 Battery Hall 2 / inverter room: banks A and B, BMS cabinet, inverter rows (4x2 GU, 20x10)
+    tilemapTiledJSON('room_aes_plant', 'rooms/room_aes_plant.json'), // m04 inverter / plant room: ESD station, switchgear, transformer, generator, bench (2x2 GU)
+    tilemapTiledJSON('room_aes_workshop', 'rooms/room_aes_workshop.json'), // m04 engineering workshop: terminal bench, test bench, OT racks (2x2 GU)
+    tilemapTiledJSON('room_aes_security', 'rooms/room_aes_security.json'), // m04 security office: camera wall, console, lockers (2x2 GU)
+    tilemapTiledJSON('room_aes_ops', 'rooms/room_aes_ops.json'), // m04 operations office: duty engineer's desk, kitchenette, noticeboard (2x2 GU)
+    tilemapTiledJSON('room_aes_reception', 'rooms/room_aes_reception.json'), // m04 gatehouse reception: Albion sign, security counter, PPE station (2x2 GU)
+    tilemapTiledJSON('room_aes_control', 'rooms/room_aes_control.json'), // m04 SCADA control room: HMI console, operator chairs (2x1 GU, 10x6)
+    tilemapTiledJSON('room_aes_dock', 'rooms/room_aes_dock.json'), // m04 loading dock: roller shutter, pallets, bay lines (2x2 GU)
+    tilemapTiledJSON('room_hce_trading', 'rooms/room_hce_trading.json'), // m06 HashChain trading floor: ticker, market wall, trading desks (2x2 GU)
+    tilemapTiledJSON('room_hce_lobby', 'rooms/room_hce_lobby.json'), // m06 HashChain lobby: wordmark, curved desk, ATM, lounge (2x2 GU)
+    tilemapTiledJSON('room_hce_hall', 'rooms/room_hce_hall.json'), // m06 HashChain checkpoint: noticeboard, guard desk (2x1 GU, 10x6)
+    tilemapTiledJSON('room_hce_office', 'rooms/room_hce_office.json'), // m06 HashChain Irina's office: bookcases, maths whiteboard, desk (2x2 GU)
+    tilemapTiledJSON('room_hce_lab', 'rooms/room_hce_lab.json'), // m06 HashChain blockchain lab: mining rigs, node shelf, analyst desks (2x2 GU)
+    tilemapTiledJSON('room_hce_servers', 'rooms/room_hce_servers.json'), // m06 HashChain server room: rack rows, ops bench, console (2x2 GU)
+    tilemapTiledJSON('room_hce_vault', 'rooms/room_hce_vault.json'), // m06 HashChain data centre: custody cage, HSMs, custody console (2x2 GU)
+    tilemapTiledJSON('room_hce_exec_hall', 'rooms/room_hce_exec_hall.json'), // m06 HashChain executive wing: runner, press clipping, console table (2x1 GU, 10x6)
+    tilemapTiledJSON('room_hce_ceo', 'rooms/room_hce_ceo.json'), // m06 HashChain Satoshi's office: desk, screens, display case, sofa (2x2 GU)
+    tilemapTiledJSON('room_qdc_lobby', 'rooms/room_qdc_lobby.json'), // m05 QDC reception: wordmark, security desk, speed gates, waiting area (2x2 GU)
+    tilemapTiledJSON('room_qdc_hall', 'rooms/room_qdc_hall.json'), // m05 QDC main corridor: noticeboard, posters, vending (2x1 GU, 10x6)
+    tilemapTiledJSON('room_qdc_server_hall', 'rooms/room_qdc_server_hall.json'), // m05 QDC server hallway: badge reader, notices, comms cabinet (2x1 GU, 10x6)
+    tilemapTiledJSON('room_qdc_break', 'rooms/room_qdc_break.json'), // m05 QDC break room: kitchenette, espresso, tables, sofa (2x2 GU)
+    tilemapTiledJSON('room_ca20_cafe', 'rooms/room_ca20_cafe.json'), // ca20 BeanBarrow café: a copy of room_qdc_break under its own name (10x10)
+    tilemapTiledJSON('room_qdc_open', 'rooms/room_qdc_open.json'), // m05 QDC open-plan office: desk banks, IT corner, rollout screen (2x2 GU)
+    tilemapTiledJSON('room_qdc_torres', 'rooms/room_qdc_torres.json'), // m05 QDC Torres' office: desk, bookcase, lattice board, family drawing (2x2 GU)
+    tilemapTiledJSON('room_qdc_security', 'rooms/room_qdc_security.json'), // m05 QDC security office (Patricia): CCTV wall, suspects board, filing (2x2 GU)
+    tilemapTiledJSON('room_qdc_servers', 'rooms/room_qdc_servers.json'), // m05 QDC server room: rack rows, research terminal, drop-site bench (2x2 GU)
+    tilemapTiledJSON('room_qdc_vault', 'rooms/room_qdc_vault.json'), // m05 QDC key vault: key safes, HSM racks, upload terminal (2x2 GU)
+    tilemapTiledJSON('room_hq_lobby', 'rooms/room_hq_lobby.json'), // m08 SAFETYNET HQ lobby: reception, alert screen, memorial wall, security line (2x2 GU)
+    tilemapTiledJSON('room_hq_director', 'rooms/room_hq_director.json'), // m08 SAFETYNET Director's office: desk on a rug, safe, bookcase, credenza (2x2 GU)
+    tilemapTiledJSON('room_hq_ops', 'rooms/room_hq_ops.json'), // m08 SAFETYNET operations floor: status wall, desks, print tray (2x2 GU)
+    tilemapTiledJSON('room_hq_intel', 'rooms/room_hq_intel.json'), // m08 SAFETYNET intelligence analysis: tactical board, console, desk (2x1 GU, 10x6)
+    tilemapTiledJSON('room_hq_servers', 'rooms/room_hq_servers.json'), // m08 SAFETYNET server room: two rack rows, GitList and relay desks (2x2 GU)
+    tilemapTiledJSON('room_hq_archives', 'rooms/room_hq_archives.json'), // m08 SAFETYNET security archives: shelves, mobile stack, desks (2x1 GU, 10x6)
+    tilemapTiledJSON('room_hq_crypto', 'rooms/room_hq_crypto.json'), // m08 SAFETYNET cryptography lab: key cabinet, cipher board, Enigma, desks (2x2 GU)
+    tilemapTiledJSON('room_hq_interview', 'rooms/room_hq_interview.json'), // m08 SAFETYNET interrogation suite: table, mirror, evidence wall (2x2 GU)
+    tilemapTiledJSON('room_hq_break', 'rooms/room_hq_break.json'), // m08 SAFETYNET staff room: kitchenette, coffee machine, three lockers, tables (2x2 GU)
+    tilemapTiledJSON('room_qdc_lab', 'rooms/room_qdc_lab.json'), // m05 QDC Heisenberg lab: cryostat, laser bench, glovebox, lab bench (2x2 GU)
+    tilemapTiledJSON('room_pnw_checkpoint', 'rooms/room_pnw_checkpoint.json'), // m07 PNW Grid security checkpoint: guard counter, muster board, screening lane (2x2 GU)
+    tilemapTiledJSON('room_pnw_ops', 'rooms/room_pnw_ops.json'), // m07 PNW Grid operations floor: video wall, substation map, console rows, supervisor's dais (2x2 GU)
+    tilemapTiledJSON('room_pnw_servers', 'rooms/room_pnw_servers.json'), // m07 PNW Grid server hall: rack rows, SCADA backup server, VM terminal, relay (2x2 GU)
+    tilemapTiledJSON('room_pnw_scada', 'rooms/room_pnw_scada.json'), // m07 PNW Grid SCADA control: mimic board, countdown, master desk (2x1 GU, 10x6)
+    tilemapTiledJSON('room_pnw_genhall', 'rooms/room_pnw_genhall.json'), // m07 PNW Grid backup generation hall: ATS-1, gensets, day tank (4x2 GU, 20x10)
+    tilemapTiledJSON('room_pnw_vault', 'rooms/room_pnw_vault.json'), // m07 PNW Grid cable vault: cable ladder, splice, trench (2x1 GU, 10x6)
+    tilemapTiledJSON('room_m09_dock', 'rooms/room_m09_dock.json'), // m09 Mountain States Records & Retention loading dock yard: shutter, guard hut desk, pallets, fence (2x2 GU)
+    tilemapTiledJSON('room_m09_front', 'rooms/room_m09_front.json'), // m09 Mountain States Records & Retention front desk: counter, Noor's desk, box trolleys (2x2 GU)
+    tilemapTiledJSON('room_m09_stacks', 'rooms/room_m09_stacks.json'), // m09 Mountain States Records & Retention open stacks: client-deposit shelving bays, H&L bay (4x2 GU, 20x10)
+    tilemapTiledJSON('room_m09_closet', 'rooms/room_m09_closet.json'), // m09 Mountain States Records & Retention server closet: rack, degausser (1x1 GU, 5x6)
+    tilemapTiledJSON('room_m09_passage', 'rooms/room_m09_passage.json'), // m09 Mountain States Records & Retention staff passage: noticeboard, hooks (2x1 GU, 10x6)
+    tilemapTiledJSON('room_m09_reading', 'rooms/room_m09_reading.json'), // m09 Mountain States Records & Retention reading room: reading desk, drop terminal, microfiche (2x1 GU, 10x6)
+    tilemapTiledJSON('room_m09_restricted', 'rooms/room_m09_restricted.json'), // m09 Mountain States Records & Retention restricted stacks: hatch counter, binders (2x2 GU)
+    tilemapTiledJSON('room_m09_cage', 'rooms/room_m09_cage.json'), // m09 Mountain States Records & Retention restricted cage: shredder line, plan cabinet (2x2 GU)
+    tilemapTiledJSON('room_m09_office', 'rooms/room_m09_office.json'), // m09 Mountain States Records & Retention Sorensen's office: binders, credenza, floor safe (2x2 GU)
+    tilemapTiledJSON('room_m09_tape', 'rooms/room_m09_tape.json'), // m09 Mountain States Records & Retention tape room: reel shelves, reel deck, shelf-mark legend (2x2 GU)
+    tilemapTiledJSON('room_m09_salvage', 'rooms/room_m09_salvage.json'), // m09 Mountain States Records & Retention salvage cage: Tomb Beta rack, crates (2x1 GU, 10x6)
+    tilemapTiledJSON('room_m10_forward', 'rooms/room_m10_forward.json'), // m10 Tomb Gamma forward post: gravel, fence, vans, folding table, gate hut (4x2 GU, 20x10)
+    tilemapTiledJSON('room_m10_tunnel', 'rooms/room_m10_tunnel.json'), // m10 Tomb Gamma blast tunnel: caged bulbs, guard post desk, ladder (2x1 GU, 10x6)
+    tilemapTiledJSON('room_m10_security', 'rooms/room_m10_security.json'), // m10 Tomb Gamma security office: monitoring desk, records cupboard, fitter's locker (2x2 GU)
+    tilemapTiledJSON('room_m10_workshop', 'rooms/room_m10_workshop.json'), // m10 Tomb Gamma workshop floor: benches, cracker rack (2x2 GU)
+    tilemapTiledJSON('room_m10_power', 'rooms/room_m10_power.json'), // m10 Tomb Gamma power room: Bakelite load board, bypass, battery bay (2x2 GU)
+    tilemapTiledJSON('room_m10_hall', 'rooms/room_m10_hall.json'), // m10 Tomb Gamma server hall (old command room): plotting board, release console, racks, sealed hatch (4x2 GU, 20x10)
+    tilemapTiledJSON('room_m10_gallery', 'rooms/room_m10_gallery.json'), // m10 Tomb Gamma gallery: walkway, slit windows, outer lock keypad (2x1 GU, 10x6)
+    tilemapTiledJSON('room_m10_core', 'rooms/room_m10_core.json'), // m10 Tomb Gamma core: key console, core host terminal, service door (2x2 GU)
+    tilemapTiledJSON('room_m01_reception', 'rooms/room_m01_reception.json'), // m01 Viral Dynamics Media reception: counter, waiting area (2x2 GU)
+    tilemapTiledJSON('room_m01_derek', 'rooms/room_m01_derek.json'), // m01 Derek's office: exec desk, credenza, safe and keypad cabinet (1x1 GU)
+    tilemapTiledJSON('room_m01_office', 'rooms/room_m01_office.json'), // m01 open-plan office: desk pods, campaign screen, filming corner (2x2 GU)
+    tilemapTiledJSON('room_m01_conference', 'rooms/room_m01_conference.json'), // m01 conference room: meeting table, pitch screen, storyboard, refreshments (2x2 GU)
+    tilemapTiledJSON('room_lodge_office', 'rooms/room_lodge_office.json'), // eh_lodge: the secretary's office: desk, fixed chair, drawer, door controller (10x10)
+    tilemapTiledJSON('room_lodge_terrace', 'rooms/room_lodge_terrace.json'), // eh_lodge: the terrace: flags, sea wall, lamps, oak bench (10x10)
+    tilemapTiledJSON('room_lodge_library', 'rooms/room_lodge_library.json'), // eh_lodge: the library: shelving, oval table, catalogue PC, copier (10x10)
+    tilemapTiledJSON('room_lodge_bar', 'rooms/room_lodge_bar.json'), // eh_lodge: the snug bar: oak counter, back bar, round tables (10x10)
+    tilemapTiledJSON('room_lodge_hall', 'rooms/room_lodge_hall.json'), // eh_lodge: the Great Hall: oak, red runner, AV table, pews, sea window (10x10)
+    tilemapTiledJSON('room_lodge_foyer', 'rooms/room_lodge_foyer.json'), // eh_lodge: the foyer: marble chequer, porter's desk, raffle and members' tables (10x10)
+    tilemapTiledJSON('room_lodge_quay', 'rooms/room_lodge_quay.json'), // eh_lodge: the harbour quay (start): wet cobbles, kerb, moored hulls, bollards, lamps (4x2 GU, 20x10)
+    tilemapTiledJSON('room_lodge_porch', 'rooms/room_lodge_porch.json'), // eh_lodge: the porch: the chapel's west front, the one-way entry (10x10)
+    tilemapTiledJSON('room_lodge_undercroft', 'rooms/room_lodge_undercroft.json'), // eh_lodge: the undercroft: wet stone, frieze, the sunken font under Dagon's post (4x2 GU, 20x10)
+    tilemapTiledJSON('room_lodge_culvert', 'rooms/room_lodge_culvert.json'), // eh_lodge: the culvert: wet cave rock, the sea's channel (lore only, 10x10)
+    tilemapTiledJSON('room_lodge_cloakroom', 'rooms/room_lodge_cloakroom.json'), // eh_lodge: the cloakroom: coats on hooks, stick stand, bench, credenza (10x6)
+    tilemapTiledJSON('room_lodge_vestry', 'rooms/room_lodge_vestry.json'), // eh_lodge: the vestry: cold flags, robing press, lectern and candles, reader desk (10x10)
+    tilemapTiledJSON('room_eh_skel_library', 'rooms/room_eh_skel_library.json'), // test_eh_art_skeleton: library sheet on the existing wall skeleton
+    tilemapTiledJSON('room_eh_skel_vestry', 'rooms/room_eh_skel_vestry.json'), // test_eh_art_skeleton: vestry sheet on the existing wall skeleton
+    tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'), // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
+    tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'), // test_eh_art_skeleton: office sheet on the existing wall skeleton
+    tilemapTiledJSON('room_eh_lodge_sea_steps', 'rooms/room_eh_lodge_sea_steps.json'), // A3 sea steps (art type, 11 wide)
+    tilemapTiledJSON('room_eh_lodge_quay', 'rooms/room_eh_lodge_quay.json'), // A4 quay (art type, 21 wide, two-half shell in one 672x320 sheet)
+    tilemapTiledJSON('room_eh_lodge_porch', 'rooms/room_eh_lodge_porch.json'), // A4 porch (art type, 11 wide)
+    tilemapTiledJSON('room_eh_lodge_terrace', 'rooms/room_eh_lodge_terrace.json'), // A5 terrace (art type, 11 wide)
+    tilemapTiledJSON('room_eh_lodge_culvert', 'rooms/room_eh_lodge_culvert.json'), // A5 culvert (art type, 11 wide)
+    tilemapTiledJSON('room_eh_lodge_vestry', 'rooms/room_eh_lodge_vestry.json'), // A6 vestry (art type, 11 wide)
+    tilemapTiledJSON('room_eh_lodge_library', 'rooms/room_eh_lodge_library.json'), // A6 library (art type, 11 wide)
+    tilemapTiledJSON('room_eh_lodge_undercroft', 'rooms/room_eh_lodge_undercroft.json'), // A7 undercroft (art type, 21 wide, one 672x320 sheet)
+    tilemapTiledJSON('room_eh_lodge_foyer', 'rooms/room_eh_lodge_foyer.json'), // A8 foyer (art type, 11 wide)
+    tilemapTiledJSON('room_eh_lodge_hall', 'rooms/room_eh_lodge_hall.json'), // A8 hall (art type, 11 wide)
+    tilemapTiledJSON('room_eh_lodge_bar', 'rooms/room_eh_lodge_bar.json'), // A5 bar (art type, 11 wide, old decor kept)
+    tilemapTiledJSON('room_eh_lodge_taproom', 'rooms/room_eh_lodge_taproom.json'), // A9 bar (twin-only art type, 11 wide, new shell and props)
+    tilemapTiledJSON('room_eh_lodge_office', 'rooms/room_eh_lodge_office.json'), // A9 office (art type, 11 wide)
+    tilemapTiledJSON('room_eh_lodge_cloakroom', 'rooms/room_eh_lodge_cloakroom.json'), // A9 cloakroom (art type, 11x6)
+    tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'), // test_eh_art_skeleton: layered-dressing test room (shell)
+    tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'), // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
+    tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'), // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
+    tilemapTiledJSON('room_hstack_w21', 'rooms/room_hstack_w21.json'), // test_hstack_rooms: plain 21x10 sheet
+    tilemapTiledJSON('room_eh_layer_a', 'rooms/room_eh_layer_a.json'), // test_eh_art_skeleton: layered-dressing test room (a)
+    tilemapTiledJSON('room_eh_layer_c', 'rooms/room_eh_layer_c.json'), // test_eh_art_skeleton: layered-dressing test room (c)
+    tilemapTiledJSON('room_eh_layer_d', 'rooms/room_eh_layer_d.json'), // test_eh_art_skeleton: layered-dressing test room (d)
+    tilemapTiledJSON('room_eh_sloped_c', 'rooms/room_eh_sloped_c.json'), // test_sloped_door: 11x10 shell room (c props) with a shared wall column
+    tilemapTiledJSON('room_eh_oblique', 'rooms/room_eh_oblique.json'), // test_eh_art_skeleton: oblique test room
+    tilemapTiledJSON('room_eh_oblique_c', 'rooms/room_eh_oblique_c.json'), // test_eh_art_skeleton: oblique test room (c props)
+    tilemapTiledJSON('room_lodge_sea_steps', 'rooms/room_lodge_sea_steps.json'), // eh_lodge: the sea steps: a narrow wet stair down to a landing at the sea's edge (10x10)
+    tilemapTiledJSON('room_se_engagement', 'rooms/room_se_engagement.json'), // lab_social_engineering hub: Tarnside logo, boards, meeting table, report desk (2x2 GU; from room_zds_conference)
+    tilemapTiledJSON('room_se_recon', 'rooms/room_se_recon.json'), // lab_social_engineering recon room: two research desks, org chart, notice board (2x2 GU; from room_zds_office)
+    tilemapTiledJSON('room_se_ops', 'rooms/room_se_ops.json'), // lab_social_engineering operations: desk banks with PCs and a phone (2x2 GU; from room_qdc_open)
+    tilemapTiledJSON('room_se_blueteam', 'rooms/room_se_blueteam.json'), // lab_social_engineering blue team: camera wall, SIEM board, monitoring desk (2x2 GU; from room_aes_security)
+    // lab_physical_pentest: Ledgerwell Ltd site clones (bottle-green carpet; base maps stay untouched)
+    tilemapTiledJSON('room_lw_reception', 'rooms/room_lw_reception.json'), // from room_reception
+    tilemapTiledJSON('room_lw_hall', 'rooms/room_lw_hall.json'), // from hall_1x2gu
+    tilemapTiledJSON('room_lw_office', 'rooms/room_lw_office.json'), // from room_se_ops (same geometry and slots)
+    tilemapTiledJSON('room_lw_records', 'rooms/room_lw_records.json'), // lab_physical_pentest open-plan records/admin office (from room_lw_office; ops decor replaced with filing/binders/records signage)
+    tilemapTiledJSON('room_lw_briefing', 'rooms/room_lw_briefing.json'), // lab_physical_pentest kit & briefing room (from room_se_engagement; Ledgerwell carpet/signage, kit bench, Tarnside decor removed)
+    tilemapTiledJSON('room_lw_kitroom', 'rooms/room_lw_kitroom.json'), // lab_physical_pentest kit room, Ledgerwell identity (old partners' room: oxblood carpet, walnut sideboards, baize RoE board)
+    tilemapTiledJSON('room_lw_front_desk', 'rooms/room_lw_front_desk.json'), // lab_physical_pentest front desk, Ledgerwell identity (old bank counter of walnut sideboards, oak boards and green runner, staff directory, time clock; from room_lw_reception)
+    tilemapTiledJSON('room_lw_ceo', 'rooms/room_lw_ceo.json'), // from room_zds_ceo (m03 portrait, magazine cover and static filing cabinet removed)
+    tilemapTiledJSON('room_lw_records_office', 'rooms/room_lw_records_office.json'), // lab_physical_pentest records office (from room_lw_ceo; grey-green vinyl floor, exec decor replaced with filing runs, records counter, key cabinet, ledger shelves, sorting table)
+    tilemapTiledJSON('room_lw_store', 'rooms/room_lw_store.json'), // from small_room_storage_1x1gu
+    tilemapTiledJSON('room_lw_accounts', 'rooms/room_lw_accounts.json'), // lab_physical_pentest 20x10 accounts open plan (Ledgerwell oatmeal office shell, room_lw_tiles_20); replaces room_lw_records for open_plan
+    tilemapTiledJSON('room_tarrowby_open_plan', 'rooms/room_tarrowby_open_plan.json'), // ca15 Tarrowby 20x10 open plan: room_lw_accounts' layout, Tarrowby shell and signs (build_aw_rooms.py open_plan)
+    tilemapTiledJSON('room_quayholt_open_plan', 'rooms/room_quayholt_open_plan.json'), // ca16 Quayholt 20x10 open plan: room_lw_accounts' layout, Quayholt shell (build_aw_rooms.py quayholt_open_plan)
+    tilemapTiledJSON('room_test_desk_seating', 'rooms/room_test_desk_seating.json'), // test_desk_seating: desks with swivel/static chairs from the front, behind and side (seat-box experiments)
+    tilemapTiledJSON('room_lw_postroom', 'rooms/room_lw_postroom.json'), // lab_physical_pentest P1 post & print room (10x6 back-of-house shell, room_lw_concrete floor; from room_lw_hall geometry)
+    tilemapTiledJSON('room_lw_comms', 'rooms/room_lw_comms.json'), // lab_physical_pentest P3 comms cupboard (5x6 back-of-house shell, room_lw_concrete floor; from room_lw_store geometry)
+    tilemapTiledJSON('room_lw_riser', 'rooms/room_lw_riser.json'), // lab_physical_pentest P5 server riser (5x6 back-of-house shell, room_lw_concrete floor; copied from room_lw_comms, dressed as a server riser)
+    tilemapTiledJSON('room_lw_archive', 'rooms/room_lw_archive.json'), // lab_physical_pentest P4 deeds & archive room (10x6 back-of-house shell, room_lw_concrete floor; from room_lw_postroom geometry)
+    tilemapTiledJSON('room_lw_kitchen', 'rooms/room_lw_kitchen.json'), // lab_physical_pentest P2 staff kitchen (10x10 shell, room_lw_vinyl grey-green lino floor; from room_lw_kitroom geometry)
+];
+registerRoomMaps(ROOM_MAPS);
+
 // Preload function - loads all game assets
 export function preload() {
     // Show loading text
@@ -136,217 +354,7 @@ export function preload() {
     // (deskBoxes = footprint; systems/desk-footprints.js, rooms.js applyTableBody)
     this.load.json('tableSurfaces', 'table_surfaces.json');
 
-    // Load tilemap files and regular tilesets first
-    this.load.tilemapTiledJSON('room_reception', 'rooms/room_reception.json');
-    this.load.tilemapTiledJSON('room_office', 'rooms/room_office.json');
-    this.load.tilemapTiledJSON('room_ceo', 'rooms/room_ceo.json');
-    this.load.tilemapTiledJSON('room_closet', 'rooms/room_closet.json');
-    this.load.tilemapTiledJSON('room_bb_store', 'rooms/room_bb_store.json'); // Biometric Breach storage closet: room_m09_tape without its m09 sign, keypad, legend and reel deck, plus a wall safe spot
-    this.load.tilemapTiledJSON('room_servers', 'rooms/room_servers.json');
-
-    // Load new variable-sized rooms for grid system
-    this.load.tilemapTiledJSON('small_room_1x1gu', 'rooms/small_room_1x1gu.json');
-    this.load.tilemapTiledJSON('small_room_storage_1x1gu', 'rooms/small_room_storage_1x1gu.json');
-    this.load.tilemapTiledJSON('hall_1x2gu', 'rooms/hall_1x2gu.json');
-
-    // Load additional office room variants
-    this.load.tilemapTiledJSON('room_meeting', 'rooms/room_meeting.json'); // Meeting room layout
-    this.load.tilemapTiledJSON('room_break', 'rooms/room_break.json'); // Meeting room layout variant
-    this.load.tilemapTiledJSON('room_it', 'rooms/room_IT.json');     // IT office with servers and tech equipment
-    this.load.tilemapTiledJSON('room_hospital_ward', 'rooms/room_hospital_ward.json'); // Large hospital ward (2x wide) for healthcare scenarios
-    this.load.tilemapTiledJSON('room_battery_hall',  'rooms/room_battery_hall.json');  // SIS02: industrial lithium-ion battery storage hall
-    this.load.tilemapTiledJSON('room_control_1x2gu', 'rooms/room_control_1x2gu.json'); // SIS02: SCADA control room (1x2 grid units)
-    this.load.tilemapTiledJSON('room_archive_1x2gu', 'rooms/room_archive_1x2gu.json'); // SIS03: evidence archive / document storage room (1x2 grid units)
-    this.load.tilemapTiledJSON('room_library_1x2gu', 'rooms/room_library_1x2gu.json'); // library / reading room (1x2 grid units)
-
-    // Load small office 1x1 GU room variants
-    // standard room with items along north wall, plus 2 variants with different item arrangements for variety
-    this.load.tilemapTiledJSON('small_office_room1_1x1gu', 'rooms/small_office_room1_1x1gu.json');
-    this.load.tilemapTiledJSON('small_office_room2_1x1gu', 'rooms/small_office_room2_1x1gu.json');
-    this.load.tilemapTiledJSON('small_office_room3_1x1gu', 'rooms/small_office_room3_1x1gu.json');
-    this.load.tilemapTiledJSON('small_office_room4_1x1gu', 'rooms/small_office_room4_1x1gu.json'); // Left-desk small office variant
-
-    // Load small closet/utility room variants
-    this.load.tilemapTiledJSON('small_room_closet_east_connections_only_1x1gu', 'rooms/small_room_closet_east_connections_only_1x1gu.json'); // Closet with east door only
-
-    // Generated layout variants (existing tilesets/objects only)
-    this.load.tilemapTiledJSON('room_security', 'rooms/room_security.json'); // Dual-desk security office
-    this.load.tilemapTiledJSON('room_lab', 'rooms/room_lab.json');           // Tech/lab workbench room
-    this.load.tilemapTiledJSON('room_hospital_office', 'rooms/room_hospital_office.json'); // Hospital admin office (room6)
-    this.load.tilemapTiledJSON('room_hospital_office_it', 'rooms/room_hospital_office_it.json'); // Hospital IT department: desk bank, workbench, comms rack
-    this.load.tilemapTiledJSON('room_hospital_office_cto', 'rooms/room_hospital_office_cto.json'); // Hospital executive office: one desk, meeting chairs, bookcases
-    this.load.tilemapTiledJSON('room_hospital_office_security', 'rooms/room_hospital_office_security.json'); // Hospital security office: CCTV desk, key cabinet, lockers
-    this.load.tilemapTiledJSON('room_hospital_cto_office', 'rooms/room_hospital_cto_office.json'); // Small hospital CTO office (room6)
-    this.load.tilemapTiledJSON('room_hospital_reception', 'rooms/room_hospital_reception.json'); // Hospital reception (room6)
-    this.load.tilemapTiledJSON('room_hospital_meeting', 'rooms/room_hospital_meeting.json'); // Hospital conference room (room6)
-    this.load.tilemapTiledJSON('room_hospital_servers', 'rooms/room_hospital_servers.json'); // Hospital server room (room6)
-    this.load.tilemapTiledJSON('room_hospital_hall', 'rooms/room_hospital_hall.json'); // Hospital corridor (2x1 GU, baked-in south wall)
-    this.load.tilemapTiledJSON('room_hospital_hall_ward', 'rooms/room_hospital_hall_ward.json'); // Hospital corridor variant: trolley bed, IV pump, alarm panel
-    this.load.tilemapTiledJSON('room_hospital_hall_waiting', 'rooms/room_hospital_hall_waiting.json'); // Hospital corridor variant: row of waiting seats
-    this.load.tilemapTiledJSON('room_hospital_waiting_1x1gu', 'rooms/room_hospital_waiting_1x1gu.json'); // Small hospital waiting area / vestibule (1x1 GU)
-    this.load.tilemapTiledJSON('room_hospital_storage_1x1gu', 'rooms/room_hospital_storage_1x1gu.json'); // Small hospital store room (1x1 GU)
-    this.load.tilemapTiledJSON('room_hospital_staff', 'rooms/room_hospital_staff.json'); // Hospital night staff / handover room (room6, 2x2 GU, doors on all four sides)
-    // University (campus) rooms, builder maps in scripts/generate_rooms.py (room_uni_*)
-    this.load.tilemapTiledJSON('room_uni_foyer', 'rooms/room_uni_foyer.json'); // University foyer / atrium: crest, heritage display, recruiter's stand (2x2 GU)
-    this.load.tilemapTiledJSON('room_uni_lab', 'rooms/room_uni_lab.json'); // Computer teaching lab: two benches of PCs, projector screen, whiteboard (2x2 GU)
-    this.load.tilemapTiledJSON('room_uni_common', 'rooms/room_uni_common.json'); // Student common room: lockers, kitchenette, snack machine, sofa (2x2 GU)
-    this.load.tilemapTiledJSON('room_uni_corridor', 'rooms/room_uni_corridor.json'); // University corridor: lockers, noticeboard, pigeonholes, drop box (2x1 GU, two visible floor rows)
-    this.load.tilemapTiledJSON('room_uni_library', 'rooms/room_uni_library.json'); // Library front desk: shelves, issue desk, floor safe slot (2x1 GU, two visible floor rows)
-    this.load.tilemapTiledJSON('room_uni_office', 'rooms/room_uni_office.json'); // Academic's office: door card, whiteboard slot, desk with PC (2x1 GU, two visible floor rows)
-    this.load.tilemapTiledJSON('room_uni_workshop', 'rooms/room_uni_workshop.json'); // Maker space / workshop: scoreboard and build screens, island workbench (2x2 GU)
-    this.load.tilemapTiledJSON('room_uni_lecture', 'rooms/room_uni_lecture.json'); // Lecture theatre: whiteboard, projector screen, bench and lectern, three tiered seat rows (4x2 GU)
-    this.load.tilemapTiledJSON('room_uni_special', 'rooms/room_uni_special.json'); // Special Collections: bookcases, reading table on a rug, archive safe slot (2x2 GU)
-    this.load.tilemapTiledJSON('room_uni_seminar', 'rooms/room_uni_seminar.json'); // Seminar room: whiteboard between blinds, long table, flip chart (2x2 GU)
-    this.load.tilemapTiledJSON('room_uni_staff', 'rooms/room_uni_staff.json'); // Open-plan staff office: three desk pods, kitchenette, pigeonholes, photocopier (4x2 GU)
-    this.load.tilemapTiledJSON('room_uni_foyer_night', 'rooms/room_uni_foyer_night.json'); // Foyer in the evening, fair taken down: crest, display, waiting seats (2x2 GU; crypto4)
-    this.load.tilemapTiledJSON('room_uni_common_dropin', 'rooms/room_uni_common_dropin.json'); // Common room round a drop-in table, wall screen and sofa (2x2 GU; crypto4)
-    this.load.tilemapTiledJSON('room_uni_lab3', 'rooms/room_uni_lab3.json'); // Lab 3: two PC benches, shared PC by the S door with notice and sign-in sheet (2x2 GU; crypto4)
-    // Awareness training rooms, one per company (copies of room_uni_seminar, hand-maintained with room_edit.py)
-    this.load.tilemapTiledJSON('room_aw_brightwell', 'rooms/room_aw_brightwell.json'); // Brightwell Foods finance training room (2x2 GU)
-    this.load.tilemapTiledJSON('room_aw_tarrowby', 'rooms/room_aw_tarrowby.json'); // Tarrowby Logistics depot training room (2x2 GU)
-    this.load.tilemapTiledJSON('room_aw_quayholt', 'rooms/room_aw_quayholt.json'); // Quayholt Insurance service-desk training room (2x2 GU)
-    this.load.tilemapTiledJSON('room_aw_merrin_sallow', 'rooms/room_aw_merrin_sallow.json'); // Merrin & Sallow Architects studio meeting room (2x2 GU)
-    this.load.tilemapTiledJSON('room_aw_carrholme', 'rooms/room_aw_carrholme.json'); // Carrholme Services support-services training room (2x2 GU)
-    this.load.tilemapTiledJSON('room_aw_merrin_lobby', 'rooms/room_aw_merrin_lobby.json'); // Merrin & Sallow reception lobby (E12; uses the room_aw_merrin_sallow sheet)
-    this.load.tilemapTiledJSON('room_zds_reception', 'rooms/room_zds_reception.json'); // m03 Zero Day lobby: WHITEHAT sign, marble desk, plaque, awards, leather sofa (2x2 GU)
-    this.load.tilemapTiledJSON('room_zds_conference', 'rooms/room_zds_conference.json'); // m03 boardroom: whiteboard, wall screen, walnut table, leather chairs (2x2 GU)
-    this.load.tilemapTiledJSON('room_zds_office', 'rooms/room_zds_office.json'); // m03 consultant's office: desk with PC and photo, review, camp bed (2x2 GU)
-    this.load.tilemapTiledJSON('room_zds_ceo', 'rooms/room_zds_ceo.json'); // m03 CEO office: mahogany desk, portrait, filing cabinet, drinks cabinet, rug (2x2 GU)
-    this.load.tilemapTiledJSON('room_zds_servers', 'rooms/room_zds_servers.json'); // m03 server room: two rack rows, marketplace board, wall safe, VM desk, ops bench (2x2 GU)
-    this.load.tilemapTiledJSON('room_zds_hall', 'rooms/room_zds_hall.json'); // m03 corridor: threat map, WHITEHAT sign, water cooler, planter (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_zds_hall_exec', 'rooms/room_zds_hall_exec.json'); // m03 executive-wing corridor: carpet, prints, clock, PRIVATE plate (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_aes_hall1', 'rooms/room_aes_hall1.json'); // m04 Battery Hall 1: Rack Bank C rows, dial thermometer, status display, H2 detector (4x2 GU, 20x10)
-    this.load.tilemapTiledJSON('room_aes_hall2', 'rooms/room_aes_hall2.json'); // m04 Battery Hall 2 / inverter room: banks A and B, BMS cabinet, inverter rows (4x2 GU, 20x10)
-    this.load.tilemapTiledJSON('room_aes_plant', 'rooms/room_aes_plant.json'); // m04 inverter / plant room: ESD station, switchgear, transformer, generator, bench (2x2 GU)
-    this.load.tilemapTiledJSON('room_aes_workshop', 'rooms/room_aes_workshop.json'); // m04 engineering workshop: terminal bench, test bench, OT racks (2x2 GU)
-    this.load.tilemapTiledJSON('room_aes_security', 'rooms/room_aes_security.json'); // m04 security office: camera wall, console, lockers (2x2 GU)
-    this.load.tilemapTiledJSON('room_aes_ops', 'rooms/room_aes_ops.json'); // m04 operations office: duty engineer's desk, kitchenette, noticeboard (2x2 GU)
-    this.load.tilemapTiledJSON('room_aes_reception', 'rooms/room_aes_reception.json'); // m04 gatehouse reception: Albion sign, security counter, PPE station (2x2 GU)
-    this.load.tilemapTiledJSON('room_aes_control', 'rooms/room_aes_control.json'); // m04 SCADA control room: HMI console, operator chairs (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_aes_dock', 'rooms/room_aes_dock.json'); // m04 loading dock: roller shutter, pallets, bay lines (2x2 GU)
-    this.load.tilemapTiledJSON('room_hce_trading', 'rooms/room_hce_trading.json'); // m06 HashChain trading floor: ticker, market wall, trading desks (2x2 GU)
-    this.load.tilemapTiledJSON('room_hce_lobby', 'rooms/room_hce_lobby.json'); // m06 HashChain lobby: wordmark, curved desk, ATM, lounge (2x2 GU)
-    this.load.tilemapTiledJSON('room_hce_hall', 'rooms/room_hce_hall.json'); // m06 HashChain checkpoint: noticeboard, guard desk (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_hce_office', 'rooms/room_hce_office.json'); // m06 HashChain Irina's office: bookcases, maths whiteboard, desk (2x2 GU)
-    this.load.tilemapTiledJSON('room_hce_lab', 'rooms/room_hce_lab.json'); // m06 HashChain blockchain lab: mining rigs, node shelf, analyst desks (2x2 GU)
-    this.load.tilemapTiledJSON('room_hce_servers', 'rooms/room_hce_servers.json'); // m06 HashChain server room: rack rows, ops bench, console (2x2 GU)
-    this.load.tilemapTiledJSON('room_hce_vault', 'rooms/room_hce_vault.json'); // m06 HashChain data centre: custody cage, HSMs, custody console (2x2 GU)
-    this.load.tilemapTiledJSON('room_hce_exec_hall', 'rooms/room_hce_exec_hall.json'); // m06 HashChain executive wing: runner, press clipping, console table (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_hce_ceo', 'rooms/room_hce_ceo.json'); // m06 HashChain Satoshi's office: desk, screens, display case, sofa (2x2 GU)
-    this.load.tilemapTiledJSON('room_qdc_lobby', 'rooms/room_qdc_lobby.json'); // m05 QDC reception: wordmark, security desk, speed gates, waiting area (2x2 GU)
-    this.load.tilemapTiledJSON('room_qdc_hall', 'rooms/room_qdc_hall.json'); // m05 QDC main corridor: noticeboard, posters, vending (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_qdc_server_hall', 'rooms/room_qdc_server_hall.json'); // m05 QDC server hallway: badge reader, notices, comms cabinet (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_qdc_break', 'rooms/room_qdc_break.json'); // m05 QDC break room: kitchenette, espresso, tables, sofa (2x2 GU)
-    this.load.tilemapTiledJSON('room_ca20_cafe', 'rooms/room_ca20_cafe.json'); // ca20 BeanBarrow café: a copy of room_qdc_break under its own name (10x10)
-    this.load.tilemapTiledJSON('room_qdc_open', 'rooms/room_qdc_open.json'); // m05 QDC open-plan office: desk banks, IT corner, rollout screen (2x2 GU)
-    this.load.tilemapTiledJSON('room_qdc_torres', 'rooms/room_qdc_torres.json'); // m05 QDC Torres' office: desk, bookcase, lattice board, family drawing (2x2 GU)
-    this.load.tilemapTiledJSON('room_qdc_security', 'rooms/room_qdc_security.json'); // m05 QDC security office (Patricia): CCTV wall, suspects board, filing (2x2 GU)
-    this.load.tilemapTiledJSON('room_qdc_servers', 'rooms/room_qdc_servers.json'); // m05 QDC server room: rack rows, research terminal, drop-site bench (2x2 GU)
-    this.load.tilemapTiledJSON('room_qdc_vault', 'rooms/room_qdc_vault.json'); // m05 QDC key vault: key safes, HSM racks, upload terminal (2x2 GU)
-    this.load.tilemapTiledJSON('room_hq_lobby', 'rooms/room_hq_lobby.json'); // m08 SAFETYNET HQ lobby: reception, alert screen, memorial wall, security line (2x2 GU)
-    this.load.tilemapTiledJSON('room_hq_director', 'rooms/room_hq_director.json'); // m08 SAFETYNET Director's office: desk on a rug, safe, bookcase, credenza (2x2 GU)
-    this.load.tilemapTiledJSON('room_hq_ops', 'rooms/room_hq_ops.json'); // m08 SAFETYNET operations floor: status wall, desks, print tray (2x2 GU)
-    this.load.tilemapTiledJSON('room_hq_intel', 'rooms/room_hq_intel.json'); // m08 SAFETYNET intelligence analysis: tactical board, console, desk (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_hq_servers', 'rooms/room_hq_servers.json'); // m08 SAFETYNET server room: two rack rows, GitList and relay desks (2x2 GU)
-    this.load.tilemapTiledJSON('room_hq_archives', 'rooms/room_hq_archives.json'); // m08 SAFETYNET security archives: shelves, mobile stack, desks (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_hq_crypto', 'rooms/room_hq_crypto.json'); // m08 SAFETYNET cryptography lab: key cabinet, cipher board, Enigma, desks (2x2 GU)
-    this.load.tilemapTiledJSON('room_hq_interview', 'rooms/room_hq_interview.json'); // m08 SAFETYNET interrogation suite: table, mirror, evidence wall (2x2 GU)
-    this.load.tilemapTiledJSON('room_hq_break', 'rooms/room_hq_break.json'); // m08 SAFETYNET staff room: kitchenette, coffee machine, three lockers, tables (2x2 GU)
-    this.load.tilemapTiledJSON('room_qdc_lab', 'rooms/room_qdc_lab.json'); // m05 QDC Heisenberg lab: cryostat, laser bench, glovebox, lab bench (2x2 GU)
-    this.load.tilemapTiledJSON('room_pnw_checkpoint', 'rooms/room_pnw_checkpoint.json'); // m07 PNW Grid security checkpoint: guard counter, muster board, screening lane (2x2 GU)
-    this.load.tilemapTiledJSON('room_pnw_ops', 'rooms/room_pnw_ops.json'); // m07 PNW Grid operations floor: video wall, substation map, console rows, supervisor's dais (2x2 GU)
-    this.load.tilemapTiledJSON('room_pnw_servers', 'rooms/room_pnw_servers.json'); // m07 PNW Grid server hall: rack rows, SCADA backup server, VM terminal, relay (2x2 GU)
-    this.load.tilemapTiledJSON('room_pnw_scada', 'rooms/room_pnw_scada.json'); // m07 PNW Grid SCADA control: mimic board, countdown, master desk (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_pnw_genhall', 'rooms/room_pnw_genhall.json'); // m07 PNW Grid backup generation hall: ATS-1, gensets, day tank (4x2 GU, 20x10)
-    this.load.tilemapTiledJSON('room_pnw_vault', 'rooms/room_pnw_vault.json'); // m07 PNW Grid cable vault: cable ladder, splice, trench (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_m09_dock', 'rooms/room_m09_dock.json'); // m09 Mountain States Records & Retention loading dock yard: shutter, guard hut desk, pallets, fence (2x2 GU)
-    this.load.tilemapTiledJSON('room_m09_front', 'rooms/room_m09_front.json'); // m09 Mountain States Records & Retention front desk: counter, Noor's desk, box trolleys (2x2 GU)
-    this.load.tilemapTiledJSON('room_m09_stacks', 'rooms/room_m09_stacks.json'); // m09 Mountain States Records & Retention open stacks: client-deposit shelving bays, H&L bay (4x2 GU, 20x10)
-    this.load.tilemapTiledJSON('room_m09_closet', 'rooms/room_m09_closet.json'); // m09 Mountain States Records & Retention server closet: rack, degausser (1x1 GU, 5x6)
-    this.load.tilemapTiledJSON('room_m09_passage', 'rooms/room_m09_passage.json'); // m09 Mountain States Records & Retention staff passage: noticeboard, hooks (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_m09_reading', 'rooms/room_m09_reading.json'); // m09 Mountain States Records & Retention reading room: reading desk, drop terminal, microfiche (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_m09_restricted', 'rooms/room_m09_restricted.json'); // m09 Mountain States Records & Retention restricted stacks: hatch counter, binders (2x2 GU)
-    this.load.tilemapTiledJSON('room_m09_cage', 'rooms/room_m09_cage.json'); // m09 Mountain States Records & Retention restricted cage: shredder line, plan cabinet (2x2 GU)
-    this.load.tilemapTiledJSON('room_m09_office', 'rooms/room_m09_office.json'); // m09 Mountain States Records & Retention Sorensen's office: binders, credenza, floor safe (2x2 GU)
-    this.load.tilemapTiledJSON('room_m09_tape', 'rooms/room_m09_tape.json'); // m09 Mountain States Records & Retention tape room: reel shelves, reel deck, shelf-mark legend (2x2 GU)
-    this.load.tilemapTiledJSON('room_m09_salvage', 'rooms/room_m09_salvage.json'); // m09 Mountain States Records & Retention salvage cage: Tomb Beta rack, crates (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_m10_forward', 'rooms/room_m10_forward.json'); // m10 Tomb Gamma forward post: gravel, fence, vans, folding table, gate hut (4x2 GU, 20x10)
-    this.load.tilemapTiledJSON('room_m10_tunnel', 'rooms/room_m10_tunnel.json'); // m10 Tomb Gamma blast tunnel: caged bulbs, guard post desk, ladder (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_m10_security', 'rooms/room_m10_security.json'); // m10 Tomb Gamma security office: monitoring desk, records cupboard, fitter's locker (2x2 GU)
-    this.load.tilemapTiledJSON('room_m10_workshop', 'rooms/room_m10_workshop.json'); // m10 Tomb Gamma workshop floor: benches, cracker rack (2x2 GU)
-    this.load.tilemapTiledJSON('room_m10_power', 'rooms/room_m10_power.json'); // m10 Tomb Gamma power room: Bakelite load board, bypass, battery bay (2x2 GU)
-    this.load.tilemapTiledJSON('room_m10_hall', 'rooms/room_m10_hall.json'); // m10 Tomb Gamma server hall (old command room): plotting board, release console, racks, sealed hatch (4x2 GU, 20x10)
-    this.load.tilemapTiledJSON('room_m10_gallery', 'rooms/room_m10_gallery.json'); // m10 Tomb Gamma gallery: walkway, slit windows, outer lock keypad (2x1 GU, 10x6)
-    this.load.tilemapTiledJSON('room_m10_core', 'rooms/room_m10_core.json'); // m10 Tomb Gamma core: key console, core host terminal, service door (2x2 GU)
-    this.load.tilemapTiledJSON('room_m01_reception', 'rooms/room_m01_reception.json'); // m01 Viral Dynamics Media reception: counter, waiting area (2x2 GU)
-    this.load.tilemapTiledJSON('room_m01_derek', 'rooms/room_m01_derek.json'); // m01 Derek's office: exec desk, credenza, safe and keypad cabinet (1x1 GU)
-    this.load.tilemapTiledJSON('room_m01_office', 'rooms/room_m01_office.json'); // m01 open-plan office: desk pods, campaign screen, filming corner (2x2 GU)
-    this.load.tilemapTiledJSON('room_m01_conference', 'rooms/room_m01_conference.json'); // m01 conference room: meeting table, pitch screen, storyboard, refreshments (2x2 GU)
-    this.load.tilemapTiledJSON('room_lodge_office', 'rooms/room_lodge_office.json'); // eh_lodge: the secretary's office: desk, fixed chair, drawer, door controller (10x10)
-    this.load.tilemapTiledJSON('room_lodge_terrace', 'rooms/room_lodge_terrace.json'); // eh_lodge: the terrace: flags, sea wall, lamps, oak bench (10x10)
-    this.load.tilemapTiledJSON('room_lodge_library', 'rooms/room_lodge_library.json'); // eh_lodge: the library: shelving, oval table, catalogue PC, copier (10x10)
-    this.load.tilemapTiledJSON('room_lodge_bar', 'rooms/room_lodge_bar.json'); // eh_lodge: the snug bar: oak counter, back bar, round tables (10x10)
-    this.load.tilemapTiledJSON('room_lodge_hall', 'rooms/room_lodge_hall.json'); // eh_lodge: the Great Hall: oak, red runner, AV table, pews, sea window (10x10)
-    this.load.tilemapTiledJSON('room_lodge_foyer', 'rooms/room_lodge_foyer.json'); // eh_lodge: the foyer: marble chequer, porter's desk, raffle and members' tables (10x10)
-    this.load.tilemapTiledJSON('room_lodge_quay', 'rooms/room_lodge_quay.json'); // eh_lodge: the harbour quay (start): wet cobbles, kerb, moored hulls, bollards, lamps (4x2 GU, 20x10)
-    this.load.tilemapTiledJSON('room_lodge_porch', 'rooms/room_lodge_porch.json'); // eh_lodge: the porch: the chapel's west front, the one-way entry (10x10)
-    this.load.tilemapTiledJSON('room_lodge_undercroft', 'rooms/room_lodge_undercroft.json'); // eh_lodge: the undercroft: wet stone, frieze, the sunken font under Dagon's post (4x2 GU, 20x10)
-    this.load.tilemapTiledJSON('room_lodge_culvert', 'rooms/room_lodge_culvert.json'); // eh_lodge: the culvert: wet cave rock, the sea's channel (lore only, 10x10)
-    this.load.tilemapTiledJSON('room_lodge_cloakroom', 'rooms/room_lodge_cloakroom.json'); // eh_lodge: the cloakroom: coats on hooks, stick stand, bench, credenza (10x6)
-    this.load.tilemapTiledJSON('room_lodge_vestry', 'rooms/room_lodge_vestry.json'); // eh_lodge: the vestry: cold flags, robing press, lectern and candles, reader desk (10x10)
-    this.load.tilemapTiledJSON('room_eh_skel_library', 'rooms/room_eh_skel_library.json'); // test_eh_art_skeleton: library sheet on the existing wall skeleton
-    this.load.tilemapTiledJSON('room_eh_skel_vestry', 'rooms/room_eh_skel_vestry.json'); // test_eh_art_skeleton: vestry sheet on the existing wall skeleton
-    this.load.tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'); // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
-    this.load.tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'); // test_eh_art_skeleton: office sheet on the existing wall skeleton
-    this.load.tilemapTiledJSON('room_eh_lodge_sea_steps', 'rooms/room_eh_lodge_sea_steps.json'); // A3 sea steps (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_quay', 'rooms/room_eh_lodge_quay.json'); // A4 quay (art type, 21 wide, two-half shell in one 672x320 sheet)
-    this.load.tilemapTiledJSON('room_eh_lodge_porch', 'rooms/room_eh_lodge_porch.json'); // A4 porch (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_terrace', 'rooms/room_eh_lodge_terrace.json'); // A5 terrace (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_culvert', 'rooms/room_eh_lodge_culvert.json'); // A5 culvert (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_vestry', 'rooms/room_eh_lodge_vestry.json'); // A6 vestry (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_library', 'rooms/room_eh_lodge_library.json'); // A6 library (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_undercroft', 'rooms/room_eh_lodge_undercroft.json'); // A7 undercroft (art type, 21 wide, one 672x320 sheet)
-    this.load.tilemapTiledJSON('room_eh_lodge_foyer', 'rooms/room_eh_lodge_foyer.json'); // A8 foyer (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_hall', 'rooms/room_eh_lodge_hall.json'); // A8 hall (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_bar', 'rooms/room_eh_lodge_bar.json'); // A5 bar (art type, 11 wide, old decor kept)
-    this.load.tilemapTiledJSON('room_eh_lodge_taproom', 'rooms/room_eh_lodge_taproom.json'); // A9 bar (twin-only art type, 11 wide, new shell and props)
-    this.load.tilemapTiledJSON('room_eh_lodge_office', 'rooms/room_eh_lodge_office.json'); // A9 office (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_cloakroom', 'rooms/room_eh_lodge_cloakroom.json'); // A9 cloakroom (art type, 11x6)
-    this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
-    this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
-    this.load.tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'); // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
-    this.load.tilemapTiledJSON('room_hstack_w21', 'rooms/room_hstack_w21.json'); // test_hstack_rooms: plain 21x10 sheet
-    this.load.tilemapTiledJSON('room_eh_layer_a', 'rooms/room_eh_layer_a.json'); // test_eh_art_skeleton: layered-dressing test room (a)
-    this.load.tilemapTiledJSON('room_eh_layer_c', 'rooms/room_eh_layer_c.json'); // test_eh_art_skeleton: layered-dressing test room (c)
-    this.load.tilemapTiledJSON('room_eh_layer_d', 'rooms/room_eh_layer_d.json'); // test_eh_art_skeleton: layered-dressing test room (d)
-    this.load.tilemapTiledJSON('room_eh_sloped_c', 'rooms/room_eh_sloped_c.json'); // test_sloped_door: 11x10 shell room (c props) with a shared wall column
-    this.load.tilemapTiledJSON('room_eh_oblique', 'rooms/room_eh_oblique.json'); // test_eh_art_skeleton: oblique test room
-    this.load.tilemapTiledJSON('room_eh_oblique_c', 'rooms/room_eh_oblique_c.json'); // test_eh_art_skeleton: oblique test room (c props)
-    this.load.tilemapTiledJSON('room_lodge_sea_steps', 'rooms/room_lodge_sea_steps.json'); // eh_lodge: the sea steps: a narrow wet stair down to a landing at the sea's edge (10x10)
-    this.load.tilemapTiledJSON('room_se_engagement', 'rooms/room_se_engagement.json'); // lab_social_engineering hub: Tarnside logo, boards, meeting table, report desk (2x2 GU; from room_zds_conference)
-    this.load.tilemapTiledJSON('room_se_recon', 'rooms/room_se_recon.json'); // lab_social_engineering recon room: two research desks, org chart, notice board (2x2 GU; from room_zds_office)
-    this.load.tilemapTiledJSON('room_se_ops', 'rooms/room_se_ops.json'); // lab_social_engineering operations: desk banks with PCs and a phone (2x2 GU; from room_qdc_open)
-    this.load.tilemapTiledJSON('room_se_blueteam', 'rooms/room_se_blueteam.json'); // lab_social_engineering blue team: camera wall, SIEM board, monitoring desk (2x2 GU; from room_aes_security)
-    // lab_physical_pentest: Ledgerwell Ltd site clones (bottle-green carpet; base maps stay untouched)
-    this.load.tilemapTiledJSON('room_lw_reception', 'rooms/room_lw_reception.json'); // from room_reception
-    this.load.tilemapTiledJSON('room_lw_hall', 'rooms/room_lw_hall.json'); // from hall_1x2gu
-    this.load.tilemapTiledJSON('room_lw_office', 'rooms/room_lw_office.json'); // from room_se_ops (same geometry and slots)
-    this.load.tilemapTiledJSON('room_lw_records', 'rooms/room_lw_records.json'); // lab_physical_pentest open-plan records/admin office (from room_lw_office; ops decor replaced with filing/binders/records signage)
-    this.load.tilemapTiledJSON('room_lw_briefing', 'rooms/room_lw_briefing.json'); // lab_physical_pentest kit & briefing room (from room_se_engagement; Ledgerwell carpet/signage, kit bench, Tarnside decor removed)
-    this.load.tilemapTiledJSON('room_lw_kitroom', 'rooms/room_lw_kitroom.json'); // lab_physical_pentest kit room, Ledgerwell identity (old partners' room: oxblood carpet, walnut sideboards, baize RoE board)
-    this.load.tilemapTiledJSON('room_lw_front_desk', 'rooms/room_lw_front_desk.json'); // lab_physical_pentest front desk, Ledgerwell identity (old bank counter of walnut sideboards, oak boards and green runner, staff directory, time clock; from room_lw_reception)
-    this.load.tilemapTiledJSON('room_lw_ceo', 'rooms/room_lw_ceo.json'); // from room_zds_ceo (m03 portrait, magazine cover and static filing cabinet removed)
-    this.load.tilemapTiledJSON('room_lw_records_office', 'rooms/room_lw_records_office.json'); // lab_physical_pentest records office (from room_lw_ceo; grey-green vinyl floor, exec decor replaced with filing runs, records counter, key cabinet, ledger shelves, sorting table)
-    this.load.tilemapTiledJSON('room_lw_store', 'rooms/room_lw_store.json'); // from small_room_storage_1x1gu
-    this.load.tilemapTiledJSON('room_lw_accounts', 'rooms/room_lw_accounts.json'); // lab_physical_pentest 20x10 accounts open plan (Ledgerwell oatmeal office shell, room_lw_tiles_20); replaces room_lw_records for open_plan
-    this.load.tilemapTiledJSON('room_tarrowby_open_plan', 'rooms/room_tarrowby_open_plan.json'); // ca15 Tarrowby 20x10 open plan: room_lw_accounts' layout, Tarrowby shell and signs (build_aw_rooms.py open_plan)
-    this.load.tilemapTiledJSON('room_quayholt_open_plan', 'rooms/room_quayholt_open_plan.json'); // ca16 Quayholt 20x10 open plan: room_lw_accounts' layout, Quayholt shell (build_aw_rooms.py quayholt_open_plan)
-    this.load.tilemapTiledJSON('room_test_desk_seating', 'rooms/room_test_desk_seating.json'); // test_desk_seating: desks with swivel/static chairs from the front, behind and side (seat-box experiments)
-    this.load.tilemapTiledJSON('room_lw_postroom', 'rooms/room_lw_postroom.json'); // lab_physical_pentest P1 post & print room (10x6 back-of-house shell, room_lw_concrete floor; from room_lw_hall geometry)
-    this.load.tilemapTiledJSON('room_lw_comms', 'rooms/room_lw_comms.json'); // lab_physical_pentest P3 comms cupboard (5x6 back-of-house shell, room_lw_concrete floor; from room_lw_store geometry)
-    this.load.tilemapTiledJSON('room_lw_riser', 'rooms/room_lw_riser.json'); // lab_physical_pentest P5 server riser (5x6 back-of-house shell, room_lw_concrete floor; copied from room_lw_comms, dressed as a server riser)
-    this.load.tilemapTiledJSON('room_lw_archive', 'rooms/room_lw_archive.json'); // lab_physical_pentest P4 deeds & archive room (10x6 back-of-house shell, room_lw_concrete floor; from room_lw_postroom geometry)
-    this.load.tilemapTiledJSON('room_lw_kitchen', 'rooms/room_lw_kitchen.json'); // lab_physical_pentest P2 staff kitchen (10x10 shell, room_lw_vinyl grey-green lino floor; from room_lw_kitroom geometry)
+    // Room maps: only those the scenario's rooms name, queued when the scenario JSON arrives (ROOM_MAPS above)
 
     // Load room images (now using smaller 32px scale images)
     this.load.image('outdoor_test_backdrop', 'tiles/rooms/outdoor_test_backdrop.png'); // outdoor rooms test backdrop strip (test_outdoor_open_rooms)
@@ -2036,6 +2044,8 @@ export function preload() {
             window.breakEscapeConfig?.playerSprite || loaded?.player?.spriteSheet || 'male_hacker_hood_v2'));
         // Animated prop sheets (candle flames) only when the scenario opts in (propAnimations)
         window.queuePropAnimationLoads?.(this, loaded);
+        // Room maps (ROOM_MAPS): only the types the scenario's rooms name, in this same loader pass
+        queueRoomMapsForScenario(this, loaded);
         // Held art sets (systems/art-sets.js): only the room maps, props and door styles this scenario uses
         window.ArtSets?.queueForScenario?.(this, loaded);
     });
@@ -2357,6 +2367,11 @@ export async function create() {
     if (gameScenario?.rooms?.office1) {
         console.log('office1 room data:', gameScenario.rooms.office1);
     }
+
+    // Room sizes and positions read every room's map: a map the preload pass did not bring (none, normally) loads
+    // first. No wait when nothing is missing, so the normal boot runs straight on as before.
+    const missingMaps = missingRoomMaps(this, roomTypesOf(gameScenario));
+    if (missingMaps.length) await ensureRoomMaps(this, missingMaps);
 
     // Calculate world bounds after scenario is loaded
     const worldBounds = calculateWorldBounds(this);
@@ -2749,6 +2764,8 @@ export async function create() {
         try { await window.candleSnuff?.preloadRoom?.(startingRoomData); } catch (e) { /* cosmetic */ }
         // Art-set props the room's own objects name (art-sets.js); the maps came with the scenario
         try { await window.ArtSets?.preloadRoom?.(startingRoomData); } catch (e) { /* nothing stands in: a missing prop draws as missing, a missing map fails the build */ }
+        // Its map, if the preload pass did not bring it (systems/room-maps.js reports a failure)
+        try { await ensureRoomMap(startingRoomData, { scene: this }); } catch (e) { console.error('Room map check failed:', e); }
         createRoom(startRoomId, startingRoomData, startingRoomPosition);
         // The start room skips the loader in core/rooms.js, so it gets the same per-room syncs here
         // (UX slice 2a R5 M1: a sign-in PC in the start room had no post-it mark, since

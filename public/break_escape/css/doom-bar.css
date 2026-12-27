@@ -38,6 +38,9 @@
   letter-spacing: var(--ui-heading-spacing);
   text-align: left;
   cursor: pointer;
+  /* The bar lies over people and floor, so a tap on it goes to the game; only its label (or, where the label is
+     hidden, its reading) takes the tap. The keyboard is unaffected. See "tap targets" below. */
+  pointer-events: none;
 }
 
 /* Skin line for the one skin whose accent is the health fill's pink (rev 5.1, n4) */
@@ -131,7 +134,7 @@
 #doom-bar.doom-bar--rail .doom-glyph[data-icon]::before { left: 1px; top: 1px; width: calc(100% - 2px); height: calc(100% - 2px); border-width: 2px; }
 #doom-bar.doom-bar--rail .doom-glyph[data-icon]::after { inset: 4px; }
 #doom-bar.doom-bar--rail .doom-label {
-  display: block; position: absolute; z-index: 2; pointer-events: none;
+  display: block; position: absolute; z-index: 2;
   left: calc(var(--ui-square-px) + 3px); bottom: 10px; max-height: calc(100% - var(--doom-cap-h) - 48px);
   writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   color: var(--ui-text); font-size: 12px; line-height: 14px;
@@ -196,6 +199,37 @@
 /* the strip's marks sit on the track's lower edge, clear of the text inside it */
 #doom-bar.doom-bar--strip .doom-glyph { top: calc(100% - 13px); }
 
+/* ---- tap targets: none of these changes what is drawn or reaches outside the bar ---- */
+#doom-bar .doom-label { pointer-events: auto; }
+/* the rail: its cap with the reading, and the name up the side */
+#doom-bar.doom-bar--rail .doom-cap { pointer-events: auto; }
+/* on touch the sideways name takes a 44 px square. It is turned 180 degrees, so the wider padding is the text's left */
+@media (pointer: coarse) {
+  #doom-bar.doom-bar--rail .doom-label {
+    box-sizing: border-box; left: 0; width: 44px; min-height: 44px;
+    padding: 0 calc(var(--ui-square-px) + 3px) 0 calc(27px - var(--ui-square-px));
+  }
+}
+/* horizontal: the name is as tall as the track (the margin gives the padding back, so nothing moves) */
+#doom-bar.doom-bar--h .doom-label {
+  padding: calc((var(--doom-thick) - 16px) / 2) 0; margin: calc((16px - var(--doom-thick)) / 2) 0;
+}
+/* the strip: from its left end, the track's full height, at least 44 px wide */
+#doom-bar.doom-bar--strip .doom-label {
+  box-sizing: border-box; top: 0; left: 0; margin: 0; padding: 0 0 0 calc(var(--ui-square-px) + 4px);
+  height: var(--doom-thick); line-height: var(--doom-thick); min-width: 44px; max-width: calc(55% + var(--ui-square-px) + 4px);
+}
+/* no label (narrow, pill, collapsed): the reading takes the tap instead */
+#doom-bar.doom-bar--nolabel .doom-readout {
+  pointer-events: auto; padding: 6px 0 6px 20px; margin: -6px 0 -6px -20px;
+}
+#doom-bar.doom-bar--h.doom-bar--pill .doom-readout,
+#doom-bar.doom-bar--h.doom-bar--collapsed .doom-readout {
+  pointer-events: auto; box-sizing: border-box; width: fit-content; min-width: 44px;
+  padding: var(--ui-square-px) calc(var(--ui-square-px) + 4px);
+  margin: calc(-1 * var(--ui-square-px)) calc(-1 * var(--ui-square-px) - 4px);
+}
+
 /* a timer element: the phone strip moves it under itself, only the installer sets this class (D3) */
 body.has-doom-top #scenario-timer-display { top: var(--doom-top-clear, 46px); }
 
@@ -203,7 +237,11 @@ body.has-doom-top #scenario-timer-display { top: var(--doom-top-clear, 46px); }
 #doom-bar .doom-mark { position: absolute; pointer-events: none; }
 #doom-bar .doom-notch { position: absolute; background: var(--ui-text); opacity: 0.7; }
 #doom-bar .doom-glyph {
-  position: absolute; box-sizing: border-box; width: 16px; height: 16px; pointer-events: auto;
+  position: absolute; box-sizing: border-box; width: 16px; height: 16px; pointer-events: none;
+}
+/* a mouse still gets the mark's tooltip; a finger has no hover, so its tap goes through the mark */
+@media (hover: hover) and (pointer: fine) {
+  #doom-bar .doom-glyph { pointer-events: auto; }
 }
 /* the default glyph: a CSS diamond (a 10 px square turned 45 degrees, 14 px across): a light fill on a dark
    outline so it reads on the track and on the fill; passed ones take the bar's fill colour and a tick, so
