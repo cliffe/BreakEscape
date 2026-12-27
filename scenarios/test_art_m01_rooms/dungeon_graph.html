@@ -141,8 +141,8 @@
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
-      <tr><th>Rooms</th><td class="val">14</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">14 / 13</td></tr>
+      <tr><th>Rooms</th><td class="val">15</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">15 / 14</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">0 / 0</td></tr>
     </table>
   </div>
@@ -182,6 +182,7 @@
   studio_east("Studio East")
   maya("Maya")
   stores_lobby("Stores Lobby")
+  it_lobby("It Lobby")
   it_room("It Room")
   stores("Stores")
   server_room("Server Room")
@@ -196,11 +197,12 @@
   hall_two --> studio_east
   hall_two --> maya
   hall_two --> stores_lobby
-  hall_two --> it_room
+  hall_two --> it_lobby
+  it_lobby --> it_room
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
+  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_lobby,it_room,stores,server_room room
   class node_start start`,
       story:      `flowchart TD
 
@@ -252,6 +254,7 @@
   studio_east("Studio East")
   maya("Maya")
   stores_lobby("Stores Lobby")
+  it_lobby("It Lobby")
   it_room("It Room")
   stores("Stores")
   server_room("Server Room")
@@ -266,11 +269,12 @@
   hall_two --> studio_east
   hall_two --> maya
   hall_two --> stores_lobby
-  hall_two --> it_room
+  hall_two --> it_lobby
+  it_lobby --> it_room
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
+  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_lobby,it_room,stores,server_room room
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -302,6 +306,7 @@
   hall_two("Hall Two")
   studio_east("Studio East")
   maya("Maya")
+  it_lobby("It Lobby")
   stores_lobby("Stores Lobby")
   stores("Stores")
   it_room("It Room")
@@ -317,11 +322,12 @@
   hall_two --> studio_east
   hall_two --> maya
   hall_two --> stores_lobby
-  hall_two --> it_room
+  hall_two --> it_lobby
+  it_lobby --> it_room
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
+  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,it_lobby,stores_lobby,stores,it_room,server_room room
   class node_start start`,
       contents:   `flowchart TD
 
@@ -353,10 +359,18 @@
   hall_two("Hall Two")
   studio_east("Studio East")
   maya("Maya")
+  it_lobby("It Lobby")
   stores_lobby("Stores Lobby")
   stores("Stores")
   it_room("It Room")
   server_room("Server Room")
+  rc_obj1_1{"Desk note"}
+  rc_npc_stand_in_2("Stand-in")
+  rc_obj3_3{"Desk note"}
+  rc_npc_stand_in_4("Stand-in")
+  rc_obj5_5{"Desk note"}
+  rc_npc_stand_in_6("Stand-in")
+  rc_npc_stand_in_7("Stand-in")
 
   reception --> hall_one
   hall_one --> manager
@@ -368,11 +382,21 @@
   hall_two --> studio_east
   hall_two --> maya
   hall_two --> stores_lobby
-  hall_two --> it_room
+  hall_two --> it_lobby
+  it_lobby --> it_room
   stores_lobby --> stores
   it_room --> server_room
+  kevin --> rc_obj1_1
+  kevin --> rc_npc_stand_in_2
+  manager --> rc_obj3_3
+  break_room --> rc_npc_stand_in_4
+  maya --> rc_obj5_5
+  maya --> rc_npc_stand_in_6
+  it_room --> rc_npc_stand_in_7
 
-  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
+  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,it_lobby,stores_lobby,stores,it_room,server_room room
+  class rc_obj1_1,rc_obj3_3,rc_obj5_5 item
+  class rc_npc_stand_in_2,rc_npc_stand_in_4,rc_npc_stand_in_6,rc_npc_stand_in_7 npc
   class node_start start`
     };
     const rendered = {};

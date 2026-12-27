@@ -69,6 +69,12 @@
       "optional": false
     },
     {
+      "id": "it_lobby",
+      "label": "It Lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "it_room",
       "label": "It Room",
       "kind": "room",
@@ -140,6 +146,11 @@
     },
     {
       "from": "hall_two",
+      "to": "it_lobby",
+      "soft": false
+    },
+    {
+      "from": "it_lobby",
       "to": "it_room",
       "soft": false
     },
