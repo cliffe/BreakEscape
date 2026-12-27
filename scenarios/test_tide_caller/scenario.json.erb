@@ -48,7 +48,7 @@
       { "id": "ev_1", "peakRise": 2, "minutes": 1 }
     ],
     "pool": [
-      { "id": "caller", "due": "tc_caller_due", "warned": "tc_caller_warned", "cost": "tc_caller_cost", "fixedTask": "tc_caller_fixed" }
+      { "id": "caller", "due": "tc_caller_due", "warned": "tc_caller_warned", "cost": "tc_caller_cost", "fixedTask": "tc_caller_fixed", "lostTo": "tc_caller_gave" }
     ],
     "gapSeconds": 20,
     "deadlineMinutes": 2,
@@ -99,7 +99,7 @@
       "id": "t_tc_checked",
       "on": "global_variable_changed:tc_caller_checked",
       "where": { "value": true },
-      "actions": [ { "type": "hint", "title": "", "message": "You didn't use his number. You stopped the list going out." } ]
+      "actions": [ { "type": "hint", "title": "", "message": "You kept to the lodge's own number. The list stays here." } ]
     },
     {
       "id": "t_tc_gave",
@@ -173,7 +173,7 @@
         },
         {
           "id": "tc_caller",
-          "displayName": "Gordon Pryce",
+          "displayName": "Gordon Hale",
           "npcType": "phone",
           "phoneId": "tc_desk_line",
           "storyPath": "scenarios/test_tide_caller/ink/tc_caller.json",
@@ -226,7 +226,7 @@
           "takeable": false,
           "readable": true,
           "observations": "How to run this test.",
-          "text": "TIDE EVENT TEST: COLD CALLER\n\nThe caller comes at tide 2 or after about a minute (the tide moves on a minute tick, so allow a little more). To hurry it, pull the sluice lever in the hall once.\n\nA. Dealt with: when the desk phone rings, tap it. Refuse, or ring back on the number we have. A toast says you stopped the list going out.\nB. Given away: tap the phone and read the list out, or agree to read it to him on his own line. A toast says it has gone out.\nC. Ignored: walk into the hall and leave the phone. It rings again after 30 seconds. Two to four minutes after the first ring the steward picks up and reads the list out.\n\nReload once while the phone is ringing and once in the middle of the call. Ring the end bell in the hall to see the debrief line."
+          "text": "TIDE EVENT TEST: COLD CALLER\n\nThe caller comes at tide 2 or after about a minute (the tide moves on a minute tick, so allow a little more). To hurry it, pull the sluice lever in the hall once.\n\nA. Dealt with: when the desk phone rings, tap it. Refuse, or ring back on the number we have. A toast says you kept the list in.\nB. Given away: tap the phone and read the list out, or agree to read it to him on his own line. A toast says it has gone out, and it counts within a minute, even if you ring the end bell first.\nC. Ignored: walk into the hall and leave the phone. It rings again after 30 seconds. Two to four minutes after the first ring the steward picks up and reads the list out.\n\nReload once while the phone is ringing and once in the middle of the call. Ring the end bell in the hall to see the debrief line."
         }
       ]
     },
