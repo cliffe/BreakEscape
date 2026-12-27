@@ -48,8 +48,13 @@ module BreakEscape
       qc = game.deduction_public_view(game.deduction_config)['questConfirm']
       assert_equal %w[body cancel confirm heading], qc.keys.sort
       assert_equal ['', 'Hand it over', 'Keep it'], qc.values_at('heading', 'confirm', 'cancel')
-      assert_includes qc['body'], '<item>'
-      assert_includes qc['body'], '<name>'
+      assert_includes qc['body'], '<give>'
+      quests = game.deduction_public_view(game.deduction_config)['quests']
+      quests.each_value do |q|
+        next unless q['item'].present?
+
+        assert_match(/\AGive [A-Z][^<>]* (?:the|her|his) [^<>]+\?\z/, q['handOver'], "#{q['item']}: a natural hand-over question")
+      end
       assert_equal qc, game_for.deduction_public_view(game_for.deduction_config)['questConfirm']
       cfg = TideEventModel.config_in(scenario) || {}
       assert_empty cfg.keys & %w[bringForward holdSeconds fromGlobal graceCapSeconds]

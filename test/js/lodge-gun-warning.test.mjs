@@ -109,6 +109,19 @@ test('globals, warnGlobal and the two text mappings, appended last', () => {
     assert.ok(sc.playerRoles.some((role) => role.id === 'private_eye'));
 });
 
+// Lodge follow-up fix 6: the tray's "DRAWN n" tag shows the rounds left, so the kit revolver's name carries no count
+// (it read "Revolver (6 rounds)" after shots had been fired). The description may still say six-shot.
+test('the Private Eye kit revolver is named "Revolver", with no round count in any revolver name', () => {
+    const kit = sc.playerRoles.find((role) => role.id === 'private_eye');
+    const gun = kit.items.find((it) => it.type === 'revolver');
+    assert.equal(gun.name, 'Revolver');
+    const names = [];
+    const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.type === 'revolver') names.push(v.name); Object.values(v).forEach(walk); } };
+    walk(sc);
+    assert.ok(names.length >= 2);
+    for (const n of names) assert.doesNotMatch(n, /round|\(\d/i, n);
+});
+
 // ---- the call -----------------------------------------------------------------------------------------------------
 test('Private Eye: the call says it once, sets both globals, and no text ever follows', () => {
     reset();
