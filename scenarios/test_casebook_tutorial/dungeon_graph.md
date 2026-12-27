@@ -8,14 +8,14 @@ Nothing is at stake in this test. A short opening chat ends by opening the caseb
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Story aims | 0 |
+| Total tasks | 0 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 0 / 0 |
 
 ## Critical Path
 
@@ -98,10 +98,8 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_ctk_test{{"Test the casebook tutorial"}}
 
 
-  class aim_ctk_test aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -129,11 +127,9 @@ flowchart TD
   node_start(("▶"))
   node_start --> desk_office
 
-  aim_ctk_test{{"Test the casebook tutorial"}}
   desk_office("Desk Office")
 
 
-  class aim_ctk_test aim
   class desk_office room
   class node_start start
 ```

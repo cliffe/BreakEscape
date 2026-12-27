@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">1</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">0</td></tr>
+      <tr><th>Total tasks</th><td class="val">0</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 0</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">0</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">0 / 0</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">0 / 0</td></tr>
     </table>
   </div>
 
@@ -193,10 +193,8 @@
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_ctk_test{{"Test the casebook tutorial"}}
 
-
-  class aim_ctk_test aim`,
+`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -217,11 +215,9 @@
   node_start(("▶"))
   node_start --> desk_office
 
-  aim_ctk_test{{"Test the casebook tutorial"}}
   desk_office("Desk Office")
 
 
-  class aim_ctk_test aim
   class desk_office room
   class node_start start`,
       rooms:      `flowchart TD
