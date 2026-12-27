@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    FIGHT_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
+    FIGHT_DEFAULTS, LOST_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
     underShadow, slamOutcome, recoilLookUp, lampHelps, sideOf, isCovered,
 } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 import { BEAT3 } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
@@ -775,4 +775,240 @@ test('a call-out expires on fight time, not real time', () => {
     assert.equal(line.style.display, '');
     t = 100; ui.tick();
     assert.equal(line.style.display, 'none');
+});
+
+// ---- the lost ram (cthulhuFight.lost) -------------------------------------------------------------------------------
+
+const LOST_AFTER_RISE = 13500;   // flat 1 + surfacing 1.5 + rising 2 + run-up 2 + recoil 3 + standing 4 s
+const SOUNDS = { roar: 'roar', hit: 'hit', groan: 'groan', shriek: 'shriek', slam: 'slam', drip: 'drip', splash: 'splash', masonry: 'masonry' };
+
+function lostWorld({ globals = {}, view = 'proxy', lost = {}, noLost = false } = {}) {
+    let now = 1000;
+    let here = ROOM;
+    let cover = null;
+    const g = { ...globals };
+    const calls = { hold: [], emit: [], callout: [], view: [], sound: [], button: [], combatHidden: [], damage: [], knock: [], writes: [] };
+    const handlers = {};
+    const cfg = resolveFightConfig({
+        room: ROOM, sounds: SOUNDS, callouts: { hit1: 'One!' },
+        ...(noLost ? {} : { lost: { callouts: { run_up: 'She runs!', hit: 'Hit him!', standing: 'He is still up.' }, ...lost } })
+    });
+    const env = {
+        now: () => now, covered: () => cover, byKey: () => false, room: () => here, roomInfo: () => ({ x: 0, y: 0, w: 512 }),
+        player: () => ({ x: WHEEL.x, y: WHEEL.y }),
+        readGlobal: (n) => g[n], writeGlobal: (n, v) => { g[n] = v; calls.writes.push(n); },
+        on: (ev, cb) => { handlers[ev] = cb; }, off: (ev) => { delete handlers[ev]; }, emit: (ev) => calls.emit.push(ev),
+        hp: () => 100, maxHP: () => 100, isKO: () => false, damage: (a) => calls.damage.push(a), knockback: (x, y) => calls.knock.push([x, y]),
+        hold: (on) => calls.hold.push(on), story: () => false, reducedMotion: () => false, playSound: (k) => calls.sound.push(k),
+        shake() {}, onScreen: () => true,
+        ui: {
+            showButton: (b) => calls.button.push(b), hideButton() {}, callout: (l) => calls.callout.push(l.text),
+            hideCombatButtons: (on) => calls.combatHidden.push(on), riseOverlay() {}
+        },
+        view: view === 'proxy' ? new Proxy({}, { get: (_, k) => (...a) => calls.view.push([k, ...a]) }) : view
+    };
+    const fight = createCthulhuFight(cfg, env);
+    return {
+        fight, g, calls, handlers, cfg,
+        get now() { return now; },
+        cover: (c) => { cover = c; }, room: (id) => { here = id; },
+        run(ms) { const end = now + ms; while (now < end) { now = Math.min(end, now + 50); fight.tick(); } },
+        start() { return handlers[cfg.lost.startEvent](); },
+        wheel() { return handlers[cfg.wheelEvent](); },
+        at: (what) => fight.log().filter((e) => e.what === what).map((e) => e.t),
+        steps: () => fight.log().filter((e) => e.what === 'lost').map((e) => e.step)
+    };
+}
+
+test('lost: absent, nothing changes (no handler, no state, config null)', () => {
+    const w = lostWorld({ noLost: true, globals: { v_turned: false } });
+    assert.equal(w.cfg.lost, null);
+    assert.deepEqual(Object.keys(w.handlers), ['cthulhu_wheel']);
+    assert.equal(w.fight.onLostStart(), false);
+    w.run(20000);
+    assert.equal(w.fight.state(), S.IDLE);
+    assert.deepEqual(w.calls.writes, []);
+    assert.deepEqual(w.calls.view, []);
+    // and the fight still starts from the turn as before
+    const f = lostWorld({ noLost: true, globals: { v_turned: true } });
+    f.fight.tick();
+    assert.equal(f.fight.state(), S.RISE);
+    assert.equal(f.g.v_rise_seen, true);
+});
+
+test('lost: config defaults, overrides, and names that clash with the fight turn it off', () => {
+    const d = resolveFightConfig({ room: 'r', lost: {} }).lost;
+    assert.deepEqual({ ...d, ms: { ...d.ms } }, { ...LOST_DEFAULTS, ms: { ...LOST_DEFAULTS.ms }, callouts: {} });
+    const o = resolveFightConfig({ room: 'r', lost: { startEvent: 'a', endEvent: 'b', startedGlobal: 'c', doneGlobal: 'd', ms: { standing: 2000 } } }).lost;
+    assert.deepEqual([o.startEvent, o.endEvent, o.startedGlobal, o.doneGlobal, o.ms.standing], ['a', 'b', 'c', 'd', 2000]);
+    assert.equal(resolveFightConfig({ room: 'r', lost: { endEvent: 'cthulhu_down' } }).lost, null, 'never the winning end event');
+    assert.equal(resolveFightConfig({ room: 'r', lost: { doneGlobal: 'v_cthulhu_down' } }).lost, null, 'never the down global');
+    assert.equal(resolveFightConfig({ room: 'r', globals: { rams: 'x' }, lost: { startedGlobal: 'x' } }).lost, null);
+    assert.equal(resolveFightConfig({ room: 'r', lost: 'yes' }).lost, null);
+});
+
+test('lost: rise, run-up, hit, recoil, still standing at full height; done once; only its own globals written', () => {
+    const w = lostWorld({ globals: { v_rams: 0 } });
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.IDLE, 'nothing before the start event');
+    assert.equal(w.start(), true);
+    assert.equal(w.g.v_lost_started, true);
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.RISE);
+    assert.equal(w.calls.hold.at(-1), true);
+    assert.equal(w.calls.combatHidden.at(-1), true);
+    assert.equal(w.fight.hidesPrompt({}), true);
+    w.run(12000);   // the rise ends by itself
+    const riseEnd = w.at('lost')[0];
+    assert.deepEqual(w.steps(), ['flat']);
+    w.run(LOST_AFTER_RISE + 200);
+    assert.deepEqual(w.steps(), ['flat', 'surfacing', 'rising', 'runup', 'recoil', 'standing']);
+    const t = Object.fromEntries(w.fight.log().filter((e) => e.what === 'lost').map((e) => [e.step, e.t - riseEnd]));
+    assert.ok(Math.abs(t.runup - 4500) <= 50 && Math.abs(t.recoil - 6500) <= 50 && Math.abs(t.standing - 9500) <= 50, JSON.stringify(t));
+    const endAt = w.at('lost_end')[0] - riseEnd;
+    assert.ok(Math.abs(endAt - LOST_AFTER_RISE) <= 50 && endAt <= 15000, `ends ${endAt} ms after the rise`);
+    assert.equal(w.fight.state(), S.LOST_DONE);
+    assert.equal(w.fight.height(), FIGHT_DEFAULTS.heights.high, 'still standing at full height');
+    assert.deepEqual(w.calls.sound, ['roar', 'hit', 'groan']);
+    assert.deepEqual(w.calls.callout, ['She runs!', 'Hit him!', 'He is still up.']);
+    assert.deepEqual(w.calls.emit, ['cthulhu_lost']);
+    assert.equal(w.g.v_lost_done, true);
+    assert.deepEqual([...new Set(w.calls.writes)].sort(), ['v_lost_done', 'v_lost_started'], 'score and ending globals untouched');
+    assert.equal(w.g.v_rams, 0);
+    assert.equal(w.calls.hold.at(-1), false);
+    assert.equal(w.calls.combatHidden.at(-1), false);
+    assert.deepEqual([w.calls.damage, w.calls.knock, w.calls.button], [[], [], []], 'no slams, damage or wheel button');
+    assert.ok(!w.calls.view.some(([k]) => ['slamWarn', 'slam', 'beat'].includes(k)));
+    assert.ok(w.calls.view.some(([k]) => k === 'recoil') && w.calls.view.some(([k]) => k === 'hit'));
+    assert.equal(w.wheel(), false, 'no wheel');
+    w.run(10000);
+    assert.deepEqual(w.calls.emit, ['cthulhu_lost'], 'end event once');
+});
+
+test('lost: a tap skips only the rise, never the hit', () => {
+    const w = lostWorld();
+    w.start();
+    w.fight.tick();
+    w.run(500);
+    assert.equal(w.fight.onTap(), true);
+    assert.equal(w.fight.state(), S.LOST);
+    const tapAt = w.at('skip')[0];
+    w.run(4600);   // into the run-up
+    assert.equal(w.steps().at(-1), 'runup');
+    assert.equal(w.fight.onTap(), false);
+    w.run(2000);
+    assert.equal(w.steps().at(-1), 'recoil');
+    assert.equal(w.fight.onTap(), false);
+    assert.equal(w.fight.state(), S.LOST);
+    w.run(8000);
+    assert.ok(Math.abs(w.at('lost_end')[0] - tapAt - LOST_AFTER_RISE) <= 50);
+});
+
+test('lost: a reload partway plays it again without the rise and ends once; a reload once done does nothing', () => {
+    const w = lostWorld();
+    w.start();
+    w.fight.tick();
+    w.run(12000 + 5000);   // in the run-up
+    assert.equal(w.steps().at(-1), 'runup');
+    const r = lostWorld({ globals: { ...w.g, v_turned: true } });
+    r.fight.tick();
+    assert.equal(r.fight.state(), S.LOST, 'no rise after a reload');
+    assert.equal(r.start(), false, 'its start event again does nothing');
+    r.run(LOST_AFTER_RISE + 100);
+    assert.deepEqual(r.calls.emit, ['cthulhu_lost']);
+    assert.ok(!('v_rise_seen' in r.g) && !('v_rams' in r.g));
+    const d = lostWorld({ globals: { ...r.g } });
+    d.run(20000);
+    assert.equal(d.fight.state(), S.IDLE);
+    assert.deepEqual([d.calls.emit, d.calls.writes, d.calls.view, d.calls.hold], [[], [], [], []], 'nothing at all, and no fight');
+    assert.equal(d.start(), false);
+    assert.equal(d.fight.hidesPrompt({ scenarioData: { triggerOnInteract: [{ event_name: 'cthulhu_wheel' }] } }), true, 'no wheel prompt');
+});
+
+test('lost: leaving the room partway frees the player and gives the controls back; coming back ends it once', () => {
+    for (const leaveAt of [3000, 12000 + 5000, 12000 + 7000]) {   // in the rise, the run-up, the recoil
+        const w = lostWorld();
+        w.start();
+        w.fight.tick();
+        w.run(leaveAt);
+        w.room('elsewhere');
+        w.run(100);
+        assert.equal(w.fight.state(), S.IDLE);
+        assert.equal(w.calls.hold.at(-1), false, `free after leaving at ${leaveAt}`);
+        assert.equal(w.calls.combatHidden.at(-1), false);
+        assert.deepEqual(w.calls.view.filter(([k]) => k === 'setVisible').at(-1), ['setVisible', false]);
+        w.run(30000);
+        assert.deepEqual(w.calls.emit, [], 'nothing ends while away');
+        w.room(ROOM);
+        w.fight.tick();
+        w.run(100);
+        assert.equal(w.fight.state(), S.LOST, 'back on the deck, no rise');
+        w.run(LOST_AFTER_RISE);
+        assert.deepEqual(w.calls.emit, ['cthulhu_lost']);
+        assert.equal(w.calls.hold.at(-1), false);
+    }
+});
+
+test('lost: the start event twice starts it once', () => {
+    const w = lostWorld();
+    assert.equal(w.start(), true);
+    assert.equal(w.start(), false);
+    w.fight.tick();
+    w.run(500);
+    assert.equal(w.start(), false);
+    w.run(12000 + LOST_AFTER_RISE);
+    assert.equal(w.fight.log().filter((e) => e.what === 'lost_start').length, 1);
+    assert.deepEqual(w.calls.emit, ['cthulhu_lost']);
+});
+
+test('lost: with no view, or one that throws, it still ends on time and sends its event', () => {
+    const throwing = new Proxy({}, { get: () => () => { throw new Error('no view'); } });
+    for (const view of [null, throwing]) {
+        const w = lostWorld({ view });
+        w.start();
+        w.fight.tick();
+        w.run(12000 + LOST_AFTER_RISE + 100);
+        assert.deepEqual(w.calls.emit, ['cthulhu_lost'], view ? 'throwing view' : 'no view');
+        assert.equal(w.g.v_lost_done, true);
+        assert.equal(w.calls.hold.at(-1), false);
+    }
+});
+
+test('lost: it waits under a cover, like the fight', () => {
+    const w = lostWorld({ globals: { v_lost_started: true } });
+    w.cover('minigame');
+    w.run(20000);
+    assert.equal(w.fight.state(), S.IDLE);
+    w.cover(null);
+    w.run(1100);   // the grace after a cover
+    assert.equal(w.fight.state(), S.LOST);
+    w.run(LOST_AFTER_RISE + 100);
+    assert.deepEqual(w.calls.emit, ['cthulhu_lost']);
+});
+
+test('lost and fight both asked for: the first to start wins', () => {
+    // the fight first: the lost ram is refused, now and after a reload
+    const f = lostWorld({ globals: { v_turned: true } });
+    f.fight.tick();
+    assert.equal(f.fight.state(), S.RISE);
+    assert.equal(f.start(), false);
+    assert.ok(f.fight.log().some((e) => e.what === 'lost_refused'));
+    assert.equal(f.g.v_lost_started, undefined);
+    f.run(20000);
+    assert.notEqual(f.fight.state(), S.LOST);
+    const fr = lostWorld({ globals: { ...f.g } });
+    assert.equal(fr.start(), false, 'refused after a reload too (the rise was seen)');
+    // the lost ram first: the turn starts no fight, before or after it ends
+    const l = lostWorld({ globals: { v_turned: false } });
+    l.start();
+    l.g.v_turned = true;
+    l.fight.tick();
+    assert.equal(l.fight.state(), S.RISE);
+    assert.equal(l.g.v_rise_seen, undefined, 'the lost rise writes no fight global');
+    l.run(12000 + LOST_AFTER_RISE + 100);
+    assert.equal(l.fight.state(), S.LOST_DONE);
+    assert.equal(l.wheel(), false);
+    l.room('elsewhere'); l.run(100); l.room(ROOM); l.run(20000);
+    assert.equal(l.fight.state(), S.IDLE, 'no fight after the lost ram');
+    assert.deepEqual(l.calls.emit, ['cthulhu_lost']);
 });
