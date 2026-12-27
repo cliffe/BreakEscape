@@ -18,6 +18,7 @@ def check_tide_events(json_data)
     issues << "❌ ERROR: 'tideEvents' needs 'doom.drift': without it the browser never ticks, so no time passes."
   end
   issues << "❌ ERROR: 'tideEvents.dealt' is written by the server at game creation; do not author it." if block.key?('dealt')
+  issues.concat(tide_pause_issues(cfg, json_data['doom']))
   issues.concat(tide_mark_issues(cfg))
   issues.concat(tide_global_issues(cfg, json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}))
   issues.concat(tide_fixed_issues(cfg))
@@ -29,6 +30,14 @@ def check_tide_events(json_data)
     issues << "❌ ERROR: 'tideEvents.pool' cannot fill the slots #{slots.join(', ')} (one different event each, honouring notSlots)."
   end
   issues
+end
+
+# A pool event's deadline runs on the tide's clock, so without the conversation pause its cost can land mid-talk.
+def tide_pause_issues(cfg, doom)
+  drift = doom.is_a?(Hash) ? doom['drift'] : nil
+  return [] if cfg['pool'].empty? || !drift.is_a?(Hash) || Array(drift['pauseIn']).include?('conversation')
+
+  ["⚠️ WARNING: 'doom.drift.pauseIn' needs \"conversation\": without it a tide event's deadline can land mid-talk."]
 end
 
 def tide_mark_issues(cfg)
