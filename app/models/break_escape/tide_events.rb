@@ -49,7 +49,8 @@ module BreakEscape
 
     # After every doom change and every tick. Reads player_state afresh (a crossing's complete_task save!s and
     # replaces its hashes). Returns true when it wrote a global (the tick then answers 200 with serverGlobals).
-    def tide_events_step!
+    # chat: on a tick, the NPC whose chat the browser says is open (nil = none); only a pool event's graceNpc reads it.
+    def tide_events_step!(chat: TideEventModel::NO_TICK)
       st = tide_events_state
       return false unless st
 
@@ -60,16 +61,46 @@ module BreakEscape
       return false if tide_evening_pending?(config, rec)
 
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
+      active_ms = tide_events_clock_ms(st, config, rec, globals)
+      return false if active_ms.nil?
+
       writes = TideEventModel.step(st, peak_rise: DoomModel.level_of(config, rec) - config['start'].to_i,
-                                       active_ms: tide_active_ms(config, rec), globals: globals,
-                                       tasks_done: tide_tasks_done)
+                                       active_ms: active_ms, globals: globals,
+                                       tasks_done: tide_tasks_done, chat: chat)
       return false if writes.empty?
 
       write_server_globals!(writes)
       true
     end
 
+    # The browser's open chat on a tick: an NPC id or nil. Its word only ever delays a graceNpc event's charge, once,
+    # within graceCapSeconds, so anything else is read as no chat.
+    def self.tick_chat_param(value)
+      value.is_a?(String) && value.match?(/\A[A-Za-z0-9_-]{1,64}\z/) ? value : nil
+    end
+
+    # True when a pool event names a graceNpc: the doom view then asks the browser to say which chat is open on a tick.
+    def self.tide_grace_in?(data)
+      cfg = TideEventModel.config_in(data)
+      !cfg.nil? && cfg['pool'].any? { |p| p['graceNpc'] }
+    end
+
     private
+
+    # Active ms on the events' clock, or nil while it has not started. tideEvents.fromGlobal (opt-in) starts it when that
+    # global is first true (latched in state['fromMs']); without it, the evening's clock as before.
+    def tide_events_clock_ms(state, config, rec, globals)
+      evening = tide_active_ms(config, rec)
+      from = state['cfg']['fromGlobal']
+      return evening unless from.is_a?(String) && !from.empty?
+
+      if state['fromMs'].nil?
+        return nil unless TideEventModel.truthy?(globals, from)
+
+        state['fromMs'] = evening
+      end
+      [0, evening - state['fromMs'].to_i].max
+    end
 
     def tide_drift_from?(config)
       drift = config['drift']

@@ -802,6 +802,8 @@ module BreakEscape
 
       token = lost_token(suspect)
       deduction_accusations[suspect]['lostToken'] = token
+      # B2: a record of the loss only, for the ink; the accusation and every call stay as the lost state leaves them
+      write_server_globals!("pq_#{suspect}_lost" => true)
       effects = run_deduction_actions!(Array(deduction_accusation_config['onLost']), token)
       save!
       { status: :ok, body: { ok: true, lost: true, case: deduction_client_case, effects: effects } }

@@ -270,7 +270,7 @@ module BreakEscape
 
     # One drift tick at server time now (ms), on the narrow row. Saves nothing itself.
     # Returns true when the level or a crossing changed (the answer then carries the doom view).
-    def doom_tick!(now, resume: false)
+    def doom_tick!(now, resume: false, chat: nil)
       rec = doom_record
       config = doom_model_config
       return false unless rec && config
@@ -289,7 +289,7 @@ module BreakEscape
       rec['rev'] = rev_before unless changed # nothing ran, so rec is still the live record
       # T5: every tick, even with the level still (drift at its cap). A tide write alone answers 200 with its
       # serverGlobals and no doom view, so the browser's rev order (which gates only the doom view) is not involved.
-      tide = tide_events_step!
+      tide = tide_events_step!(chat: chat)
       changed || tide
     end
 
@@ -366,6 +366,8 @@ module BreakEscape
     # The strip step of filtered_scenario_for_bootstrap.
     def apply_doom_public_view!(filtered)
       filtered['doom'] = self.class.doom_public_view(filtered['doom']) if filtered.is_a?(Hash) && filtered['doom'].is_a?(Hash)
+      # A pool event with graceNpc (B2): the ticker then says which chat is open. One flag per scenario, not per deal.
+      filtered['doom']['chatTicks'] = true if filtered.is_a?(Hash) && filtered['doom'].is_a?(Hash) && TideEvents.tide_grace_in?(scenario_data)
       filtered
     end
 

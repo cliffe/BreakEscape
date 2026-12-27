@@ -621,6 +621,8 @@ module BreakEscape
           fg = config.dig('accusation', 'finaleGlobals')
           fg.each_key { |k| names << k.to_s } if fg.is_a?(Hash)
           config['quests'].each_key { |s| names.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
+          # B2: a cultist's hand-in (deduction_complete_quest!) and a lost fight (apply_lost_fight!)
+          config['quests'].each_key { |s| names.push("pq_#{s}_helped", "pq_#{s}_lost") }
         end
         deduction_actions_of_type(config, 'set_global').each { |a| names << a['key'].to_s if a['key'].present? }
         # EH1 revolver: the rounds count, written only by the shot route and the run's seed
