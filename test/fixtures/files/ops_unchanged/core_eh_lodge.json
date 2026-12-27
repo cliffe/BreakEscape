@@ -4,6 +4,8 @@
   "description": "Ops core plan section 10 part 1: eh_lodge through the network routes, captured before any ops-core edit.",
   "scenario": {
     "noticeStyle": "aged",
+    "titleScreenName": "Eldritch Hacker: Cthulhu Below",
+    "titleScreenSubtitle": "The Lodge",
     "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
     "ttsNarrateUnvoicedStories": true,
     "actionIcons": {
@@ -4157,7 +4159,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "cricket"
+              "password": "pirate"
             },
             "captureProof": [
               {
@@ -4654,7 +4656,7 @@
             "sprite": "laptop1",
             "locked": true,
             "lockType": "password",
-            "requires": "cricket",
+            "requires": "pirate",
             "contents": [
               {
                 "type": "notes",
@@ -4844,7 +4846,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: cricket"
+                "text": "AV laptop: pirate"
               },
               {
                 "type": "notes",
@@ -8489,7 +8491,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "cobaltlight"
+              "password": "velvetmeadow"
             },
             "captureProof": [
               {
@@ -8849,7 +8851,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "cobaltlight",
+            "requires": "velvetmeadow",
             "contents": [
               {
                 "type": "keycard",
@@ -8973,7 +8975,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: cobaltlight"
+                "text": "PC: velvetmeadow"
               },
               {
                 "type": "notes",
@@ -8998,7 +9000,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: pirate. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -9040,7 +9042,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: cobaltlight"
+            "text": "S. Doyle. PC: velvetmeadow"
           },
           {
             "type": "ops_log_terminal",
@@ -11209,6 +11211,10 @@
               "style": "subtitle"
             },
             {
+              "text": "Eldritch Hacker: Cthulhu Below",
+              "style": "entry"
+            },
+            {
               "text": ""
             },
             {
@@ -11372,6 +11378,10 @@
             {
               "text": "LOST",
               "style": "subtitle"
+            },
+            {
+              "text": "Eldritch Hacker: Cthulhu Below",
+              "style": "entry"
             },
             {
               "text": ""
@@ -11745,7 +11755,7 @@
                   {
                     "id": "lodge_tid_a",
                     "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                    "date": "1 June",
+                    "date": "14 June",
                     "fact": "lodge_oduya_date"
                   }
                 ]
@@ -12924,7 +12934,7 @@
           }
         },
         "lodge_oduya_date": {
-          "text": "Delphine Oduya posts a special date on Tidings: 1 June.",
+          "text": "Delphine Oduya posts a special date on Tidings: 14 June.",
           "label": "Oduya: a date on Tidings",
           "subject": "ded_l_oduya",
           "source": "lodge_tid_a"
@@ -23041,7 +23051,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "cobaltlight",
+        "password": "velvetmeadow",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23060,7 +23070,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "cobaltlight",
+        "password": "velvetmeadow",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23131,7 +23141,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "cobaltlight",
+        "password": "velvetmeadow",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -23150,7 +23160,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "cobaltlight",
+        "password": "velvetmeadow",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -23279,6 +23289,10 @@
                   {
                     "text": "MEMBERS' NIGHT",
                     "style": "subtitle"
+                  },
+                  {
+                    "text": "Eldritch Hacker: Cthulhu Below",
+                    "style": "entry"
                   },
                   {
                     "text": ""
@@ -23466,6 +23480,10 @@
                   {
                     "text": "LOST",
                     "style": "subtitle"
+                  },
+                  {
+                    "text": "Eldritch Hacker: Cthulhu Below",
+                    "style": "entry"
                   },
                   {
                     "text": ""
@@ -25046,7 +25064,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "1 June",
+                          "date": "14 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -26198,7 +26216,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 1 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 14 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -32950,8 +32968,10 @@
             },
             "global": "player_role"
           },
+          "titleScreenName": "Eldritch Hacker: Cthulhu Below",
           "catchFirstWarning": "{name} can see you. Open it when they look away.",
           "show_scenario_brief": "on_resume",
+          "titleScreenSubtitle": "The Lodge",
           "ttsNarrateUnvoicedStories": true,
           "skip_brief_popup_if_global": "lodge_fed_below",
           "characterSprites": [
@@ -40591,7 +40611,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: cobaltlight",
+                    "text": "PC: velvetmeadow",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -40617,7 +40637,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: pirate. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -40655,7 +40675,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: cobaltlight",
+                "text": "S. Doyle. PC: velvetmeadow",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -43140,6 +43160,10 @@
                     "style": "subtitle"
                   },
                   {
+                    "text": "Eldritch Hacker: Cthulhu Below",
+                    "style": "entry"
+                  },
+                  {
                     "text": ""
                   },
                   {
@@ -43325,6 +43349,10 @@
                   {
                     "text": "LOST",
                     "style": "subtitle"
+                  },
+                  {
+                    "text": "Eldritch Hacker: Cthulhu Below",
+                    "style": "entry"
                   },
                   {
                     "text": ""
@@ -44905,7 +44933,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "1 June",
+                          "date": "14 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -46057,7 +46085,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 1 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 14 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -52809,8 +52837,10 @@
             },
             "global": "player_role"
           },
+          "titleScreenName": "Eldritch Hacker: Cthulhu Below",
           "catchFirstWarning": "{name} can see you. Open it when they look away.",
           "show_scenario_brief": "on_resume",
+          "titleScreenSubtitle": "The Lodge",
           "ttsNarrateUnvoicedStories": true,
           "skip_brief_popup_if_global": "lodge_fed_below",
           "characterSprites": [
