@@ -8,7 +8,7 @@ VAR woke = false
 
 === start ===
 {tide_sleeper_home or woke: -> gone}
-Narrator: Someone in striped pyjamas stands at the edge of the terrace, wet to the ankles, staring down at the water.
+Narrator: Someone in striped pyjamas is out on the terrace, wet to the ankles, staring down at the water.
 Sleepwalker: Have to go down. Someone is calling me from down there. #delivery:mumbled, half asleep, flat and far away
 -> choices
 
