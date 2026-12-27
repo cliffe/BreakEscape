@@ -86,12 +86,48 @@ end
   ] },
   "lighting": { "enabled": true, "defaultMode": "on" },
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
+  <%# Laptop slice: four technique cards, the hotel Wi-Fi and the remote sign-in rules for the two guest PCs. %>
+  "techniqueHints": "ask",
+  "techniqueFamilies": {
+    "open_folders": { "name": "Open folders", "about": "folders anyone on the network can open" },
+    "maker_account": { "name": "Maker's accounts", "about": "accounts a device was shipped with" }
+  },
+  "techniques": {
+    "open_shares": { "name": "Open shares",
+      "summary": "Works when a machine shares a folder with everyone on the network and asks for no sign-in. Anyone on the same Wi-Fi can open it.",
+      "worksOn": { "class": "misconfig", "families": ["open_folders"] } },
+    "default_logins": { "name": "Default logins",
+      "summary": "Works when a service still accepts the account its maker set up at the factory. Makers print those details in manuals anyone can find.",
+      "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
+    "shared_accounts": { "name": "Shared accounts",
+      "summary": "Works when many people use one sign-in for the same machines. One password then opens every machine on that account, wherever it sits.",
+      "worksOn": { "class": "weak_auth" } },
+    "missing_updates": { "name": "Missing updates",
+      "summary": "Works when a service runs an old version with a known flaw. The scan names the version, and the maker fixed the flaw in a later one.",
+      "worksOn": { "class": "unpatched" } }
+  },
+  "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
+  "networks": {
+    "hotel_wifi": { "name": "Hotel Wi-Fi", "discovery": "scan", "wifi": { "ssid": "GuestHouse-Free" } }
+  },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["v_handler"], "observations": "My number's on speed dial." },
     { "type": "case-file", "id": "innsmouth_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each guest goes in here.",
-      "minigameData": { "mode": "deduction" } }
+      "minigameData": { "mode": "deduction" } },
+    { "type": "laptop", "id": "eh_laptop", "name": "Your laptop", "sprite": "laptop1", "takeable": true, "trayPinned": true,
+      "laptopDesktop": true, "observations": "Your laptop. Networks shows the Wi-Fi around you.",
+      "contents": [
+        { "type": "notes", "id": "app_networks", "name": "Networks", "takeable": false, "observations": "Networks.",
+          "laptopApp": { "kind": "networks" } }
+      ] },
+    <%= [['open_shares', 'Open shares', 'technique_icon_visible', 'A shared folder that asks for no sign-in.'],
+         ['default_logins', 'Default logins', 'technique_icon_password', 'An account the maker set up and nobody changed.'],
+         ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette', 'One sign-in that many people use.'],
+         ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation', 'An old version with a flaw the maker has fixed.']].map { |id, name, sprite, obs|
+          { 'type' => 'technique_card', 'id' => "card_#{id}", 'name' => "Technique: #{name}", 'technique_card' => id,
+            'sprite' => sprite, 'takeable' => true, 'observations' => obs }.to_json }.join(",\n    ") %>
   ],
   "globalVariables": {
     "pq_last_bell": false,
@@ -101,6 +137,10 @@ end
     "pq_altar_waves": 0,
     "pq_wrong_kos": 0,
     "v_handler_first_wrong": false,
+    "lap_grace_laptop_warned": false,
+    "lap_grace_laptop_shut": false,
+    "lap_samira_mail_warned": false,
+    "lap_samira_mail_shut": false,
     "v_read_desk_samira": false,
     "v_read_desk_rhys": false,
     "v_read_desk_grace": false,
@@ -162,7 +202,7 @@ v_role = { 'samira' => 'Tour leader', 'rhys' => 'Photographer', 'grace' => 'Wate
 v_slot_names = { 'K' => 'key-card log', 'C' => 'staff door', 'P' => 'errand', 'R' => 'room' }
 # Where each cell is found (route place) and the client global that A3's object sets to earn it.
 v_p_place = { 'samira' => 'Samira\'s tour inbox, lounge guest PC', 'rhys' => 'Rhys\'s phone, lounge',
-              'grace' => 'Grace\'s laptop, lounge', 'colin' => 'Colin\'s tackle box, laundry', 'lorna' => 'The delivery book, kitchen hatch' }
+              'grace' => 'Grace\'s lab account, lounge laptop','colin' => 'Colin\'s tackle box, laundry', 'lorna' => 'The delivery book, kitchen hatch' }
 v_r_place = { 'samira' => 'Room 15, the desk', 'rhys' => 'Room 16, the desk', 'grace' => 'Room 17, the desk',
               'colin' => 'Room 18, the desk', 'lorna' => 'Lorna\'s room, the desk' }
 v_routes = lambda do |g, s|
@@ -174,11 +214,17 @@ v_routes = lambda do |g, s|
   end
 end
 v_p_room = { 'samira' => 'lounge', 'rhys' => 'lounge', 'grace' => 'lounge', 'colin' => 'laundry', 'lorna' => 'kitchen' }
+# Laptop slice: the sign-in PCs the laptop can reach over the hotel Wi-Fi (DL30 wants the PC in the route's room).
+v_p_pc = { 'samira' => 'samira_mail', 'grace' => 'grace_laptop' }
 v_r_room = { 'samira' => 'room_15', 'rhys' => 'room_16', 'grace' => 'room_17', 'colin' => 'room_18', 'lorna' => 'staff_room' }
 v_cell_routes = lambda do |g, s|
   case s
   when 'K', 'C' then v_routes.call(g, s).map { |id, place, room| { 'via' => 'trigger', 'id' => id, 'place' => place, 'room' => room } }
-  when 'P' then [{ 'via' => 'trigger', 'id' => "t_v_#{g}_p", 'place' => v_p_place[g], 'room' => v_p_room[g] }]
+  when 'P'
+    route = { 'via' => 'trigger', 'id' => "t_v_#{g}_p", 'place' => v_p_place[g], 'room' => v_p_room[g] }
+    # Laptop slice: the same trigger also fires from a remote sign-in on the guest's PC, so the fact is granted once.
+    route['remotePc'] = v_p_pc[g] if v_p_pc.key?(g)
+    [route]
   else [{ 'via' => 'trigger', 'id' => "t_v_#{g}_r", 'place' => v_r_place[g], 'room' => v_r_room[g] }]
   end
 end
@@ -508,6 +554,18 @@ v_box = lambda do |type, id, name, sprite, x, y, obs, contents, lock = {}|
 end
 v_password = ->(code) { { 'lockType' => 'password', 'requires' => code } }
 v_key_lock = ->(id, pins) { { 'lockType' => 'key', 'requires' => id, 'keyPins' => pins } }
+# Laptop slice: a sign-in PC the laptop can reach on the hotel Wi-Fi. The owner signs in at the keyboard with the
+# password their note gives (their creds); one card fits the real weakness, none fits the decoy. Two wrong cards set
+# lap_<pc>_shut (handler mappings), which marks the weakness fixed.
+v_target = lambda do |g, host, services|
+  { 'lockType' => 'login', 'access' => { 'people' => ["v_#{g}"] }, 'policy' => 'laptop_target',
+    'network' => 'hotel_wifi', 'host' => host, 'services' => services }
+end
+v_weak = lambda do |g, id, klass, family, summary|
+  { 'id' => id, 'class' => klass, 'family' => family, 'severity' => 'medium', 'summary' => summary,
+    'grants' => { 'session' => { 'account' => "v_#{g}", 'access' => 'user' } }, 'fixedIf' => "lap_#{v_p_pc[g]}_shut" }
+end
+v_decoy = ->(id, summary, why) { { 'id' => id, 'class' => 'cleartext', 'severity' => 'medium', 'summary' => summary, 'falseBecause' => why } }
 v_note = lambda do |id, name, text, obs, x, y|
   v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true,
               'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }, x, y)
@@ -550,12 +608,27 @@ v_objs = {
                [v_quest_item.call('ho_letter', 'Head office letter', 'found_note_paper', 'From head office to L. Petrie. The switchboard number is printed under the crest.', 'Head office post, still sealed.')])
   ],
   'lounge' => [
-    v_box.call('pc', 'samira_mail', 'Guest PC: tour inbox', 'pc', 4.2, 3.1, "Samira's tour inbox is on the guest PC, locked with a password.",
-               [v_slip.call('p_samira', "Samira's tour inbox", 'v_seen_samira_p')], v_password.call(v_samira_mail)),
+    v_box.call('pc', 'samira_mail', 'Guest PC', 'pc', 4.2, 3.1, "The guest PC. Samira's tour inbox is open on it, behind her password.",
+               [v_slip.call('p_samira', "Samira's tour inbox", 'v_seen_samira_p')],
+               v_target.call('samira', 'lounge-guest-pc', [
+                 { 'name' => 'remote_support', 'label' => 'Remote support', 'port' => 5900, 'product' => 'Tidewater Assist', 'version' => '2.0',
+                   'weaknesses' => [v_weak.call('samira', 'support_login', 'default_creds', 'maker_account',
+                                                "The hotel's remote-support service still takes the account its maker set up. Nobody changed it.")] },
+                 { 'name' => 'mail', 'label' => 'Mail page', 'port' => 443, 'product' => 'Quayside Webmail', 'version' => '5.1',
+                   'decoys' => [v_decoy.call('mail_password', 'The guest PC may send typed mail passwords over the Wi-Fi in plain text.',
+                                             'Its mail page uses an encrypted connection, so nothing typed crosses the Wi-Fi in plain text.')] }
+               ])),
     v_box.call('safe', 'rhys_phone', "Rhys's phone", 'phone4', 9.2, 4.8, "Rhys's phone, left charging on the side. It wants a four-digit PIN.",
                [v_slip.call('p_rhys', "Rhys's phone photos", 'v_seen_rhys_p')], { 'lockType' => 'pin', 'requires' => v_rhys_phone }),
-    v_box.call('pc', 'grace_laptop', "Grace's laptop", 'laptop1', 13.6, 3.1, "Grace's laptop. It wants a password.",
-               [v_slip.call('p_grace', "Grace's lab account", 'v_seen_grace_p')], v_password.call(v_grace_laptop))
+    v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left open in the lounge. It wants her password.",
+               [v_slip.call('p_grace', "Grace's lab account", 'v_seen_grace_p')],
+               v_target.call('grace', 'lounge-laptop-2', [
+                 { 'name' => 'files', 'label' => 'File sharing', 'port' => 445, 'product' => 'Kelpwork Share', 'version' => '4.2',
+                   'weaknesses' => [v_weak.call('grace', 'docs_folder', 'misconfig', 'open_folders',
+                                                'A documents folder on this laptop is shared with everyone on the hotel Wi-Fi. Opening it asks for no password.')],
+                   'decoys' => [v_decoy.call('wifi_signin', 'The laptop may send its sign-in over the Wi-Fi without protection.',
+                                             'This laptop signs in to nothing over the Wi-Fi. It only shares a folder, so there is no sign-in to see.')] }
+               ]))
   ],
   'kitchen' => [
     v_box.call('safe', 'key_safe', 'Key safe', 'key_cabinet1', 8, 2, 'A small wall safe for keys. Housekeeping use it. It wants a four-digit PIN.',
@@ -622,7 +695,18 @@ v_objs = {
                 "#{name} wasn't one of them. You've hurt someone innocent. Check the casebook before you do that again.",
                 { 'setGlobal' => { 'v_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
                 { 'eventPattern' => "global_variable_changed:pq_v_#{g}_#{k}", 'condition' => condition, 'onceOnly' => true,
-                  'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>
+                  'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
+            <%# Laptop slice: two wrong cards on a guest PC's weakness block the laptop there. Same words for every owner. %>
+            <%# The shut row must come before the warned row, which sets the _warned global. %>
+            <%= [['grace_laptop', 'files.docs_folder', 'The lounge laptop'], ['samira_mail', 'remote_support.support_login', 'The guest PC']].flat_map { |pc, finding, machine|
+              wrong = "data.reason && data.reason.includes('wrong_')"
+              [["#{wrong} && globalVars.lap_#{pc}_warned === true", "lap_#{pc}_shut",
+                "#{machine} has blocked your laptop. Two wrong cards will do that. You can still sign in at its keyboard."],
+               ["#{wrong} && globalVars.lap_#{pc}_warned !== true", "lap_#{pc}_warned",
+                "Wrong card. #{machine} is now showing a warning. One more and it will block your laptop."]].map { |condition, flag, text|
+                { 'eventPattern' => "network_technique_refused:#{pc}.#{finding}", 'condition' => condition, 'onceOnly' => true,
+                  'setGlobal' => { flag => true },
+                  'sendTimedMessage' => { 'delay' => 500, 'message' => text, 'overMinigame' => true, 'urgent' => true } }.to_json } }.join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs['lobby'].to_json %>
@@ -681,7 +765,11 @@ v_objs = {
               "observations": "A pick set in a cloth roll, tucked behind the spare soaps." },
             { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
               "text": <%= "Rooms to do today: 12, 15, 16, 17, 18.\nKey safe in the kitchen: #{v_key_safe}".to_json %> }
-          ] }
+          ] },
+        <%# Laptop slice: the open hotel Wi-Fi, by the trolley. %>
+        { "type": "pc", "id": "hotel_ap", "name": "Hotel Wi-Fi box", "sprite": "lw_guest_ap", "position": { "x": 4.5, "y": 2.2 },
+          "takeable": false, "wifiAp": true, "network": "hotel_wifi", "ssid": "GuestHouse-Free", "wifiOpen": true, "wifiSignal": 4,
+          "observations": "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it." }
       ]
     },
     "landing_2": {
