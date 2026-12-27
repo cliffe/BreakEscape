@@ -91,6 +91,33 @@ test('360 px phone: 48 px art tiles are 60 px, a six-tile group wraps inside the
   } finally { await p.close(); }
 });
 
+// Captions hang below their tiles. Whatever wraps under a tile (a hearsay card, the next tile) must start under the words.
+const LONG = ['Business that does not add up', 'Their business checks out'];
+const hearsayPage = (narrow) => `<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${css}</style></head>
+<body style="margin:0"><div class="ded-root"><div class="ded-body"><div class="ded-icons ded-words-on${narrow ? ' ded-narrow' : ''}">
+<ul class="ded-cards ded-cards-icons" style="--ded-cols: 160px 90px 90px"><li class="ded-card ded-icon-row"><div class="ded-card-head">Row</div>${LONG.map((cap) => `<div class="ded-tilegroup" style="${narrow ? 'width:90px' : ''}">
+<span class="ded-tilebox" data-cap="${cap}"><button class="ded-cell ded-cell-shown"><span class="ded-cap">${cap}</span></button></span>
+<div class="ded-hs ded-hs-inked"><span class="ded-hs-cap">Heard from Rhys Morgan</span></div></div>`).join('')}</li></ul></div></div></div></body></html>`;
+
+test('a hearsay card never covers a tile caption, wide or on a phone held sideways', { skip }, async () => {
+  const p = await browser.newPage();
+  try {
+    for (const [width, height, narrow] of [[1400, 1000, false], [844, 390, true]]) {
+      await p.setViewportSize({ width, height });
+      await p.setContent(hearsayPage(narrow));
+      const rows = await p.evaluate(() => [...document.querySelectorAll('.ded-tilegroup')].map((g) => {
+        const r = (s) => g.querySelector(s).getBoundingClientRect();
+        return { capBottom: r('.ded-cap').bottom, capHeight: r('.ded-cap').height, hsTop: r('.ded-hs').top, tile: r('.ded-cell').height, tileWidth: r('.ded-cell').width };
+      }));
+      for (const x of rows) {
+        assert.ok(x.capHeight >= 32, `${width}px: the caption wraps to more than one line`);
+        assert.ok(x.hsTop >= x.capBottom, `${width}px: card top ${x.hsTop} is under the caption's end ${x.capBottom}`);
+        assert.equal(x.tile, x.tileWidth, `${width}px: the tile stays square`);
+      }
+    }
+  } finally { await p.close(); }
+});
+
 // The real chain: .intel-board-game-container (min(1100px, 96vw), 16 px border) > .ib-root.ded-root > .ib-scroll.ded-body > .ded-icons > .ded-board.
 // fitBoard() is lifted from the source so the test runs the real decision on real layout.
 const iconSrc = readFileSync(join(root, 'public/break_escape/js/minigames/intel-board/deduction-icon-view.js'), 'utf8');
