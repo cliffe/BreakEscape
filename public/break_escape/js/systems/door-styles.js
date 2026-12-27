@@ -32,6 +32,7 @@ export const TINT_RE = /^#[0-9a-f]{6}$/i;
 // frames and alpha. Every lodge style without a sloped side uses it.
 const LODGE_FLAT_SIDE = { kind: 'flat', sheet: 'door_side_sheet_oak', closedFrame: 0, openAnim: 'door_side_oak_open', openFrame: 4 };
 
+// `ns.underPlayer`: for a doorway whose sheets are opaque (no door to walk under): drawn below figures (doors.js).
 export const DOOR_STYLES = {
     default: {
         ns: { closed: 'door_32', sheet: 'door_sheet', openAnim: 'door_open', topAnim: 'door_top', staticOpenFrame: 5, staticTopFrame: 4 },
