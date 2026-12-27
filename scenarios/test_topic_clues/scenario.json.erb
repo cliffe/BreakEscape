@@ -316,6 +316,17 @@
           "observations": "A tall painted cupboard."
         },
         {
+          "type": "notes",
+          "id": "dara_shelf",
+          "name": "Bookshelf",
+          "position": {
+            "x": 4,
+            "y": 3
+          },
+          "takeable": false,
+          "observations": "A shelf by the window."
+        },
+        {
           "type": "pc",
           "id": "cole_pc",
           "name": "Cole's computer",
@@ -652,7 +663,13 @@
         "deduction": {
           "suspect": "dara",
           "topic": "interests",
-          "routes": []
+          "routes": [
+            {
+              "via": "object",
+              "id": "dara_shelf",
+              "place": "Dara's bookshelf"
+            }
+          ]
         }
       },
       "tc_dara_belongings_0": {
@@ -1393,6 +1410,23 @@
                   "Only {x}. Sorry to disappoint."
                 ]
               }
+            }
+          }
+        },
+        "objectTexts": {
+          "dara_shelf": {
+            "cell": "tc_dara_interests_1",
+            "field": "observations",
+            "place": "Dara's bookshelf",
+            "texts": {
+              "key_bells": "A shelf of books on bells heard under the sea.",
+              "key_towns": "A shelf of books on villages lost to the sea.",
+              "int_diving": "A shelf of wreck-diving logs and a dive knife.",
+              "int_songs": "A shelf of songbooks full of old coast songs.",
+              "int_finds": "A shelf of numbered pots raised from the seabed.",
+              "int_bottles": "A shelf of half-built ships in glass bottles.",
+              "int_lights": "A shelf of framed photos of old lighthouses.",
+              "int_charts": "A shelf of rolled-up old charts of the coast."
             }
           }
         }
