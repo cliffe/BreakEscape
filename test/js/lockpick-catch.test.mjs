@@ -627,32 +627,39 @@ test('catchConfirm: "Try it" runs the caller\'s normal start again (retry); it c
     } finally { confirmTeardown(resetCatchHint); }
 });
 
-test('catchConfirm: "Leave it" (or X, Esc, a tap outside: all false) starts nothing; a tap while it is up does nothing', async () => {
+test('catchConfirm: "Leave it" (or X, Esc, a tap outside: all false) starts nothing; a tap while it is up does nothing; the next try asks again', async () => {
     const { dispatcher, asks, resetCatchHint } = await confirmSetup();
     try {
         let closed = 0;
-        catchLockpickInView(door, { beforeEmit: () => closed++ });
-        assert.equal(catchLockpickInView(door).id, 'guard', 'a second tap is still blocked');
+        const lock = { ...door };
+        catchLockpickInView(lock, { beforeEmit: () => closed++ });
+        assert.equal(catchLockpickInView(lock).id, 'guard', 'a second tap is still blocked');
         assert.equal(asks.length, 1, 'and asks nothing more');
         asks[0].resolve(false);
         await flush();
         assert.equal(closed, 0);
         assert.equal(dispatcher.emitted.length, 0);
+        catchLockpickInView(lock);
+        assert.equal(asks.length, 2, 'asked again straight after "Leave it"');
+        assert.equal(dispatcher.emitted.length, 0, 'and not charged');
+        asks[1].resolve(false);
+        await flush();
     } finally { confirmTeardown(resetCatchHint); }
 });
 
-test('catchConfirm: the same lock and watcher are not asked again inside 30 s (the try goes to the catch); after it, or another lock, they are', async () => {
+test('catchConfirm: after "Try it" the same lock and watcher are quiet for 30 s (the try goes to the catch); another lock, or after 30 s, they are asked', async () => {
     const { dispatcher, asks, resetCatchHint } = await confirmSetup();
     mock.timers.enable({ apis: ['Date'], now: 50000 });
     try {
         const lock = { ...door };
         catchLockpickInView(lock);
-        asks[0].resolve(false);
+        asks[0].resolve(true);
         await flush();
+        assert.equal(dispatcher.emitted.length, 1, '"Try it" with the watcher looking: the catch');
         mock.timers.tick(29000);
         catchLockpickInView(lock);
-        assert.equal(asks.length, 1, 'not asked twice in a row');
-        assert.equal(dispatcher.emitted.length, 1, 'the second try is today\'s catch');
+        assert.equal(asks.length, 1, 'not asked inside 30 s of "Try it"');
+        assert.equal(dispatcher.emitted.length, 2, 'the try is today\'s catch');
         catchLockpickInView({ ...door });
         assert.equal(asks.length, 2, 'another lock is asked');
         asks[1].resolve(false);

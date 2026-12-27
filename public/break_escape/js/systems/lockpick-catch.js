@@ -49,9 +49,9 @@ let catchWarningShown = false;
 // the caller's normal start again (its `retry`; without one, this gate again): if the watcher still sees,
 // that is the catch exactly as without the question; if nobody sees by then the pick opens at no cost; if
 // another watcher whose catch would cost sees, they are asked about. "Leave it", the X, Esc or a tap
-// outside start nothing and cost nothing. A watcher whose catch costs nothing
-// (staff, the catch window or cap) gets no question. The same lock and watcher are asked at most once in
-// CATCH_CONFIRM_REPEAT_MS: a try inside it goes straight to the catch. The words are the same for
+// outside start nothing and cost nothing, and the next try asks again. A watcher whose catch costs nothing
+// (staff, the catch window or cap) gets no question. After "Try it" the same lock and watcher are not asked
+// again for CATCH_CONFIRM_REPEAT_MS: a try inside it goes straight to the catch. The words are the same for
 // everyone ({name} is the watcher's display name), so they say nothing about guilt.
 // true: these defaults; a non-empty string: its own text; { text?, confirm?, cancel? }: any of the three.
 export const CATCH_CONFIRM_TEXT = "{name} can see you. They'll stop you and trust you less. Try anyway?";
@@ -223,15 +223,16 @@ export function catchLockpickInView(lockable, { beforeEmit, retry } = {}) {
     if (confirm && typeof window.gameConfirm === 'function') {
         if (catchConfirmOpen) return npc;   // the question is already up: this tap does nothing
         if (!askedRecently(lockable, npc.id, now) && !firstWarningDue() && catchWouldCost(npc, lockable)) {
-            markAsked(lockable, npc.id, now);
             catchConfirmOpen = true;
             const text = confirm.text.split('{name}').join(npc.displayName || 'Someone');
             Promise.resolve(window.gameConfirm(text, confirm.confirm, confirm.cancel, { dismissable: true, armMs: 500 }))
                 .then((yes) => {
                     catchConfirmOpen = false;
-                    // "Leave it": nothing. Another game loaded: nothing.
+                    // "Leave it": nothing, and no quiet period (the next try asks again). Another game loaded: nothing.
                     if (yes !== true || window.npcManager !== npcManager) return;
-                    // "Try it": the normal start runs again, so only a watcher who still sees is charged
+                    // "Try it": this watcher is not asked again for a while, then the normal start runs again,
+                    // so only a watcher who still sees is charged
+                    markAsked(lockable, npc.id, Date.now());
                     if (typeof retry === 'function') retry();
                     else catchLockpickInView(lockable, { beforeEmit });
                 }, () => { catchConfirmOpen = false; });
