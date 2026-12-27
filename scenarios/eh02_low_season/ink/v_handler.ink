@@ -121,7 +121,7 @@ Along the landing to the back stairs, then down to the promenade.
 
 === opening_call ===
 // lint: call-knot
-Handler: You've arrived. Good. This is SAFETYNET's desk for the cases nobody else wants. Tonight's is Innsmouth, and one night in the hotel on the front.
+Handler: You've arrived. Good. Nobody else at SAFETYNET wanted this one. Innsmouth, the hotel on the front, one night.
 Handler: Five people are staying or working there. Between one and three of them are cultists, and they worship something in the sea.
 + [How do I tell which?]
     Handler: Evidence first. Door logs, shoes, what they're really here for, what's on their desks.
