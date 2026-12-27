@@ -337,7 +337,7 @@ export class MailReader {
             for (const a of attachments) {
                 const chip = el('span', 'mail-chip mail-chip-attachment');
                 const kind = ATTACH_ICONS.has(a.kind) ? a.kind : 'document';
-                chip.append(icon(`attach-${kind}`), el('span', 'mail-chip-label', a.label || a.kitId || 'Attachment'),
+                chip.append(icon(`attach-${kind}`), el('span', 'mail-chip-label', a.label || this._kitLabel(a.kitId) || a.kitId || 'Attachment'),
                     el('span', 'mail-sr-only', ` (${a.kind === 'executable' ? 'program' : kind} attachment)`));
                 chips.appendChild(chip);
             }
@@ -521,6 +521,18 @@ export class MailReader {
         add('Folder', rec.folder === 'sent' ? 'Sent' : 'Inbox');
         if (rec.time) add('Time', rec.time);
         return box;
+    }
+
+    /**
+     * A payload-kit item's label, for an attachment saved before records carried one (56). Looks in
+     * opts.payloadKit, then the scenario's social.mailClient.payloadKit; null when not found.
+     */
+    _kitLabel(kitId) {
+        if (typeof kitId !== 'string' || !kitId) return null;
+        const scenario = this.opts.scenario || (typeof window !== 'undefined' ? window.gameScenario : null);
+        const kit = Array.isArray(this.opts.payloadKit) ? this.opts.payloadKit : scenario?.social?.mailClient?.payloadKit;
+        const item = Array.isArray(kit) ? kit.find((k) => k && k.id === kitId) : null;
+        return item && typeof item.label === 'string' && item.label ? item.label : null;
     }
 
     _toggleDetails() {

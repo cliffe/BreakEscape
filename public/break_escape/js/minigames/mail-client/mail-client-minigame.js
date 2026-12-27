@@ -192,6 +192,8 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.reader = new MailReader(root, {
             pushLayer: (close, name) => this.pushLayer(close, name),
             judgedVisible: (rec) => !this._judgePending(rec),
+            // An attachment saved without its label shows the kit item's label, never its id (56).
+            payloadKit: this.config.payloadKit,
             // Opening a message is the player attending to the inbox, so the arrival
             // notice has served its purpose and is cleared (A11: it lingered).
             onOpen: (rec) => { this._clearNotice(); this._markRead(rec); },

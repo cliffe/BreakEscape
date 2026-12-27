@@ -31,8 +31,9 @@ globalThis.document = dom.window.document;
 console.log = () => {};
 console.error = () => {};
 const { MailComposer } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-composer.js')));
-const { resolveHeaderDisplay } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-bridge.js')));
+const { resolveHeaderDisplay, performSend } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-bridge.js')));
 const { MailClientMinigame } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-client-minigame.js')));
+const { MailReader } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-reader.js')));
 
 const GUEST = { id: 'guest', address: 'guest@workstation.example', displayName: 'Operator', spoofsFrom: true, person: null, mailbox: 'guest' };
 const FREEMAIL = { id: 'freemail', address: 'tarnside.test@freemail.example', displayName: 'T. Test', spoofsFrom: false, person: null, mailbox: 'freemail' };
@@ -101,4 +102,21 @@ test('hint: the Browser and Case file are named only when the game has both; evi
     assert.equal(where({ intelBoard: {} }), '');
     assert.equal(where({}), '');
     assert.equal(where({}, { evidenceWhere: 'Ask around the office.' }), 'Ask around the office.');
+});
+
+test('56: a sent attachment keeps the label the composer showed; an old record without one looks it up', () => {
+    const KIT = [{ id: 'kit_cv', label: 'CV.docx', kind: 'document' }];
+    const mailState = { mailboxes: {}, metrics: {} };
+    const scene = { scheduler: null, social: { people: [], templates: {}, phishTargets: [], intelFacts: {} }, globals: {},
+        account: GUEST, accounts: [GUEST], config: { payloadKit: KIT }, mailState };
+    const info = performSend(scene, { fromAccount: 'guest', to: 'someone@else.example', targetId: null, subject: 'Hello',
+        headerFrom: { account: true }, templates: {}, slots: {}, attachment: 'kit_cv', attachmentKind: 'document', link: null });
+    assert.deepEqual(info.record.attachment, { kitId: 'kit_cv', kind: 'document', label: 'CV.docx' });
+    const host = document.getElementById('host');
+    host.textContent = '';
+    const reader = new MailReader(host, { payloadKit: KIT, influence: false });
+    reader.setMessages([{ id: 'm1', folder: 'sent', from: { name: 'Op', address: GUEST.address }, to: 'x@y.example',
+        subject: 'Hello', body: 'Hi', attachment: { kitId: 'kit_cv', kind: 'document' }, read: true }], 'sent');
+    reader.select('m1');
+    assert.equal(host.querySelector('.mail-chip-attachment .mail-chip-label').textContent, 'CV.docx');
 });
