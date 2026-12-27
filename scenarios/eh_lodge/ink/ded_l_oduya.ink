@@ -523,7 +523,7 @@ Delphine Oduya: You found who's posting in my name? Show me.
 -> oduya_give
 
 === oduya_give ===
-Narrator: You hand her the trace. #quest:ded_l_oduya
+Narrator: You hold out the trace. #quest:ded_l_oduya
 { pq_ded_l_oduya_refused != "":
     -> oduya_quest_refused
 }
