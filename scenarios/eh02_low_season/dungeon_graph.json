@@ -75,6 +75,30 @@
       "optional": false
     },
     {
+      "id": "lobby",
+      "label": "Guest House",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "pick_set_forensic_examiner_only",
+      "label": "Pick set (Forensic examiner only)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_tackle_box",
+      "label": "Tackle Box",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kitchen_hatch",
+      "label": "Kitchen Hatch",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_desk_pc",
       "label": "Office PC<br/>Password lock",
       "kind": "lock",
@@ -107,18 +131,6 @@
     {
       "id": "lock_key_safe",
       "label": "Key safe<br/>PIN lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_kitchen_hatch",
-      "label": "Hatch cupboard<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_tackle_box",
-      "label": "Tackle box<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
@@ -167,12 +179,6 @@
     {
       "id": "landing_1",
       "label": "Landing",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "lobby",
-      "label": "Guest House",
       "kind": "room",
       "optional": false
     },
@@ -290,6 +296,26 @@
     {
       "from": "door_promenade",
       "to": "promenade",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "pick_set_forensic_examiner_only",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_tackle_box",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_kitchen_hatch",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "door_staff_room",
       "soft": false
     },
     {
