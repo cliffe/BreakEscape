@@ -518,7 +518,7 @@ v_decoy = ->(id, summary, false_because) { { 'id' => id, 'class' => 'cleartext',
 v_satlink_lock = v_laptop_target.call('radio-satlink', [
   { 'name' => 'signin', 'label' => 'Remote sign-in', 'port' => 3389, 'product' => 'Halyard RemoteDesk', 'version' => '4.2',
     'weaknesses' => [v_weak.call('satlink_terminal', 'crew_login', 'weak_auth',
-                                 'The scan found one sign-in used by the whole crew. Wrong passwords never lock it.')] },
+                                 'The scan found a sign-in page with one name on it, Ship crew, and no lockout.')] },
   { 'name' => 'relay', 'label' => 'Sat-link relay', 'port' => 443, 'product' => 'Halyard SkyRelay', 'version' => '2.7',
     'decoys' => [v_decoy.call('relay_plain', 'Messages sent ashore through the sat link may cross the Wi-Fi unprotected.',
                               'The relay encrypts every message before it leaves the terminal, so nothing readable crosses the Wi-Fi.')] }
@@ -649,12 +649,12 @@ end
                 { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 1500, 'message' => "When you're done, the log's by the chart table." },
                   'setGlobal' => { 's_signoff_told' => true } }.to_json }.join(",\n            ") %>,
-<%# Laptop slice: a wrong technique on a target's real weakness warns once, then blocks the laptop (fixedIf). Shut row first. %>
-            <%= { 'satlink_terminal' => ['satlink_terminal.signin.crew_login', 'The sat-link terminal', 'remote sign-in'],
-                  'autopilot_pc' => ['autopilot_pc.maintenance.maker_login', 'The autopilot PC', 'maintenance page'] }.flat_map { |pc, (finding, the_pc, svc)|
+<%# Laptop slice: a wrong technique on a target's real weakness warns once, then closes that weakness (fixedIf). Shut row first. Never "switched off": a keyboard sign-in still lets a remote session open. %>
+            <%= { 'satlink_terminal' => ['satlink_terminal.signin.crew_login', 'The sat-link terminal', 'The sat-link terminal now locks out repeated guesses.'],
+                  'autopilot_pc' => ['autopilot_pc.maintenance.maker_login', 'The autopilot PC', 'The autopilot PC now refuses the account it shipped with.'] }.flat_map { |pc, (finding, the_pc, now_shut)|
                   base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_#{pc}_warned"
-                  [["#{base} === true", "lap_#{pc}_shut", "That technique doesn't fit either. #{the_pc} has switched its #{svc} off. You can still sign in at its keyboard."],
-                   ["#{base} !== true", "lap_#{pc}_warned", "That technique doesn't fit. #{the_pc} has logged a failed attempt. One more and it will switch its #{svc} off."]].map do |cond, flag, msg|
+                  [["#{base} === true", "lap_#{pc}_shut", "That technique doesn't fit either. #{now_shut} You can still sign in at its keyboard."],
+                   ["#{base} !== true", "lap_#{pc}_warned", "That technique doesn't fit. #{the_pc} has logged a failed attempt. One more and it will close this way in."]].map do |cond, flag, msg|
                     { 'eventPattern' => "network_technique_refused:#{finding}", 'condition' => cond, 'onceOnly' => true,
                       'setGlobal' => { flag => true },
                       'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json
