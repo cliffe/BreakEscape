@@ -85,14 +85,49 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
   "wallTop": { "material": "plank", "tint": "#8c9aa2" },
   "colorGrade": { "saturation": -0.2, "contrast": 0.06 },
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
+<%# Laptop slice (LAPTOP_PATTERN.md): the same four cards as eh02. Two ship PCs can also be opened over the crew Wi-Fi. %>
+  "techniqueHints": "ask",
+  "techniqueFamilies": {
+    "open_screens": { "name": "Open remote screens", "about": "remote screens left on with no password" },
+    "maker_account": { "name": "Maker's accounts", "about": "accounts a device was shipped with" }
+  },
+  "techniques": {
+    "no_password": { "name": "No password set",
+      "summary": "Takes over a machine's remote screen when its owner switched it on and never set a password.",
+      "worksOn": { "class": "misconfig", "families": ["open_screens"] } },
+    "default_logins": { "name": "Default logins",
+      "summary": "Signs in with the account a service came with from its maker, wherever nobody has changed it.",
+      "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
+    "shared_accounts": { "name": "Shared accounts",
+      "summary": "Guesses a password a whole crew shares, on a machine that never limits the tries.",
+      "worksOn": { "class": "weak_auth" } },
+    "missing_updates": { "name": "Missing updates",
+      "summary": "Gets in through a known flaw in an old version of a service, one its maker has since fixed.",
+      "worksOn": { "class": "unpatched" } }
+  },
+  "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
+  "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["handler"], "observations": "My number's on speed dial." },
     { "type": "case-file", "id": "ship_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each of the crew goes in here.",
-      "minigameData": { "mode": "deduction" } }
+      "minigameData": { "mode": "deduction" } },
+    { "type": "laptop", "id": "eh_laptop", "name": "Your laptop", "sprite": "laptop1", "takeable": true,
+      "trayPinned": true, "laptopDesktop": true,
+      "observations": "Your laptop. It only finds a Wi-Fi network in the same room as that network's box.",
+      "contents": [ { "type": "notes", "id": "app_networks", "name": "Networks", "takeable": false,
+                      "observations": "Networks.", "laptopApp": { "kind": "networks" } } ] },
+<% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default logins', 'technique_icon_password'],
+    ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette'], ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation']].each_with_index do |(t, n, sp), i| %>
+    { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
+      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your technique cards. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
+<% end %>
   ],
   "globalVariables": {
+<% %w[satlink_terminal autopilot_pc].each do |pc| %>    "lap_<%= pc %>_warned": false,
+    "lap_<%= pc %>_shut": false,
+<% end %>
     "cap_range_told": false,
     "kit_asked_cabins": false,
     "pq_last_bell": false,
@@ -265,7 +300,9 @@ v_s.each do |s|
   %w[N V P R].each do |sl|
     routes = v_slips.select { |_, v| v[0] == s && v[1] == sl }.map do |id, v|
       place, room = v_place.fetch(v[5])
+      # Laptop slice: these two records can also be read over the crew Wi-Fi (each PC holds only its own slip).
       { 'via' => 'trigger', 'id' => "t_s_#{id}", 'place' => place, 'room' => room }
+        .merge(%w[traffic_beatrix portlog_dev].include?(id) ? { 'remotePc' => v[5] } : {})
     end
     v_facts["#{s}_#{sl.downcase}"] = {
       'text' => "#{v_first[s]}: #{v_slot_names[sl]}.", 'label' => "#{v_first[s]}, #{v_slot_names[sl]}",
@@ -466,6 +503,33 @@ v_items = {
                                         'A small camera with a strap. B. LUND on a label underneath.', "Beatrix's camera.")
 }
 v_password = ->(code) { { 'lockType' => 'password', 'requires' => code } }
+# Laptop slice: a ship PC that signs in with the shared crew account (ship_watch, the same dealt password as the
+# password lock it replaces) and can also be reached over the crew Wi-Fi. The tile shows "Ship crew" at the keyboard.
+v_laptop_target = lambda do |host, services|
+  { 'lockType' => 'login', 'access' => { 'people' => ['ship_watch'] }, 'sharedTile' => 'ship_watch',
+    'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => host, 'services' => services }
+end
+v_weak = lambda do |pc, id, cls, summary, family = nil|
+  { 'id' => id, 'class' => cls }.merge(family ? { 'family' => family } : {})
+    .merge('severity' => 'medium', 'summary' => summary,
+           'grants' => { 'session' => { 'account' => 'ship_watch', 'access' => 'user' } }, 'fixedIf' => "lap_#{pc}_shut")
+end
+v_decoy = ->(id, summary, false_because) { { 'id' => id, 'class' => 'cleartext', 'severity' => 'medium', 'summary' => summary, 'falseBecause' => false_because } }
+v_satlink_lock = v_laptop_target.call('radio-satlink', [
+  { 'name' => 'signin', 'label' => 'Remote sign-in', 'port' => 3389, 'product' => 'Halyard RemoteDesk', 'version' => '4.2',
+    'weaknesses' => [v_weak.call('satlink_terminal', 'crew_login', 'weak_auth',
+                                 'The scan found one sign-in used by the whole crew. Wrong passwords never lock it.')] },
+  { 'name' => 'relay', 'label' => 'Sat-link relay', 'port' => 443, 'product' => 'Halyard SkyRelay', 'version' => '2.7',
+    'decoys' => [v_decoy.call('relay_plain', 'Messages sent ashore through the sat link may cross the Wi-Fi unprotected.',
+                              'The relay encrypts every message before it leaves the terminal, so nothing readable crosses the Wi-Fi.')] }
+])
+v_autopilot_lock = v_laptop_target.call('bridge-autopilot', [
+  { 'name' => 'maintenance', 'label' => 'Maintenance page', 'port' => 8080, 'product' => 'Tidewell NavService', 'version' => '3.1',
+    'weaknesses' => [v_weak.call('autopilot_pc', 'maker_login', 'default_creds',
+                                 "The scan found the maintenance page still offering the service account it shipped with.", 'maker_account')],
+    'decoys' => [v_decoy.call('maintenance_plain', 'A sign-in typed into the maintenance page may cross the Wi-Fi unprotected.',
+                              'The maintenance page uses an encrypted connection, so nothing typed into it can be read off the Wi-Fi.')] }
+])
 v_key_lock = ->(id, pins) { { 'lockType' => 'key', 'requires' => id, 'keyPins' => pins } }
 v_key = lambda do |id, name, pins, obs|
   { 'type' => 'key', 'id' => id, 'opens_lock' => id, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
@@ -481,7 +545,7 @@ v_on = ->(h) { h.merge('position' => h['position'].merge('elevation' => 32)) }
 v_objs = {
   'bridge' => [
     v_on.call(v_box.call('pc', 'autopilot_pc', 'Autopilot PC', 'pc3', 5.9, 1.8, 'The autopilot PC. It runs on the ship login.',
-               v_slips_in.call('autopilot_pc'), v_password.call(v_ship_login))),
+               v_slips_in.call('autopilot_pc'), v_autopilot_lock)),
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 3.6, 3.3,
                "Dev's phone, face down by the wheel. It has a four-digit PIN. Its lock screen hint: Day and month I got my ticket.",
                v_slips_in.call('dev_phone'), { 'lockType' => 'pin', 'requires' => v_dev_pin }),
@@ -511,7 +575,11 @@ v_objs = {
     v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
                v_slips_in.call('scanner_pc'), v_password.call(v_scanner_login))),
     v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the ship login.',
-               v_slips_in.call('satlink_terminal'), v_password.call(v_ship_login))),
+               v_slips_in.call('satlink_terminal'), v_satlink_lock)),
+    # The crew Wi-Fi box, on the back wall left of the clock (render checked: clear of the west door).
+    v_at.call({ 'type' => 'pc', 'id' => 'crew_ap', 'name' => 'Crew Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
+                'takeable' => false, 'wifiAp' => true, 'network' => 'crew_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
+                'observations' => "The crew's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 3.8, 1.0),
     v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 7.6, 3.6))
   ],
   'mess' => [
@@ -580,7 +648,17 @@ end
                 [["pq_#{s}_taken", "value === true && globalVars.s_signoff_told !== true && #{v_all_taken}"]] }.map { |g, condition|
                 { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 1500, 'message' => "When you're done, the log's by the chart table." },
-                  'setGlobal' => { 's_signoff_told' => true } }.to_json }.join(",\n            ") %>
+                  'setGlobal' => { 's_signoff_told' => true } }.to_json }.join(",\n            ") %>,
+<%# Laptop slice: a wrong technique on a target's real weakness warns once, then blocks the laptop (fixedIf). Shut row first. %>
+            <%= { 'satlink_terminal' => ['satlink_terminal.signin.crew_login', 'The sat-link terminal', 'remote sign-in'],
+                  'autopilot_pc' => ['autopilot_pc.maintenance.maker_login', 'The autopilot PC', 'maintenance page'] }.flat_map { |pc, (finding, the_pc, svc)|
+                  base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_#{pc}_warned"
+                  [["#{base} === true", "lap_#{pc}_shut", "That technique doesn't fit either. #{the_pc} has switched its #{svc} off. You can still sign in at its keyboard."],
+                   ["#{base} !== true", "lap_#{pc}_warned", "That technique doesn't fit. #{the_pc} has logged a failed attempt. One more and it will switch its #{svc} off."]].map do |cond, flag, msg|
+                    { 'eventPattern' => "network_technique_refused:#{finding}", 'condition' => cond, 'onceOnly' => true,
+                      'setGlobal' => { flag => true },
+                      'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json
+                  end }.join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs['bridge'].to_json %>
@@ -611,7 +689,10 @@ end
       "connections": { "west": "bridge" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62707e", "darkAmbient": "#424a62", "lights": [{"x": 3.2, "y": 2.6, "color": "#ffcf90", "radius": 100, "intensity": 0.8}, {"x": 6.7, "y": 2.3, "color": "#68d098", "radius": 70, "intensity": 0.45}, {"x": 8.2, "y": 4.2, "color": "#ffd9a0", "radius": 80, "intensity": 0.6, "switched": true}, {"x": 1.8, "y": 3.9, "color": "#ffb070", "radius": 70, "intensity": 0.4, "switched": true}, {"x": 5.0, "y": 4.6, "color": "#8ca4d8", "radius": 120, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.2, "y": 1.9, "color": "#d8b878", "radius": 34, "intensity": 0.26}, {"x": 6.65, "y": 2.0, "color": "#60c890", "radius": 26, "intensity": 0.3}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 5.0, 3.3)) %>
+        <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 5.0, 3.3)) %>,
+<%# Laptop slice: the shared crew sign-in on the sat-link terminal and the autopilot PC. No person; never sent to the browser. %>
+        { "id": "ship_watch", "displayName": "Ship crew", "npcType": "person", "accountOnly": true, "staff": true,
+          "creds": { "username": "ormecrew", "password": <%= v_ship_login.to_json %> } }
       ],
       "objects": <%= v_objs['radio_room'].to_json %>
     },

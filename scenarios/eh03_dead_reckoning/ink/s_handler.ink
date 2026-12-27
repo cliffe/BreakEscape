@@ -125,6 +125,7 @@ Handler: Someone aboard is changing the ship's course, a little each watch. The 
 Handler: Her hold is full of bottled water from Innsmouth. Don't drink it. Nothing from that town is safe.
 Narrator: Her new course leads to one empty patch of sea, where the chart shows nothing at all. The crew call it the spot. They don't say it fondly.
 Handler: A gang called ENTROPY stole a seabed survey of that patch and sold it on. They never asked what the buyers wanted it for.
+Handler: The crew's Wi-Fi box is in the radio room, next to the bridge. Your laptop picks it up when you're close.
 // Set last, so a reload part-way through rings the whole call again.
 ~ s_briefing_done = true
 #exit_conversation
