@@ -79,14 +79,14 @@ end
     "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
   "startPosition": { "x": 5.5, "y": 4.75 },
 <%# Last entry whose global holds wins: the bridge by the muster alarm after the stamp, then the run deck once entered.
-    Feet boxes checked against the maps: bridge (2,4) sat in the left table and the recorder dock; run deck (5,6) in the porch's south box. %>
+    Feet boxes checked against the maps: bridge (2,4) sat in the left table and the recorder dock; run deck (10.5,7.5) on open deck plating, clear of the radio post's box and the south door lane. %>
   "resumeSpawn": [
     { "room": "bridge", "x": 2.5, "y": 3.5, "whenGlobal": "pq_finale" },
-    { "room": "run_deck", "x": 4, "y": 5.5, "whenGlobal": "r_on_run_deck" }
+    { "room": "run_deck", "x": 10.5, "y": 7.5, "whenGlobal": "r_on_run_deck" }
   ],
   "combat": { "respawnCheckpoint": [
     { "room": "bridge", "x": 2.5, "y": 3.5, "whenGlobal": "pq_finale" },
-    { "room": "run_deck", "x": 4, "y": 5.5, "whenGlobal": "r_on_run_deck" }
+    { "room": "run_deck", "x": 10.5, "y": 7.5, "whenGlobal": "r_on_run_deck" }
   ] },
   "lighting": { "enabled": true, "defaultMode": "on" },
   "colorGrade": {"saturation": -0.25, "contrast": 0.06},
@@ -711,27 +711,28 @@ end
       "objects": []
     },
     "run_deck": {
-      "type": "room_lodge_porch", "door_sign": "Run Deck",
-      "outdoor": { "openSides": ["north", "east"] },
+      "type": "room_eh04k_run_deck", "door_sign": "Run Deck",
+      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
+      "outdoor": { "openSides": ["north"] },
       "locked": true, "lockType": "password", "requires": <%= v_run_deck.to_json %>,
       "lockedHint": "The run deck stays shut until the muster has sounded.",
       "connections": { "south": "open_deck" },
 <%# Ending cast: one figure at the rail at any grade, a second that walks the deck unless the night was clean, and the
-    captain with her grade line. All hidden until the grade is written; tiles checked against room_lodge_porch's boxes. %>
+    captain with her grade line. All hidden until the grade is written; tiles checked against room_eh04k_run_deck's boxes (bow rails, the posts' feet). %>
 <%
 v_shown = ->(cond) { [{ 'eventPattern' => 'room_entered:run_deck', 'condition' => cond, 'setVisible' => true }] }
 v_run = [1, 2].map do |n|
   cond = "globalVars.rlyeh_grade !== ''" + (n == 2 ? " && globalVars.rlyeh_grade !== 'best'" : '')
   patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
-                                     'waypoints' => [{ 'x' => 7, 'y' => 7, 'dwellTime' => 1500 }, { 'x' => 7, 'y' => 5, 'dwellTime' => 6000 }] } } : {}
+                                     'waypoints' => [{ 'x' => 6, 'y' => 7.5, 'dwellTime' => 1500 }, { 'x' => 6, 'y' => 5.75, 'dwellTime' => 6000 }] } } : {}
   { 'id' => "r_deep_#{n}", 'displayName' => 'Figure at the rail', 'npcType' => 'person',
-    'position' => n == 1 ? { 'x' => 8.2, 'y' => 4.1 } : { 'x' => 7, 'y' => 7 },
+    'position' => n == 1 ? { 'x' => 9, 'y' => 3 } : { 'x' => 6, 'y' => 7.5 },
     'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
     'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:rlyeh_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
-v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcType' => 'person', 'position' => { 'x' => 3, 'y' => 3.5 },
+v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcType' => 'person', 'position' => { 'x' => 5, 'y' => 4 },
            'spriteSheet' => 'abena_owusu', 'spriteVisemes' => 'assets/characters/abena_owusu_visemes.png',
            'storyPath' => v_ink.call('captain_run'), 'currentKnot' => 'start', 'nonCombatant' => true,
            'voice' => JSON.parse(v_voice.fetch('captain')),
@@ -740,7 +741,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "npcs": <%= JSON.pretty_generate(v_run) %>,
       "objects": [
         { "type": "notes", "id": "ram_stub", "name": "Run controls", "sprite": "emergency-button", "takeable": false,
-          "position": { "x": 5, "y": 4 },
+          "position": { "x": 7.75, "y": 5 },
           "observations": "The run is not built yet.",
           "triggerOnInteract": [
             { "type": "set_global", "key": "pq_ram_stub_done", "value": true }
