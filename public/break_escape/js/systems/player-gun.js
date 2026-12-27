@@ -443,10 +443,11 @@ export function installPlayerGun(scene, deps = {}) {
         }
     }
 
-    /** The room's NPC sprites (the player's room). */
+    /** The NPC sprites the player can see in their room: someone who has left keeps a hidden sprite here. */
     function roomSprites() {
         const room = w.currentPlayerRoom;
-        return (room && w.rooms?.[room]?.npcSprites) || [];
+        const all = (room && w.rooms?.[room]?.npcSprites) || [];
+        return all.filter(n => n && n.visible !== false && n.active !== false && !w.npcManager?.isHiddenByMapping?.(n.npcId));
     }
     /** Calm, standing, unsettled case members in the player's room: every one is sent, and the server accuses them. */
     function roomMembers() {
