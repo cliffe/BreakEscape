@@ -171,7 +171,7 @@ module BreakEscape
       %w[r_bridge_pc_bugged r_bridge_pc_captured].each { |g| assert_equal false, data['globalVariables'][g], g }
 
       solheim = ink('r_solheim')
-      choice = solheim[/^\+ \{([^}]*)\} \[[^\]]+\] -> check_log$/, 1].to_s.split(' and ')
+      choice = solheim[/^\* \{([^}]*)\} \[[^\]]+\] -> check_log$/, 1].to_s.split(' and ')
       ['r_bridge_pc_bugged', 'not r_bridge_pc_captured', 'cap_rules_told'].each { |term| assert_includes choice, term }
       assert_ink(/=== check_log ===\n#set_global:r_bridge_pc_captured:true\n/, solheim)
     end
@@ -221,11 +221,13 @@ module BreakEscape
 
     test "Kit's picks wait for the captain and are not offered to the examiner" do
       kit = ink('r_kit')
-      choices = kit.scan(/^\+ \{([^}]*)\} \[Can I borrow your picks\?\]/).flatten.map { |c| c.split(' and ') }
+      found = kit.scan(/^([*+]) \{([^}]*)\} \[Can I borrow your picks\?\]/)
+      choices = found.map { |marker, c| [marker, c.split(' and ')] }
       assert_equal 2, choices.size
-      choices.each { |terms| assert_includes terms, 'not r_role_examiner' }
-      assert_equal 1, choices.count { |terms| terms.include?('cap_rules_told') }
-      assert_equal 1, choices.count { |terms| terms.include?('not cap_rules_told') }
+      choices.each { |_, terms| assert_includes terms, 'not r_role_examiner' }
+      # The loan itself is once-only; the refusal before the captain has spoken can be asked again.
+      assert_equal ['*'], choices.select { |_, terms| terms.include?('cap_rules_told') }.map(&:first)
+      assert_equal ['+'], choices.select { |_, terms| terms.include?('not cap_rules_told') }.map(&:first)
     end
 
     test 'every suspect is held calm until the opening call is answered, and again from the last bell' do
