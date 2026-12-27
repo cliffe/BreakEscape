@@ -323,7 +323,14 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 // Before the call is answered: a pointer only. It does not set eh_briefing_done, so the call keeps ringing
 // (untilAnswered, callback on a miss, and a hang-up mid-call leaves Call back), and the lesson offer stays reachable.
 // lodge_brief_cut (set by the hang-up trigger): the call is no longer ringing, so the line points at Call back.
-{ lodge_brief_cut:
+// In-person games have no opening call: the thread is loaded during the opening, so its first line is the hello.
+{
+- lodge_inperson_on:
+    { not handler_phone_hello:
+        ~ handler_phone_hello = true
+        I'm back at the desk. Message me if you get stuck.
+    }
+- lodge_brief_cut:
     Call me back. I'll go through the job there.
 - else:
     Answer my call, or call me back. I'll explain the job there.
