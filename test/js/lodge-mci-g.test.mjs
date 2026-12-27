@@ -255,3 +255,41 @@ test('a set to -60 (the Burned action) sets the target to Burned, whatever their
         assert.equal(low.g[`${friend}_burned`], false, `${s}: ${friend} still not burned`);
     }
 });
+
+// Lodge follow-up 3 (catchConfirm): lockpick-catch.js asks before a pick only when the catch would cost. It asks the
+// trigger runner (wouldFire) and the service (previewAction), both dry runs. Here with the real lodge.
+test('catchConfirm dry runs: every watcher who can catch a pick is a member whose catch costs -20; nothing is written', () => {
+    assert.equal(lodge.catchConfirm, true, 'the lodge opts in');
+    const watchers = Object.values(lodge.rooms).flatMap(r => r.npcs || [])
+        .filter(n => (n.eventMappings || []).some(m => m.eventPattern === 'lockpick_used_in_view' && m.conversationMode === 'person-chat'))
+        .map(n => n.id).sort();
+    assert.deepEqual(watchers, ['ded_l_hargreaves', 'ded_l_menon', 'ded_l_oduya', 'ded_l_quayle', 'ded_l_wrona'], 'only the five members can catch a pick');
+    for (const id of watchers) {
+        const t = setup();
+        const before = JSON.stringify(t.g);
+        const fire = window.scenarioTriggers.wouldFire('lockpick_used_in_view', { npcId: id, lockable: { scenarioData: { id: 'x' } } });
+        assert.deepEqual(fire.map(f => f.id), [`t_lodge_catch_${id.slice(6)}_pick`], id);
+        assert.equal(t.service.previewAction(fire[0].actions[0]), -20, id);
+        assert.equal(JSON.stringify(t.g), before, `${id}: the dry runs write nothing`);
+        assert.equal(inf(t, id), 0, id);
+    }
+    setup();
+    assert.deepEqual(window.scenarioTriggers.wouldFire('lockpick_used_in_view', { npcId: 'someone_else' }), [], 'any other watcher: no cost trigger');
+});
+
+test('catchConfirm dry runs follow the window and cap: no cost inside 60 s or after two catches, so no question', () => {
+    const t = setup();
+    const id = 'ded_l_quayle';
+    const preview = () => window.scenarioTriggers.wouldFire('lockpick_used_in_view', { npcId: id })
+        .reduce((sum, f) => sum + f.actions.reduce((s, a) => s + (t.service.previewAction(a) || 0), 0), 0);
+    const pick = () => t.dispatcher.emit('lockpick_used_in_view', { npcId: id, lockable: { scenarioData: { id: 'lodge_quayle_handbag' } } });
+    assert.equal(preview(), -20);
+    pick();
+    assert.equal(preview(), 0, 'inside the window');
+    t.w.t += 61;
+    assert.equal(preview(), -20, 'after it');
+    pick();
+    t.w.t += 600;
+    assert.equal(preview(), 0, 'cap of two');
+    assert.equal(inf(t, id), -40, 'previews moved nothing');
+});

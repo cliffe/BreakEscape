@@ -1,0 +1,13 @@
+{
+  "key": "60ea16b1ad7efc15c957e902339bae61",
+  "npc": "ded_l_tide_caller",
+  "text": "Evening! Is that the lodge? Gordon Hale, Marine Mutual. Sorry to ring so late.",
+  "voice": "Algieba",
+  "style": "A friendly man in his fifties on a landline, warm, polite and a little too eager to get on with it. Southern English.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T10:41:55Z"
+}

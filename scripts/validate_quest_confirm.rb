@@ -1,13 +1,18 @@
 # frozen_string_literal: true
 
 # social.deduction.roleSets.rules.questConfirm: the quest hand-over popup. The schema leaves roleSets free, so the
-# shape is checked here. Keeping the item writes pq_<s>_refused = "kept", which the suspect's ink should answer.
+# shape is checked here. Keeping the item (quests with an item only) writes pq_<s>_refused = "kept", which the suspect's ink should answer.
 def check_quest_confirm(json_data, repo_root)
   social = json_data.is_a?(Hash) ? json_data['social'] : nil
   deduction = social.is_a?(Hash) ? social['deduction'] : nil
   rules = deduction.is_a?(Hash) && deduction['roleSets'].is_a?(Hash) ? deduction['roleSets']['rules'] : nil
-  return [] unless rules.is_a?(Hash) && rules.key?('questConfirm')
+  hand_over = quest_hand_over_issues(deduction, rules)
+  return hand_over unless rules.is_a?(Hash) && rules.key?('questConfirm')
 
+  hand_over + quest_confirm_shape_issues(rules, json_data, deduction, repo_root)
+end
+
+def quest_confirm_shape_issues(rules, json_data, deduction, repo_root)
   setting = rules['questConfirm']
   filled = ->(v) { v.is_a?(String) && !v.strip.empty? }
   object = setting.is_a?(Hash) && (setting.keys - %w[heading body confirm cancel]).empty? &&
@@ -19,11 +24,41 @@ def check_quest_confirm(json_data, repo_root)
   quest_confirm_kept_issues(json_data, deduction, repo_root)
 end
 
+QUEST_HAND_OVER_MAX = 80
+
+# A quest's optional `handOver`: the popup's question in natural words ("Give Mei Lin her phone back?"), filling <give>.
+# Plain text, only on a quest with an item (no item, no popup), and dead text when no popup text says <give>.
+def quest_hand_over_issues(deduction, rules)
+  quests = deduction.is_a?(Hash) && deduction['quests'].is_a?(Hash) ? deduction['quests'] : {}
+  setting = rules.is_a?(Hash) ? rules['questConfirm'] : nil
+  says_give = setting == 'vouch' || (setting.is_a?(Hash) && (!setting.key?('heading') || setting.values.grep(String).any? { |v| v.include?('<give>') }))
+  quests.each_with_object([]) do |(id, q), issues|
+    next unless q.is_a?(Hash) && q.key?('handOver')
+
+    text = q['handOver']
+    at = "quest '#{id}' handOver"
+    if !text.is_a?(String) || text.strip.empty?
+      issues << "❌ ERROR: #{at} must be a non-empty string"
+    elsif text.length > QUEST_HAND_OVER_MAX
+      issues << "❌ ERROR: #{at} is #{text.length} characters; keep it to #{QUEST_HAND_OVER_MAX}"
+    elsif text.match?(/[[:cntrl:]<>{}]/)
+      issues << "❌ ERROR: #{at} must be plain text: no markup, braces or control characters"
+    elsif !(q['item'].is_a?(String) && !q['item'].empty?)
+      issues << "⚠️ WARNING: #{at} is never shown: a quest with no item is handed in by word, with no popup"
+    elsif !says_give
+      issues << "⚠️ WARNING: #{at} is never shown: roleSets.rules.questConfirm is off or its text has no <give>"
+    end
+  end
+end
+
 def quest_confirm_kept_issues(json_data, deduction, repo_root)
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values.grep(Hash) : []
   npcs = (Array(json_data['npcs']) + rooms.flat_map { |r| Array(r['npcs']) }).grep(Hash)
   quests = deduction['quests'].is_a?(Hash) ? deduction['quests'] : {}
-  quests.keys.filter_map do |suspect|
+  quests.filter_map do |suspect, quest|
+    # A quest with no item is handed in by word: the client shows no popup, so no "kept" branch is needed
+    next unless quest.is_a?(Hash) && quest['item'].is_a?(String) && !quest['item'].empty?
+
     entry = Array(deduction['suspects']).grep(Hash).find { |s| s['id'] == suspect }
     ids = [suspect, entry && entry['npc']].compact
     # A suspect may have a person and a phone record: any of their ink files may hold the branch

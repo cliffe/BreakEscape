@@ -69,12 +69,12 @@ const riteUp = (v) => { globalThis.__riteUp = v; };
 test('a line that starts while the rite is up waits, and is heard once the X closes it', async () => {
     const s = system();
     riteUp(true);
-    s.showBark({ npcId: 'ded_l_quayle', text: 'You struck me, and you were wrong.' });
+    s.showBark({ npcId: 'ded_l_quayle', text: 'You assaulted me, and you were wrong.' });
     assert.deepEqual(s.rendered, [], 'nothing over the card');
     assert.equal(s.deferredBarkQueue.length, 1);
     riteUp(false);
     await s.drainDeferredBarks();
-    assert.deepEqual(s.rendered, ['You struck me, and you were wrong.']);
+    assert.deepEqual(s.rendered, ['You assaulted me, and you were wrong.']);
     clearInterval(s._dialogHoldTimer);
 });
 

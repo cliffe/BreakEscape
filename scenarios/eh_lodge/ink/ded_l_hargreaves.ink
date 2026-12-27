@@ -265,7 +265,7 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 
 = topics
 + {not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What are you studying?] -> hargreaves_talk_thesis
-+ {not hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Society?] -> hargreaves_talk_joining
++ {not hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Athenaeum?] -> hargreaves_talk_joining
 + {not hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What do you make of the lodge?] -> hargreaves_talk_lodge
 + {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
 // The topic holds only the dealt codex claim: hidden until a stance is known (hearsay_dealt).
@@ -280,11 +280,11 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 // The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
 === hargreaves_beaten_line ===
-Mei Lin Hargreaves: You hit me. They can't finish the Codex without me. He'll be so angry. #delivery: shaky, bitter
+Mei Lin Hargreaves: You hurt me. They can't finish the Codex without me. He'll be so angry. #delivery: shaky, bitter
 -> hub.topics
 
 === hargreaves_wronged_line ===
-Mei Lin Hargreaves: You hit me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
+Mei Lin Hargreaves: You hurt me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
 -> hub.topics
 
 === hargreaves_talk_thesis ===
@@ -486,7 +486,7 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 -> hub.topics
 
 // ---- Personal quest (PQ S7d): her phone ----
-// The Narrator confirm, the choice and the #quest tag read the same for both roles. The server answers
+// The questConfirm popup and the #quest tag read the same for both roles. The server answers
 // through pq_ded_l_hargreaves_handed / _revealed; the client writes pq_ded_l_hargreaves_refused. The tag sits
 // on a Narrator line, so the branch below is read only after the answer is in (L7).
 === hargreaves_early ===
@@ -499,9 +499,8 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     Mei Lin Hargreaves: You already found it! I've got it back now. Thank you, truly.
     -> hub.topics
 }
-Narrator: Give Mei Lin her phone? If she's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give her the phone.] -> hargreaves_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> hargreaves_give
 
 === hargreaves_give ===
 Narrator: You hold out the phone. #quest:ded_l_hargreaves
@@ -521,6 +520,8 @@ Mei Lin Hargreaves: I've unlocked my tote, by the library desk. There's a spare 
     Mei Lin Hargreaves: It's still locked and the photos won't show. Come back when that's sorted.
 - pq_ded_l_hargreaves_refused == "item not held":
     Mei Lin Hargreaves: Where is it? Come back when you've actually got my phone.
+- pq_ded_l_hargreaves_refused == "kept":
+    Mei Lin Hargreaves: Oh. Okay, keep it safe for now. I do need it back, though.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

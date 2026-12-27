@@ -282,6 +282,8 @@
       missionDisplayName: <%= raw json_escape(@mission.display_name.to_json) %>,
       <% _title_name = @game.scenario_data.is_a?(Hash) ? @game.scenario_data['titleScreenName'].to_s.gsub(/[[:cntrl:]]/, ' ').strip[0, 80] : '' %>
       <% if _title_name.present? %>missionTitleName: <%= raw json_escape(_title_name.to_json) %>,<% end %>
+      <% _title_subtitle = @game.scenario_data.is_a?(Hash) ? @game.scenario_data['titleScreenSubtitle'].to_s.gsub(/[[:cntrl:]]/, ' ').strip[0, 80] : '' %>
+      <% if _title_subtitle.present? %>missionTitleSubtitle: <%= raw json_escape(_title_subtitle.to_json) %>,<% end %>
       <% _title_art = @mission.title_art_path %>
       <% if _title_art.present? %>missionTitleArt: <%= raw json_escape(("/break_escape/assets/" + _title_art).to_json) %>,<% end %>
       <%# Cyber Aware loading screen (mission.json "title_style": "ca"): company name and accent come from the scenario's social.awarenessEpisode.brand %>

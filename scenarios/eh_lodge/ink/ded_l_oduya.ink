@@ -274,11 +274,11 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 // The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
 === oduya_beaten_line ===
-Delphine Oduya: You struck me. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
+Delphine Oduya: You put me down. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
 -> hub.topics
 
 === oduya_wronged_line ===
-Delphine Oduya: You struck me, and you were wrong. Keep away from me. #delivery: cold, wounded
+Delphine Oduya: You put me down, and you were wrong. Keep away from me. #delivery: cold, wounded
 -> hub.topics
 
 === oduya_talk_trade ===
@@ -308,7 +308,7 @@ Delphine Oduya: I've had practice. I've sat through a great many lectures I paid
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
 }
-Delphine Oduya: The members buy books, and the library sells off duplicates. A dealer goes where the shelves are.
+Delphine Oduya: The members buy books, and the library sells off duplicates. Most of them think the old sea stories are charming nonsense. They still buy them.
 Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coast.
 -> hub.topics
 
@@ -519,9 +519,8 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     -> hub.topics
 }
 Delphine Oduya: You found who's posting in my name? Show me.
-Narrator: Give Delphine the trace? If she's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give her the trace.] -> oduya_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> oduya_give
 
 === oduya_give ===
 Narrator: You hand her the trace. #quest:ded_l_oduya
@@ -541,6 +540,8 @@ Delphine Oduya: My briefcase is open, on the bar stool. There's a note in it abo
     Delphine Oduya: You've not traced it yet. Read the mail relay panel, in the relay cabinet in the foyer, then find the name. Come back when you have it.
 - pq_ded_l_oduya_refused == "item not held":
     Delphine Oduya: Where's the trace? Come back when you've got it.
+- pq_ded_l_oduya_refused == "kept":
+    Delphine Oduya: You'd rather hold on to it? Very well. I'll still want that name.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }
@@ -565,7 +566,7 @@ Narrator: She gathers her briefcase and goes. #set_global:pq_ded_l_oduya_seen:tr
 // The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
 
 === oduya_leave ===
-Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Society. #exit_conversation
+Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Athenaeum. #exit_conversation
 -> hub.topics
 
 === caught_bag ===
@@ -573,7 +574,7 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the So
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
 { oduya_done(): -> hub }
 { not oduya_caught:
-    Delphine Oduya: Put that down. That briefcase has been in my family longer than the Society. #delivery: cool, clipped
+    Delphine Oduya: Put that down. That briefcase has been in my family longer than the Athenaeum. #delivery: cool, clipped
 - else:
     Delphine Oduya: Again? I'm beginning to take it personally. #delivery: dry
 }
@@ -654,7 +655,7 @@ Delphine Oduya: Ravi has a ring of keys in his laptop bag. They clink whenever h
 ->->
 
 === oduya_says_menon_laptop ===
-Delphine Oduya: Ravi records the lectures on the AV laptop. He told me they go in the Society's archive. #grant_fact:lodge_lead_menon_laptop
+Delphine Oduya: Ravi records the lectures on the AV laptop. He told me they go in the lodge's archive. #grant_fact:lodge_lead_menon_laptop
 ~ se_intel_lodge_lead_menon_laptop = true
 ->->
 

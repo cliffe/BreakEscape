@@ -101,6 +101,14 @@ export function titleScreenName(config) {
 }
 
 /**
+ * The line under the name, or '' for none. A scenario may set a top-level `titleScreenSubtitle`
+ * (the server passes it as breakEscapeConfig.missionTitleSubtitle), e.g. a chapter's name.
+ */
+export function titleScreenSubtitle(config) {
+    return typeof config?.missionTitleSubtitle === 'string' ? config.missionTitleSubtitle.trim() : '';
+}
+
+/**
  * The painted backdrop for the title screen, or '' for none (every mission without mission.json
  * "title_art"). The server passes the URL as breakEscapeConfig.missionTitleArt. Only a same-site
  * image path is accepted, since the value is used inside a CSS url().

@@ -1,0 +1,13 @@
+{
+  "key": "ac67beea653c7803f806b0a78ea30bbd",
+  "npc": "ded_l_tide_caller",
+  "text": "Gordon Hale, Marine Mutual. Very wise to ask. Now, who's first?",
+  "voice": "Algieba",
+  "style": "A friendly man in his fifties on a landline, warm, polite and a little too eager to get on with it. Southern English.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T10:42:08Z"
+}

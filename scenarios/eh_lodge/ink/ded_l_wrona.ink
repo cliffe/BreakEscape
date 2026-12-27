@@ -274,11 +274,11 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 // The settle lines (the hub's wrona_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
 === wrona_beaten_line ===
-Tomasz Wrona: You struck me. With nobody on the steps he comes in slower. He still comes in. #delivery: flat, bitter
+Tomasz Wrona: You took me down. With nobody on the steps he comes in slower. He still comes in. #delivery: flat, bitter
 -> hub.topics
 
 === wrona_wronged_line ===
-Tomasz Wrona: You struck me, and you were wrong. Keep away from me. #delivery: hurt, hard
+Tomasz Wrona: You took me down, and you were wrong. Keep away from me. #delivery: hurt, hard
 -> hub.topics
 
 === wrona_talk_job ===
@@ -501,9 +501,8 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     Tomasz Wrona: You got me in already. I have my tide now. My thanks.
     -> hub.topics
 }
-Narrator: Give Tomasz the tide table? If he's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give him the tide table.] -> wrona_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> wrona_give
 
 === wrona_give ===
 Narrator: You hand him the tide table, copied off his tablet. #quest:ded_l_wrona
@@ -524,6 +523,8 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
     Tomasz Wrona: Not yet. The case is shut and the tablet locked. Come back when both are open.
 - pq_ded_l_wrona_refused == "item not held":
     Tomasz Wrona: Where is the tide table? Come back when you have it.
+- pq_ded_l_wrona_refused == "kept":
+    Tomasz Wrona: Keep it, then. But I need that tide before the night is out.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

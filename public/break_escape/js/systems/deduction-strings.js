@@ -495,7 +495,7 @@ export function outcomeToast(S, outcome, { name, profileLabel, early } = {}) {
 export const QUESTS_STRINGS = Object.freeze({
     heading: 'Quests',
     empty: 'Nobody has asked you for anything yet.',
-    keyOne: 'Two signs: in the circle. Three ruled out: cleared.',
+    keyOne: 'Two signs: in on it. Three ruled out: cleared.',
     keyTwo: 'One sign proves nothing.',
     keyBar: 'Trust bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.',
     gate: 'Members who trust you: <n> (<k> opens the way down)',
@@ -606,12 +606,16 @@ export function heldItemIds(items) {
     return out;
 }
 
+/** The hand-over question when the quest carries no `handOver` wording of its own. */
+export const QUEST_GIVE_DEFAULT = 'Give <item> to <name>?';
+
 /**
  * The owner-approved hand-over warning (`roleSets.rules.questConfirm: "vouch"`). The same words for every suspect,
- * "they/them" throughout, so the popup says nothing about a role. <item> and <name> are filled in.
+ * "they/them" throughout, so the popup says nothing about a role. <give>, <item> and <name> are filled in; <give> is
+ * the quest's own `handOver` question when it has one, else "Give <item> to <name>?".
  */
 export const QUEST_CONFIRM_VOUCH = Object.freeze({
-    heading: 'Give <item> to <name>?',
+    heading: '<give>',
     body: "You're vouching for them. This is your final word on them, and you can't take it back. If they're a cultist, you'll have cleared one, and things will get worse.",
     confirm: 'Hand it over',
     cancel: 'Keep it for now'
@@ -620,10 +624,11 @@ export const QUEST_CONFIRM_VOUCH = Object.freeze({
 /**
  * The popup before a quest hand-over, or null when the setting is off or malformed (then no popup, as before).
  * setting: "vouch" or { heading?, body, confirm, cancel } (author text, shown as plain text). item and name fill
- * <item> and <name>; nothing here reads a role.
+ * <item> and <name>; give (the quest's `handOver`, e.g. "Give Mei Lin her phone back?") fills <give>, and with none
+ * <give> reads "Give <item> to <name>?" as before. Nothing here reads a role.
  * @returns {{ message: string, confirm: string, cancel: string } | null}
  */
-export function questConfirmPrompt(setting, { item = '', name = '' } = {}) {
+export function questConfirmPrompt(setting, { item = '', name = '', give = '' } = {}) {
     let t = null;
     if (setting === 'vouch') t = QUEST_CONFIRM_VOUCH;
     else if (setting && typeof setting === 'object' && !Array.isArray(setting) &&
@@ -633,6 +638,7 @@ export function questConfirmPrompt(setting, { item = '', name = '' } = {}) {
     }
     if (!t) return null;
     const vars = { item: String(item || ''), name: String(name || '') };
+    vars.give = (typeof give === 'string' && give.trim()) ? give.trim() : fillString(QUEST_GIVE_DEFAULT, vars);
     const heading = fillString(t.heading, vars).trim();
     const body = fillString(t.body, vars).trim();
     return { message: heading ? `${heading}\n\n${body}` : body, confirm: fillString(t.confirm, vars), cancel: fillString(t.cancel, vars) };
