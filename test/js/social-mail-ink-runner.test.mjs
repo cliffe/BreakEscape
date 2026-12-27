@@ -379,6 +379,8 @@ test('prepareCompose runs on_compose headless when nothing is pending; waiting b
     w.clock.t += 11000;
     await hush(() => drain(w.scheduler));
     assert.match(inbox(w)[0].body, /Server room first/);
+    // Fix audit 3, 66: the player's fresh message had no subject; the reply is not "(no subject)".
+    assert.equal(inbox(w)[0].subject, 'Re: Where should I look next?');
 });
 
 test('on_compose offers the log once it is found and not yet sent', async () => {

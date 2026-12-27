@@ -68,6 +68,15 @@ import {
 } from './mail-ink.js';
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
+
+/** A subject from a message body: its first line, cut at a word near 48 characters (66). */
+export function subjectFromBody(body) {
+    const line = isStr(body) ? body.split('\n').map((l) => l.trim()).find(Boolean) || '' : '';
+    if (line.length <= 48) return line;
+    const cut = line.slice(0, 48);
+    const space = cut.lastIndexOf(' ');
+    return `${(space > 20 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, '')}...`;
+}
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const domainOf = (address) => (isStr(address) && address.includes('@') ? address.slice(address.indexOf('@') + 1) : '');
@@ -849,7 +858,9 @@ export class MailRunner {
             const sent = job.msgId ? scheduler.findMessage(job.msgId) : null;
             let subject = split.subject;
             if (!isStr(subject)) {
-                const base = (sent && sent.subject) || this._threadSubject(key, box);
+                // A thread the player opened with no subject (a fresh Compose to a contact) answers
+                // "Re: <the player's first line>", never "(no subject)" (fix audit 3, 66).
+                const base = (sent && sent.subject) || this._threadSubject(key, box) || subjectFromBody(sent && sent.body);
                 subject = base ? (/^re:/i.test(base) ? base : `Re: ${base}`) : '(no subject)';
             }
             const contact = contactForNpc(this._mailConfig, job.npcId);
