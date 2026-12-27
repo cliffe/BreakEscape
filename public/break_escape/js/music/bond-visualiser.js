@@ -29,7 +29,7 @@
 import MusicController from './music-controller.js';
 import { silenceBackgroundForEnding, AUDIO_HOLD_TEXT } from './ending-audio.js';
 import { displayDashes } from '../utils/display-dashes.js';
-import { resolveCreditsTheme, getCreditsTheme, trackInfoLabel, DEFAULT_CREDITS_THEME, scenarioCreditsOverlay, nextCreditsHeader, creditsHeader, nextCreditsText, creditsStatus, splitSectionHeader, creditsLogLine, creditsThreat } from './credits-theme.js';
+import { resolveCreditsTheme, getCreditsTheme, trackInfoLabel, DEFAULT_CREDITS_THEME, scenarioCreditsOverlay, creditsMissionName, nextCreditsHeader, creditsHeader, nextCreditsText, creditsStatus, splitSectionHeader, creditsLogLine, creditsThreat } from './credits-theme.js';
 import { creditHoldMs, cardHoldMs, CREDIT_HOLD_BASE_MS } from './closing-sequence.js';
 import { returnToMissions } from '../ui/success-screen.js';
 import { cctvFeeds } from './cctv-feeds.js';
@@ -2407,7 +2407,7 @@ function _applyTheme(opts) {
     const stamp = _overlay.querySelector('.bv-classified');
     if (stamp) stamp.style.display = _themeDef.stamp ? '' : 'none';
 
-    const missionName = window.breakEscapeConfig?.missionDisplayName || window.gameScenario?.scenario_name;
+    const missionName = creditsMissionName(window.gameScenario, window.breakEscapeConfig);
     const t = _themeDef.overlay({
         missionName,
         credits:     _lastCredits,

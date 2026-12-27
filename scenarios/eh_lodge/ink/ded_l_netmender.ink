@@ -26,9 +26,15 @@ Net-mender: Higher than the tables say, and making early all week. Old folk here
 
 === chapel ===
 Net-mender: Seamen's chapel, once. Drowned crews are in the yard, and the sea wall has a hole under it that never quite stays dry. They call it the culvert.
-Net-mender: Society took it over. Quiet lot. Pay in cash.
+Net-mender: That Athenaeum took it over. Professors and collectors. Quiet lot. Pay in cash.
 -> hub.topics
 
 === leave ===
 Net-mender: Mind the kerb. It's a long way down in the dark. #exit_conversation
 -> hub.topics
+
+// Opening step 5: the narrator's one line after the first handler call, opened by the net-mender's last event
+// mapping (waitUntilIdle). He only hosts it: Narrator[none] shows no portrait, and his next talk starts as before.
+=== narrator_entropy ===
+Narrator[none]: Little did I know that ENTROPY had almost nothing to do with the horrors we were about to uncover. #exit_conversation
+-> END

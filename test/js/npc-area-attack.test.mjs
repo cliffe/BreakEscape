@@ -670,3 +670,14 @@ test('cancel with restartCooldown starts the cooldown over; a plain cancel does 
     r.advance(1);
     assert.equal(r.sys.tryStart('dreamer', sprite(), SPEC), true);
 });
+
+test('the wave hit message is attack advice: it never waits behind a panel opened after it (neverWait)', () => {
+    const calls = [];
+    const was = globalThis.window.gameAlert;
+    globalThis.window.gameAlert = (...a) => calls.push(a);
+    try { defaultAreaDeps(null).toast('Get out of the ring!'); } finally { globalThis.window.gameAlert = was; }
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], 'Get out of the ring!');
+    assert.equal(calls[0][1], 'warning');
+    assert.equal(calls[0][4]?.neverWait, true);
+});

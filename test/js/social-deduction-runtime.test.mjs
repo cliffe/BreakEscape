@@ -2121,6 +2121,29 @@ test('questConfirm: absent or malformed asks nothing and sends as before', async
     }
 });
 
+test('questConfirm: a quest with no item (a staff errand handed in by word) asks nothing and sends as before', async () => {
+    const asked = [];
+    const u = setup({
+        deduction: { quests: { ded_x: { item: 'keepsake' }, ded_y: {}, ded_z: { item: '' } }, questConfirm: 'vouch' },
+        win: {
+            inventory: { items: [{ scenarioData: { id: 'keepsake', name: 'the locket' } }] },
+            gameConfirm: (...a) => { asked.push(a); return Promise.resolve(false); }
+        }
+    });
+    const posts = [];
+    u.api.post = async (endpoint, body) => {
+        if (endpoint === '/deduction/quest_steps') return { steps: { ded_x: [true, true] } };
+        posts.push([endpoint, clone(body)]);
+        return { facts: [], effects: [] };
+    };
+    for (const s of ['ded_y', 'ded_z']) assert.equal((await u.rt.doQuest(s)).ok, true, s);
+    assert.equal(asked.length, 0, 'no popup for an item-less quest');
+    assert.deepEqual(posts.map((p) => p[1].suspect), ['ded_y', 'ded_z']);
+    assert.deepEqual(await u.rt.doQuest('ded_x'), { ok: false, error: 'kept' }, 'a quest with an item still asks');
+    assert.equal(asked.length, 1);
+    u.rt.uninstall();
+});
+
 test('questConfirm: the object form is the author\'s text', async () => {
     const t = questSetup({ questConfirm: { heading: '<name>?', body: 'Take <item>.', confirm: 'Yes', cancel: 'No' } });
     await t.rt.doQuest('ded_x');

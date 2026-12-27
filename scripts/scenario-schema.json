@@ -102,6 +102,11 @@
       "maxLength": 80,
       "description": "Optional name shown on the title screen in place of the mission's display_name (the server trims it to 80 characters). Blank falls back to display_name."
     },
+    "titleScreenSubtitle": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Optional line shown under the name on the title screen, e.g. a chapter's name (the server trims it to 80 characters). Blank shows nothing."
+    },
     "pcWallpaper": {
       "type": "string",
       "pattern": "^assets/[A-Za-z0-9_/-]+\\.png$",
@@ -163,6 +168,7 @@
       "description": "Optional mission words for the safetynet credits overlay, replacing its generic filler. operation: the name in the header's OPERTN: row (stops the rotating operation names). ticker: the footer ticker, a string or an array of lines joined with the ██ separators. Either may be left out.",
       "properties": {
         "operation": { "type": "string" },
+        "name": { "type": "string", "description": "The game's name on the credits overlay, where it differs from the mission's display_name (read by creditsMissionName in credits-theme.js)." },
         "ticker": { "type": ["string", "array"], "items": { "type": "string" } }
       },
       "additionalProperties": false
@@ -1928,6 +1934,17 @@
             "default": false,
             "description": "Opt out of the knockout hold. By default a timer that comes due while the player is knocked out (or Respawn is under way) waits, its clock reading 00:00, and fires once the player is up, the Mission Brief has closed and no chat, notes screen, modal or VM view is open (a timer restored overdue by a reload waits the same way). True fires on time under the KO card, as before (a timer that must end the run while the player is down)."
           },
+          "resumeNote": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["actions"],
+            "properties": {
+              "actions": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/action" }, "description": "Run once (applyActions), usually a hint saying what is still pending." },
+              "condition": { "type": "string", "description": "Also needed (globalVars form), besides the timer's own condition." },
+              "minRemainingMs": { "type": "integer", "minimum": 0, "default": 0, "description": "Sent only if the timer has at least this long left; closer than that, the timer's own beat speaks instead." }
+            },
+            "description": "After a reload that restored this timer still counting, say so once: on the first frame a held beat could fire (Mission Brief closed, player up and not busy), after the timers, only if the timer has not fired or been cancelled and its condition holds. A timer restored overdue, or one that came due under the brief, fires instead and the note is dropped, so the two never contradict. Memory only."
+          },
           "idleForMs": {
             "type": "integer",
             "minimum": 1,
@@ -2648,6 +2665,7 @@
               "id": {"type": "string"},
               "place": {"type": "string"},
               "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}]},
+              "closedText": {"type": "string", "minLength": 1, "maxLength": 120, "description": "Optional. One plain short sentence the casebook tile shows once this route has closed and the cell can still be found another way, e.g. \"You can't get this from Gwen now.\" It must be true for EVERY cause that closes the route (each closedBy global, a won talk and a knock-out included), so say what the player can no longer get, not why: never \"won't talk\" or \"won't help\"; never name a place, object or route they may not have found, nor who is guilty. The same in every deal. The server sends it (case view quietText) only while this route is closed; every served intel fact loses it. Only on a route that can close (closedBy, or an npc route under stakes.wrongNameClosesTalk); DL7 warns otherwise. Not voiced."},
               "room": {"type": "string", "x-ref": "room"},
               "remotePc": {"type": "string", "x-ref": "object", "description": "trigger and object routes only: a login PC. A live session there counts as having reached the route's room, so a clue on that PC can be earned over the network."}
             },
@@ -3012,6 +3030,7 @@
             "cardOutOfReach": {"type": "string", "minLength": 1, "description": "Appended to a card progress line; <k> cells out of reach"},
             "quietShort": {"type": "string", "minLength": 1, "description": "The tile cap for a cell that has lost a route"},
             "tileQuiet": {"type": "string", "minLength": 1, "description": "Tile caption for a gone-quiet cell; <slot label>"},
+            "tileQuietText": {"type": "string", "minLength": 1, "description": "Tile caption for a gone-quiet cell whose closed route has a closedText; <slot label>, <why> (the closedText)"},
             "cellQuiet": {"type": "string", "minLength": 1, "description": "Text board cell line for a gone-quiet cell"},
             "cardQuiet": {"type": "string", "minLength": 1, "description": "Appended to a card progress line when a cell has gone quiet (no number)"},
             "searchLabel": {"type": "string", "minLength": 1, "description": "accusation.searchBody: the label on a knocked-out member's search spot; <name>"},
@@ -7962,6 +7981,8 @@
         "skipIfGlobal": {"type": "string", "description": "video-call only: no call if this global is truthy at the event, and the call is dropped if it became truthy while the call waited. The mapping's setGlobal, completeTask and other effects have already run at the event."},
         "interrupt": {"type": "boolean", "description": "video-call only: a minigame the player opens during the call's 500 ms start delay is closed and the call opens, instead of waiting behind it; the same when it waited in the queue, or its delayMs ends with a minigame open. Never closes another scripted conversation (npc-manager.js _interruptAndOpen)."},
         "recheckAtOpen": {"type": "boolean", "description": "person-chat only (a person NPC): read the mapping again when the chat would open, after its 500 ms start delay, a wait in the queue or a retry, not only at the event. A room_entered:<room> mapping is dropped if the player has left that room (the engine's own room, not a tracker global), and any mapping is dropped if its condition (less its own setGlobal writes) no longer holds or the NPC is gone, hidden, knocked out or newly hostile. A drop runs no knot and gives the trigger back, so the next real event fires it once. The mapping's setGlobal and other effects have already run at the event. Absent: the chat opens with no second check (npc-manager.js _recheckAtOpenDrops)."},
+        "waitUntilIdle": {"type": "boolean", "description": "person-chat only (a person NPC): a one-off scene (such as a Narrator[none] line) that waits for an idle player instead of closing, jumping or covering what they have open. While any minigame or chat (an idle phone too), confirm, fight, knock-out, modal, the VM, the Mission Brief, a ringing or connected call or another scripted chat is up it waits; then the mapping is read again and the chat opens, or is dropped if it no longer holds. Dropped silently after maxWaitMs of waiting. A drop keeps the trigger spent (onceOnly stays once). The knot is only the chat's start knot: the NPC's own next talk is unchanged. Not saved: a reload while waiting loses it (npc-manager.js _idleChatHold)."},
+        "maxWaitMs": {"type": "integer", "minimum": 1, "description": "With waitUntilIdle: how long (ms) the scene may wait for an idle player before it is dropped. Default 60000."},
         "unlockDoor": {"x-id-map": false, "description": "A room id, or a list of them, whose door the server unlocks when this fires (npc-game-bridge.js). The server also reads it to allow the unlock (game.rb), so keep it even where the mapping never fires."},
         "emitEvent": {"type": "string", "description": "An event to emit when the mapping fires."},
         "emitEventData": {"type": "object", "x-id-map": false, "description": "The payload sent with emitEvent."}
@@ -8611,6 +8632,7 @@
         "playerOwned": { "type": "boolean", "description": "ca20 E2: with workstation: true, the laptop belongs to the player. Presence is tracked: workstation_owner_left:<id> and workstation_owner_returned:<id> fire when the player walks beyond playerLeaveRadius. ownerOf stays null, so no NPC path sees it." },
         "playerLeaveRadius": { "type": "number", "description": "ca20 E2: tiles from a playerOwned object inside which the player counts as present (default 4)." },
         "wifiTwin": { "type": "boolean", "description": "Physical pentest A1 (4.3): true marks the planted rogue access point. Its click opens the rogue-ap console minigame (Recon, Clone, Log) through the minigame registry. It is not a jack, an access point to join or a lock." },
+        "trayPinned": { "type": "boolean", "description": "EH1 lodge: true on a held item pins its tray slot beside the Notepad and phone, so a full tray never scrolls it into the \"+N\" overflow. Opt-in; at most two items are pinned (strip order), and fewer on a strip too narrow to leave a slot to scroll (inventory.js trayItemPinCount). For the mission's key tool only; the Notepad and phone are pinned anyway." },
         "laptopDesktop": { "type": "boolean", "description": "EH1 laptop plan s3: true on a held laptop makes its desktop a desktop of apps (laptop-apps.js). No Take Container; never droppable, and never a capture log holder (holds) itself." },
         "laptopWallpaper": { "type": "string", "pattern": "\\.png$", "description": "EH1: on a laptopDesktop laptop, the picture behind its apps: a .png under assets/ that exists." },
         "laptopApp": { "type": "object", "description": "EH1 laptop plan s3: on an item inside a laptopDesktop laptop, makes it an app icon that opens the screen its kind names and returns to the laptop.", "required": ["kind"], "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {

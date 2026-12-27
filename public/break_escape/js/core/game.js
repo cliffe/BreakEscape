@@ -3683,7 +3683,12 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                 // the PC on the desk in front of it (user review 2026-10-16, more chairs swivel).
                 // Plants that are hiding spots or host a hidden device are the same: wide, in walking
                 // space, origin at the top-left (plant hiding R2 m1).
-                if (obj.isSwivelChair || obj._hidingSpot || obj._hpOrig ? !tapHits(Infinity, Infinity, obj) : !tapHits(obj.x, obj.y, obj)) return;
+                // A knocked-out member's search spot (body-search.js) also takes a tap on the body itself, so the drops
+                // lying on her do not leave the search out of the pick (join_proof M)
+                const body = obj.scenarioData?.type === 'body_search' ? window.bodySearch?.bodyOf?.(obj) : null;
+                const onBody = !!body && hitsBounds(body) && (npcOnFigure ? npcOnFigure(body) : true);
+                const ownHit = obj.isSwivelChair || obj._hidingSpot || obj._hpOrig ? tapHits(Infinity, Infinity, obj) : tapHits(obj.x, obj.y, obj);
+                if (!onBody && !ownHit) return;
                 const data = obj.scenarioData || {};
                 const name = data.name || obj.name || 'Item';
                 const detail = worldObservations(data, resolveObjectField(data, 'observations', obj.observations || null), window.pcSessions);
@@ -3698,14 +3703,16 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     detail,
                     icon,
                     isObject: true,
+                    // Here only because the tap is on the lying body: gives way to someone standing over it (tapPickList)
+                    viaBody: onBody && !ownHit,
                     isChair: !!obj.isSwivelChair || seat,
                     tooHigh: !!window.highObjects?.outOfReach?.(obj),   // usable only from a chair (withoutChairsIfOthers)
                     fromChair: data.high === true && !window.highObjects?.outOfReach?.(obj),   // and he stands on one (ownSeatPick)
-                    underTap: hitsBounds(obj),
+                    underTap: onBody || hitsBounds(obj),
                     // On the object's own pixels: what the player points at (R2 m1)
-                    onObjectPixels: hitsBounds(obj) && (onPixels ? onPixels(obj) : true),
+                    onObjectPixels: onBody || (hitsBounds(obj) && (onPixels ? onPixels(obj) : true)),
                     // The same with the NPC figure's 2 px slop: a prop this near the tap is not dropped for her (R1 m4)
-                    onObjectNear: hitsBounds(obj) && (onPixelsNear ? onPixelsNear(obj) : true),
+                    onObjectNear: onBody || (hitsBounds(obj) && (onPixelsNear ? onPixelsNear(obj) : true)),
                     // Menu order is topmost first (D14); kind and id name the entry for the bridge
                     depth: obj.depth || 0, inReach: true, kind: 'object', entityId: data.id || obj.objectId || obj.name || null,
                     sprite: obj,

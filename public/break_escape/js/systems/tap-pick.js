@@ -301,6 +301,12 @@ export function tapPickList(candidates, farObjects, farOthers = [], hostileOnFig
     // A person with no conversation and no lines (noTalk) leaves it too: no talk entry
     if (list.some(c => c && (c.hostile || c.noTalk))) list = list.filter(c => !(c && (c.hostile || c.noTalk)));
     if (hostileOnFigure && list.some(c => c && c.isNpc && !c.underTap)) list = list.filter(c => !(c && c.isNpc && !c.underTap));
+    // A search spot that is here only for the lying body under the tap (viaBody) gives way to someone
+    // standing over that body: a tap on her figure is for her (the mirror rule, below). Dropped first, so
+    // the body does not count as pointed at and remove others
+    if (list.some(c => c && c.viaBody) && list.some(c => c && c.isNpc && c.underTap && !c.leavingNpc)) {
+        list = list.filter(c => !(c && c.viaBody));
+    }
     // An in-reach object under the tap on its own pixels is what the player points at: an
     // NPC only near the tap, or covered by it there, leaves the list (code review R2 m1)
     const pointedAt = list.some(c => c && c.isObject && !c.isChair && c.onObjectPixels);

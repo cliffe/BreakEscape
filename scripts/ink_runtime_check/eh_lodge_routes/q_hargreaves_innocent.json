@@ -24,10 +24,7 @@
   {
    "talk": "hargreaves",
    "picks": [
-    "I've found your phone",
-    "Give her the phone",
-    "I've found your phone",
-    "Not yet"
+    "I've found your phone"
    ]
   },
   {
@@ -35,6 +32,37 @@
     "Dagon",
     "circle has waited"
    ]
+  },
+  {
+   "note": "Keep it on the questConfirm popup: hargreaves answers the same in every deal, and the errand stays open"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_hargreaves_refused": "kept"
+    }
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "picks": [
+    "I've found your phone"
+   ]
+  },
+  {
+   "said": [
+    "keep it safe for now"
+   ],
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_hargreaves_handed": false,
+    "pq_ded_l_hargreaves_refused": "kept"
+   }
   },
   {
    "answer": {
@@ -46,13 +74,12 @@
   {
    "talk": "hargreaves",
    "picks": [
-    "I've found your phone",
-    "Give her the phone"
+    "I've found your phone"
    ]
   },
   {
    "notSaid": [
-    "Father Dagon hears",
+    "Father Dagon",
     "walks to the vestry",
     "goes."
    ],
@@ -76,7 +103,7 @@
   },
   {
    "notSaid": [
-    "Give her the phone"
+    "I've found your phone"
    ]
   },
   {

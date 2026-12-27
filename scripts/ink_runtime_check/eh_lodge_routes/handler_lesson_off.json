@@ -12,9 +12,27 @@
    "talk": "handler",
    "knot": "brief_call",
    "picks": [
-    "Go on",
+    "Go on"
+   ]
+  },
+  {
+   "notSaid": [
+    "[choice] Talk me through",
+    "Dagon"
+   ]
+  },
+  {
+   "talk": "handler",
+   "knot": "turn_call",
+   "picks": [
+    "What does that change",
     "myself"
    ]
+  },
+  {
+   "expect": {
+    "lodge_turn_heard": true
+   }
   },
   {
    "expect": {
@@ -51,7 +69,8 @@
     "lodge_lesson_off": false,
     "lodge_lesson_on": false,
     "lodge_lesson_waiting": false,
-    "eh_briefing_done": false
+    "eh_briefing_done": false,
+    "lodge_turn_heard": false
    }
   },
   {
@@ -59,9 +78,27 @@
    "knot": "brief_call",
    "reload": "wipe",
    "picks": [
-    "Go on",
+    "Go on"
+   ]
+  },
+  {
+   "notSaid": [
+    "[choice] Talk me through",
+    "Dagon"
+   ]
+  },
+  {
+   "talk": "handler",
+   "knot": "turn_call",
+   "picks": [
+    "What does that change",
     "Talk me through"
    ]
+  },
+  {
+   "expect": {
+    "lodge_turn_heard": true
+   }
   },
   {
    "set": {

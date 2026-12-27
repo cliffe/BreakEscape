@@ -132,6 +132,19 @@ export function scenarioCreditsOverlay(scenario, fallbackName) {
     return { operation, ticker };
 }
 
+/**
+ * The game's name on the credits overlay: the scenario's own `creditsOverlay.name` (the full title,
+ * where the mission list shows another), else the mission's display name.
+ * @param {object} scenario
+ * @param {object} [config] - window.breakEscapeConfig
+ * @returns {string|undefined}
+ */
+export function creditsMissionName(scenario, config) {
+    const own = scenario?.creditsOverlay?.name;
+    if (typeof own === 'string' && own.trim()) return own.trim();
+    return config?.missionDisplayName || scenario?.scenario_name;
+}
+
 /** The visualiser's header when neither the ending nor the theme sets one. */
 export const DEFAULT_CREDITS_HEADER = 'MISSION COMPLETE // AUDIO INTEL';
 

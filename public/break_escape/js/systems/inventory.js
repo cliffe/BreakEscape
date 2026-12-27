@@ -214,16 +214,25 @@ export function refreshInventoryTray() {
 
 /**
  * A held attack laptop (laptopDesktop) sits at the start of the tray, next to the phone,
- * wherever it was picked up: its slot moves ahead of the other unpinned slots. Only the
- * slot's place in the strip changes; window.inventory.items keeps its order.
+ * wherever it was picked up: its slot moves ahead of the other unpinned slots. A pinned one
+ * ("trayPinned") is drawn there by the CSS order, but Tab and the "All items" panel follow
+ * the node order, so its node moves too, once. Only the slot's place in the strip changes;
+ * window.inventory.items keeps its order.
  */
 function trayPlaceLaptop(items) {
     const slot = items.find(i => i?.scenarioData?.laptopDesktop === true)?.parentElement;
     const container = slot?.parentElement;
     if (typeof container?.querySelectorAll !== 'function' || typeof container.insertBefore !== 'function') return;
     const pinned = new Set(trayPinnedSlots(container).map(p => p.el));
-    const first = [...container.querySelectorAll(':scope > .inventory-slot')].find(el => !pinned.has(el));
-    if (first && first !== slot) container.insertBefore(slot, first);
+    const slots = [...container.querySelectorAll(':scope > .inventory-slot')];
+    const first = slots.find(el => !pinned.has(el));
+    if (!first || first === slot) return;
+    // A pinned one already ahead of them stays: moving a node drops its keyboard focus and hover
+    if (pinned.has(slot) && slots.indexOf(slot) < slots.indexOf(first)) return;
+    const active = slot.ownerDocument?.activeElement;
+    const hadFocus = !!active && !!slot.contains?.(active);
+    container.insertBefore(slot, first);
+    if (hadFocus) active.focus({ preventScroll: true });
 }
 
 // The hover label is set on mouseenter; a change while the pointer rests on the item
@@ -486,13 +495,57 @@ export function trayPhoneSlot(container) {
         .find(el => el.querySelector?.('.inventory-item')?.scenarioData?.type === 'phone') || null;
 }
 
-/** The pinned slots in strip order, each with the class it carries: the Notepad, then the phone. */
+export const TRAY_ITEM_PIN_CLASS = 'tray-item-pinned';
+// At most this many opted-in items ("trayPinned": true) are pinned, and only as many as still
+// leave TRAY_PIN_MIN_SCROLL slot(s) of the strip for the items that scroll.
+export const TRAY_MAX_ITEM_PINS = 2;
+export const TRAY_PIN_MIN_SCROLL = 1;
+
+/**
+ * How many opted-in items to pin (pure): the cap, then the room. `room` is the strip width left
+ * right of the group, Notepad and phone, less the "+N" cue; `pitch` one slot box. With no width
+ * to read (not laid out) only the cap applies.
+ */
+export function trayItemPinCount({ wanted, room, pitch, cap = TRAY_MAX_ITEM_PINS, minScroll = TRAY_PIN_MIN_SCROLL }) {
+    const n = Math.max(0, Math.min(wanted, cap));
+    if (!(pitch > 0) || !Number.isFinite(room)) return n;
+    return Math.max(0, Math.min(n, Math.floor(room / pitch + 1e-6) - minScroll));
+}
+
+/**
+ * The slots of opted-in items ("trayPinned": true in scenario data), in strip order, that are
+ * not the Notepad or phone (pinned anyway) and not hidden by a tray rule; capped by trayItemPinCount.
+ */
+function trayItemPinSlots(container, fixed) {
+    const fixedSet = new Set(fixed.map(p => p.el));
+    const wanted = [...container.querySelectorAll(':scope > .inventory-slot')].filter(el =>
+        !fixedSet.has(el) && !el.classList.contains(TRAY_HIDDEN_CLASS) &&
+        el.querySelector?.('.inventory-item')?.scenarioData?.trayPinned === true);
+    if (!wanted.length) return [];
+    let room = NaN;
+    const pitch = trayPinBox(wanted[0]).w;
+    if (container.offsetWidth > 0 && pitch > 0 && typeof container.getBoundingClientRect === 'function') {
+        const rect = container.getBoundingClientRect();
+        const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+        const btn = document.getElementById(TRAY_MORE_ID);
+        const cue = ((btn && parseFloat(getComputedStyle(btn).width)) || 44) + 4;
+        const used = fixed.reduce((sum, p) => sum + trayPinBox(p.el).w, trayGroupRight(container));
+        room = container.offsetWidth - used - cue / z;
+    }
+    return wanted.slice(0, trayItemPinCount({ wanted: wanted.length, room, pitch }));
+}
+
+/**
+ * The pinned slots in strip order, each with the class it carries: the Notepad, then the phone,
+ * then any opted-in items (trayItemPinSlots).
+ */
 function trayPinnedSlots(container) {
     const out = [];
     const np = trayNotepadSlot(container);
     if (np) out.push({ el: np, cls: TRAY_NOTEPAD_PIN_CLASS });
     const ph = trayPhoneSlot(container);
     if (ph && ph !== np) out.push({ el: ph, cls: TRAY_PHONE_PIN_CLASS });
+    for (const el of trayItemPinSlots(container, out)) out.push({ el, cls: TRAY_ITEM_PIN_CLASS });
     return out;
 }
 
@@ -504,7 +557,7 @@ function trayPinBox(el) {
     return { w: el.offsetWidth + mL + (parseFloat(s.marginRight) || 0), mL };
 }
 
-/** Everything that stays at the strip's left while slots scroll: the group, the Notepad, the phone. */
+/** Everything that stays at the strip's left while slots scroll: the group, the Notepad, the phone, opted-in items. */
 function trayPinnedRight(container) {
     return trayPinnedSlots(container).reduce((sum, p) => sum + trayPinBox(p.el).w, trayGroupRight(container));
 }
@@ -519,7 +572,7 @@ function trayPinNotepad(container) {
     for (const el of container.querySelectorAll(':scope > .inventory-slot')) {
         if (pinnedEls.has(el)) continue;
         let was = false;
-        for (const c of [TRAY_NOTEPAD_PIN_CLASS, TRAY_PHONE_PIN_CLASS]) {
+        for (const c of [TRAY_NOTEPAD_PIN_CLASS, TRAY_PHONE_PIN_CLASS, TRAY_ITEM_PIN_CLASS]) {
             if (el.classList.contains(c)) { el.classList.remove(c); was = true; }
         }
         if (was && el.style.left) el.style.left = '';
@@ -540,7 +593,7 @@ function trayPinNotepad(container) {
     }
 }
 
-/** The slots that scroll: every visible one except the pinned Notepad and phone. */
+/** The slots that scroll: every visible one except the pinned ones (Notepad, phone, opted-in items). */
 function trayVisibleSlots(container) {
     const pinned = new Set(trayPinnedSlots(container).map(p => p.el));
     return [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => !pinned.has(el) && el.offsetWidth > 0);
@@ -716,7 +769,7 @@ export function revealTraySlot(slot) {
     const container = slot?.parentElement;
     if (!container || container.id !== 'inventory-container') return;
     updateTrayOverflow();
-    if (slot === trayNotepadSlot(container) || slot === trayPhoneSlot(container)) return; // pinned: always in view
+    if (trayPinnedSlots(container).some(p => p.el === slot)) return; // pinned: always in view
     const layout = trayMeasure(container);
     if (layout?.overflow) {
         const i = trayVisibleSlots(container).indexOf(slot);

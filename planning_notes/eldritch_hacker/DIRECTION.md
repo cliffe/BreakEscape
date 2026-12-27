@@ -1,4 +1,4 @@
-# SAFETYNET: Eldritch Hacker — direction (decisions so far)
+# Eldritch Hacker: Cthulhu Below — direction (decisions so far)
 
 Status: agreed with the user, 2026-10-20; core loop and four-mission plan added 2026-12-22. Every
 planning session for the second game, the Season 1 finale and the universe bible update reads this
@@ -15,6 +15,27 @@ first. Change it only when the user changes a decision, and date the change.
 > mission scripts, cast or bestiary entries from it. The firm decisions are the structural ones: two games, Eldritch Hacker
 > is browser-only with social engineering at its centre, build order, and what sits where. Do not edit the bible from
 > this folder; the bible pass is the first work item (see "Open").
+
+## Decisions, 27 December 2026: title and shared world
+
+Owner decisions. Where an older line in this file disagrees, this section holds, and the provisional
+note above no longer applies to these points. They approve no release. Story details that would spoil
+the missions are kept out of this public file.
+
+- **Title:** *Eldritch Hacker: Cthulhu Below*. No trademark check has been done yet.
+- **Two game lines, one world.** Eldritch Hacker stands apart from *SAFETYNET: Licence to Hack*, and a
+  player needs neither to follow the other. Both offer the same starting investigators.
+- **The link:** SAFETYNET suspects ENTROPY activity at the lodge and sends the player in undercover.
+  The story goes its own way from there.
+- **The handler** runs a small SAFETYNET desk that takes the cases nobody else wants, and is the
+  player's contact here in place of Agent HaX.
+- **The narrator is the handler**, telling the story afterwards: deadpan, and allowed to hint at what
+  is coming. On a live call the handler knows only what they knew at the time.
+- **Licence to Hack leaves the supernatural unconfirmed.** SAFETYNET files a dull official explanation
+  for each Eldritch Hacker mission.
+- **Closed by these decisions** (see "Open" below): question 1, as the Quantum Cabal is no longer the
+  candidate antagonist; question 2, on real monsters; and the narrator half of question 5. Agent HaX
+  no longer carries over as the player's handler.
 
 ## Decisions, 22 December 2026: core loop and four missions
 
