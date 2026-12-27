@@ -1,8 +1,8 @@
 {
   "scenario_id": "test_cthulhu_fight",
   "scenario_name": "Test: Cthulhu ram fight",
-  "scenario_brief": "TEST: the ram fight.\n\nA probe, not a mission. Set the post lamps if you want their help, then tap Start the fight (the red button). Tap the wheel, then Full ahead. He can only be rammed while he is low in the water. Three hits end it.\n\nTo start again or to test a reload, refresh the page: Start over wipes the game, Resume carries on.",
-  "endGoal": "Demo only: ram him three times.",
+  "scenario_brief": "TEST: the ram fight.\n\nA probe, not a mission. There are two red buttons, side by side. Use one of them in each game.\n\nLeft, Start the fight: set the post lamps first if you want their help. Tap the wheel, then Full ahead. He can only be rammed while he is low in the water. Three hits end it.\n\nRight, Start the lost ram: just watch. He rises, the ship rams him by herself, and he stays standing. Tap during the rise to skip it.\n\nTo test a reload, refresh the page part-way and choose Resume (Start over wipes the game). After an ending, start a new game to try the other button.",
+  "endGoal": "Demo only: ram him three times, or watch the lost ram.",
   "version": "1.0",
   "show_scenario_brief": "on_start",
   "startRoom": "run_deck",
@@ -18,6 +18,8 @@
     "v_rise_seen": false,
     "v_rams": 0,
     "v_cthulhu_down": false,
+    "v_lost_started": false,
+    "v_lost_done": false,
     "v_lamp_lookout": "",
     "v_lamp_sonar": "",
     "v_lamp_radio": "",
@@ -95,7 +97,112 @@
       "drip": "eh_finale_drip",
       "masonry": "eh_finale_masonry",
       "slam": "body_fall"
+    },
+    "lost": {
+      "callouts": {
+        "run_up": {
+          "speaker": "Captain",
+          "text": "She's running at him on her own."
+        },
+        "hit": {
+          "speaker": "Captain",
+          "text": "Hit!"
+        },
+        "standing": {
+          "speaker": "Captain",
+          "text": "He's still standing."
+        }
+      }
     }
+  },
+  "objectives": [
+    {
+      "aimId": "demo_end",
+      "title": "End of the demo",
+      "status": "locked",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "bond_visualiser",
+        "deferToMusic": true
+      },
+      "tasks": [
+        {
+          "taskId": "demo_end_task",
+          "title": "Watch it through",
+          "type": "manual",
+          "status": "locked"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "game_loaded",
+        "playlist": "noir"
+      },
+      {
+        "trigger": "cthulhu_down",
+        "condition": "globalVars.v_cthulhu_down === true",
+        "playlist": "end",
+        "headerText": "DEMO OVER // AUDIO INTEL",
+        "outcome": "contained",
+        "closingCard": {
+          "lines": [
+            { "text": "Three rams. He went down and the door shut on him." }
+          ]
+        },
+        "credits": [
+          { "text": "TEST COMPLETE", "style": "title" }
+        ]
+      },
+      {
+        "trigger": "game_loaded",
+        "condition": "globalVars.v_cthulhu_down === true",
+        "playlist": "end",
+        "headerText": "DEMO OVER // AUDIO INTEL",
+        "outcome": "contained",
+        "closingCard": {
+          "lines": [
+            { "text": "Three rams. He went down and the door shut on him." }
+          ]
+        },
+        "credits": [
+          { "text": "TEST COMPLETE", "style": "title" }
+        ]
+      },
+      {
+        "trigger": "cthulhu_lost",
+        "condition": "globalVars.v_lost_done === true",
+        "playlist": "end",
+        "headerText": "DEMO OVER // AUDIO INTEL",
+        "outcome": "active",
+        "closingCard": {
+          "lines": [
+            { "text": "The ship rammed him and he didn't stop." }
+          ]
+        },
+        "credits": [
+          { "text": "TEST COMPLETE", "style": "title" }
+        ]
+      },
+      {
+        "trigger": "game_loaded",
+        "condition": "globalVars.v_lost_done === true",
+        "playlist": "end",
+        "headerText": "DEMO OVER // AUDIO INTEL",
+        "outcome": "active",
+        "closingCard": {
+          "lines": [
+            { "text": "The ship rammed him and he didn't stop." }
+          ]
+        },
+        "credits": [
+          { "text": "TEST COMPLETE", "style": "title" }
+        ]
+      }
+    ]
   },
   "rooms": {
     "run_deck": {
@@ -215,6 +322,22 @@
               "key": "v_turned",
               "value": true,
               "syncSoon": true
+            }
+          ]
+        },
+        {
+          "type": "aes_esd_button2",
+          "id": "start_lost",
+          "name": "Start the lost ram",
+          "takeable": false,
+          "position": {
+            "x": 12.5,
+            "y": 8
+          },
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "cthulhu_lost_start"
             }
           ]
         },

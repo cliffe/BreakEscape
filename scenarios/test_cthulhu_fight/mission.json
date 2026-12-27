@@ -1,6 +1,6 @@
 {
   "display_name": "Test: Cthulhu ram fight",
-  "description": "Engine check for the ram fight (systems/cthulhu-fight.js): one deck, the wheel, four post lamps and a start button.",
+  "description": "Engine check for the ram fight (systems/cthulhu-fight.js): one deck, the wheel, four post lamps and two buttons: the fight and the lost ram.",
   "difficulty_level": 1,
   "collection": "testing"
 }
