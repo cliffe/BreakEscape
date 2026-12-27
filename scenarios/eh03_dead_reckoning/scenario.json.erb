@@ -751,7 +751,7 @@ end
             <%= { 'dev' => 'You shot Dev at the wheel. Somebody else will have to steer.',
                   'joan' => 'You shot Joan in her own engine room.',
                   'conor' => "You shot Conor. The radio's all yours now." }.map { |s, text|
-                  { 'eventPattern' => "npc_shot:#{s}", 'onceOnly' => true, 'sendTimedMessage' => { 'delay' => 300,'message' => text } }.to_json }.join(",\n            ") %>,
+                  { 'eventPattern' => "npc_shot:#{s}", 'onceOnly' => true, 'sendTimedMessage' => { 'delay' => 300, 'message' => text } }.to_json }.join(",\n            ") %>,
             { "eventPattern": "global_variable_changed:s_mess_pc_captured", "condition": "value === true", "onceOnly": true,
               "actions": [ { "type": "hint", "title": "Keylogger", "message": "Your keylogger on the mess PC caught Beatrix's sign-in." } ] },
 <%# Laptop slice: a wrong technique on a target's real weakness warns once, then closes that weakness (fixedIf). Shut row first. Never "switched off": a keyboard sign-in still lets a remote session open. %>
