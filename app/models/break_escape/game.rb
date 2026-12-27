@@ -3606,6 +3606,7 @@ module BreakEscape
         memoise_helpdesk_burn_globals!
         memoise_quest_closed_by_globals!
         memoise_hearsay_stance_vars!
+        memoise_record_global_names!
         return
       end
 
@@ -3623,6 +3624,7 @@ module BreakEscape
         seed_helpdesk_burn_globals!(scenario_data)
         seed_quest_closed_by_globals!(scenario_data)
         seed_hearsay_stance_vars!(scenario_data)
+        seed_record_global_memos!
         save!
       end
     end
@@ -10792,6 +10794,7 @@ module BreakEscape
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
         seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
         seed_hearsay_stance_vars!(scenario_data) # hearsay deal: the engine-set stance ink VARs a sync must refuse
+        seed_record_global_memos! # EH1: held-item and carried-record global names, only when declared
         seed_shot_rounds! # EH1 revolver: the full rounds count, only with social.deduction.shot (both Start overs land here)
       end
       # EH1 roles, last so the baseline sees every global seeded above (no-op without playerRoles)
