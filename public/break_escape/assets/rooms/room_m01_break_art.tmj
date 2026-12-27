@@ -993,9 +993,9 @@
      "rotation": 0,
      "type": "collision",
      "visible": true,
-     "x": 72,
+     "x": 80,
      "y": 244,
-     "width": 54,
+     "width": 38,
      "height": 12
     },
     {
