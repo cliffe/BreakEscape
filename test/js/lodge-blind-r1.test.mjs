@@ -42,7 +42,8 @@ test('the tamper toast no longer claims a door was wiped (the fade picks the fac
 test('the timed tool texts carry the how and point at the kit menu or the notice board, 25 words or fewer', () => {
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     const tool = handler.eventMappings.filter((m) => /lodge_taught_/.test(m.eventPattern));
-    assert.equal(tool.length, 5);
+    // Five lessons; a lesson may have a second text for a role whose kit differs
+    assert.equal(new Set(tool.map((m) => m.eventPattern)).size, 5);
     for (const m of tool) {
         const t = m.sendTimedMessage.message;
         assert.doesNotMatch(t, /Here's/);
