@@ -135,8 +135,38 @@
       "optional": false
     },
     {
-      "id": "crew_berths",
-      "label": "Crew cabins",
+      "id": "crew_corridor",
+      "label": "Crew corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_dev",
+      "label": "Dev's cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_joan",
+      "label": "Joan's cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_conor",
+      "label": "Conor's cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_luis",
+      "label": "Luis's cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_beatrix",
+      "label": "Beatrix's cabin",
       "kind": "room",
       "optional": false
     }
@@ -198,27 +228,27 @@
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_dev",
       "to": "lock_footlocker_dev",
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_joan",
       "to": "lock_footlocker_joan",
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_conor",
       "to": "lock_footlocker_conor",
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_luis",
       "to": "lock_footlocker_luis",
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_beatrix",
       "to": "lock_footlocker_beatrix",
       "soft": false
     },
@@ -239,7 +269,32 @@
     },
     {
       "from": "mess",
-      "to": "crew_berths",
+      "to": "crew_corridor",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_dev",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_joan",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_conor",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_luis",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_beatrix",
       "soft": false
     }
   ]

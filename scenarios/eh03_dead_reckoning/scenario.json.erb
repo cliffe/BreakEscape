@@ -650,8 +650,9 @@ end
     },
 <% end %>
     "foredeck": {
-      "type": "room_lodge_terrace", "door_sign": "Foredeck",
+      "type": "room_eh03d_foredeck", "door_sign": "Foredeck",
       "outdoor": { "openSides": ["north", "east", "south"] },
+      "lighting": {"mode": "on", "ambient": "#8a92b4", "darkAmbient": "#58618a", "panels": false, "lights": [{"x": 2.1, "y": 3.6, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 17.4, "y": 2.4, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 7.7, "y": 15.9, "color": "#ffb45c", "radius": 90, "intensity": 0.7}, {"x": 10, "y": 9, "color": "#a8c0ff", "radius": 260, "intensity": 0.22}], "glow": [{"x": 1.53, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 2.62, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 17.0, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 18.06, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 7.75, "y": 15.9, "color": "#ffb45c", "radius": 14, "intensity": 0.7, "effect": "fire"}], "fog": {"color": "#9ab0cc", "alpha": 0.26, "speed": 9, "direction": 165, "rects": [[0, 0, 20, 2], [19, 0, 1, 18], [0, 17, 20, 1]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[1, 0, 19, 1], [19.3, 2, 0.7, 15], [0, 17.3, 20, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 1, "y": 0, "w": 19, "h": 1, "tint": "#4a5668"}, {"x": 19.2, "y": 2, "w": 0.8, "h": 15, "tint": "#4a5668"}, {"x": 0, "y": 17.2, "w": 20, "h": 0.8, "tint": "#4a5668"}]}}},
       "locked": true, "lockType": "password", "requires": <%= v_foredeck.to_json %>,
       "lockedHint": "The foredeck door is shut until the night is signed off.",
       "connections": { "west": "mess" },
@@ -669,20 +670,20 @@ v_b_gone = %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === t
 v_fore = [1, 2].map do |n|
   cond = "globalVars.ship_grade !== ''" + (n == 2 ? " && globalVars.ship_grade !== 'best'" : '')
   patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
-                                     'waypoints' => [{ 'x' => 7, 'y' => 7, 'dwellTime' => 1500 }, { 'x' => 7, 'y' => 5, 'dwellTime' => 6000 }] } } : {}
+                                     'waypoints' => [{ 'x' => 11.5, 'y' => 10.5, 'dwellTime' => 1500 }, { 'x' => 11.5, 'y' => 5.5, 'dwellTime' => 6000 }] } } : {}
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
-    'position' => n == 1 ? { 'x' => 8, 'y' => 3.8 } : { 'x' => 7, 'y' => 7 },
+    'position' => n == 1 ? { 'x' => 16.8, 'y' => 6.6 } : { 'x' => 11.5, 'y' => 10.5 },
     'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
     'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:ship_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
 v_fore += v_s.each_with_index.map do |s, i|
-  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 1.7 + i, 7.2,"globalVars.pq_#{s}_helped === true")
+  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 14.0, 5.0 + 1.5 * i, "globalVars.pq_#{s}_helped === true")
 end
-v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 4, 4,
+v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 12.0, 4.4,
                      v_b_gone.map { |c| c.sub('=== true', '!== true') }.join(' && '))
-v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 4, 4, v_b_gone[0])
+v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 12.0, 4.4, v_b_gone[0])
 # One row per way Beatrix can have left (mapping conditions take && only).
 v_cap['eventMappings'] = v_b_gone.flat_map { |c| v_shown.call(c) }
 v_fore << v_cap
