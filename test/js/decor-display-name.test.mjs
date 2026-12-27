@@ -853,7 +853,6 @@ test("R'lyeh room props read as plain names, with no set codes", () => {
     for (const k of ['eh04_basin_faces', 'eh04a_camptable', 'eh04b_bench_glass', 'eh04d_mess_counter2', 'eh04h_walllamp']) {
         assert.doesNotMatch(decorDisplayName(k), /eh\d|camptable|walllamp|counter2/i, k);
     }
-    }
 });
 
 test('lodge props read as plain names, with no set prefix', () => {
