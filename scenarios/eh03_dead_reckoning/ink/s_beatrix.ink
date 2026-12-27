@@ -225,3 +225,10 @@ Beatrix Lund: I won't see it come up now. The others will, and that's enough.
 + [Leave her.]
     #exit_conversation
     -> won_speech
+
+// Foredeck, once something has come up over the bow, if she has not left (C4 places her).
+=== twist ===
+Beatrix Lund: That's what they send up first.
++ [Leave her.]
+    #exit_conversation
+    -> twist
