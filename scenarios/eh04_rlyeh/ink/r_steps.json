@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":[["^They: You've done your part. Go back to your ship.","\n","ev","str","^Leave.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["\n","#","^exit_conversation","/#",{"->":"start"},null]}],null]}],"listDefs":{}}
