@@ -8,6 +8,7 @@ VAR pq_solheim_taken = false
 VAR pq_solheim_handed = false
 VAR pq_solheim_revealed = false
 VAR pq_solheim_helped = false
+VAR pq_solheim_lost = false
 VAR pq_solheim_beaten = false
 VAR pq_solheim_wronged = false
 VAR pq_solheim_ready = false
@@ -38,6 +39,7 @@ VAR solheim_beaten_seen = false
 VAR solheim_wronged_seen = false
 VAR solheim_found_seen = false
 VAR solheim_left = false
+VAR solheim_lost_seen = false
 VAR pq_finale = false
 
 === function solheim_done() ===
@@ -63,6 +65,10 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
         Ingrid Solheim: I'm off watch. Find someone else.
     }
 }
+{ pq_solheim_lost and not solheim_done() and not solheim_lost_seen:
+    ~ solheim_lost_seen = true
+    Narrator: After that fight, Ingrid won't take anything from you.
+}
 { solheim_left and not solheim_done():
     ~ solheim_left = false
     Ingrid Solheim: Say what you need.
@@ -70,7 +76,7 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
 -> topics
 
 = topics
-+ {not pq_solheim_taken} [Is there anything you need?] -> errand
++ {not pq_solheim_taken and not pq_solheim_lost} [Is there anything you need?] -> errand
 + {not solheim_done() and not solheim_job_heard} [What happened on the Skerry?] -> job
 + {not solheim_done() and se_intel_solheim_e and not solheim_asked_e} [About the engine room.] -> ask_e
 + {not solheim_done() and se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
@@ -78,9 +84,9 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
 + {not solheim_done() and se_intel_solheim_k and not solheim_asked_k} [About your kit bag.] -> ask_k
 + {not solheim_done() and hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah getting on?] -> rumour_brooks
 + {not solheim_done() and hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid?] -> rumour_karimi
-+ {not solheim_done() and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
-+ {not solheim_done() and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder.] -> early
-+ {not solheim_done() and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed} [Here's your recorder.] -> give
++ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
++ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder.] -> early
++ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder.] -> give
 + [I'll leave you to it.]
     ~ solheim_left = true
     #exit_conversation
@@ -193,6 +199,10 @@ Narrator: You hold out the recorder. #quest:solheim
 }
 { pq_solheim_refused == "finale":
     Ingrid Solheim: Too late for that now. The muster's been called.
+    -> hub.topics
+}
+{ pq_solheim_refused == "accused":
+    Narrator: After that fight, Ingrid won't take anything from you.
     -> hub.topics
 }
 { pq_solheim_refused != "":

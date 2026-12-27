@@ -57,11 +57,13 @@ Radio clerk: Supply ship, radio room. Go ahead.
     Radio clerk: Then you're not the Skerry, are you. Out.
     -> hub.topics
 
+// One choice after the refusal, so it can be read before the call closes.
 === wrong_sign ===
 ~ clerk_left = true
-#exit_conversation
 Radio clerk: Sorry, that's not the call sign I have for the Skerry. Check it and call me back. Out.
--> hub.topics
++ [(Hang up.)]
+    #exit_conversation
+    -> hub.topics
 
 === con ===
 #set_global:clerk_con_won:true

@@ -9,6 +9,7 @@ VAR ito_key_given = false
 VAR pq_ito_handed = false
 VAR pq_ito_revealed = false
 VAR pq_ito_helped = false
+VAR pq_ito_lost = false
 VAR pq_ito_beaten = false
 VAR pq_ito_wronged = false
 VAR pq_ito_ready = false
@@ -39,6 +40,7 @@ VAR ito_beaten_seen = false
 VAR ito_wronged_seen = false
 VAR ito_found_seen = false
 VAR ito_left = false
+VAR ito_lost_seen = false
 VAR pq_finale = false
 
 === function ito_done() ===
@@ -64,6 +66,10 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
         Jun Ito: I'm off the air. Find someone else.
     }
 }
+{ pq_ito_lost and not ito_done() and not ito_lost_seen:
+    ~ ito_lost_seen = true
+    Narrator: After that fight, Jun won't take anything from you.
+}
 { ito_left and not ito_done():
     ~ ito_left = false
     Jun Ito: Hello again. What's up?
@@ -71,7 +77,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 -> topics
 
 = topics
-+ {not pq_ito_taken} [Is there anything you need?] -> errand
++ {not pq_ito_taken and not pq_ito_lost} [Is there anything you need?] -> errand
 + {pq_ito_taken and not ito_key_given} [How do I get into that drawer?] -> key
 + {not ito_done() and not ito_job_heard} [Who are you talking to out here?] -> job
 + {not ito_done() and se_intel_ito_e and not ito_asked_e} [About the engine room.] -> ask_e
@@ -80,9 +86,9 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 + {not ito_done() and se_intel_ito_k and not ito_asked_k} [About your kit bag.] -> ask_k
 + {not ito_done() and hearsay_dealt and not se_intel_hs_karimi_p and not pq_karimi_beaten and not pq_karimi_wronged} [Do you know Hamid?] -> rumour_karimi
 + {not ito_done() and hearsay_dealt and not se_intel_hs_bell_k and not pq_bell_beaten and not pq_bell_wronged} [How do you get on with Dr Bell?] -> rumour_bell
-+ {not ito_done() and pq_ito_taken and not pq_ito_handed and not pq_ito_ready and not pq_ito_early} [What was it you wanted?] -> reminder
-+ {not ito_done() and pq_ito_taken and pq_ito_early and not pq_ito_handed and not pq_finale} [I've got the handset.] -> early
-+ {not ito_done() and pq_ito_taken and pq_ito_ready and not pq_ito_handed} [Here's your handset.] -> give
++ {not ito_done() and not pq_ito_lost and pq_ito_taken and not pq_ito_handed and not pq_ito_ready and not pq_ito_early} [What was it you wanted?] -> reminder
++ {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_early and not pq_ito_handed and not pq_finale} [I've got the handset.] -> early
++ {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_ready and not pq_ito_handed and not pq_finale} [Here's your handset.] -> give
 + [I'll leave you to it.]
     ~ ito_left = true
     #exit_conversation
@@ -204,6 +210,10 @@ Narrator: You hold out the handset. #quest:ito
 }
 { pq_ito_refused == "finale":
     Jun Ito: Too late for that now. The muster's been called.
+    -> hub.topics
+}
+{ pq_ito_refused == "accused":
+    Narrator: After that fight, Jun won't take anything from you.
     -> hub.topics
 }
 { pq_ito_refused != "":

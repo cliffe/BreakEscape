@@ -9,6 +9,7 @@ VAR bell_pw_given = false
 VAR pq_bell_handed = false
 VAR pq_bell_revealed = false
 VAR pq_bell_helped = false
+VAR pq_bell_lost = false
 VAR pq_bell_beaten = false
 VAR pq_bell_wronged = false
 VAR pq_bell_ready = false
@@ -39,6 +40,7 @@ VAR bell_beaten_seen = false
 VAR bell_wronged_seen = false
 VAR bell_found_seen = false
 VAR bell_left = false
+VAR bell_lost_seen = false
 VAR pq_finale = false
 
 === function bell_done() ===
@@ -64,6 +66,10 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
         Dr Marcus Bell: My work here is finished.
     }
 }
+{ pq_bell_lost and not bell_done() and not bell_lost_seen:
+    ~ bell_lost_seen = true
+    Narrator: After that fight, Marcus won't take anything from you.
+}
 { bell_left and not bell_done():
     ~ bell_left = false
     Dr Marcus Bell: Ah, yes. How can I help?
@@ -71,7 +77,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
 -> topics
 
 = topics
-+ {not pq_bell_taken} [Is there anything you need?] -> errand
++ {not pq_bell_taken and not pq_bell_lost} [Is there anything you need?] -> errand
 + {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop?] -> password
 + {not bell_done() and not bell_job_heard} [What are you surveying?] -> job
 + {not bell_done() and se_intel_bell_e and not bell_asked_e} [About the engine room.] -> ask_e
@@ -80,9 +86,9 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
 + {not bell_done() and se_intel_bell_k and not bell_asked_k} [About your kit bag.] -> ask_k
 + {not bell_done() and hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun?] -> rumour_ito
 + {not bell_done() and hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's Aaliyah like?] -> rumour_brooks
-+ {not bell_done() and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
-+ {not bell_done() and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick.] -> early
-+ {not bell_done() and pq_bell_taken and pq_bell_ready and not pq_bell_handed} [Here's your survey stick.] -> give
++ {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
++ {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick.] -> early
++ {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_ready and not pq_bell_handed and not pq_finale} [Here's your survey stick.] -> give
 + [I'll leave you to it.]
     ~ bell_left = true
     #exit_conversation
@@ -202,6 +208,10 @@ Narrator: You hold out the survey stick. #quest:bell
 }
 { pq_bell_refused == "finale":
     Dr Marcus Bell: Too late for that now. The muster's been called.
+    -> hub.topics
+}
+{ pq_bell_refused == "accused":
+    Narrator: After that fight, Marcus won't take anything from you.
     -> hub.topics
 }
 { pq_bell_refused != "":

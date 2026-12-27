@@ -8,6 +8,7 @@ VAR pq_brooks_taken = false
 VAR pq_brooks_handed = false
 VAR pq_brooks_revealed = false
 VAR pq_brooks_helped = false
+VAR pq_brooks_lost = false
 VAR pq_brooks_beaten = false
 VAR pq_brooks_wronged = false
 VAR pq_brooks_ready = false
@@ -39,6 +40,7 @@ VAR brooks_wronged_seen = false
 VAR brooks_found_seen = false
 
 VAR brooks_left = false
+VAR brooks_lost_seen = false
 VAR pq_finale = false
 
 === function brooks_done() ===
@@ -64,6 +66,10 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
         Aaliyah Brooks: I'm done here. Ask someone else.
     }
 }
+{ pq_brooks_lost and not brooks_done() and not brooks_lost_seen:
+    ~ brooks_lost_seen = true
+    Narrator: After that fight, Aaliyah won't take anything from you.
+}
 { brooks_left and not brooks_done():
     ~ brooks_left = false
     Aaliyah Brooks: You again. What is it this time?
@@ -71,7 +77,7 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 -> topics
 
 = topics
-+ {not pq_brooks_taken} [Is there anything you need?] -> errand
++ {not pq_brooks_taken and not pq_brooks_lost} [Is there anything you need?] -> errand
 + {not brooks_done() and not brooks_job_heard} [What's wrong with the engine?] -> job
 + {not brooks_done() and se_intel_brooks_e and not brooks_asked_e} [About the engine room.] -> ask_e
 + {not brooks_done() and se_intel_brooks_c and not brooks_asked_c} [About the camp ashore.] -> ask_c
@@ -79,9 +85,9 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 + {not brooks_done() and se_intel_brooks_k and not brooks_asked_k} [About your kit bag.] -> ask_k
 + {not brooks_done() and hearsay_dealt and not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged} [What's Dr Bell like?] -> rumour_bell
 + {not brooks_done() and hearsay_dealt and not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged} [How well do you know Ingrid?] -> rumour_solheim
-+ {not brooks_done() and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted?] -> reminder
-+ {not brooks_done() and pq_brooks_taken and pq_brooks_early and not pq_brooks_handed and not pq_finale} [I've got the printout.] -> early
-+ {not brooks_done() and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed} [Here's your email.] -> give
++ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted?] -> reminder
++ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_early and not pq_brooks_handed and not pq_finale} [I've got the printout.] -> early
++ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed and not pq_finale} [Here's your email.] -> give
 + [I'll leave you to it.]
     ~ brooks_left = true
     #exit_conversation
@@ -194,6 +200,10 @@ Narrator: You hold out the printout. #quest:brooks
 }
 { pq_brooks_refused == "finale":
     Aaliyah Brooks: Too late for that now. The muster's been called.
+    -> hub.topics
+}
+{ pq_brooks_refused == "accused":
+    Narrator: After that fight, Aaliyah won't take anything from you.
     -> hub.topics
 }
 { pq_brooks_refused != "":

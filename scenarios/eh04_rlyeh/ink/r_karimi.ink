@@ -9,6 +9,7 @@ VAR karimi_key_given = false
 VAR pq_karimi_handed = false
 VAR pq_karimi_revealed = false
 VAR pq_karimi_helped = false
+VAR pq_karimi_lost = false
 VAR pq_karimi_beaten = false
 VAR pq_karimi_wronged = false
 VAR pq_karimi_ready = false
@@ -39,6 +40,7 @@ VAR karimi_beaten_seen = false
 VAR karimi_wronged_seen = false
 VAR karimi_found_seen = false
 VAR karimi_left = false
+VAR karimi_lost_seen = false
 VAR pq_finale = false
 
 === function karimi_done() ===
@@ -64,6 +66,10 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
         Hamid Karimi: I've finished here.
     }
 }
+{ pq_karimi_lost and not karimi_done() and not karimi_lost_seen:
+    ~ karimi_lost_seen = true
+    Narrator: After that fight, Hamid won't take anything from you.
+}
 { karimi_left and not karimi_done():
     ~ karimi_left = false
     Hamid Karimi: Yes? I'm listening.
@@ -71,7 +77,7 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 -> topics
 
 = topics
-+ {not pq_karimi_taken} [Is there anything you need?] -> errand
++ {not pq_karimi_taken and not pq_karimi_lost} [Is there anything you need?] -> errand
 + {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key?] -> key
 + {not karimi_done() and not karimi_job_heard} [What brought you out here?] -> job
 + {not karimi_done() and se_intel_karimi_e and not karimi_asked_e} [About the engine room.] -> ask_e
@@ -80,9 +86,9 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 + {not karimi_done() and se_intel_karimi_k and not karimi_asked_k} [About your kit bag.] -> ask_k
 + {not karimi_done() and hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid?] -> rumour_solheim
 + {not karimi_done() and hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun?] -> rumour_ito
-+ {not karimi_done() and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
-+ {not karimi_done() and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp.] -> early
-+ {not karimi_done() and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed} [Here's your lamp.] -> give
++ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
++ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp.] -> early
++ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed and not pq_finale} [Here's your lamp.] -> give
 + [I'll leave you to it.]
     ~ karimi_left = true
     #exit_conversation
@@ -201,6 +207,10 @@ Narrator: You hold out the lamp. #quest:karimi
 }
 { pq_karimi_refused == "finale":
     Hamid Karimi: Too late for that now. The muster's been called.
+    -> hub.topics
+}
+{ pq_karimi_refused == "accused":
+    Narrator: After that fight, Hamid won't take anything from you.
     -> hub.topics
 }
 { pq_karimi_refused != "":

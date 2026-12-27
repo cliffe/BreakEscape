@@ -4,6 +4,8 @@
 
 VAR cap_rules_told = false
 VAR pq_finale = false
+VAR pq_last_bell = false
+VAR rite_call = 0
 VAR r_in_engine_room = false
 VAR r_recorder_docked = false
 VAR r_on_run_deck = false
@@ -74,7 +76,8 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 // At most six choices at once, the exit included. Hints for where the player is come first;
 // the rest sit in two sub-menus.
 = topics
-* {not pq_finale and not cap_rules_told} [Where do I start?] -> start_hint
++ {pq_last_bell and not pq_finale} [Go below.] -> go_below_now
+* {not pq_finale and not cap_rules_told and not pq_last_bell} [Where do I start?] -> start_hint
 * {not pq_finale and under_way() and not r_in_engine_room} [How do I get into the engine room?] -> engine_door_hint
 * {not pq_finale and r_in_engine_room and not any_engine_read()} [What about the engine controller?] -> controller_hint
 * {not pq_finale and under_way() and not r_recorder_docked and not se_intel_solheim_p} [What's the dock on the bridge for?] -> dock_hint
@@ -98,6 +101,12 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 + {hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
 + {hx_end_n < 1} [How does this end?] -> end_hint
 + [Something else.] -> hub.topics
+
+=== go_below_now ===
+Handler: Right. The muster's sounded, so your calls stand.
+#exit_conversation
+~ rite_call += 1
+-> hub
 
 === engine_door_hint ===
 Handler: That door wants a card. Ask the captain what happened last night.
