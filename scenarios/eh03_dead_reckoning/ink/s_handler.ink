@@ -123,7 +123,7 @@ Through the mess, out of the east door and across the open deck to the foredeck.
 Handler: SAFETYNET calling. You're aboard the Patience Orme, an old cargo ship a long way from land. Her captain, Abena Owusu, asked for you.
 Handler: Someone aboard is changing the ship's course, a little each watch. The captain wants to know who.
 Handler: Her hold is full of bottled water from Innsmouth. Don't drink it. Nothing from that town is safe.
-Narrator: Her new course leads to one empty patch of sea, where the chart shows nothing at all. The crew call it the spot. At the time I found that reassuring.
+Narrator: Her new course leads to one empty patch of sea, where the chart shows nothing at all. The crew call it the spot. They don't say it fondly.
 Handler: A gang called ENTROPY stole a seabed survey of that patch and sold it on. They never asked what the buyers wanted it for.
 // Set last, so a reload part-way through rings the whole call again.
 ~ s_briefing_done = true
@@ -146,7 +146,6 @@ Handler: A gang called ENTROPY stole a seabed survey of that patch and sold it o
 
 === debrief_warning ===
 ~ hx_debrief_warned = true
-Handler: The debrief is next, and then the case is closed.
 + {not s_debrief_go} [Run the debrief.] -> run_debrief
 + [Give me a minute.]
     Handler: Fine. Text me when you want it.
@@ -154,9 +153,7 @@ Handler: The debrief is next, and then the case is closed.
     -> DONE
 
 === run_debrief ===
-{ ship_grade == "best" or ship_grade == "middle":
-    Narrator: The Orme was still afloat, and I thought the worst was behind us. Whatever was rising under her had not stopped.
-}
+Handler: Right. Here's how the night ended.
 #ending_check
 ~ s_debrief_go = true
 #exit_conversation
