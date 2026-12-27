@@ -490,3 +490,15 @@ test('each app kind has a plain line; an unknown or inherited kind has none', ()
     for (const kind of ['nope', 'toString']) assert.equal(home.appLine(app('x', kind)), null);
     assert.equal(Object.keys(home.APP_LINES).length, 10);
 });
+
+test('the frame bar is one height for every app: no app draws it larger', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const css = join(here, '../../public/break_escape/css');
+    for (const file of readdirSync(css).filter((f) => f.endsWith('.css'))) {
+        const sheet = readFileSync(join(css, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const [, selector, body] of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            if (!/\.laptop-frame-bar\s*(,|$)/.test(selector.trim())) continue;
+            assert.doesNotMatch(body, /\bzoom\s*:|transform\s*:/, `${file}: ${selector.trim()}`);
+        }
+    }
+});
