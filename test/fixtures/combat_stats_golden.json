@@ -5280,6 +5280,11 @@
     "stand_guard"
    ]
   },
+  "test_art_m05_m06_servers": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},
