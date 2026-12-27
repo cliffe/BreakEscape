@@ -181,3 +181,18 @@ test('58: an empty Contacts list says how a person gets there, naming no puzzle'
     mg.closeContacts();
     mg.cleanup();
 });
+
+test('M1: a From forced to the account sends no hidden sender wording: no template, blanks or tells', async () => {
+    const { evaluateMessage, templateFlagsOf } = await import(pathToFileURL(join(dir, 'systems/phish-rules.js')));
+    const { composer } = make({ account: FREEMAIL,
+        sets: { from: ['from_named'], greeting: ['greet_generic'], pretext: ['pretext_invoice'], ask: ['ask_confirm'] } });
+    composer.templates.from_named = { ...composer.templates.from_named, flags: ['secrecy'] };
+    composer.slots.sender_name = 'left over from the other account';
+    const message = composer.buildMessage();
+    assert.notEqual(message.templates.from, 'from_named');
+    assert.equal('sender_name' in message.slots, false);
+    const ctx = { templates: composer.templates };
+    assert.equal(templateFlagsOf(ctx, message).includes('secrecy'), false);
+    const result = evaluateMessage(composer.target, message, ctx);
+    assert.equal(result.tells.includes('secrecy'), false);
+});

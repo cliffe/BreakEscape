@@ -1004,6 +1004,21 @@ export class MailComposer {
         // page record before judging. linkText comes from the page the kit names.
         const linkKit = isStr(this.link) ? this.payloadKit.find((k) => k && k.id === this.link && k.kind === 'link') : null;
         const linkPage = linkKit ? this._pageOf(linkKit) : null;
+        const templates = { ...this.choice };
+        const slots = { ...this.slots };
+        if (this.fromForced) {
+            // The account sends as its plain self: no hidden sender wording, so none of its
+            // blanks or tells go out (or show on the meter).
+            const own = templateOf(this.templates, 'from_own');
+            templates.from = own && !arr(own.slots).length ? 'from_own' : null;
+            const kept = ['greeting', 'pretext', 'ask']
+                .flatMap((part) => arr(templateOf(this.templates, this.choice[part])?.slots).map((x) => x.id));
+            for (const id of Object.keys(this.templates)) {
+                const tpl = templateOf(this.templates, id);
+                if (tpl?.part !== 'from') continue;
+                for (const x of arr(tpl.slots)) if (!kept.includes(x.id)) delete slots[x.id];
+            }
+        }
         return {
             fromAccount: this.account ? this.account.id : null,
             to: this.toAddress || '',
@@ -1012,8 +1027,8 @@ export class MailComposer {
                 : (this.contact && isStr(this.contact.targetId) ? this.contact.targetId : null),
             subject: this.subjectId || null,
             headerFrom,
-            templates: { ...this.choice },
-            slots: { ...this.slots },
+            templates,
+            slots,
             attachment: kit ? kit.id : null,
             attachmentKind: kit ? kit.kind : null,
             link: linkKit ? linkKit.id : null,
@@ -1063,8 +1078,6 @@ export class MailComposer {
         for (const { slot } of this.activeSlots()) options[slot.id] = this.optionsFor(slot).length;
         const held = { facts: this.heldIds, options };
         const message = this.buildMessage();
-        // The forced From is the account itself: its blanks are neither shown nor judged (50).
-        if (this.fromForced) message.templates = { ...message.templates, from: null };
         const ctx = { templates: this.templates };
         this.gate = preSendGate(target, message, ctx, held);
         return this.gate;
