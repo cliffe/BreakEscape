@@ -383,7 +383,13 @@ v_objs = {
                "Dev's phone, face down by the wheel. It wants a four-digit PIN. The lock screen hint says: Day and month I got my ticket.",
                v_slips_in.call('dev_phone'), { 'lockType' => 'pin', 'requires' => v_dev_pin }),
     v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
-                "The chart table. Tonight's chart is pinned down.", 8.5, 4, 'chart')
+                "The chart table. Tonight's chart is pinned down.", 8.5, 4, 'chart'),
+    v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
+                'observations' => "The bridge log for the night, waiting for a signature.",
+                'triggerOnInteract' => [{ 'type' => 'confirm_action',
+                                          'text' => "Sign off the night's log? The calls you've made stand. Anyone you have not dealt with stays as they are.",
+                                          'confirmLabel' => 'Sign off', 'cancelLabel' => 'Not yet',
+                                          'onConfirm' => [{ 'type' => 'set_global', 'key' => 'pq_last_bell', 'value' => true }] }] }, 8.5, 5.5)
   ],
   'captain_cabin' => [
     v_note.call('comms_sheet', 'Comms sheet', "Radio room scanner login: #{v_scanner_login}", 'A comms sheet clipped by the bunk.', 2, 2.5),
@@ -518,6 +524,11 @@ v_objs = {
 
   "objectives": [],
   "triggers": [
+<%# set_global emits on every call, so the night log reopens the rite screen each time it is used. %>
+    { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
+    { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
 <%# Route triggers: each fires when the record is read (non-takeable slips send item_picked_up with onRead); joan_logbook on pick-up. %>
 <%= v_slips.keys.map { |id| JSON.generate({ 'id' => "t_s_#{id}", 'on' => 'item_picked_up:notes', 'where' => { 'itemId' => id }, 'once' => true,
                                             'actions' => [{ 'type' => 'grant_fact', 'fact' => "#{v_slips[id][0]}_#{v_slips[id][1].downcase}" }] }) }.join(",\n    ") %>
