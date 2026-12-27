@@ -1,0 +1,42 @@
+{
+  "scenario_brief": "Engine test: a face-to-face chat whose last spoken line carries #exit_conversation. Talk to Abena: her second line ('If anyone asks, I've gone to collect the post.') must show and be voiced before the chat closes. Colin says the same with the exit tags on their own line, as the control. Talk to either again for the follow-up.",
+  "startRoom": "exit_office",
+  "startPosition": { "x": 3, "y": 6 },
+  "disableAttacks": true,
+  "globalVariables": {
+    "abena_left": false,
+    "colin_left": false
+  },
+  "rooms": {
+    "exit_office": {
+      "type": "room_office",
+      "door_sign": "Post Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "abena_asante",
+          "displayName": "Abena Asante",
+          "npcType": "person",
+          "position": { "x": 6, "y": 4 },
+          "spriteSheet": "abena_asante",
+          "spriteVisemes": "assets/characters/abena_asante_visemes.png",
+          "storyPath": "scenarios/test_exit_last_line/ink/abena_asante.json",
+          "currentKnot": "start",
+          "voice": { "name": "Aoede", "style": "Friendly, brisk, Ghanaian British", "language": "en-GB" }
+        },
+        {
+          "id": "colin_thwaite",
+          "displayName": "Colin Thwaite",
+          "npcType": "person",
+          "position": { "x": 3, "y": 3 },
+          "spriteSheet": "colin_thwaite",
+          "spriteVisemes": "assets/characters/colin_thwaite_visemes.png",
+          "storyPath": "scenarios/test_exit_last_line/ink/colin_thwaite.json",
+          "currentKnot": "start",
+          "voice": { "name": "Charon", "style": "Dry, unhurried, Yorkshire", "language": "en-GB" }
+        }
+      ],
+      "objects": []
+    }
+  }
+}
