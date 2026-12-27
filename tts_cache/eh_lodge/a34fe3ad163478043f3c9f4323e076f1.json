@@ -1,0 +1,13 @@
+{
+  "key": "a34fe3ad163478043f3c9f4323e076f1",
+  "npc": "narrator",
+  "text": "SAFETYNET sent us to this harbour town because ENTROPY, a criminal network, seemed to be moving money through a members' club.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T22:51:31Z"
+}
