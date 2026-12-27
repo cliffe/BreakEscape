@@ -8,7 +8,7 @@ Before writing a brief:
 - **Give the builder only its slice file and the shared file** (terms, numbers, rules). It does not need the reviews or the other slices.
 - **A fixer's findings list is filtered first.** Decide each finding yourself: fix, skip with the reason, or owner call. The fixer applies decisions; it does not re-argue the review.
 - **Fix rounds prefer guards and reuse.** Each changed voiced line is a new recording and another round of dialogue review, so a late fix should add a condition, set a flag, reorder, or reuse a line that is already recorded. A fix that needs new wording is listed for the orchestrator, not written on the fixer's own judgement.
-- When a live server is running from the story worktree, the fixer works in a side worktree made by hand in the Break Escape repo (`git worktree add ../BreakEscape-<m>-fix -b feat/<m>-story-fix <story head>`, `node_modules` symlinked; Rails tests there need `BUNDLE_PATH=<main checkout>/vendor/bundle`). Afterwards `git -C <story worktree> merge --ff-only feat/<m>-story-fix`. Edits to the served worktree would change the game under the proof run.
+- When a live server is running from the story worktree, the fixer works in a side worktree (`tools/wt-new.sh <m> story-fix <story head>`, which links `node_modules`; Rails tests there need `BUNDLE_PATH=<main checkout>/vendor/bundle`). Afterwards `git -C <story worktree> merge --ff-only <m>/story-fix`, then `tools/wt-done.sh <m>-story-fix --apply --abandoned` (the story head is not in origin/main yet). Edits to the served worktree would change the game under the proof run.
 
 ```
 You are <building slice <id> | closing the findings listed below> for <mission> in worktree

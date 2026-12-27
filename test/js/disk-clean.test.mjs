@@ -236,7 +236,7 @@ test('safe-rm refuses escapes and protected paths, removes inside a root', (ctx)
   assert.ok(existsSync(`${scratch}/old`));
 });
 
-test('with no settings file only <checkout>/.claude/worktrees is considered and nothing else goes', (ctx) => {
+test('with no settings file only <checkout>/.claude/worktrees and <checkout>-* are considered and nothing else goes', (ctx) => {
   const t = build();
   ctx.after(() => rmSync(t.T, { recursive: true, force: true }));
   const env = { ...t.env };
@@ -750,21 +750,23 @@ test('status.showUntrackedFiles=no does not hide untracked work', (ctx) => {
   assert.ok(existsSync(join(wt, 'notes')));
 });
 
-test('sibling worktrees are considered only when the globs name them (the example line)', (ctx) => {
+test('by default <checkout>-* siblings are considered; others only when the globs name them', (ctx) => {
   const t = fixture(ctx);
   delete t.env.CLEAN_WORKTREE_GLOBS;
   delete t.env.CLEAN_CONF;
-  const sibs = ['p-1', 'BreakEscape-x', 'other-y'].map((n) => addWt(t, n, { dir: t.T }));
-  assert.doesNotMatch(wtClean(t), /p-1|BreakEscape-x|other-y/);
+  const sibs = ['p-1', 'repo-x', 'other-y'].map((n) => addWt(t, n, { dir: t.T }));
+  const plain = wtClean(t);
+  assert.match(plain, /WOULD repo-x /);
+  assert.doesNotMatch(plain, /p-1|other-y/);
   const line = readFileSync(join(tools, 'clean.conf.example'), 'utf8').split('\n')
-    .find((l) => /^#CLEAN_WORKTREE_GLOBS=.*BreakEscape-\*/.test(l));
+    .find((l) => /^#CLEAN_WORKTREE_GLOBS=.*p-\*/.test(l));
   assert.ok(line, 'example line present');
   const conf = join(t.T, 'sib.conf');
   writeFileSync(conf, `${line.slice(1)}\n`);
   t.env.CLEAN_CONF = conf;
   const out = wtClean(t);
   assert.match(out, /WOULD p-1 /);
-  assert.match(out, /WOULD BreakEscape-x /);
+  assert.match(out, /WOULD repo-x /);
   assert.doesNotMatch(out, /other-y/);
   for (const p of sibs) assert.ok(existsSync(p));
 });
