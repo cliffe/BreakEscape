@@ -1,6 +1,7 @@
 // The handler on the phone. Home knot `start` is the text thread: opt-in hints, one per route (a nudge, then the
-// method; never the clue or a code). Calls ring, so none opens over the brief, a fight or a minigame:
-//   opening_call   at the start (timedConversation, skipped once v_briefing_done)
+// method; never the clue or a code). The opening is in person, in v_handler_here.ink (OB2). Its key (the four signs,
+// any two) is repeated word for word at the top of the evidence list (key_again), for a player who closed it early.
+// Calls ring, so none opens over the brief, a fight or a minigame:
 //   bed_call       the night call, on pq_finale (rings once the rite screen has closed)
 //   promenade_call on room_entered:promenade, after village_grade is written; warns before the debrief
 // The debrief choice sets v_debrief_go, which starts the credits. It is also offered in the hub on the pier.
@@ -37,11 +38,9 @@ VAR pq_v_colin_lost = false
 === function safe_open() ===
 ~ return pq_v_colin_taken and not pq_v_colin_early and not pq_v_colin_ready and not pq_v_colin_handed and not pq_v_colin_lost
 
-=== function evidence_left() ===
-~ return hx_door_n < 2 or hx_shoes_n < 2 or hx_rooms_n < 2 or hx_errand_n < 2
 // He has said the debrief closes the case, so asking again goes straight to it.
 VAR hx_debrief_warned = false
-// Kits: set on the opening call's first line; a reload after it lifts the hold on fights.
+// Kits: set on the opening's first line (v_handler_here.ink); a reload after it lifts the hold on fights.
 VAR v_call_answered = false
 
 === start ===
@@ -54,8 +53,9 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 + {v_on_promenade and not v_debrief_go and hx_debrief_warned} [Run the debrief.] -> run_debrief
 // Colin's errand hint stays while the errand is open and the key ring not found (nothing else records it).
 + {not pq_last_bell and not pq_finale and safe_open()} [How do I open the kitchen key safe?] -> safe_hint
-// The four "where's the evidence" hints sit behind one choice, so the menu stays at six or fewer.
-+ {not pq_last_bell and not pq_finale and evidence_left()} [Where do I look for evidence?] -> evidence
+// The four "where's the evidence" hints sit behind one choice, so the menu stays at six or fewer. Always offered
+// before the last bell: the key repeat at the top of its list never runs out.
++ {not pq_last_bell and not pq_finale} [Where do I look for evidence?] -> evidence
 + {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I do the guests any favours?] -> favour_hint
 + {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
 + {not pq_last_bell and not pq_finale} [What happens when I go to bed?] -> bed_hint
@@ -67,6 +67,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 // A stitch of hub, so a reopen goes back through the hub.
 = evidence
 What are you stuck on?
++ [What were the four signs again?] -> key_again
 + {hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
 + {hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
 + {hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
@@ -79,10 +80,16 @@ All right. Lights out. This is where the evening ends.
 ~ rite_call += 1
 -> hub
 
+// The opening's key (K1, K2), word for word as in v_handler_here.ink: change both places together.
+=== key_again ===
+Our research turned up four signs. The roof door after midnight. Out to the harbour at night. Business that doesn't add up. High water ringed.
+Any two of those four, and they're a cultist.
+-> hub
+
 === door_hint ===
 ~ hx_door_n += 1
 { hx_door_n:
-- 1: Hotels log every key card. The log lives on a PC somewhere staff work, not guests.
+- 1: Hotels log every key card. The log lives on a PC somewhere staff work, not guests. The hotel's Wi-Fi box is on the upstairs landing. Your laptop picks it up when you're close.
 - else: That kind of PC often still has the password it shipped with. The maker prints it in the manual, and manuals end up in drawers.
 }
 -> hub
@@ -143,30 +150,6 @@ Room twelve. The evening ends when you lie down. After that you can't knock anyo
 === night_hint ===
 Along the landing to the back stairs, then down to the promenade.
 -> hub
-
-=== opening_call ===
-// lint: call-knot
-~ v_call_answered = true
-Handler: You've arrived. Good. Nobody else at SAFETYNET wanted this one. Innsmouth, the hotel on the front, one night.
-Handler: Five people are staying or working there. Between one and three of them are cultists, and they worship something in the sea.
-+ [How do I tell which?]
-    Handler: Evidence first. Door logs, shoes, what they're really here for, what's on their desks.
-    Handler: If you're nearly sure about someone, do them a favour. What they do with it settles it.
-    -> opening_end
-+ [And if I get it wrong?]
-    Handler: Then someone innocent gets hurt, or someone guilty walks free. Evidence before accusations.
-    Handler: If you're nearly sure about someone, do them a favour. What they do with it settles it.
-    -> opening_end
-
-= opening_end
-Handler: Your casebook lists four signs. Anyone showing two is who you're after. Knock them out before you go to bed in room twelve.
-Handler: The hotel's Wi-Fi box is on the upstairs landing. Your laptop picks it up when you're close.
-Narrator: Innsmouth was rich once, which is why the hotel has a ballroom. Now half the town is shut, and visitors have started to go missing.
-Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the harbour and sings. I remember thinking it sounded charming.
-// Set last, so a reload part-way through rings the whole call again rather than losing its end.
-~ v_briefing_done = true
-#exit_conversation
--> DONE
 
 === bed_call ===
 // lint: call-knot
