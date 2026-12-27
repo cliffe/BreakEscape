@@ -91,14 +91,48 @@ end
   "lighting": { "enabled": true, "defaultMode": "on" },
   "colorGrade": {"saturation": -0.25, "contrast": 0.06},
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
+<%# Laptop slice (LAPTOP_PATTERN.md): the same four cards as eh02 and eh03. Bell's laptop can also be opened over the ship's Wi-Fi. The camp and the city have none. %>
+  "techniqueHints": "ask",
+  "techniqueFamilies": {
+    "open_screens": { "name": "Open remote screens", "about": "remote screens left on with no password" },
+    "maker_account": { "name": "Maker's accounts", "about": "accounts a device was shipped with" }
+  },
+  "techniques": {
+    "no_password": { "name": "No password set",
+      "summary": "Takes over a machine's remote screen when its owner switched it on and never set a password.",
+      "worksOn": { "class": "misconfig", "families": ["open_screens"] } },
+    "default_logins": { "name": "Default logins",
+      "summary": "Signs in with the account a service came with from its maker, wherever nobody has changed it.",
+      "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
+    "shared_accounts": { "name": "Shared accounts",
+      "summary": "Guesses a password a whole crew shares, on a machine that never limits the tries.",
+      "worksOn": { "class": "weak_auth" } },
+    "missing_updates": { "name": "Missing updates",
+      "summary": "Gets in through a known flaw in an old version of a service, one its maker has since fixed.",
+      "worksOn": { "class": "unpatched" } }
+  },
+  "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
+  "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["handler"], "observations": "My number's on speed dial." },
     { "type": "case-file", "id": "rlyeh_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each of the crew goes in here.",
-      "minigameData": { "mode": "deduction" } }
+      "minigameData": { "mode": "deduction" } },
+    { "type": "laptop", "id": "eh_laptop", "name": "Your laptop", "sprite": "laptop1", "takeable": true,
+      "trayPinned": true, "laptopDesktop": true,
+      "observations": "Your laptop. It only finds a Wi-Fi network in the same room as that network's box.",
+      "contents": [ { "type": "notes", "id": "app_networks", "name": "Networks", "takeable": false,
+                      "observations": "Networks.", "laptopApp": { "kind": "networks" } } ] },
+<% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default logins', 'technique_icon_password'],
+    ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette'], ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation']].each_with_index do |(t, n, sp), i| %>
+    { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
+      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your technique cards. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
+<% end %>
   ],
   "globalVariables": {
+    "lap_bell_laptop_warned": false,
+    "lap_bell_laptop_shut": false,
     "cap_rules_told": false,
     "cap_asked_night": false,
     "cap_asked_engine": false,
@@ -193,7 +227,7 @@ v_b_time = v_times[5]
 v_place = {
   'engine_controller' => ['Engine controller, engine room', 'engine_room'], 'contact_sheet' => ['Contact sheet, lab hut', 'lab_hut'],
   'recorder_dock' => ['Recorder dock, bridge', 'bridge'], 'bridge_pc' => ['Bridge PC, bridge', 'bridge'],
-  'bell_laptop' => ["Bell's laptop, mess", 'mess'], 'chart_locker' => ['Chart-table locker, bridge', 'bridge'],
+  'bell_laptop' => ["Bell's survey laptop, mess", 'mess'], 'chart_locker' => ['Chart-table locker, bridge', 'bridge'],
   'comms_box' => ['Comms box, square', 'square'], 'feed_viewer' => ['Feed viewer, bridge', 'bridge']
 }
 v_s.each { |s| v_place["kit_bag_#{s}"] = ["#{v_first[s]}'s kit bag, brig", 'brig'] }
@@ -244,7 +278,9 @@ v_s.each do |s|
   %w[E C P K].each do |sl|
     routes = v_slips.select { |_, v| v[0] == s && v[1] == sl }.map do |id, v|
       place, room = v_place.fetch(v[5])
+      # Laptop slice: Bell's sent items can also be read over the ship's Wi-Fi (the laptop holds only that slip).
       { 'via' => 'trigger', 'id' => v_trig.call(id), 'place' => place, 'room' => room }
+        .merge(id == 'laptop_bell' ? { 'remotePc' => v[5] } : {})
     end
     v_facts["#{s}_#{sl.downcase}"] = {
       'text' => "#{v_first[s]}: #{v_slot_word[sl]}.", 'label' => "#{v_first[s]}, #{v_slot_word[sl]}",
@@ -453,6 +489,25 @@ end
 v_password = ->(code) { { 'lockType' => 'password', 'requires' => code } }
 v_pin = ->(code) { { 'lockType' => 'pin', 'requires' => code } }
 v_key_lock = ->(id, pins) { { 'lockType' => 'key', 'requires' => id, 'keyPins' => pins } }
+# Laptop slice: Bell's laptop signs in with his own account (creds on his NPC: the same dealt password as his note and
+# the luggage label) and can also be reached over the ship's Wi-Fi. No loginPicker: the default tile shows Bell met or not.
+v_bell_laptop_lock = {
+  'lockType' => 'login', 'access' => { 'people' => ['bell'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
+  'host' => 'mess-survey-laptop',
+  'services' => [
+    { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 5900, 'product' => 'Keelson RemoteView', 'version' => '2.1',
+      'weaknesses' => [
+        { 'id' => 'old_remote', 'class' => 'unpatched', 'severity' => 'medium',
+          'summary' => 'The scan found remote desktop version 2.1 here. The maker\'s own notes for 2.2 list a hole that let callers skip the sign-in.',
+          'grants' => { 'session' => { 'account' => 'bell', 'access' => 'user' } }, 'fixedIf' => 'lap_bell_laptop_shut' }
+      ],
+      'decoys' => [
+        { 'id' => 'remote_plain', 'class' => 'cleartext', 'severity' => 'medium',
+          'summary' => 'A password typed into the remote desktop may cross the Wi-Fi unprotected.',
+          'falseBecause' => 'The remote desktop encrypts the connection before it asks for anything, so nothing typed into it can be read off the Wi-Fi.' }
+      ] }
+  ]
+}
 v_key = lambda do |id, name, pins, obs, opens = id|
   { 'type' => 'key', 'id' => id, 'opens_lock' => opens, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
 end
@@ -494,7 +549,11 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'recorder_dock', 'name' => 'Recorder dock', 'sprite' => 'aes_radio_charger1', 'takeable' => false,
                 'observations' => 'A dock that reads voyage recorders.',
                 'requiresItem' => 'solheim_recorder', 'requiresItemHint' => 'The dock is empty. It reads a voyage recorder.',
-                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 3.55, 5.0).tap { |h| h['position']['elevation'] = 38 }
+                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 3.55, 5.0).tap { |h| h['position']['elevation'] = 38 },
+    # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
+    v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
+                'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
+                'observations' => "The ship's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 7.5, 1.25)
   ],
   'captain_cabin' => [
     v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 8.0, 6.5, "The captain's safe, with a four-digit PIN pad.",
@@ -508,8 +567,8 @@ v_objs = {
                v_key_lock.call('incident_key', v_incident_pins))
   ],
   'mess' => [
-    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 4.3, 1.6, "Bell's survey laptop, password protected.",
-               v_slips_in.call('bell_laptop'), v_password.call(v_bell_password)).tap { |h| h['position']['elevation'] = 20 },
+    v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 4.3, 1.6, "Bell's survey laptop, password protected.",
+               v_slips_in.call('bell_laptop'), v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 20 },
     v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 }
   ],
   'engine_room' => [
@@ -575,7 +634,14 @@ end
           "eventMappings": [
             { "eventPattern": "cthulhu_down", "condition": "globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
             { "eventPattern": "game_loaded", "condition": "globalVars.v_cthulhu_down === true && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
-            { "eventPattern": "room_entered:open_deck", "condition": "globalVars.v_rams >= 3 && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } }
+            { "eventPattern": "room_entered:open_deck", "condition": "globalVars.v_rams >= 3 && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
+<%# Laptop slice: a wrong technique on the survey laptop's real weakness warns once, then closes that weakness (fixedIf). Shut row first. Never "switched off": a keyboard sign-in still lets a remote session open. %>
+<% v_lap_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bell_laptop_warned" %>
+            <%= [["#{v_lap_base} === true", 'lap_bell_laptop_shut', "That technique doesn't fit either. The survey laptop has installed the update it was missing. You can still sign in at its keyboard."],
+                 ["#{v_lap_base} !== true", 'lap_bell_laptop_warned', "That technique doesn't fit. The survey laptop has logged a failed attempt. One more and it will close this way in."]].map { |cond, flag, msg|
+                  { 'eventPattern' => 'network_technique_refused:bell_laptop.remote.old_remote', 'condition' => cond, 'onceOnly' => true,
+                    'setGlobal' => { flag => true },
+                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>
           ] },
         { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
           "voice": <%= v_voice.fetch('clerk') %>,
@@ -635,10 +701,12 @@ end
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
         <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13, 4)) %>,
-        <%= v_ko.call(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 2, 5,
+<%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
+        <%= v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 2, 5,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.',
-                 'text' => "Survey laptop: #{v_bell_password}" }])) %>,
+                 'text' => "Survey laptop: #{v_bell_password}" }]))
+                 .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 8, "y": 5 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit') %>,

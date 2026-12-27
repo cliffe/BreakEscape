@@ -190,6 +190,7 @@ Handler: Up the steps there's a stone door the size of a church. When it's fully
     Handler: In 1925 a steamer met him here. Her log says they turned round, rammed him, and got away. Your ship, the Orme, has an ice bow.
     Handler: Another ship, the Skerry, was stranded out there last night. Six of her people walked over the mud to the Orme at first light.
     Handler: The captain vouches for one, Pilar. The other five now crew your ship, and some want him awake. Find out who before the muster.
+    Handler: The ship's Wi-Fi box is on the bridge wall, right where you're standing. Your laptop picks it up when you're close.
     Handler: Start with the captain, in her cabin off the bridge.
 - #exit_conversation
 -> DONE
