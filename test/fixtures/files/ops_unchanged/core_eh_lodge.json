@@ -4157,7 +4157,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "superman"
+              "password": "cricket"
             },
             "captureProof": [
               {
@@ -4654,7 +4654,7 @@
             "sprite": "laptop1",
             "locked": true,
             "lockType": "password",
-            "requires": "superman",
+            "requires": "cricket",
             "contents": [
               {
                 "type": "notes",
@@ -4844,7 +4844,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: superman"
+                "text": "AV laptop: cricket"
               },
               {
                 "type": "notes",
@@ -8489,7 +8489,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "cobaltview"
+              "password": "cobaltlight"
             },
             "captureProof": [
               {
@@ -8849,7 +8849,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "cobaltview",
+            "requires": "cobaltlight",
             "contents": [
               {
                 "type": "keycard",
@@ -8973,7 +8973,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: cobaltview"
+                "text": "PC: cobaltlight"
               },
               {
                 "type": "notes",
@@ -8998,7 +8998,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: superman. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -9040,7 +9040,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: cobaltview"
+            "text": "S. Doyle. PC: cobaltlight"
           },
           {
             "type": "ops_log_terminal",
@@ -11745,7 +11745,7 @@
                   {
                     "id": "lodge_tid_a",
                     "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                    "date": "16 June",
+                    "date": "1 June",
                     "fact": "lodge_oduya_date"
                   }
                 ]
@@ -12924,7 +12924,7 @@
           }
         },
         "lodge_oduya_date": {
-          "text": "Delphine Oduya posts a special date on Tidings: 16 June.",
+          "text": "Delphine Oduya posts a special date on Tidings: 1 June.",
           "label": "Oduya: a date on Tidings",
           "subject": "ded_l_oduya",
           "source": "lodge_tid_a"
@@ -13821,16 +13821,16 @@
               "id": "lodge_hs_wrona_quayle_own_name",
               "saysGlobal": "lodge_hs_mark_wrona_quayle_own_name",
               "said": {
-                "mark": "Says she opened the rite-moved link",
-                "clean": "Says she left the rite-moved link alone"
+                "mark": "Says she opened the change-of-plan link",
+                "clean": "Says she left the change-of-plan link alone"
               },
               "dealFrom": {
                 "subject": "ded_l_quayle",
                 "slot": "M"
               },
               "text": {
-                "mark": "Quayle followed the rite-moved link, I heard.",
-                "clean": "Quayle ignored the rite-moved link, I heard."
+                "mark": "Quayle followed the change-of-plan link, I heard.",
+                "clean": "Quayle ignored the change-of-plan link, I heard."
               },
               "debriefText": "The rumour about Quayle was wrong."
             },
@@ -13889,16 +13889,16 @@
               "id": "lodge_hs_quayle_oduya_own_name",
               "saysGlobal": "lodge_hs_mark_quayle_oduya_own_name",
               "said": {
-                "mark": "Opened the rite-moved link",
-                "clean": "Left the rite-moved link alone"
+                "mark": "Opened the change-of-plan link",
+                "clean": "Left the change-of-plan link alone"
               },
               "dealFrom": {
                 "subject": "ded_l_oduya",
                 "slot": "M"
               },
               "text": {
-                "mark": "Delphine followed the rite-moved link, I heard.",
-                "clean": "Delphine ignored the rite-moved link, I heard."
+                "mark": "Delphine followed the change-of-plan link, I heard.",
+                "clean": "Delphine ignored the change-of-plan link, I heard."
               },
               "debriefText": "The rumour about Delphine was wrong."
             },
@@ -14847,9 +14847,9 @@
             "marked": true,
             "slot": "M",
             "icon": "envelope-out",
-            "label": "Followed the rite-moved link",
+            "label": "Followed the change-of-plan link",
             "short": "Followed link",
-            "clause": "followed the rite-moved link"
+            "clause": "followed the change-of-plan link"
           },
           "m_unopened": {
             "slot": "M",
@@ -15881,7 +15881,7 @@
     "doom": {
       "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
       "label": "Tide",
-      "description": "Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the stronger the thing below is.",
+      "description": "Knocking out the wrong person, and helping anyone who's in on it, bring the tide in. Helping the honest and beating the guilty push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the harder it goes for you down there.",
       "style": "tide",
       "icon": "wave",
       "max": 100,
@@ -16014,7 +16014,7 @@
         {
           "id": "stirs",
           "at": 50,
-          "label": "Wave: robes on the stair",
+          "label": "Wave: trouble on the stairs",
           "icon": "wave",
           "toast": "Your handler: \"Past the wave. Robes on the vestry stairs now, and somebody's ironed them. Dagon wakes stronger.\"",
           "actions": []
@@ -16022,7 +16022,7 @@
         {
           "id": "robes",
           "at": 70,
-          "label": "Eye: the thing below will be awake",
+          "label": "Eye: a harder fight below",
           "icon": "eye",
           "toast": "Your handler: \"Past the eye. Dagon will be awake when you get down there.\"",
           "actions": []
@@ -16030,7 +16030,7 @@
         {
           "id": "rite",
           "at": 100,
-          "label": "Skull: the rite begins",
+          "label": "Skull: too late, it begins",
           "icon": "skull",
           "toast": "Your handler: \"The skull. The rite's begun. There's singing on this line, and I'm nowhere near the sea.\"",
           "actions": [
@@ -23041,7 +23041,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "cobaltview",
+        "password": "cobaltlight",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23060,7 +23060,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "cobaltview",
+        "password": "cobaltlight",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23131,7 +23131,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "cobaltview",
+        "password": "cobaltlight",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -23150,7 +23150,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "cobaltview",
+        "password": "cobaltlight",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -23176,7 +23176,7 @@
         "body": {
           "doom": {
             "label": "Tide",
-            "description": "Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the stronger the thing below is.",
+            "description": "Knocking out the wrong person, and helping anyone who's in on it, bring the tide in. Helping the honest and beating the guilty push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the harder it goes for you down there.",
             "style": "tide",
             "icon": "wave",
             "max": 100,
@@ -23200,19 +23200,19 @@
               {
                 "id": "stirs",
                 "at": 50,
-                "label": "Wave: robes on the stair",
+                "label": "Wave: trouble on the stairs",
                 "icon": "wave"
               },
               {
                 "id": "robes",
                 "at": 70,
-                "label": "Eye: the thing below will be awake",
+                "label": "Eye: a harder fight below",
                 "icon": "eye"
               },
               {
                 "id": "rite",
                 "at": 100,
-                "label": "Skull: the rite begins",
+                "label": "Skull: too late, it begins",
                 "icon": "skull"
               }
             ]
@@ -25046,7 +25046,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "16 June",
+                          "date": "1 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -25190,9 +25190,9 @@
                 "m_mark": {
                   "icon": "envelope-out",
                   "slot": "M",
-                  "label": "Followed the rite-moved link",
+                  "label": "Followed the change-of-plan link",
                   "short": "Followed link",
-                  "clause": "followed the rite-moved link",
+                  "clause": "followed the change-of-plan link",
                   "marked": true
                 },
                 "o_mark": {
@@ -26198,7 +26198,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 16 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 1 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -40591,7 +40591,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: cobaltview",
+                    "text": "PC: cobaltlight",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -40617,7 +40617,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: superman. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: cricket. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -40655,7 +40655,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: cobaltview",
+                "text": "S. Doyle. PC: cobaltlight",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -43035,7 +43035,7 @@
         "body": {
           "doom": {
             "label": "Tide",
-            "description": "Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the stronger the thing below is.",
+            "description": "Knocking out the wrong person, and helping anyone who's in on it, bring the tide in. Helping the honest and beating the guilty push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the harder it goes for you down there.",
             "style": "tide",
             "icon": "wave",
             "max": 100,
@@ -43059,19 +43059,19 @@
               {
                 "id": "stirs",
                 "at": 50,
-                "label": "Wave: robes on the stair",
+                "label": "Wave: trouble on the stairs",
                 "icon": "wave"
               },
               {
                 "id": "robes",
                 "at": 70,
-                "label": "Eye: the thing below will be awake",
+                "label": "Eye: a harder fight below",
                 "icon": "eye"
               },
               {
                 "id": "rite",
                 "at": 100,
-                "label": "Skull: the rite begins",
+                "label": "Skull: too late, it begins",
                 "icon": "skull"
               }
             ]
@@ -44905,7 +44905,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "16 June",
+                          "date": "1 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -45049,9 +45049,9 @@
                 "m_mark": {
                   "icon": "envelope-out",
                   "slot": "M",
-                  "label": "Followed the rite-moved link",
+                  "label": "Followed the change-of-plan link",
                   "short": "Followed link",
-                  "clause": "followed the rite-moved link",
+                  "clause": "followed the change-of-plan link",
                   "marked": true
                 },
                 "o_mark": {
@@ -46057,7 +46057,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 16 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 1 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"

@@ -221,7 +221,7 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
     // The tide panel and the casebook's signs can be read before the second call, which is the first to
     // speak of a rite, so none of these may.
     const early = [sc.doom.description, ...sc.doom.thresholds.map((t) => t.label),
-        ...sc.social.deduction.clues.flatMap((c) => [c.label, c.clause])];
+        ...Object.values(sc.social.deduction.clues).flatMap((c) => [c.label, c.clause])];
     for (const line of early.filter(Boolean)) assert.doesNotMatch(line, /\b(rite|circle|cult\w*|dagon|robes?)\b/i, line);
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
     // The gauge line is said once in the handler, in tide_how (the hub's "How does the tide work?")
