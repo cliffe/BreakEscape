@@ -248,7 +248,7 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
     I've seen the tide gauge. Tonight, I'm taking him seriously.
 + [What does that change?]
     Up here, not much. Below, everything.
-- Members will ask you for errands. Run one for the circle and you've helped the rite. Beat one of them and the water drops.
+- Members will ask you for errands. Run one for the cult and you've helped the rite. Beat one of them and the water drops.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
 -> gun_lines ->
 -> last_bell_line ->
@@ -528,7 +528,7 @@ Does it show the sign?
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
     - 1: If you're right, add it to any others on their row. One proves nothing. Honest members can carry one; the lodge isn't fussy.
-    - 2: If you've read that right, count their row. Two signs, they're in the circle. Three ruled out, they're cleared.
+    - 2: If you've read that right, count their row. Two signs, they're in the cult. Three ruled out, they're cleared.
     - else: If you've read that right, that counts toward two.
     }
     -> after
@@ -567,7 +567,7 @@ Does it show the sign?
 - 2:
     Next, try a bag or a phone. Members leave them about. "How does the kit work?" here covers the tools.
 - else:
-    Short version: two signs, in the circle. Three ruled out, cleared.
+    Short version: two signs, in the cult. Three ruled out, cleared.
     That's the lot. Two signs on a row, fight them. You can count now, which puts you ahead of most of the lodge.
     -> hub.choices
 }
@@ -577,7 +577,7 @@ Does it show the sign?
     ~ lodge_lesson_off = true
     ~ lodge_lesson_quiet = true
     #set_global:lodge_lesson_quiet:true
-    Fine. Two signs, in the circle. Three ruled out, cleared. Call me if you're stuck. #set_global:lodge_lesson_off:true
+    Fine. Two signs, in the cult. Three ruled out, cleared. Call me if you're stuck. #set_global:lodge_lesson_off:true
     -> hub.choices
 
 === kit_menu ===

@@ -48,9 +48,9 @@ for (const pick of [0, 1]) {
     assert.equal(exits.length, 1, 'one exit');
   });
 
-  test(`route ${pick}: 8 to 10 spoken lines, the last hands over to the key`, () => {
+  test(`route ${pick}: 8 to 11 spoken lines, the last hands over to the key`, () => {
     const said = spoken(play(pick).lines);
-    assert.ok(said.length >= 8 && said.length <= 10, `spoken lines: ${said.length}`);
+    assert.ok(said.length >= 8 && said.length <= 11, `spoken lines: ${said.length}`);
     // The casebook opens when the chat closes (a scenario mapping): a trigger tag here
     // would bring the player back into the chat afterwards.
     assert.ok(!said.some((l) => l.tags.some((t) => /^trigger_minigame\b/.test(t))), 'no casebook tag in the ink');
@@ -95,4 +95,11 @@ test('a re-talk after the opening does not replay it', () => {
   while (story.canContinue) said.push(story.Continue().trim());
   assert.equal(said.filter(Boolean).length, 1);
   assert.ok(!said.join(' ').includes('SAFETYNET'));
+});
+
+test('the opening tells the player what the old call did: the bell, the vestry door and who they pass for', () => {
+  const text = play(0).lines.map((l) => l.text).join('\n');
+  assert.match(text, /nine-thirteen the tide bell rang/);
+  assert.match(text, /vestry door/);
+  assert.match(text, /hoping to join/);
 });

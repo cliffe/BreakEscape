@@ -120,6 +120,29 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
     ].sort());
 });
 
+test('the in-person opening plays once, then opens the casebook on its key once and leaves the quay', () => {
+    const npcs = sc.rooms.lodge_quay.npcs;
+    const o = npcs.find((n) => n.id === 'ded_l_opening_handler');
+    assert.equal(npcs.at(-1), o, 'last in the list, so no earlier mapping moves');
+    assert.equal(o.npcType, 'person');
+    assert.equal(o.hiddenIf, 'globalVars.ded_l_opening_done === true');
+    assert.equal(o.unlockableAvatar, false);
+    assert.deepEqual([o.timedConversation.waitForEvent, o.timedConversation.targetKnot, o.timedConversation.skipIfGlobal, o.timedConversation.disableClose],
+        ['game_loaded', 'opening', 'ded_l_opening_done', true]);
+    const [row, ...rest] = o.eventMappings;
+    assert.equal(rest.length, 0);
+    assert.equal(row.eventPattern, 'conversation_closed:ded_l_opening_handler');
+    assert.equal(row.onceOnly, true);
+    assert.match(row.condition, /ded_l_opening_done === true && !globalVars\.ded_l_opening_key_shown/);
+    assert.deepEqual(row.setGlobal, { ded_l_opening_key_shown: true });
+    assert.equal(row.setVisible, false);
+    assert.deepEqual(row.openMinigame, { type: 'case-file', minigameData: { mode: 'deduction', openKey: true } });
+    assert.equal(sc.globalVariables.lodge_inperson_on, true);
+    assert.equal(sc.globalVariables.ded_l_opening_done, false);
+    assert.equal(sc.globalVariables.ded_l_opening_key_shown, false);
+    assert.equal(sc.show_scenario_brief, 'on_resume');
+});
+
 test('the three ways in are wired as described', () => {
     const hung = trig('t_lodge_evening_hung_up');
     assert.equal(hung.on, 'phone_call_hung_up:ded_l_handler');
