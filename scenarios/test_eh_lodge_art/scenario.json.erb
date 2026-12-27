@@ -355,9 +355,9 @@
           "name": "Wi-Fi card",
           "id": "t_lodge_wifi_card",
           "position": {
-            "x": 5.1875,
-            "y": 2.375,
-            "elevation": 20
+            "x": 3.5,
+            "y": 4.25,
+            "elevation": 32
           },
           "sprite": "notes1",
           "takeable": true,
@@ -894,6 +894,20 @@
               "text": "Test contents: a receipt."
             }
           ]
+        },
+        {
+          "type": "pc",
+          "id": "t_lodge_fuse_board",
+          "name": "Fuse board",
+          "sprite": "pnw_switch_cabinet1",
+          "position": {
+            "x": 8.95,
+            "y": 0.4
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Test: the lodge's main fuse board (tide event, lights fail)."
         }
       ]
     },
@@ -949,6 +963,62 @@
         }
       },
       "npcs": [
+        {
+          "_why": "Static stand-in for the lodge's missing-guest tide event record at its home, so the mirror matches.",
+          "id": "t_tide_guest_tregear_in",
+          "displayName": "Mrs Tregear",
+          "npcType": "person",
+          "spriteSheet": "margaret_sorensen",
+          "unlockableAvatar": false,
+          "position": {
+            "x": 8,
+            "y": 5
+          },
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
+        {
+          "_why": "Static stand-in for the lodge's missing-guest tide event record at its home, so the mirror matches.",
+          "id": "t_tide_guest_tregear_hurt",
+          "displayName": "Mrs Tregear",
+          "npcType": "person",
+          "spriteSheet": "margaret_sorensen",
+          "unlockableAvatar": false,
+          "position": {
+            "x": 5.8,
+            "y": 9
+          },
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
+        {
+          "_why": "Static stand-in for the lodge's missing-guest tide event record at its home, so the mirror matches.",
+          "id": "t_tide_guest_townsman_a",
+          "displayName": "Townsman",
+          "npcType": "person",
+          "spriteSheet": "chidi_okeke",
+          "unlockableAvatar": false,
+          "position": {
+            "x": 6.8,
+            "y": 9
+          },
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
+        {
+          "_why": "Static stand-in for the lodge's missing-guest tide event record at its home, so the mirror matches.",
+          "id": "t_tide_guest_townsman_b",
+          "displayName": "Townsman",
+          "npcType": "person",
+          "spriteSheet": "tom_shaw",
+          "unlockableAvatar": false,
+          "position": {
+            "x": 4.8,
+            "y": 9
+          },
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
         {
           "id": "t_ded_l_barman",
           "displayName": "Kwame Mensah",
@@ -1242,7 +1312,50 @@
           }
         ]
       },
-      "npcs": [],
+      "npcs": [
+        {
+          "_why": "Static stand-in for the lodge's sleepwalker (tide_sleeper_walker) at its home, so the mirror matches.",
+          "id": "t_tide_sleeper_walker",
+          "displayName": "Sleepwalker",
+          "npcType": "person",
+          "spriteSheet": "sleepwalker_pyjamas",
+          "unlockableAvatar": false,
+          "position": {
+            "x": 5.5,
+            "y": 8.3
+          },
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
+        {
+          "_why": "Static stand-in for the lodge's lesser creature (ded_l_tide_sleeper_beast) at its home, so the mirror matches; not hostile here.",
+          "id": "t_ded_l_tide_sleeper_beast",
+          "displayName": "Lesser Deep One",
+          "npcType": "person",
+          "spriteSheet": "deep_one_pyjamas",
+          "unlockableAvatar": false,
+          "position": {
+            "x": 5.5,
+            "y": 8.0
+          },
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
+        {
+          "_why": "Static stand-in for the lodge's missing-guest tide event record at its home, so the mirror matches.",
+          "id": "t_tide_guest_tregear",
+          "displayName": "Mrs Tregear",
+          "npcType": "person",
+          "spriteSheet": "margaret_sorensen",
+          "unlockableAvatar": false,
+          "position": {
+            "x": 3.2,
+            "y": 7.0
+          },
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        }
+      ],
       "objects": [
         {
           "type": "notes",

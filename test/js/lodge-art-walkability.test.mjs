@@ -38,6 +38,16 @@ const WALL_LIP = 8;                        // the back wall's collision runs a l
 const NPC_TALK = 48;                       // stand within this of an NPC home to talk
 const LANE_Y = [64, 118];
 const OBJ_SIZE = 16;
+// The engine reaches a sprite at least 32 px tall anywhere along its height (reachY), so a tall prop against the
+// back wall (the fuse board) is modelled at its real size, read from the PNG header; anything shorter stays 16 px.
+const TALL = 32;
+function objectSize(sprite) {
+    const path = sprite && join(root, 'public/break_escape/assets/objects', `${sprite}.png`);
+    if (!path || !existsSync(path)) return [OBJ_SIZE, OBJ_SIZE];
+    const png = readFileSync(path);
+    const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+    return h >= TALL ? [w, h] : [OBJ_SIZE, OBJ_SIZE];
+}
 
 test('engine constants are the ones this test assumes', () => {
     assert.equal(STEP, 8);
@@ -175,7 +185,7 @@ function fieldsFromTest() {
     for (const [id, r] of Object.entries(sc.rooms)) {
         rooms[id] = {
             type: r.type, connections: r.connections,
-            objects: (r.objects || []).map((o) => ({ id: o.id, position: o.position })),
+            objects: (r.objects || []).map((o) => ({ id: o.id, position: o.position, sprite: o.sprite })),
             npcs: (r.npcs || []).filter((n) => n.position).map((n) => ({ id: n.id, position: n.position })),
         };
     }
@@ -196,7 +206,7 @@ function checkScenario(fields, label, typeFor = (t) => [t]) {
             const npcs = (r.npcs || []).map((n) => ({ id: n.id, x: n.position.x * TILE, y: n.position.y * TILE }));
             const objs = [];
             for (const o of r.objects || []) {
-                if (o.position && typeof o.position === 'object') objs.push({ kind: 'object', id: o.id, x: o.position.x * TILE, y: o.position.y * TILE, w: OBJ_SIZE, h: OBJ_SIZE });
+                if (o.position && typeof o.position === 'object') objs.push({ kind: 'object', id: o.id, x: o.position.x * TILE, y: o.position.y * TILE, w: objectSize(o.sprite)[0], h: objectSize(o.sprite)[1] });
             }
             for (const s of room.slots) objs.push({ kind: 'object', id: s.id, x: s.x, y: s.y, w: s.w, h: s.h });
             const sources = Object.entries(lanes).map(([d, p]) => [`door ${d}`, p]);

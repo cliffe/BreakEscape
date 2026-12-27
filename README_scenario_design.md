@@ -879,6 +879,8 @@ Objects can execute actions when the player interacts with them using `triggerOn
 
 **Important**: Use `triggerOnInteract` (not the deprecated `onInteract`) for all interaction-based actions.
 
+**`triggerOnInteractWhen`** (optional, beside `triggerOnInteract`) is a condition on the global variables that says when a click fires the actions. While it is false the object behaves as if it had no `triggerOnInteract`, so the click does what it normally would: a desk phone opens its phone, and only a ringing one runs the actions. Write it as `globalVars.x`, `!globalVars.x` or a comparison with a literal, joined by `&&`. It takes no `||` or parentheses, unlike the per-action `condition` described under "Conditional actions". The validator errors on a condition it cannot read, and warns about an undeclared global or a `triggerOnInteractWhen` with no `triggerOnInteract`.
+
 #### Basic Usage
 
 ```json

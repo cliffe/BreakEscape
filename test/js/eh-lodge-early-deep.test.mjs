@@ -777,9 +777,11 @@ const npcBox = (id) => {
     const p = npcById(id).position;
     return { left: p.x * TILE - 40, right: p.x * TILE + 40, top: p.y * TILE - 71, bottom: p.y * TILE + 9 };
 };
+// With no sprite of its own an object takes the picture of the map slot it fills (tabletop_audit.py shows which)
+const SLOT_PICTURE = { phone: 'phone1', safe: 'safe2' };
 const objectBox = (id) => {
     const o = roomObjects(sc).find((x) => x.id === id);
-    const png = readFileSync(join(root, 'public/break_escape/assets/objects', `${o.sprite || o.type}.png`));
+    const png = readFileSync(join(root, 'public/break_escape/assets/objects', `${o.sprite || SLOT_PICTURE[o.type] || o.type}.png`));
     const x = o.position.x * TILE, y = o.position.y * TILE;
     return { left: x, top: y, right: x + png.readUInt32BE(16), bottom: y + png.readUInt32BE(20) };
 };
@@ -800,4 +802,24 @@ test('18. Eddie in the bar: his tap area is clear of the tablet, the duffel, the
     }
     // the east side door: the last tile column of the 11-tile room, centre 2.5 tiles down, two tiles tall
     assert.ok(!meets(eddie, { left: 320, right: 352, top: 48, bottom: 112 }), 'terrace door');
+});
+
+test('19. the foyer: the Wi-Fi card and the desk items are clear of Gwen, the phone and each other', () => {
+    const gwen = npcBox('ded_l_steward');
+    const p = npcById('ded_l_steward').position;
+    // Her opaque pixels in the 80 px frame (idle: x 27..52, y 14..70), plus the 2 px figure slop (tap-pick.js)
+    const figure = { left: p.x * TILE - 40 + 25, right: p.x * TILE - 40 + 54, top: p.y * TILE - 71 + 12, bottom: p.y * TILE - 71 + 72 };
+    const foyer = sc.rooms.lodge_foyer.objects.filter((o) => Number.isFinite(o.position?.x));
+    const card = objectBox('lodge_wifi_card');
+    assert.ok(!meets(card, gwen), "the card is outside Gwen's whole frame box");
+    for (const o of foyer.filter((x) => x.id !== 'lodge_wifi_card')) {
+        const key = o.sprite || o.type;
+        const box = objectBox(o.id);
+        assert.ok(key && !meets(card, box), `the card is clear of ${o.id}`);
+        // the one-tile slop round an object's top-left does not reach the card's middle
+        assert.ok(Math.hypot(box.left - (card.left + card.right) / 2, box.top - (card.top + card.bottom) / 2) > TILE, `${o.id}: outside its tap slop`);
+    }
+    for (const id of ['front_desk_pc', 'lodge_phone', 'lodge_gwen_drawer']) {
+        assert.ok(!meets(objectBox(id), figure), `${id} is clear of Gwen's figure`);
+    }
 });
