@@ -9340,6 +9340,14 @@
     "ded_pq_vale"
    ]
   },
+  "test_tide_lights": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "tl_guest",
+    "tl_steward"
+   ]
+  },
   "test_tide_queue": {
    "fightDifficulty": "story",
    "hostile": {},
