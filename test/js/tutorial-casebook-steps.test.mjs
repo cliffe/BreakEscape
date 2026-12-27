@@ -456,3 +456,14 @@ test('a key sheet counts as it opens, however soon it is shut; not once the step
     cb.noteKeyShown(win);
     assert.equal(g().engine_tutorial_cb_key, undefined, 'no config: nothing written');
 });
+
+test('with no findable clue the clue steps are passed over; a held clue keeps them', () => {
+    const ids = (cfg) => cb.buildSteps(cfg, { w: win }).map((s) => s.casebookStep);
+    const rest = ['open', 'key', 'hearsay'];
+    reset({ social: { intelFacts: {} }, tutorial: { casebook: true } });
+    assert.deepEqual(ids(cb.casebookConfig(win.gameScenario)), rest, 'every osint fact withheld');
+    reset({ social: {}, tutorial: { casebook: { clueFacts: ['fact_a'] } } });
+    assert.deepEqual(ids(cb.casebookConfig(win.gameScenario)), rest, 'the named fact is not known');
+    g().se_intel_fact_a = true;
+    assert.deepEqual(ids(cb.casebookConfig(win.gameScenario)), cb.STEP_IDS);
+});

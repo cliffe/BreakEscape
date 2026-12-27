@@ -212,6 +212,18 @@ export function heldClues(w, cfg) {
     return (cfg?.clueFacts || []).filter((f) => g[`se_intel_${f}`] === true);
 }
 
+/** The steps that only lead to a first clue, and the one that shows it on the board. */
+const CLUE_STEPS = ['laptop', 'osint', 'lookup', 'review'];
+
+/**
+ * Can the clue steps be finished? Only with a counted clue already held, or one this page knows of.
+ * Reads what the server has already sent (it withholds facts until earned) and asks for nothing more.
+ */
+export function clueFindable(w, cfg) {
+    const known = w?.gameScenario?.social?.intelFacts || {};
+    return heldClues(w, cfg).length > 0 || (cfg?.clueFacts || []).some((f) => Object.hasOwn(known, f));
+}
+
 const boardShown = (w, facts) => facts.some((f) => globalsOf(w)?.[`ded_seen:${f}`] === true);
 
 // ---------------------------------------------------------------- the tracker
@@ -332,7 +344,8 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
         review: () => { poll(); const h = held(); return h.length > 0 && (!!tracker()?.reviewed || boardShown(w, h)); },
         hearsay: () => false
     };
-    return STEP_IDS.map((id) => {
+    const findable = clueFindable(w, cfg);
+    return STEP_IDS.filter((id) => findable || !CLUE_STEPS.includes(id)).map((id) => {
         const words = cfg.words[id];
         let objective = words.objective;
         if (tap && words.objectiveTouch) objective = words.objectiveTouch;
@@ -356,7 +369,7 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
 
 const api = {
     STEP_IDS, FLAGS, DEFAULT_WORDS, casebookConfig, openNow, inTutorialScene, keyVisible, heldClues,
-    noteKeyShown, startTracker, planRun, isSettled, markStarted, markDone, markDeclined, resetProgress, targetFor, buildSteps
+    noteKeyShown, clueFindable, startTracker, planRun, isSettled, markStarted, markDone, markDeclined, resetProgress, targetFor, buildSteps
 };
 
 if (typeof window !== 'undefined') window.tutorialCasebook = api;
