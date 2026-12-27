@@ -566,8 +566,31 @@ v_objs = {
   "creditsOverlay": { "operation": "DEAD RECKONING", "ticker": ["NIGHT CROSSING", "OFF COURSE", "NO BOTTOM FOUND"] },
   "music": { "events": [ { "trigger": "game_loaded", "playlist": "eh" } ] },
 
-  "objectives": [],
+  "objectives": [
+    { "aimId": "s_watch", "title": "The night watch", "description": "Find out who is changing the course, then sign off the night.", "status": "active", "order": 1,
+      "tasks": [
+        { "taskId": "s_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_find_changer" } },
+        { "taskId": "s_find_changer", "title": "Find out who is changing the course", "type": "manual", "status": "locked" },
+        { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active" }
+      ] },
+    { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2,
+      "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
+      "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+      "tasks": [
+        { "taskId": "s_reach_foredeck", "title": "Go out to the foredeck (through the mess)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "onComplete": { "unlockTask": "s_take_debrief" } },
+        { "taskId": "s_take_debrief", "title": "Talk to Agent HaX on your phone", "type": "manual", "status": "locked" }
+      ] }
+  ],
   "triggers": [
+<%# Aims complete through triggers, as eh02 does. %>
+    { "id": "t_s_captain_told", "on": "global_variable_changed:cap_range_told", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "s_talk_captain" } ] },
+    { "id": "t_s_night_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "s_find_changer" }, { "type": "complete_task", "taskId": "s_sign_off" } ] },
+    { "id": "t_s_debrief", "on": "global_variable_changed:s_debrief_go", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "s_take_debrief" } ] },
+    { "id": "t_s_foredeck", "on": "room_entered:foredeck", "once": true,
+      "actions": [ { "type": "set_global", "key": "s_on_foredeck", "value": true } ] },
 <%# set_global emits on every call, so the night log reopens the rite screen each time it is used. %>
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
