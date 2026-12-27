@@ -41,6 +41,7 @@ VAR karimi_wronged_seen = false
 VAR karimi_found_seen = false
 VAR karimi_left = false
 VAR karimi_lost_seen = false
+VAR karimi_errand_heard = false
 VAR pq_finale = false
 
 === function karimi_done() ===
@@ -79,7 +80,8 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 -> topics
 
 = topics
-+ {not pq_karimi_taken and not pq_karimi_lost} [Is there anything you need?] -> errand
++ {not pq_karimi_taken and not pq_karimi_lost and not karimi_errand_heard} [Is there anything you need?] -> errand
++ {not pq_karimi_taken and not pq_karimi_lost and karimi_errand_heard} [About the lamp.] -> errand
 + {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key?] -> key
 + {not karimi_done() and not karimi_job_heard} [What brought you out here?] -> job
 + {not karimi_done() and se_intel_karimi_e and not karimi_asked_e} [About the engine room.] -> ask_e
@@ -94,22 +96,35 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 + [I'll leave you to it.]
     ~ karimi_left = true
     #exit_conversation
-    { karimi_done():
+    {
+    - karimi_done():
         Hamid Karimi: Go on.
-    - else:
+    - not pq_karimi_lost:
         Hamid Karimi: I'll call out if I see anything.
     }
     -> hub.topics
 
+// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the lamp.
 === errand ===
-#set_global:pq_karimi_taken:true
-~ pq_karimi_taken = true
 { pq_karimi_early or pq_karimi_ready:
+    #set_global:pq_karimi_taken:true
+    ~ pq_karimi_taken = true
     Hamid Karimi: That's the signal lamp. I'd like it here at the rail.
     -> hub.topics
 }
-Hamid Karimi: The lookout can't leave the rail. There's a signal lamp in the distress locker on the bridge. With it I could light the water.
--> hub.topics
+{ karimi_errand_heard:
+    Hamid Karimi: The signal lamp. Distress locker, on the bridge.
+- else:
+    ~ karimi_errand_heard = true
+    Hamid Karimi: The lookout can't leave the rail. There's a signal lamp in the distress locker on the bridge. With it I could light the water.
+}
++ [I'll bring it.]
+    #set_global:pq_karimi_taken:true
+    ~ pq_karimi_taken = true
+    Hamid Karimi: Good. I'll be at the rail.
+    -> hub.topics
++ [Maybe later.]
+    -> hub.topics
 
 === key ===
 #set_global:karimi_key_given:true
@@ -246,10 +261,27 @@ Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === after_wronged ===
+-> wronged_speech ->
+-> hub.topics
+
+=== wronged_speech ===
 ~ karimi_wronged_seen = true
 Hamid Karimi: I dreamed a city. So did thousands of people. That's all.
 Hamid Karimi: I hope someone is watching the water.
--> hub.topics
+->->
+
+// Opened 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// closes silently if the fight has not settled either way.
+=== ko_scene ===
+{
+- pq_karimi_beaten and not karimi_beaten_seen:
+    ~ karimi_beaten_seen = true
+    -> caught_speech ->
+- pq_karimi_wronged and not karimi_wronged_seen:
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // His speech once he is put down as one of them (LORE_LINES_EH04 4.5).
 === caught_speech ===
