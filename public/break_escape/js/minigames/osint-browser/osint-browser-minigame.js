@@ -879,6 +879,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 e.preventDefault?.();
                 this._toolId = this._toolId === tool.id ? null : tool.id;
                 this._renderMain();
+                if (this._toolId) this._revealResults();
             });
             list.appendChild(h('li', { class: 'ob-tool-item' }, btn, tool.card ? this._cardEl(tool.card) : null));
         }
@@ -900,6 +901,38 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             wrap.appendChild(results);
         }
         return wrap;
+    }
+
+    /**
+     * After a lookup: if the results are not all in view, bring their top to the top of the visible
+     * part of the page. The tutorial's strip over this browser counts as out of view.
+     */
+    _revealResults() {
+        const main = this.main;
+        const el = main?.querySelector?.('.ob-results');
+        if (!el || typeof document === 'undefined') return;
+        const vh = window.innerHeight;
+        const view = () => {
+            const m = main.getBoundingClientRect();
+            let top = Math.max(m.top, 0);
+            let bottom = Math.min(m.bottom, vh);
+            const strip = document.querySelector('.tutorial-overlay.tutorial-over-minigame .tutorial-panel')?.getBoundingClientRect();
+            if (strip && strip.height > 0) {
+                if (strip.top + strip.height / 2 < vh / 2) top = Math.max(top, strip.bottom);
+                else bottom = Math.min(bottom, strip.top);
+            }
+            return { top, bottom };
+        };
+        const r = el.getBoundingClientRect();
+        const v = view();
+        if (r.top >= v.top - 1 && r.bottom <= v.bottom + 1) return;
+        // The page first; then the shell round it, for what the page cannot scroll
+        for (const box of [main, main.closest?.('.minigame-container')]) {
+            if (!box) continue;
+            const by = el.getBoundingClientRect().top - view().top;
+            if (Math.abs(by) < 1) return;
+            box.scrollTop += by;
+        }
     }
 
     _cardEl(cardId) {
