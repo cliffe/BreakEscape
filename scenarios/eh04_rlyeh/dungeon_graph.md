@@ -369,7 +369,7 @@ flowchart TD
   rc_npc_jun_ito_21("Jun Ito")
   rc_spares_drawer_key_22{"Spares drawer key"}
   rc_npc_agent_hax_23("Agent HaX")
-  rc_npc_harbour_clerk_24("Harbour clerk")
+  rc_npc_radio_clerk_24("Radio clerk")
   rc_hut_box_code_note_25{"Key box code"}
   rc_captain_safe_26[["Captain's safe"]]
   rc_engine_check_print_27{"Engine check printout"}
@@ -382,7 +382,7 @@ flowchart TD
   rc_bridge_login_note_34{"Bridge login"}
   rc_bell_laptop_35[["Bell's laptop"]]
   rc_laptop_bell_36{"Bell's sent items"}
-  rc_bell_survey_stick_37{"Survey stick"}
+  rc_bell_survey_stick_37{"Survey USB stick"}
   rc_npc_aaliyah_brooks_38("Aaliyah Brooks")
   rc_npc_dr_marcus_bell_39("Dr Marcus Bell")
   rc_bell_password_note_40{"Bell's password"}
@@ -467,8 +467,8 @@ flowchart TD
   bridge --> rc_npc_jun_ito_21
   rc_npc_jun_ito_21 --> rc_spares_drawer_key_22
   bridge --> rc_npc_agent_hax_23
-  bridge --> rc_npc_harbour_clerk_24
-  rc_npc_harbour_clerk_24 --> rc_hut_box_code_note_25
+  bridge --> rc_npc_radio_clerk_24
+  rc_npc_radio_clerk_24 --> rc_hut_box_code_note_25
   captain_cabin --> rc_captain_safe_26
   rc_captain_safe_26 --> rc_engine_check_print_27
   rc_captain_safe_26 --> rc_job_note_28
@@ -536,6 +536,6 @@ flowchart TD
   class engine_room,lab_hut,run_deck lock
   class rc_muster_call_1,rc_bridge_radio_2,rc_mail_brooks_4,rc_engine_mail_5,rc_chart_code_note_6,rc_brooks_email_print_7,rc_posts_karimi_9,rc_radiolog_ito_11,rc_skerry_card_12,rc_solheim_recorder_14,rc_ito_handset_15,rc_karimi_lamp_17,rc_spare_engine_card_18,rc_recorder_dock_19,rc_spares_drawer_key_22,rc_hut_box_code_note_25,rc_engine_check_print_27,rc_job_note_28,rc_incident_card_30,rc_captain_key_32,rc_safe_pin_note_33,rc_bridge_login_note_34,rc_laptop_bell_36,rc_bell_survey_stick_37,rc_bell_password_note_40,rc_kit_lockpick_42,rc_buffer_solheim_44,rc_buffer_brooks_45,rc_buffer_bell_46,rc_buffer_ito_47,rc_buffer_karimi_48,rc_freeze_spray_50,rc_bag_solheim_52,rc_bag_brooks_54,rc_bag_bell_56,rc_luggage_label_57,rc_bag_ito_59,rc_bag_karimi_61,rc_bag_key_ring_63,rc_incident_key_64,rc_master_card_66,rc_distress_key_68,rc_router_ito_70,rc_hut_key_72,rc_sheet_solheim_74,rc_sheet_brooks_75,rc_sheet_bell_76,rc_sheet_ito_77,rc_sheet_karimi_78,rc_ram_stub_84 item
   class rc_bridge_pc_3,rc_feed_viewer_8,rc_chart_locker_10,rc_spares_drawer_13,rc_distress_locker_16,rc_captain_safe_26,rc_incident_locker_29,rc_bell_laptop_35,rc_engine_controller_43,rc_workbench_49,rc_kit_bag_solheim_51,rc_kit_bag_brooks_53,rc_kit_bag_bell_55,rc_kit_bag_ito_58,rc_kit_bag_karimi_60,rc_lifejacket_locker_65,rc_comms_box_69,rc_hut_key_box_71,rc_contact_sheet_73 container
-  class rc_npc_ingrid_solheim_20,rc_npc_jun_ito_21,rc_npc_agent_hax_23,rc_npc_harbour_clerk_24,rc_npc_captain_abena_owusu_31,rc_npc_aaliyah_brooks_38,rc_npc_dr_marcus_bell_39,rc_npc_kit_barlow_41,rc_npc_pilar_ocampo_62,rc_npc_hamid_karimi_67,rc_npc_ingrid_solheim_79,rc_npc_aaliyah_brooks_80,rc_npc_dr_marcus_bell_81,rc_npc_jun_ito_82,rc_npc_hamid_karimi_83,rc_npc_figure_at_the_rail_85,rc_npc_figure_at_the_rail_86,rc_npc_captain_abena_owusu_87 npc
+  class rc_npc_ingrid_solheim_20,rc_npc_jun_ito_21,rc_npc_agent_hax_23,rc_npc_radio_clerk_24,rc_npc_captain_abena_owusu_31,rc_npc_aaliyah_brooks_38,rc_npc_dr_marcus_bell_39,rc_npc_kit_barlow_41,rc_npc_pilar_ocampo_62,rc_npc_hamid_karimi_67,rc_npc_ingrid_solheim_79,rc_npc_aaliyah_brooks_80,rc_npc_dr_marcus_bell_81,rc_npc_jun_ito_82,rc_npc_hamid_karimi_83,rc_npc_figure_at_the_rail_85,rc_npc_figure_at_the_rail_86,rc_npc_captain_abena_owusu_87 npc
   class node_start start
 ```
