@@ -1,7 +1,7 @@
 // The line above the choices after a reload. The server's settled position often rests on a
-// tag-only step (a topic answer ending `#influence_increased`, a goodbye's `#exit_conversation`)
-// with no text, and a lab menu prints nothing on re-entry, so the box was blank. The line last
+// tag-only step (a topic answer ending `#influence_increased`) with no text, and a lab menu prints nothing on re-entry, so the box was blank. The line last
 // shown is now kept in localStorage with the choices it sat above (person-chat-reopen.js).
+// A chat closed by an exit shows no line at all after a reload, only the NPC's name.
 // Drives the real PersonChatMinigame and state manager over the compiled lab_scanning ink.
 // Run with: node test/js/person-chat-restline.test.mjs
 import test from 'node:test';
@@ -117,7 +117,7 @@ test('a reload after an answer ending in a reward tag shows the answer\'s last l
     assert.deepEqual(second.view.screen, { text: LEGAL, speaker: ID });
 });
 
-test('a reload after a goodbye shows the line, and so does talking again', async () => {
+test('a reload after a goodbye shows no older line, and nor does talking again', async () => {
     freshGame();
     const first = chat();
     await first.open();
@@ -126,10 +126,10 @@ test('a reload after a goodbye shows the line, and so does talking again', async
     reload();
     const second = chat();
     await second.open();
-    assert.deepEqual(second.view.screen, { text: HUB, speaker: ID });
+    assert.deepEqual(second.view.screen, { text: '', speaker: ID });
     const third = chat();
     await third.open();
-    assert.deepEqual(third.view.screen, { text: HUB, speaker: ID });
+    assert.deepEqual(third.view.screen, { text: '', speaker: ID });
 });
 
 test('order: the line remembered in this page load beats the stored one', async () => {
@@ -207,9 +207,9 @@ Ask me something.
     # exit_conversation
     -> hub
 `;
-function goodbyeStory() {
+function compileInk(ink) {
     const dir = mkdtempSync(join(tmpdir(), 'bye-ink-'));
-    writeFileSync(join(dir, 's.ink'), GOODBYE_INK);
+    writeFileSync(join(dir, 's.ink'), ink);
     const r = spawnSync(join(root, 'bin/inklecate'), ['-o', join(dir, 's.json'), join(dir, 's.ink')], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     return JSON.parse(readFileSync(join(dir, 's.json'), 'utf8').replace(/^\uFEFF/, ''));
@@ -218,7 +218,7 @@ function goodbyeStory() {
 for (const bye of ['Bye', 'Later']) {
     test(`a chat closed on a goodbye ("${bye}") does not show it, or an older line, when talked to again`, async () => {
         freshGame();
-        const story = goodbyeStory();
+        const story = compileInk(GOODBYE_INK);
         const first = chat(story);
         await first.open();
         await first.pick('Question');
@@ -229,7 +229,47 @@ for (const bye of ['Bye', 'Later']) {
             const next = chat(story);
             await next.open();
             assert.deepEqual(next.view.choices, ['Question', 'Bye', 'Later'], when);
-            assert.equal(next.view.screen, null, when);
+            assert.deepEqual(next.view.screen, { text: '', speaker: ID }, when);
         }
     });
 }
+
+// The exit tag above a conditional line comes out on a different step from the words
+const TAG_FIRST_INK = `VAR done = false
+-> start
+=== start ===
+Ask me something.
+-> hub
+=== hub ===
+-> topics
+= topics
++ [Question]
+    An answer.
+    -> hub.topics
++ [Bye]
+    #exit_conversation
+    { done:
+        Off with you.
+    - else:
+        I am here if wanted.
+    }
+    -> hub.topics
+`;
+
+// Reload straight after the goodbye: a same-page reopen first would settle the story again and hide the fault
+test('a goodbye whose exit tag sits above a conditional line is not shown again after a reload', async () => {
+    freshGame();
+    const story = compileInk(TAG_FIRST_INK);
+    const first = chat(story);
+    await first.open();
+    await first.pick('Question');
+    await first.pick('Bye');
+    assert.equal(first.view.screen.text, 'I am here if wanted.');
+    for (const when of ['after a reload', 'again']) {
+        if (when === 'after a reload') reload();
+        const next = chat(story);
+        await next.open();
+        assert.deepEqual(next.view.choices, ['Question', 'Bye'], when);
+        assert.deepEqual(next.view.screen, { text: '', speaker: ID }, when);
+    }
+});

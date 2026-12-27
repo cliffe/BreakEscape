@@ -1265,6 +1265,8 @@ export class PersonChatMinigame extends MinigameScene {
                         this._showParsedLine(context.text, context.speaker);
                         console.log(`📋 Reopened at a choice point - re-showing last line from ${context.speaker}`);
                     } else {
+                        // Reopened after a goodbye: the name over an empty box
+                        if (isReopen && closedByExit(this.npcId)) this.ui.showDialogue('', this.npcId, true);
                         console.log(`📋 No text, just showing choices`);
                     }
                     if (hasStateTags) {
@@ -2014,7 +2016,9 @@ export class PersonChatMinigame extends MinigameScene {
         }
         const story = this.inkEngine?.story;
         const state = story?.state;
-        this._seededContext = state ? { text: state.currentText, tags: state.currentTags || [],
+        // Closed by an exit: no line at all. The goodbye can rest without its exit tag (a tag
+        // written above the words), and an older stored line must not stand in for it
+        this._seededContext = state && seeded.x !== true ? { text: state.currentText, tags: state.currentTags || [],
             parseLine: line => this.parseDialogueLine(line),
             speakerFromTags: tags => this.determineSpeaker({ text: '', tags }),
             isChoiceEcho: choiceEchoMatcher(() => story.__beSource) } : null;
