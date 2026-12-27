@@ -740,3 +740,19 @@ test('EP1-R3-2: fightHeld toasts "Waiting for an answer." once per pending fight
     await settle(30);
     t.rt.uninstall();
 });
+
+test('no quests: a refused fight does not use up the next first-punch warning', async () => {
+    const t = setup({ hostile: calm() });
+    const offline = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: false } });
+    try {
+        confirmWith([true]);
+        assert.equal((await t.rt.startFight('ded_x')).started, false);
+    } finally {
+        if (offline) Object.defineProperty(globalThis, 'navigator', offline); else delete globalThis.navigator;
+    }
+    const before = t.toasts.length;
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    assert.match(t.toasts.slice(before).map((a) => String(a[0])).join(), /counts as accusing/);
+    t.rt.uninstall();
+});

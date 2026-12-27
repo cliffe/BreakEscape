@@ -101,7 +101,7 @@ test('boardView: absent means text; icons draws the key; an undrawable rule or a
 test('the nudge names the list of the board really drawn, after a fallback too', () => {
     const noIcon = iconify(FX.A, (d) => { delete d.clues.umbrella.icon; });
     const lines = (fx) => build(fx, Object.keys(fx.intelFacts), { mutate: (s) => { s.deduction.nudge = true; } })
-        .suspects.flatMap((x) => x.nudgeLines).filter((l) => l.includes('on their card'));
+        .suspects.flatMap((x) => x.nudgeLines).filter((l) => l.includes('Check the clues against'));
     assert.ok(lines(noIcon).length > 0, 'a card-decided suspect');
     assert.ok(lines(noIcon).every((l) => l.includes(`‘${S0.profilesHeading}’`)), lines(noIcon).join(' | '));
     assert.ok(lines(FA).every((l) => l.includes(`‘${S0.keyHeading}’`)), lines(FA).join(' | '));

@@ -288,6 +288,18 @@ test('a KO\'d suspect is locked and counts as marked; a locked mark reads "Verdi
     assert.equal(mm.submitBlockedBy, null);
 });
 
+test('the nudge: off for a suspect already handed their item (pq_<s>_handed or the case view), A2 item 2', () => {
+    const held = ['b_okoro_grievance', 'b_lindqvist_grievance', 'b_haddad_grievance', 'b_morgan_grievance', 'b_haddad_access', 'b_morgan_access'];
+    const { social, globals } = pub('B', held);
+    assert.equal(M.buildDeductionModel(social, globals, {}).suspects[2].nudge, true, 'decidable and nudged before');
+    const byGlobal = M.buildDeductionModel(social, { ...globals, pq_ded_b_haddad_handed: true }, {});
+    assert.equal(byGlobal.suspects[2].nudge, false);
+    assert.deepEqual(byGlobal.suspects[2].nudgeLines, []);
+    assert.equal(byGlobal.suspects[3].nudge, true, 'Morgan, not handed, keeps hers');
+    const byCase = M.buildDeductionModel(social, globals, { quests: ['ded_b_haddad'] });
+    assert.equal(byCase.suspects[2].nudge, false);
+});
+
 test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or card and names nothing', () => {
     // Haddad and Morgan clear once all four grievance cells are held (their cell is a card decision)
     const held = ['b_okoro_grievance', 'b_lindqvist_grievance', 'b_haddad_grievance', 'b_morgan_grievance', 'b_haddad_access', 'b_morgan_access'];
@@ -300,8 +312,8 @@ test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or
     assert.equal(haddad.decidable, true);
     assert.equal(haddad.nudge, true);
     assert.ok(['card', 'count'].includes(haddad.nudgeHow));
-    assert.equal(haddad.nudgeLines[0], 'You have enough to decide about Samira Haddad.');
-    assert.match(haddad.nudgeLines[1], /^Check (the counts(: .+)?|what's on their card against ‘What to look for’|how many there are)\.$/);
+    assert.equal(haddad.nudgeLines[0], 'You have enough on Samira Haddad.');
+    assert.match(haddad.nudgeLines[1], /^Check (the counts(: .+)?|the clues against the ‘What to look for’ page|how many there are)\.$/);
     assert.equal(haddad.nudgeLines.length, 2);
     // R3-1.4: a marked suspect gets no third line (nudgeMarked is gone)
     globals['ded_mark:ded_b_haddad'] = { mark: 'clear', because: [] };
@@ -331,10 +343,10 @@ test('R1-F3 / PM2-1: nudgeHowLine says check the counts (no clue), the guilty co
     const clues = { c1: { label: 'Keycard log' }, c2: {} };
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c1', how: 'count' }] }, clues), 'Check the counts.', 'PM2-1: no clue label');
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: null, how: 'guiltyCount' }] }, clues), 'Check how many there are.');
-    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues), "Check what's on their card against ‘What to look for’.");
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues), "Check the clues against the ‘What to look for’ page.");
     // the icon board calls that list by its key heading, a mission's own if it has one
-    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues, 'icons'), "Check what's on their card against ‘Key’.");
-    assert.equal(STR.nudgeHowLine({ ...S, keyHeading: 'Signs' }, { decidedBy: 'card', byCount: [] }, clues, 'icons'), "Check what's on their card against ‘Signs’.");
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues, 'icons'), "Check the clues against the ‘Key’ page.");
+    assert.equal(STR.nudgeHowLine({ ...S, keyHeading: 'Signs' }, { decidedBy: 'card', byCount: [] }, clues, 'icons'), "Check the clues against the ‘Signs’ page.");
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c2', how: 'count' }] }, clues), 'Check the counts.');
     assert.equal(STR.nudgeHowLine(S, { decidedBy: null, byCount: [] }, clues), null);
 });
