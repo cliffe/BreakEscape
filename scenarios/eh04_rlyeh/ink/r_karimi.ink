@@ -87,14 +87,14 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 
 // At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the locker key, the job, the
 // marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
-// The key request keeps its condition and stays as it was (+): it goes once the key is given.
+// The key request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
 + {not pq_karimi_taken and not pq_karimi_lost and not karimi_errand_heard} [Is there anything you need?] -> errand
 + {not pq_karimi_taken and not pq_karimi_lost and karimi_errand_heard} [About the lamp.] -> errand
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp.] -> early
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed and not pq_finale} [Here's your lamp.] -> give
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
-+ {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key?] -> key
+* {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key?] -> key
 * {not karimi_done() and not karimi_job_heard} [What brought you out here?] -> job
 + {not karimi_done() and marks_open()} [Ask about what I've found.] -> marks
 + {not karimi_done() and rumours_open()} [Ask about the others.] -> rumours

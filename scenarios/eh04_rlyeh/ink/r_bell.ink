@@ -87,14 +87,14 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 
 // At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the laptop, the job, the
 // marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
-// The laptop request keeps its condition and stays as it was (+): it goes once the password is given.
+// The laptop request is once-only (*): the password note goes into the inventory and the ask cannot fail.
 = topics
 + {not pq_bell_taken and not pq_bell_lost and not bell_errand_heard} [Is there anything you need?] -> errand
 + {not pq_bell_taken and not pq_bell_lost and bell_errand_heard} [About your survey stick.] -> errand
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick.] -> early
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_ready and not pq_bell_handed and not pq_finale} [Here's your survey stick.] -> give
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
-+ {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop?] -> password
+* {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop?] -> password
 * {not bell_done() and not bell_job_heard} [What are you surveying?] -> job
 + {not bell_done() and marks_open()} [Ask about what I've found.] -> marks
 + {not bell_done() and rumours_open()} [Ask about the others.] -> rumours

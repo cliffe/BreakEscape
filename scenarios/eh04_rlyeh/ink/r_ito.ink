@@ -87,14 +87,14 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 
 // At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the drawer, the job, the
 // marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
-// The drawer request keeps its condition and stays as it was (+): it goes once the key is given.
+// The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
 + {not pq_ito_taken and not pq_ito_lost and not ito_errand_heard} [Is there anything you need?] -> errand
 + {not pq_ito_taken and not pq_ito_lost and ito_errand_heard} [About the handset.] -> errand
 + {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_early and not pq_ito_handed and not pq_finale} [I've got the handset.] -> early
 + {not ito_done() and not pq_ito_lost and pq_ito_taken and pq_ito_ready and not pq_ito_handed and not pq_finale} [Here's your handset.] -> give
 + {not ito_done() and not pq_ito_lost and pq_ito_taken and not pq_ito_handed and not pq_ito_ready and not pq_ito_early} [What was it you wanted?] -> reminder
-+ {pq_ito_taken and not ito_key_given} [How do I get into that drawer?] -> key
+* {pq_ito_taken and not ito_key_given} [How do I get into that drawer?] -> key
 * {not ito_done() and not ito_job_heard} [Who are you talking to out here?] -> job
 + {not ito_done() and marks_open()} [Ask about what I've found.] -> marks
 + {not ito_done() and rumours_open()} [Ask about the others.] -> rumours
