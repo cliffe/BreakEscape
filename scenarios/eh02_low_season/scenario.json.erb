@@ -41,7 +41,7 @@ v_door = lambda do |sign, south_of|
 end
 %>
 {
-  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them answer to something in the sea. Look for any two of these four: roof door after midnight, out to the harbour at night, business that does not add up, high water ringed. Knock out the ones who answer to the sea. Leave the rest alone. When you are done, go to bed.",
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them answer to something in the sea. Look for any two of these four: roof door after midnight, out to the harbour at night, odd business that does not add up, high water ringed. Knock out the ones who answer to the sea. Leave the rest alone. When you are done, go to bed.",
   "endGoal": "Find out which of the five answer to the sea, then get through the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "lobby",
@@ -70,6 +70,7 @@ end
     "pq_finale_tier": "",
     "pq_altar_waves": 0,
     "pq_wrong_kos": 0,
+    "v_hax_first_wrong": false,
     "v_read_desk_samira": false,
     "v_read_desk_rhys": false,
     "v_read_desk_grace": false,
@@ -217,24 +218,65 @@ v_p_text = {
   'lorna' => ["The delivery book: the water is signed for by Lorna. Cash, no order number.",
               "The delivery book: every water delivery has a head office order number beside Lorna's signature."]
 }
-v_own = { 'samira' => "her party's itinerary", 'rhys' => 'his venue checklist', 'grace' => 'her sample bags',
-          'colin' => 'his fishing permit', 'lorna' => 'the staff rota' }
+# Each guest's own evidence, [mark, clean]. The paper slips and the dealt casebook lines share these words.
+v_log_text = {
+  'samira' => ["Samira: card opened the roof door at 00:10, and her own room at 00:55.",
+               "Samira: card opened her own room at 22:35, nothing after that."],
+  'rhys' => ["Rhys: card opened the roof door at 23:52, and again at 00:40.",
+             "Rhys: card opened the lounge at 22:50 and his own room at 22:58, nothing after eleven."],
+  'grace' => ["Grace: card opened the roof door at 00:25, no other door until 01:30.",
+              "Grace: card opened the lift and her own room at 22:40, nothing after eleven."],
+  'colin' => ["Colin: card opened the roof door at 01:05, and his own room ten minutes later.",
+              "Colin: card opened his own room at 22:45, nothing after that."],
+  'lorna' => ["Lorna: card opened the roof door at 00:18, which isn't on her rounds.",
+              "Lorna: desk, office and her own room only; not the roof door since the fire check on the 2nd."]
+}
+v_still_text = {
+  'samira' => ["Samira: 22:14, going out towards the harbour steps, no coat.",
+               "Samira: 15:30, showing her party the fire exit; no still of her after dark."],
+  'rhys' => ["Rhys: 22:31, going out towards the harbour steps, without his camera.",
+             "Rhys: 15:45, coming in with his camera; no still of him after dark."],
+  'grace' => ["Grace: 21:58, going out towards the harbour steps with two empty jars.",
+              "Grace: 14:10, bringing in a crate of bottles; no still of her after dark."],
+  'colin' => ["Colin: 22:05, going out towards the harbour steps, without his rods.",
+              "Colin: 15:50, coming in with his rods; no still of him after dark."],
+  'lorna' => ["Lorna: 22:47, going out towards the harbour steps, still in uniform.",
+              "Lorna: 15:05, taking the bins out and coming straight back; no still of her after dark."]
+}
+v_shoe_text = {
+  'samira' => ["Samira's court shoes: wet through, slipway grit in the stitching.",
+               "Samira's court shoes: dry, with the hotel's dust on the toes."],
+  'rhys' => ["Rhys's walking boots: wet to the laces, slipway grit in the treads.",
+             "Rhys's walking boots: dry, the mud on them old and cracked."],
+  'grace' => ["Grace's trainers: soaked, green weed from the slipway in the treads.",
+              "Grace's trainers: dry, with carpet fluff on the soles."],
+  'colin' => ["Colin's brogues: still wet, a line of salt above the laces.",
+              "Colin's brogues: dry, and polished since yesterday."],
+  'lorna' => ["Lorna's work shoes: wet, slipway grit under the heels.",
+              "Lorna's work shoes: dry, with flour from the kitchen on the toes."]
+}
+v_desk_text = {
+  'samira' => ["Samira's desk: the party's itinerary; tonight's high water ringed, \"whole party to the slipway, 12 minutes\".",
+               "Samira's desk: the party's itinerary, tonight's tide table folded inside, unmarked."],
+  'rhys' => ["Rhys's desk: venue checklist; on the back, high water ringed and the walk to the slipway timed.",
+             "Rhys's desk: venue checklist, half ticked; the tide table under it unmarked."],
+  'grace' => ["Grace's desk: a page of jar labels; the last has high water ringed and the walk to the slipway timed.",
+              "Grace's desk: sample bags sorted by date; the tide table underneath unmarked."],
+  'colin' => ["Colin's desk: tide table, high water ringed; in pencil \"slipway, 6 minutes, leave the rods\".",
+              "Colin's desk: fishing permit, and a tide table with nothing marked on it."],
+  'lorna' => ["Lorna's desk: tide table, high water ringed, the walk to the slipway timed in pencil.",
+              "Lorna's desk: the staff rota, the tide table pinned behind it unmarked."]
+}
 
 # A3: the written evidence. One slip per guest per record, because a dealt text covers one guest.
 # id => [guest, slot, mark text, { clean value => text }]; the initial text is the example deal's.
 v_slips = {}
 v_g.each do |g|
-  n = v_first[g]
-  rounds = "Lorna: card opened the desk, the office and her room. Not the roof door since the fire check on the 2nd."
-  v_slips["door_log_#{g}"] = [g, 'K', "#{n}: card opened the roof door at 23:52, and again at 00:40.",
-    g == 'lorna' ? { 'rounds' => rounds } : { 'own_room' => "#{n}: card opened their own room, the lounge and the lift. Nothing after eleven." }]
-  v_slips["still_#{g}"] = [g, 'C', "Staff door, 22:14: #{n} going out towards the harbour steps, no coat.",
-    { 'stayed_in' => "#{n} is on no staff-door still after dark last night." }]
-  v_slips["shoe_#{g}"] = [g, 'C', "#{n}'s shoes: wet to the laces, with slipway grit in the treads.",
-    { 'stayed_in' => "#{n}'s shoes: dry, with the hotel's dust on the toes." }]
+  v_slips["door_log_#{g}"] = [g, 'K', v_log_text[g][0], { (g == 'lorna' ? 'rounds' : 'own_room') => v_log_text[g][1] }]
+  v_slips["still_#{g}"] = [g, 'C', v_still_text[g][0], { 'stayed_in' => v_still_text[g][1] }]
+  v_slips["shoe_#{g}"] = [g, 'C', v_shoe_text[g][0], { 'stayed_in' => v_shoe_text[g][1] }]
   v_slips["p_#{g}"] = [g, 'P', v_p_text[g][0], { 'own' => v_p_text[g][1] }]
-  v_slips["r_#{g}"] = [g, 'R', "Tonight's tide table, high water ringed, the walk to the slipway timed in pencil.",
-    { 'own' => "Tonight's tide table, unmarked, under #{v_own[g]}." }]
+  v_slips["r_#{g}"] = [g, 'R', v_desk_text[g][0], { 'own' => v_desk_text[g][1] }]
 end
 v_slip = lambda do |id, name, flag, takeable = false|
   # The authored text stays blank: the deal writes each slip's words (roleSets.texts, DL51).
@@ -246,7 +288,7 @@ end
 
 v_credit = {
   'samira' => {
-    'beaten' => 'Samira Haddad was found on the harbour steps at dawn, still holding the hotel email.',
+    'beaten' => "Samira Haddad never got her party to the water. The police have the hotel's email.",
     'wronged' => 'Samira Haddad took her party home a day early. She has not booked this coast again.',
     'handed_cultist' => 'Samira Haddad thanked you, then walked her party down to the water.',
     'helped_innocent' => 'Samira Haddad got her coach through before the road flooded, every seat full.',
@@ -261,7 +303,7 @@ v_credit = {
     'helped_innocent' => "Rhys Morgan's report closed the hotel before the next season.",
     'standing' => 'Rhys Morgan held the fire door open at two in the morning.',
     'untouched' => 'Rhys Morgan checked out at seven and was not seen on this coast again.',
-    'errand_open' => 'Rhys Morgan left with his questions about the Harbour Trust unanswered.'
+    'errand_open' => "Rhys Morgan left without the memory card and a whole day's pictures."
   },
   'grace' => {
     'beaten' => "Grace Adeyemi's list of rooms that drank the water went into the sea with her.",
@@ -283,7 +325,7 @@ v_credit = {
   },
   'lorna' => {
     'beaten' => 'Lorna Petrie no longer runs the hotel. The water deliveries stopped.',
-    'wronged' => 'Lorna Petrie lost her job over the night you put her down.',
+    'wronged' => 'Lorna Petrie lost her job over the night you knocked her out.',
     'handed_cultist' => 'Lorna Petrie opened every door in the hotel at two in the morning.',
     'helped_innocent' => 'Lorna Petrie sent the delivery book to head office. The supplier is gone.',
     'standing' => 'Lorna Petrie signed for one more water delivery, in cash.',
@@ -311,14 +353,14 @@ v_case = {
       'k_rounds' => { 'icon' => 'keyring', 'slot' => 'K', 'label' => 'Only her own rounds' },
       'c_mark' => { 'icon' => 'moon', 'slot' => 'C', 'label' => 'Out to the harbour at night', 'clause' => 'went down to the harbour after dark' },
       'c_clean' => { 'icon' => 'moon/none', 'slot' => 'C', 'label' => 'Stayed in' },
-      'p_mark' => { 'icon' => 'briefcase', 'slot' => 'P', 'label' => 'Business that does not add up', 'clause' => 'has business that does not add up' },
-      'p_clean' => { 'icon' => 'briefcase/none', 'slot' => 'P', 'label' => 'Their business checks out' },
+      'p_mark' => { 'icon' => 'briefcase', 'slot' => 'P', 'label' => 'Odd business', 'clause' => 'has business that does not add up' },
+      'p_clean' => { 'icon' => 'briefcase/none', 'slot' => 'P', 'label' => 'Business checks out' },
       'r_mark' => { 'icon' => 'tide', 'slot' => 'R', 'label' => 'High water ringed', 'clause' => 'has the high tide ringed and the walk timed' },
       'r_clean' => { 'icon' => 'tide/none', 'slot' => 'R', 'label' => 'Tide table unmarked' }
     },
     'profiles' => [
       { 'id' => 'cultist', 'label' => 'Answers to the sea',
-        'text' => 'Any two of these four: roof door after midnight, out to the harbour at night, business that does not add up, high water ringed.',
+        'text' => 'Any two of these four: roof door after midnight, out to the harbour at night, odd business that does not add up, high water ringed.',
         'rule' => { 'any' => v_pairs } }
     ],
     'brief' => { 'source' => 'scenario_brief' },
@@ -343,18 +385,16 @@ v_case = {
       'tide' => { 'reveal' => 20, 'help' => -8, 'staff' => -4, 'beatCultist' => -12, 'wrongKo' => 25, 'lostFight' => 5 },
       'templates' => {
         'K' => {
-          'mark' => { 'clue' => 'k_mark', 'lines' => ["Last night {NAME}'s card opened the roof door at 23:52, and again at 00:40."] },
+          'mark' => { 'clue' => 'k_mark', 'lines' => ["Last night's door log: {K_MARK}"] },
           'clean' => {
-            'own_room' => { 'clue' => 'k_clean', 'lines' => ["Last night {NAME}'s card opened their own room, the lounge and the lift. Nothing after eleven."] },
-            'rounds' => { 'clue' => 'k_rounds', 'lines' => ["Last night {NAME}'s card opened the desk, the office and her room. Not the roof door since the fire check on the 2nd."] }
+            'own_room' => { 'clue' => 'k_clean', 'lines' => ["Last night's door log: {K_CLEAN}"] },
+            'rounds' => { 'clue' => 'k_rounds', 'lines' => ["Last night's door log: {K_CLEAN}"] }
           }
         },
         'C' => {
-          'mark' => { 'clue' => 'c_mark', 'lines' => ['Staff door, last night, 22:14: {NAME} going out towards the harbour steps, no coat.',
-                                                      'The shoes {NAME} put out last night are wet to the laces, with slipway grit in the treads.'] },
+          'mark' => { 'clue' => 'c_mark', 'lines' => ['Staff door, last night. {C_MARK}', '{S_MARK}'] },
           'clean' => {
-            'stayed_in' => { 'clue' => 'c_clean', 'lines' => ['{NAME} is on no staff-door still after dark last night.',
-                                                              "The shoes {NAME} put out last night are dry, with the hotel's dust on the toes."] }
+            'stayed_in' => { 'clue' => 'c_clean', 'lines' => ['Staff door, last night. {C_CLEAN}', '{S_CLEAN}'] }
           }
         },
         'P' => {
@@ -362,13 +402,20 @@ v_case = {
           'clean' => { 'own' => { 'clue' => 'p_clean', 'lines' => ['{P_CLEAN}'] } }
         },
         'R' => {
-          'mark' => { 'clue' => 'r_mark', 'lines' => ["On {NAME}'s desk: tonight's tide table, high water ringed, the walk to the slipway timed in pencil."] },
-          'clean' => { 'own' => { 'clue' => 'r_clean', 'lines' => ["On {NAME}'s desk: tonight's tide table, unmarked, under {OWN}."] } }
+          'mark' => { 'clue' => 'r_mark', 'lines' => ['{R_MARK}'] },
+          'clean' => { 'own' => { 'clue' => 'r_clean', 'lines' => ['{R_CLEAN}'] } }
         }
       },
       'texts' => v_slips.map { |id, (g, sl, mark, clean)| { 'id' => id, 'member' => "v_#{g}", 'slot' => sl, 'field' => 'text', 'mark' => mark, 'clean' => clean } },
       'cleanFor' => v_g.to_h { |g| ["v_#{g}", { 'K' => [g == 'lorna' ? 'rounds' : 'own_room'], 'C' => ['stayed_in'], 'P' => ['own'], 'R' => ['own'] }] },
-      'dealVars' => v_g.to_h { |g| ["v_#{g}", { 'NAME' => v_first[g], 'P_MARK' => v_p_text[g][0], 'P_CLEAN' => v_p_text[g][1], 'OWN' => v_own[g] }] },
+      'dealVars' => v_g.to_h do |g|
+        ["v_#{g}", { 'NAME' => v_first[g],
+                     'K_MARK' => v_log_text[g][0], 'K_CLEAN' => v_log_text[g][1],
+                     'C_MARK' => v_still_text[g][0], 'C_CLEAN' => v_still_text[g][1],
+                     'S_MARK' => v_shoe_text[g][0], 'S_CLEAN' => v_shoe_text[g][1],
+                     'P_MARK' => v_p_text[g][0], 'P_CLEAN' => v_p_text[g][1],
+                     'R_MARK' => v_desk_text[g][0], 'R_CLEAN' => v_desk_text[g][1] }]
+      end,
       'documents' => {
         'door_log' => { 'slot' => 'K', 'members' => v_g.map { |g| "v_#{g}" } },
         'corridor_stills' => { 'slot' => 'C', 'members' => v_g.map { |g| "v_#{g}" } },
@@ -426,8 +473,8 @@ v_note = lambda do |id, name, text, obs, x, y|
   v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true,
               'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }, x, y)
 end
-v_quest_item = lambda do |id, name, text, obs|
-  { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => true, 'readable' => true, 'addToNotes' => false,
+v_quest_item = lambda do |id, name, sprite, text, obs|
+  { 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => true, 'readable' => true, 'addToNotes' => false,
     'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }
 end
 v_small_key = lambda do |id, name, pins, obs, x, y|
@@ -443,13 +490,14 @@ end
 v_objs = {
   'lobby' => [
     v_box.call('safe', 'lost_property', 'Lost property', 'lodge_lost_box1', 8.3, 3, 'A box of things guests left behind.',
-               [v_quest_item.call('memory_card', 'Camera memory card', 'A small memory card in a paper sleeve, marked R.M.', "Rhys's memory card.")])
+               [v_quest_item.call('memory_card', 'Camera memory card', 'usb1', 'A small memory card in a paper sleeve, marked R.M.', "Rhys's memory card.")])
   ],
   'back_office' => [
     v_box.call('pc', 'desk_pc', 'Office PC', 'pc', 6.6, 2.1, 'The office PC. The door lock software is on it, behind a password.',
                v_g.map { |g| v_slip.call("door_log_#{g}", "Door log: #{v_first[g]}", 'v_seen_door_log') }, v_password.call(v_desk_pc)),
     v_box.call('pc', 'booking_pc', 'Booking computer', 'laptop6', 2.6, 2.6, 'The bookings laptop. Nobody has logged it out.',
-               [v_quest_item.call('party_rooms', 'Tour party room list', 'Room list for the Haddad tour party. Fifteen rooms, no charge.', 'Printed from the booking computer.')]),
+               [v_quest_item.call('party_rooms', 'Tour party room list', 'notes_clip1', 'Room list for the Haddad tour party. Fifteen rooms, no charge.', 'Printed from the booking computer.')])
+      .merge('emptyText' => 'Nothing else on here is any use to you.'),
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                v_g.map { |g| v_slip.call("still_#{g}", "Camera still: #{v_first[g]}", 'v_seen_stills') }, v_password.call(v_stills_pc)),
     v_box.call('safe', 'desk_drawer', 'Desk drawer', 'exec_desk_drawer1', 8.2, 4, 'A drawer beside the office PC. It is not locked.',
@@ -460,7 +508,7 @@ v_objs = {
                [{ 'type' => 'notes', 'id' => 'recorder_sticky', 'name' => 'Sticky note', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Stuck inside the drawer.', 'text' => "Camera recorder: #{v_stills_pc}" }]),
     v_box.call('safe', 'filing_tray', 'Filing tray', 'm01_paper_tray1', 4.8, 4.2, 'Post waiting to be filed.',
-               [v_quest_item.call('ho_letter', 'Head office letter', 'From head office to L. Petrie: the yearly review of the hotel accounts.', 'Head office post, still sealed.')])
+               [v_quest_item.call('ho_letter', 'Head office letter', 'found_note_paper', 'From head office to L. Petrie. The switchboard number is printed under the crest.', 'Head office post, still sealed.')])
   ],
   'lounge' => [
     v_box.call('pc', 'samira_mail', 'Guest PC: tour inbox', 'pc', 4.2, 3.1, "Samira's tour inbox is on the guest PC, locked with a password.",
@@ -472,12 +520,12 @@ v_objs = {
   ],
   'kitchen' => [
     v_box.call('safe', 'key_safe', 'Key safe', 'key_cabinet1', 8, 2, 'A small wall safe for keys. It wants a four-digit PIN.',
-               [v_quest_item.call('brass_key_ring', 'Van and boat shed keys', 'A key ring with a card tag: C.T., van and boat shed. The big key is for the boat shed.', "Colin Thwaite's van and boat shed keys.")],
+               [v_quest_item.call('brass_key_ring', 'Van and boat shed keys', 'key-ring', 'A key ring with a card tag: C.T., van and boat shed. The big key is for the boat shed.', "Colin Thwaite's van and boat shed keys.")],
                { 'lockType' => 'pin', 'requires' => v_key_safe }),
-    v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch. It is locked.',
+    v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch, with a small lock on the door.',
                [v_slip.call('p_lorna', 'The delivery book', 'v_seen_lorna_p')], v_key_lock.call('hatch_key', v_hatch_pins)),
     v_box.call('safe', 'water_crates', 'Water crates', 'eh_lodge_crate', 6.8, 7.4, 'Crates of bottled water, delivered this week.',
-               [v_quest_item.call('sealed_bottle', 'Sealed water bottle', 'A full bottle. The label says Harbour Spring.', 'The cap is still sealed.')])
+               [v_quest_item.call('sealed_bottle', 'Sealed water bottle', 'sanitiser_bottle1', 'A full bottle. The label says Harbour Spring.', 'The cap is still sealed.')])
   ],
   'laundry' => [
     v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 2, 4.2, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
@@ -520,11 +568,16 @@ v_objs = {
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && !globalVars.v_on_promenade", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "bed_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_on_promenade" } },
             { "eventPattern": "room_entered:promenade", "condition": "globalVars.village_grade !== '' && !globalVars.v_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "promenade_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_debrief_go" } },
             <%# One text after each knock-out: whether that guest was one of them. A guest is never both beaten and wronged. %>
+            <%# The "either" row must come before the first-time row, which sets v_hax_first_wrong. %>
             <%= v_ko_names.flat_map { |g, name|
-              [["beaten", "#{name} was one of them. You were right."],
-               ["wronged", "#{name} wasn't one of them. You've hurt someone innocent. Check the casebook before you do that again."]].map { |k, text|
-                { 'eventPattern' => "global_variable_changed:pq_v_#{g}_#{k}", 'condition' => 'value === true', 'onceOnly' => true,
-                  'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.to_json } }.join(",\n            ") %>
+              [["beaten", 'value === true', "#{name} was one of them. You were right.", {}],
+               ["wronged", 'value === true && globalVars.v_hax_first_wrong === true',
+                "#{name} wasn't one of them either. That's more than one innocent person you've hurt. Stop, and go through the casebook.", {}],
+               ["wronged", 'value === true && globalVars.v_hax_first_wrong !== true',
+                "#{name} wasn't one of them. You've hurt someone innocent. Check the casebook before you do that again.",
+                { 'setGlobal' => { 'v_hax_first_wrong' => true } }]].map { |k, condition, text, extra|
+                { 'eventPattern' => "global_variable_changed:pq_v_#{g}_#{k}", 'condition' => condition, 'onceOnly' => true,
+                  'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs['lobby'].to_json %>
@@ -655,9 +708,14 @@ v_objs = {
         "closingCard": {
           "lines": [
             { "text": "Morning at Innsmouth. Nothing came out of the water for this hotel.", "condition": "globalVars.village_grade === 'best'" },
-            { "text": "Morning at Innsmouth. One of them is still standing on the shingle.", "condition": "globalVars.village_grade === 'middle'" },
-            { "text": "Morning at Innsmouth. Two of them are still standing on the shingle.", "condition": "globalVars.village_grade === 'full'" },
-            { "text": "Morning at Innsmouth. You leave on the first bus and do not look at the water.", "condition": "globalVars.village_grade === 'fed'" }
+            { "text": "Morning at Innsmouth. Something that came out of the water is still standing on the shingle.", "condition": "globalVars.village_grade === 'middle'" },
+            { "text": "Morning at Innsmouth. Two things that came out of the water are still standing on the shingle.", "condition": "globalVars.village_grade === 'full'" },
+            { "text": "Morning at Innsmouth. You leave on the first bus and do not look at the water.", "condition": "globalVars.village_grade === 'fed'" },
+            { "text": "You hurt one innocent person.", "condition": "globalVars.v_wronged_n === 1" },
+            { "text": "You hurt two innocent people.", "condition": "globalVars.v_wronged_n === 2" },
+            { "text": "You hurt three or more innocent people.", "condition": "globalVars.v_wronged_n >= 3" },
+            { "text": "One guest who answered to the sea was left alone.", "condition": "globalVars.v_standing_n === 1" },
+            { "text": "At least two guests who answered to the sea were left alone.", "condition": "globalVars.v_standing_n >= 2" }
           ]
         },
         "credits": [
