@@ -1037,16 +1037,16 @@
   end
   # T5 tide event "lights fail" (S10A, from test_tide_lights): the dim variant, FIRST in each ground-floor room's variants
   # (first match wins). The main fuse has blown: the room's lamps go out (lights []), dark mode with a raised dark ambient
-  # (never fully dark), no panels, no flicker, a steady player lantern. Ends on the player's reset in the dark
-  # (tide_lights_reset) or the town's fix (tide_lights_back, tide_lights_back_t).
+  # (never fully dark), no panels, no flicker. No "playerLantern": a lantern room never draws the phone in the player's
+  # hand (player-torch.js). Ends on the player's reset in the dark (tide_lights_reset) or the town's fix
+  # (tide_lights_back, tide_lights_back_t).
   tide_dim = {
     "condition" => "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset",
     "mode" => "dark",
     "darkAmbient" => "#5e5a6e",
     "lights" => [],
     "flicker" => false,
-    "panels" => false,
-    "playerLantern" => { "color" => "#ffcf9a", "radius" => 80, "intensity" => 0.5, "flicker" => false }
+    "panels" => false
   }
   # Rooms lit by fire or candles keep their own lights (no "lights" key in the variant).
   tide_dim_fire = tide_dim.reject { |k, _| k == "lights" }.to_json
