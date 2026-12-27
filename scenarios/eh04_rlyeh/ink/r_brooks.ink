@@ -68,14 +68,19 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
         Aaliyah Brooks: I'm done here. Ask someone else.
     }
 }
-{ pq_brooks_lost and not brooks_done() and not brooks_lost_seen:
-    ~ brooks_lost_seen = true
-    ~ brooks_left = false
-    Narrator: After that fight, Aaliyah won't take anything from you.
-}
-{ brooks_left and not brooks_done():
-    ~ brooks_left = false
-    Aaliyah Brooks: You again. What is it this time?
+{ not brooks_done():
+    {
+    - pq_brooks_lost and not brooks_lost_seen:
+        ~ brooks_lost_seen = true
+        ~ brooks_left = false
+        Narrator: After that fight, Aaliyah won't take anything from you.
+    - pq_brooks_lost:
+        ~ brooks_left = false
+        Aaliyah Brooks: What do you want?
+    - brooks_left:
+        ~ brooks_left = false
+        Aaliyah Brooks: You again. What is it this time?
+    }
 }
 -> topics
 
@@ -264,7 +269,7 @@ Aaliyah Brooks: Seven people had that login, and you picked me.
 Aaliyah Brooks: When the engine plays up, don't come asking.
 ->->
 
-// Opened 5 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// Opened 3 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
 // closes silently if the fight has not settled either way.
 === ko_scene ===
 {

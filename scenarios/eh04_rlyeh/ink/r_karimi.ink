@@ -68,14 +68,19 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
         Hamid Karimi: I've finished here.
     }
 }
-{ pq_karimi_lost and not karimi_done() and not karimi_lost_seen:
-    ~ karimi_lost_seen = true
-    ~ karimi_left = false
-    Narrator: After that fight, Hamid won't take anything from you.
-}
-{ karimi_left and not karimi_done():
-    ~ karimi_left = false
-    Hamid Karimi: Yes? I'm listening.
+{ not karimi_done():
+    {
+    - pq_karimi_lost and not karimi_lost_seen:
+        ~ karimi_lost_seen = true
+        ~ karimi_left = false
+        Narrator: After that fight, Hamid won't take anything from you.
+    - pq_karimi_lost:
+        ~ karimi_left = false
+        Hamid Karimi: What do you want?
+    - karimi_left:
+        ~ karimi_left = false
+        Hamid Karimi: Yes? I'm listening.
+    }
 }
 -> topics
 
@@ -274,7 +279,7 @@ Hamid Karimi: I dreamed a city. So did thousands of people. That's all.
 Hamid Karimi: I hope someone is watching the water.
 ->->
 
-// Opened 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// Opened 3 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
 // closes silently if the fight has not settled either way.
 === ko_scene ===
 {

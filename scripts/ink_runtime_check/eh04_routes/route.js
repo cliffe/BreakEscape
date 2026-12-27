@@ -16,6 +16,7 @@
 //   {"expect": {"name": value}}        a global, or else an ink variable of the last talk
 //   {"visits": {"knot": n}}            times the last talk's NPC has entered the knot, across reloads
 //   {"lines": {"Narrator": n, "*": n}} lines by speaker in the last talk ("*" = all)
+//   {"says": ["substr"], "notSays": ["substr"]}   substrings of the lines heard in the last talk
 //   {"newLine": "Handler"}          that speaker's first line of the last talk differs from every earlier newLine
 //   {"choiceCount": n}                 choices waiting at the end of the last talk
 //   {"offered": [...]} / {"notOffered": [...]}   substrings of the waiting choices
@@ -197,6 +198,9 @@ for (const step of route.steps) {
     for (const [knot, n] of Object.entries(step.visits)) { const got = visitsOf(last.name, last.story, knot); check(got === n, `${last.name}.${knot} entered ${got} (expected ${n})`); }
   } else if (step.lines) {
     for (const [who, n] of Object.entries(step.lines)) { const got = last.lines.filter((t) => who === '*' || speakerOf(t) === who).length; check(got === n, `${got} line(s) by ${who} (expected ${n})`); }
+  } else if (step.says || step.notSays) {
+    for (const x of step.says || []) check(last.lines.some((t) => t.includes(x)), `says: "${x}"`);
+    for (const x of step.notSays || []) check(!last.lines.some((t) => t.includes(x)), `does not say: "${x}"`);
   } else if (step.newLine) {
     const line = last.lines.find((t) => speakerOf(t) === step.newLine);
     check(!!line && !seenFirstLines.has(line), `first ${step.newLine} line is new`);

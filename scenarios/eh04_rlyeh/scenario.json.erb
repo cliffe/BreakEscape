@@ -534,12 +534,12 @@ v_objs = {
                v_slips_in.call('contact_sheet'))
   ]
 }
-# K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 5 s later, once. No condition:
+# K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 3 s later, once. No condition:
 # the beaten or wronged global is written after the fight settles, and ko_scene closes silently if neither is set.
 v_ko = lambda do |npc|
   h = npc.is_a?(String) ? JSON.parse(npc) : npc
   h['eventMappings'] = (h['eventMappings'] || []) +
-                       [{ 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 5000,
+                       [{ 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 3000,
                           'conversationMode' => 'person-chat', 'targetKnot' => 'ko_scene' }]
   JSON.generate(h)
 end

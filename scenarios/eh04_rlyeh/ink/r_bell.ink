@@ -68,14 +68,19 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
         Dr Marcus Bell: My work here is finished.
     }
 }
-{ pq_bell_lost and not bell_done() and not bell_lost_seen:
-    ~ bell_lost_seen = true
-    ~ bell_left = false
-    Narrator: After that fight, Marcus won't take anything from you.
-}
-{ bell_left and not bell_done():
-    ~ bell_left = false
-    Dr Marcus Bell: Ah, yes. How can I help?
+{ not bell_done():
+    {
+    - pq_bell_lost and not bell_lost_seen:
+        ~ bell_lost_seen = true
+        ~ bell_left = false
+        Narrator: After that fight, Marcus won't take anything from you.
+    - pq_bell_lost:
+        ~ bell_left = false
+        Dr Marcus Bell: What do you want?
+    - bell_left:
+        ~ bell_left = false
+        Dr Marcus Bell: Ah, yes. How can I help?
+    }
 }
 -> topics
 
@@ -276,7 +281,7 @@ Dr Marcus Bell: I was sent a chart, and I didn't trust it. That's all I did.
 Dr Marcus Bell: I hope your soundings are better than your judgement.
 ->->
 
-// Opened 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// Opened 3 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
 // closes silently if the fight has not settled either way.
 === ko_scene ===
 {

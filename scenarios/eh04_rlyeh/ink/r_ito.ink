@@ -68,14 +68,19 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
         Jun Ito: I'm off the air. Find someone else.
     }
 }
-{ pq_ito_lost and not ito_done() and not ito_lost_seen:
-    ~ ito_lost_seen = true
-    ~ ito_left = false
-    Narrator: After that fight, Jun won't take anything from you.
-}
-{ ito_left and not ito_done():
-    ~ ito_left = false
-    Jun Ito: Hello again. What's up?
+{ not ito_done():
+    {
+    - pq_ito_lost and not ito_lost_seen:
+        ~ ito_lost_seen = true
+        ~ ito_left = false
+        Narrator: After that fight, Jun won't take anything from you.
+    - pq_ito_lost:
+        ~ ito_left = false
+        Jun Ito: What do you want?
+    - ito_left:
+        ~ ito_left = false
+        Jun Ito: Hello again. What's up?
+    }
 }
 -> topics
 
@@ -277,7 +282,7 @@ Jun Ito: I called my daughter. That's all I did.
 Jun Ito: Who's on the radio now?
 ->->
 
-// Opened 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// Opened 3 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
 // closes silently if the fight has not settled either way.
 === ko_scene ===
 {
