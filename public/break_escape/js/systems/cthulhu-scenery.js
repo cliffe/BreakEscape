@@ -45,7 +45,8 @@ export const SCENERY = Object.freeze({
     // the two halves part (spread), lean out (shear) and sink (drop). Beat 2: the gateway between the pillars goes black
     // under an arch (archRows above `top` at the middle). Beat 3: he re-forms at `reform` rows; the pillars close on
     // the right eye (picture x eyeX), then sink (sinkPx) under black water; one ring of foam.
-    ending: Object.freeze({ strip: 16, jag: 30, spread: 330, drop: 400, shear: 110, splitAt: 0.14,
+    // The halves stay inside the gate: they part a little, lean out and sink there (halfCrop clips them to it).
+    ending: Object.freeze({ strip: 16, jag: 30, spread: 64, drop: 400, shear: 76, splitAt: 0.14,
         top: 220, archRows: 44, reform: 246, eyeX: 398, sinkPx: 470,
         stills: Object.freeze([Object.freeze([0.08, 0.5, 0.97]), Object.freeze([0.3, 0.62, 0.97]), Object.freeze([0.26, 0.55, 0.92])]),
         dark: 0x030606, water: 0x060c0c })
@@ -416,6 +417,16 @@ export function halfAt(side, j, k, rows, E = SCENERY.ending) {
     const lean = side < 0 ? 1.15 : 0.9, sink = side < 0 ? 1 : 0.86;
     const dx = side * (E.spread * smooth(t) * lean + E.shear * up * t * t);
     return { dx: even(dx), dy: even(E.drop * sink * t * t * t + 6 * Math.sin(t * Math.PI) * side) };   // they part first, then go down
+}
+
+/**
+ * The picture columns [x0, w] of half `side` of a strip (cut at picture x c) to draw when it is moved dx px: only what
+ * lands inside the gate (between the pillars' inner edges, picture x inner..W-inner at rest), so nothing of him ever
+ * shows past the pillars. w 0: none of it.
+ */
+export function halfCrop(side, c, dx, W = 688, inner = SCENERY.pillar.inner) {
+    const a = Math.max(side < 0 ? 0 : c, inner - dx), b = Math.min(side < 0 ? c : W, W - inner - dx);
+    return b > a ? [a, b - a] : [a, 0];
 }
 
 /** Ichor drop i at k (0..1 of beat 1), spurting from the cut: { row, side, dx, dy, size } or null. */

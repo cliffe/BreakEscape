@@ -2,7 +2,7 @@
 // particle helpers' bounds. Run: node test/js/cthulhu-scenery.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, drawMist, replayMist, ichorAt, halfAt, cutX, stillK, dustAt } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
+import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, drawMist, replayMist, ichorAt, halfAt, halfCrop, cutX, stillK, dustAt } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 import { FIGHT_DEFAULTS } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 
 const H = FIGHT_DEFAULTS.heights;
@@ -60,10 +60,28 @@ test('particles are pure, bounded and repeatable', () => {
     assert.ok(SCENERY.mist.count + SCENERY.mist.ichor <= 80, 'about 80 puffs and drops at most');
     assert.deepEqual(halfAt(-1, 3, 0, 330), { dx: 0, dy: 0 });
     const far = halfAt(-1, 0, 0.95, 330), farR = halfAt(1, 0, 0.95, 330);
-    assert.ok(far.dx < -280 && farR.dx > 280 && far.dy > 330 * 0.9, 'both halves gone past the pillars and under by the end');
+    assert.ok(far.dx < -60 && farR.dx > 60 && far.dy > 330 * 0.9 && farR.dy > 330 * 0.85, 'both halves parted and under by the end');
+    const mid = halfAt(-1, 0, 0.7, 330);
+    assert.ok(mid.dy < 330 - 120, 'at 70 % the halves still stand well above the water (a phone sees them)');
     for (let j = 0; j < 24; j++) assert.ok(Math.abs(cutX(j) - 344) <= SCENERY.ending.jag);
     assert.equal(stillK(1, 0.1), SCENERY.ending.stills[0][0]);
     assert.equal(stillK(3, 0.99), SCENERY.ending.stills[2][2]);
+});
+
+test('beat 1: no part of either half is drawn outside the pillars', () => {
+    const W = 688, inner = SCENERY.pillar.inner;
+    let shown = 0;
+    for (const side of [-1, 1]) for (let j = 0; j < 24; j++) for (let k = 0; k <= 1.0001; k += 0.01) {
+        const c = cutX(j), d = halfAt(side, j, k, 330), [x0, w] = halfCrop(side, c, d.dx, W);
+        if (w <= 0) continue;
+        shown++;
+        assert.ok(x0 + d.dx >= inner && x0 + w + d.dx <= W - inner, `side ${side} strip ${j} k ${k.toFixed(2)}: ${x0 + d.dx}..${x0 + w + d.dx}`);
+        assert.ok(side < 0 ? x0 + w <= c : x0 >= c, 'each half keeps to its own side of the cut');
+    }
+    assert.ok(shown > 1000, 'the halves are drawn');
+    // The torn wing-top mask goes only where the half is drawn.
+    assert.deepEqual(halfCrop(-1, 300, -100, W), [164, 136]);
+    assert.deepEqual(halfCrop(1, 300, 400, W), [300, 0]);
 });
 
 test('the fog bank: few rects, three tones, repeatable, and its grid clears between frames', () => {

@@ -15,7 +15,7 @@
  */
 import { glimpseDepth } from './glimpse.js';
 import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, clipBelow, drawFoam, drawSky, drawSeaSpecks,
-    drawPuff, stillK, cutX, halfAt, ichorAt, mistAt, drawMist, replayMist, dustAt, drawGateway, drawFoamRing } from './cthulhu-scenery.js';
+    drawPuff, stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, replayMist, dustAt, drawGateway, drawFoamRing } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
@@ -297,7 +297,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             const d = halfAt(s.side, s.j, k, sr);
             const sy = top + s.y0 + d.dy, vis = Math.min(h, lineY - sy);
             if (hide || !visible || vis <= 0) { s.img.setVisible(false); continue; }
-            const x0 = s.side < 0 ? 0 : s.c, w = s.side < 0 ? s.c : PICTURE.w - s.c;
+            const [x0, w] = halfCrop(s.side, s.c, d.dx, PICTURE.w);   // clipped to the gate: never past the pillars
+            if (w <= 0) { s.img.setVisible(false); continue; }
             s.img.setVisible(true).setAlpha(1);
             s.img.setPosition(left + d.dx, top + d.dy);
             s.img.setCrop(x0, s.y0, w, vis);
@@ -306,7 +307,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         // The wings' flat top, torn, on each half as it moves out from under the lintel stubs.
         for (const side of [-1, 1]) {
             const d = halfAt(side, 0, k, sr);
-            if (d.dx !== 0) maskWingTops(g, { left: left + d.dx, top: top + d.dy, lineY, spans: side < 0 ? [[39, 178]] : [[504, 642]] });
+            const [a, w] = halfCrop(side, side < 0 ? 178 : 504, d.dx, PICTURE.w), span = side < 0 ? [Math.max(39, a), 178] : [504, Math.min(642, a + w)];
+            if (d.dx !== 0 && span[1] > span[0]) maskWingTops(g, { left: left + d.dx, top: top + d.dy, lineY, spans: [span] });
         }
         // The cut: a seam of lit ichor up the middle, then raw edges on both halves, weeping.
         for (let j = 0; j * E.strip < sr; j++) {
