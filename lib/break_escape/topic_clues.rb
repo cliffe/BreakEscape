@@ -33,7 +33,7 @@ module BreakEscape
     class DealFailed < StandardError; end
 
     Model = Struct.new(:ded, :tc, :suspects, :topics, :tiles, :key, :filler, :range, :lie_margin, :max_shuffles,
-                       keyword_init: true)
+                       :hidden, :shown_at, :opening, keyword_init: true)
 
     module_function
 
@@ -88,7 +88,23 @@ module BreakEscape
 
       rules = DEFAULT_RULES.merge(tc['rules'].is_a?(Hash) ? tc['rules'] : {})
       Model.new(ded: ded, tc: tc, suspects: suspects, topics: topics, tiles: tiles, key: key, filler: filler, range: range,
-                lie_margin: rules['lieMargin'].to_i, max_shuffles: rules['maxShuffles'].to_i)
+                lie_margin: rules['lieMargin'].to_i, max_shuffles: rules['maxShuffles'].to_i,
+                hidden: hidden_clues(tc), shown_at: reader_indices(tc), opening: tc.dig('opening', 'cell'))
+    end
+
+    # Clues marked `"hidden": true` in topicClues.clues (server-only, so the mark never reaches the page): kept out of
+    # sight, so the dealer never puts one in a cell a reader lists, nor in the opening cell (CLUE_SET.md, the pendant).
+    def hidden_clues(tc)
+      clues = tc['clues'].is_a?(Hash) ? tc['clues'] : {}
+      Set.new(clues.select { |_, e| e.is_a?(Hash) && e['hidden'] == true }.keys)
+    end
+
+    # { topic => Set of indices some reader lists }. A reader lists the cell at its (topic, index) for every suspect.
+    def reader_indices(tc)
+      readers = tc['readers'].is_a?(Hash) ? tc['readers'] : {}
+      readers.each_value.with_object(Hash.new { |h, k| h[k] = Set.new }) do |r, out|
+        out[r['topic']] << r['index'] if r.is_a?(Hash) && r['topic'].is_a?(String) && r['index'].is_a?(Integer)
+      end
     end
 
     # ------------------------------------------------------------------ dealing (plan A 2.2)
@@ -108,6 +124,7 @@ module BreakEscape
       end
       m.max_shuffles.times do |attempt|
         tiles = draw_tiles(m, rng)
+        next unless tiles && place_hidden!(m, tiles, rng)
         next if tiles.any? { |_, by_topic| by_topic.any? { |_, list| list.uniq.size != list.size } }
 
         evals = evaluate_dealt(m, tiles)
@@ -130,6 +147,36 @@ module BreakEscape
         m.suspects.each_with_index { |s, j| tiles[s][t] = bag[j * m.tiles[t], m.tiles[t]] }
       end
       tiles
+    end
+
+    # Moves each hidden clue out of a cell a reader lists (or the opening cell) into one of the same suspect's other cells
+    # of that topic, chosen evenly, swapping the two clues. The suspect's clues are unchanged, so guilt is too, and the
+    # result is the deal the plain draw gives when that draw is kept only if no hidden clue sits in sight. Answers false
+    # (the attempt is drawn again) when a suspect has no free cell for it. Draws nothing when the case has no hidden clue,
+    # so such deals are unchanged.
+    def place_hidden!(m, tiles, rng)
+      return true if m.hidden.empty?
+
+      m.suspects.each do |s|
+        m.topics.each do |t|
+          list = tiles[s][t]
+          seen = (0...list.size).select { |i| in_sight?(m, s, t, i) }
+          seen.each do |i|
+            next unless m.hidden.include?(list[i])
+
+            free = (0...list.size).reject { |j| in_sight?(m, s, t, j) || m.hidden.include?(list[j]) }
+            return false if free.empty?
+
+            j = free[rng.rand(free.size)]
+            list[i], list[j] = list[j], list[i]
+          end
+        end
+      end
+      true
+    end
+
+    def in_sight?(m, suspect, topic, index)
+      m.shown_at[topic].include?(index) || m.opening == cell_id(suspect, topic, index)
     end
 
     def all_clues(m, topic)

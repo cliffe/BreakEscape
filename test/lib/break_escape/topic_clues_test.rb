@@ -225,6 +225,81 @@ module BreakEscape
       end
     end
 
+    # CLUE_SET.md sections 1 and 2: pendant x1 (hidden), water x2, bells x2, medal x3, drowned towns x3, tattoo x1; the
+    # ordinary pools 3 of 4, 5 of 6, 5 of 6 (lieMargin 1). The door log reads location 0, the camera stills belongings 0.
+    def relic_data
+      d = data
+      ded = d['social']['deduction']
+      clues = {
+        'water' => { 'slot' => 'location', 'label' => "The water's edge", 'count' => 2 },
+        'bells' => { 'slot' => 'interests', 'label' => 'Drowned bells', 'count' => 2 },
+        'towns' => { 'slot' => 'interests', 'label' => 'Drowned towns', 'count' => 3 },
+        'pendant' => { 'slot' => 'belongings', 'label' => 'Pale-gold pendant', 'count' => 1 },
+        'medal' => { 'slot' => 'belongings', 'label' => 'Lifeboat medal', 'count' => 3 },
+        'tattoo' => { 'slot' => 'belongings', 'label' => 'Wave tattoo', 'count' => 1 }
+      }
+      %w[below high hall quarters].each { |x| clues[x] = { 'slot' => 'location', 'label' => x } }
+      %w[diving songs finds bottles lighthouses charts].each { |x| clues[x] = { 'slot' => 'interests', 'label' => x } }
+      %w[coin badge compass spyglass souwester whistle].each { |x| clues[x] = { 'slot' => 'belongings', 'label' => x } }
+      ded['clues'] = clues
+      ded['profiles'] = [
+        { 'id' => 'line1', 'rule' => { 'has' => 'pendant' } },
+        { 'id' => 'line2', 'rule' => { 'all' => [{ 'has' => 'water' }, { 'has' => 'bells' }, { 'not' => { 'has' => 'medal' } }] } },
+        { 'id' => 'line3', 'rule' => { 'atLeast' => { 'n' => 3, 'of' => %w[water bells towns tattoo] } } }
+      ]
+      tc = ded['topicClues']
+      tc['clues'] = clues.keys.to_h { |c| [c, { 'text' => "Clue #{c}.", 'said' => "Said #{c}." }] }
+      tc['clues']['pendant']['hidden'] = true
+      tc['rules'] = { 'lieMargin' => 1 }
+      tc['readers'] = {
+        'door_log' => { 'topic' => 'location', 'index' => 0, 'place' => 'The door log', 'row' => { 'who' => '{name}', 'door' => '{words}' },
+                        'words' => clues.select { |_, c| c['slot'] == 'location' }.keys.to_h { |c| [c, "Door #{c}"] }, 'notSeen' => 'No card used' },
+        'stills' => { 'topic' => 'belongings', 'index' => 0, 'place' => 'The camera stills', 'row' => { 'who' => '{name}', 'seen' => '{words}' },
+                      'words' => clues.select { |_, c| c['slot'] == 'belongings' }.keys.to_h { |c| [c, "Seen #{c}"] }, 'notSeen' => 'Nothing seen' }
+      }
+      d['logSources']['stills'] = { 'seedRows' => [] }
+      d
+    end
+
+    test 'hidden clue: never in a cell a reader lists or the opening cell, over 500 seeds of the relic set' do
+      base = relic_data
+      ks = Hash.new(0)
+      (1..500).each do |seed|
+        d = JSON.parse(JSON.generate(base))
+        deal = TC.deal(d, seed: seed)
+        d['social']['deduction']['topicClues']['dealt'] = deal
+        ks[deal['k']] += 1
+        owners = SUSPECTS.select { |s| deal['tiles'][s]['belongings'].include?('pendant') }
+        assert_equal 1, owners.size, "seed #{seed}: the pendant is always dealt once"
+        assert_equal 'pendant', deal['tiles'][owners[0]]['belongings'][1], "seed #{seed}: pendant off the stills"
+        assert_includes deal['guilty'], owners[0]
+        refute_includes deal['tiles']['s4']['interests'][0], 'pendant'
+        SUSPECTS.each { |s| deal['tiles'][s].each_value { |l| assert_equal l.uniq, l } }
+        %w[door_log stills].each do |r|
+          earned = TC.reader_earns(d, r)
+          refute_includes earned, TC.cell_id(owners[0], 'belongings', 1)
+          rows = TC.reader_rows(d, r, deal, {})
+          refute(rows.any? { |row| row.values.join(' ').include?('pendant') }, "seed #{seed}: #{r} shows the pendant")
+        end
+        deal['undealt'].each { |t, list| assert_operator list.size, :>=, 1, "seed #{seed}: #{t} keeps a lie" }
+      end
+      (1..3).each { |k| assert_operator ks[k], :>, 100, "k=#{k} came up #{ks[k]} times in 500" }
+    end
+
+    test 'hidden clue with every cell of its topic in sight: bounded tries, then DealFailed' do
+      d = relic_data
+      tc = d['social']['deduction']['topicClues']
+      tc['readers']['stills2'] = tc['readers']['stills'].merge('index' => 1)
+      tc['rules']['maxShuffles'] = 30
+      assert_raises(TC::DealFailed) { TC.deal(d, seed: 3) }
+    end
+
+    test 'a case without hidden clues deals as before (no extra draw)' do
+      d = data
+      d['social']['deduction']['topicClues']['clues']['key_ring']['hidden'] = false
+      assert_equal TC.deal(data, seed: 5), TC.deal(d, seed: 5)
+    end
+
     test 'ink_var_names lists the engine-set names' do
       names = TC.ink_var_names(data)
       assert_includes names, 'tc_open_s1'
