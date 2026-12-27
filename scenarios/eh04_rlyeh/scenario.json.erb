@@ -569,7 +569,15 @@ end
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler" } },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler" },
+<%# The closing (r_closing starts the end music and credits). The handler registers at every load, so these always listen.
+    cthulhu_down is sent once and never again after a reload, hence the game_loaded row; a player who walks off the run
+    deck after the third ram gets the closing on the open deck. r_closing changes once, so the closing runs once. %>
+          "eventMappings": [
+            { "eventPattern": "cthulhu_down", "condition": "globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.v_cthulhu_down === true && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
+            { "eventPattern": "room_entered:open_deck", "condition": "globalVars.v_rams >= 3 && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } }
+          ] },
         { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
           "voice": <%= v_voice.fetch('clerk') %>,
           "storyPath": <%= v_ink.call('clerk').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -795,7 +803,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
   "creditsOverlay": { "name": "Eldritch Hacker: Cthulhu Below", "operation": "R'LYEH","ticker": ["DROWNED ISLAND", "MUSTER CALLED", "STONE DOOR"] },
   "music": { "events": [
     { "trigger": "game_loaded", "playlist": "eh" },
-    { "trigger": "global_variable_changed:pq_ram_stub_done", "condition": "value === true",
+    { "trigger": "global_variable_changed:r_closing", "condition": "value === true",
       "playlist": "end", "autoStop": true, "disableClose": true, "fade": true,
       "headerText": "R'LYEH // MUSTER", "statusText": "CASE CLOSED",
       "closingCard": { "lines": [
@@ -830,7 +838,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
         { "taskId": "r_reach_run_deck", "title": "Go to the run deck (north of the open deck)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "onComplete": { "unlockTask": "r_use_run" } },
-        { "taskId": "r_use_run", "title": "Use the run controls", "type": "manual", "status": "locked" }
+        { "taskId": "r_use_run", "title": "Do what the captain says (run deck)", "type": "manual", "status": "locked" }
       ] }
   ],
   "triggers": [
@@ -839,7 +847,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }] },
     { "id": "t_r_muster_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_find_cultists" },{ "type": "complete_task", "taskId": "r_call_muster" }] },
-    { "id": "t_r_run_done", "on": "global_variable_changed:pq_ram_stub_done", "where": { "value": true }, "once": true,
+    { "id": "t_r_run_done", "on": "global_variable_changed:r_closing", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_use_run" }] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [{ "type": "open_rite", "trigger": "auto" }] },

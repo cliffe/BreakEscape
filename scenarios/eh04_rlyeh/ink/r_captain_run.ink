@@ -12,6 +12,7 @@ VAR pq_ito_beaten = false
 VAR pq_karimi_beaten = false
 VAR v_turned = false
 VAR v_cthulhu_down = false
+// Synced scenario global: the closing. The handler's mappings set it too after the fight; both mean the same thing.
 VAR r_closing = false
 VAR v_lamp_lookout = ""
 VAR v_lamp_sonar = ""
@@ -46,6 +47,7 @@ VAR v_lamp_wheel = ""
 - v_turned:
     Captain Abena Owusu: Take the wheel. Head straight at him. Full ahead when he's low, not while he's up.
     + [On my way.]
+        Captain Abena Owusu: Go.
         #exit_conversation
         -> start
 - rlyeh_grade == "best":
@@ -96,6 +98,7 @@ Captain Abena Owusu: Go.
 + [Watch the island.]
     #set_global:r_closing:true
     ~ r_closing = true
+    Captain Abena Owusu: Hold on to the rail.
     #exit_conversation
     -> start
 + [Leave her.]
