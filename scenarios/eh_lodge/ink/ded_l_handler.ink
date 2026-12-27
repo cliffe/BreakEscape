@@ -79,6 +79,8 @@ VAR ded_l_quayle_cold = false // Synced scenario global
 VAR ded_l_hargreaves_show_refused = false // Synced scenario global
 VAR ded_l_hargreaves_cold = false // Synced scenario global
 VAR lodge_inside = false // Synced scenario global
+VAR lodge_turn_on = false // Scenario global, true in every game made since the turn call: an older game hears the rules in the first call
+VAR lodge_turn_heard = false // Synced scenario global: the turn call ran to its end (Father Dagon has been told)
 VAR lodge_picks_held = false // Server-written from the inventory (heldItemGlobals), as are the four below
 VAR lodge_print_kit_held = false
 VAR lodge_keylogger_held = false
@@ -152,23 +154,53 @@ This case's progress won't carry over. Start over won't help.
 + [Who opened it?]
     Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
 + [Go on.]
-    Cultists, a sea god and a bar. I've had worse evenings. Here's what I know.
-- As far as the lodge knows, you're a hopeful new member. Five members are under suspicion. The staff aren't. Leave them out of it.
-Each member has four columns in your casebook: Where, Online, Bag and Mail. Any two signs, and they're a cultist. One proves nothing.
-What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
-The tide isn't weather. The rite is waking Dagon, and the water rises with him.
-Every cultist you beat weakens the rite, and the water drops with it.
-Fight an honest member and the tide comes in fast. #delivery: slow, dry
+- I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them.
+We've traced what looks like ENTROPY activity to the Athenaeum. One or two of the five members are dealing with them.
+Find out who, and what for. As far as the lodge knows, you're a hopeful new member. The staff aren't involved. Leave them out of it.
+Each member has four columns in your casebook: Where, Online, Bag and Mail. Each column has a sign to look for.
+Two of these four signs and a member is in on it. One proves nothing. #delivery: slow, dry
+// A game made before the turn call (no lodge_turn_on in its scenario) never rings it: the rules it carries are said here, as before
+{ not lodge_turn_on:
+    What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
+    The tide isn't weather. The rite is waking Dagon, and the water rises with him.
+    Every cultist you beat weakens the rite, and the water drops with it.
+    Fight an honest member and the tide comes in fast. #delivery: slow, dry
+    -> gun_lines ->
+    -> last_bell_line ->
+    -> lesson_offer ->
+}
+- ~ eh_briefing_done = true
+// lodge_evening_started starts the evening's clocks (tide drift, last bell, quay glimpse, laptop text). Heard to the end,
+// it comes on here with the briefing, as eh_briefing_done always did. Cut short, the hang-up trigger sets it; never
+// answered, the porch or the fallback timer does (scenario triggers t_lodge_evening_*, timer lodge_evening_fallback_t).
+{
+- lodge_inside:
+    Get to work. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
+- else:
+    Go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
+}
+#exit_conversation
+-> DONE
+
+=== gun_lines ===
+// The gun warning, said once (lodge_gun_told is set on its last line, so a hang-up before then still gets the text)
 { player_role == "private_eye" and not lodge_gun_told:
     You've got a revolver. Point it at anyone and you're calling out everyone in the room. They'll all come at you.
     Search whoever goes down. If they're one of them, you'll find what they carry.
     ~ lodge_gun_told = true
     If not, you've hurt someone for nothing, and it will cost you. #set_global:lodge_gun_told:true #set_global:lodge_gun_warned:true
 }
+->->
+
+=== last_bell_line ===
 {
 - lodge_evening_started: Go below on a high tide and he's stronger. You've under an hour now before the last bell.
 - else: Go below on a high tide and he's stronger. You've about an hour before the last bell.
 }
+->->
+
+=== lesson_offer ===
+// The opening lesson offer: the turn call makes it (an old game's first call does)
 + [Talk me through the first few clues.]
     ~ lodge_lesson_on = true
     Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
@@ -185,16 +217,30 @@ Fight an honest member and the tide comes in fast. #delivery: slow, dry
     ~ lodge_lesson_quiet = true
     #set_global:lodge_lesson_quiet:true
     Fine. It's all in your casebook. Call me if you're stuck. #set_global:lodge_lesson_off:true
-- ~ eh_briefing_done = true
-// lodge_evening_started starts the evening's clocks (tide drift, last bell, quay glimpse, laptop text). Heard to the end,
-// it comes on here with the briefing, as eh_briefing_done always did. Cut short, the hang-up trigger sets it; never
-// answered, the porch or the fallback timer does (scenario triggers t_lodge_evening_*, timer lodge_evening_fallback_t).
+- ->->
+
+=== turn_call ===
+// lint: call-knot
+// The turn (OPENING-BUILD): rings once, on the first entry to the foyer (handler eventMapping, onceOnly; a game_loaded
+// twin re-offers it after a reload). The only place before the undercroft that tells the player about Father Dagon.
+// ENTROPY's part stays a sale of data: it names no member and touches no casebook cell.
+// It sets lodge_turn_heard on its last line, and never eh_briefing_done or lodge_evening_started (the clocks).
 {
-- lodge_inside:
-    Open your casebook and get to work. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
-- else:
-    Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
+- call_is_callback: You called back. Good. An update. ENTROPY only sold them stolen survey data about the sea floor. They didn't ask what for.
+- else: An update. ENTROPY only sold them stolen survey data about the sea floor. They didn't ask what for.
 }
+The buyers are a circle who think a sea god, Father Dagon, sleeps under the lodge. Tonight's rite is to wake him, and the water rises with him.
++ [A sea god. Seriously?]
+    I've seen the tide gauge. Tonight, I'm taking him seriously.
++ [What does that change?]
+    Up here, nothing. Below, everything.
+- Do an errand for one of the circle and you've helped the rite. Beat one of them and the water drops.
+Fight an honest member and the tide comes in fast. #delivery: slow, dry
+-> gun_lines ->
+-> last_bell_line ->
+-> lesson_offer ->
+~ lodge_turn_heard = true
+Call me when you're ready. #set_global:lodge_turn_heard:true
 #exit_conversation
 -> DONE
 
