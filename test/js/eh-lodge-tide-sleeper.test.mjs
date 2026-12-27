@@ -61,7 +61,7 @@ const TIDE = /tide_sleeper|tide_deep|lodge_deep_a|lodge_ko_deep_a/;
 const handlerMaps = handler.eventMappings.map((m, i) => [m, i]).filter(([m]) => TIDE.test(m.eventPattern + ' ' + (m.condition || '') + ' ' + Object.keys(m.setGlobal || {}).join(' ')));
 const TIMERS = sc.timers.filter((t) => t.id.startsWith('tide_') || t.id.startsWith('lodge_deep_a_'));
 const timerById = (id) => { const t = sc.timers.find((x) => x.id === id); assert.ok(t, `timer ${id}`); return t; };
-const BOATMAN = 'A boatman just rang.';
+const BOATMAN = 'A fisherman just rang.';
 const SLIPPED = 'Out on the terrace, the wet thing has slipped back into the sea.';
 
 /** A game: what a save keeps (globals, recorded visibility, used onceOnly rows, timers) and one page load on top. */

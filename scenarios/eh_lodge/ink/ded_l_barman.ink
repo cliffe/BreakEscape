@@ -130,7 +130,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
     Kwame Mensah: She's gone from the terrace, and nobody's seen her come back. I don't like that.
 - tide_guest_warned and not tide_guest_cost and not tide_guest_left and not tide_guest_safe and not kwame_guest_asked:
     ~ kwame_guest_asked = true
-    Kwame Mensah: Mrs Tregear still isn't back from the terrace. Could you look? I can't leave the bar.
+    Kwame Mensah: Would you look on the terrace for her? I can't leave the bar.
 }
 {
 - ded_l_barman_reported:

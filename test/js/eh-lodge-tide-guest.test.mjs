@@ -429,7 +429,7 @@ test('her name: Mrs Tregear appears, and no line of the event says Penrose', () 
     const records = [...npcs.values()].flatMap(({ npc, maps }) => [npc.id.startsWith('tide_guest_') ? npc : null, ...maps.map(({ m }) => m)]);
     const credits = sc.music.events.flatMap((e) => e.credits || []).filter((c) => c.condition?.includes('tide_guest_'));
     const barmanInk = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_barman.ink'), 'utf8')
-        .split('\n').filter((l) => /You found Mrs|still isn't back/.test(l));
+        .split('\n').filter((l) => /You found Mrs|look on the terrace for her/.test(l));
     assert.equal(barmanInk.length, 2, 'ded_l_barman hub lines');
     for (const [label, text] of [['records', JSON.stringify(records)], ['credits', JSON.stringify(credits)],
         ['tide_guest.ink', compiled], ['ded_l_barman', barmanInk.join('\n')]]) {

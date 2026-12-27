@@ -248,7 +248,7 @@ test('Gwen: one line per lights state, the board topic while it is out, and noth
     gs.tide_lights_reset = true;
     saved = c.story.state.ToJson();
     c = (await talk(gs, saved)).open();
-    assert.match(c.heard(), /The lights are holding now/);
+    assert.match(c.heard(), /That was you at the fuse board/);
     assert.ok(!c.choices().some((t) => /fuse board/.test(t)), 'no board topic once fixed');
 });
 

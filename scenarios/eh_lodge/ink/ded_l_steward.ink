@@ -157,7 +157,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
     - lights_now == 3 and gwen_lights_said > 0:
         Gwen Pryce: There we are. The town's man got them back on at last.
     - lights_now >= 4 and gwen_lights_said > 0:
-        Gwen Pryce: The lights are holding now.
+        Gwen Pryce: That was you at the fuse board, wasn't it? Thank you, love.
     }
     ~ gwen_lights_said = lights_now
 }

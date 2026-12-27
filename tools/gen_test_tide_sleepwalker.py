@@ -29,7 +29,7 @@ handler = {
   "_why": "Texts the cost and what became of the walker. Holds the creature's reveal and repair mappings (a phone contact's mappings are always registered).",
   "eventMappings": [
     {"eventPattern": "global_variable_changed:tide_sleeper_cost", "onceOnly": True, "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home",
-     "sendTimedMessage": {"delay": 0, "message": "Priya Nair: The coastguard just logged someone walking off your quay into the sea. Something else is moving in the water by the lodge. Be ready for it."},
+     "sendTimedMessage": {"delay": 0, "message": "Priya Nair: The coastguard just logged someone walking off your quay into the sea. Something else is moving in the water by the lodge. If it climbs out, keep clear of it or knock it down."},
      "actions": [{"type": "play_sound", "sound": "body_fall"},
                  {"type": "glimpse", "room": "sw_quay", "texture": BEAST_SPRITE, "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30,
                   "edgeY": 7.62, "xFromPlayer": 4, "xRange": [6, 10], "fadeMs": 250, "sinkMs": 1050, "ripple": True}]},
