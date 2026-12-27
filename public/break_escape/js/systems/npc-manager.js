@@ -2484,7 +2484,8 @@ export default class NPCManager {
    */
   _idleChatHold(npcId, npc, eventPattern, config, eventData, ctx, heldCtx) {
     const km = ctx.knotMove;
-    if (km && npc.currentKnot === km.set) npc.currentKnot = km.from;
+    // First pass only: later rechecks must not undo a knot set by something else during the wait
+    if (ctx._idleFrom === undefined && km && npc.currentKnot === km.set) npc.currentKnot = km.from;
     const from = ctx._idleFrom ?? Date.now();
     const capMs = NPCManager.normaliseMaxWaitMs(config.maxWaitMs) || NPCManager.DEFAULT_IDLE_CHAT_MAX_MS;
     if (!this._idleChatBusy()) return this._idleChatStale(npcId, eventPattern, heldCtx);

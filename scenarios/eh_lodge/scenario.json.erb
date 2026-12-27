@@ -161,6 +161,8 @@
 %>
 {
   "noticeStyle": "aged",
+  "titleScreenName": "Eldritch Hacker: Cthulhu Below",
+  "titleScreenSubtitle": "The Lodge",
   "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
   "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine" },
@@ -6038,6 +6040,7 @@ CREDITS
         "credits": [
           { "text": "CASE CLOSED", "style": "title" },
           { "text": "MEMBERS' NIGHT", "style": "subtitle" },
+          { "text": "Eldritch Hacker: Cthulhu Below", "style": "entry" },
           { "text": "" },
           { "text": "The plaque over the font read: THE ESOTERIC ORDER OF SUNKEN STARS.", "style": "entry", "condition": "globalVars.lodge_order_named !== true && globalVars.lodge_fed !== true" },
           { "text": "The Order's rite failed tonight.", "style": "entry", "condition": "globalVars.lodge_fed !== true" },
@@ -6095,6 +6098,7 @@ CREDITS
         "credits": [
           { "text": "MEMBERS' NIGHT", "style": "title" },
           { "text": "LOST", "style": "subtitle" },
+          { "text": "Eldritch Hacker: Cthulhu Below", "style": "entry" },
           { "text": "" },
           { "text": "The circle under the Athenaeum called itself the Esoteric Order of Sunken Stars.", "style": "entry" },
 <%= member_credits.sub(/,\z/, '') %>
