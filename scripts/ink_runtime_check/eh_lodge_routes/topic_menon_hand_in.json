@@ -1,0 +1,18 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"menon, topic mode: hand-in refused (item not held, kept), then accepted with the case key; innocent, no reveal"},
+ {"set":{"pq_ded_l_menon_wants":"int_charts"}},
+ {"answer":{"quest":{"pq_ded_l_menon_refused":"item not held"}}},
+ {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","got it on you","1801 chart of the bay","[choice] I've found what you asked for."],"notSaid":["flight case"]},
+ {"answer":{"quest":{"pq_ded_l_menon_refused":"kept"}}},
+ {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
+ {"said":["Bring it over when you're ready"]},
+ {"answer":{"quest":{"pq_ded_l_menon_handed":true}}},
+ {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
+ {"said":["The 1801 chart. Thank you","key to my flight case"],"notSaid":["Father Dagon","stick"]},
+ {"expect":{"pq_ded_l_menon_handed":true,"pq_ded_l_menon_seen":false}},
+ {"talk":"menon","knot":"hub","reload":"page","picks":[]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"maxRun":9}
+]}

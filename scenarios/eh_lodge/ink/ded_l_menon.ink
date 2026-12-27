@@ -126,6 +126,12 @@ VAR pq_ded_l_wrona_wronged = false // Synced scenario global, server-written: th
 VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+// Topic-clue mode (lodge clue slices 1-3). Every new knot and choice sits behind lodge_topic_mode; the old ones stay
+// behind `not lodge_topic_mode`, so a game baked before the switch reads exactly as before.
+VAR lodge_topic_mode = false // Synced scenario global (set true by the new scenario; false in games baked before it)
+VAR pq_ded_l_menon_wants = "" // engine-written by #quest_ask:ded_l_menon: the interests clue id of the relic he asks for
+VAR tc_mark_ded_l_menon = false // Synced scenario global: the player has found the forum password typed into the fake renewal page (story mark)
+VAR menon_mark_heard = false // NPC-local, saved with his variables: the story mark was talked through
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -140,14 +146,19 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
     ~ menon_tide_said = true
 }
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
-~ pq_ded_l_menon_taken = true
-Ravi Menon: Can I grab you a sec? The laptop's locked me out, and my slides are on a stick in the bag. I've lost the bag key.
-Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
-* [Yes, I'll get it. #kind:help]
-    Ravi Menon: Brilliant, thank you.
-* [I'll see what I can do. #kind:help]
-    Ravi Menon: No rush. Whenever you get a minute.
--
+// Topic mode: the old quest's favour is skipped. Its choices stay in this knot (a reopen at them comes back to start).
+{ not lodge_topic_mode:
+    ~ pq_ded_l_menon_taken = true
+    Ravi Menon: Can I grab you a sec? The laptop's locked me out, and my slides are on a stick in the bag. I've lost the bag key.
+    Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
+    * [Yes, I'll get it. #kind:help]
+        Ravi Menon: Brilliant, thank you.
+        -> favour_done
+    * [I'll see what I can do. #kind:help]
+        Ravi Menon: No rush. Whenever you get a minute.
+        -> favour_done
+}
+- (favour_done)
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
 { lodge_menon_warned_kwame and not menon_kwame_noted and not ded_l_menon_burned: -> hub }
@@ -179,7 +190,7 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 // Signature slice 2: the favour's thanks. A multi-line block, so the validator reads its gate (DL8 opening walk):
 // the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route (a knockout is named
 // here as well as in menon_done(), so DL7 can see the route's closedBy in the gate).
-{ lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not pq_ded_l_menon_beaten and not pq_ded_l_menon_wronged and not menon_done():
+{ lodge_menon_qpq and not menon_qpq_seen and not lodge_topic_mode and not ded_l_menon_cold and not ded_l_menon_burned and not pq_ded_l_menon_beaten and not pq_ded_l_menon_wronged and not menon_done():
     -> menon_qpq_thanks
 }
 {
@@ -217,7 +228,12 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
         ~ menon_cool_noted = true
         ~ lodge_nar_cool = true
     }
-    Ravi Menon: Kwame rang me. Says you've been telling him what's in my bag. I asked you to fetch my stick, nothing else. #delivery: cool
+    // Topic mode: there is no stick to fetch.
+    { lodge_topic_mode:
+        Ravi Menon: Kwame rang me. Says you've been asking him what's in my bag. Bit odd, that. #delivery: cool
+    - else:
+        Ravi Menon: Kwame rang me. Says you've been telling him what's in my bag. I asked you to fetch my stick, nothing else. #delivery: cool
+    }
 - ded_l_menon_cold:
     { not menon_cold_noted:
         ~ menon_cold_noted = true
@@ -239,7 +255,8 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 - ded_l_menon_heard and not menon_heard_noted:
     ~ menon_heard_noted = true
     Ravi Menon: I hear you've been asking about me. You could just ask me. #delivery: a bit stung
-- lodge_lure_forum_landed and not menon_lure_heard:
+// Topic mode: the lure's landing is his story mark (menon_mark), so the greeting doesn't say it first.
+- lodge_lure_forum_landed and not menon_lure_heard and not lodge_topic_mode:
     ~ menon_lure_heard = true
     Ravi Menon: I typed the forum password into a fake renewal page before I'd read the address. Told Siobhan. I'll change it after the show; I can't stop mid-set. #delivery: sheepish, then steadier
 - ded_l_menon_wary and ded_l_menon_influence < -10:
@@ -273,6 +290,7 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 -> topics
 
 = topics
+{ lodge_topic_mode: -> menon_hub_t }
 * {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
 * {not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
 * {not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
@@ -323,7 +341,8 @@ Ravi Menon: You attacked me, and you were wrong. Stay away from me. #delivery: h
 { not ded_l_menon_cold and not menon_went_cold:
     ~ se_influence(5, "talk")
 }
-{ not lodge_menon_qpq:
+// Topic mode: the batteries favour is not offered.
+{ not lodge_menon_qpq and not lodge_topic_mode:
     Ravi Menon: The radio mic's dead and I'm out of batteries. Maybe someone handed some in at the bar.
 }
 Ravi Menon: Forty slides of coral. I've seen them all twice, because slide nine keeps freezing on a very judgemental fish.
@@ -496,7 +515,7 @@ Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 
 === menon_bag ===
 ~ menon_bag_asked = true
-{ pq_ded_l_menon_handed:
+{ pq_ded_l_menon_handed or lodge_topic_mode:
     Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry.
 - else:
     Ravi Menon: My stick, some cables, and volunteer work I'm behind on. Just the stick, please. The rest is private.
@@ -548,8 +567,14 @@ Ravi Menon: I've unlocked my flight case, by the desk. The rack label sheet in i
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === menon_reveal ===
-Ravi Menon: Thank you. This is what we needed. The stick carries the names for tonight.
-Ravi Menon: I call every name on it below tonight, one by one. Father Dagon wakes a little more with each.
+// Topic mode: the relic hand-in has already said thank you, and there is no stick.
+{ lodge_topic_mode:
+    Ravi Menon: Right. That's everything we were waiting on.
+    Ravi Menon: I've a list of names to call below tonight, one by one. Father Dagon wakes a little more with each.
+- else:
+    Ravi Menon: Thank you. This is what we needed. The stick carries the names for tonight.
+    Ravi Menon: I call every name on it below tonight, one by one. Father Dagon wakes a little more with each.
+}
 Ravi Menon: The AV desk is yours. I'm busy.
 Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 -> END
@@ -566,6 +591,128 @@ Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 
 === menon_leave ===
 Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
+-> hub.topics
+
+// ---- Topic mode (lodge clue slices 1-3): the new hub. The same shape for all five members: small talk (one at a
+// time), Ask about, the relic (ask, then hand in), the story mark, leave. Menon has no show-me or trick here (Kwame's
+// card trick covers him), so five choices at most.
+// Every knot here returns -> hub.topics, which diverts back to this hub while lodge_topic_mode is on.
+=== menon_hub_t ===
+* {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
+* {not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
+* {not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
+* {not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_went_cold} [What's in the laptop bag? #kind:ask] -> menon_bag
++ {not menon_done() and not ded_l_menon_cold and not menon_went_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
++ {not menon_done() and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
++ {not menon_done() and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed} [I've found what you asked for. #kind:show] -> menon_relic_give
++ {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: That renewal page you used was fake.|About something you found} #kind:show #needs:tc_mark_ded_l_menon] -> menon_mark
++ [I'll let you get on. #kind:leave] -> menon_leave
+
+// The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
+=== menon_ask_t ===
+Ravi Menon: Who are you thinking of?
+-> hub.topics
+
+// The relic ask. #quest_ask is a line tag, awaited by the engine, so pq_ded_l_menon_wants and _refused are
+// current on the next line. Asked once: a reopen skips the tag and says the same request again.
+=== menon_relic_ask ===
+{ menon_done(): -> hub }
+{ pq_ded_l_menon_wants == "":
+    Ravi Menon: Hang on, let me think. #quest_ask:ded_l_menon
+}
+{ pq_ded_l_menon_wants == "" and pq_ded_l_menon_refused != "":
+    { pq_ded_l_menon_refused == "request":
+        Narrator: That didn't go through. Try again in a moment.
+    - else:
+        Ravi Menon: No, nothing springs to mind. Ask me again later.
+    }
+    -> hub.topics
+}
+-> menon_relic_want ->
+-> hub.topics
+
+// One request per interest. Requests are always true, so the same lines serve every deal and both roles.
+=== menon_relic_want ===
+{
+- pq_ded_l_menon_wants == "key_bells":
+    Ravi Menon: There's a hand bell from the Saltings chapel in the collection. I want to record it for the website, if you can find it.
+- pq_ded_l_menon_wants == "key_towns":
+    Ravi Menon: Somewhere here there's a hand-drawn parish map of Old Ravensey. I'd love a picture of it for the history page.
+- pq_ded_l_menon_wants == "int_diving":
+    Ravi Menon: I'm after a brass faceplate off an old diving helmet. It'd look great on the projector between talks. Keep an eye out?
+- pq_ded_l_menon_wants == "int_songs":
+    Ravi Menon: We've got an old concertina somewhere. I'd love to record it for the forum before it falls apart.
+- pq_ded_l_menon_wants == "int_finds":
+    Ravi Menon: Have a look for a clay jar handle with a museum tag. The website says we own one, and I've never seen it.
+- pq_ded_l_menon_wants == "int_bottles":
+    Ravi Menon: There's a three-master in a green bottle knocking about the building. I promised the forum a photo of it.
+- pq_ded_l_menon_wants == "int_lighthouses":
+    Ravi Menon: There's an album of lighthouse photographs somewhere in this building. I want it scanned before someone loses it.
+- pq_ded_l_menon_wants == "int_charts":
+    Ravi Menon: Find me the 1801 chart of the bay, would you? People keep asking for it on the forum, and I keep saying soon.
+- else:
+    Ravi Menon: There's something in the collection I want, but the name's gone right out of my head. Ask me later.
+}
+->->
+
+// The hand-in. The questConfirm popup asks before the #quest tag sends; the tag sits on a Narrator line, so the
+// branch below reads the server's answer. Gift, then the reveal branch, the same for both roles.
+=== menon_relic_give ===
+{ menon_done(): -> hub }
+{ pq_ded_l_menon_handed:
+    Ravi Menon: You already brought it. Thanks again!
+    -> hub.topics
+}
+Narrator: You go to hand it over. #quest:ded_l_menon
+{ pq_ded_l_menon_refused != "":
+    -> menon_relic_refused
+}
+{
+- pq_ded_l_menon_wants == "key_bells":
+    Ravi Menon: Ha, the Saltings bell! Thanks. I'll try not to ring it during a talk.
+- pq_ded_l_menon_wants == "key_towns":
+    Ravi Menon: Old Ravensey, in one piece. Thank you. The history page finally gets its picture.
+- pq_ded_l_menon_wants == "int_diving":
+    Ravi Menon: That's the faceplate! Cheers. That's going on the big screen.
+- pq_ded_l_menon_wants == "int_songs":
+    Ravi Menon: You found the concertina. Thank you. I'll record it before anyone asks me to play it.
+- pq_ded_l_menon_wants == "int_finds":
+    Ravi Menon: So it does exist. Thanks! The website was right for once.
+- pq_ded_l_menon_wants == "int_bottles":
+    Ravi Menon: Oh, that's lovely. Thank you. The forum gets its photo at last.
+- pq_ded_l_menon_wants == "int_lighthouses":
+    Ravi Menon: The album. Brilliant, thanks, I'll get it scanned tonight.
+- pq_ded_l_menon_wants == "int_charts":
+    Ravi Menon: The 1801 chart. Thank you. Now I can stop saying soon.
+- else:
+    Ravi Menon: Brilliant, that's the one. Thanks.
+}
+// His gift: the flight case key, given before the reveal branch so a cultist hands it over too.
+{ pq_ded_l_menon_handed:
+    Ravi Menon: Here, the key to my flight case. Help yourself to anything useful in there. #give_item:key:lodge_key_menon_case
+}
+{ pq_ded_l_menon_revealed:
+    -> menon_reveal
+}
+-> hub.topics
+
+=== menon_relic_refused ===
+{
+- pq_ded_l_menon_refused == "item not held":
+    Ravi Menon: Have you got it on you? I can't see it.
+    -> menon_relic_want ->
+- pq_ded_l_menon_refused == "kept":
+    Ravi Menon: Fair enough. Bring it over when you're ready.
+- else:
+    Narrator: That didn't go through. Try again in a moment.
+}
+-> hub.topics
+
+// The story mark: the forum password typed into the fake renewal page. Same lines for both roles; the lesson in plain words.
+=== menon_mark ===
+~ menon_mark_heard = true
+Ravi Menon: Oh no. I clicked the renewal link and typed it straight in. Never even looked at the address.
+Ravi Menon: From now on, if anything asks for my password, I'll go to the site myself. And I'll change it once the talks are done.
 -> hub.topics
 
 === caught_bag ===
