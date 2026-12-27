@@ -5710,7 +5710,7 @@ class AccessLeakScanner
   # its collect or plant is in an earlier capture file (R2-L2). R2-L7 not built: a list of cached accounts under another key (a hash
   # of five of the six row keys) is not seen, because an honest sign-in answer of an NPC with a portrait and an avatar holds the
   # same five (`login_session_answer`), and an exemption is not allowed.
-  HARVEST_NEVER_KEYS = %w[cachedAccounts cachedAt harvestedAccounts accountKind localTo accountOnly].freeze
+  HARVEST_NEVER_KEYS = %w[cachedAccounts cachedAt harvestedAccounts accountKind localTo accountOnly sharedTile].freeze
   HARVEST_ANSWER_KEYS = %w[success pcId harvested held keyringRev].freeze
   # The real server's keyring rev is six hex characters (`keyring_rev`); unit 23 found the rule asking for an integer.
   HARVEST_REV_FORMAT = /\A[0-9a-f]{6}\z/.freeze
@@ -5809,15 +5809,7 @@ class AccessLeakScanner
     @hv_served_hashes = Set.new # hash record ids a credited collect row named
     @hv_name_earned = Set.new   # account-only ids whose display name has been earned
     @hv_user_earned = Set.new   # account-only ids whose username has been earned
-    # T1: a sign-in PC's sharedTile shows that account-only account's display name and username by design (opt-in), so both
-    # count as earned from the start. Its room entry and a tile carrying its id are still flagged.
-    @priv_pcs.each_value do |pc|
-      shared = BreakEscape::Game.shared_tile_account(@data, pc)
-      next unless shared && @hv_account_only.key?(shared['id'])
-
-      @hv_name_earned << shared['id']
-      @hv_user_earned << shared['id']
-    end
+    @hv_shared_seen = Set.new   # [pc id, account-only id] whose sharedTile tile has been served at that PC
     # S5bc R3-SCANNER1: ids of devices the capture shows held (a start item, or a 200 inventory add), until a plant takes them.
     # Limit: a device taken in an earlier capture file is not held here, so a plant of it is flagged.
     @hv_held = Set.new(Array(@data['startItemsInInventory']).filter_map { |i| i['id'] if i.is_a?(Hash) && i['id'].is_a?(String) })
@@ -6069,6 +6061,7 @@ class AccessLeakScanner
   end
 
   def scan_account_only(body, ctx, add)
+    body = without_shared_tiles(body, ctx) # T1: the one opt-in tile is not judged
     walk_records(body, '$', false) do |rec, path|
       add.call('account_only', "npc:#{rec['id']}/entry", safe_path(path)) if @hv_account_only.key?(rec['id'])
     end
@@ -6085,11 +6078,80 @@ class AccessLeakScanner
       # R1-L13: a JSON key is a string of the answer too
       hash.each_key { |key| harvest_judge_string(key.to_s, safe_path(path), add) }
     end
-    each_string(body) { |str, path, _owner| harvest_judge_string(str, safe_path(path), add) }
+    seen = shared_log_rows(body, ctx)
+    each_string(body) do |str, path, _owner|
+      row = seen.empty? ? nil : path[/\A\$\.rows\[(\d+)\]/, 1]
+      harvest_judge_string(str, safe_path(path), add, row ? seen.fetch(row.to_i, []) : [])
+    end
   end
 
-  def harvest_judge_string(str, path, add)
+  # T1: the body less each exact shared tile ({ username, displayName } and nothing else) in the sign-in answer of the PC whose
+  # `sharedTile` names that account: a room or bootstrap PC object, or a GET /login_accounts answer for that PC. Serving one
+  # records [pc, account], which is what lets that PC's log rows name the account afterwards. Nothing is excused at a PC with
+  # `loginPicker: false`, nor in a remote answer where the PC's policy (or the answer) says the screen is not "tiles".
+  def without_shared_tiles(node, ctx, top: true)
+    case node
+    when Array then node.map { |v| without_shared_tiles(v, ctx, top: false) }
+    when Hash
+      out = node.to_h { |k, v| [k, without_shared_tiles(v, ctx, top: false)] }
+      pc_id = shared_answer_pc_id(node, ctx, top)
+      tile = node['loginAccounts'].is_a?(Array) && shared_tile_expected(pc_id, node)
+      if tile && node['loginAccounts'].include?(tile[:tile])
+        @hv_shared_seen << [pc_id, tile[:id]]
+        out['loginAccounts'] = out['loginAccounts'].reject { |t| t == tile[:tile] }
+      end
+      out
+    else node
+    end
+  end
+
+  def shared_answer_pc_id(node, ctx, top)
+    return (top ? node['pc_id'] : nil) if ctx[:login_accounts]
+
+    node['id'] if ctx[:room] || ctx[:scenario]
+  end
+
+  def shared_tile_expected(pc_id, answer)
+    pc = pc_id.is_a?(String) ? @priv_pcs[pc_id] : nil
+    return nil unless pc && pc['loginPicker'] != false
+
+    npc = BreakEscape::Game.shared_tile_account(@data, pc)
+    return nil unless npc && @hv_account_only.key?(npc['id'])
+
+    if answer.key?('remoteScreen')
+      return nil unless answer['remoteScreen'] == 'tiles' && shared_remote_screen(pc) == 'tiles'
+    end
+    user = npc['creds']['username']
+    name = npc['displayName'].is_a?(String) && !npc['displayName'].strip.empty? ? npc['displayName'] : user
+    { id: npc['id'], tile: { 'username' => user, 'displayName' => name } }
+  end
+
+  # The PC's policy as the server reads it (its own, else the default): only "typed" takes the tiles off the remote screen.
+  def shared_remote_screen(pc)
+    policies = @data['policies']
+    name = pc['policy'].presence || @data['defaultPolicy']
+    policy = policies.is_a?(Hash) && name.is_a?(String) ? policies[name] : nil
+    policy.is_a?(Hash) && policy['remoteScreen'] == 'typed' ? 'typed' : 'tiles'
+  end
+
+  # T1: log row index => the account-only ids its strings may name: the row's `where` is the name of PCs that have all served
+  # that account's shared tile.
+  def shared_log_rows(body, ctx)
+    return {} if @hv_shared_seen.empty? || !ctx[:log_rows] || !body.is_a?(Hash) || !body['rows'].is_a?(Array)
+
+    body['rows'].each_with_index.with_object({}) do |(row, i), out|
+      next unless row.is_a?(Hash) && row['where'].is_a?(String)
+
+      pcs = @priv_pcs.select { |_, pc| pc['name'] == row['where'] }.keys
+      ids = @hv_shared_seen.map(&:last).uniq.select { |id| !pcs.empty? && pcs.all? { |pc| @hv_shared_seen.include?([pc, id]) } }
+      out[i] = ids unless ids.empty?
+    end
+  end
+
+  def harvest_judge_string(str, path, add, excused = [])
     @hv_account_only.each do |id, words|
+      next if excused.include?(id)
+
       add.call('account_only', "npc:#{id}/name", path) if !@hv_name_earned.include?(id) && harvest_word?(str, words[:name])
       # R1-L10: the server shows the username normalised (stripped, lower case) in a log row, so it is matched in any case
       add.call('account_only', "npc:#{id}/username", path) if !@hv_user_earned.include?(id) && harvest_word?(str, words[:user], ignore_case: true)

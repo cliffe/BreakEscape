@@ -175,7 +175,7 @@ A lock may carry `requires`, `access`, or both. The validator rejects an rfid lo
 | `lockType: "login"` | object | marks a sign-in PC (schema 5278; `login_pc?` `ai:140`) | n/a |
 | `access` | object | which accounts may sign in; none = every account (`game.rb:3361`) | admit all |
 | `loginPicker` | object | `"accounts"` every admitted account, `"known"` only NPCs the player has met, `false` type the username (schema 5522) | `"accounts"` |
-| `sharedTile` | object | opt-in tile for one account-only account (A20) that this PC admits, such as a crew login: the tile carries `username` and `displayName` only (silhouette). `loginPicker: false` hides it, `"known"` shows it. Server only. | none |
+| `sharedTile` | object | opt-in tile for one account-only account (A20) that this PC admits, such as a crew login: the tile carries `username` and `displayName` only (silhouette). `loginPicker: false` hides it, `"known"` shows it. The account needs a non-blank `displayName` (validator error); without one the tile shows the username. Server only. | none |
 | `postitNote` | object | authored sticky note; wins over a derived one (schema 5314) | none |
 | `showPostit` | object | `false` suppresses the derived note (`game.rb:3407`) | true |
 | `owner` | object | the NPC who owns the PC (schema 5510) | none |

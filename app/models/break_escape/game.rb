@@ -5688,7 +5688,12 @@ module BreakEscape
         }
       end
       shared = shared_tile_account(pc)
-      tiles << { 'username' => shared['creds']['username'], 'displayName' => shared['displayName'] || shared['id'] } if shared
+      if shared
+        # Never the id in place of a missing name: it is the server's secret. The username is on the tile already.
+        name = shared['displayName']
+        user = shared['creds']['username']
+        tiles << { 'username' => user, 'displayName' => name.is_a?(String) && !name.strip.empty? ? name : user }
+      end
       tiles
     end
 

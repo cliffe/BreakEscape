@@ -372,12 +372,12 @@ def privilege_account_kinds(json_data, err, warn, info)
   end
 
   privilege_account_only(json_data, npcs, err, warn)
-  privilege_shared_tiles(json_data, err)
+  privilege_shared_tiles(json_data, err, warn)
 end
 
 # T1: `sharedTile` on a sign-in PC names the one account-only account whose tile it shows (opt-in;
 # an account in access.people alone gets no tile). Every message needs a `sharedTile` key.
-def privilege_shared_tiles(json_data, err)
+def privilege_shared_tiles(json_data, err, warn)
   ai = BreakEscape::AccessIdentities
   ai.room_objects(json_data).each do |entry|
     obj = entry[:object]
@@ -400,6 +400,12 @@ def privilege_shared_tiles(json_data, err)
       err.call("#{where}: sharedTile names '#{id[0, 60]}', which is a person's account (not accountOnly); a person's tile follows loginPicker")
     elsif !BreakEscape::CredentialModel.pc_admits_account?(obj, npc)
       err.call("#{where}: sharedTile names '#{id[0, 60]}', but this PC refuses that account, so its tile would never show")
+    elsif !(npc['displayName'].is_a?(String) && !npc['displayName'].strip.empty?)
+      err.call("#{where}: sharedTile names '#{id[0, 60]}', which needs a non-blank string displayName for its tile")
+    elsif obj['loginPicker'] == false
+      warn.call("#{where}: sharedTile has no effect with loginPicker false, which hides every tile")
+    elsif BreakEscape::NetworkModel.headless?(obj)
+      warn.call("#{where}: sharedTile has no effect on a PC with no screen")
     end
   end
 end

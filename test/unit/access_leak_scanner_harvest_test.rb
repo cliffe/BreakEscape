@@ -312,4 +312,88 @@ class AccessLeakScannerHarvestTest < ActiveSupport::TestCase
     partial.singleton_class.send(:undef_method, :player_state)
     assert_raises(ArgumentError) { AccessLeakScanner.new(data, game: partial) }
   end
+
+  # ---- T1: the one tile a PC's `sharedTile` serves ----
+
+  CREW_TILE = { 'username' => 'jbrooks', 'displayName' => 'Jake Brooks' }.freeze
+
+  def shared_scenario(picker: nil, remote: nil)
+    s = account_only_scenario
+    pc = s['rooms']['finance']['objects'].find { |o| o['id'] == 'profile_pc' }
+    pc['sharedTile'] = 'jake'
+    pc['loginPicker'] = picker unless picker.nil?
+    if remote
+      s['policies'] = (s['policies'] || {}).merge('shared_t1' => { 'remoteScreen' => remote })
+      pc['policy'] = 'shared_t1'
+    end
+    s
+  end
+
+  def room_tile(pc_id = 'profile_pc', tile = CREW_TILE)
+    row({ 'objects' => [{ 'id' => pc_id, 'loginAccounts' => [tile] }] }, path: 'room/finance')
+  end
+
+  def login_tiles(pc_id, extra = {})
+    row({ 'pc_id' => pc_id, 'loginAccounts' => [CREW_TILE] }.merge(extra), path: 'login_accounts')
+  end
+
+  def shared_log(scenario, pc_id)
+    where = scenario['rooms']['finance']['objects'].find { |o| o['id'] == pc_id }['name']
+    log_row = { 'seq' => 1, 'event' => 'FILE_READ', 'as' => 'jbrooks', 'where' => where, 'result' => 'OK' }
+    row({ 'rows' => [log_row] }, path: 'log_rows')
+  end
+
+  def account_hits(rows, scenario)
+    hits(scan(rows, scenario: scenario)).select { |rule, _| rule == 'account_only' }
+  end
+
+  test 'the exact shared tile in its own PC\'s answer is clean, and so is that PC\'s log afterwards' do
+    s = shared_scenario
+    assert_empty account_hits([room_tile], s)
+    assert_empty account_hits([login_tiles('profile_pc')], s)
+    assert_empty account_hits([login_tiles('profile_pc', 'remoteScreen' => 'tiles')], s)
+    assert_empty account_hits([room_tile, shared_log(s, 'profile_pc')], s)
+  end
+
+  test 'the shared words earlier than the tile are flagged' do
+    s = shared_scenario
+    note = row({ 'note' => 'ask Jake Brooks' }, path: 'room/finance')
+    assert_includes account_hits([note, room_tile], s), %w[account_only npc:jake/name]
+    assert_includes account_hits([shared_log(s, 'profile_pc'), room_tile], s), %w[account_only npc:jake/username]
+    assert_includes account_hits([room_tile, note], s), %w[account_only npc:jake/name]
+  end
+
+  test 'the shared tile in another PC\'s answer is flagged' do
+    s = shared_scenario
+    assert_includes account_hits([room_tile('it_pc')], s), %w[account_only npc:jake/username]
+    assert_includes account_hits([room_tile, login_tiles('it_pc')], s), %w[account_only npc:jake/name]
+  end
+
+  test 'a tile with more than the two keys is flagged' do
+    s = shared_scenario
+    assert_includes account_hits([room_tile('profile_pc', CREW_TILE.merge('avatar' => nil))], s), %w[account_only npc:jake/username]
+  end
+
+  test 'loginPicker false excuses no shared tile' do
+    assert_includes account_hits([room_tile], shared_scenario(picker: false)), %w[account_only npc:jake/username]
+  end
+
+  test 'a typed remote screen excuses no shared tile in a remote answer, while the keyboard one stays clean' do
+    s = shared_scenario(remote: 'typed')
+    remote = login_tiles('profile_pc', 'remoteScreen' => 'typed')
+    assert_includes account_hits([remote], s), %w[account_only npc:jake/username]
+    assert_includes account_hits([login_tiles('profile_pc', 'remoteScreen' => 'tiles')], s), %w[account_only npc:jake/name]
+    assert_empty account_hits([login_tiles('profile_pc')], s)
+  end
+
+  test 'the log naming the shared account at another PC is flagged' do
+    s = shared_scenario
+    assert_includes account_hits([room_tile, shared_log(s, 'it_pc')], s), %w[account_only npc:jake/username]
+  end
+
+  test 'a served sharedTile key is flagged' do
+    s = shared_scenario
+    found = scan([row({ 'objects' => [{ 'id' => 'profile_pc', 'sharedTile' => 'jake' }] }, path: 'room/finance')], scenario: s)
+    assert_includes hits(found), %w[harvest_key key:sharedTile]
+  end
 end

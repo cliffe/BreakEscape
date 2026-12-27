@@ -241,6 +241,7 @@ test('an item owner naming an account-only account is an error', { skip }, () =>
 test('sharedTile naming an admitted account-only account gets no line', { skip }, () => {
     const sc = clean();
     obj(sc, 'lab_pc').sharedTile = 'svc';
+    npc(sc, 'svc').displayName = 'Service crew';
     assert.ok(!has(issues(sc), 'sharedTile'));
 });
 
@@ -262,4 +263,23 @@ test('sharedTile off a sign-in PC, or not a string, is an error', { skip }, () =
     const bad = clean();
     obj(bad, 'lab_pc').sharedTile = ['svc'];
     assertHas(errors(issues(bad)), 'sharedTile must be the id of an account-only NPC');
+});
+
+test('sharedTile needs a displayName, and warns where its tile can never show', { skip }, () => {
+    for (const bad of [undefined, '', '  ', 7, ['x']]) {
+        const sc = clean();
+        obj(sc, 'lab_pc').sharedTile = 'svc';
+        npc(sc, 'svc').displayName = bad;
+        assertHas(errors(issues(sc)), 'needs a non-blank string displayName');
+    }
+    const off = clean();
+    obj(off, 'lab_pc').sharedTile = 'svc';
+    npc(off, 'svc').displayName = 'Service crew';
+    obj(off, 'lab_pc').loginPicker = false;
+    assertHas(warnings(issues(off)), 'no effect with loginPicker false');
+    const headless = clean();
+    obj(headless, 'lab_pc').sharedTile = 'svc';
+    npc(headless, 'svc').displayName = 'Service crew';
+    obj(headless, 'lab_pc').headless = true;
+    assertHas(warnings(issues(headless)), 'no effect on a PC with no screen');
 });

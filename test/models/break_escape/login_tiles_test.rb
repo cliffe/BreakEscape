@@ -120,6 +120,24 @@ module BreakEscape
       assert_equal %w[DWhite], tiles('it_pc').map { |t| t['username'] }
     end
 
+    test 'a shared account with a missing, blank or non-string displayName shows its username, never its id' do
+      [nil, '', '   ', 7, ['Deck'], { 'n' => 'Deck' }].each do |bad|
+        data = crew_scenario(shared_on: 'jake_pc')
+        npc = data['rooms']['finance']['npcs'].find { |n| n['id'] == 'crew_acct' }
+        bad.nil? ? npc.delete('displayName') : npc['displayName'] = bad
+        build(data)
+        assert_equal({ 'username' => 'deckcrew', 'displayName' => 'deckcrew' }, tiles('jake_pc').last, bad.inspect)
+        assert_not_includes response.body, 'crew_acct'
+      end
+    end
+
+    test 'a sharedTile that is not a non-empty string adds nothing' do
+      [['crew_acct'], { 'id' => 'crew_acct' }, 7, ''].each do |bad|
+        build(crew_scenario(shared_on: 'jake_pc', shared_id: bad))
+        assert_equal %w[jbrooks DWhite], tiles('jake_pc').map { |t| t['username'] }, bad.inspect
+      end
+    end
+
     test 'loginPicker false hides the shared tile; known shows it, as nobody can be met' do
       data = crew_scenario(shared_on: 'jake_pc')
       data['rooms']['finance']['objects'].find { |o| o['id'] == 'jake_pc' }['loginPicker'] = false

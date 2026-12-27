@@ -167,7 +167,8 @@ app/models/break_escape/game.rb#ko_claimable_room_npc_ids:
   why: no person to knock out
 app/models/break_escape/game.rb#login_account_tiles:
   action: skip
-  why: leaves an account-only NPC out
+  why: 'leaves an account-only NPC out, except the one the PC''s sharedTile names (username
+    and display name only)'
 app/models/break_escape/game.rb#login_pc_owner:
   action: keep
   why: looks one NPC up by an id the server holds (session, owner, authored workaround)
@@ -617,6 +618,7 @@ lib/break_escape/ops_log_events.rb#profile_owner:
   action: keep
   why: returns the owner whose existence check needs it; the shown name goes through
     profile_shown_name, which gives the profile id for an account-only owner (R1-SERVER6)
+    except at a PC whose sharedTile shows that account
 
 lib/break_escape/npc_records.rb#entries:
   action: keep
