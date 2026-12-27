@@ -25,6 +25,7 @@ def check_tide_events(json_data)
   issues.concat(tide_lost_to_issues(cfg, json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}))
   issues.concat(tide_task_issues(cfg, json_data['objectives']))
   issues.concat(tide_creature_issues(json_data))
+  issues.concat(tide_opt_in_issues(block, json_data))
   slots = BreakEscape::TideEventModel.slots(cfg)
   if slots.any? && BreakEscape::TideEventModel.deal(cfg, 1).empty?
     issues << "❌ ERROR: 'tideEvents.pool' cannot fill the slots #{slots.join(', ')} (one different event each, honouring notSlots)."
@@ -64,7 +65,8 @@ def tide_global_issues(cfg, declared)
   issues = []
   server_only = BreakEscape::TideEventModel.server_only_names(cfg)
   named = cfg['pool'].flat_map { |p| [p['due'], p['warned'], p['cost']] } +
-          cfg['fixed'].values.flat_map { |f| [f['due'], f['closedBy']] } + cfg['dropGlobals'] + cfg['finaleGlobals']
+          cfg['fixed'].values.flat_map { |f| [f['due'], f['closedBy']] } + cfg['dropGlobals'] + cfg['finaleGlobals'] +
+          Array(cfg['bringForward']).map { |f| f['cause'] }
   named.compact.uniq.each do |name|
     unless declared.key?(name)
       issues << "❌ ERROR: tideEvents global '#{name}' is not declared in globalVariables."
@@ -128,6 +130,46 @@ def tide_fix_task_issues(event, aim, task)
     issues << "⚠️ WARNING: tideEvents fixedTask '#{name}' needs \"silent\": true, or the player gets a task toast for a hidden task."
   end
   issues
+end
+
+# The opt-in keys, read from the authored block: the model silently drops a malformed one.
+def tide_opt_in_issues(block, json_data)
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  str = ->(v) { BreakEscape::TideEventModel.str?(v) }
+  issues = []
+  %w[holdSeconds graceCapSeconds].each do |key|
+    next unless block.key?(key) && !(block[key].is_a?(Numeric) && block[key] >= 0)
+
+    issues << "❌ ERROR: 'tideEvents.#{key}' must be a number of at least 0."
+  end
+  if block.key?('fromGlobal') && !(str.call(block['fromGlobal']) && declared.key?(block['fromGlobal']))
+    issues << "❌ ERROR: 'tideEvents.fromGlobal' must name a global declared in globalVariables."
+  end
+  issues.concat(tide_forward_issues(block['bringForward'], json_data, declared)) if block.key?('bringForward')
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values.grep(Hash) : []
+  npc_ids = (Array(json_data['npcs']) + rooms.flat_map { |r| Array(r['npcs']) }).grep(Hash).map { |n| n['id'] }
+  Array(block['pool']).grep(Hash).each do |p|
+    next unless p.key?('graceNpc') && !npc_ids.include?(p['graceNpc'])
+
+    issues << "❌ ERROR: tideEvents pool event '#{p['id']}' graceNpc '#{p['graceNpc']}' is not an NPC in this scenario."
+  end
+  issues
+end
+
+# `when` is a declared global or a real quest's pq_<quest>_helped; `cause` is a global (declared false, checked with the rest).
+def tide_forward_issues(list, json_data, declared)
+  return ["❌ ERROR: 'tideEvents.bringForward' must be a list."] unless list.is_a?(Array)
+
+  social = json_data['social'].is_a?(Hash) ? json_data['social']['deduction'] : nil
+  quests = social.is_a?(Hash) && social['quests'].is_a?(Hash) ? social['quests'].keys : []
+  helped = quests.map { |q| "pq_#{q}_helped" }
+  list.flat_map do |entry|
+    next ["❌ ERROR: every 'tideEvents.bringForward' entry needs \"when\" and \"cause\" strings."] unless
+      entry.is_a?(Hash) && %w[when cause].all? { |k| BreakEscape::TideEventModel.str?(entry[k]) }
+    next [] if declared.key?(entry['when']) || helped.include?(entry['when'])
+
+    ["❌ ERROR: tideEvents bringForward when '#{entry['when']}' is neither a declared global nor a quest's pq_<quest>_helped."]
+  end
 end
 
 # A tide creature opens no accusation when shot, so it must not be anyone the case can accuse.

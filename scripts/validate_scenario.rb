@@ -27,6 +27,7 @@ require_relative 'validate_player_roles' # PlayerRoleReach: playerRoles solvabil
 require_relative 'room_loader_art_sets'
 require_relative 'server_owned_globals' # scenario_server_owned_globals, carry_over_import_name, doom and lure names
 require_relative 'validate_tide_events' # T5: check_tide_events
+require_relative 'validate_quest_confirm' # check_quest_confirm
 require_relative 'validate_social'
 require_relative 'validate_npc_needs'
 require_relative 'validate_network'
@@ -13428,6 +13429,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   report.run_check('common', 'fold_in_player_role_items', fallback: nil) { fold_in_player_role_items!(json_data) }
   writable_card_issues = report.run_check('common', 'check_writable_cards') { check_writable_cards(json_data) }
   tide_event_issues = report.run_check('common', 'check_tide_events') { check_tide_events(json_data) }
+  tide_event_issues += report.run_check('common', 'check_quest_confirm') { check_quest_confirm(json_data, repo_root) }
   deduction_item_issues = report.run_check('common', 'check_technique_deductions') { check_technique_deductions(json_data) }
   report.run_check('common', 'fold_in_technique_deductions', fallback: nil) { fold_in_technique_deduction_items!(json_data) }
   report.run_check('common', 'fold_in_writable_cards', fallback: nil) { fold_in_writable_cards!(json_data) }
