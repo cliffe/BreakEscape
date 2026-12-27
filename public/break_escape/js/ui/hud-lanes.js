@@ -1212,7 +1212,8 @@ function measureDialog(doc, { prompt = false } = {}) {
 }
 
 /**
- * When a confirm or read-only popup opened, stamped as the body observer (startHudLanes) sees it added.
+ * When a confirm or read-only popup, or a minigame's container, opened: stamped as the body observer
+ * (startHudLanes) sees it added.
  * One never stamped has openedAt 0: no toast counts as up before it, and the placing is as it was.
  */
 function stampPopupOpen(ov, now = Date.now()) {
@@ -1826,6 +1827,37 @@ function panelOpenIn(doc, win) {
 }
 
 /**
+ * When the open minigame opened: the newest stamp (stampPopupOpen, set by the lanes' body observer as a
+ * `.minigame-container` is added) on a shown one. 0 when not known (a workstation popup, a container
+ * the page supplied): no toast counts as up before it, and the placing over it is as it was.
+ */
+function panelOpenedAt(doc) {
+  let at = 0;
+  // Not querySelectorAll: that is the panel measure's own query, counted once per relayout in tests
+  for (const mg of doc.getElementsByClassName('minigame-container')) {
+    if (typeof mg._hudOpenedAt === 'number' && shownRect(mg)) at = Math.max(at, mg._hudOpenedAt);
+  }
+  return at;
+}
+
+/**
+ * The open minigame's text the player reads (a note's lines, a form's labels), as boxes: every shown
+ * element with text of its own. Only measured for a toast up from before the panel (placeNotifyBlock).
+ */
+function panelReading(doc) {
+  const out = [];
+  for (const mg of doc.getElementsByClassName('minigame-container')) {
+    if (!shownRect(mg)) continue;
+    for (const el of mg.querySelectorAll('*')) {
+      if (!Array.from(el.childNodes).some(c => c.nodeType === 3 && c.textContent.trim())) continue;
+      const r = shownRect(el);
+      if (r) out.push(boxOf(r));
+    }
+  }
+  return out;
+}
+
+/**
  * The open panel is a minigame that yields to a call (`yieldsToCall` true, as phone-ringer-dom.js
  * reads it: never a conversation) and no workstation popup is up. The ringing banner shows over it.
  */
@@ -2138,6 +2170,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     const shownEls = all.filter(t => !t.classList.contains('toast-pending') && !t._toast?.closing && !t.classList.contains('hud-lane-yield'));
     const pendingEls = all.filter(t => t.classList.contains('toast-pending') && !t._toast?.closing);
     const panelOpen = panelOpenIn(doc, win);
+    const openedAt = panelOpen ? panelOpenedAt(doc) : 0;
     // "Phone texts ride with the block": the phone is open, or a countdown text is over a minigame
     const overMg = barkOverMinigame(doc, win);
     const phoneOpen = panelOpen && !!phoneEl && (phoneOpenIn(doc) || overMg);
@@ -2269,7 +2302,34 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         res = { away: !atLane, spot };
         placed = true;
       }
-    } else if (!dialog && panelOpen && (blockEls.length || texts.length)) {
+    } else if (!dialog && panelOpen && (blockEls.length || texts.length || all.some(t => t.classList.contains(SHORT_HELD)))) {
+      // One already up when the panel opened did not come from it: it goes only where it covers none of the
+      // panel's title, text or buttons, else it waits, countdown paused, and shows once the panel closes (lodge
+      // phone fault 4: "Case file" over a sideways note). One raised over the panel keeps the fallback. As for a
+      // popup (measureDialog), with the panel's own text measured too (panelReading).
+      const before = (t) => typeof t._toast?.shownAt === 'number' && t._toast.shownAt < openedAt;
+      const heldNow = all.filter(t => t.classList.contains(SHORT_HELD) && !t._toast?.closing && !t._toast?.pending);
+      const early = [...blockEls, ...heldNow].filter(before);
+      // Held by another rule (a popup over the panel) and not from before the panel: back in the block
+      for (const t of heldNow) if (!before(t)) { releaseToast(t); blockEls.push(t); }
+      if (early.length) {
+        const fresh = blockEls.filter(t => !before(t));
+        const strict = { ...spotArgs, texts: [...spotArgs.texts, ...(mg.reading || []), ...panelReading(doc)],
+          controls: spotArgs.controls.map(c => (c.listRow ? { ...c, listRow: false } : c)), listRows: false };
+        const ok = !!toastSpot({ ...strict, heightAt: heightFor([...fresh, ...early]), clearOnly: true,
+          current: prev.away ? prev.spot : null });
+        for (const t of early) { if (ok) releaseToast(t); else holdToast(t); }
+        if (ok) {
+          Object.assign(spotArgs, strict);
+          // One let go this pass (room appeared: the phone turned upright) is placed with the block
+          for (const t of early) if (!blockEls.includes(t)) blockEls.push(t);
+        } else {
+          shortHeld = true;
+          blockEls.splice(0, blockEls.length, ...fresh);
+        }
+      }
+    }
+    if (!placed && !loud.length && !dialog && panelOpen && (blockEls.length || texts.length)) {
       const spot = toastSpot({ ...spotArgs, heightAt: heightFor(blockEls), current: prev.away ? prev.spot : null });
       if (spot && spot.name !== 'lane') {
         setPx(el, 'top', spot.top);
@@ -3236,7 +3296,7 @@ export function startHudLanes(doc = document, win = window) {
     // The measuring hosts come and go on body; that must not queue another pass (review R1 M1)
     const real = records.some(r => ![...r.addedNodes, ...r.removedNodes].every(isMeasureHost) || (!r.addedNodes.length && !r.removedNodes.length));
     if (!real) return;
-    for (const r of records) for (const a of r.addedNodes) if (a.classList?.contains('game-confirm-overlay')) stampPopupOpen(a);
+    for (const r of records) for (const a of r.addedNodes) if (a.classList?.contains('game-confirm-overlay') || a.classList?.contains('minigame-container')) stampPopupOpen(a);
     watch(); attach(); relayout();
   });
   mo.observe(doc.body, { childList: true });
