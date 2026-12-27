@@ -100,7 +100,7 @@ Jun Ito: I can't leave the set for a second while ships are calling. The spare h
 #set_global:ito_key_given:true
 ~ ito_key_given = true
 #give_item:key:spares_drawer_key
-Jun Ito: It's locked. Here's my key. Bring it back when you're done.
+Jun Ito: It's locked. Here's my key.
 -> hub.topics
 
 === job ===
@@ -197,16 +197,15 @@ Narrator: You hold out the handset. #quest:ito
     -> errand_done
 }
 { pq_ito_handed:
-    Jun Ito: Thank you. Now I can talk to Hana without leaving the set.
+    Jun Ito: Thank you. Now I can ring Hana without missing a call.
     -> hub.topics
 }
 -> refused
 
 === errand_done ===
 ~ ito_found_seen = true
-Jun Ito: Thank you. That horn was for them. They know you're coming.
-Jun Ito: Nobody out there will hear you call for help.
-Jun Ito: Let everyone ashore sleep on. Nobody's going to warn them.
+Jun Ito: Thank you. I'll sound the horn for them, so they know you're coming.
+Jun Ito: And no call for help leaves this ship. Not while I'm on the set.
 -> hub.topics
 
 === refused ===

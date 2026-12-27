@@ -90,10 +90,10 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 #set_global:pq_karimi_taken:true
 ~ pq_karimi_taken = true
 { pq_karimi_early or pq_karimi_ready:
-    Hamid Karimi: That's the signal lamp. I'd see further with it.
+    Hamid Karimi: That's the signal lamp. I'd like it here at the rail.
     -> hub.topics
 }
-Hamid Karimi: The lookout can't leave the rail. There's a signal lamp in the distress locker on the bridge. I'd see further with it.
+Hamid Karimi: The lookout can't leave the rail. There's a signal lamp in the distress locker on the bridge. With it I could light the water.
 -> hub.topics
 
 === key ===
@@ -201,8 +201,7 @@ Narrator: You hold out the lamp. #quest:karimi
 
 === errand_done ===
 ~ karimi_found_seen = true
-Hamid Karimi: Thank you. Three flashes, and the city answered. You heard it.
-Hamid Karimi: When you sail, they'll come over the rail where I showed them.
+Hamid Karimi: Thank you. Three flashes from the rail, and they'll know where to climb aboard.
 Hamid Karimi: I'm going up to the square. I want to be standing in it when he wakes.
 -> hub.topics
 
@@ -223,6 +222,6 @@ Hamid Karimi: I hope someone is watching the water.
 
 // His speech once he is put down as one of them (LORE_LINES_EH04 4.5).
 === caught_speech ===
-Hamid Karimi: When the Door opened, I'd have lit my lamp and shown the ones from the sea where to climb aboard.
+Hamid Karimi: Once the Door was open, I'd have lit my lamp and shown the ones from the sea where to climb aboard.
 Hamid Karimi: I wanted to stand in the city when he wakes. You've kept me from that, nothing more.
 ->->

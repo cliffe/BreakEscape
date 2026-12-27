@@ -73,7 +73,7 @@ Agent HaX: The captain. Her cabin's the door on the east side of the bridge.
 -> hub
 
 === end_hint ===
-Agent HaX: The muster call's on the bridge. Sounding it ends the night's calls. Anyone you haven't dealt with stays as they are.
+Agent HaX: When you're done, sound the muster alarm on the bridge. You can't change a call after that.
 -> hub
 
 === deck_hint ===

@@ -116,7 +116,8 @@ end
     "rlyeh_grade": "",
     "rlyeh_lost_ids": "",
     "r_wronged_n": 0,
-    "r_standing_n": 0
+    "r_standing_n": 0,
+    "r_altar_n": 0
   },
   "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
 
@@ -388,7 +389,7 @@ v_case = {
       'finaleRoom' => 'run_deck',
       # The server unlocks run_deck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'run_deck' }] },
-      'finaleGlobals' => { 'rlyeh_grade' => 'grade', 'rlyeh_lost_ids' => 'lost_ids', 'r_wronged_n' => 'wronged', 'r_standing_n' => 'standing' },
+      'finaleGlobals' => { 'rlyeh_grade' => 'grade', 'rlyeh_lost_ids' => 'lost_ids', 'r_wronged_n' => 'wronged', 'r_standing_n' => 'standing', 'r_altar_n' => 'altar' },
       'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
     }
   }
@@ -651,6 +652,7 @@ v_objs = {
       "type": "room_lodge_porch", "door_sign": "Run Deck",
       "outdoor": { "openSides": ["north", "east"] },
       "locked": true, "lockType": "password", "requires": <%= v_run_deck.to_json %>,
+      "lockedHint": "The run deck stays shut until the muster has sounded.",
       "connections": { "south": "open_deck" },
 <%# Ending cast: one figure at the rail at any grade, a second that walks the deck unless the night was clean, and the
     captain with her grade line. All hidden until the grade is written; tiles checked against room_lodge_porch's boxes. %>
@@ -696,11 +698,13 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "Not a clean night. Someone innocent paid, or one of them is still loose.", "condition": "globalVars.rlyeh_grade === 'middle'" },
         { "text": "Too much went wrong tonight, and the ship will pay for it.", "condition": "globalVars.rlyeh_grade === 'full'" },
         { "text": "Every call went their way. They have what they came for.", "condition": "globalVars.rlyeh_grade === 'fed'" },
-        { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
-        { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2" },
-        { "text": "You hurt three or more innocent people.", "condition": "globalVars.r_wronged_n >= 3" },
-        { "text": "You left one of them free.", "condition": "globalVars.r_standing_n === 1" },
-        { "text": "You left at least two of them free.", "condition": "globalVars.r_standing_n >= 2" }
+        { "text": "You locked up one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
+        { "text": "You locked up two innocent people.", "condition": "globalVars.r_wronged_n === 2" },
+        { "text": "You locked up three or more innocent people.", "condition": "globalVars.r_wronged_n >= 3" },
+        { "text": "You left one of them free on deck.", "condition": "globalVars.r_standing_n === 1" },
+        { "text": "You left at least two of them free on deck.", "condition": "globalVars.r_standing_n >= 2" },
+        { "text": "One of them went up the Door steps with your help.", "condition": "globalVars.r_altar_n === 1" },
+        { "text": "Some of them went up the Door steps with your help.", "condition": "globalVars.r_altar_n >= 2" }
       ] },
       "credits": [
         { "text": "R'LYEH", "style": "title" },
@@ -729,7 +733,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "id": "t_r_captain_told", "on": "global_variable_changed:cap_rules_told", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }] },
     { "id": "t_r_muster_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
-      "actions": [{ "type": "complete_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_call_muster" }] },
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "complete_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_call_muster" }] },
     { "id": "t_r_run_done", "on": "global_variable_changed:pq_ram_stub_done", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_use_run" }] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,

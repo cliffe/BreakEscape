@@ -91,8 +91,8 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
     Aaliyah Brooks: That's the email with the engine login. I want that in front of me.
     -> hub.topics
 }
-Aaliyah Brooks: The 08:40 email, the one with the engine login. It'll print from the PC on the bridge, if you can get logged in.
-Aaliyah Brooks: I'm not leaving this door. Bring it me on paper. I want it in front of me.
+Aaliyah Brooks: The 08:40 email reset the engine login, and I never wrote the new one down.
+Aaliyah Brooks: It prints from the bridge PC. I'm not leaving this door, so bring it me on paper.
 -> hub.topics
 
 === job ===

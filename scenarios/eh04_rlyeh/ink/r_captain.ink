@@ -52,7 +52,7 @@ Captain Abena Owusu: I put my master card in the lifejacket locker, ready to aba
 #set_global:cap_key_given:true
 ~ cap_key_given = true
 #give_item:key:captain_key
-Captain Abena Owusu: Here. The locker's on the open deck. Bring the key back when you're done.
+Captain Abena Owusu: Here. The locker's on the open deck.
 -> hub
 
 === engine ===

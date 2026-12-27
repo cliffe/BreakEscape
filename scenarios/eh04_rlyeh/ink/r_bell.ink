@@ -94,7 +94,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
     -> hub.topics
 }
 Dr Marcus Bell: The bridge wants a depth from me every half minute. If I stop, I lose the count.
-Dr Marcus Bell: My ranges are on the survey stick by my laptop. Could you pass it to me?
+Dr Marcus Bell: My ranges are on a USB stick by my laptop. Could you pass it to me?
 -> hub.topics
 
 === password ===
@@ -171,7 +171,7 @@ Dr Marcus Bell: Aaliyah is the most practical person I've ever met. I mean that 
 -> hub.topics
 
 === reminder ===
-Dr Marcus Bell: My survey stick. It's by the laptop.
+Dr Marcus Bell: The USB stick with my ranges. It's by the laptop.
 -> hub.topics
 
 === early ===
