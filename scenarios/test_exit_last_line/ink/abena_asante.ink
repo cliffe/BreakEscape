@@ -10,7 +10,7 @@ Abena Asante: If anyone asks, I've gone to collect the post. #exit_conversation 
 
 === again ===
 Abena Asante: Still here? I said I was off to collect the post.
-* [Fair enough.]
++ [Fair enough.]
     Abena Asante: See you later, then.
     # exit_conversation
     -> DONE

@@ -12,7 +12,7 @@ Colin Thwaite: If anyone asks, I've gone to collect the post.
 
 === again ===
 Colin Thwaite: Still here? I said I was off to collect the post.
-* [Fair enough.]
++ [Fair enough.]
     Colin Thwaite: See you later, then.
     # exit_conversation
     -> DONE
