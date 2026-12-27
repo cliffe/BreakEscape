@@ -115,7 +115,7 @@ function proofOf(t) {
 }
 
 /** "Colin was wrong: it's in the corridor rota." / "The corridor rota backs Colin up." */
-function proofLine(state, speaker, by) {
+export function proofLine(state, speaker, by) {
     const who = str(speaker);
     // nameless sources, and the speaker as their own proof, are left out
     const named = by.filter((p) => p.name && p.name !== who);

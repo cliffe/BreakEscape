@@ -305,6 +305,9 @@
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-row > .ded-markcell .ded-outcome img { width: 32px; height: 32px; }
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-row > .ded-markcell .ded-stamp-noun { display: none; }
 
+/* the person page's rows are not buttons: nothing opens from them */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue .ded-book-cluebtn { cursor: default; }
+
 /* a laptop (1001px to 1400px wide): the ledger page gets more of the spread, so names keep their room */
 @media (min-width: 1001px) and (max-width: 1400px) and (min-height: 561px) {
     :root .ded-root[data-casebook="book"] .ded-book-spread { grid-template-columns: minmax(0, 1.35fr) 16px minmax(0, 1fr); }

@@ -206,3 +206,12 @@ test('the new mark: only on a found tile with no ded_seen, and gone once it is l
     click(boxes(scene, 'okafor')[0]);
     assert.equal(rowOf(scene, 'okafor').querySelector('.ded-book-new'), null, 'it stays gone after a redraw');
 });
+
+test('the person page has no pop-up: the row says it, with what proved a hearsay item', async () => {
+    const { scene } = await openBook(['a_okafor_pass', 'a_okafor_want'], { heard: HEARD });
+    const page = scene.container.querySelector('.ded-book-person');
+    assert.equal(page.querySelector('[data-tip], button.ded-book-cluebtn'), null);
+    for (const row of page.querySelectorAll('.ded-book-cluebtn')) { hover(row); click(row); }
+    assert.equal(tipOf(scene), null);
+    assert.ok(page.querySelector('.ded-book-proof').textContent.length > 0);
+});

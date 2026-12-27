@@ -4,9 +4,10 @@
 // quests, switched by page-edge tabs. On a phone (or a short landscape screen) it folds to one page, and the tabs are
 // Everyone / Key / Quests; a row's name opens that person.
 //
-// Every clue (tile, hearsay, person-page row) shows its text and where the player got it on hover or keyboard focus; a
+// Every clue in the ledger (tile, hearsay) shows its text and where the player got it on hover or keyboard focus; a
 // tap or click pins it, and a second tap, its X, a tap elsewhere or Escape (closeIconLayers) closes it. The words come
-// from casebook-entries.js, the one adapter that reads clue sources.
+// from casebook-entries.js, the one adapter that reads clue sources. The person page's rows already say it, so they have
+// no pop-up.
 //
 // Kept from the icon board (deduction-icon-view.js), so tests, the tutorial and saved state still hold: the `.ded-icons`
 // wrapper (with `.ded-narrow` on a phone), `.ded-card` rows, `.ded-cell` tiles with data-state, no clue id or clue art in
@@ -19,12 +20,12 @@
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
 import { pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
-import { bookRows, clueText } from './casebook-entries.js';
+import { bookRows, clueText, proofLine } from './casebook-entries.js';
 
 const UI = '/break_escape/assets/ui/';
-/** The fold: a phone, or a short landscape screen, gets one page. */
 /** The book's faces are drawn at whole-number scales set by its stylesheet (1x, 2x, 3x). */
 const BIG_FACE = { scaled: true };
+/** The fold: a phone, or a short landscape screen, gets one page. */
 export const BOOK_NARROW_QUERY = '(max-width: 1000px), (max-height: 560px)';
 const narrowNow = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(BOOK_NARROW_QUERY).matches;
 
@@ -344,10 +345,13 @@ function personPage(book, ctx, msgs) {
                     h('span', { text: x.entry.origin ? `${S.bookCertain}. ${x.entry.origin}` : S.bookCertain }));
             const base = x.icon ? String(x.icon).split('/')[0] : null;
             const n = base && base in copies ? copies[base] : null;
-            const btn = h('button', { type: 'button', class: 'ded-book-cluebtn', 'data-suspect': s, 'aria-label': kind === 'h' ? x.aria : (x.aria || x.alt) },
-                art, h('div', { class: 'ded-book-cluewords' }, h('p', { class: 'ded-book-cluename', text: x.label || x.alt || '' }), how),
+            // no pop-up here: the row says it, so it is plain content and carries the backed or proved-false sentence itself
+            const words = h('div', { class: 'ded-book-cluewords' }, h('p', { class: 'ded-book-cluename', text: x.label || x.alt || '' }), how);
+            if (kind === 'h' && (x.state === 'inked' || x.state === 'struck') && x.by.length) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-proof', text: proofLine(x.state, x.sourceName, x.by) }));
+            const row = h('div', { class: 'ded-book-cluebtn', 'data-suspect': s },
+                art, words,
                 n === null ? null : h('span', { class: 'ded-copies', 'data-copies': String(n), text: n ? fillString(S.bookCopies, { n }) : '-' }));
-            li.appendChild(clueAnchor(btn, `${s}:p${kind}${i}`, clueText(x, S), ctx));
+            li.appendChild(row);
             list.appendChild(li);
         }
     }
