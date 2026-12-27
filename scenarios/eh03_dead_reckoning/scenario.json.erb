@@ -20,10 +20,13 @@ v_drawer_pins   = v_pins.call  # joan_drawer, joan_drawer_key (hook board)
 v_toolbox_pins  = v_pins.call  # conor_toolbox, conor_toolbox_key (hook board)
 v_berth_pins    = v_pins.call  # footlocker_<s> x5, berth_ring (berth_key_ring in the key cabinet)
 v_master_card   = 'SHIP-MASTER-01'
+v_kit_card      = 'SHIP-ENG-02' # Kits: Kit's own card, engine room only (con artist copies it)
 # The foredeck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
 v_foredeck      = SecureRandom.hex(8)
 
-v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'calmAfterLeashMs' => 6000, 'maxHP' => 100 } }.to_json
+# Kits: s_fight_hold keeps every crew member calm until the opening call ends, and again from the last bell (KITS_PLAN_V3 5).
+v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'calmAfterLeashMs' => 6000, 'maxHP' => 100,
+                           'wakeHoldGlobal' => 's_fight_hold' } }.to_json
 v_ink = ->(n) { "scenarios/eh03_dead_reckoning/ink/s_#{n}.json" }
 # Nobody is in two places: whoever the foredeck shows is gone from their own room, unless they fell there.
 # hiddenIf covers a room loaded later, the mapping one already loaded (both take && only).
@@ -46,6 +49,11 @@ v_calm = {
   'conor' => "Yeah, you'd better run.", 'luis' => 'Go and cool off. Then come and eat.',
   'beatrix' => "Off you go, dear. I'm too old for this."
 }
+# Kits: the barker (key) and whose shot they react to. Only the mess has two people in it; the other shots get a handler text.
+v_shot_barks = {
+  'beatrix' => ['luis', "Luis! Oh my word, somebody help him!"],
+  'luis' => ['beatrix', "She's a passenger! What is wrong with you?"]
+}
 v_crew = lambda do |s, name, sprite, x, y|
   # A member's bow figure sets s_<s>_forward when it shows (foredeck v_bow), and only then: a member's record may not
   # read how their story went (DL51), hence one relay global each.
@@ -53,6 +61,9 @@ v_crew = lambda do |s, name, sprite, x, y|
   # Z5: the calm also marks the fight, so the ink refuses errands afterwards as it does after a lost fight.
   gone['eventMappings'] += [{ 'eventPattern' => "npc_calmed:#{s}", 'bark' => v_calm.fetch(s) },
                             { 'eventPattern' => "npc_calmed:#{s}", 'setGlobal' => { "s_#{s}_fought" => true } }]
+  # Kits: when the other one in the mess is shot, this one says so. No condition: DL51 forbids pq_ reads here.
+  shot, line = v_shot_barks[s]
+  gone['eventMappings'] << { 'eventPattern' => "npc_shot:#{shot}", 'onceOnly' => true, 'bark' => line, 'barkInRoomOnly' => true } if shot
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
@@ -68,6 +79,7 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
+  "goodbyeSaidOnce": true,
   "narrator": { "id": "narrator", "skipTextValidation": true,
     "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
   "startPosition": { "x": 7.5, "y": 3.4 },
@@ -107,6 +119,31 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
+<%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
+    casebook or cards. Each kit gives at most one shortcut, and every tool can also be found aboard. %>
+<%
+v_pick = { 'type' => 'lockpick', 'name' => 'Pick set', 'takeable' => true, 'observations' => 'A tension wrench and a few picks in a cloth roll.' }
+v_prints = { 'type' => 'fingerprint_kit', 'name' => 'Fingerprint kit', 'takeable' => true, 'observations' => 'Powder, a brush and lifting tape.' }
+v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => true,
+             'observations' => 'A small plug that goes between a keyboard and its computer and records what is typed.' }
+v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
+v_roles = [
+  ['examiner', 'Forensic examiner', 'A pick set that opens small locks, and a print kit that shows which keys on a keypad get pressed.',
+   [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox joan_drawer footlocker_dev footlocker_joan footlocker_conor footlocker_luis footlocker_beatrix]),
+    v_prints.merge('id' => 's_role_prints')]],
+  ['technician', 'Technician', 'Two keyloggers. Plug one into a keyboard lead and it records the next password typed on that computer.',
+   [v_logger.merge('id' => 's_role_logger_a'), v_logger.merge('id' => 's_role_logger_b')]],
+  ['con_artist', 'Con artist', 'A knack for getting the crew to hand things over, and a copier that copies key cards.',
+   [{ 'type' => 'rfid_cloner', 'id' => 's_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
+      'saved_cards' => [], 'observations' => 'A handheld copier for key cards.' }]],
+  ['private_eye', 'Private eye', 'A six-shot revolver that puts someone down from across a room, and a print kit.',
+   [v_gun.merge('id' => 's_role_revolver'), v_prints.merge('id' => 's_role_prints_pe')]]
+]
+%>
+  "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
+    start = { "s_role_#{id}" => true }
+    start['s_has_copier'] = true if id == 'con_artist'
+    { 'id' => id, 'name' => name, 'summary' => summary, 'items' => items, 'startGlobals' => start } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["handler"], "observations": "My number's on speed dial." },
@@ -130,6 +167,19 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
 <% end %>
     "cap_range_told": false,
     "kit_asked_cabins": false,
+    "player_role": "",
+    "s_role_examiner": false,
+    "s_role_technician": false,
+    "s_role_con_artist": false,
+    "s_role_private_eye": false,
+    "s_has_copier": false,
+    "s_rounds": 6,
+    "s_gun_warned": false,
+    "s_fight_hold": true,
+    "s_call_answered": false,
+    "s_handler_first_wrong": false,
+    "s_mess_pc_bugged": false,
+    "s_mess_pc_captured": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "pq_finale": false,
@@ -398,6 +448,8 @@ v_case = {
     ],
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
+    # Kits: the revolver. Six rounds in all, and a shot accuses only the one it hits.
+    'shot' => { 'roundsGlobal' => 's_rounds', 'rounds' => 6, 'warnGlobal' => 's_gun_warned', 'accuses' => 'target' },
     'solution' => v_s.to_h { |s| [s, s == 'dev' ? 'cultist' : nil] },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the ones who answer to the sea. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => "Put down anyone you are sure of. When you are done, sign off the night's log by the chart table.",
@@ -437,13 +489,12 @@ v_case = {
           'text' => %w[mark clean].zip(v_hs_text.fetch("hs_#{subj}_#{sl.downcase}")).to_h,
           'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
       end,
-      # Written by hand (RE2 10.3): each lock and its two routes.
+      # Written by hand (RE2 10.3): each lock and its two routes. The key cabinet is out: Kit's key is its one route.
       'requiredLocks' => {
-        'engine_control_door' => %w[master_card spare_master_card],
+        'engine_control_door' => %w[master_card spare_master_card kit_engine_card],
         'engine_pc' => %w[captain_login card_sleeve], 'autopilot_pc' => %w[captain_login card_sleeve],
         'mess_pc' => %w[captain_login card_sleeve], 'satlink_terminal' => %w[captain_login card_sleeve],
         'scanner_pc' => %w[desk_sticker comms_sheet],
-        'key_cabinet' => %w[lockpick cabinet_key],
         'joan_drawer' => %w[lockpick joan_drawer_key], 'conor_toolbox' => %w[lockpick conor_toolbox_key],
         'footlocker_dev' => %w[lockpick berth_ring], 'footlocker_joan' => %w[lockpick berth_ring],
         'footlocker_conor' => %w[lockpick berth_ring], 'footlocker_luis' => %w[lockpick berth_ring],
@@ -548,7 +599,7 @@ v_objs = {
                v_slips_in.call('autopilot_pc'), v_autopilot_lock)),
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 3.6, 3.3,
                "Dev's phone, face down by the wheel. It has a four-digit PIN. Its lock screen hint: Day and month I got my ticket.",
-               v_slips_in.call('dev_phone'), { 'lockType' => 'pin', 'requires' => v_dev_pin }),
+               v_slips_in.call('dev_phone'), { 'lockType' => 'pin', 'requires' => v_dev_pin, 'dustable' => true }),
     v_on.call(v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
                 "The chart table. Tonight's chart is pinned down.", 1.5, 5.0, 'chart')),
     v_on.call(v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
@@ -560,18 +611,28 @@ v_objs = {
   ],
   'captain_cabin' => [
     v_on.call(v_note.call('comms_sheet', 'Comms sheet', "Radio room scanner login: #{v_scanner_login}", 'A comms sheet clipped to the desk.', 4.3, 2.0)),
-    v_box.call('safe', 'key_cabinet', 'Key cabinet', 'key_cabinet1', 6.3, 0.8, 'A small key cabinet on the wall, with a little lock.',
+    v_box.call('safe', 'key_cabinet', 'Key cabinet', 'key_cabinet1', 6.3, 0.8,
+               "A small key cabinet on the wall, with a little lock. Anything taken off the crew in port is kept in here.",
                [{ 'type' => 'keycard', 'id' => 'spare_master_card', 'name' => 'Spare master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The spare master card. #{v_sleeve}" },
                 { 'type' => 'notes', 'id' => 'crew_list', 'name' => 'Crew list', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'text' => v_crew_list, 'observations' => 'The crew list, with certificate dates.' },
-                v_key.call('berth_ring', 'Crew footlocker keys', v_berth_pins, 'A key ring with a tag: Crew footlockers.')] +
+                v_key.call('berth_ring', 'Crew footlocker keys', v_berth_pins, 'A key ring with a tag: Crew footlockers.'),
+                # Kits: finds (plan 2). The copier sets s_has_copier when picked up, so Kit's copy choice shows for any role.
+                v_prints.merge('id' => 's_found_prints'),
+                { 'type' => 'rfid_cloner', 'id' => 's_found_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
+                  'saved_cards' => [], 'observations' => 'A handheld copier for key cards.',
+                  'onPickup' => { 'setVariable' => { 's_has_copier' => true } } },
+                v_gun.merge('id' => 's_found_revolver')] +
                  v_slips_in.call('key_cabinet'),
-               v_key_lock.call('cabinet_key', v_cabinet_pins))
+               # Kits: only Kit's key opens it (the captain's say-so comes first), so no pick and no requiredLocks entry.
+               v_key_lock.call('cabinet_key', v_cabinet_pins).merge('pickable' => false))
   ],
   'radio_room' => [
     v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 5.95, 4.15, "Conor's toolbox, his name on the lid, with a hasp for a small padlock.",
-               [v_items['conor_price_list']] + v_slips_in.call('conor_toolbox'), v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
+               [v_items['conor_price_list']] + v_slips_in.call('conor_toolbox') +
+                 [v_logger.merge('id' => 's_found_logger', 'observations' => 'A keylogger, still in its bag. It records what is typed on a keyboard.')],
+               v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
     v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
                v_slips_in.call('scanner_pc'), v_password.call(v_scanner_login))),
     v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the ship login.',
@@ -587,6 +648,25 @@ v_objs = {
                [v_items['ninth_tray']])),
     v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. It runs on the ship login.',
                v_slips_in.call('mess_pc'), v_password.call(v_ship_login))),
+    # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
+    # ink), the keylogger shows what she typed.
+    v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
+                'observations' => "The mess PC's keyboard lead, plugged in round the back.",
+                'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_bugged === true',
+                                            'value' => 'Your keylogger is on the lead, out of sight.' }],
+                'requiresItem' => 'keylogger', 'consumesItem' => true,
+                'requiresItemHint' => 'Just the keyboard lead.',
+                'requiresItemCondition' => 'globalVars.s_mess_pc_bugged !== true',
+                'requiresItemConditionHint' => 'Your keylogger is already on it.',
+                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 's_mess_pc_bugged', 'value' => true },
+                                        { 'type' => 'hint', 'title' => 'Keylogger', 'message' => 'It will catch the next password typed on this PC.' }] }, 7.0, 1.9),
+    v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_capture', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
+                'revealOnGlobal' => 's_mess_pc_captured',
+                # The capture sits in a variant on the same global: the validator's opening walk reads `text` and
+                # `observations` but not revealOnGlobal, so a plain text here counted the ship login as free at the start.
+                'observations' => 'Your keylogger.',
+                'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_captured === true',
+                                            'value' => "Your keylogger, with what Beatrix typed on the mess PC: ormecrew, #{v_ship_login}" }] }, 8.2, 2.2),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
                [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true,
                   'observations' => 'A pick set in a canvas roll, behind the spare gloves.' }])
@@ -649,6 +729,31 @@ end
                 { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 1500, 'message' => "When you're done, the log's by the chart table." },
                   'setGlobal' => { 's_signoff_told' => true } }.to_json }.join(",\n            ") %>,
+<%# Kits: one text after each knock-out, whether that one answered to the sea; shorter delay than the sign-off reminder, so it comes first. %>
+<%# The "again" row must come before the first-time row, which sets s_handler_first_wrong. %>
+            <%= v_s.flat_map { |s|
+              name = v_first[s]
+              [['beaten', 'value === true', "#{name} was one of them. Good call.", {}],
+               ['wronged', 'value === true && globalVars.s_handler_first_wrong === true',
+                "#{name} wasn't one of them either. That's more than one innocent person now. Stop and go through the casebook.", {}],
+               ['wronged', 'value === true && globalVars.s_handler_first_wrong !== true',
+                "#{name} wasn't one of them. Check the casebook before you go for anyone else.",
+                { 'setGlobal' => { 's_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
+                { 'eventPattern' => "global_variable_changed:pq_#{s}_#{k}", 'condition' => condition, 'onceOnly' => true,
+                  'sendTimedMessage' => { 'delay' => 1000, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
+<%# Kits: a reload with the opening call already answered lifts the hold on fights (a trigger would miss game_loaded). %>
+<%# s_briefing_done covers a save from before s_call_answered existed: its call never rings again. %>
+            { "eventPattern": "game_loaded", "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
+            { "eventPattern": "global_variable_changed:s_gun_warned", "condition": "value === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and there are no more at sea. A shot accuses whoever it hits and nobody else. Don't fire on a hunch." } },
+<%# Kits: Dev, Joan and Conor are alone in their rooms when shot, so the handler says it. The mess pair bark (v_shot_barks). %>
+            <%= { 'dev' => 'You shot Dev at the wheel. Somebody else had better know how to steer.',
+                  'joan' => 'You shot Joan in her own engine room. I hope you were sure.',
+                  'conor' => "You shot Conor. The radio's all yours now. You'd better be right." }.map { |s, text|
+                  { 'eventPattern' => "npc_shot:#{s}", 'onceOnly' => true, 'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.to_json }.join(",\n            ") %>,
+            { "eventPattern": "global_variable_changed:s_mess_pc_captured", "condition": "value === true", "onceOnly": true,
+              "actions": [ { "type": "hint", "title": "Keylogger", "message": "Your keylogger on the mess PC caught Beatrix's sign-in." } ] },
 <%# Laptop slice: a wrong technique on a target's real weakness warns once, then closes that weakness (fixedIf). Shut row first. Never "switched off": a keyboard sign-in still lets a remote session open. %>
             <%= { 'satlink_terminal' => ['satlink_terminal.signin.crew_login', 'The sat-link terminal', 'The sat-link terminal now locks out repeated guesses.'],
                   'autopilot_pc' => ['autopilot_pc.maintenance.maker_login', 'The autopilot PC', 'The autopilot PC now refuses the account it shipped with.'] }.flat_map { |pc, (finding, the_pc, now_shut)|
@@ -707,6 +812,8 @@ end
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
+<%# Kits: the con artist's use. Kit's own card opens only the engine room; a copier copies it in talk (s_kit.ink). %>
+          "creds": { "card": { "card_id": <%= v_kit_card.to_json %>, "name": "Engine room card" } }, "staff": false,
           "itemsHeld": [
             { "type": "key", "id": "cabinet_key", "opens_lock": "cabinet_key", "name": "Key cabinet key", "takeable": true,
               "keyPins": <%= v_cabinet_pins.to_json %>, "observations": "A small key on a tag: CAPTAIN'S KEY CABINET." }
@@ -716,7 +823,7 @@ end
     },
     "engine_control": {
       "type": "room_eh03c_engine", "door_sign": "Engine Control",
-      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>],
+      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>],
       "connections": { "east": "crew_corridor" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#484c66", "lights": [{"x": 5.0, "y": 3.0, "color": "#ffbc70", "radius": 130, "intensity": 0.75, "switched": true}, {"x": 5.0, "y": 6.38, "color": "#e8b080", "radius": 125, "intensity": 0.75, "switched": true}, {"x": 8.25, "y": 1.25, "color": "#ff5a48", "radius": 80, "intensity": 0.4}, {"x": 1.75, "y": 8.19, "color": "#ffbc70", "radius": 80, "intensity": 0.45, "switched": true}, {"x": 5.0, "y": 9.06, "color": "#8ca4d8", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 1.81, "y": 4.38, "color": "#8ca4d8", "radius": 70, "intensity": 0.25, "switched": true}, {"x": 4.6, "y": 2.0, "color": "#a8d8a0", "radius": 75, "intensity": 0.4}], "glow": [{"x": 3.25, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.6}, {"x": 3.88, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.5}, {"x": 4.81, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.7}, {"x": 5.25, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.6}, {"x": 5.75, "y": 1.94, "color": "#ff6850", "radius": 8, "intensity": 0.7}, {"x": 8.0, "y": 0.94, "color": "#e06050", "radius": 24, "intensity": 0.2}]},
       "npcs": [
@@ -892,7 +999,12 @@ v_fore << v_cap
           "condition": <%= %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === true" }.join(' || ').to_json %> } ] },
 <%# set_global emits on every call, so the night log reopens the rite screen each time it is used. %>
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
-      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
+      "actions": [ { "type": "set_global", "key": "s_fight_hold", "value": true },
+                   { "type": "open_rite", "trigger": "auto" } ] },
+<%# Kits: closing the answered opening call (or any handler thread after it) lifts the hold on fights, until the last bell. %>
+    { "id": "t_s_hold_on_close", "on": "conversation_closed:handler", "once": false,
+      "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true || globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true",
+      "actions": [ { "type": "set_global", "key": "s_fight_hold", "value": false } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
 <%# Route triggers: each fires when the record is read (non-takeable slips send item_picked_up with onRead); joan_logbook on pick-up. %>
