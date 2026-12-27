@@ -1,0 +1,62 @@
+{
+ "globals": {
+  "pq_finale": true,
+  "s_on_foredeck": true,
+  "ship_grade": "middle"
+ },
+ "steps": [
+  {
+   "talk": "handler",
+   "knot": "foredeck_call",
+   "picks": [
+    "minute"
+   ]
+  },
+  {
+   "expect": {
+    "s_debrief_go": false
+   }
+  },
+  {
+   "note": "reload on the foredeck, ink kept"
+  },
+  {
+   "talk": "handler",
+   "reload": "page"
+  },
+  {
+   "offered": [
+    "Run the debrief"
+   ]
+  },
+  {
+   "note": "reload on the foredeck, ink wiped"
+  },
+  {
+   "talk": "handler",
+   "reload": "wipe"
+  },
+  {
+   "offered": [
+    "I'm ready for the debrief"
+   ]
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "ready for the debrief",
+    "Run the debrief"
+   ]
+  },
+  {
+   "expect": {
+    "s_debrief_go": true
+   }
+  },
+  {
+   "tags": {
+    "ending_check": 1
+   }
+  }
+ ]
+}

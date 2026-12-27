@@ -1,0 +1,60 @@
+{
+ "steps": [
+  {
+   "talk": "handler",
+   "picks": [
+    "How does the night end"
+   ]
+  },
+  {
+   "notOffered": [
+    "Go below",
+    "Where do I go now"
+   ]
+  },
+  {
+   "set": {
+    "pq_last_bell": true
+   }
+  },
+  {
+   "talk": "handler"
+  },
+  {
+   "offered": [
+    "Go below"
+   ]
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Go below"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 1
+   }
+  },
+  {
+   "set": {
+    "pq_finale": true
+   }
+  },
+  {
+   "talk": "handler"
+  },
+  {
+   "offered": [
+    "Where do I go now"
+   ]
+  },
+  {
+   "notOffered": [
+    "Go below",
+    "How does the night end",
+    "Run the debrief"
+   ]
+  }
+ ]
+}
