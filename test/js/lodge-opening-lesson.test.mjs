@@ -440,7 +440,7 @@ function refusedGame() {
 test('refused, then asked for in the thread with nothing found: same directions, and the first clue is texted', () => {
     const g = refusedGame();
     assert.ok(offersLate(g));
-    const reply = g.talk('hub', ['Go on, then. Show me how the clues work.']);
+    const reply = g.talk('hub', ['Show me how the clues work.']);
     assert.match(reply.text, /Find Professor Quayle in the library/);
     assert.match(reply.text, /When you've found something, I'll text you\./);
     assert.ok(reply.choices.includes('Nothing for now.'));
