@@ -1603,7 +1603,26 @@
         },
         "dealt": {
           "type": "object",
-          "description": "Written by the server at game creation; never authored."
+          "description": "Written by the server at game creation; never authored.",
+          "required": ["seed", "slots"],
+          "patternProperties": {
+            "^_": {}
+          },
+          "additionalProperties": false,
+          "properties": {
+            "seed": {
+              "type": "integer"
+            },
+            "slots": {
+              "type": "object",
+              "x-id-map": true,
+              "description": "Mark id to the pool event dealt into it.",
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
       }
     },
