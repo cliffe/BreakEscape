@@ -317,7 +317,8 @@ export class PlayerCombat {
    * A press that swings at air while someone it could hit stands within reach to the side or behind says so
    * ("Turn to face them"), at most once every FACING_AWAY_GAP_MS. Only words: the hit rules, reach and timing are
    * the same. Not with something already in the swing, after a "Too far away" from the same press (attack() asks
-   * only when that one stayed quiet), or for the tutorial's practice punch. Who counts is who a punch thrown their way would reach (swingReaches, the hit test).
+   * only when that one stayed quiet), or for the tutorial's practice punch. Who counts: a hostile or a calm authored foe
+   * (isCalmFoe) that a punch thrown their way would reach (swingReaches, the hit test); friendly or staff NPCs never.
    */
   cueFacingAway() {
     const now = Date.now();
@@ -333,6 +334,8 @@ export class PlayerCombat {
       for (const sprite of window.rooms[roomId]?.npcSprites || []) {
         if (!sprite?.npcId || !sprite.visible || isGone(sprite)) continue;
         if (hostile?.isNPCNonCombatant?.(sprite.npcId) || hostile?.isNPCKO?.(sprite.npcId)) continue; // a punch passes through them
+        // Only a foe: a hostile, or a calm NPC the scenario wrote as able to fight. Friendly staff behind you are not a target.
+        if (hostile?.isNPCHostile?.(sprite.npcId) !== true && !this.isCalmFoe?.(sprite)) continue;
         const direction = this.directionTo(sprite);
         if (direction !== facing && this.swingReaches(sprite, direction)) { behind = true; break; }
       }
