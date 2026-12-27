@@ -2059,8 +2059,14 @@ function questSetup({ questConfirm = 'vouch', say = true, items } = {}) {
         }
     });
     const posts = [];
-    t.api.post = async (endpoint, body) => { posts.push([endpoint, clone(body)]); return { facts: [], effects: [] }; };
-    return { ...t, asked, posts, answer: (v) => { answer = v; } };
+    let ticks = [true, true];
+    const stepAsks = [];
+    t.api.post = async (endpoint, body) => {
+        if (endpoint === '/deduction/quest_steps') { stepAsks.push(ticks); return ticks ? { steps: { ded_x: ticks } } : {}; }
+        posts.push([endpoint, clone(body)]);
+        return { facts: [], effects: [] };
+    };
+    return { ...t, asked, posts, stepAsks, answer: (v) => { answer = v; }, ticks: (v) => { ticks = v; } };
 }
 
 test('questConfirm: confirm sends one request; the popup carries the item and name, safe button first, dismissable', async () => {
@@ -2114,9 +2120,39 @@ test('questConfirm: absent or malformed asks nothing and sends as before', async
     }
 });
 
-test('questConfirm: the object form is the author\'s text; a quest item not held is called "it"', async () => {
-    const t = questSetup({ questConfirm: { heading: '<name>?', body: 'Take <item>.', confirm: 'Yes', cancel: 'No' }, items: [] });
+test('questConfirm: the object form is the author\'s text', async () => {
+    const t = questSetup({ questConfirm: { heading: '<name>?', body: 'Take <item>.', confirm: 'Yes', cancel: 'No' } });
     await t.rt.doQuest('ded_x');
-    assert.deepEqual(t.asked[0].slice(0, 3), ['Ada Okafor?\n\nTake keepsake.', 'Yes', 'No']);
+    assert.deepEqual(t.asked[0].slice(0, 3), ['Ada Okafor?\n\nTake the locket.', 'Yes', 'No']);
+    t.rt.uninstall();
+});
+
+test('questConfirm: no popup when the server is known to refuse; the request still goes and the server answers', async () => {
+    const cases = {
+        'already handed': { setUp: () => { window.gameState.globalVariables.pq_ded_x_handed = true; } },
+        'item not held': { items: [] },
+        'a step open': { setUp: (t) => t.ticks([true, false]) }
+    };
+    for (const [name, { items, setUp }] of Object.entries(cases)) {
+        const t = questSetup({ items, say: false });
+        setUp?.(t);
+        await t.rt.doQuest('ded_x');
+        assert.equal(t.asked.length, 0, name);
+        assert.deepEqual(t.posts, [['/deduction/quest', { suspect: 'ded_x' }]], name);
+        t.rt.uninstall();
+    }
+});
+
+test('questConfirm: steps unknown (no answer) still asks; a stale open tick is asked again', async () => {
+    const t = questSetup({ say: false });
+    t.ticks(null);
+    await t.rt.doQuest('ded_x');
+    assert.equal(t.asked.length, 1, 'not known to be refused');
+    t.ticks([false, false]);
+    await t.rt.refreshQuestSteps?.();
+    t.ticks([true, true]);
+    await t.rt.doQuest('ded_x');
+    assert.equal(t.asked.length, 2, 'the server\'s ticks now are what count');
+    assert.equal(t.posts.length, 0);
     t.rt.uninstall();
 });

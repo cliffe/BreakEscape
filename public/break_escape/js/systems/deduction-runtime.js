@@ -1862,12 +1862,29 @@ export function installDeductionRuntime({
      * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
      */
     const questRunning = new Set();
+    /**
+     * True when the browser knows the server will refuse the hand-over: already handed, the item not held, or a step
+     * open. A cached tick that is not yet met is asked again, since a stale one would skip the warning on a hand-over
+     * the server takes; an answer that fails counts as not known. The server stays the judge.
+     */
+    async function knownRefusal(s, q) {
+        if (readG(`pq_${s}_handed`) === true) return true;
+        const items = window.inventory?.items;
+        if (typeof q.item === 'string' && q.item && Array.isArray(items) && !heldItemIds(items).includes(q.item)) return true;
+        const met = (steps) => Array.isArray(steps) && steps.every((t) => t === true);
+        if (met(questStepsCache?.[s])) return false;
+        const { answer } = await queued('quest_steps', {});
+        const steps = answer?.steps?.[s];
+        return Array.isArray(steps) && !met(steps);
+    }
     /** True to go on: no questConfirm setting (or no gameConfirm), or the player chose to hand it over. */
     async function confirmQuest(s) {
         const q = isObj(deduction.quests) && isObj(deduction.quests[s]) ? deduction.quests[s] : {};
         const item = typeof q.item === 'string' ? heldItemName(window.inventory?.items, q.item) : '';
         const prompt = questConfirmPrompt(deduction.questConfirm, { item: item || 'it', name: nameOf(s) });
         if (!prompt || typeof window.gameConfirm !== 'function') return true;
+        if (await knownRefusal(s, q)) return true; // no warning before a refusal: send, and the refusal path answers
+        if (!installed) return false;
         return (await window.gameConfirm(prompt.message, prompt.confirm, prompt.cancel, { safeFirst: true, dismissable: true })) === true;
     }
     function doQuest(s) {
