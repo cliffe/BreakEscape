@@ -950,18 +950,138 @@
         "rams": { "type": "integer", "minimum": 1 },
         "waterlineY": { "type": "number" },
         "pictureX": { "type": "number" },
-        "heights": { "type": "object" },
-        "ms": { "type": "object" },
-        "slam": { "type": "object" },
+        "heights": {
+          "type": "object",
+          "properties": {
+            "low": { "type": "number" },
+            "lowAfterHit2": { "type": "number" },
+            "high": { "type": "number" },
+            "recoil": { "type": "number" }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
+        "ms": {
+          "type": "object",
+          "properties": {
+            "rise": { "type": "number", "minimum": 0 },
+            "flat": { "type": "number", "minimum": 0 },
+            "surfacing": { "type": "number", "minimum": 0 },
+            "high": { "type": "number", "minimum": 0 },
+            "highAfterHit": { "type": "array", "items": { "type": "number", "minimum": 0 } },
+            "highFirst": { "type": "number", "minimum": 0 },
+            "sinking": { "type": "number", "minimum": 0 },
+            "low": { "type": "number", "minimum": 0 },
+            "lowStory": { "type": "number", "minimum": 0 },
+            "rising": { "type": "number", "minimum": 0 },
+            "recoil": { "type": "number", "minimum": 0 },
+            "runUp": { "type": "number", "minimum": 0 },
+            "runUpEngine": { "type": "number", "minimum": 0 },
+            "comeAbout": { "type": "number", "minimum": 0 },
+            "comeAboutWheel": { "type": "number", "minimum": 0 },
+            "slamFirst": { "type": "number", "minimum": 0 },
+            "slamEvery": { "type": "number", "minimum": 0 },
+            "slamWarn": { "type": "number", "minimum": 0 },
+            "sonarEarly": { "type": "number", "minimum": 0 },
+            "beats": { "type": "array", "items": { "type": "number", "minimum": 0 } }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
+        "slam": {
+          "type": "object",
+          "properties": {
+            "size": { "type": "number", "minimum": 0 },
+            "perWindow": { "type": "number", "minimum": 0 },
+            "damageFrac": { "type": "number", "minimum": 0 },
+            "damageFracStory": { "type": "number", "minimum": 0 },
+            "koAfter": { "type": "number", "minimum": 0 },
+            "koAfterStory": { "type": "number", "minimum": 0 }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
         "wheelLeavePx": { "type": "number" },
-        "camera": { "type": "object" },
-        "globals": { "type": "object" },
-        "lamps": { "type": "object" },
+        "camera": {
+          "type": "object",
+          "properties": {
+            "recoilLookUpPx": { "type": "number" },
+            "recoilEaseMs": { "type": "number" }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
+        "globals": {
+          "type": "object",
+          "properties": {
+            "turned": { "type": "string" },
+            "riseSeen": { "type": "string" },
+            "rams": { "type": "string" },
+            "down": { "type": "string" }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
+        "lamps": {
+          "type": "object",
+          "properties": {
+            "sonar": { "type": "string" },
+            "lookout": { "type": "string" },
+            "engine": { "type": "string" },
+            "wheel": { "type": "string" },
+            "radio": { "type": "string" }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
         "lampGreen": { "type": "string" },
-        "callouts": { "type": "object", "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3)." },
-        "labels": { "type": "object" },
-        "sounds": { "type": "object" }
-      }
+        "callouts": {
+          "type": "object",
+          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
+          "properties": {
+            "miss": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "sonar": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "lookout_port": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "lookout_starboard": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "foghorn": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "hit1": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "hit2": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "hit3": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "ending_mist": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "ending_reform": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "ending_shut": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
+        "labels": {
+          "type": "object",
+          "properties": {
+            "fullAhead": { "type": "string" },
+            "comingAbout": { "type": "string" }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
+        "sounds": {
+          "type": "object",
+          "properties": {
+            "groan": { "type": "string" },
+            "drip": { "type": "string" },
+            "slam": { "type": "string" },
+            "roar": { "type": "string" },
+            "hit": { "type": "string" },
+            "shriek": { "type": "string" },
+            "horn": { "type": "string" },
+            "splash": { "type": "string" },
+            "masonry": { "type": "string" }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        }
+      },
+      "patternProperties": { "^_": {} },
+      "additionalProperties": false
     },
     "globalVariables": {
       "type": "object",
