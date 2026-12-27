@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Tide cold caller",
+  "description": "A dealt tide event: the front desk phone rings and a man who says he is the lodge's insurer asks for the members list. Refuse, or ask for a number to ring back; give it away or ignore the phone and the list goes out.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "tide_events_caller",
+  "test_objective": "Verify the cold caller event: the server deals it, the desk phone rings and repeats, the call on the desk phone closes the event as handled when the player refuses or asks for a number, and giving the list away or ignoring the phone shows the cost"
+}
