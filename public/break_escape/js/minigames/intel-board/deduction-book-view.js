@@ -92,7 +92,7 @@ export function placeTip(tip, anchor) {
 function tipBox(root, st, rerender, S) {
     let tip = root.querySelector('.ded-cluetip');
     if (!tip) {
-        const x = h('button', { type: 'button', class: 'ded-btn ded-cluetip-close', 'data-control': 'cluetip-close', text: 'X', 'aria-label': S.goBack });
+        const x = h('button', { type: 'button', class: 'ded-btn ded-cluetip-close', 'data-control': 'cluetip-close', text: 'X', 'aria-label': S.bookCloseClue });
         x.addEventListener('click', () => { st.clueTip = null; rerender(); });
         tip = h('div', { class: 'ded-cluetip', id: 'ded-cluetip', role: 'tooltip', hidden: true }, h('span', { class: 'ded-cluetip-text' }), x);
         root.appendChild(tip);
@@ -106,6 +106,10 @@ function showTip(root, st, anchor, rerender, S, pinned) {
     tip.dataset.for = anchor.dataset.tip;
     tip.classList.toggle('is-pinned', !!pinned);
     tip.hidden = false;
+    // pinned words hold a button, so they are a note, not a tooltip (m5)
+    if (pinned) tip.setAttribute('role', 'note'); else tip.setAttribute('role', 'tooltip');
+    st.tipFor = anchor.dataset.tip;
+    for (const el of root.querySelectorAll('[aria-describedby="ded-cluetip"]')) el.removeAttribute('aria-describedby');
     anchor.setAttribute('aria-describedby', 'ded-cluetip');
     if (anchor.dataset.new === 'true') {
         if (!st.looked) st.looked = new Set();
@@ -119,6 +123,8 @@ function hideTip(root, st) {
     const tip = root.querySelector('.ded-cluetip');
     if (!tip || st.clueTip) return;
     tip.hidden = true;
+    st.tipFor = null;
+    for (const el of root.querySelectorAll('[aria-describedby="ded-cluetip"]')) el.removeAttribute('aria-describedby');
 }
 
 /** Make an element a clue: hover and focus show its words, a click pins or unpins them. */
@@ -126,11 +132,13 @@ function clueAnchor(el, id, text, ctx) {
     const { root, st, rerender, S } = ctx;
     el.dataset.tip = id;
     el.dataset.tipText = text;
-    el.addEventListener('mouseenter', () => { if (!st.clueTip) showTip(root, st, el, rerender, S, false); });
+    el.addEventListener('mouseenter', () => { if (!st.clueTip) { st.shut = null; showTip(root, st, el, rerender, S, false); } });
     el.addEventListener('mouseleave', () => hideTip(root, st));
-    el.addEventListener('focus', () => { if (st.shut === id) return;
+    // st.shut: the clue a second click closed, or '*' after Escape (the focus a redraw hands back shows nothing)
+    el.addEventListener('focus', () => { if (st.shut === id || st.shut === '*') return;
         if (!st.clueTip || st.clueTip === id) showTip(root, st, el, rerender, S, st.clueTip === id); });
-    el.addEventListener('blur', () => hideTip(root, st));
+    // a blur from a redraw has no relatedTarget: the closed clue stays closed when its focus comes back
+    el.addEventListener('blur', (e) => { if (e.relatedTarget && st.shut) st.shut = null; hideTip(root, st); });
     el.addEventListener('click', () => {
         const shut = st.clueTip === id;
         st.clueTip = shut ? null : id;
@@ -245,7 +253,7 @@ function ledger(book, ctx, msgs) {
         const card = h('li', { class: `ded-card ded-book-row${open ? ' is-open' : ''}`, 'data-suspect': s, 'data-full': String(!!r.full) });
         const who = h('button', { type: 'button', class: 'ded-book-who', 'data-control': `person-${s}`, 'aria-pressed': String(open) },
             headshot(s, handlers.social, BIG_FACE), h('span', { class: 'ded-card-who' }, h('span', { class: 'ded-name', text: sx.name }), sx.role ? h('span', { class: 'ded-role', text: sx.role }) : null));
-        who.addEventListener('click', () => { ctx.bs.person = s; ctx.bs.page = 'person'; ctx.bs.phone = 'person'; st.keyOpen = false; st.clueTip = null; ctx.rerender(); });
+        who.addEventListener('click', () => { ctx.bs.person = s; ctx.bs.page = 'person'; ctx.bs.phone = 'person'; st.keyOpen = false; st.clueTip = null; st.focusHead = narrowNow(); ctx.rerender(); });
         card.appendChild(who);
         const tiles = h('div', { class: 'ded-book-tiles' });
         const placed = ledgerPlaces(br);
@@ -317,7 +325,7 @@ function personPage(book, ctx, msgs) {
     const copies = copiesOf(ib);
     const found = br.tiles.filter((t) => t.entry).length;
     const head = h('header', { class: 'ded-book-phead' }, h('span', { class: 'ded-book-bigface' }, headshot(s, handlers.social, BIG_FACE)),
-        h('div', { class: 'ded-card-who' }, h('h3', { class: 'ded-h ded-name', text: sx.name }), sx.role ? h('p', { class: 'ded-role', text: sx.role }) : null,
+        h('div', { class: 'ded-card-who' }, h('h3', { class: 'ded-h ded-name', text: sx.name, tabindex: '-1', 'data-control': 'person-head', 'data-suspect': s }), sx.role ? h('p', { class: 'ded-role', text: sx.role }) : null,
             h('p', { class: 'ded-book-count', text: fillString(S.bookCluesOf, { found, total: br.tiles.length }) })));
     const sec = h('section', { class: 'ded-book-person', 'data-page': 'person', 'data-suspect': s }, head);
     // the verdict buttons (markCell, as the icon board's) sit in the header; the guilty or clear popover goes under it
@@ -516,12 +524,20 @@ export function renderBookBoard(root, model, handlers, st) {
     if (st.clueTip && !anchor) st.clueTip = null;
     if (anchor) {
         showTip(root, st, anchor, rerender, S, true);
-        const onDown = (e) => { if (!e.target.closest || !e.target.closest('.ded-cluetip, [data-tip]')) { st.clueTip = null; st.offTile = null; document.removeEventListener('pointerdown', onDown, true); rerender(); } };
+        const onDown = (e) => {
+            if (e.target.closest && e.target.closest('.ded-cluetip, [data-tip]')) return;
+            st.clueTip = null; st.offTile = null;
+            document.removeEventListener('pointerdown', onDown, true);
+            const tip = root.querySelector('.ded-cluetip');
+            if (tip) { tip.hidden = true; tip.classList.remove('is-pinned'); }
+            st.tipFor = null;
+            for (const el of root.querySelectorAll('[aria-describedby="ded-cluetip"]')) el.removeAttribute('aria-describedby');
+        };
         document.addEventListener('pointerdown', onDown, true);
         st.offTile = () => document.removeEventListener('pointerdown', onDown, true);
     }
     if (st.refocus) { const el = root.querySelector(`[data-tip="${st.refocus}"]`); st.refocus = null; if (el) el.focus({ preventScroll: true }); }
-    st.shut = null;
+    if (st.focusHead) { st.focusHead = false; const el = root.querySelector('[data-control="person-head"]'); if (el) el.focus({ preventScroll: true }); }
     watch(root, st, rerender);
     st.rendered = true;
     return msgs;

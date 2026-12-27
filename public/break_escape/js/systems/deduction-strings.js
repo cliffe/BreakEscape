@@ -138,6 +138,7 @@ const TABLE = {
     makeCall: 'Make the call',
     confirmCall: 'Confirm the call',
     goBack: 'Go back',
+    bookCloseClue: 'Close clue text',
     markEveryone: 'Mark every suspect first. Still undecided: <names>.',
     // first punch
     firstPunch: 'Knocking out a suspect counts as accusing them.',

@@ -66,7 +66,8 @@ function saveWords(on) {
 export function closeIconLayers(st, refresh) {
     if (!st) return false;
     let done = false;
-    if (st.clueTip) { st.clueTip = null; done = true; } // the casebook book's pinned clue text (deduction-book-view.js)
+    // the casebook book's clue text (deduction-book-view.js), pinned or shown on hover or focus: it closes and stays closed
+    if (st.clueTip || st.tipFor) { st.shut = '*'; st.clueTip = null; st.tipFor = null; done = true; }
     else if (st.tilePop) { st.tilePop = null; done = true; }
     else if (st.supplyPop) { st.supplyPop = null; done = true; }
     else if (st.keyOpen) { st.keyOpen = false; done = true; }

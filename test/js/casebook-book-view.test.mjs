@@ -235,3 +235,68 @@ test('a clue only someone told you is hearsay in pencil, never Certain, and the 
     assert.equal(rows.length, 1, 'one row for the clue Venn told you');
     assert.match(rows[0].textContent, /Hearsay\. Heard from Helen Venn/);
 });
+
+test('Escape closes pinned words and they stay closed; the next Escape closes the casebook', async () => {
+    const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+    let ended = 0;
+    window.MinigameFramework.endMinigame = () => { ended += 1; };
+    const found = boxes(scene, 'okafor')[0];
+    found.focus();
+    click(found);
+    assert.ok(tipOf(scene).classList.contains('is-pinned'));
+    scene.requestClose();
+    assert.equal(tipOf(scene), null, 'the words are shut, not shown again unpinned');
+    assert.equal(document.activeElement.dataset.tip, found.dataset.tip, 'focus stays on the clue');
+    scene._deduction.render();
+    assert.equal(tipOf(scene), null, 'a redraw keeps them shut');
+    assert.equal(ended, 0);
+    scene.requestClose();
+    assert.ok(ended > 0 || !scene.container.querySelector('.ded-book'), 'the second Escape closes the casebook');
+});
+
+test('Escape closes words shown on hover or focus before it closes the casebook (WCAG 1.4.13)', async () => {
+    const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+    let ended = 0;
+    window.MinigameFramework.endMinigame = () => { ended += 1; };
+    const found = boxes(scene, 'okafor')[0];
+    found.focus();
+    assert.ok(tipOf(scene), 'focus shows the words');
+    assert.equal(found.getAttribute('aria-describedby'), 'ded-cluetip');
+    scene.requestClose();
+    assert.equal(tipOf(scene), null);
+    assert.equal(ended, 0, 'the casebook is still open');
+    assert.equal(scene.container.querySelectorAll('[aria-describedby]').length, 0, 'no stale describedby');
+    hover(boxes(scene, 'okafor')[1]);
+    assert.ok(tipOf(scene), 'hover on another clue shows its words');
+    scene.requestClose();
+    assert.equal(tipOf(scene), null);
+    assert.equal(ended, 0);
+});
+
+test('pinned words are a note with a labelled X; a tap elsewhere closes them and still reaches what it hit', async () => {
+    const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+    click(boxes(scene, 'okafor')[0]);
+    const tip = tipOf(scene);
+    assert.equal(tip.getAttribute('role'), 'note');
+    assert.equal(tip.querySelector('.ded-cluetip-close').getAttribute('aria-label'), 'Close clue text');
+    const tab = scene.container.querySelector('[data-control="book-counts"]');
+    tab.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
+    assert.equal(tipOf(scene), null);
+    assert.ok(tab.isConnected, 'no redraw between pointerdown and click');
+    click(tab);
+    assert.ok(scene.container.querySelector('.ded-book-counts'), 'one tap opened the tab');
+});
+
+test('phone: tapping a name puts focus on that person page heading', async () => {
+    const mm = window.matchMedia;
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+    try {
+        const { scene } = await openBook(['a_okafor_pass']);
+        const who = scene.container.querySelector(`[data-control="person-${A}okafor"]`);
+        who.focus();
+        click(who);
+        const el = document.activeElement;
+        assert.equal(el.dataset.control, 'person-head');
+        assert.equal(el.dataset.suspect, `${A}okafor`);
+    } finally { window.matchMedia = mm; }
+});
