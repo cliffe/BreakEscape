@@ -39,7 +39,8 @@ export const SCENERY = Object.freeze({
     // They stop at picture x 188 / 500; his head is never left of x 212 or right of 474.
     lintel: Object.freeze({ top: 372, full: 220, bottom: 204, reach: 124, taper: 80 }),
     world: Object.freeze({ left: 700, right: 700, up: 760, down: 560 }),   // px drawn round the room
-    mist: Object.freeze({ count: 56, ichor: 24, dust: 18, colour: 0x5fae6a, lit: 0x9be08e, dim: 0x2f6a3c }),   // 80 puffs and drops at most
+    mist: Object.freeze({ count: 56, ichor: 24, dust: 18, colour: 0x5fae6a, lit: 0x9be08e, dim: 0x2f6a3c,   // 80 clumps and drops at most
+        fogDim: 0x2a4640, fog: 0x3a5c50, fogCore: 0x56806a, fogA: Object.freeze([0.42, 0.3, 0.3]) }),   // fog tones near the sea's green
     // The ending. Beat 1: the picture is cut into strips (strip rows each) along a jagged cut (jag px either way) and
     // the two halves part (spread), lean out (shear) and sink (drop). Beat 2: the gateway between the pillars goes black
     // under an arch (archRows above `top` at the middle). Beat 3: he re-forms at `reform` rows; the pillars close on
@@ -430,39 +431,169 @@ export function ichorAt(i, k, rows, E = SCENERY.ending) {
 // ---- mist ------------------------------------------------------------------------------------------------------------
 
 /**
- * Where mist puff i is at k (0..1 of beat `beat`), relative to (gate centre x, waterline): { x, y, r, a } or null.
- * Beat 1 boils off the cut and rolls back over the deck (a quarter of it hangs in the gateway). Beat 2 reverses: off
- * the deck, forward and down into the black gateway, thickening there. Beat 3: it pulls into his head and is gone.
- * Each beat starts where the last one ended. rows: his height when cut.
+ * Where mist clump i is at k (0..1 of beat `beat`), relative to (gate centre x, waterline), or null:
+ * { x, y, r, rx, ry, a, ux, uy, tail, taper }. A clump is a wide, low lens of fog (rx by ry px); (ux, uy) is the way it is
+ * going, `tail` how far (px) it trails behind and `taper` the tail's width against the head's. Every fifth one is a long thin wisp.
+ * Beat 1 wells up out of the cut, falls to the bow and rolls back along the deck, low (a fifth of it hangs in the
+ * gateway). Beat 2 streams it back across the water in long tongues that narrow into the foot of the gate. Beat 3
+ * wraps it up round his shape as he forms, and it is gone. Each beat starts where the last one ended.
  */
 export function mistAt(i, beat, k, rows = 330) {
-    const h1 = hash(i, 11), h2 = hash(i, 12), h3 = hash(i, 13), h4 = hash(i, 14);
-    const stays = i % 4 === 0;
-    const from1 = { x: (h1 - 0.5) * 40, y: -(20 + h2 * Math.max(40, rows - 40)) };
-    const end1 = stays ? { x: (h4 - 0.5) * 380, y: -(24 + h3 * 150) } : { x: (h1 - 0.5) * 400, y: 30 + h2 * 150 };
-    const end2 = { x: (h4 - 0.5) * 300 * (0.4 + 0.6 * h2), y: -(10 + h3 * 70 * (0.5 + h1 * 0.5)) };
-    const lerp = (a, b, e) => ({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e });
+    const h1 = hash(i, 11), h2 = hash(i, 12), h3 = hash(i, 13), h4 = hash(i, 14), h5 = hash(i, 16);
+    const wisp = i % 5 === 0, stays = i % 5 === 3;
+    const rx0 = wisp ? 56 + 50 * h2 : 26 + 30 * h5, ry0 = wisp ? 3 + 2 * h3 : 6 + 6 * h3;
+    // The deck: it widens away from the bow tip (14 px below the line) to about 180 px either side at the wheel.
+    const dy1 = 26 + h2 * 150, half = 175 * Math.sqrt(clamp01((dy1 - 14) / 130));
+    const lane = ((i % 4) + 0.5) / 4 - 0.5;                             // four lanes across the deck: beat 2's tongues
+    const deck = stays ? { x: (h4 - 0.5) * 240, y: -(6 + h3 * 30) } : { x: (lane * 2 * 0.85 + (h1 - 0.5) * 0.25) * half, y: dy1 };
+    const cut = { x: (h1 - 0.5) * 24, y: -(12 + h2 * Math.max(30, rows * 0.28)) };
+    const bow = { x: (h1 - 0.5) * 70, y: 6 + 10 * h3 };
+    const foot = { x: (h4 - 0.5) * 90 * (0.3 + 0.7 * h2), y: -(2 + h3 * 18) };
+    const bez = (a, c, b, e) => ({ x: (1 - e) * (1 - e) * a.x + 2 * e * (1 - e) * c.x + e * e * b.x,
+        y: (1 - e) * (1 - e) * a.y + 2 * e * (1 - e) * c.y + e * e * b.y });
+    const way = (a, c, b, e) => {                                       // unit direction of travel at e
+        const p = bez(a, c, b, Math.max(0, e - 0.03)), q = bez(a, c, b, Math.min(1, e + 0.03));
+        const dx = q.x - p.x, dy = q.y - p.y, n = Math.hypot(dx, dy);
+        return n < 0.5 ? { ux: 1, uy: 0 } : { ux: dx / n, uy: dy / n };
+    };
+    const out = (p, u, s, rx, ry, a, taper = 0.6) => ({ x: p.x, y: p.y, r: rx, rx, ry, a: clamp01(a), ux: u.ux, uy: u.uy, tail: s, taper });
     if (beat === 1) {
-        const start = 0.08 + h3 * 0.4, t = clamp01((k - start) / (0.95 - start));
+        const start = 0.1 + h3 * 0.35, t = clamp01((k - start) / (0.95 - start));
         if (t <= 0) return null;
-        const e = smooth(t), p = lerp(from1, end1, e);
-        p.y -= Math.sin(t * Math.PI) * 30 * h4;                         // it billows up before it rolls back
-        p.x += Math.sin(t * Math.PI) * (h1 - 0.5) * 120;
-        return { ...p, r: 6 + 8 * h3 + 10 * e, a: 0.5 * Math.min(1, t * 3) };
+        const e = smooth(t);
+        const p = bez(cut, stays ? { x: cut.x, y: -10 } : bow, deck, e), u = way(cut, stays ? { x: cut.x, y: -10 } : bow, deck, e);
+        // Rolling, it lies flat along the deck; welling out of the cut it is small and climbs.
+        const grow = 0.45 + 0.55 * e;
+        return out(p, u, 0.7 * rx0 * grow * Math.sin(t * Math.PI), rx0 * grow, ry0 * (0.7 + 0.3 * e), 0.6 * Math.min(1, t * 4), 0.7);
     }
     if (beat === 2) {
-        const delay = h3 * 0.45, t = clamp01((k - delay) / (0.92 - delay));
-        const e = t * t * (2 - t);                                      // eases out of the deck, speeds in
-        const p = lerp(end1, end2, e);
-        return { ...p, r: (10 + 6 * h3) * (1 - 0.15 * e) + 4 * e * h2, a: 0.6 + 0.25 * e };
+        const delay = h3 * 0.4, t = clamp01((k - delay) / (0.9 - delay));
+        const e = t * t * (2 - t);                                      // eases off the deck, speeds in
+        const ctrl = { x: deck.x * 0.3, y: Math.min(deck.y, 8) };
+        // Off the deck it gathers into its lane first, so the bank breaks into tongues, thin at the head.
+        const from = { x: deck.x + (lane * 1.5 * half - deck.x) * smooth(Math.min(1, t * 3)), y: deck.y };
+        const p = bez(from, ctrl, foot, e), u = t > 0 && t < 1 ? way(from, ctrl, foot, e) : { ux: 1, uy: 0 };
+        const thin = stays ? 1 - 0.4 * e : 1 - 0.75 * smooth(Math.min(1, t * 2.5));
+        return out(p, u, (stays ? 20 : 150 + 60 * h5) * Math.sin(Math.min(1, t * 1.15) * Math.PI), rx0 * thin, ry0 * (1 - 0.4 * e),
+            0.55 - 0.1 * e, stays ? 1 : 1.5);
     }
     if (beat === 3) {
         const t = clamp01(k / 0.26);
         if (t >= 1) return null;
-        const p = lerp(end2, { x: (h4 - 0.5) * 120, y: -24 - h2 * 30 }, smooth(t));
-        return { ...p, r: (10 + 4 * h3) * (1 - 0.6 * t), a: 0.85 * (1 - smooth(t)) };
+        // Onto his outline: round the dome of his head and down his sides, wrapping in from the side it starts on.
+        const th = Math.PI * (0.08 + 0.84 * h4), side = Math.cos(th) < 0 ? -1 : 1;
+        const to = { x: Math.cos(th) * (110 + 40 * h2), y: -(40 + Math.sin(th) * (150 + 40 * h1)) };
+        const ctrl = { x: foot.x + side * (120 + 60 * h5), y: -40 - 60 * h3 };
+        const e = smooth(t), p = bez(foot, ctrl, to, e), u = way(foot, ctrl, to, e);
+        return out(p, u, 60 * Math.sin(t * Math.PI), rx0 * (1 - 0.5 * t), ry0 * (1 - 0.3 * t), 0.55 * (1 - smooth(t)), 0.5);
     }
     return null;
+}
+
+// The fog field: clumps add density into one reused grid of 2 px cells round the gate's foot, which is then drawn row
+// by row as runs of three close tones (dithered between them and out to nothing at the edges), one fillRect a run.
+const FOG = { x0: -640, y0: -420, w: 640, h: 340 };   // px offsets of cell (0, 0) from (gate x, waterline); cells
+let fogGrid = null, fogLevels = null, fogRuns = null, fogCount = null;
+
+/**
+ * Draw mist clumps (from mistAt) as one bank of fog at (cx, lineY). phase (an integer that grows with time, 0 when
+ * still) creeps the ragged outlines sideways. Returns the number of fillRect calls it made.
+ */
+export function drawMist(g, cx, lineY, clumps, { phase = 0, M = SCENERY.mist } = {}) {
+    if (!fogGrid) fogGrid = new Float32Array(FOG.w * FOG.h);
+    const G = fogGrid;
+    let gx0 = FOG.w, gx1 = -1, gy0 = FOG.h, gy1 = -1;
+    for (let n = 0; n < clumps.length; n++) {
+        const m = clumps[n];
+        if (!m || m.a <= 0 || m.rx < 2) continue;
+        // A lens rx by ry swept back along its way for `tail` px, its width going to `taper` times at the tail.
+        const ux = m.ux ?? 1, uy = m.uy ?? 0, rx = m.rx, ry = Math.max(2, m.ry), S = m.tail ?? 0, tp = m.taper ?? 0.6;
+        const big = Math.max(1, tp);
+        const hx = rx * big + Math.abs(ux) * S, hy = ry * big + Math.abs(uy) * S;
+        const tx = -ux * S, ty = -uy * S;                                // the tail end, from the head
+        const cx0 = Math.max(0, Math.floor((m.x + Math.min(0, tx) - rx * big - FOG.x0) / 2)), cx1 = Math.min(FOG.w - 1, Math.ceil((m.x + Math.max(0, tx) + rx * big - FOG.x0) / 2));
+        const cy0 = Math.max(0, Math.floor((m.y + Math.min(0, ty) - ry * big - FOG.y0) / 2)), cy1 = Math.min(FOG.h - 1, Math.ceil((m.y + Math.max(0, ty) + ry * big - FOG.y0) / 2));
+        if (cx0 > cx1 || cy0 > cy1 || hx <= 0 || hy <= 0) continue;
+        // The 4 px steps below can reach a cell either side of the box.
+        gx0 = Math.min(gx0, cx0 & ~1); gx1 = Math.max(gx1, Math.min(FOG.w - 1, cx1 + 1)); gy0 = Math.min(gy0, cy0); gy1 = Math.max(gy1, cy1);
+        const seed = n * 7 + 3, vx = tx / rx, vy = ty / ry, vv = vx * vx + vy * vy;
+        for (let gy = cy0; gy <= cy1; gy++) {
+            const Y = (FOG.y0 + gy * 2 - m.y) / ry;
+            const rag = 0.65 + 0.55 * hash(gy + (phase >> 1), seed);     // ragged, uneven row ends
+            const row = gy * FOG.w;
+            // Only the cells this row of the swept lens can reach: the stretch of its trail within ry of the row.
+            const yy = FOG.y0 + gy * 2 - m.y, ey = ry * big;
+            let lo = 0, hi = 1;
+            if (Math.abs(ty) > 1e-6) { const s1 = (yy - ey) / ty, s2 = (yy + ey) / ty; lo = Math.max(0, Math.min(s1, s2)); hi = Math.min(1, Math.max(s1, s2)); }
+            if (lo > hi) continue;
+            const ex = rx * 1.25 * big;
+            const ax = Math.max(cx0, Math.floor((m.x + Math.min(tx * lo, tx * hi) - ex - FOG.x0) / 2));
+            const bx = Math.min(cx1, Math.ceil((m.x + Math.max(tx * lo, tx * hi) + ex - FOG.x0) / 2));
+            for (let gx = ax & ~1; gx <= bx; gx += 2) {                // density in 4 px steps (levels stay 2 px)
+                const X = (FOG.x0 + gx * 2 + 1 - m.x) / (rx * rag);
+                const s = vv > 0 ? Math.max(0, Math.min(1, (X * vx + Y * vy) / vv)) : 0;
+                const w = 1 + (tp - 1) * s, ox = X - vx * s, oy = Y - vy * s;
+                const q = 1 - (ox * ox + oy * oy) / (w * w);
+                if (q > 0) { const v = m.a * q * (1 - 0.35 * s); G[row + gx] += v; G[row + gx + 1] += v; }
+            }
+        }
+    }
+    if (gx1 < 0) { fogCount = null; return 0; }
+    // Levels 0..3 per cell, dithered in 8 px dashes (long runs, so few rects), then three passes, each a fillRect a
+    // run of cells at or above its level: thin fog in the dim tone, thicker fog over it, the core over that.
+    if (!fogLevels || fogLevels.length !== G.length) fogLevels = new Uint8Array(G.length);
+    const Lv = fogLevels, x00 = even(cx + FOG.x0), y00 = even(lineY + FOG.y0);
+    for (let gy = gy0; gy <= gy1; gy++) {
+        const row = gy * FOG.w;
+        let ka = NaN, kb = NaN, ha = 0, hb = 0;
+        for (let gx = gx0; gx <= gx1; gx++) {
+            const d = G[row + gx];
+            G[row + gx] = 0;
+            if (d <= 0.04) { Lv[row + gx] = 0; continue; }
+            // Streaky lumps that creep with phase (two hashes a 4 or 8 cell dash, not a cell).
+            const a = (gx + phase) >> 3, b = (gx - phase) >> 2;
+            if (a !== ka) { ka = a; ha = hash(a, gy >> 1); }
+            if (b !== kb) { kb = b; hb = hash(b, (gy >> 2) + 77); }
+            const lump = ha + hb - 1;
+            const v = Math.min(2.999, Math.max(0, (3.6 * d) / (d + 0.75) + 0.9 * lump - 0.25));   // thickens, then saturates
+            const lvl = Math.floor(v);
+            Lv[row + gx] = lvl + ((v - lvl) * 16 > BAYER[(gy & 3) * 4 + (((gx + (gy >> 2)) >> 2) & 3)] + 0.5 ? 1 : 0);
+        }
+    }
+    // One scan finds the runs at or above each level (x, y, w triples); then a pass a level.
+    if (!fogRuns) fogRuns = [new Int32Array(9000), new Int32Array(9000), new Int32Array(9000)];
+    const n = [0, 0, 0], at = [-1, -1, -1];
+    for (let gy = gy0; gy <= gy1; gy++) {
+        const row = gy * FOG.w, y = y00 + gy * 2;
+        for (let gx = gx0; gx <= gx1 + 1; gx++) {
+            const lv = gx <= gx1 ? Lv[row + gx] : 0;
+            for (let L = 0; L < 3; L++) {
+                const on = lv > L;
+                if (on && at[L] < 0) at[L] = gx;
+                else if (!on && at[L] >= 0) {
+                    const r = fogRuns[L];
+                    if (n[L] < r.length) { r[n[L]] = x00 + at[L] * 2; r[n[L] + 1] = y; r[n[L] + 2] = (gx - at[L]) * 2; n[L] += 3; }
+                    at[L] = -1;
+                }
+            }
+        }
+    }
+    fogCount = n;
+    return replayMist(g, M);
+}
+
+/** Draw the fog runs found by the last drawMist again (for the frames between updates). Returns the fillRect count. */
+export function replayMist(g, M = SCENERY.mist) {
+    if (!fogRuns || !fogCount) return 0;
+    const tones = [M.fogDim, M.fog, M.fogCore];
+    let calls = 0;
+    for (let L = 0; L < 3; L++) {
+        if (!fogCount[L]) continue;
+        g.fillStyle(tones[L], M.fogA[L]);
+        const r = fogRuns[L];
+        for (let i = 0; i < fogCount[L]; i += 3) { g.fillRect(r[i], r[i + 1], r[i + 2], 2); calls++; }
+    }
+    return calls;
 }
 
 /** Chip or dust grain i falling from the stone at k (0..1 of the shaking): { x, y, size, dust } relative to the gate's inner edges, or null. */
@@ -498,7 +629,7 @@ export function drawGateway(g, x0, x1, lineY, p, { E = SCENERY.ending, L = SCENE
             if (!(q >= 1 || (q > 0 && dither(x, y, q)))) continue;
             // The deep below is lit green from inside (glow 0..1, strongest at the water), so the hole reads as a hole.
             const lit = glow * (1 - dy / 110);
-            g.fillStyle(lit > 0 && dither(x + 2, y, lit) ? (dither(x, y + 2, lit * 0.6) ? M.colour : M.dim) : E.dark, 1);
+            g.fillStyle(lit > 0 && dither(x + 2, y, lit) ? (dither(x, y + 2, lit * 0.6) ? M.fog : M.fogDim) : E.dark, 1);
             g.fillRect(x, y, 2, 2);
         }
         // Its rim: a lit inner edge on the arch's stones, showing as the dark rises to it.

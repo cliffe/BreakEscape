@@ -2,7 +2,7 @@
 // particle helpers' bounds. Run: node test/js/cthulhu-scenery.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, ichorAt, halfAt, cutX, stillK, dustAt } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
+import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, drawMist, replayMist, ichorAt, halfAt, cutX, stillK, dustAt } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 import { FIGHT_DEFAULTS } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 
 const H = FIGHT_DEFAULTS.heights;
@@ -64,4 +64,23 @@ test('particles are pure, bounded and repeatable', () => {
     for (let j = 0; j < 24; j++) assert.ok(Math.abs(cutX(j) - 344) <= SCENERY.ending.jag);
     assert.equal(stillK(1, 0.1), SCENERY.ending.stills[0][0]);
     assert.equal(stillK(3, 0.99), SCENERY.ending.stills[2][2]);
+});
+
+test('the fog bank: few rects, three tones, repeatable, and its grid clears between frames', () => {
+    const rec = () => { const r = { rects: [], styles: [] }; r.g = { fillStyle: (c, a) => r.styles.push([c, a]), fillRect: (...a) => r.rects.push(a) }; return r; };
+    let most = 0;
+    for (const b of [1, 2, 3]) for (const k of [0.3, 0.6, 0.9]) {
+        const c = []; for (let i = 0; i < SCENERY.mist.count; i++) { const m = mistAt(i, b, k); if (m) c.push(m); }
+        const a = rec(), b2 = rec();
+        const n = drawMist(a.g, 480, 300, c, { phase: 3 });
+        drawMist(b2.g, 480, 300, c, { phase: 3 });
+        assert.equal(n, a.rects.length);
+        assert.deepEqual(a.rects, b2.rects, 'same clumps, same fog');
+        assert.ok(a.styles.length <= 3, 'one fillStyle a tone');
+        for (const [x, y, w, h] of a.rects) assert.ok(x % 2 === 0 && y % 2 === 0 && w % 2 === 0 && h === 2);
+        const r = rec(); assert.equal(replayMist(r.g), n);
+        most = Math.max(most, n);
+    }
+    assert.ok(most < 3000, `fog rects a frame ${most}`);
+    const e = rec(); assert.equal(drawMist(e.g, 480, 300, []), 0, 'nothing left in the grid');
 });

@@ -15,7 +15,7 @@
  */
 import { glimpseDepth } from './glimpse.js';
 import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, clipBelow, drawFoam, drawSky, drawSeaSpecks,
-    drawPuff, stillK, cutX, halfAt, ichorAt, mistAt, dustAt, drawGateway, drawFoamRing } from './cthulhu-scenery.js';
+    drawPuff, stillK, cutX, halfAt, ichorAt, mistAt, drawMist, replayMist, dustAt, drawGateway, drawFoamRing } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
@@ -265,13 +265,17 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             if (n === b) { try { scene.cameras.main.shake(ms, i); } catch (e) { /* none */ } }   // skipped beats do not shake late
         });
     };
+    const fogClumps = [];
+    let mistCalls = 0, mistTick = 0, mistAt0 = null;
+    // The fog is worked out every other frame and replayed between (it creeps slowly); a new beat or a moved view
+    // works it out at once.
     const puffs = (n, k, cx, lineY, rows, count = M.count) => {
-        for (let i = 0; i < count; i++) {
-            const p = mistAt(i, n, k, rows);
-            if (!p) continue;
-            const h = hash(i, 15), col = h > 0.75 ? M.lit : h < 0.3 ? M.dim : M.colour;
-            drawPuff(deck, cx + p.x, lineY + p.y, p.r, col, p.a);
-        }
+        const key = `${n}:${cx}:${lineY}`;
+        if ((mistTick++ & 1) && key === mistAt0) { mistCalls = replayMist(deck); return; }
+        mistAt0 = key;
+        fogClumps.length = 0;
+        for (let i = 0; i < count; i++) { const p = mistAt(i, n, k, rows); if (p) fogClumps.push(p); }
+        mistCalls = drawMist(deck, cx, lineY, fogClumps, { phase: reduced ? 0 : Math.floor(now() / 140) });
     };
     const chips = (k, gL, gR, lineY) => {
         const S = SCENERY.stone;
