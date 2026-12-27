@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds } from './deduction-strings.js';
+import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -1869,12 +1869,43 @@ export function installDeductionRuntime({
      * server checks the steps, earns the cells and, for the guilty only, answers with the reveal effects.
      * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
      */
-    const questRunning = new Set();
+    const questRunning = new Map(); // suspect -> the running hand-over's promise
+    /**
+     * True when the browser knows the server will refuse the hand-over: already handed, the item not held, or a step
+     * open. A cached tick that is not yet met is asked again, since a stale one would skip the warning on a hand-over
+     * the server takes; an answer that fails counts as not known. The server stays the judge.
+     */
+    async function knownRefusal(s, q) {
+        if (readG(`pq_${s}_handed`) === true) return true;
+        const items = window.inventory?.items;
+        if (typeof q.item === 'string' && q.item && Array.isArray(items) && !heldItemIds(items).includes(q.item)) return true;
+        const met = (steps) => Array.isArray(steps) && steps.every((t) => t === true);
+        if (met(questStepsCache?.[s])) return false;
+        const { answer } = await queued('quest_steps', {});
+        const steps = answer?.steps?.[s];
+        return Array.isArray(steps) && !met(steps);
+    }
+    /** True to go on: no questConfirm setting (or no gameConfirm), or the player chose to hand it over. */
+    async function confirmQuest(s) {
+        const q = isObj(deduction.quests) && isObj(deduction.quests[s]) ? deduction.quests[s] : {};
+        const item = typeof q.item === 'string' ? heldItemName(window.inventory?.items, q.item) : '';
+        const prompt = questConfirmPrompt(deduction.questConfirm, { item: item || 'it', name: nameOf(s) });
+        if (!prompt || typeof window.gameConfirm !== 'function') return true;
+        if (await knownRefusal(s, q)) return true; // no warning before a refusal: send, and the refusal path answers
+        if (!installed) return false;
+        return (await window.gameConfirm(prompt.message, prompt.confirm, prompt.cancel, { safeFirst: true, dismissable: true, armMs: 500 })) === true;
+    }
     function doQuest(s) {
-        if (!installed || !s || questRunning.has(s)) return Promise.resolve({ ok: false, error: 'busy' });
-        questRunning.add(s);
-        return (async () => {
+        if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
+        // a second tag while the first (its popup included) is still running gets the first one's result
+        if (questRunning.has(s)) return questRunning.get(s);
+        const run = (async () => {
             try {
+                // roleSets.rules.questConfirm (B2): one popup before every hand-over, the same words for every suspect.
+                // Keep it (the safe button, X, Escape or a tap outside) sends nothing; the quest tag then writes
+                // pq_<s>_refused = "kept". questRunning already holds, so a double tap asks once and sends once.
+                if (!(await confirmQuest(s))) return { ok: false, error: 'kept' };
+                if (!installed) return { ok: false, error: 'busy' };
                 const { answer, error } = await queued('quest', { suspect: s });
                 if (error || !answer) {
                     const code = error && isObj(error.body) && typeof error.body.error === 'string' ? error.body.error : 'request';
@@ -1889,6 +1920,9 @@ export function installDeductionRuntime({
                 questRunning.delete(s);
             }
         })();
+        // every path through run awaits first, so its finally cannot run before this set
+        questRunning.set(s, run);
+        return run;
     }
     /**
      * Report in (PQ S7a): the player's opt-in call. The server answers { ok: true } in every deal and writes
