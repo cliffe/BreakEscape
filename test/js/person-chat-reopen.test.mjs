@@ -361,7 +361,23 @@ const rested = (text, tags = [], extra = {}) => seededContextLine({
     seeded: { text, tags, parseLine, speakerFromTags, isChoiceEcho, ...extra }, choices: [{ text: 'Leave' }]
 });
 
-test('seeded: a line that carried an exit tag (a goodbye) is never repeated on reopen (A2 item 5)', () => {
+// The scenario's setting, read from window when it is needed
+function saidOnce(t) {
+    const before = globalThis.window;
+    globalThis.window = { gameScenario: { goodbyeSaidOnce: true } };
+    t.after(() => { if (before === undefined) delete globalThis.window; else globalThis.window = before; });
+}
+
+test('without goodbyeSaidOnce a goodbye is a line like any other', () => {
+    assert.deepEqual(rested('Mind how you go.\n', ['exit_conversation']), { text: 'Mind how you go.', speaker: 'instructor' });
+    rememberNpcLine('off', { text: 'Bye now.', speaker: 'off', exit: true });
+    markClosedByExit('off', true);
+    assert.deepEqual(getRememberedNpcLine('off'), { text: 'Bye now.', speaker: 'off' });
+    assert.equal(saidGoodbyeWithWords('off'), false);
+});
+
+test('seeded: a line that carried an exit tag (a goodbye) is never repeated on reopen (A2 item 5)', (t) => {
+    saidOnce(t);
     assert.equal(rested('Mind how you go.\n', ['exit_conversation']), null);
     assert.equal(rested('Mind how you go.\n', ['speaker:instructor', ' end_conversation ']), null);
     assert.deepEqual(rested('Mind how you go.\n', ['speaker:instructor']), { text: 'Mind how you go.', speaker: 'instructor' }, 'no exit tag: shown as before');
@@ -500,7 +516,8 @@ test('restline: storage that throws on access, get or set never throws out', () 
     assert.equal(get({ getItem: boom }), null);
 });
 
-test('SR1: a wordless exit does not turn a line recapped from an earlier visit into a goodbye', () => {
+test('SR1: a wordless exit does not turn a line recapped from an earlier visit into a goodbye', (t) => {
+    saidOnce(t);
     rememberNpcLine('recap', { text: 'What do you need?', speaker: 'recap' });
     rememberNpcLine('recap', { text: 'What do you need?', speaker: 'recap' }, { recap: true });
     markClosedByExit('recap');

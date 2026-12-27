@@ -2,7 +2,8 @@
 // tag-only step (a topic answer ending `#influence_increased`, a goodbye's `#exit_conversation`)
 // with no text, and a lab menu prints nothing on re-entry, so the box was blank. The line last
 // shown is now kept in localStorage with the choices it sat above (person-chat-reopen.js).
-// A chat closed on a goodbye with words shows no line after a reload, only the NPC's name.
+// With the scenario's `goodbyeSaidOnce`, a chat closed on a goodbye shows no line when reopened, only the
+// NPC's name; without it the last line stands, goodbye or not.
 // Drives the real PersonChatMinigame and state manager over the compiled lab_scanning ink.
 // Run with: node test/js/person-chat-restline.test.mjs
 import test from 'node:test';
@@ -191,7 +192,8 @@ test('a stored line is not used on a first visit, or on a reopen that was not re
     assert.equal(second.view.screen, null);
 });
 
-// A goodbye is not shown again when the chat is reopened (A2 item 5), driven through the real minigame
+// `goodbyeSaidOnce`: a goodbye is not shown again when the chat is reopened (A2 item 5), driven through the real minigame
+const saidOnce = (on = true) => { window.gameScenario = { globalVariables: {}, ...(on ? { goodbyeSaidOnce: true } : {}) }; };
 const GOODBYE_INK = `-> start
 === start ===
 Ask me something.
@@ -217,7 +219,9 @@ function compileInk(ink) {
 }
 
 for (const bye of ['Bye', 'Later']) {
-    test(`a chat closed on a goodbye ("${bye}") does not show it, or an older line, when talked to again`, async () => {
+    test(`a chat closed on a goodbye ("${bye}") does not show it, or an older line, when talked to again`, async (t) => {
+        saidOnce();
+        t.after(() => saidOnce(false));
         freshGame();
         const story = compileInk(GOODBYE_INK);
         const first = chat(story);
@@ -258,7 +262,9 @@ Ask me something.
 `;
 
 // Reload straight after the goodbye: a same-page reopen first would settle the story again and hide the fault
-test('a goodbye whose exit tag sits above a conditional line is not shown again after a reload', async () => {
+test('a goodbye whose exit tag sits above a conditional line is not shown again after a reload', async (t) => {
+    saidOnce();
+    t.after(() => saidOnce(false));
     freshGame();
     const story = compileInk(TAG_FIRST_INK);
     const first = chat(story);
@@ -275,7 +281,9 @@ test('a goodbye whose exit tag sits above a conditional line is not shown again 
     }
 });
 
-test('a save with x but no w (made before the flag) restores as before, without an error', async () => {
+test('a save with x but no w (made before the flag) restores as before, without an error', async (t) => {
+    saidOnce();
+    t.after(() => saidOnce(false));
     freshGame();
     const story = compileInk(TAG_FIRST_INK);
     const first = chat(story);
@@ -294,3 +302,23 @@ test('a save with x but no w (made before the flag) restores as before, without 
     assert.deepEqual(next.view.choices, ['Question', 'Bye']);
     assert.equal(next.view.screen.text, 'I am here if wanted.');
 });
+
+for (const [ink, bye, words] of [[GOODBYE_INK, 'Bye', 'Goodbye then.'], [GOODBYE_INK, 'Later', 'See you.'], [TAG_FIRST_INK, 'Bye', 'I am here if wanted.']]) {
+    test(`without the setting a goodbye ("${words}") is shown again on every reopen, and nothing new is saved`, async () => {
+        freshGame();
+        const story = compileInk(ink);
+        const first = chat(story);
+        await first.open();
+        await first.pick('Question');
+        await first.pick(bye);
+        const saved = manager.exportNpcStoryStates()[ID];
+        assert.equal(saved.x, true);
+        assert.equal('w' in saved, false);
+        for (const when of ['same page', 'after a reload', 'again']) {
+            if (when === 'after a reload') reload();
+            const next = chat(story);
+            await next.open();
+            assert.equal(next.view.screen?.text, words, when);
+        }
+    });
+}

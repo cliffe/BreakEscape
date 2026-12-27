@@ -16,6 +16,12 @@
  * history.
  */
 
+/**
+ * The scenario's `goodbyeSaidOnce` setting: a goodbye is not shown again when its chat is reopened.
+ * Off (left out): the last line said stands above the choices on a reopen, goodbye or not.
+ */
+export const goodbyeSaidOnce = () => globalThis.window?.gameScenario?.goodbyeSaidOnce === true;
+
 const lastNpcLines = new Map();
 // Conversations whose remembered line came after the player's last choice: a tags-only exit read now was its goodbye
 const saidSinceChoice = new Set();
@@ -25,6 +31,7 @@ export const saidGoodbyeWithWords = npcId => goodbyesWithWords.has(npcId);
 
 /** Mark the remembered line as a goodbye, unless the player has chosen something since it was said. */
 function markGoodbye(npcId) {
+    if (!goodbyeSaidOnce()) return;
     const line = lastNpcLines.get(npcId);
     if (!line || !saidSinceChoice.has(npcId)) return;
     lastNpcLines.set(npcId, { ...line, exit: true });
@@ -44,11 +51,12 @@ export function rememberNpcLine(npcId, line, { recap = false } = {}) {
     if (!text) return;
     if (!line.speaker || line.speaker === 'player' || line.speaker === 'system') return;
     if (line.isNarrator) return;
-    lastNpcLines.set(npcId, { text, speaker: line.speaker, ...(line.exit ? { exit: true } : {}) });
+    const exit = line.exit === true && goodbyeSaidOnce();
+    lastNpcLines.set(npcId, { text, speaker: line.speaker, ...(exit ? { exit: true } : {}) });
     // A recap is a line from an earlier visit: a wordless exit after it did not say it
     if (recap) saidSinceChoice.delete(npcId);
     else saidSinceChoice.add(npcId);
-    if (line.exit) goodbyesWithWords.add(npcId);
+    if (exit) goodbyesWithWords.add(npcId);
     else goodbyesWithWords.delete(npcId);
 }
 
@@ -189,7 +197,7 @@ export function rememberPlayerChoice(npcId) {
 export function markClosedByExit(npcId, withWords = false) {
     if (!npcId) return;
     markGoodbye(npcId);
-    if (withWords) goodbyesWithWords.add(npcId);
+    if (withWords && goodbyeSaidOnce()) goodbyesWithWords.add(npcId);
     const rec = shownLines.get(npcId) || { list: [], exit: false };
     rec.exit = true;
     shownLines.set(npcId, rec);
@@ -368,7 +376,7 @@ function choiceStarts(getSource) {
  * server-seeded position rested on (story.state.currentText once restored). The player
  * has seen it, because a snapshot is settled only once its lines are on screen.
  * A line with no "Name:" prefix and no speaker tag is the main NPC's, as in
- * determineSpeaker. Skipped when it is blank, carries an exit tag (a goodbye), a narrator or player line, the echo of a
+ * determineSpeaker. Skipped when it is blank, carries an exit tag (a goodbye, with `goodbyeSaidOnce`), a narrator or player line, the echo of a
  * choice about to be shown, or an untagged echo of any choice (isChoiceEcho).
  * @param {Object} opts
  * @param {Object|null} opts.seeded - { text, tags, parseLine(line), speakerFromTags(tags),
@@ -379,7 +387,7 @@ function choiceStarts(getSource) {
 export function seededContextLine({ seeded, choices }) {
     if (!seeded || typeof seeded.text !== 'string') return null;
     // A goodbye (the line carried #exit_conversation): a reopened chat must not say it again (A2 item 5)
-    if ((seeded.tags || []).some(isExitTag)) return null;
+    if (goodbyeSaidOnce() && (seeded.tags || []).some(isExitTag)) return null;
     const line = seeded.text.split('\n').map(l => l.trim()).filter(Boolean).pop();
     if (!line) return null;
     let text = line;

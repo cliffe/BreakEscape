@@ -23,7 +23,7 @@ import npcConversationStateManager from '../../systems/npc-conversation-state.js
 import { ensureHearsayStances } from '../../systems/hearsay-stances.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, saidGoodbyeWithWords, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine, noteChatLeft, freshVisitForStaleRest, staleEndOnReopen } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, goodbyeSaidOnce, saidGoodbyeWithWords, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine, noteChatLeft, freshVisitForStaleRest, staleEndOnReopen } from './person-chat-reopen.js';
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor, storyBackground } from './person-chat-background.js';
@@ -1249,7 +1249,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // After a reload nothing is remembered: use the line the seeded position
                     // rested on (seededContextLine), else, when that step had no text, the
                     // line stored above these choices (readRestLine). _showParsedLine remembers it for the next talk.
-                    // A goodbye is never shown again, and nothing older stands in for it (A2 item 5)
+                    // With `goodbyeSaidOnce`, a goodbye is never shown again, and nothing older stands in for it (A2 item 5)
                     const held = getRememberedNpcLine(this.npcId);
                     const context = reopenContextLine({
                         isReopen,
@@ -1257,7 +1257,7 @@ export class PersonChatMinigame extends MinigameScene {
                         remembered: held ? (held.exit ? null : held)
                             : seededContextLine({ seeded: seededContext, choices: result.choices }) ||
                                 // a goodbye with words: the stored line is older than it, so no stand-in
-                                (seededContext && !(seededContext.text?.trim() && (seededContext.tags || []).some(isExitTag))
+                                (seededContext && !(goodbyeSaidOnce() && seededContext.text?.trim() && (seededContext.tags || []).some(isExitTag))
                                     ? readRestLine({ gameId: window.breakEscapeConfig?.gameId,
                                         npcId: this.npcId, choices: result.choices }) : null)
                     });
@@ -1266,7 +1266,7 @@ export class PersonChatMinigame extends MinigameScene {
                         console.log(`📋 Reopened at a choice point - re-showing last line from ${context.speaker}`);
                     } else {
                         // Reopened after a goodbye: the name over an empty box
-                        if (isReopen && closedByExit(this.npcId)) this.ui.showDialogue('', this.npcId, true);
+                        if (goodbyeSaidOnce() && isReopen && closedByExit(this.npcId)) this.ui.showDialogue('', this.npcId, true);
                         console.log(`📋 No text, just showing choices`);
                     }
                     if (hasStateTags) {
@@ -2019,7 +2019,7 @@ export class PersonChatMinigame extends MinigameScene {
         const state = story?.state;
         // Closed on a goodbye with words: no line at all. It can rest without its exit tag (a tag
         // written above the words), and an older stored line must not stand in for it
-        this._seededContext = state && !(seeded.x === true && seeded.w === true) ? { text: state.currentText, tags: state.currentTags || [],
+        this._seededContext = state && !(goodbyeSaidOnce() && seeded.x === true && seeded.w === true) ? { text: state.currentText, tags: state.currentTags || [],
             parseLine: line => this.parseDialogueLine(line),
             speakerFromTags: tags => this.determineSpeaker({ text: '', tags }),
             isChoiceEcho: choiceEchoMatcher(() => story.__beSource) } : null;
