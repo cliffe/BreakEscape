@@ -30,7 +30,7 @@
  *   msf.sessions {}                       sweep.listed { networkId, block, rows }
  */
 import {
-    findFinding, rowFindings, techniqueList, isHostRow, refusalText
+    findFinding, rowFindings, techniqueList, isHostRow, refusalText, hintMode
 } from './ops-model.js';
 import {
     REMOTE_OFF_TEXT, NOT_RESPONDING_TEXT, NO_ROUTE_TEXT, SHARE_LOCKED_TEXT
@@ -92,7 +92,7 @@ const T = Object.freeze({
     HELP_NMAP_KNOWN: 'Flags accepted and ignored: -sS, -sT, -sU, -sV, -sC, -A, -O, -Pn, -n, -v, -vv, -T0 to -T5, -sn.',
     HELP_CHECK_SHELL: 'check <host> <service or port>: look for weaknesses in one service. Inside msfconsole, check finds out whether the selected module is real.',
     HELP_CHECK_MSF: 'check: find out whether the selected module is real (the game verb confirm does the same). Outside msfconsole, check <host> <service or port> looks for weaknesses in one service.',
-    HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s word shown after "Type:" in the techniques list, or the card\'s name. Inside msfconsole, use selects a module.',
+    HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s name, as the techniques list shows it. Inside msfconsole, use selects a module.',
     HELP_USE_MSF: 'use <module, alias or number>: select a module. Outside msfconsole, use <technique> on <alias> tries a technique.',
     HELP_RUN: 'run (or exploit): use the technique set in TECHNIQUE on the selected module.',
     HELP_SEARCH: 'search [word]: list the modules.',
@@ -180,7 +180,10 @@ export function modulesOf(view) {
             const alias = str(finding.alias);
             if (!alias) continue;
             const service = services.find(s => s && s.name === finding.service) || { name: finding.service };
-            out.push({ number: out.length + 1, findingId: finding.id, alias, finding, row: e.row, service, module: findingCli(finding, service).module });
+            // 'ask' mode: the class-free path a copied command names stays good after the kind is shown
+            const spare = hintMode(view) === 'ask'
+                ? [findingCli({ ...finding, kindHidden: true, cli: null }, service).module, `check_${alias}`] : [];
+            out.push({ number: out.length + 1, findingId: finding.id, alias, finding, row: e.row, service, module: findingCli(finding, service).module, spare });
         }
     }
     return out.map((m, i) => ({ ...m, number: i + 1 }));
@@ -391,7 +394,7 @@ function techniqueEnts(st) {
 }
 
 function moduleEnts(st) {
-    return st.modules.map(m => ({ ids: [m.module, m.alias], exacts: [String(m.number)], offered: true, label: m.alias, m, status: () => [T.NO_MODULE] }));
+    return st.modules.map(m => ({ ids: [m.module, m.alias], exacts: [String(m.number), ...m.spare], offered: true, label: m.alias, m, status: () => [T.NO_MODULE] }));
 }
 
 const heldIds = (st) => techniqueList(st.view).map(t => t.id);
@@ -865,7 +868,7 @@ function parseInner(line, offers, view, mode) {
             const named = (m[1] || '').trim();
             text = text.slice(m[0].length).trim();
             if (named) {
-                const hit = st.modules.find(x => norm(x.module) === norm(named) || norm(x.alias) === norm(named));
+                const hit = st.modules.find(x => [x.module, x.alias, ...x.spare].some(k => norm(k) === norm(named)));
                 if (!hit) return message(T.NO_MODULE);
                 st.mode.module = hit.findingId;
             }

@@ -85,6 +85,10 @@ export function buildCaptureRow(entry, social, secretsById = null) {
             entry.note ? `Foothold on ${where}: ${entry.note}` : `Foothold on ${where}`));
         return { row, secretNode: null };
     }
+    if (entry.kind === 'traffic') {
+        if (entry.note) row.appendChild(el('div', 'lpb-captures-note', entry.note));
+        return { row, secretNode: null };
+    }
     if (entry.host) row.appendChild(el('div', 'lpb-captures-host', entry.host));
     const secret = displaySecret(entry, social, secretsById);
     // A revealing scenario whose value has not arrived reads Loading..., never the bullets

@@ -10,6 +10,7 @@ require 'json'
 require_relative '../lib/break_escape/access_work' unless defined?(BreakEscape::AccessWork)
 require_relative '../lib/break_escape/server_evidence' unless defined?(BreakEscape::ServerEvidence)
 require_relative 'server_owned_globals'
+require_relative 'room_loader_art_sets'
 require_relative 'validate_room_preload'
 
 module ValidateNpcNeeds
@@ -40,9 +41,10 @@ module ValidateNpcNeeds
     issues = []
     objs = expand_presets(json, objs, issues)
     droppables = objs.select { |o| o.data['droppable'] == true }
+    writable = Array(json.dig('writableCards', 'cards')).filter_map { |c| c.dig('item', 'id') if c.is_a?(Hash) }
     droppables.each do |o|
       magnet = o.data['affordance'].is_a?(Hash) && o.data['affordance']['magnet'].is_a?(Hash)
-      issues << "⚠️ WARNING: item '#{o.id || o.data['name']}' is droppable without a needsTag — dropping it will not attract any NPC." unless o.data['needsTag'].is_a?(String) || magnet
+      issues << "⚠️ WARNING: item '#{o.id || o.data['name']}' is droppable without a needsTag — dropping it will not attract any NPC." unless o.data['needsTag'].is_a?(String) || magnet || writable.include?(o.id)
       issues << "❌ ERROR: droppable item '#{o.data['name']}' has no id; the drop is saved by id, so give it a unique one." if o.id.to_s.empty?
     end
 
@@ -883,7 +885,9 @@ module ValidateNpcNeeds
     @room_maps ||= {}
     return @room_maps[type] if @room_maps.key?(type)
 
-    @tilemaps ||= File.exist?(GAME_JS) ? File.read(GAME_JS).scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/).to_h : {}
+    game_js = File.exist?(GAME_JS) ? File.read(GAME_JS) : ''
+    @tilemaps ||= "#{game_js}\n#{art_sets_loader_source(File.expand_path('..', __dir__))}"
+                  .scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/).to_h
     file = @tilemaps[type]
     path = file && File.expand_path("../public/break_escape/assets/rooms/#{file}", __dir__)
     tj = path && File.exist?(path) ? (JSON.parse(File.read(path)) rescue nil) : nil

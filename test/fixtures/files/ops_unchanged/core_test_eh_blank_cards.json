@@ -1,0 +1,762 @@
+{
+  "name": "core_test_eh_blank_cards",
+  "clock": "2026-01-15T12:00:00Z",
+  "description": "Ops core plan section 10 part 1: test_eh_blank_cards through the network routes, captured before any ops-core edit.",
+  "scenario": {
+    "scenario_id": "test_eh_blank_cards",
+    "scenario_name": "Test: blank cards",
+    "scenario_brief": "Engine test for blank cards (EH1). You hold two blank cards. Tap one, choose a name and a page, then drop the card. Ada has met you; Bea is through the north door. Not a mission.",
+    "endGoal": "Engine test only.",
+    "startRoom": "front_room",
+    "startPosition": {
+      "x": 5,
+      "y": 6
+    },
+    "show_scenario_brief": "never",
+    "disableAttacks": true,
+    "networks": {
+      "office_lan": {
+        "name": "Office network",
+        "discovery": "scan"
+      }
+    },
+    "hosts": {
+      "printer01": {
+        "name": "Raffle printer",
+        "network": "office_lan",
+        "sprite": "pnw_portable_printer1",
+        "services": [
+          {
+            "name": "print",
+            "port": 9100,
+            "product": "Inkvale JetServe",
+            "version": "1.4"
+          }
+        ]
+      }
+    },
+    "writableCards": {
+      "blankItem": "test_blank",
+      "printHost": "printer01",
+      "noBlankLine": "Ada hands out written cards if you ask.",
+      "pageVersions": [
+        {
+          "id": "plain",
+          "label": "Page 1",
+          "address": "lodge.example/raffle",
+          "lines": [
+            "Lodge raffle",
+            "Member name",
+            "Password"
+          ]
+        },
+        {
+          "id": "rushed",
+          "label": "Page 2",
+          "address": "lodge.example/raffle",
+          "lines": [
+            "Lodge raffle",
+            "Member name",
+            "Password",
+            "Password again"
+          ],
+          "flaw": "The page asked for the password twice."
+        },
+        {
+          "id": "odd",
+          "label": "Page 3",
+          "address": "lodge-prizes.example/raffle",
+          "lines": [
+            "Lodge raffle",
+            "Member name",
+            "Password"
+          ],
+          "flaw": "The address on the page was not the lodge's."
+        }
+      ],
+      "cards": [
+        {
+          "member": "test_ada",
+          "name": "Ada",
+          "item": {
+            "type": "qr_card",
+            "id": "blank_test_card_ada",
+            "name": "Raffle card: Ada",
+            "sprite": "qr_card",
+            "takeable": true,
+            "droppable": true,
+            "observations": "A printed card with a code on it."
+          }
+        },
+        {
+          "member": "test_bea",
+          "name": "Bea",
+          "knownFromFacts": [
+            "test_bea_named"
+          ],
+          "item": {
+            "type": "qr_card",
+            "id": "blank_test_card_bea",
+            "name": "Raffle card: Bea",
+            "sprite": "qr_card",
+            "takeable": true,
+            "droppable": true,
+            "observations": "A printed card with a code on it."
+          }
+        }
+      ],
+      "giver": {
+        "npcId": "test_ada",
+        "requires": "test_cards_offered"
+      }
+    },
+    "startItemsInInventory": [
+      {
+        "type": "blank_card",
+        "id": "test_blank",
+        "name": "Blank card",
+        "sprite": "qr_card",
+        "takeable": true,
+        "observations": "A blank card with room for a name."
+      },
+      {
+        "type": "blank_card",
+        "id": "test_blank",
+        "name": "Blank card",
+        "sprite": "qr_card",
+        "takeable": true,
+        "observations": "A blank card with room for a name."
+      }
+    ],
+    "rooms": {
+      "front_room": {
+        "type": "room_office",
+        "door_sign": "Front room",
+        "connections": {
+          "north": "back_room"
+        },
+        "npcs": [
+          {
+            "id": "test_ada",
+            "displayName": "Ada Test",
+            "npcType": "person",
+            "position": {
+              "x": 7,
+              "y": 4
+            },
+            "spriteSheet": "female_office_worker_v2",
+            "spriteTalk": "assets/characters/female_office_worker_talk.png",
+            "creds": {
+              "username": "a.test",
+              "password": "Test-Ada-Card-77"
+            },
+            "usePayload": {
+              "host": "test-account-help.example"
+            },
+            "captureProof": [
+              {
+                "dropped": "blank_test_card_ada"
+              }
+            ],
+            "eventMappings": [
+              {
+                "eventPattern": "item_dropped:blank_test_card_ada",
+                "cooldown": 0,
+                "addCapture": {
+                  "targetId": "ada_login",
+                  "kind": "credential",
+                  "address": "a.test",
+                  "note": "Entered on the page behind the dropped card."
+                }
+              }
+            ]
+          }
+        ],
+        "objects": [
+          {
+            "id": "ada_pc",
+            "type": "pc",
+            "name": "Ada's PC",
+            "position": {
+              "x": 3,
+              "y": 6
+            },
+            "takeable": false,
+            "locked": true,
+            "lockType": "login",
+            "access": {
+              "people": [
+                "test_ada"
+              ]
+            }
+          },
+          {
+            "id": "ada_desk",
+            "type": "pc",
+            "name": "Ada's desk",
+            "position": {
+              "x": 8,
+              "y": 6
+            },
+            "takeable": false
+          }
+        ]
+      },
+      "back_room": {
+        "type": "room_it",
+        "door_sign": "Back room",
+        "connections": {
+          "south": "front_room"
+        },
+        "npcs": [
+          {
+            "id": "test_bea",
+            "displayName": "Bea Test",
+            "npcType": "person",
+            "position": {
+              "x": 5,
+              "y": 4
+            },
+            "spriteSheet": "female_office_worker_v2",
+            "spriteTalk": "assets/characters/female_office_worker_talk.png",
+            "creds": {
+              "username": "b.test",
+              "password": "Test-Bea-Card-75"
+            },
+            "usePayload": {
+              "host": "test-account-help.example"
+            },
+            "captureProof": [
+              {
+                "dropped": "blank_test_card_bea"
+              }
+            ],
+            "eventMappings": [
+              {
+                "eventPattern": "item_dropped:blank_test_card_bea",
+                "cooldown": 0,
+                "addCapture": {
+                  "targetId": "bea_login",
+                  "kind": "credential",
+                  "address": "b.test",
+                  "note": "Entered on the page behind the dropped card."
+                }
+              }
+            ]
+          }
+        ],
+        "objects": [
+          {
+            "id": "bea_pc",
+            "type": "pc",
+            "name": "Bea's PC",
+            "position": {
+              "x": 3,
+              "y": 6
+            },
+            "takeable": false,
+            "locked": true,
+            "lockType": "login",
+            "access": {
+              "people": [
+                "test_bea"
+              ]
+            }
+          },
+          {
+            "id": "bea_desk",
+            "type": "pc",
+            "name": "Bea's desk",
+            "position": {
+              "x": 8,
+              "y": 6
+            },
+            "takeable": false
+          }
+        ]
+      }
+    },
+    "social": {
+      "captures": {
+        "revealSecret": true
+      }
+    },
+    "globalVariables": {
+      "test_cards_offered": true
+    }
+  },
+  "playerState": {
+    "currentRoom": "front_room",
+    "unlockedRooms": [
+      "front_room",
+      "back_room"
+    ],
+    "encounteredNPCs": [
+      "test_ada",
+      "test_bea"
+    ],
+    "inventory": [],
+    "droppedItems": []
+  },
+  "steps": [
+    {
+      "id": "bootstrap",
+      "method": "GET",
+      "path": "scenario"
+    },
+    {
+      "id": "room_front_room",
+      "method": "GET",
+      "path": "room/front_room"
+    },
+    {
+      "id": "room_back_room",
+      "method": "GET",
+      "path": "room/back_room"
+    },
+    {
+      "id": "network_plain",
+      "method": "GET",
+      "path": "network"
+    },
+    {
+      "id": "keyring_plain",
+      "method": "GET",
+      "path": "keyring"
+    },
+    {
+      "id": "bootstrap_after",
+      "method": "GET",
+      "path": "scenario"
+    }
+  ],
+  "expected": {
+    "answers": [
+      {
+        "id": "bootstrap",
+        "status": 200,
+        "body": {
+          "rooms": {
+            "back_room": {
+              "type": "room_it",
+              "connections": {
+                "south": "front_room"
+              },
+              "door_sign": "Back room",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "front_room": {
+              "type": "room_office",
+              "connections": {
+                "north": "back_room"
+              },
+              "door_sign": "Front room",
+              "hasPresentNpc": true,
+              "locked": false
+            }
+          },
+          "social": {
+            "captures": {
+              "revealSecret": true
+            }
+          },
+          "endGoal": "Engine test only.",
+          "startRoom": "front_room",
+          "scenario_id": "test_eh_blank_cards",
+          "formatVersion": 3,
+          "scenario_name": "Test: blank cards",
+          "startPosition": {
+            "x": 5,
+            "y": 6
+          },
+          "disableAttacks": true,
+          "scenario_brief": "Engine test for blank cards (EH1). You hold two blank cards. Tap one, choose a name and a page, then drop the card. Ada has met you; Bea is through the north door. Not a mission.",
+          "globalVariables": {
+            "test_cards_offered": true
+          },
+          "show_scenario_brief": "never",
+          "characterSprites": [
+            "female_office_worker_v2"
+          ],
+          "captureRecheck": true,
+          "savedCurrentRoom": "front_room",
+          "sessions": {},
+          "signedInPcs": [],
+          "sessionLockingSupported": true,
+          "credentialsDeclared": false,
+          "footholds": [],
+          "gainedFootholds": [],
+          "npcFrustration": {},
+          "feedPosts": {},
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "id": "test_blank",
+              "name": "Blank card",
+              "type": "blank_card",
+              "sprite": "qr_card",
+              "takeable": true,
+              "observations": "A blank card with room for a name."
+            },
+            {
+              "id": "test_blank",
+              "name": "Blank card",
+              "type": "blank_card",
+              "sprite": "qr_card",
+              "takeable": true,
+              "observations": "A blank card with room for a name."
+            }
+          ]
+        }
+      },
+      {
+        "id": "room_front_room",
+        "status": 200,
+        "body": {
+          "room_id": "front_room",
+          "room": {
+            "npcs": [
+              {
+                "id": "test_ada",
+                "npcType": "person",
+                "position": {
+                  "x": 7,
+                  "y": 4
+                },
+                "spriteTalk": "assets/characters/female_office_worker_talk.png",
+                "usePayload": {
+                  "host": "test-account-help.example",
+                  "address": "a.test"
+                },
+                "displayName": "Ada Test",
+                "spriteSheet": "female_office_worker_v2",
+                "captureProof": [
+                  {
+                    "dropped": "blank_test_card_ada"
+                  }
+                ],
+                "eventMappings": [
+                  {
+                    "cooldown": 0,
+                    "addCapture": {
+                      "kind": "credential",
+                      "note": "Entered on the page behind the dropped card.",
+                      "address": "a.test",
+                      "targetId": "ada_login"
+                    },
+                    "eventPattern": "item_dropped:blank_test_card_ada"
+                  }
+                ]
+              }
+            ],
+            "type": "room_office",
+            "objects": [
+              {
+                "id": "ada_pc",
+                "name": "Ada's PC",
+                "type": "pc",
+                "access": {
+                  "people": [
+                    "test_ada"
+                  ]
+                },
+                "locked": true,
+                "lockType": "login",
+                "position": {
+                  "x": 3,
+                  "y": 6
+                },
+                "takeable": false,
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "a.test",
+                    "displayName": "Ada Test",
+                    "portrait": "assets/characters/female_office_worker_talk.png",
+                    "avatar": null
+                  }
+                ]
+              },
+              {
+                "id": "ada_desk",
+                "name": "Ada's desk",
+                "type": "pc",
+                "position": {
+                  "x": 8,
+                  "y": 6
+                },
+                "takeable": false
+              }
+            ],
+            "door_sign": "Front room",
+            "connections": {
+              "north": "back_room"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_back_room",
+        "status": 200,
+        "body": {
+          "room_id": "back_room",
+          "room": {
+            "npcs": [
+              {
+                "id": "test_bea",
+                "npcType": "person",
+                "position": {
+                  "x": 5,
+                  "y": 4
+                },
+                "spriteTalk": "assets/characters/female_office_worker_talk.png",
+                "usePayload": {
+                  "host": "test-account-help.example",
+                  "address": "b.test"
+                },
+                "displayName": "Bea Test",
+                "spriteSheet": "female_office_worker_v2",
+                "captureProof": [
+                  {
+                    "dropped": "blank_test_card_bea"
+                  }
+                ],
+                "eventMappings": [
+                  {
+                    "cooldown": 0,
+                    "addCapture": {
+                      "kind": "credential",
+                      "note": "Entered on the page behind the dropped card.",
+                      "address": "b.test",
+                      "targetId": "bea_login"
+                    },
+                    "eventPattern": "item_dropped:blank_test_card_bea"
+                  }
+                ]
+              }
+            ],
+            "type": "room_it",
+            "objects": [
+              {
+                "id": "bea_pc",
+                "name": "Bea's PC",
+                "type": "pc",
+                "access": {
+                  "people": [
+                    "test_bea"
+                  ]
+                },
+                "locked": true,
+                "lockType": "login",
+                "position": {
+                  "x": 3,
+                  "y": 6
+                },
+                "takeable": false,
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "b.test",
+                    "displayName": "Bea Test",
+                    "portrait": "assets/characters/female_office_worker_talk.png",
+                    "avatar": null
+                  }
+                ]
+              },
+              {
+                "id": "bea_desk",
+                "name": "Bea's desk",
+                "type": "pc",
+                "position": {
+                  "x": 8,
+                  "y": 6
+                },
+                "takeable": false
+              }
+            ],
+            "door_sign": "Back room",
+            "connections": {
+              "south": "front_room"
+            }
+          }
+        }
+      },
+      {
+        "id": "network_plain",
+        "status": 200,
+        "body": {
+          "footholds": []
+        }
+      },
+      {
+        "id": "keyring_plain",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "bootstrap_after",
+        "status": 200,
+        "body": {
+          "rooms": {
+            "back_room": {
+              "type": "room_it",
+              "connections": {
+                "south": "front_room"
+              },
+              "door_sign": "Back room",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "front_room": {
+              "type": "room_office",
+              "connections": {
+                "north": "back_room"
+              },
+              "door_sign": "Front room",
+              "hasPresentNpc": true,
+              "locked": false
+            }
+          },
+          "social": {
+            "captures": {
+              "revealSecret": true
+            }
+          },
+          "endGoal": "Engine test only.",
+          "startRoom": "front_room",
+          "scenario_id": "test_eh_blank_cards",
+          "formatVersion": 3,
+          "scenario_name": "Test: blank cards",
+          "startPosition": {
+            "x": 5,
+            "y": 6
+          },
+          "disableAttacks": true,
+          "scenario_brief": "Engine test for blank cards (EH1). You hold two blank cards. Tap one, choose a name and a page, then drop the card. Ada has met you; Bea is through the north door. Not a mission.",
+          "globalVariables": {
+            "test_cards_offered": true
+          },
+          "show_scenario_brief": "never",
+          "characterSprites": [
+            "female_office_worker_v2"
+          ],
+          "captureRecheck": true,
+          "savedCurrentRoom": "front_room",
+          "sessions": {},
+          "signedInPcs": [],
+          "sessionLockingSupported": true,
+          "credentialsDeclared": false,
+          "footholds": [],
+          "gainedFootholds": [],
+          "npcFrustration": {},
+          "feedPosts": {},
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "id": "test_blank",
+              "name": "Blank card",
+              "type": "blank_card",
+              "sprite": "qr_card",
+              "takeable": true,
+              "observations": "A blank card with room for a name."
+            },
+            {
+              "id": "test_blank",
+              "name": "Blank card",
+              "type": "blank_card",
+              "sprite": "qr_card",
+              "takeable": true,
+              "observations": "A blank card with room for a name."
+            }
+          ]
+        }
+      }
+    ],
+    "state": {
+      "notes": [],
+      "health": 100,
+      "opsUsed": [],
+      "cachedAt": [],
+      "sessions": {},
+      "crackRuns": {},
+      "footholds": {},
+      "inventory": [
+        {
+          "id": "test_blank",
+          "name": "Blank card",
+          "type": "blank_card",
+          "sprite": "qr_card",
+          "takeable": true,
+          "observations": "A blank card with room for a name."
+        },
+        {
+          "id": "test_blank",
+          "name": "Blank card",
+          "type": "blank_card",
+          "sprite": "qr_card",
+          "takeable": true,
+          "observations": "A blank card with room for a name."
+        }
+      ],
+      "lockSteps": {},
+      "pinDusted": {},
+      "mfaPending": {},
+      "mfaPrompts": {},
+      "copiedItems": [],
+      "currentRoom": "front_room",
+      "earnedFacts": [],
+      "mfaAccounts": {},
+      "opsFindings": {},
+      "room_states": {},
+      "signedInPcs": [],
+      "crackStarted": {},
+      "droppedItems": [],
+      "feedRevealed": {},
+      "plantedItems": [],
+      "sePhishSends": {},
+      "serverClones": {},
+      "sharedLogins": [],
+      "guestSessions": {},
+      "keyringGained": {},
+      "loginFailures": {},
+      "loginLockouts": [],
+      "npcStepGrants": {},
+      "opsDiscovered": {},
+      "unlockedRooms": [
+        "front_room",
+        "back_room"
+      ],
+      "feedReadLegacy": [],
+      "npcFrustration": {},
+      "pending_events": [],
+      "seLandingPages": {},
+      "crackedAccounts": [],
+      "credentialClock": {},
+      "encounteredNPCs": [
+        "test_ada",
+        "test_bea"
+      ],
+      "gainedFootholds": [],
+      "globalVariables": {},
+      "guestSessionsAt": {},
+      "npc_given_items": {},
+      "submitted_flags": [],
+      "unlockedObjects": [],
+      "wearableGlobals": [],
+      "biometricSamples": [],
+      "biometricUnlocks": [],
+      "bluetoothDevices": [],
+      "endedCredentials": [],
+      "harvestedAccounts": [],
+      "serverCompletedOnly": [],
+      "serverCreditGlobals": [],
+      "credentialEndGlobals": {},
+      "flag_rewards_claimed": []
+    }
+  }
+}

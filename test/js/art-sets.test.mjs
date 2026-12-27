@@ -1,0 +1,371 @@
+// Art sets (systems/art-sets.js): held room art, props and lazy door styles load only for scenarios that use them.
+// Checks the registry against the files on disk and the maps, the lazy door styles against the door catalogue, a fake
+// scene's load queue for the camp_i gallery (exactly camp_i's files) and for m01..m10 (nothing), the `when` trigger
+// with atlas and spritesheet files, `requires`, preloadRoom's wait and the failure log.
+// Run with: node test/js/art-sets.test.mjs
+import './helpers/phaser-alive-fs.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { join, dirname, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readFileSync, existsSync } from 'node:fs';
+import { rubySync } from './helpers/ruby-preload.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const js = join(root, 'public/break_escape/js');
+const assets = join(root, 'public/break_escape/assets');
+const art = await import(join(js, 'systems/art-sets.js'));
+const doors = await import(join(js, 'systems/door-styles.js'));
+const { ART_SETS } = art;
+
+// ---- a fake Phaser scene: records what is queued ---------------------------------------------------------------
+function fakeScene({ textures = [], tilemaps = [] } = {}) {
+    const tex = new Set(textures);
+    const maps = new Set(tilemaps);
+    const handlers = {};
+    const calls = [];
+    const anims = new Set();
+    const scene = {
+        calls,
+        textures: { exists: (k) => tex.has(k) },
+        cache: { tilemap: { exists: (k) => maps.has(k) } },
+        anims: {
+            exists: (k) => anims.has(k),
+            create: (cfg) => { if (anims.has(cfg.key)) throw new Error('animation made twice: ' + cfg.key); anims.add(cfg.key); },
+            generateFrameNumbers: () => [],
+        },
+        load: {
+            list: { entries: [] },
+            started: 0,
+            on(ev, fn) { (handlers[ev] ||= []).push(fn); },
+            off(ev, fn) { handlers[ev] = (handlers[ev] || []).filter(f => f !== fn); },
+            isLoading: () => false,
+            start() { this.started++; },
+            tilemapTiledJSON: (key, url) => calls.push(['tilemap', key, url]),
+            image: (key, url) => calls.push(['image', key, url]),
+            spritesheet: (key, url, cfg) => calls.push(['spritesheet', key, url, cfg]),
+            atlas: (key, url, atlasUrl) => calls.push(['atlas', key, url, atlasUrl]),
+        },
+        // finish the queued files: each loads, except the keys in `fail`
+        finish(fail = []) {
+            for (const [kind, key, url] of calls.splice(0)) {
+                if (fail.includes(key)) { for (const fn of handlers.loaderror || []) fn({ key, url }); continue; }
+                (kind === 'tilemap' ? maps : tex).add(key);
+                for (const fn of handlers.filecomplete || []) fn(key, kind);
+            }
+        },
+    };
+    return scene;
+}
+
+const setFiles = (id) => art.filesForSets([id]).map(f => f.key).sort();
+
+// ---- registry against disk and maps ---------------------------------------------------------------------------
+test('every file a set names exists', () => {
+    for (const [id, set] of Object.entries(ART_SETS)) {
+        for (const f of set.files) {
+            assert.ok(existsSync(join(assets, f.url)), `${id}: ${f.key} -> ${f.url} is missing`);
+            if (f.kind === 'atlas') assert.ok(existsSync(join(assets, f.atlasUrl)), `${id}: ${f.atlasUrl} is missing`);
+        }
+    }
+});
+
+test('a key shared by two sets has the same file in both', () => {
+    const seen = new Map();
+    for (const [id, set] of Object.entries(ART_SETS)) {
+        for (const f of set.files) {
+            const prev = seen.get(f.key);
+            if (prev) assert.equal(f.url, prev.url, `${f.key}: ${id} and ${prev.id} load different files`);
+            else seen.set(f.key, { id, url: f.url });
+        }
+    }
+});
+
+test('every art_holding picture a set\'s maps use is loaded by that set or its requires, under the key the engine asks for', () => {
+    for (const [id, set] of Object.entries(ART_SETS)) {
+        const files = art.filesForSets(art.withRequires([id]));
+        const byKey = new Map(files.map(f => [f.key, f.url]));
+        for (const m of set.files.filter(f => f.kind === 'tilemap')) {
+            const map = JSON.parse(readFileSync(join(assets, m.url), 'utf8'));
+            for (const ts of map.tilesets) {
+                const want = [];
+                // a sheet tileset is bound by its name; a collection's tiles by their file name
+                if (ts.image) want.push([ts.name, ts.image]);
+                for (const tile of ts.tiles || []) if (tile.image) want.push([basename(tile.image, '.png'), tile.image]);
+                for (const [key, img] of want) {
+                    if (!img.includes('art_holding/')) continue;
+                    const url = img.replace(/^(\.\.\/)+/, '');
+                    assert.equal(byKey.get(key), url, `${id}: map ${m.key} uses ${img} as '${key}', which the set does not load`);
+                }
+            }
+        }
+    }
+});
+
+test('the map lines are written so the Ruby validators can read them', () => {
+    const src = readFileSync(join(js, 'systems/art-sets.js'), 'utf8').replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '').replace(/(^|[ \t])\/\/.*$/gm, '$1');
+    const ruby = Object.fromEntries([...src.matchAll(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/g)].map(m => [m[1], 'rooms/' + m[2]]));
+    for (const [id, set] of Object.entries(ART_SETS)) {
+        for (const f of set.files.filter(f => f.kind === 'tilemap')) assert.equal(ruby[f.key], f.url, `${id}: ${f.key} not readable`);
+    }
+    const registered = Object.values(ART_SETS).flatMap(s => s.files.filter(f => f.kind === 'tilemap').map(f => f.key));
+    assert.deepEqual(Object.keys(ruby).sort(), [...new Set(registered)].sort(), 'a map line outside the registry');
+    // and no held room type is also loaded by game.js for every player
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    for (const type of Object.keys(ruby)) assert.ok(!game.includes(`tilemapTiledJSON('${type}'`), `${type} is still in game.js`);
+});
+
+// ---- lazy door styles ----------------------------------------------------------------------------------------
+test('lazy door styles: left out of the catalogue, each in exactly one set', () => {
+    const catalogue = new Set(doors.catalogueTextures().map(t => t.key));
+    for (const [styleId, entry] of Object.entries(doors.DOOR_STYLES)) {
+        if (!entry.lazy) continue;
+        for (const t of doors.styleTextures(styleId)) assert.ok(!catalogue.has(t.key), `${styleId}: ${t.key} loads for everyone`);
+        const owners = Object.entries(ART_SETS).filter(([, s]) => (s.doorStyles || []).includes(styleId)).map(([id]) => id);
+        assert.equal(owners.length, 1, `lazy style ${styleId} is in sets [${owners}]`);
+    }
+    for (const [id, set] of Object.entries(ART_SETS)) {
+        for (const styleId of set.doorStyles || []) assert.equal(doors.DOOR_STYLES[styleId]?.lazy, true, `${id}: ${styleId} is not a lazy style`);
+    }
+});
+
+test('a lazy style (injected): not in catalogueTextures, loaded by its set when a room or doorway names it', () => {
+    doors.DOOR_STYLES.zz_test_lazy = {
+        lazy: true,
+        ns: { closed: 'door_zz_ns', sheet: 'door_zz_ns', openAnim: 'door_zz_open', topAnim: 'door_zz_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'flat', sheet: 'door_zz_side', closedFrame: 0, openAnim: 'door_zz_side_open', openFrame: 4 },
+    };
+    try {
+        const keys = doors.catalogueTextures().map(t => t.key);
+        assert.ok(!keys.includes('door_zz_ns') && !keys.includes('door_zz_side'));
+        assert.deepEqual(doors.styleTextures('zz_test_lazy').map(t => t.key).sort(), ['door_zz_ns', 'door_zz_side']);
+        assert.deepEqual(doors.styleTextures('no_such_style'), []);
+        const reg = { zz_doors: { files: [], doorStyles: ['zz_test_lazy'] } };
+        const sc = (rooms, top) => ({ ...(top ? { doorStyle: top } : {}), rooms });
+        assert.deepEqual(art.artSetsForScenario(sc({ a: { type: 'room_office' } }), reg), []);
+        assert.deepEqual(art.artSetsForScenario(sc({ a: { type: 'room_office', doorStyle: 'zz_test_lazy' } }), reg), ['zz_doors']);
+        assert.deepEqual(art.artSetsForScenario(sc({ a: { doorStyles: [{ connectedRoom: 'b', direction: 'north', doorStyle: { style: 'zz_test_lazy', tint: '#808080' } }] } }), reg), ['zz_doors']);
+        assert.deepEqual(art.artSetsForScenario(sc({ a: {} }, { style: 'zz_test_lazy' }), reg), ['zz_doors']);
+        assert.deepEqual(art.artSetsForRoom({ doors: [{ doorStyle: 'zz_test_lazy' }] }, reg), ['zz_doors']);
+        const scene = fakeScene();
+        art.queueArtSets(scene, ['zz_doors'], reg);
+        assert.deepEqual(scene.calls.sort(), [
+            ['spritesheet', 'door_zz_ns', 'tiles/door_zz_ns.png', { frameWidth: 32, frameHeight: 64 }],
+            ['spritesheet', 'door_zz_side', 'tiles/door_zz_side.png', { frameWidth: 32, frameHeight: 32 }],
+        ]);
+    } finally {
+        delete doors.DOOR_STYLES.zz_test_lazy;
+    }
+});
+
+test('createAnimations can run again after a late load without making an animation twice', () => {
+    const scene = fakeScene();
+    scene.textures = { exists: () => true };
+    doors.createAnimations(scene);
+    assert.doesNotThrow(() => doors.createAnimations(scene));
+});
+
+// ---- conditional sets, requires ------------------------------------------------------------------------------
+test('a `when` set: chosen by a test on the scenario, its atlas and spritesheet files queued', () => {
+    const reg = {
+        gun: {
+            when: (s) => s.social?.deduction?.shot != null,
+            files: [
+                atlasFile('zz_gun', 'zz/gun.png', 'zz/gun.json'),
+                art.spritesheet('zz_gun_fire', 'zz/gun_fire.png', { frameWidth: 48, frameHeight: 32 }),
+            ],
+            requires: ['cards'],
+        },
+        cards: { files: [art.image('zz_card_back', 'zz/card_back.png')] },
+        broken: { when: () => { throw new Error('bad test'); }, files: [art.image('zz_never', 'zz/never.png')] },
+    };
+    const off = { rooms: { a: { type: 'room_office' } } };
+    const on = { ...off, social: { deduction: { shot: { target: 'x' } } } };
+    assert.deepEqual(art.artSetsForScenario(off, reg), []);
+    assert.deepEqual(art.artSetsForScenario(on, reg), ['gun', 'cards']);
+    const scene = fakeScene();
+    const queued = art.queueForScenario(scene, on, reg);
+    assert.deepEqual(queued, ['zz_gun', 'zz_gun_fire', 'zz_card_back']);
+    assert.deepEqual(scene.calls, [
+        ['atlas', 'zz_gun', 'zz/gun.png', 'zz/gun.json'],
+        ['spritesheet', 'zz_gun_fire', 'zz/gun_fire.png', { frameWidth: 48, frameHeight: 32 }],
+        ['image', 'zz_card_back', 'zz/card_back.png'],
+    ]);
+    // per room, `when` is not asked (it is scenario-wide), so a room build queues nothing more
+    assert.deepEqual(art.artSetsForRoom(on.rooms.a, reg), []);
+    // a second call queues nothing
+    assert.deepEqual(art.queueForScenario(scene, on, reg), []);
+});
+function atlasFile(key, png, json) { return art.atlas(key, png, json); }
+
+test('a set is also chosen by a sprite in a room\'s objects, nested contents and spriteVariants', () => {
+    const reg = { props: { files: [art.image('zz_mug', 'zz/mug.png'), art.image('zz_lamp', 'zz/lamp.png')] } };
+    assert.deepEqual(art.artSetsForRoom({ objects: [{ type: 'desk', contents: [{ type: 'notes', sprite: 'zz_mug' }] }] }, reg), ['props']);
+    assert.deepEqual(art.artSetsForRoom({ objects: [{ type: 'lamp', spriteVariants: [{ sprite: 'zz_lamp', condition: 'x' }] }] }, reg), ['props']);
+    assert.deepEqual(art.artSetsForRoom({ objects: [{ type: 'zz_lamp' }] }, reg), ['props']);
+    assert.deepEqual(art.artSetsForRoom({ objects: [{ type: 'notes' }] }, reg), []);
+});
+
+// ---- preloadRoom: waits, makes door animations, logs failures --------------------------------------------------
+test('preloadRoom waits for the room\'s files and records a failed one', async () => {
+    const reg = { props: { files: [art.image('zz_ok', 'zz/ok.png'), art.image('zz_bad', 'zz/bad.png')] } };
+    const scene = fakeScene();
+    const errors = [];
+    const orig = console.error;
+    console.error = (m) => errors.push(String(m));
+    try {
+        let done = false;
+        const p = art.preloadRoom({ objects: [{ type: 'zz_ok' }] }, { scene, registry: reg }).then((q) => { done = true; return q; });
+        await Promise.resolve();
+        assert.equal(done, false, 'resolved before the files loaded');
+        assert.equal(scene.load.started, 1);
+        scene.finish(['zz_bad']);
+        assert.deepEqual(await p, ['zz_ok', 'zz_bad']);
+    } finally {
+        console.error = orig;
+    }
+    assert.ok(art.failures.some(f => f.set === 'props' && f.key === 'zz_bad' && f.url === 'zz/bad.png'));
+    assert.ok(errors.some(e => e.includes("'props'") && e.includes('zz_bad') && e.includes('zz/bad.png')), errors.join('\n'));
+    // loaded now: nothing to wait for
+    assert.deepEqual(await art.preloadRoom({ objects: [{ type: 'zz_ok' }] }, { scene, registry: reg }), []);
+    // a room that names no set resolves at once and starts nothing
+    assert.deepEqual(await art.preloadRoom({ type: 'room_office' }, { scene, registry: reg }), []);
+    assert.equal(scene.load.started, 1);
+});
+
+test('held items select a set: starting or restored inventory, NPC and object itemsHeld', () => {
+    const reg = { props: { files: [art.image('zz_mug', 'zz/mug.png')] } };
+    const mug = { type: 'notes', sprite: 'zz_mug' };
+    for (const sc of [{ rooms: {}, startItemsInInventory: [mug] }, { rooms: {}, playerInventory: [mug] },
+        { rooms: {}, playerInventory: [{ scenarioData: mug }] }]) {
+        assert.deepEqual(art.artSetsForScenario(sc, reg), ['props'], JSON.stringify(sc));
+    }
+    assert.deepEqual(art.artSetsForRoom({ npcs: [{ id: 'n', itemsHeld: [mug] }] }, reg), ['props']);
+    assert.deepEqual(art.artSetsForRoom({ objects: [{ type: 'flag-station', itemsHeld: [mug] }] }, reg), ['props']);
+    assert.deepEqual(art.artSetsForRoom({ npcs: [{ id: 'n' }], objects: [{ type: 'notes' }] }, reg), []);
+});
+
+test('`when` sees the bootstrap only: social.deduction.shot selects a set when present, never a stripped key', () => {
+    const reg = {
+        gun: { when: (s) => Boolean(s.social?.deduction?.shot), files: [art.image('zz_gun', 'zz/gun.png')] },
+        fromRoom: { when: (s) => Boolean(s.rooms?.study?.objects?.length), files: [art.image('zz_room', 'zz/room.png')] },
+    };
+    // hand-built as GET /scenario sends it: navigation-only rooms, the public view of the case
+    const boot = (deduction) => ({ startRoom: 'study', rooms: { study: { type: 'room_office', connections: {} } }, social: { deduction } });
+    assert.deepEqual(art.artSetsForScenario(boot({ title: 'x', shot: true }), reg), ['gun']);
+    assert.deepEqual(art.artSetsForScenario(boot({ title: 'x', shot: false }), reg), []);
+    assert.deepEqual(art.artSetsForScenario(boot({ title: 'x' }), reg), []);
+    // the authored scenario has objects, its bootstrap does not: a test on them is false in the game
+    const authored = { rooms: { study: { type: 'room_office', objects: [{ type: 'desk' }] } } };
+    assert.deepEqual(art.artSetsForScenario(authored, reg), ['fromRoom']);
+    assert.deepEqual(art.artSetsForScenario(bootstrapOf(authored), reg), []);
+});
+
+// ---- preloadRoom: in flight, timeout, failed keys -------------------------------------------------------------
+const settled = async (p) => { let done = false; p.then(() => { done = true; }); await new Promise(r => setImmediate(r)); return done; };
+
+test('preloadRoom waits for a file an earlier call queued and is still loading', async () => {
+    const reg = { props: { files: [art.image('zz_flight', 'zz/flight.png')] } };
+    const scene = fakeScene();
+    assert.deepEqual(art.queueArtSets(scene, ['props'], reg), ['zz_flight']);
+    scene.load.isLoading = () => true;
+    const p = art.preloadRoom({ objects: [{ type: 'zz_flight' }] }, { scene, registry: reg });
+    assert.equal(await settled(p), false, 'resolved while the file was in flight');
+    scene.finish();
+    assert.deepEqual(await p, []);
+    assert.equal(scene.load.started, 0, 'the running loader is not started again');
+});
+
+test('preloadRoom gives up after 5 s when a file stalls', async (t) => {
+    const reg = { props: { files: [art.image('zz_stall', 'zz/stall.png')] } };
+    const scene = fakeScene();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let done = false;
+    const p = art.preloadRoom({ objects: [{ type: 'zz_stall' }] }, { scene, registry: reg }).then((q) => { done = true; return q; });
+    t.mock.timers.tick(4999);
+    await Promise.resolve();
+    assert.equal(done, false);
+    t.mock.timers.tick(1);
+    assert.deepEqual(await p, ['zz_stall']);
+});
+
+test('preloadRoom does not wait for, or queue again, a key that failed before', async () => {
+    const reg = { props: { files: [art.image('zz_gone', 'zz/gone.png')] } };
+    const scene = fakeScene();
+    const orig = console.error;
+    console.error = () => {};
+    try {
+        const first = art.preloadRoom({ objects: [{ type: 'zz_gone' }] }, { scene, registry: reg });
+        scene.finish(['zz_gone']);
+        await first;
+    } finally { console.error = orig; }
+    assert.deepEqual(await art.preloadRoom({ objects: [{ type: 'zz_gone' }] }, { scene, registry: reg }), []);
+    assert.deepEqual(scene.calls, []);
+    assert.equal(scene.load.started, 1);
+});
+
+// ---- real scenarios ------------------------------------------------------------------------------------------
+const MISSIONS = ['m01_first_contact', 'm02_ransomed_trust', 'm03_ghost_in_the_machine', 'm04_critical_failure',
+    'm05_insider_trading', 'm06_follow_the_money', 'm07_architects_gambit', 'm08_the_mole', 'm09_digital_archaeology',
+    'm10_full_disclosure'];
+const GALLERY = 'test_art_hold_camp_i';
+const skip = rubySync(['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
+let rendered = {};
+if (!skip) {
+    const RENDER = `$PROGRAM_NAME = 'x'
+require 'json'
+require 'erb'
+require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
+out = {}
+${JSON.stringify([...MISSIONS, GALLERY])}.each do |d|
+  out[d] = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(File.join(${JSON.stringify(join(root, 'scenarios'))}, d, 'scenario.json.erb')), {}))
+end
+puts JSON.generate(out)`;
+    const r = rubySync(['-e', RENDER], { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, LANG: 'C.UTF-8' } });
+    if (r.status !== 0) throw new Error('ruby render failed: ' + r.stderr.slice(0, 500));
+    rendered = JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
+// What the bootstrap keeps of a room for this purpose (game.rb filtered_scenario_for_bootstrap): type, doorStyle and
+// the doors[] entries that carry a doorStyle; objects stay server-side until the room loads.
+function bootstrapOf(sc) {
+    const rooms = {};
+    for (const [id, r] of Object.entries(sc.rooms || {})) {
+        const b = {};
+        if (r.type) b.type = r.type;
+        if (r.doorStyle != null) b.doorStyle = r.doorStyle;
+        const styled = (r.doors || []).filter(d => d && d.doorStyle != null);
+        if (styled.length) b.doorStyles = styled.map(d => ({ connectedRoom: d.connectedRoom, direction: d.direction, doorStyle: d.doorStyle }));
+        rooms[id] = b;
+    }
+    const { rooms: _r, ...top } = sc;
+    return { ...top, rooms };
+}
+
+test(`${GALLERY}: the gallery queues exactly camp_i's files`, { skip }, () => {
+    const sc = rendered[GALLERY];
+    for (const view of [bootstrapOf(sc), sc]) {
+        assert.deepEqual(art.artSetsForScenario(view), ['camp_i']);
+        const scene = fakeScene();
+        assert.deepEqual(art.queueForScenario(scene, view).sort(), setFiles('camp_i'));
+        assert.deepEqual(art.queueForScenario(scene, view), [], 'a second call queues nothing');
+    }
+    assert.deepEqual(art.artSetsForRoom(sc.rooms.hall_one), ['camp_i']);
+    assert.deepEqual(art.artSetsForRoom(sc.rooms.lobby), []);
+});
+
+for (const m of MISSIONS) {
+    test(`${m}: requests no held art (bootstrap, full scenario and each room)`, { skip }, async () => {
+        const sc = rendered[m];
+        assert.ok(sc?.rooms && Object.keys(sc.rooms).length, `${m} rendered no rooms`);
+        assert.deepEqual(art.artSetsForScenario(bootstrapOf(sc)), []);
+        assert.deepEqual(art.artSetsForScenario(sc), []);
+        const scene = fakeScene();
+        assert.deepEqual(art.queueForScenario(scene, sc), []);
+        for (const [id, room] of Object.entries(sc.rooms)) {
+            assert.deepEqual(art.artSetsForRoom(room), [], `${m} room ${id}`);
+            assert.deepEqual(await art.preloadRoom(room, { scene }), [], `${m} room ${id}`);
+        }
+        assert.deepEqual(scene.calls, []);
+    });
+}

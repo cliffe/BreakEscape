@@ -482,6 +482,10 @@
         overflow: hidden;
     }
 
+    .lockpicking-compact .lockpicking-item-info .lockpicking-key-note ~ p {
+        -webkit-line-clamp: 1;
+    }
+
     .lockpicking-compact .lockpicking-item-info p[role="button"] {
         cursor: pointer;
     }
@@ -605,6 +609,12 @@
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         overflow: hidden;
+    }
+
+    /* "None of your keys fit this lock." has its own line: it takes it from the observations
+       (still opened in full by a tap), not from the lock, whose pins and labels would shrink */
+    .lockpicking-item-info .lockpicking-key-note ~ p {
+        -webkit-line-clamp: 1;
     }
 
     /* The JS gives the observations role=button only while they overflow or are open */

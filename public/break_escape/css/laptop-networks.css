@@ -1,0 +1,30 @@
+/* The laptop's Networks app (laptop-networks.js): the shared .device-frame, one button per network. */
+.minigame-container[data-minigame="laptop-networks"] > .minigame-header { display: none; }
+.minigame-container[data-minigame="laptop-networks"] > .minigame-game-container {
+    width: auto; height: auto; max-width: 100%; margin: 16px;
+    background: none; display: flex; justify-content: center; overflow: visible;
+}
+.laptop-networks.device-frame {
+    width: min(calc(100vw - 32px), 560px);
+    padding: var(--device-frame-gap);
+    font-family: 'VT323', monospace; font-size: 20px; line-height: 24px;
+}
+.laptop-networks * { border-radius: 0; font-style: normal; }
+.laptop-networks .laptop-networks-title { padding-right: 40px; }
+.laptop-networks .laptop-networks-title-text { margin: 0 0 8px; font-family: 'Press Start 2P', monospace; font-size: 12px; font-weight: 400; color: var(--device-palette-accent); }
+.laptop-networks-pane { max-height: 60vh; overflow-y: auto; }
+.laptop-networks .laptop-networks-heading { margin: 4px 0; font: inherit; color: var(--device-palette-dim); }
+.laptop-networks-list { list-style: none; margin: 0 0 8px; padding: 2px; display: flex; flex-direction: column; gap: 8px; }
+.laptop-networks .laptop-networks-row {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; box-sizing: border-box;
+    padding: 6px 12px; margin: 0; text-align: left; font: inherit;
+    color: var(--device-palette-text); background: var(--device-palette-button);
+    border: 2px solid var(--device-palette-edge);
+}
+.laptop-networks button.laptop-networks-row { cursor: pointer; }
+.laptop-networks button.laptop-networks-row:hover { border-color: var(--device-palette-accent); }
+.laptop-networks .laptop-networks-row:focus-visible { outline: 2px solid var(--device-palette-accent); outline-offset: 0; }
+.laptop-networks-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.laptop-networks-name { overflow-wrap: anywhere; }
+.laptop-networks-state { color: var(--device-palette-dim); }
+.laptop-networks-empty { margin: 8px 0; }

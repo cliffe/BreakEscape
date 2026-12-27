@@ -8,7 +8,7 @@
  * ok, bad, note.
  */
 import {
-    findFinding, rowFindings, rowServices, findingLabel, findingSummary, falseReason, findingNeeds, needLine,
+    findFinding, rowFindings, rowServices, severityWord, findingSummary, falseReason, findingNeeds, needLine,
     isFixed, FIXED_TEXT, statusWord, techniqueList, sessionWho, accessTag, useResultText, refusalLine
 } from '../ops-model.js';
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL } from '../view-texts.js';
@@ -119,7 +119,7 @@ export function info(view, mode) {
     lines.push(
         lineOf(span('Finding: ', 'head'), span(str(f.alias))),
         lineOf(span('Status: ', 'head'), span(statusWord(f.status))),
-        lineOf(span('Risk: ', 'head'), span(findingLabel(f))),
+        ...(f.severity ? [lineOf(span('Risk: ', 'head'), span(severityWord(f.severity)))] : []),
         lineOf(span('Summary: ', 'head'), span(findingSummary(f)))
     );
     const why = falseReason(f);
@@ -212,7 +212,7 @@ function useResult(offer, answer, view) {
 
 export function result(offer, answer, view) {
     if (answer === null || answer === undefined || typeof answer !== 'object') return [note(REQUEST_FAILED_TEXT)];
-    if (answer.success === false) return [lineOf(span('[-]', 'bad'), span(` ${refusalLine(answer)}`))];
+    if (answer.success === false) return [lineOf(span('[-]', 'bad'), span(` ${refusalLine(answer, view, offer?.target)}`))];
     if (offer?.action === 'confirm') return confirmResult(offer, answer, view);
     if (offer?.action === 'use') return useResult(offer, answer, view);
     return [];

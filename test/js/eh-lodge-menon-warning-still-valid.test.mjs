@@ -55,7 +55,15 @@ test('drain time: the held warning is kept while he is away and dropped once he 
     assert.equal(pruneHeldBarks([held()], { log: quiet }).length, 0);
 });
 
-test('the warning mapping is the last of his mappings (server keys eventMappings by index)', { skip }, () => {
+test('the warning mapping follows every older mapping; only the known later one comes after it (server keys eventMappings by index)', { skip }, () => {
     const list = menon().eventMappings;
-    assert.equal(list[list.length - 1], warning());
+    const at = list.indexOf(warning());
+    assert.ok(at >= 0, 'the warning mapping is in his list');
+    // Then tide slice 5's run-out set (the Deep One in the lodge), appended last
+    assert.deepEqual(list.slice(at + 1).map((m) => m.eventPattern), ['capture_confirmed:ded_l_menon',
+        'global_variable_changed:tide_deep_in', 'global_variable_changed:tide_deep_in',
+        'global_variable_changed:tide_deep_clear', 'global_variable_changed:tide_deep_clear',
+        'npc_arrived:ded_l_menon',
+        'game_loaded', 'game_loaded', 'game_loaded', 'game_loaded',
+        'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall']);
 });

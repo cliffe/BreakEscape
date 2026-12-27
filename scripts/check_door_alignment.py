@@ -21,8 +21,12 @@ import json, re, sys, os, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TILE = 32; GUW = 160; GUH = 128; VTOP = 2
 
-# type -> tilemap file, parsed from game.js
+# type -> tilemap file, parsed from game.js and art-sets.js
 gamejs = open(os.path.join(ROOT, 'public/break_escape/js/core/game.js')).read()
+# held art sets register their maps in systems/art-sets.js, the same way (its comments are ignored)
+artsets = os.path.join(ROOT, 'public/break_escape/js/systems/art-sets.js')
+if os.path.exists(artsets):
+    gamejs += '\n' + re.sub(r'(?m)(^|[ \t])//.*$', r'\1', re.sub(r'(?ms)^[ \t]*/\*.*?\*/', '', open(artsets).read()))
 TMAP = dict(re.findall(r"tilemapTiledJSON\('([^']+)',\s*'rooms/([^']+)'\)", gamejs))
 
 def dims(rtype):

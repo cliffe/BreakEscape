@@ -35,6 +35,8 @@ NETWORK_OPS_DISCOVERY = 'N13'
 NETWORK_OPS_WEAKNESS_GRANTS = 'N15'
 NETWORK_OPS_MAX_FINDINGS = 128
 NETWORK_OPS_MAX_TECHNIQUES = 32
+NETWORK_OPS_MAX_FAMILIES = 16
+NETWORK_OPS_MAX_ABOUT = 80
 # Game::SERVER_OWNED_GLOBAL_NAMES (game.rb), the fixed list of globals only the server writes.
 NETWORK_OPS_TELLTALE = /(?:\A|_)(?:decoy|fake|false|real|true|bait)s?(?:_|\z)/.freeze
 # A summary that reads as a procedure: a path, a flag, a pipe, a backtick or a command substitution.
@@ -57,9 +59,14 @@ def check_network_ops(json_data, built: NETWORK_OPS_BUILT, objects_dir: NETWORK_
   all_objects = ai.room_objects(json_data)
   not_built = ->(feature) { !built[feature] }
 
+  if json_data.key?('techniqueHints') && !%w[ask show].include?(json_data['techniqueHints'])
+    err.call('`techniqueHints` must be "ask" or "show" (or left out)')
+  end
+
   # A scenario with none of the feature's fields has nothing to check (OPS_CORE_PLAN.md section 10),
   # except the foothold-id length rule, which reads `logSources` scenarios whatever else they hold.
   has_fields = json_data.key?('hosts') || json_data.key?('techniques') || json_data.key?('logSources') ||
+               json_data.key?('techniqueFamilies') || json_data.key?('knackMachines') ||
                networks.each_value.any? { |net| net['discovery'] == 'scan' } ||
                all_objects.any? { |e| e[:object].key?('services') || e[:object].key?('technique_card') } ||
                network_ops_walk_items(json_data).any? { |item, _| item.key?('technique_card') }
@@ -310,7 +317,7 @@ def network_ops_check_findings(json_data, carriers, err, warn)
           err.call("#{label} service '#{sname}': finding id '#{id[0, 40]}' is longer than #{NETWORK_OPS_MAX_ID} characters")
         end
         warn.call("#{label} service '#{sname}': the id '#{id[0, 40]}' holds a telltale word (decoy, fake, false, real, true, bait, as a whole word between underscores or at an end); it reaches the browser inside the finding id") if id.is_a?(String) && id.match?(NETWORK_OPS_TELLTALE)
-        %w[summary falseBecause].each do |field|
+        %w[summary unconfirmed falseBecause].each do |field|
           text = entry[field]
           next unless text.is_a?(String)
 
@@ -339,8 +346,20 @@ def network_ops_check_findings(json_data, carriers, err, warn)
         end
       end
     end
+    network_ops_check_unconfirmed(label, host, warn)
   end
   err.call("#{total} weaknesses and decoys in the scenario; at most #{NETWORK_OPS_MAX_FINDINGS}") if total > NETWORK_OPS_MAX_FINDINGS
+end
+
+# EH1: `unconfirmed` is what a finding says before the player checks it. On some findings of a host
+# and not others, the difference could point at the decoy, so it is all or none.
+def network_ops_check_unconfirmed(label, host, warn)
+  entries = Array(host['services']).grep(Hash).flat_map { |svc| Array(svc['weaknesses']) + Array(svc['decoys']) }.grep(Hash)
+  with = entries.count { |entry| entry['unconfirmed'].is_a?(String) && !entry['unconfirmed'].strip.empty? }
+  return if with.zero? || with == entries.length
+
+  warn.call("#{label}: some of its weaknesses and decoys have `unconfirmed` and others do not; the difference can " \
+            'show which is the decoy, so give it to all of them or none')
 end
 
 # S3 (OPS_CORE_PLAN.md 9.2): the technique card registry, card items, weakness grants and the
@@ -360,6 +379,8 @@ def network_ops_check_techniques(json_data, err, warn)
   network_ops_check_registry(json_data, registry, services, cards, err)
   network_ops_check_card_items(registry, cards, err)
   network_ops_check_registry_use(registry, weaknesses, decoys, services, warn)
+  network_ops_check_families(json_data, registry, weaknesses, decoys, err, warn)
+  network_ops_check_hint_fits(json_data, registry, weaknesses, decoys, warn)
 
   credentials = json_data['credentials'].is_a?(Hash) ? json_data['credentials'] : {}
   granted = {}
@@ -434,6 +455,113 @@ def network_ops_check_registry(json_data, registry, services, cards, err)
   end
 end
 
+# EH1 knack: technique families (a `family` on a weakness or decoy, `worksOn.families` on a card,
+# top-level `techniqueFamilies` and `knackMachines`). The "no card fits" warning is only for a
+# scenario that uses one of these, so other scenarios' output does not change.
+def network_ops_check_families(json_data, registry, weaknesses, decoys, err, warn)
+  nm = BreakEscape::NetworkModel
+  return unless nm.knack_scenario?(json_data)
+
+  network_ops_check_declared_families(json_data, err)
+  network_ops_check_knack_machines(json_data, err)
+  known = nm.families(json_data)
+  unknown = lambda do |where, fam|
+    next if fam.is_a?(String) && known.key?(fam)
+
+    err.call("#{where}: family '#{fam.to_s[0, 40]}' is not a built-in family (#{nm::FAMILY_NAMES.keys.join(', ')}) " \
+             'and is not declared in `techniqueFamilies`')
+  end
+
+  registry.each do |id, entry|
+    works = entry['worksOn']
+    next unless works.is_a?(Hash) && works.key?('families')
+
+    where = "technique card registry entry '#{id.to_s[0, 40]}': worksOn.families"
+    list = works['families']
+    unless list.is_a?(Array) && !list.empty? && list.length <= nm::FAMILIES_PER_TECHNIQUE
+      err.call("#{where} must be a list of 1 to #{nm::FAMILIES_PER_TECHNIQUE} family ids")
+      next
+    end
+    list.each { |fam| unknown.call(where, fam) }
+  end
+
+  { 'weakness' => weaknesses, 'decoy' => decoys }.each do |kind, list|
+    list.each do |rec|
+      entry = rec[:entry]
+      where = "host '#{rec[:host_id].to_s[0, 40]}' service '#{rec[:service_name].to_s[0, 40]}' #{kind} '#{rec[:id].to_s[0, 40]}'"
+      unknown.call(where, entry['family']) if entry.key?('family')
+      # A weakness with `grants` and no matching card is already an error.
+      next if kind == 'weakness' && entry['grants'].is_a?(Hash)
+      next unless entry.key?('family')
+      next if registry.values.any? { |tech| nm.technique_matches?(tech, rec[:service], entry) }
+
+      warn.call("#{where}: no technique card fits its family, class, product and version")
+    end
+  end
+end
+
+# EH1: with `techniqueHints` the player may switch "Show techniques that fit" on. Every finding then
+# either marks a card or says one is missing, so an entry no technique card fits stays silent and
+# that silence gives it away (a decoy by having no line, a weakness likewise).
+def network_ops_check_hint_fits(json_data, registry, weaknesses, decoys, warn)
+  return unless %w[ask show].include?(json_data['techniqueHints'])
+
+  nm = BreakEscape::NetworkModel
+  knack = nm.knack_scenario?(json_data)
+  { 'weakness' => weaknesses, 'decoy' => decoys }.each do |kind, list|
+    list.each do |rec|
+      entry = rec[:entry]
+      next if registry.values.any? { |tech| nm.technique_matches?(tech, rec[:service], entry) }
+      # network_ops_check_families has already warned about this one.
+      next if knack && entry.key?('family') && !(kind == 'weakness' && entry['grants'].is_a?(Hash))
+
+      warn.call("host '#{rec[:host_id].to_s[0, 40]}' service '#{rec[:service_name].to_s[0, 40]}' #{kind} " \
+                "'#{rec[:id].to_s[0, 40]}': no technique card fits it, so with `techniqueHints` switched on " \
+                'it is the one finding with no mark and no missing line')
+    end
+  end
+end
+
+def network_ops_check_declared_families(json_data, err)
+  return unless json_data.key?('techniqueFamilies')
+
+  declared = json_data['techniqueFamilies']
+  unless declared.is_a?(Hash)
+    err.call('`techniqueFamilies` must be a map of family id to plain name')
+    return
+  end
+  ids = declared.keys.reject { |k| k.to_s.start_with?('_') }
+  err.call("#{ids.length} entries in `techniqueFamilies`; at most #{NETWORK_OPS_MAX_FAMILIES}") if ids.length > NETWORK_OPS_MAX_FAMILIES
+  ids.each do |id|
+    unless id.to_s.match?(NETWORK_OPS_ID)
+      err.call("`techniqueFamilies` key '#{id.to_s[0, 40]}' must match #{NETWORK_OPS_ID.source}")
+    end
+    entry = declared[id]
+    name = entry.is_a?(Hash) ? entry['name'] : entry
+    unless name.is_a?(String) && !name.empty? && name.length <= NETWORK_OPS_MAX_ID
+      err.call("`techniqueFamilies` entry '#{id.to_s[0, 40]}' needs a plain name of 1 to #{NETWORK_OPS_MAX_ID} characters")
+    end
+    next unless entry.is_a?(Hash)
+
+    extra = entry.keys.map(&:to_s).reject { |k| k.start_with?('_') || %w[name about].include?(k) }
+    err.call("`techniqueFamilies` entry '#{id.to_s[0, 40]}' takes only `name` and `about`") if extra.any?
+    about = entry['about']
+    next if !entry.key?('about') || (about.is_a?(String) && !about.strip.empty? && about.length <= NETWORK_OPS_MAX_ABOUT)
+
+    err.call("`techniqueFamilies` entry '#{id.to_s[0, 40]}': `about` must be 1 to #{NETWORK_OPS_MAX_ABOUT} characters")
+  end
+end
+
+def network_ops_check_knack_machines(json_data, err)
+  return unless json_data.key?('knackMachines')
+
+  value = json_data['knackMachines']
+  max = BreakEscape::NetworkModel::KNACK_MACHINES_MAX
+  return if value.is_a?(Integer) && value.between?(1, max)
+
+  err.call("`knackMachines` must be a whole number from 1 to #{max}")
+end
+
 # A card item must have type technique_card and a key of the registry; an item of that type must
 # carry the key.
 def network_ops_check_card_items(registry, cards, err)
@@ -502,7 +630,13 @@ def network_ops_check_weakness_grants(json_data, rec, registry, credentials, gra
     end
   else
     if have_cards
-      warn.call("#{where}: grants nothing, so a technique card used on it is refused with no_grant; fine for a finding that is only there to be read or reported")
+      # With technique hints the finding is marked as one a held card fits, so it must lead somewhere.
+      dead_end = "#{where}: grants nothing, so a technique card used on it is refused with no_grant"
+      if json_data.key?('techniqueHints')
+        err.call("#{dead_end}; with `techniqueHints` the player is told a card fits it, so give it `grants`")
+      else
+        warn.call("#{dead_end}; fine for a finding that is only there to be read or reported")
+      end
       warn.call("#{where}: has `needs` but grants nothing; the player is sent to fetch something that then opens nothing") unless needs.empty?
     end
   end

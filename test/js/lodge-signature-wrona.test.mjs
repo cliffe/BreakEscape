@@ -290,6 +290,9 @@ const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
 test('(f) the needs validator raises nothing for the new needs.visit mapping', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_npc_needs.rb'))}
       data = JSON.parse(STDIN.read)
+      # As scripts/validate_scenario.rb does before its checks: written cards are items too (they supply needsTag).
+      require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      fold_in_writable_cards!(data)
       puts JSON.generate(ValidateNpcNeeds.check(data))`;
     const r = rubySync(['-e', script], { input: JSON.stringify(J), encoding: 'utf8', env: { ...plainRubyEnv(), LANG: 'C.UTF-8' }, maxBuffer: 1 << 28 });
     assert.equal(r.status, 0, r.stderr);

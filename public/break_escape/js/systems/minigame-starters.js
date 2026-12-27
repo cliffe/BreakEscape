@@ -1433,6 +1433,29 @@ export function startPretextPrepMinigame(params = {}) {
 }
 window.startPretextPrepMinigame = startPretextPrepMinigame;
 
+// Card window (EH1 blank cards): a held blank (type `blank_card`), a printer on the laptop
+// ({ mode: 'print' }) or an NPC who hands cards out ({ mode: 'give' }).
+export function startBlankCard(obj = {}, options = {}) {
+    if (!window.MinigameFramework) {
+        console.error('MinigameFramework not available');
+        window.gameAlert('Card window unavailable.', 'error', 'Error', 3000);
+        return;
+    }
+    if (!window.MinigameFramework.mainGameScene) {
+        window.MinigameFramework.init(window.game);
+    }
+    const data = obj?.scenarioData?.minigameData || obj?.minigameData || {};
+    const params = { ...options };
+    if (params.mode === undefined && typeof data.mode === 'string') params.mode = data.mode;
+    return window.MinigameFramework.startMinigame('blank-card', null, socialOverlayParams({
+        ...params,
+        onComplete: (success, result) => {
+            if (typeof options.onComplete === 'function') options.onComplete(success, result);
+        }
+    }));
+}
+window.startBlankCard = startBlankCard;
+
 // IT request form (ops layer S8b): object type `helpdesk_form`, through the starter registry (the
 // scene registers the type). Takes { deskId, pcId? } from the object's minigameData, from a bare
 // object, or from options (options win); returnTo and onComplete go through as the scene takes them.

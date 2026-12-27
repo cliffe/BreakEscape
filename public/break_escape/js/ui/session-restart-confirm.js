@@ -20,6 +20,20 @@ export const CONFIRM_TEXT = 'This erases your progress in this game and starts t
 // completion, unlocked avatars and story choices (owner pick, 7 Dec 2026, card 9 b). Nothing more is added.
 export const CONFIRM_TEXT_CONCLUDED = 'This mission is complete. Starting over clears this run and keeps your completion record.';
 
+// A deduction case (breakEscapeConfig.newCaseOffered, Game#new_case_offered?): the step offers the same case
+// or a new one (owner, 26 Dec 2026: "Give the player the choice."). The erase is said before either choice,
+// and each choice has one plain line. Nothing here names or hints at a deal.
+export const CASE_CONFIRM_TEXT = 'Either choice erases your progress in this game.';
+export const CASE_CONFIRM_TEXT_CONCLUDED = 'This mission is complete. Either choice clears this run and keeps your completion record.';
+export const SAME_CASE_LABEL = 'Same mystery';
+export const SAME_CASE_LINE = 'The same case again, from the start.';
+export const NEW_CASE_LABEL = 'New mystery';
+export const NEW_CASE_LINE = 'A fresh case: clues, codes and the guilty may change.';
+export const NEW_CASE_BUSY = 'Setting up a new case...';
+// A tap that lands within this long of the step opening is ignored, so a double tap on Start over
+// cannot fall through onto a choice.
+export const CHOICE_ARM_MS = 400;
+
 const IDS = {
   mainRow: 'session-main-row',
   confirm: 'session-restart-confirm',
@@ -29,8 +43,52 @@ const IDS = {
   go: 'session-restart-confirm-btn',
   resume: 'session-resume-btn',
   newSession: 'session-new-btn',
-  status: 'session-restart-status'
+  status: 'session-restart-status',
+  choices: 'session-restart-choices',
+  same: 'session-restart-same-btn',
+  newCase: 'session-restart-new-btn'
 };
+
+const CHOICE_BTN_STYLE = 'min-height:48px; width:100%; padding:8px 16px; font-size:16px; ' +
+  "font-family:'GNF', monospace; background:#8a2a2a; color:#fff; border:2px solid #b04040;";
+const CHOICE_LINE_STYLE = "color:#cccccc; font-size:14px; font-family:'GNF', monospace; margin:0; " +
+  'text-align:center; line-height:1.3;';
+
+/**
+ * The two choices of a deduction case, built in the step in place of its single Start over button
+ * (its row is replaced; a bare button is hidden). Text is set with textContent. Returns { same, fresh }.
+ */
+function buildCaseChoices(doc, panel, goBtn) {
+  const row = doc.createElement('div');
+  row.id = IDS.choices;
+  row.setAttribute('style', 'display:flex; gap:16px; flex-wrap:wrap; justify-content:center; width:100%;');
+  const make = (id, label, line) => {
+    const col = doc.createElement('div');
+    col.setAttribute('style', 'display:flex; flex-direction:column; align-items:center; gap:6px; flex:1 1 180px; max-width:220px;');
+    const btn = doc.createElement('button');
+    btn.id = id;
+    btn.type = 'button';
+    btn.className = 'session-overlay-btn';
+    btn.setAttribute('style', CHOICE_BTN_STYLE);
+    btn.textContent = label;
+    const p = doc.createElement('p');
+    p.id = id + '-line';
+    p.setAttribute('style', CHOICE_LINE_STYLE);
+    p.textContent = line;
+    btn.setAttribute('aria-describedby', p.id);
+    col.appendChild(btn);
+    col.appendChild(p);
+    row.appendChild(col);
+    return btn;
+  };
+  const same = make(IDS.same, SAME_CASE_LABEL, SAME_CASE_LINE);
+  const fresh = make(IDS.newCase, NEW_CASE_LABEL, NEW_CASE_LINE);
+  const holder = goBtn?.parentElement;
+  if (holder && holder !== panel) holder.replaceWith(row);
+  else panel.appendChild(row);
+  if (goBtn && holder === panel) goBtn.style.display = 'none';
+  return { same, fresh };
+}
 
 export const RELEASED_NOTE = "This session's VMs have been released. Starting again here would not give you " +
   'new VMs. Go back to the missions page to start the mission with fresh ones.';
@@ -69,6 +127,26 @@ export function applyReleasedState({ doc = globalThis.document, released = false
   note.setAttribute('style', "color:#ffaa00; font-size:16px; font-family:'GNF', monospace; margin:0; text-align:center; max-width:520px;");
   row.insertAdjacentElement('afterend', note);
   return true;
+}
+
+// What this browser keeps per game id that belongs to the old case: part-dusted prints
+// (dusting-model.js progressKey and its index), the line above a chat's choices
+// (person-chat-reopen.js) and the laptop's new-item badges (laptop-badges.js). The same case keeps them.
+export function clearCaseLeftovers(gameId = globalThis.window?.breakEscapeConfig?.gameId, storage) {
+  try {
+    const store = storage || globalThis.window?.localStorage;
+    if (!store || gameId == null) return;
+    const dusting = `breakEscape.dusting.${gameId}.`;
+    const restLine = `be:restline:${gameId}:`;
+    const keys = [];
+    for (let i = 0; i < store.length; i++) keys.push(store.key(i));
+    keys.filter((k) => k && (k.startsWith(dusting) || k.startsWith(restLine) || k === `be_laptop_badges:${gameId}`))
+      .forEach((k) => store.removeItem(k));
+    const index = JSON.parse(store.getItem('breakEscape.dusting.index') || 'null');
+    if (Array.isArray(index)) {
+      store.setItem('breakEscape.dusting.index', JSON.stringify(index.filter((k) => !String(k).startsWith(dusting))));
+    }
+  } catch (e) { /* no storage: nothing was kept */ }
 }
 
 /**
@@ -110,7 +188,9 @@ export function installRestartConfirm({
   win = globalThis.window,
   apiBasePath = '',
   csrfToken = '',
-  concluded = false
+  concluded = false,
+  newCaseOffered = false,
+  now = () => Date.now()
 } = {}) {
   const el = (k) => doc.getElementById(IDS[k]);
   const mainRow = el('mainRow');
@@ -118,12 +198,18 @@ export function installRestartConfirm({
   const status = el('status');
   let confirming = false;
   let isBusy = false;
+  let openedAt = 0;
   const textEl = el('text');
-  if (textEl) textEl.textContent = concluded ? CONFIRM_TEXT_CONCLUDED : CONFIRM_TEXT;
+  const caseChoices = newCaseOffered === true && panel ? buildCaseChoices(doc, panel, el('go')) : null;
+  if (textEl) {
+    textEl.textContent = caseChoices
+      ? (concluded ? CASE_CONFIRM_TEXT_CONCLUDED : CASE_CONFIRM_TEXT)
+      : (concluded ? CONFIRM_TEXT_CONCLUDED : CONFIRM_TEXT);
+  }
 
   const setBusy = (busy) => {
     isBusy = busy;
-    for (const k of ['resume', 'open', 'newSession', 'go', 'close']) {
+    for (const k of ['resume', 'open', 'newSession', 'go', 'close', 'same', 'newCase']) {
       const b = el(k);
       if (b) b.disabled = busy;
     }
@@ -137,6 +223,7 @@ export function installRestartConfirm({
     if (others) others.style.display = on ? 'none' : 'block';
     if (status && !on) status.style.display = 'none';
     // Hiding the main row drops focus to <body>: move it into the step, and back on close.
+    if (on) openedAt = now();
     if (on) el('close')?.focus?.();
     else el('open')?.focus?.();
   };
@@ -144,8 +231,9 @@ export function installRestartConfirm({
   el('open')?.addEventListener('click', () => setConfirming(true));
   el('close')?.addEventListener('click', () => setConfirming(false));
 
-  el('go')?.addEventListener('click', () => {
-    status.textContent = 'Resetting...';
+  // newCase: only from New mystery. The server decides whether this game may re-deal.
+  const startOver = ({ newCase = false } = {}) => {
+    status.textContent = newCase ? NEW_CASE_BUSY : 'Resetting...';
     status.style.display = 'block';
     setBusy(true);
     // The page still holds the old run. Stop its saving first, closing saves included (stop()
@@ -167,7 +255,10 @@ export function installRestartConfirm({
       method: 'POST',
       headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' }
     };
-    if (runIds) request.body = JSON.stringify({ runIds: true });
+    const body = {};
+    if (runIds) body.runIds = true;
+    if (newCase) body.newCase = true;
+    if (Object.keys(body).length) request.body = JSON.stringify(body);
     Promise.resolve()
       .then(() => fetchFn(apiBasePath + '/reset', request))
       .then((r) => r.json())
@@ -175,6 +266,7 @@ export function installRestartConfirm({
         if (data && data.success) {
           clearBossWake();   // same game id, same tab: the new run starts with every boss asleep
           clearTriageRounds(); // and no workstation triage round resumes from the old run
+          if (newCase) clearCaseLeftovers(); // nor does anything this browser kept about the old case
           // No queued task completion is re-posted, and no leave-page prompt holds the reload.
           win?.objectivesManager?.abandonForRestart?.();
           reload();
@@ -183,7 +275,15 @@ export function installRestartConfirm({
         }
       })
       .catch(() => failed('Network error. Please try again.'));
-  });
+  };
+
+  el('go')?.addEventListener('click', () => startOver());
+  if (caseChoices) {
+    // A choice counts only while the step is up, not busy, and armed (CHOICE_ARM_MS after opening).
+    const armed = () => confirming && !isBusy && now() - openedAt >= CHOICE_ARM_MS;
+    caseChoices.same.addEventListener('click', () => { if (armed()) startOver(); });
+    caseChoices.fresh.addEventListener('click', () => { if (armed()) startOver({ newCase: true }); });
+  }
 
   // Enter and Escape close the step; both answer false when it is not open. While the reset is on
   // its way they do nothing, as the X does.

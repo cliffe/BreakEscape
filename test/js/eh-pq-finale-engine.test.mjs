@@ -42,6 +42,7 @@ export function openRiteScreen(opts) {
   return h;
 }`);
 const RT = await import(dataUrl(read('systems/deduction-runtime.js')
+    .split("'./body-search.js'").join(`'${dataUrl(read('systems/body-search.js'))}'`)
     .split("'./social-deduction.js'").join(`'${evalUrl}'`)
     .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
     .split("'./player-idle.js'").join(`'${idleUrl}'`)

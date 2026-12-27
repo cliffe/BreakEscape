@@ -7,6 +7,7 @@ require_relative '../../lib/break_escape/action_condition' unless defined?(Break
 require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
 require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
 require_relative '../../lib/break_escape/declared_grants' unless defined?(BreakEscape::DeclaredGrants)
+require_relative '../validate_player_roles' unless defined?(PlayerRoleReach)
 
 # The deduction board lints (deduction plan §8, §5.10). Called as its own hook beside Exercises.check, before
 # ValidateSocial.check's `social` early return, so DL20 fires on a scenario with a deduction board and no `social`
@@ -127,6 +128,10 @@ module ValidateSocial
       issues.concat(dl55(d))
       issues.concat(dl56(d))
       issues.concat(dl57(d))
+      issues.concat(dl58(d))
+      issues.concat(dl59(d))
+      issues.concat(dl60(d))
+      issues.concat(dl61(d))
       issues
     end
 
@@ -519,6 +524,103 @@ module ValidateSocial
       end
     end
 
+    # DL58: the game keeps an authored value of the revolver's rounds global (initialize_player_state seeds only a
+    # missing one), so a declared value other than shot.rounds starts the player with the wrong count.
+    def self.dl58(d)
+      shot = d.ded['shot']
+      name = shot.is_a?(Hash) ? shot['roundsGlobal'] : nil
+      return [] unless name.is_a?(String) && d.declared?(name)
+
+      rounds = shot['rounds'].is_a?(Integer) && shot['rounds'].between?(1, 20) ? shot['rounds'] : 6
+      value = d.ctx.own_globals[name]
+      return [] if value.is_a?(Integer) && value == rounds
+
+      [err("DL58: globalVariables.#{name} must be #{rounds}, the same as social.deduction.shot.rounds (or left undeclared)")]
+    end
+
+    # ---- DL59, DL60: a dealt case's clues without the suspect, and for every role -----------------------------
+
+    # The routes of a cell that are not talking to its own suspect: authored and favour routes (an npc or favour route
+    # naming the suspect is talking), and the items whose revealsFacts names it (one the suspect hands over in talk is
+    # talking too; a knock-out drop is not). Each is { 'via', 'id' } or { 'item' }.
+    def self.no_talk_routes(d, fact)
+      suspect = d.cells[fact]['suspect']
+      routes = d.routes_of(fact).reject { |r| suspect && %w[npc favour].include?(r['via']) && r['id'] == suspect }
+      items = ROUTES.revealing_items(d.json, fact, story_texts: story_texts(d)).reject do |e|
+        suspect && e['holder'] == suspect && e['room'] != ROUTES::NONE
+      end
+      routes + items.map { |e| { 'item' => e['item'] } }
+    end
+
+    # One knocked out or unwilling suspect must never take a clue out of the game. Ids only in the message.
+    def self.dl59(d)
+      return [] unless BreakEscape::DeductionDealer.role_sets?(d.json)
+
+      d.cells.keys.filter_map do |f|
+        next if d.routes_of(f).empty? && server_earned(d).include?(f)
+        next unless no_talk_routes(d, f).empty?
+
+        err("DL59: clue cell '#{f}' has no route other than talking to its own suspect")
+      end
+    end
+
+    # Only one role's kit is in a game: every role must reach one of those routes (PlayerRoleReach's walk, once per
+    # role). A cell the walk cannot reach even with every kit is left alone, as the walk does not model its route.
+    def self.dl60(d)
+      roles = d.json['playerRoles']
+      return [] unless BreakEscape::DeductionDealer.role_sets?(d.json) && roles.is_a?(Array) && roles.grep(Hash).any?
+
+      roles = roles.grep(Hash)
+      theirs = roles.flat_map { |r| Array(r['items']).grep(Hash) }
+      # The validator has already folded every role's items into the start items
+      shared = Array(d.json['startItemsInInventory']).reject { |i| theirs.any? { |t| t.equal?(i) } }
+      scripted, unknown = PlayerRoleReach.scripted_ids(d.json, d.ctx.repo_root)
+      walk = ->(kit) { PlayerRoleReach.walk(d.json, shared + kit, scripted) }
+      all = walk.call(theirs)
+      mine = roles.to_h { |r| [r['id'], walk.call(Array(r['items']))] }
+      d.cells.keys.flat_map do |f|
+        routes = no_talk_routes(d, f)
+        next [] if routes.none? { |r| route_walked?(all, r) }
+
+        mine.filter_map do |role, state|
+          next if routes.any? { |r| route_walked?(state, r) }
+
+          msg = "DL60: role '#{role}' cannot get clue cell '#{f}' except by talking to its suspect: every other route " \
+                'needs something only another role starts with'
+          unknown.empty? ? err(msg) : warn_("#{msg} (check by hand: #{unknown.join(' or ')})")
+        end
+      end
+    end
+
+    # Whether a walk reaches the route's source; a trigger, timer or other route with no place counts as reached
+    def self.route_walked?(state, route)
+      return state[:items].key?(route['item'].object_id) if route.key?('item')
+
+      case route['via']
+      when 'object' then state[:objects].include?(route['id'])
+      when 'npc', 'favour' then state[:npcs].include?(route['id'])
+      else true
+      end
+    end
+
+    # ---- DL61: shot.calmTargets names authored fighters ---------------------------------------------------------
+
+    # The server's rule for a shot target who is not a case member (Game#authored_fighter?)
+    def self.dl61(d)
+      shot = d.ded['shot']
+      ids = shot.is_a?(Hash) ? shot['calmTargets'] : nil
+      return [] unless ids.is_a?(Array)
+
+      fighters = d.npcs.select do |n|
+        hostile = n['behavior'].is_a?(Hash) ? n['behavior']['hostile'] : nil
+        hostile.is_a?(Hash) && hostile['bystander'] != true && n['nonCombatant'] != true &&
+          n['npcType'] != 'phone' && n['accountOnly'] != true
+      end.map { |n| n['id'] }
+      ids.reject { |id| fighters.include?(id) }.map do |id|
+        err("DL61: social.deduction.shot.calmTargets names '#{id}', which is not an authored fighter")
+      end
+    end
+
     def self.dl2(d)
       issues = []
       raw = d.ded['slots']
@@ -620,6 +722,12 @@ module ValidateSocial
         issues << err("DL11: verdicts.knockouts is #{ko_mode.inspect}: use \"verdict\" (the default) or \"fight\"")
       end
       issues << warn_('DL11: note: verdicts.knockouts has no effect on a quests case (a knockout there only ends a fight)') if quests && KNOCKOUTS.include?(ko_mode)
+      search_body = d.ded.dig('accusation', 'searchBody')
+      if search_body == true && !quests
+        issues << err('DL11: accusation.searchBody needs a quests case: only an accusation fight leaves a body to search')
+      elsif search_body == true && attacks_off
+        issues << err('DL11: accusation.searchBody is on but disableAttacks is true: nobody can be knocked out to search')
+      end
       if d.allowed.include?('ko') && attacks_off
         issues << err("DL11: verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out")
       elsif d.allowed.include?('ko') && knockouts_fight?(d)
@@ -1006,7 +1114,7 @@ module ValidateSocial
       issues = writers.flat_map do |g, wheres|
         wheres.uniq.map { |w| err("DL33: global '#{g}' is written by the server; #{w} sets it too, and the server ignores that write") }
       end
-      issues + dl33_task_keys(d, server)
+      issues + dl33_task_keys(d, server | tide_server_globals(d.json))
     end
 
     # The globals a server list writes (the case's own, and every set_global in its stakes lists and onClose).
@@ -1085,7 +1193,15 @@ module ValidateSocial
         sets = t.dig('outcome', 'setGlobal') if t['serverJudge'] == true && t['outcome'].is_a?(Hash)
         server.concat(sets.keys.grep(String)) if sets.is_a?(Hash)
       end
-      server.to_set
+      server.to_set | tide_server_globals(json)
+    end
+
+    # T5: the tide events' due and cost globals, server-written with the doom bar (TideEvents#server_tide_global_names).
+    # A task key may name one; DL33's client-writer check stays on the case's own list.
+    def self.tide_server_globals(json)
+      return Set.new unless json['doom'].is_a?(Hash)
+
+      BreakEscape::TideEventModel.server_only_names(BreakEscape::TideEventModel.config_in(json)).to_set
     end
 
     # Yields each creditOnPass route block ({setGlobal, completeTask}) of every door gate.
@@ -1431,6 +1547,7 @@ module ValidateSocial
 
           issues << err("DL30: cell '#{f}' is granted by #{via} '#{id}', which its routes do not declare: the server would refuse the claim")
         end
+        routes.each { |r| issues.concat(remote_pc_issues(d, f, r)) }
         routes.select { |r| r['via'] == 'favour' }.each do |r|
           next if d.favour_cells?
 
@@ -1443,6 +1560,24 @@ module ValidateSocial
         end
       end
       issues.concat(claim_free_grants(d))
+    end
+
+    # A route's `remotePc` (a session on that PC stands in for reaching the room) belongs on a trigger or object route
+    # and names a sign-in PC in the route's own room.
+    def self.remote_pc_issues(d, fact, route)
+      return [] unless route.key?('remotePc')
+
+      at = "DL30: cell '#{fact}': #{route['via']} route '#{route['id']}'"
+      pc_id = route['remotePc']
+      return [err("#{at} has a remotePc, which only trigger and object routes read")] unless %w[trigger object].include?(route['via'])
+
+      entry = BreakEscape::AccessIdentities.room_objects(d.json).find do |e|
+        e[:object]['id'] == pc_id && BreakEscape::AccessIdentities.login_pc?(e[:object])
+      end
+      return [err("#{at} has remotePc '#{pc_id}', which is not a sign-in PC")] unless entry
+      return [] if entry[:room] == route_room(d, route)
+
+      [err("#{at} has remotePc '#{pc_id}', which is not in the route's room")]
     end
 
     # A cell grant in a list whose route form carries no claimable route
@@ -2208,6 +2343,9 @@ module ValidateSocial
         quests.each_key { |s| globals.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
       end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
+      # EH1 revolver (DeductionAccusation.shot_rounds_global): the rounds count, written only by the shot route
+      rounds = config['shot'].is_a?(Hash) ? config['shot']['roundsGlobal'] : nil
+      globals << rounds if rounds.is_a?(String) && rounds.match?(/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/)
       tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
       solved = config['stakes'].is_a?(Hash) ? config['stakes']['solvedTask'] : nil
       tasks << solved if text?(solved)
@@ -4932,7 +5070,7 @@ module ValidateSocial
     FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids].freeze
     GO_BELOW_TYPES = %w[unlock_door set_global lose_ally reveal_hostiles hint lighting_dip complete_task].freeze
     FINALE_ROLE_KEYS = %w[riteMembers altarObjects].freeze
-    CREDIT_MEMBER_KEYS = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open].freeze
+    CREDIT_MEMBER_KEYS = %w[beaten wronged handed_cultist helped_innocent standing standing_downed untouched errand_open].freeze
     CREDIT_STAFF_KEYS = %w[errand_done errand_open].freeze
 
     def self.dl52(d)

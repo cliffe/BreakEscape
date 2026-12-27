@@ -27,6 +27,7 @@ put('ui/display-settings.js',
     'export function roomLightingMode() { return "full"; }\n' +
     'export function getDisplaySettings() { return {}; }\nexport function updateDisplaySettings() {}\nexport function missionTheme() { return null; }\n');
 copy('ui/game-menu.js');
+copy('ui/technique-hints-setting.js');
 copy('ui/modal-stack.js');
 
 // modal-stack adds its keydown listener to document and exposes openModalCount on window

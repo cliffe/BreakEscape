@@ -7,6 +7,8 @@
 require 'set'
 require_relative '../lib/break_escape/wearable_model'
 require_relative '../lib/break_escape/helpdesk_model'
+require_relative '../lib/break_escape/carried_record_model'
+require_relative '../lib/break_escape/tide_event_model'
 require_relative 'validate_social/deduction'
 
 # The name an import is known by in this mission (Game CarryOver.import_name).
@@ -63,7 +65,24 @@ def scenario_server_owned_globals(json_data)
   names += validator_lure_global_names(json_data)
   names += validator_reset_mail_global_names(json_data)
   names += BreakEscape::HelpdeskModel.on_fail_global_names(json_data) # HelpdeskAccess#server_helpdesk_burn_global_names
+  # T5 TideEvents#server_tide_global_names: every pool due/cost and fixed due, with the doom bar (the run state needs it).
+  names += BreakEscape::TideEventModel.server_only_names(BreakEscape::TideEventModel.config_in(json_data)) unless validator_doom_global_names(json_data).empty?
   names += GATED_SERVER_OWNED_GLOBALS
+  # EH1 HeldItemGlobals#held_item_global_names: the declared keys of heldItemGlobals.
+  held = json_data['heldItemGlobals']
+  if held.is_a?(Hash) && json_data['globalVariables'].is_a?(Hash)
+    names += held.select { |n, rule| rule.is_a?(Hash) && json_data['globalVariables'].key?(n) }.keys
+  end
+  # EH1 9A CarriedRecord#carried_record_global_names: the declared names carriedRecord yields.
+  names += BreakEscape::CarriedRecordModel.global_names(json_data['carriedRecord'], json_data['globalVariables'])
+  # EH1 PlayerRoles#server_role_global_names: player_role, for a mission with playerRoles.
+  roles = Array(json_data['playerRoles']).select { |r| r.is_a?(Hash) && r['id'].is_a?(String) && !r['id'].empty? }
+  if roles.any?
+    names << 'player_role'
+    # ... and every declared name any role's startGlobals sets.
+    declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+    roles.each { |r| r['startGlobals'].each_key { |n| names << n if declared.key?(n) } if r['startGlobals'].is_a?(Hash) }
+  end
   names.map(&:to_s).to_set
 end
 

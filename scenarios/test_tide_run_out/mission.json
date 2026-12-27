@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: tide run out",
+  "description": "T5 tide events slice 2: on tide_deep_in everyone runs upstairs through one door (KO'd, held-away and story-hidden people stay as they are); on tide_deep_clear they walk back. Repair mappings on game start and room entry keep a reload mid-leave or mid-return from losing anyone.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

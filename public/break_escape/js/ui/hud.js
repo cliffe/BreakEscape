@@ -449,6 +449,11 @@ export function createPlayerHUD(scene) {
     if (typeof document !== 'undefined') m.startHudPointerFocus(document);
   }).catch(e => console.debug('[hud-pointer-focus] not started:', e));
 
+  // The tray's "All items" panel, opened by the tray's "more" cue (tray-panel.js)
+  import('./tray-panel.js').then(m => {
+    if (typeof document !== 'undefined') m.startTrayPanel(document, window);
+  }).catch(e => console.debug('[tray-panel] not started:', e));
+
   // The clue achievement popup (a deduction case with cluePopup: true). Dynamic, like the casebook button.
   import('./clue-popup.js').then(m => {
     if (typeof document !== 'undefined' && !window.__cluePopupDisabled) m.startCluePopup(document, window);

@@ -95,7 +95,7 @@ test('(g) the win and LOST endings are exclusive: their conditions never both ho
 test('LOST task and gate keys (E-A1): hidden, server-gated on lodge_fed, skips the gate tasks, unscored; the gate refuses while fed', () => {
     const aim = sc.objectives.find((o) => o.aimId === 'lodge_stop_the_rite');
     const lost = aim.tasks.find((t) => t.taskId === 'lodge_rite_lost');
-    assert.deepEqual({ ...lost, title: undefined }, { taskId: 'lodge_rite_lost', title: undefined, type: 'manual', status: 'locked', optional: true, requireServerGlobal: 'lodge_fed', skipsOnComplete: ['lodge_find_gate', 'lodge_close_gate'], endingCheck: false, scored: false, conclusionCredit: false });
+    assert.deepEqual({ ...lost, title: undefined }, { taskId: 'lodge_rite_lost', title: undefined, type: 'manual', status: 'locked', optional: true, requireServerGlobal: 'lodge_fed', failedWhenGlobal: 'lodge_fed', skipsOnComplete: ['lodge_find_gate', 'lodge_close_gate'], endingCheck: false, scored: false, conclusionCredit: false });
     assert.equal(aim.tasks.find((t) => t.taskId === 'lodge_close_gate').refuseWhenServerGlobal, 'lodge_fed');
     const t = sc.triggers.find((x) => x.id === 't_lodge_fed_lost');
     assert.equal(t.on, 'global_variable_changed:lodge_lost');

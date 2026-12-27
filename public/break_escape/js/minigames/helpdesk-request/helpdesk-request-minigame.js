@@ -250,7 +250,8 @@ export class HelpdeskRequestMinigame extends SocialOverlayScene {
     // The same test as keyring.js heldCaptureLog (this scene imports nothing from the keyring)
     _holdsCaptureLog() {
         const items = Array.isArray(win().inventory?.items) ? win().inventory.items : [];
-        return items.some((it) => it?.scenarioData?.type === 'capture_log' && it.scenarioData.holds?.captures === true);
+        return items.some((it) => (it?.scenarioData?.type === 'capture_log' || it?.scenarioData?.laptopDesktop === true)
+            && it.scenarioData.holds?.captures === true);
     }
 
     // Close and Escape wait for the answer of a send in flight

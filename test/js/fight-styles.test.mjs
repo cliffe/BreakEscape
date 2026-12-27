@@ -118,7 +118,8 @@ test('wiring: no mode toggle; right-click, F and the HUD buttons punch; Q and Bl
     assert.match(game, /disableContextMenu\(\)/);
 
     const player = readFileSync(join(js, 'core/player.js'), 'utf8');
-    assert.match(player, /key === 'f'[\s\S]{0,120}playerCombat\.attack\(\)/);
+    assert.match(player, /key === 'f'[\s\S]{0,500}playerCombat\.attack\(\)/);
+    assert.match(player, /key === 'f'\) \{\s*(?:\/\/[^\n]*\n\s*)?if \(window\.playerGun\?\.isDrawn\?\.\(\)\)/, 'F fires only while the revolver is drawn');
     assert.match(player, /key === 'q'[\s\S]{0,120}playerCombat\.startBlock\('key'\)/);
     assert.match(player, /=== 'q'\) \{\s*window\.playerCombat\?\.endBlock\(\)/);
     assert.match(player, /playerCombat\?\.isBlocking\) \{\s*player\.body\.setVelocity\(0, 0\)/, 'no walking in guard');

@@ -1301,13 +1301,18 @@ export class PlayerCombat {
     // The riposte after a parry (any fight, bystanders too): its multiplier once, inside the stagger
     // A punch inside a boss phase change's beat spends no riposte or guard-break double
     const inBeat = authored && npcCombat.inPhaseBeat?.(npcId) === true;
-    const riposte = !inBeat && npcCombat?.takeRiposte?.(npcId) === true;
+    // A revolver round (info.exact, player-gun.js) takes exactly its damage: no riposte, double, guard share or glance,
+    // and it spends none of them; the stagger, flash and phase crossing below still follow
+    const exact = info?.exact === true;
+    const riposte = !exact && !inBeat && npcCombat?.takeRiposte?.(npcId) === true;
     // The punch after a guard break does double damage. A riposte replaces it and the double stays unspent for the next punch (R1 m3)
-    const doubled = authored && !inBeat && !riposte && npcCombat.takeDoublePunch?.(npcId);
+    const doubled = !exact && authored && !inBeat && !riposte && npcCombat.takeDoublePunch?.(npcId);
     if (doubled || riposte) damage *= (riposte ? COMBAT_CONFIG.block.parryRiposteMult : 2);
     let guarded = false;
     let guardBroke = false;
-    if (authored && npcCombat.guardIntake) {
+    if (exact) {
+      // the round goes through the guard untouched
+    } else if (authored && npcCombat.guardIntake) {
       const g = npcCombat.guardIntake(npcId, punchKind);
       guarded = g.guarded;
       guardBroke = g.broke;
@@ -1327,7 +1332,7 @@ export class PlayerCombat {
       const cfg = window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile;
       const floor = typeof cfg?.glanceFloor === 'number' && cfg.glanceFloor > 0 ? cfg.glanceFloor : null;
       const ruleOn = window.gameScenario?.combat?.glancingHits !== false && window.__test?.combat?.glancingRuleOff !== true && !(floor !== null && floor >= 1);
-      const open = info.open || riposte || doubled;
+      const open = info.open || exact || riposte || doubled;
       if (guarded) {
         // a beat hit leaves the chain alone: it times out exactly as if the hit had not landed
         npcCombat.landedChain(npcId, { advances: false, refresh: !inBeat });

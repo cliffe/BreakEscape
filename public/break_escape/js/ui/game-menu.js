@@ -18,6 +18,7 @@ import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 import {
     UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, TEXT_ADVANCE_MODES, ROOM_LIGHTING_MODES, DEFAULTS, textAdvanceMode, roomLightingMode, getDisplaySettings, updateDisplaySettings, missionTheme,
 } from './display-settings.js';
+import { mountTechniqueHintsSetting } from './technique-hints-setting.js';
 
 const PAGES = [
     { id: 'audio', label: 'Audio' },
@@ -238,8 +239,10 @@ export class GameMenu {
             <div class="game-menu-atmosphere-rows"></div>
             <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn. Room lighting Off shows every room fully lit; turning it off or back on applies when the game next loads.</p>
             <button type="button" class="game-menu-reset">Reset to defaults</button>
+            <div class="game-menu-technique-hints"></div>
         `;
         this._renderAtmosphereRows(page, s);
+        mountTechniqueHintsSetting(page.querySelector('.game-menu-technique-hints'));   // only with `techniqueHints`
         // The game lowers the level itself when it runs slowly (be:atmosphere-changed): keep the note live while this page is open
         if (this._onAtmosphereChanged) window.removeEventListener('be:atmosphere-changed', this._onAtmosphereChanged);
         this._onAtmosphereChanged = () => {

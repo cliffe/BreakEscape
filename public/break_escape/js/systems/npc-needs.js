@@ -720,6 +720,8 @@ export class NPCNeedsSystem {
             home: null,
             cooldowns: {},
             scriptSuspended: false,
+            // needs: "suspend_at_post" asked while away: walking home, nothing new starts, held on arrival
+            holdPending: false,
             blocked: false
         });
         this._log(npcId, 'registered');
@@ -932,6 +934,7 @@ export class NPCNeedsSystem {
         s.mode = 'idle';
         s.prevMode = null;
         s.scriptSuspended = true;
+        s.holdPending = false;   // held by the script now: a later "resume" must free it
         s.atPost = false;
         s.caughtEmitted = true;   // the walk back from a scripted move is not a return to be caught at
         this._arrivals.delete(npcId);
@@ -1326,11 +1329,32 @@ export class NPCNeedsSystem {
      * in this session until the resume runs.
      */
     releaseSavedHold(npcId) {
-        if (this.states.get(npcId)?.scriptSuspended) this._saveHold(npcId, false);
+        const s = this.states.get(npcId);
+        if (s?.scriptSuspended || s?.holdPending) this._saveHold(npcId, false);
     }
 
     /**
-     * eventMapping `needs` field: "resume" | "suspend" | { set: {need: level} }.
+     * A pending "suspend_at_post" hold ends: the NPC is suspended where it stands (at its post on an
+     * arrival; where it gave up on a final return_abandoned). The hold was saved when it was asked for.
+     */
+    _finishHold(s, reason) {
+        const id = s.npcId;
+        s.holdPending = false;
+        if (s.job) this._abortJob(s, 'suspend', { cancel: true });
+        s.mode = 'idle';
+        s.prevMode = null;
+        s.scriptSuspended = true;
+        this._arrivals.delete(id);
+        this._log(id, 'suspended', { reason });
+    }
+
+    /**
+     * eventMapping `needs` field: "resume" | "suspend" | "suspend_at_post" | { set: {need: level} }.
+     * "suspend_at_post": at its post, the same as "suspend". Away, the job is dropped and the NPC walks
+     * home choosing nothing on the way (no job, visit, phone answer), and is suspended on arrival
+     * (_finishHold). The hold is saved at once, so a reload mid-walk holds it where it spawns (its post).
+     * Already suspended by something else: it stays held where it is, and the hold is saved.
+     * "resume" ends a pending hold too; a plain "suspend" while one is pending holds it where it is.
      * opts.walks: the mapping also starts a walk (patrolOverride, walkIn, walkOut). A reload does not replay
      * the walk, so a resume that waits for its end (npc_arrived) could never come and the NPC would stay held
      * for the rest of the mission: that suspend is not saved. opts.restored: the hold is put back at register
@@ -1338,8 +1362,38 @@ export class NPCNeedsSystem {
      */
     control(npcId, cmd, opts = {}) {
         const s = this.states.get(npcId);
-        if (!s) return false;
+        if (!s) {
+            // A "resume" before the NPC's room has loaded: clear the saved hold, or register puts it back
+            if (cmd === 'resume') this._saveHold(npcId, false);
+            return false;
+        }
+        if (cmd === 'suspend_at_post') {
+            this._saveHold(npcId, !opts.walks);
+            if (s.scriptSuspended) {
+                s.holdPending = false;
+                this._log(npcId, 'suspended', { reason: 'already' });
+                return true;
+            }
+            if (s.atPost || !s.home) {
+                s.holdPending = false;
+                if (s.job) this._abortJob(s, 'suspend', { cancel: true });
+                s.mode = 'idle';
+                s.scriptSuspended = true;
+                this._log(npcId, 'suspended', { reason: 'mapping' });
+                return true;
+            }
+            const frozen = s.mode === 'frozen';
+            if (s.job) this._abortJob(s, 'suspend_at_post', { cancel: !frozen });
+            s.holdPending = true;
+            this._log(npcId, 'hold_pending');
+            if (frozen) s.prevMode = 'returning';   // the chat's end walks it home (tick, unfrozen)
+            else if (s.blocked) s.mode = 'idle';     // unblocked: _goHome (tick)
+            else this._goHome(s);
+            return true;
+        }
         if (cmd === 'suspend') {
+            if (s.holdPending) this.world.cancelMove(npcId);   // on the walk home: stop where it is
+            s.holdPending = false;
             if (s.job) this._abortJob(s, 'suspend', { cancel: true });
             s.mode = 'idle';
             s.scriptSuspended = true;
@@ -1348,6 +1402,13 @@ export class NPCNeedsSystem {
             return true;
         }
         if (cmd === 'resume') {
+            if (s.holdPending) {
+                // Still on the way home: it carries on as a normal return (and may choose again)
+                s.holdPending = false;
+                this._saveHold(npcId, false);
+                this._log(npcId, 'resumed', { pending: true });
+                return true;
+            }
             if (!s.scriptSuspended) { this._saveHold(npcId, false); return false; }
             s.scriptSuspended = false;
             this._saveHold(npcId, false);
@@ -1507,6 +1568,34 @@ export class NPCNeedsSystem {
      * (ACCESS_MODEL_PLAN.md 5.4). _tickNpc blocks on it; the workstation layer's presence test
      * uses it, so an owner removed from the scene, hidden, hostile or knocked out is not present.
      */
+    /**
+     * For item-drop.js, read only: would the person drawn to items tagged `tag` notice one lying
+     * at `at` { x, y, roomId }? The rooms and radius of _carryCandidate. A person who is elsewhere
+     * still notices one left in a room they watch once they are back in reach. Returns
+     * { npcId, sees, sameRoom }, or null when nobody can be named: no such interest, several who
+     * would all miss it, or the one is knocked out, hostile or has left.
+     */
+    itemNotice(tag, at) {
+        if (typeof tag !== 'string' || !at?.roomId) return null;
+        const found = [];
+        for (const s of this.states.values()) {
+            const it = Object.hasOwn(s.interests, tag) ? s.interests[tag] : null;
+            if (!it) continue;
+            const pos = this.world.npcPos(s.npcId);
+            const status = this.world.npcStatus(s.npcId) || {};
+            // `hidden` with no position is only a room not built yet
+            if (status.ko || status.hostile || (pos && status.hidden && !status.dormant)) continue;
+            const home = s.home?.roomId || this._homeRoom(s) || pos?.roomId;
+            if (!home && !pos) continue;
+            const sameRoom = (pos?.roomId || home) === at.roomId;
+            const watched = (it.noticeRooms || [home]).includes(at.roomId);
+            const near = !pos || pos.roomId !== at.roomId
+                || Math.hypot(at.x - pos.x, at.y - pos.y) <= (it.noticeRadius || NOTICE_RADIUS_TILES) * 32;
+            found.push({ npcId: s.npcId, sees: watched && near, sameRoom });
+        }
+        return found.find(f => f.sees) || (found.length === 1 ? found[0] : null);
+    }
+
     isAvailable(npcId) {
         if (!this.world.npcPos(npcId)) return false;
         const status = this.world.npcStatus(npcId) || {};
@@ -1789,10 +1878,16 @@ export class NPCNeedsSystem {
                 this._emit(`npc_returned_post:${id}`, { npcId: id, ...this._playerProximity(id) });
                 this._collectLeftItems(s);
             }
+            if (s.holdPending) { this._finishHold(s, 'at_post'); return; }
         }
 
         // Walking home and not getting anywhere (stopped to face the player): carry on
-        if (s.mode === 'returning' && !s.atPost) this._watchReturn(s, pos);
+        if (s.mode === 'returning' && !s.atPost) {
+            const pending = s.holdPending;
+            this._watchReturn(s, pos);
+            // A final return_abandoned held a pending "suspend_at_post" here: nothing more this tick
+            if (pending && s.scriptSuspended) return;
+        }
 
         if (s.mode === 'job' && s.job?.windupUntil) {
             if (this.clockMs < s.job.windupUntil) return;
@@ -1833,6 +1928,17 @@ export class NPCNeedsSystem {
             && Math.hypot(pos.x - s.home.x, pos.y - s.home.y) <= HOME_EPS * 2) {
             const p = facingPointFrom(pos, s.home.facing, 64);
             if (p) this.world.restoreFacing?.(id, p.x, p.y);
+        }
+
+        // "suspend_at_post" pending: only the walk home; nothing is chosen or started on the way. An NPC
+        // left idle away from its post (a walk that could not be issued, a quick abandon) sets off again.
+        if (s.holdPending) {
+            if (s.mode === 'idle') {
+                if (s.atPost) this._finishHold(s, 'at_post');
+                else if (!s.returnAbandon) this._goHome(s);
+                else this._replanAbandoned(s);
+            }
+            return;
         }
 
         // Access 9.2 A (plan 5.3): a queued visit starts before the selector runs
@@ -1991,6 +2097,7 @@ export class NPCNeedsSystem {
      * parked here (_useCandidate sets `s.giveUp`).
      */
     _select(s, pos, exclude = null) {
+        if (s.holdPending) return null;   // "suspend_at_post": walking home, nothing new
         // Nothing urgent or starved and no interests: nothing to choose, so no object scan
         // ... and no due print errand (slice 17: Tom has no interests, so without this he never fetches)
         // ... and no known magnet in a need's tempt band (slice 18b-i)
@@ -3686,6 +3793,8 @@ export class NPCNeedsSystem {
 
     _startJob(s, pick) {
         const id = s.npcId;
+        // Backstop for "suspend_at_post": no route starts a job on the walk home
+        if (s.holdPending) { this._log(id, 'job_held', { target: pick.targetId || undefined }); if (s.mode !== 'returning' && s.mode !== 'frozen') this._goHome(s); return; }
         // Review R1 m4, R2 m2: a job shows its own icon, so neither an emit's workaround icon nor
         // the barrier comes back after it (failCause stays: q17's fade needs it). A phone use too.
         s.workaroundShow = null;
@@ -4967,6 +5076,8 @@ export class NPCNeedsSystem {
         s.stall = null;
         s.returnAbandon = { ...place, replan: !again, tick: this.tickCount, at: this.clockMs, player };
         this._log(s.npcId, 'return_abandoned', { x: Math.round(pos.x), y: Math.round(pos.y), final: again || undefined });
+        // A pending "suspend_at_post" cannot get home: held where it gave up (a quick abandon re-plans first)
+        if (again && s.holdPending) this._finishHold(s, 'stuck');
     }
 
     /** After return_abandoned, when the selector chose nothing: one fresh walk home, planned round held bodies. */
@@ -5367,7 +5478,7 @@ export class NPCNeedsSystem {
 
     /** Idle at its post, or in a use of its own desk, and free: not on a call, in a chat or unavailable. */
     _ownerCanAnswer(s) {
-        if (s.call || s.blocked || s.scriptSuspended || !s.atPost || s.mode === 'frozen') return false;
+        if (s.call || s.blocked || s.scriptSuspended || s.holdPending || !s.atPost || s.mode === 'frozen') return false;
         if (this.world.inChatWith(s.npcId)) return false;
         const st = this.world.npcStatus(s.npcId) || {};
         if (st.ko || st.hostile || st.hidden || st.dormant) return false;
@@ -5408,7 +5519,7 @@ export class NPCNeedsSystem {
             if (id === r.ownerId) continue;
             const s = this.states.get(id);
             if (this._rec(s).answersPhones !== true) continue;
-            if (s.mode !== 'idle' || !s.atPost || s.job || s.call || s.scriptSuspended || s.blocked || this.world.inChatWith(id)) continue;
+            if (s.mode !== 'idle' || !s.atPost || s.job || s.call || s.scriptSuspended || s.holdPending || s.blocked || this.world.inChatWith(id)) continue;
             const pos = this.world.npcPos(id);
             if (!pos || pos.roomId !== phone.roomId || (s.home?.roomId && s.home.roomId !== phone.roomId)) continue;
             const st = this.world.npcStatus(id) || {};
@@ -5846,7 +5957,7 @@ export class NPCNeedsSystem {
         const levels = {};
         for (const k of Object.keys(s.levels)) levels[k] = round2(s.levels[k]);
         return {
-            npcId, mode: s.mode, levels, atPost: s.atPost, scriptSuspended: s.scriptSuspended,
+            npcId, mode: s.mode, levels, atPost: s.atPost, scriptSuspended: s.scriptSuspended, holdPending: s.holdPending,
             // workaround (q21): a workaround visit, or the use of a PC borrowed by a workaround
             job: s.job ? { workaround: !!(s.job.borrowed || (s.job.kind === 'visit' && s.job.visit?.kind === 'workaround')), windingUp: !!s.job.windupUntil, need: s.job.need, kind: s.job.kind, phase: s.job.phase, targetId: s.job.targetId, itemId: s.job.itemId, carrying: s.job.carrying, tag: s.job.tag || null, leashed: !!s.job.leashed, privateSkipped: !!s.job.privateSkipped, prints: !!s.job.prints, errand: !!s.job.errand, files: !!(s.job.stowAt && s.job.slot), phone: !!s.job.phone, ...(s.job.kind === 'visit' && s.job.visit?.kind === 'open_room' ? { visitKind: 'open_room' } : {}), queuePlace: s.job.phase === 'queued' ? this._queuers(s.job.targetId).indexOf(s) + 1 : null } : null,
             pressing: this._pressing(s),

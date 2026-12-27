@@ -54,6 +54,7 @@ const stubs = {
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',
     './combat-input.js': 'export function showPastTalkingToast(){}',
     './consumables.js': 'export function shouldConsumeOnInteract(){return false;} export function useConsumable(){}',
+    './talk-closed.js': 'export function refuseTalkIfClosed(){return false;} export function talkClosedByScene(){return false;}',
     './interaction-walls.js': 'export function interactionLineClear(){return true;}',
     '../utils/locked-hint.js': 'export function hintToastMs(){ return 6000; }',
     './requires-item-hint.js': reqHint,
@@ -520,6 +521,21 @@ test('read once: a takeable text_file in a container emits once (takeItem route)
     mg.handleInteractiveItem(mg.contents[0], slotEl());
     await settle();
     assert.equal(varEmits('txt2_read'), 1);
+});
+
+test('a second one-per-type item in a container is never reported as added (lodge revolver)', async () => {
+    reset();
+    document.body.insertAdjacentHTML('beforeend', '<div id="inventory-container"><div id="inventory-container-slots"></div></div>');
+    const takeOne = async (id) => {
+        const mg = await openContainer([{ type: 'gadget', id, name: 'Gadget', takeable: true, onePerType: true }]);
+        const said = [];
+        mg.showMessage = (text) => said.push(text);
+        await mg.takeItem(mg.contents[0], slotEl());
+        await settle();
+        return said;
+    };
+    assert.deepEqual(await takeOne('g_one'), ['Added Gadget to inventory']);
+    assert.deepEqual(await takeOne('g_two'), []);
 });
 
 test('read once: a top-level minigameId item in a container emits its onRead once', async () => {

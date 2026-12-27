@@ -34,6 +34,9 @@ const solution = sc.social.deduction.solution;
 
 const rs = sc.social.deduction.roleSets;
 const cards = rs.hearsay;
+// Two fixed hearsay entries (H2 Kwame, H9 Delphine): base intelFacts with a hearsay block, the same in every deal, not
+// cards. Checked apart from the ten dealt cards, never folded into their count.
+const FIXED = ['lodge_hs_kwame_wrona_terrace', 'lodge_hs_oduya_hargreaves_codex'];
 const questOnly = Object.entries(rs.questOnly).flatMap(([m, slots]) => slots.map((s) => `${m}:${s}`)).sort();
 
 test('ten hearsay cards, ids unique, each named lodge_hs_<source>_<subject>_<clue>, one per quest-only cell', () => {
@@ -50,8 +53,14 @@ test('ten hearsay cards, ids unique, each named lodge_hs_<source>_<subject>_<clu
     }
     assert.deepEqual(cards.map((c) => `${c.dealFrom.subject}:${c.dealFrom.slot}`).sort(), questOnly, 'one card on each quest-only cell');
     const hs = Object.keys(sc.globalVariables).filter((k) => k.startsWith('se_intel_lodge_hs_'));
-    assert.equal(hs.length, 10, 'no stray se_intel_ hearsay globals');
-    assert.equal(items.length, 10, 'every base intelFact with a hearsay block is a card');
+    const cardIds = cards.map((c) => c.id);
+    assert.deepEqual(hs.filter((k) => cardIds.includes(k.slice('se_intel_'.length))).length, 10, 'ten dealt cards have se_intel_ globals');
+    assert.deepEqual(hs.filter((k) => !cardIds.includes(k.slice('se_intel_'.length))).sort(), FIXED.map((id) => `se_intel_${id}`).sort(),
+        'two fixed entries, no stray se_intel_ hearsay globals');
+    assert.equal(items.filter((i) => cardIds.includes(i.id)).length, 10, 'every card is a base intelFact with a hearsay block');
+    assert.deepEqual(items.filter((i) => !cardIds.includes(i.id)).map((i) => i.id).sort(), [...FIXED].sort(),
+        'the only other hearsay intelFacts are the two fixed entries');
+    for (const id of FIXED) assert.ok(!cardIds.includes(id), `${id} is fixed, not a dealt card`);
 });
 
 test('reported speech: every dealt line, mark and clean, is one plain sentence ending ", I heard."', () => {
@@ -122,6 +131,11 @@ test('all ten hearsay cards are granted once per stance, inside a branch on thei
                 });
             }
         }
+    }
+    // The two fixed entries: one grant each, on no stance (the same line in every deal), not under hearsay_dealt
+    for (const id of FIXED) {
+        assert.deepEqual((grants[id] || []).map((g) => [g.side, g.gated]), [['none', false]], `${id}: one fixed grant, no stance, no hearsay_dealt gate`);
+        delete grants[id];
     }
     for (const id of Object.keys(grants)) assert.ok(ids.includes(id), `${id} is not a hearsay card`);
     assert.deepEqual(Object.keys(grants).sort(), [...ids].sort(), 'every hearsay card is granted');

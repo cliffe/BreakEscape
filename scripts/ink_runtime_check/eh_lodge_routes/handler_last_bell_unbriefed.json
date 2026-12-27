@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "the last bell rings for a player who hung up on the briefing: Go below is on the menu all the same"
+  },
+  {
+   "set": {
+    "lodge_brief_cut": true,
+    "lodge_evening_started": true,
+    "pq_last_bell": true
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Go below",
+    "Yes. I'm going down."
+   ]
+  },
+  {
+   "said": [
+    "[choice] Go below",
+    "Opening the way down"
+   ],
+   "notSaid": [
+    "Call me back",
+    "Answer my call"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 1
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

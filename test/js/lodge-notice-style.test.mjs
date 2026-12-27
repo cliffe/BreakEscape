@@ -44,7 +44,7 @@ for (const seed of [1, 2, 3]) {
         if (!node || typeof node !== 'object') return;
         if (typeof node.id === 'string' && typeof node.type === 'string') objects.set(node.id, node);
         Object.values(node).forEach(walk);
-    })(scenario.rooms);
+    })([scenario.rooms, scenario.writableCards.cards]); // the raffle cards exist only once made
 
     const styles = (id) => {
         const o = objects.get(id);

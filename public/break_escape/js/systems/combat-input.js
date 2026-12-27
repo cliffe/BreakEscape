@@ -15,6 +15,7 @@
  * @param {object|null} npc - NPC entry from the NPC manager
  */
 export function pastTalkingMessage(npc) {
+  if (npc?.tideCreature === true) return "There's no talking to that."; // a creature, not a person
   return `${subjectContraction(npc)} past talking.`;
 }
 
@@ -116,6 +117,11 @@ const TOAST_GAP_MS = 3000;
  * callout by the buttons (ui/combat-hint-callout.js), or in the toast when that is missing.
  * @returns {boolean} true if shown
  */
+/** The revolver drawn, or an accepted gunshot in the last two seconds (player-gun.js): the punch tip stays owed. */
+function shotJustNow(w, deps) {
+  try { return (deps.shotRecently ?? (() => w.playerGun?.shotRecently?.() === true || w.playerGun?.isDrawn?.() === true))() === true; } catch (e) { return false; }
+}
+
 export function showPastTalkingToast(npcId, deps = {}) {
   const now = typeof deps.now === 'number' ? deps.now : Date.now();
   if (now - lastToastAt < TOAST_GAP_MS) return false;
@@ -124,11 +130,19 @@ export function showPastTalkingToast(npcId, deps = {}) {
   if (typeof notify !== 'function') return false;
   const npc = deps.npc ?? w.npcManager?.getNPC?.(npcId) ?? null;
   lastToastAt = now;
+  // A knocked-out NPC with a scenario koLine (a tide creature's body: "Sea water and weed.") says that line instead,
+  // with no combat hint: it is nobody's case, so no accusation or body search is involved.
+  const isKO = deps.isKO ?? ((id) => w.npcHostileSystem?.isNPCKO?.(id) === true);
+  const koLine = typeof npc?.koLine === 'string' && npc.koLine.trim() ? npc.koLine.trim() : null;
+  if (koLine && isKO(npcId)) {
+    try { notify(koLine, 'info', '', 3000); } catch (err) { console.warn('KO line failed:', err); }
+    return true;
+  }
   let message = pastTalkingMessage(npc);
   let ms = 2500;
   try {
     // In a quiet moment the tap is answered, but the hint stays owed (installCombatHintOnHostile shows it after)
-    const hint = quietLeftMs(w, deps) > 0 ? null : peekCombatHint(deps);
+    const hint = quietLeftMs(w, deps) > 0 || shotJustNow(w, deps) ? null : peekCombatHint(deps);
     const showHint = hint ? deps.showHint ?? w.showCombatHint : null;
     if (hint && !showHint) { message += ` ${hint}`; ms = 5000; }
     notify(message, 'warning', '', ms);
@@ -140,6 +154,26 @@ export function showPastTalkingToast(npcId, deps = {}) {
   }
   return true;
 }
+
+/**
+ * A tap on a downed body that has a scenario koLine says the line. Bodies never take a tap (they lie on the floor and
+ * the player walks past them), so the caller goes on to its walk either way. Everyone without a koLine: nothing.
+ * @param {object[]} sprites  the NPC sprites of the player's room
+ * @param {(s: object) => boolean} onFigure  is the tap on this sprite's own figure
+ * @returns {boolean} true if a line was shown
+ */
+export function sayDownedLine(sprites, onFigure, deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const isKO = deps.isKO ?? ((id) => w.npcHostileSystem?.isNPCKO?.(id) === true);
+  const getNPC = deps.getNPC ?? ((id) => w.npcManager?.getNPC?.(id) ?? null);
+  const body = (Array.isArray(sprites) ? sprites : []).find((s) => {
+    if (!s?.npcId || s.visible === false || s.active === false || !isKO(s.npcId)) return false;
+    const line = getNPC(s.npcId)?.koLine;
+    return typeof line === 'string' && line.trim() !== '' && onFigure(s) === true;
+  });
+  return body ? showPastTalkingToast(body.npcId, { ...deps, npc: getNPC(body.npcId) }) : false;
+}
+if (typeof window !== 'undefined') window.sayDownedLine = sayDownedLine; // game.js tap handler
 
 /**
  * When an NPC turns hostile (ink #hostile tag, reveal_hostiles, social influence: 'npc_became_hostile';
@@ -169,6 +203,8 @@ export function installCombatHintOnHostile(deps = {}) {
     // Nobody can act on it under the KO screen or an ending overlay: leave it owed
     if (w.playerIsKnockedOut?.() === true || w.__objectivesPanelHideWanted) return;
     if (!peekCombatHint(deps)) return;
+    // Just after a gunshot (player-gun.js): no "Tap Punch" tip; it stays owed for the next turn
+    if (shotJustNow(w, deps)) return;
     // A scenario quiet moment (the reveal of a hostile, timer quietMs): wait until it ends, then show it short
     const left = quietLeftMs(w, deps);
     if (left > 0) {
