@@ -10664,6 +10664,9 @@ module BreakEscape
       # Personal quests (plan 3.4): a case with social.deduction.roleSets draws its cultists now, on the server, and
       # rewrites its cells, hearsay, documents and solution. Returns at once without roleSets.
       deal_deduction_case!(seed: DeductionDeal.new_seed)
+      # Clues by topic (ENGINE_PLAN_A.md 2.5): its own seed, drawn after the case's, so role-set deals are unchanged.
+      # Returns at once without social.deduction.topicClues.
+      deal_topic_clues!(seed: DeductionDeal.new_seed)
       # T5 tide events: their own seed, drawn after the case's, so case deals are unchanged. No-op without the block.
       deal_tide_events!(seed: DeductionDeal.new_seed)
 
@@ -10818,6 +10821,7 @@ module BreakEscape
           self.player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
         end
         seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
+        seed_topic_opening! # clues by topic: the free first clue, only with topicClues and a deal
         seed_tide_events_state!(scenario_data) # T5: the run state from the saved deal, only with tideEvents and the bar
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
