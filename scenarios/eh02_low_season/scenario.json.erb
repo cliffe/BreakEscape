@@ -81,7 +81,7 @@ end
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["v_handler"], "observations": "The handler is on speed dial." },
+      "npcIds": ["v_handler"], "observations": "My number's on speed dial." },
     { "type": "case-file", "id": "innsmouth_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each guest goes in here.",
       "minigameData": { "mode": "deduction" } }
@@ -600,7 +600,7 @@ v_objs = {
         <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4) %>,
         { "id": "v_handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
-          "voice": { "name": "Charon", "language": "en-US", "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler", "skipIfGlobal": "v_briefing_done" },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && !globalVars.v_on_promenade", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "bed_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_on_promenade" } },
@@ -759,7 +759,8 @@ v_objs = {
             { "text": "You hurt two innocent people.", "condition": "globalVars.v_wronged_n === 2" },
             { "text": "You hurt three or more innocent people.", "condition": "globalVars.v_wronged_n >= 3" },
             { "text": "You left one cultist free.", "condition": "globalVars.v_standing_n === 1" },
-            { "text": "You left at least two cultists free.", "condition": "globalVars.v_standing_n >= 2" }
+            { "text": "You left at least two cultists free.", "condition": "globalVars.v_standing_n >= 2" },
+            { "text": "SAFETYNET has filed it as food poisoning. The hotel has been asked to check its shellfish." }
           ]
         },
         "credits": [
@@ -781,7 +782,7 @@ v_objs = {
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
         { "taskId": "v_reach_promenade", "title": "Go down the back stairs to the promenade", "type": "enter_room", "targetRoom": "promenade", "status": "active", "onComplete": { "unlockTask": "v_take_debrief" } },
-        { "taskId": "v_take_debrief", "title": "Talk to the handler on your phone", "type": "manual", "status": "locked" }
+        { "taskId": "v_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked" }
       ] }
   ],
 

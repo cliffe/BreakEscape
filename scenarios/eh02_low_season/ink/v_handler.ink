@@ -121,15 +121,15 @@ Along the landing to the back stairs, then down to the promenade.
 
 === opening_call ===
 // lint: call-knot
-Handler: You've arrived. Good. Innsmouth, the hotel on the front, one night.
+Handler: You've arrived. Good. This is SAFETYNET's desk for the cases nobody else wants. Tonight's is Innsmouth, and one night in the hotel on the front.
 Handler: Five people are staying or working there. Between one and three of them are cultists, and they worship something in the sea.
 + [How do I tell which?]
     Handler: Evidence first. Door logs, shoes, what they're really here for, what's on their desks.
-    Handler: Doing someone a favour shows you who they are. It helps them too, so be sure first.
+    Handler: If you're nearly sure about someone, do them a favour. What they do with it settles it.
     -> opening_end
 + [And if I get it wrong?]
     Handler: Then someone innocent gets hurt, or someone guilty walks free. Evidence before accusations.
-    Handler: Doing someone a favour shows you who they are. It helps them too, so be sure first.
+    Handler: If you're nearly sure about someone, do them a favour. What they do with it settles it.
     -> opening_end
 
 = opening_end
@@ -174,8 +174,8 @@ Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her
 }
 { village_grade:
 - "best": Handler: You got every call right. I didn't expect that.
-- "middle": Handler: You got most of them right, but not all. That's why there's one out here with you.
-- "full": Handler: You got most of them wrong, so two things came out of the water.
+- "middle": Handler: You got most of them right, but not all of them. That's why you have company.
+- "full": Handler: You got most of them wrong. That's why there are two of them.
 - "fed": Handler: You got all five wrong. Get to the bus stop, and don't look at the water.
 - else: Handler: You're out. Keep walking.
 }
