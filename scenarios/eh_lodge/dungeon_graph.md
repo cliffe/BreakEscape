@@ -2,11 +2,11 @@
 
 # eh_lodge — Scenario Graph Reference
 
-You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.
+You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.
 
-The key on your board: a member belongs to the circle with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.
+The key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.
 
-Stakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite, and the tide drops. The higher the tide when you go below, the stronger Dagon is.
+Stakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.
 
 ## Scenario Statistics
 

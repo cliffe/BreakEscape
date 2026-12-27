@@ -227,7 +227,9 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
 // ENTROPY's part stays a sale of data: it names no member and touches no casebook cell.
 // It sets lodge_turn_heard on its last line, and never eh_briefing_done or lodge_evening_started (the clocks).
 {
-- call_is_callback: You called back. Good. An update. ENTROPY's only part was a sale: stolen survey data about the sea floor. They never asked what it was for.
+- call_is_callback:
+    You called back. Good.
+    An update. ENTROPY's only part was a sale: stolen survey data about the sea floor. They never asked what it was for.
 - else: An update. ENTROPY's only part was a sale: stolen survey data about the sea floor. They never asked what it was for.
 }
 The buyers are a circle who think a sea god, Father Dagon, sleeps under the lodge.
@@ -394,8 +396,8 @@ Checking the board. #report_in:
     -> rite_ready
 }
 { pq_ded_l_quayle_wronged or pq_ded_l_menon_wronged or pq_ded_l_oduya_wronged or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_wronged:
-    Not yet.
-    The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member, if there's one left to help.
+    Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.
+    That's if there's one left to help.
 - else:
     Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.
 }
