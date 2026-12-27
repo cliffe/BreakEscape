@@ -289,7 +289,7 @@ test('FIX1: the slip sits on the bar counter clear of Wrona and the other items,
     assert.ok(!/bench/.test(ticket.observations), 'no bench in the foyer');
 });
 
-test('FIX1: Menon\'s warning is checked before his Cold greeting; Gwen\'s trick influence writes are once-guarded', () => {
+test('FIX1: Menon\'s warning is checked before his Cold greeting; Gwen\'s trick influence writes are once-guarded (PUSH-COLD: the granted -10 is marked due inside the guard and charged after the clue)', () => {
     const hub = knot(menonInk, 'hub');
     assert.ok(hub.indexOf('- lodge_menon_warned_kwame and not menon_kwame_noted:') < hub.indexOf('- ded_l_menon_cold:'));
     const gwen = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_steward.ink'), 'utf8');
@@ -304,6 +304,7 @@ test('FIX1: Menon\'s warning is checked before his Cold greeting; Gwen\'s trick 
     const granted = knot(gwen, 'gwen_trick_push_ok');
     const counted = guardBlocks(granted, '{ not gwen_trick_push_counted:');
     assert.equal(counted.length, 1, 'push_granted once-guard');
-    assert.ok(counted[0].text.includes('se_influence(-10'), 'push_granted influence sits inside the counted guard');
-    assert.ok(!withoutBlocks(granted, counted).includes('se_influence(-10'), 'push_granted influence is not outside the counted guard');
+    assert.ok(counted[0].text.includes('lodge_gwen_push_due = true'), 'the push_granted charge is marked due inside the counted guard');
+    assert.ok(!withoutBlocks(granted, counted).includes('lodge_gwen_push_due'), 'the due mark is not outside the counted guard');
+    assert.ok(!granted.includes('se_influence('), 'no charge before the clue line');
 });

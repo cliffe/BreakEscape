@@ -49,6 +49,7 @@ VAR ded_l_oduya_show_refused = false // Synced scenario global (a failed push cl
 VAR ded_l_oduya_gossip_refused = false // Synced scenario global
 VAR oduya_push_owed = false
 VAR oduya_push_new = 0
+VAR lodge_oduya_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_oduya_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_oduya_gossip = 0 // Synced scenario global
 VAR lodge_push_oduya_trick = 0 // Synced scenario global (push roll for the buyer pretext)
@@ -161,6 +162,12 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 }
 ~ oduya_went_cold = false
 ~ oduya_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> oduya_push_charge ->
+{ oduya_push_owed:
+    ~ oduya_push_owed = false
+    -> oduya_push_ok_note(oduya_push_new) ->
+}
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_oduya_ran and not oduya_tide_said and not oduya_done() and not ded_l_oduya_burned:
     ~ oduya_tide_said = true
@@ -319,9 +326,7 @@ Delphine Oduya: No. I'd rather not be asked twice. #set_global:ded_l_oduya_show_
 -> hub.topics
 
 === oduya_show_push_ok ===
-~ temp before = ded_l_oduya_influence
-~ se_influence(-10, "push_granted")
-~ oduya_push_new = before - 10
+~ lodge_oduya_push_due = true
 ~ oduya_push_owed = true
 Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 -> oduya_show_grant
@@ -368,9 +373,7 @@ Narrator: She puts her phone face down on the bar.
 -> hub.topics
 
 === oduya_trick_push_ok ===
-~ temp before = ded_l_oduya_influence
-~ se_influence(-10, "push_granted")
-~ oduya_push_new = before - 10
+~ lodge_oduya_push_due = true
 ~ oduya_push_owed = true
 Delphine Oduya: Hm. Very well. #delivery: reluctant
 -> oduya_trick_grant
@@ -431,9 +434,7 @@ Delphine Oduya: No. I'd rather not be asked twice. #set_global:ded_l_oduya_gossi
 -> hub.topics
 
 === oduya_gossip_push_ok ===
-~ temp before = ded_l_oduya_influence
-~ se_influence(-10, "push_granted")
-~ oduya_push_new = before - 10
+~ lodge_oduya_push_due = true
 ~ oduya_push_owed = true
 Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 -> oduya_gossip_grant
@@ -442,11 +443,25 @@ Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 // from the value held before se_influence ran (MCI F1 B1).
 === oduya_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> oduya_push_charge ->
 { oduya_push_owed:
     ~ oduya_push_owed = false
     -> oduya_push_ok_note(oduya_push_new) ->
 }
 -> hub.topics
+
+=== oduya_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_oduya_influence
+{ lodge_oduya_push_due:
+    ~ lodge_oduya_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ oduya_push_new = before - 10
+    ~ oduya_push_owed = true
+}
+->->
 
 === oduya_push_ok_note(new) ===
 { not lodge_nar_push_ok:

@@ -61,6 +61,7 @@ VAR ded_l_quayle_gossip_refused = false // Synced scenario global
 VAR quayle_push_owed = false
 VAR lodge_rapport_quayle = false // Synced scenario global: shown after a friendly question, no push
 VAR quayle_push_new = 0
+VAR lodge_quayle_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_quayle_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_quayle_gossip = 0 // Synced scenario global
 VAR lodge_push_quayle_trick = 0 // Synced scenario global (push roll for the book praise)
@@ -171,6 +172,12 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 }
 ~ quayle_went_cold = false
 ~ quayle_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> quayle_push_charge ->
+{ quayle_push_owed:
+    ~ quayle_push_owed = false
+    -> quayle_push_ok_note(quayle_push_new) ->
+}
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not quayle_tide_said and not quayle_done() and not ded_l_quayle_burned:
     ~ quayle_tide_said = true
@@ -335,9 +342,7 @@ Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l
 -> hub.topics
 
 === quayle_show_push_ok ===
-~ temp before = ded_l_quayle_influence
-~ se_influence(-10, "push_granted")
-~ quayle_push_new = before - 10
+~ lodge_quayle_push_due = true
 ~ quayle_push_owed = true
 Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_show_grant
@@ -370,9 +375,7 @@ Prof. Harriet Quayle: Flattery is cheap. Read it first. #set_global:quayle_trick
 -> hub.topics
 
 === quayle_trick_push_ok ===
-~ temp before = ded_l_quayle_influence
-~ se_influence(-10, "push_granted")
-~ quayle_push_new = before - 10
+~ lodge_quayle_push_due = true
 ~ quayle_push_owed = true
 Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
 -> quayle_trick_grant
@@ -414,9 +417,7 @@ Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l
 -> hub.topics
 
 === quayle_gossip_push_ok ===
-~ temp before = ded_l_quayle_influence
-~ se_influence(-10, "push_granted")
-~ quayle_push_new = before - 10
+~ lodge_quayle_push_due = true
 ~ quayle_push_owed = true
 Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_gossip_grant
@@ -425,11 +426,25 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 // from the value held before se_influence ran (MCI F1 B1).
 === quayle_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> quayle_push_charge ->
 { quayle_push_owed:
     ~ quayle_push_owed = false
     -> quayle_push_ok_note(quayle_push_new) ->
 }
 -> hub.topics
+
+=== quayle_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_quayle_influence
+{ lodge_quayle_push_due:
+    ~ lodge_quayle_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ quayle_push_new = before - 10
+    ~ quayle_push_owed = true
+}
+->->
 
 === quayle_push_ok_note(new) ===
 { not lodge_nar_push_ok:
