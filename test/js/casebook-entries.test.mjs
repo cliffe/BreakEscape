@@ -23,23 +23,29 @@ const people = { lin: { name: 'Lin Pascoe' }, bryony: { name: 'Bryony Hale' } };
 
 test('originLine: every how of §4.4, with and without place words', () => {
     const o = (rec) => C.originLine(S, rec, people);
-    assert.equal(o({ how: 'found', place: 'the quay' }), 'Found in the quay');
-    assert.equal(o({ how: 'found' }), 'Found');
-    assert.equal(o({ how: 'breakin', place: "Bryony's locker" }), "Found in Bryony's locker");
-    assert.equal(o({ how: 'breakin' }), 'Found in their things');
-    assert.equal(o({ how: 'talk', from: 'lin', channel: 'person', place: 'the harbour office' }), 'Lin Pascoe told you, in the harbour office');
-    assert.equal(o({ how: 'talk', from: 'lin' }), 'Lin Pascoe told you');
-    assert.equal(o({ how: 'heard', from: 'lin', channel: 'phone' }), 'Heard from Lin Pascoe, by phone');
-    assert.equal(o({ how: 'heard', from: 'lin', channel: 'email', place: 'ignored' }), 'Heard from Lin Pascoe, by email');
-    assert.equal(o({ how: 'osint', place: 'Harbour photos, online' }), 'Harbour photos, online');
-    assert.equal(o({ how: 'osint' }), 'Your research');
-    assert.equal(o({ how: 'hack', place: 'The door log' }), 'The door log');
-    assert.equal(o({ how: 'hack' }), 'A hack');
-    assert.equal(o({ how: 'mail' }), 'Your mail');
-    assert.equal(o({ how: 'errand', from: 'bryony' }), "From Bryony Hale's errand");
-    assert.equal(o({ how: 'favour', from: 'bryony' }), 'A favour from Bryony Hale');
-    assert.equal(o({ how: 'search', from: 'bryony' }), 'Searching Bryony Hale');
-    assert.equal(o({ how: 'flag' }), 'A flag you submitted');
+    assert.equal(o({ how: 'found', place: 'the quay' }), 'From the quay.');
+    assert.equal(o({ how: 'found', place: "Grace's room" }), "Seen in Grace's room.");
+    assert.equal(o({ how: 'found' }), 'You found this yourself.');
+    assert.equal(o({ how: 'breakin', place: "Bryony's locker" }), "Found in Bryony's locker.");
+    assert.equal(o({ how: 'breakin' }), 'Found in their things.');
+    assert.equal(o({ how: 'talk', from: 'lin', channel: 'person', place: 'the harbour office' }), 'Lin Pascoe said so, in the harbour office.');
+    assert.equal(o({ how: 'talk', from: 'lin' }), 'Lin Pascoe said so.');
+    assert.equal(o({ how: 'talk' }), 'Someone said so.');
+    assert.equal(o({ how: 'heard', from: 'lin', channel: 'phone' }), 'Lin Pascoe said so, by phone.');
+    assert.equal(o({ how: 'heard', from: 'lin', channel: 'email', place: 'ignored' }), 'Lin Pascoe said so, by email.');
+    assert.equal(o({ how: 'osint', place: 'Harbour photos, online' }), 'From Harbour photos, online.');
+    assert.equal(o({ how: 'osint' }), 'From your research.');
+    assert.equal(o({ how: 'hack', place: 'The door log' }), 'From the door log.');
+    assert.equal(o({ how: 'hack', place: 'The Gazette' }), 'From The Gazette.');
+    assert.equal(o({ how: 'hack' }), 'From a hack.');
+    assert.equal(o({ how: 'mail' }), 'From your mail.');
+    assert.equal(o({ how: 'errand', from: 'bryony' }), "From Bryony Hale's errand.");
+    assert.equal(o({ how: 'errand' }), 'From an errand.');
+    assert.equal(o({ how: 'favour', from: 'bryony' }), 'From a favour Bryony Hale did you.');
+    assert.equal(o({ how: 'favour' }), 'From a favour.');
+    assert.equal(o({ how: 'search', from: 'bryony' }), 'Found when you searched Bryony Hale.');
+    assert.equal(o({ how: 'search' }), 'Found in a search.');
+    assert.equal(o({ how: 'flag' }), 'From a flag you submitted.');
     assert.equal(o({ how: 'story' }), null);
     assert.equal(o({ how: 'nonsense' }), null);
     assert.equal(o(null), null);
@@ -47,11 +53,11 @@ test('originLine: every how of §4.4, with and without place words', () => {
 
 test('factOrigin: the record wins; else one route or agreeing routes; else nothing (never a guess)', () => {
     const f = (routes, origin) => ({ deduction: { routes }, ...(origin ? { origin } : {}) });
-    assert.equal(C.factOrigin(S, f([{ via: 'npc', id: 'lin' }], { how: 'hack', place: 'The door log' }), people), 'The door log');
-    assert.equal(C.factOrigin(S, f([{ via: 'object', id: 'locker', place: 'her locker' }]), people), 'Found in her locker');
-    assert.equal(C.factOrigin(S, f([{ via: 'npc', id: 'lin' }]), people), 'Lin Pascoe told you');
-    assert.equal(C.factOrigin(S, f([{ via: 'osint', id: 'x' }]), people), 'Your research');
-    assert.equal(C.factOrigin(S, f([{ via: 'object', place: 'the quay' }, { via: 'trigger', place: 'the quay' }]), people), 'Found in the quay');
+    assert.equal(C.factOrigin(S, f([{ via: 'npc', id: 'lin' }], { how: 'hack', place: 'The door log' }), people), 'From the door log.');
+    assert.equal(C.factOrigin(S, f([{ via: 'object', id: 'locker', place: 'her locker' }]), people), 'From her locker.');
+    assert.equal(C.factOrigin(S, f([{ via: 'npc', id: 'lin' }]), people), 'Lin Pascoe said so.');
+    assert.equal(C.factOrigin(S, f([{ via: 'osint', id: 'x' }]), people), 'From your research.');
+    assert.equal(C.factOrigin(S, f([{ via: 'object', place: 'the quay' }, { via: 'trigger', place: 'the quay' }]), people), 'From the quay.');
     assert.equal(C.factOrigin(S, f([{ via: 'object', place: 'the quay' }, { via: 'npc', id: 'lin' }]), people), null);
     assert.equal(C.factOrigin(S, f([{ via: 'timer', id: 't' }]), people), null);
     assert.equal(C.factOrigin(S, f([]), people), null);
@@ -63,14 +69,14 @@ const ib4 = {
     rows: [{
         suspect: 'bryony',
         tiles: [
-            { slot: 'where', state: 'found', fact: 'f1', clue: 'quay', alt: 'The quay', text: 'Seen at the quay at dawn.', origin: 'Found in her locker', badges: [] },
+            { slot: 'where', state: 'found', fact: 'f1', clue: 'quay', alt: 'The quay', text: 'Seen at the quay at dawn.', origin: 'From her locker.', badges: [] },
             { slot: 'carry', state: 'unknown', alt: 'Carries: ?', aria: 'Carries: ?', badges: [] },
             { slot: 'carry', state: 'found', fact: 'f3', clue: 'keys', alt: 'Keys', text: '', origin: null, badges: [] }
         ],
         hearsay: [
             { fact: 'h1', clue: 'weir', slot: 'where', source: 'lin', sourceName: 'Lin Pascoe', label: 'The weir', text: 'Lin says Bryony walks to the weir.', state: 'struck', heard: 'Heard from Lin Pascoe' },
-            { fact: 'h2', clue: 'keys', slot: 'carry', source: 'lin', sourceName: 'Lin Pascoe', label: 'Keys', text: 'Lin says she carries keys.', state: 'inked', heard: 'Heard from Lin Pascoe', origin: 'Heard from Lin Pascoe, by phone' },
-            { fact: 'h3', clue: 'rope', slot: 'carry', source: 'lin', label: 'Rope', said: 'Always a rope on her', state: 'pencil', heard: 'Heard from Lin Pascoe' }
+            { fact: 'h2', clue: 'keys', slot: 'carry', source: 'lin', sourceName: 'Lin Pascoe', label: 'Keys', text: 'Lin says she carries keys.', state: 'inked', heard: 'Heard from Lin Pascoe', origin: 'Lin Pascoe said so, by phone.' },
+            { fact: 'h3', clue: 'rope', slot: 'carry', source: 'lin', label: 'Rope', sourceName: 'Lin Pascoe', said: 'Always a rope on her', state: 'pencil', heard: 'Heard from Lin Pascoe' }
         ]
     }]
 };
@@ -80,11 +86,11 @@ test("today's four-clue rows: entries on found tiles only, hearsay with its proo
     assert.deepEqual(b.topics.map((t) => t.id), ['where', 'carry']);
     const r = b.rows[0];
     assert.equal(r.tiles[1].entry, null, 'an unknown tile has no entry');
-    assert.equal(C.clueText(r.tiles[0], S), 'Certain: Seen at the quay at dawn. Found in her locker.');
+    assert.equal(C.clueText(r.tiles[0], S), 'Certain: Seen at the quay at dawn. From her locker.');
     assert.equal(C.clueText(r.tiles[2], S), 'Certain: Keys.', 'no text and no origin: the label and only "Certain"');
-    assert.equal(C.clueText(r.hearsay[0], S), 'Hearsay: Lin says Bryony walks to the weir. Heard from Lin Pascoe. Proved false by: Found in her locker.');
-    assert.equal(C.clueText(r.hearsay[1], S), 'Hearsay: Lin says she carries keys. Heard from Lin Pascoe, by phone. Backed by: Keys found.');
-    assert.equal(C.clueText(r.hearsay[2], S), 'Hearsay: "Always a rope on her" Heard from Lin Pascoe.');
+    assert.equal(C.clueText(r.hearsay[0], S), 'Hearsay: Lin says Bryony walks to the weir. Lin Pascoe said so. Lin Pascoe was wrong: it\'s in her locker.');
+    assert.equal(C.clueText(r.hearsay[1], S), 'Hearsay: Lin says she carries keys. Lin Pascoe said so, by phone. What you found backs Lin Pascoe up.');
+    assert.equal(C.clueText(r.hearsay[2], S), 'Hearsay: "Always a rope on her" Lin Pascoe said so.');
 });
 
 test('the new mode: five cells in three topics plus the heard list (§4.3), state by topic (§4.4)', () => {
@@ -92,7 +98,7 @@ test('the new mode: five cells in three topics plus the heard list (§4.3), stat
     const ib = {
         heads: [{ slot: 'location', label: 'Location' }, { slot: 'interests', label: 'Interests' }, { slot: 'belongings', label: 'Belongings' }],
         rows: [
-            { suspect: 'bryony', tiles: [cell('location', 'harbour', 'The door log', 'The harbour'), cell('interests'), cell('interests'), cell('belongings'), cell('belongings', 'drowned_charts', "Found in Bryony's locker", 'Drowned charts')], hearsay: [] },
+            { suspect: 'bryony', tiles: [cell('location', 'harbour', 'From the door log.', 'The harbour'), cell('interests'), cell('interests'), cell('belongings'), cell('belongings', 'drowned_charts', "Found in Bryony's locker.", 'Drowned charts')], hearsay: [] },
             { suspect: 'ezra', tiles: [cell('location'), cell('interests'), cell('interests'), cell('belongings'), cell('belongings')], hearsay: [] }
         ]
     };
@@ -107,12 +113,34 @@ test('the new mode: five cells in three topics plus the heard list (§4.3), stat
     const [br, ez] = b.rows;
     assert.deepEqual(br.hearsay.map((x) => x.clue), ['chapel', 'drowned_charts'], 'merged in n order');
     assert.equal(br.hearsay[0].state, 'struck', 'location has one tile: one find strikes a location answer');
-    assert.equal(C.clueText(br.hearsay[0], S), 'Hearsay: Prays at the chapel. Heard from Lin Pascoe, in the harbour office. Proved false by: The door log.');
+    assert.equal(C.clueText(br.hearsay[0], S), 'Hearsay: Prays at the chapel. Lin Pascoe said so, in the harbour office. Lin Pascoe was wrong: it\'s in the door log.');
     assert.equal(br.hearsay[1].state, 'inked');
-    assert.equal(C.clueText(br.hearsay[1], S), "Hearsay: Has old charts. Heard from Lin Pascoe, by email. Backed by: Found in Bryony's locker.");
+    assert.equal(C.clueText(br.hearsay[1], S), "Hearsay: Has old charts. Lin Pascoe said so, by email. Bryony's locker backs Lin Pascoe up.");
     assert.equal(ez.hearsay[0].state, 'pencil');
     assert.equal(ez.hearsay[0].sourceName, 'Lin Pascoe');
     assert.equal(ez.hearsay[0].icon, 'line');
-    assert.equal(C.clueText(ez.hearsay[0], S), 'Hearsay: Keeps an old sounding line. Heard from Lin Pascoe, by phone.');
+    assert.equal(C.clueText(ez.hearsay[0], S), 'Hearsay: Keeps an old sounding line. Lin Pascoe said so, by phone.');
     assert.equal(ez.tiles.every((t) => t.entry === null && t.clue === undefined), true, 'empty tiles carry no clue');
+});
+
+test('proof sentences: every kind of source, a missing place or speaker, never "undefined"', () => {
+    const line = (rec) => C.originLine(S, rec, people);
+    const say = (state, origins, sourceName = 'Colin') => C.clueText({ state, sourceName, entry: { certain: false, text: 'X.' },
+        by: C.bookRows({ heads: [], rows: [{ suspect: 's', tiles: origins.map((origin) => ({ slot: 'a', clue: 'c', state: 'found', origin })),
+            hearsay: [{ slot: 'a', clue: 'c', state }] }] }, S).rows[0].hearsay[0].by }, S).replace('Hearsay: X. ', '');
+    const rota = line({ how: 'found', place: 'the corridor rota' });
+    assert.equal(say('struck', [rota]), "Colin was wrong: it's in the corridor rota.");
+    assert.equal(say('inked', [rota]), 'The corridor rota backs Colin up.');
+    assert.equal(say('struck', [rota, line({ how: 'hack', place: 'The door log' })]), "Colin was wrong: it's in the corridor rota and the door log.");
+    assert.equal(say('inked', [rota, line({ how: 'talk', from: 'lin' })]), 'The corridor rota and Lin Pascoe back Colin up.');
+    assert.equal(say('struck', [line({ how: 'talk', from: 'lin', place: 'the lounge' })]), 'Colin was wrong: Lin Pascoe told you otherwise.');
+    assert.equal(say('struck', [line({ how: 'errand', from: 'bryony' })]), "Colin was wrong: Bryony Hale's errand shows otherwise.");
+    assert.equal(say('inked', [line({ how: 'favour', from: 'bryony' })]), "Bryony Hale's favour backs Colin up.");
+    assert.equal(say('inked', [line({ how: 'search', from: 'bryony' })]), 'Your search of Bryony Hale backs Colin up.');
+    assert.equal(say('inked', [line({ how: 'flag' })]), 'Your flag backs Colin up.');
+    for (const how of ['found', 'breakin', 'talk', 'osint', 'hack', 'mail', 'errand', 'favour', 'search', 'flag', 'story']) {
+        for (const state of ['inked', 'struck']) assert.doesNotMatch(say(state, [line({ how })], undefined), /undefined|null|<\w+>/);
+    }
+    assert.equal(say('struck', [null], ''), 'That was wrong: what you found shows otherwise.');
+    assert.equal(say('inked', [rota], ''), 'The corridor rota backs it up.');
 });

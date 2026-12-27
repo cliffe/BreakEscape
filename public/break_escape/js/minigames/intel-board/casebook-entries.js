@@ -6,7 +6,8 @@
 //    the fallback is §4.5: one route, or routes that all give the same words; otherwise nothing, and the text says only "Certain".
 //  - Hearsay is today's dealt hearsay (hearsayView, with its own pencil / inked / struck) or the new mode's
 //    deductionCase.heard list (§4.3), whose state the book works out by topic (§4.4).
-// Pure: no DOM, no window. Every word comes from deduction-strings.js; place words and names are scenario text.
+// Pure: no DOM, no window. Source and proof sentences are in WORDS below, the other words in deduction-strings.js;
+// place words and names are scenario text, used as authored.
 
 import { fillString } from '../../systems/deduction-strings.js';
 
@@ -14,6 +15,21 @@ const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 /** A person's display name from `people` (the id when there is none). */
 const nameOf = (people, id) => (people && people[id] && str(people[id].name)) || str(id) || '';
+
+// The source lines and the proof sentences. Each has to read well whatever the source is called.
+const WORDS = {
+    from: 'From <place>.', room: 'Seen in <place>.', breakin: 'Found in <place>.', said: '<name> said so<where>.',
+    errand: "From <name>'s errand.", favour: 'From a favour <name> did you.', search: 'Found when you searched <name>.',
+    foundAny: 'You found this yourself.', breakinAny: 'Found in their things.', research: 'From your research.', hack: 'From a hack.',
+    mail: 'From your mail.', errandAny: 'From an errand.', favourAny: 'From a favour.', searchAny: 'Found in a search.',
+    flag: 'From a flag you submitted.', someone: 'Someone',
+    wrongIn: "<who> was wrong: it's in <source>.", wrongTold: '<who> was wrong: <source> told you otherwise.',
+    wrongShows: '<who> was wrong: <source> shows otherwise.', backs: '<source> backs <who> up.', back: '<source> back <who> up.',
+    that: 'That', it: 'it', found: 'what you found'
+};
+
+/** Fill <slots> once: a name that itself looks like a slot stays as written. */
+const fill = (template, values) => template.replace(/<(\w+)>/g, (m, k) => (k in values ? values[k] : m));
 
 /** ", in the harbour office" / ", by phone" / ", by email" / "" (§4.4). */
 function channelPart(S, o) {
@@ -23,26 +39,31 @@ function channelPart(S, o) {
     return place ? fillString(S.originIn, { place }) : '';
 }
 
+/** A place or source name mid-sentence: only a leading "The door log" style article loses its capital. */
+const midSentence = (place) => place.replace(/^(The|An|A)(?= [a-z])/, (a) => a.toLowerCase()).replace(/[.!?]+$/, '');
+
 /**
- * The origin line of a record (§4.4), or null when it says nothing ("story", an unknown `how`).
+ * The source line of a record (§4.4), or null when it says nothing ("story", an unknown `how`).
  * The record comes only from the server; its place words and the person's name are scenario text.
  */
 export function originLine(S, origin, people) {
     if (!origin || typeof origin !== 'object') return null;
-    const place = str(origin.place);
+    const place = str(origin.place) ? midSentence(str(origin.place)) : null;
     const name = nameOf(people, origin.from);
+    const named = (template, without) => (name ? fill(template, { name }) : without);
+    const placed = (template, without) => (place ? fill(template, { place }) : without);
     switch (origin.how) {
-    case 'found': return place ? fillString(S.originFound, { place }) : S.originFoundAny;
-    case 'breakin': return place ? fillString(S.originFound, { place }) : S.originBreakinAny;
-    case 'talk': return name ? `${fillString(S.originTalk, { name })}${channelPart(S, origin)}` : null;
-    case 'heard': return name ? `${fillString(S.hearsayHeard, { source: name })}${channelPart(S, origin)}` : null;
-    case 'osint': return place || S.originResearch;
-    case 'hack': return place || S.originHack;
-    case 'mail': return place || S.originMail;
-    case 'errand': return name ? fillString(S.originErrand, { name }) : null;
-    case 'favour': return name ? fillString(S.originFavour, { name }) : null;
-    case 'search': return name ? fillString(S.originSearch, { name }) : null;
-    case 'flag': return S.originFlag;
+    case 'found': return placed(place && /\broom$/i.test(place) ? WORDS.room : WORDS.from, WORDS.foundAny);
+    case 'breakin': return placed(WORDS.breakin, WORDS.breakinAny);
+    case 'talk':
+    case 'heard': return fill(WORDS.said, { name: name || WORDS.someone, where: channelPart(S, origin) });
+    case 'osint': return placed(WORDS.from, WORDS.research);
+    case 'hack': return placed(WORDS.from, WORDS.hack);
+    case 'mail': return placed(WORDS.from, WORDS.mail);
+    case 'errand': return named(WORDS.errand, WORDS.errandAny);
+    case 'favour': return named(WORDS.favour, WORDS.favourAny);
+    case 'search': return named(WORDS.search, WORDS.searchAny);
+    case 'flag': return WORDS.flag;
     default: return null;
     }
 }
@@ -71,13 +92,47 @@ export function factText(fact, label) {
 
 // ---------------------------------------------------------------- the book's rows
 
-/** The words of one proof: a found tile's origin line, else "<label> found". */
-const proofOf = (S, t) => t.origin || fillString(S.bookFound, { label: t.alt || t.text || '' });
+// What a source line names, read back from the line (a found tile carries only its words). The first match wins.
+const PROOF_SOURCES = [
+    [/^(.+?) said so(?:,.*)?\.$/, 'told', (x) => (x === WORDS.someone ? null : x)],
+    [/^From (.+'s errand)\.$/, 'shows', (x) => x],
+    [/^From a favour (.+) did you\.$/, 'shows', (x) => `${x}'s favour`],
+    [/^Found when you searched (.+)\.$/, 'shows', (x) => `your search of ${x}`],
+    [/^From a flag you submitted\.$/, 'shows', () => 'your flag'],
+    [/^From (?:an errand|a favour|a hack|your research|your mail)\.$/, 'shows', () => null],
+    [/^Found in their things\.$/, 'in', () => 'their things'],
+    [/^(?:From|Seen in|Found in) (.+)\.$/, 'in', (x) => x]
+];
+
+/** One proof: { kind: 'in' | 'told' | 'shows', name } from a found tile's source line; name null when it has none. */
+function proofOf(t) {
+    const line = str(t.origin);
+    for (const [re, kind, nameFrom] of line ? PROOF_SOURCES : []) {
+        const m = line.match(re);
+        if (m) return { kind, name: nameFrom(m[1]) };
+    }
+    return { kind: 'shows', name: null };
+}
+
+/** "Colin was wrong: it's in the corridor rota." / "The corridor rota backs Colin up." */
+function proofLine(state, speaker, by) {
+    const who = str(speaker);
+    // nameless sources, and the speaker as their own proof, are left out
+    const named = by.filter((p) => p.name && p.name !== who);
+    const names = [...new Set(named.map((p) => p.name))];
+    const source = names.length ? names.join(' and ') : WORDS.found;
+    const Source = source.charAt(0).toUpperCase() + source.slice(1);
+    if (state === 'inked') return fill(names.length > 1 ? WORDS.back : WORDS.backs, { source: Source, who: who || WORDS.it });
+    const kinds = new Set(named.map((p) => p.kind));
+    const kind = kinds.size === 1 ? [...kinds][0] : 'shows';
+    const template = { in: WORDS.wrongIn, told: WORDS.wrongTold, shows: WORDS.wrongShows }[kind];
+    return fill(template, { who: who || WORDS.that, source });
+}
 
 /**
  * The book's rows, one per icon board row: its tiles (each found one with `entry`: { certain, text, label, origin }) and its
  * hearsay (today's items and, in the new mode, the `heard` list's entries for that suspect), each with `entry`, `state`
- * (pencil / inked / struck) and `by` (the proofs that backed or struck it).
+ * (pencil / inked / struck) and `by` (the proofs that backed or struck it, as proofOf gives them).
  *  ib:    model.iconBoard; its rows' found tiles carry `text` and `origin` (deduction-model.js, through factOrigin)
  *  heard: optional deductionCase.heard (§4.3); `clues` (deduction.clues) gives its labels and icons; `people` the names
  */
@@ -92,17 +147,17 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
         const cellsIn = (topic) => tiles.filter((t) => t.slot === topic);
         const today = (r.hearsay || []).map((x) => {
             const same = found.filter((t) => t.slot === x.slot);
-            const by = x.state === 'inked' ? same.filter((t) => t.clue === x.clue).map((t) => proofOf(S, t))
-                : x.state === 'struck' ? same.map((t) => proofOf(S, t)) : [];
+            const by = x.state === 'inked' ? same.filter((t) => t.clue === x.clue).map((t) => proofOf(t))
+                : x.state === 'struck' ? same.map((t) => proofOf(t)) : [];
             const text = x.said ? `"${x.said}"` : (x.text || x.label || '');
-            return { ...x, by, entry: { certain: false, text, label: x.label || '', origin: x.origin || x.heard || null } };
+            return { ...x, by, entry: { certain: false, text, label: x.label || '', origin: x.origin || originLine(S, { how: 'heard', from: x.source }, { [x.source]: { name: x.sourceName } }) } };
         });
         const fresh = list.filter((e) => e.about === r.suspect).map((e) => {
             const inTopic = cellsIn(e.topic);
             const held = inTopic.filter((t) => t.entry);
             const backed = held.filter((t) => t.clue === e.clue);
             const state = backed.length ? 'inked' : (inTopic.length && held.length === inTopic.length ? 'struck' : 'pencil');
-            const by = (state === 'inked' ? backed : state === 'struck' ? held : []).map((t) => proofOf(S, t));
+            const by = (state === 'inked' ? backed : state === 'struck' ? held : []).map((t) => proofOf(t));
             const def = clues[e.clue] || {};
             const label = str(def.label) || str(e.text) || '';
             const sourceName = nameOf(people, e.from);
@@ -125,8 +180,8 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
 const endStop = (s) => (/[.!?"')]$/.test(s) ? s : `${s}.`);
 
 /**
- * The hover / tap text of one clue (§4.4): "<Certain|Hearsay>: <text>. <origin line>." then, for hearsay, the backed or
- * proved-false clause. `item` is a tile or a hearsay item from bookRows.
+ * The hover / tap text of one clue (§4.4): "<Certain|Hearsay>: <text>. <source line>" then, for hearsay, the backed or
+ * proved-false sentence. `item` is a tile or a hearsay item from bookRows.
  */
 export function clueText(item, S) {
     const e = item && item.entry;
@@ -134,7 +189,6 @@ export function clueText(item, S) {
     const parts = [`${e.certain ? S.bookCertain : S.bookHearsay}: ${endStop(e.text || e.label || '')}`];
     if (e.origin) parts.push(endStop(e.origin));
     const by = !e.certain && Array.isArray(item.by) ? item.by : [];
-    if (by.length && item.state === 'inked') parts.push(fillString(S.bookBacked, { by: by.join('; ') }));
-    if (by.length && item.state === 'struck') parts.push(fillString(S.bookProvedFalse, { by: by.join('; ') }));
+    if (by.length && (item.state === 'inked' || item.state === 'struck')) parts.push(proofLine(item.state, item.sourceName, by));
     return parts.join(' ');
 }
