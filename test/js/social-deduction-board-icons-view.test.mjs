@@ -1106,6 +1106,23 @@ test('casebook (EH1): a gone-quiet tile has the cap, the title, the aria label a
     assert.equal(tiles(s3, 'okafor').filter((x) => x.dataset.state === 'quiet').length, 0);
 });
 
+test('casebook (EH1): quietText shows on the tile and in its pop as plain text, never as HTML', async () => {
+    const why = '<img src=x onerror="window.__pwned=1"> <b>Gwen</b> will not help now.';
+    const c = pub([]);
+    c.caseView = { quiet: ['a_okafor_pass'], quietText: { a_okafor_pass: why } };
+    const { scene } = await open(c);
+    const t = tiles(scene, 'okafor').find((x) => x.dataset.state === 'quiet');
+    assert.ok(t, 'one quiet tile');
+    const label = t.getAttribute('aria-label');
+    assert.ok(label.endsWith(`: not found yet. ${why} You can still find it another way.`), label);
+    assert.equal(t.getAttribute('title'), label);
+    assert.equal(t.querySelector('.ded-quiet-text').textContent, label);
+    click(t);
+    assert.equal(scene.container.querySelector('.ded-tilepop-text').textContent, label);
+    assert.equal(scene.container.querySelector('img[src="x"]'), null);
+    assert.equal(scene.container.querySelector('.ded-tilepop-text b, .ded-tile b'), null);
+});
+
 test('casebook: leads list under the cards, a lead whose cell is held is tagged Already in your casebook and sorts last', async () => {
     const lead = (n, cellId) => ({ text: `Lead ${n}`, label: `Lead ${n}`, subject: 'ded_a_okafor', source: 'ask_about', leadFor: cellId });
     const c = pub(['a_okafor_pass', 'l_one', 'l_two'], (social) => {

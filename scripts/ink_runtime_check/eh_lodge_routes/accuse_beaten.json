@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "accuse beaten (guilty): every member reads the same plain, final line"
+   "note": "accuse beaten (guilty): the server sets revealed with beaten; every member reads their own beaten line, never the hand-in one"
   },
   {
    "talk": "quayle",
@@ -9,7 +9,8 @@
   },
   {
    "set": {
-    "pq_ded_l_quayle_beaten": true
+    "pq_ded_l_quayle_beaten": true,
+    "pq_ded_l_quayle_revealed": true
    }
   },
   {
@@ -18,7 +19,10 @@
   },
   {
    "said": [
-    "We are finished talking"
+    "cost us our reader"
+   ],
+   "notSaid": [
+    "The reading starts soon"
    ]
   },
   {
@@ -27,7 +31,8 @@
   },
   {
    "set": {
-    "pq_ded_l_menon_beaten": true
+    "pq_ded_l_menon_beaten": true,
+    "pq_ded_l_menon_revealed": true
    }
   },
   {
@@ -36,7 +41,10 @@
   },
   {
    "said": [
-    "We're done talking"
+    "Nobody else knows all those names"
+   ],
+   "notSaid": [
+    "names to learn by heart"
    ]
   },
   {
@@ -45,7 +53,8 @@
   },
   {
    "set": {
-    "pq_ded_l_oduya_beaten": true
+    "pq_ded_l_oduya_beaten": true,
+    "pq_ded_l_oduya_revealed": true
    }
   },
   {
@@ -54,7 +63,10 @@
   },
   {
    "said": [
-    "We're finished talking"
+    "lost their nerve"
+   ],
+   "notSaid": [
+    "The summons is out"
    ]
   },
   {
@@ -63,7 +75,8 @@
   },
   {
    "set": {
-    "pq_ded_l_wrona_beaten": true
+    "pq_ded_l_wrona_beaten": true,
+    "pq_ded_l_wrona_revealed": true
    }
   },
   {
@@ -72,7 +85,10 @@
   },
   {
    "said": [
-    "We are done talking"
+    "he comes in slower"
+   ],
+   "notSaid": [
+    "minute on my table"
    ]
   },
   {
@@ -81,7 +97,8 @@
   },
   {
    "set": {
-    "pq_ded_l_hargreaves_beaten": true
+    "pq_ded_l_hargreaves_beaten": true,
+    "pq_ded_l_hargreaves_revealed": true
    }
   },
   {
@@ -90,7 +107,10 @@
   },
   {
    "said": [
-    "I don't want to talk"
+    "can't finish the Codex without me"
+   ],
+   "notSaid": [
+    "The Codex is whole"
    ]
   },
   {

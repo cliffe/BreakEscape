@@ -90,8 +90,14 @@ module BreakEscape
 
     # MCI slice B R2 (M1): `debriefText` is the past-tense line for a hearsay item that proved false, so it states
     # the answer. It leaves every entry the browser gets during play and ships with the reveal (hearsay_debrief_lines).
+    # A route's `closedText` leaves too: it reaches the browser only through the case view's `quietText`, and only for
+    # a route that is closed now (DeductionCase#deduction_reach_cells).
     def strip_debrief_text!(entry)
-      entry.delete('debriefText') if entry.is_a?(Hash)
+      return entry unless entry.is_a?(Hash)
+
+      entry.delete('debriefText')
+      routes = entry['deduction'].is_a?(Hash) ? entry['deduction']['routes'] : nil
+      routes.each { |r| r.delete('closedText') if r.is_a?(Hash) } if routes.is_a?(Array)
       entry
     end
 

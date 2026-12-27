@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "rite figures after a cultist hand-in: 'You already knew'"
+   "note": "rite figures after a cultist hand-in: each reads their own hand-in line"
   },
   {
    "set": {
@@ -16,7 +16,10 @@
   {
    "said": [
     "lowers its hood",
-    "You already knew"
+    "hear me read them"
+   ],
+   "notSaid": [
+    "Eleven years in the chair"
    ]
   },
   {
@@ -32,7 +35,10 @@
   {
    "said": [
     "lowers its hood",
-    "You already knew"
+    "I know them by heart now"
+   ],
+   "notSaid": [
+    "fixed the projector"
    ]
   },
   {
@@ -49,6 +55,9 @@
    "said": [
     "lowers its hood",
     "You already knew"
+   ],
+   "notSaid": [
+    "Every sale notice in my name"
    ]
   },
   {
@@ -64,7 +73,10 @@
   {
    "said": [
     "lowers its hood",
-    "You already knew"
+    "Now watch it come in"
+   ],
+   "notSaid": [
+    "Thirty years I brought the big ships in"
    ]
   },
   {
@@ -81,6 +93,9 @@
    "said": [
     "lowers its hood",
     "You already knew"
+   ],
+   "notSaid": [
+    "Nobody watches the new student"
    ]
   },
   {
