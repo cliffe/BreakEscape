@@ -237,12 +237,60 @@ test('whenRiteMayOpen ignores the debrief hold (holdDebriefUntil only holds the 
     assert.equal(await t.rt.whenRiteMayOpen(), true, 'the rite still opens');
 });
 
-test('whenRiteMayOpen at the cap: a no-X trigger opens late, an X trigger gives up while a hold stands', async () => {
+test('whenRiteMayOpen at the cap: a no-X trigger opens late while a hold stands', async () => {
     const t = setup();
     await load(t);
     globalThis.window.questLeaveHoldSize = () => 1;
     assert.equal(await t.rt.whenRiteMayOpen({ capMs: 60 }), true, 'no X: opens past the cap');
-    assert.equal(await t.rt.whenRiteMayOpen({ capMs: 60, x: true }), false, 'X: a held reveal means no rite');
+});
+
+test('whenRiteMayOpen at the cap: an X trigger the player asked for opens late too, as the no-X ones do', async () => {
+    const t = setup();
+    await load(t);
+    globalThis.window.questLeaveHoldSize = () => 1;
+    assert.equal(await t.rt.whenRiteMayOpen({ capMs: 60, x: true }), true, 'X: opens past the cap, not silently dropped');
+});
+
+test('whenRiteMayOpen: an unheard remark waiting for earshot does not hold the rite', async () => {
+    const t = setup();
+    await load(t);
+    globalThis.window.npcManager = { _delayedMappings: new Map([['ded_x', new Map([['earshot:7', 1]])]]) };
+    assert.equal(await t.rt.whenRiteMayOpen(), true, 'opens with the remark still waiting (no cap in play)');
+});
+
+test('whenRiteMayOpen: a delayed reveal chat that lands inside the cap still comes first', async () => {
+    const t = setup();
+    await load(t);
+    const pending = new Map([['npc_event:reveal', 1]]);
+    let reads = 0;
+    globalThis.window.npcManager = { get _delayedMappings() { reads++; return new Map([['ded_x', pending]]); } };
+    let res = null;
+    t.rt.whenRiteMayOpen().then((v) => { res = v; });
+    await until(() => reads >= 20, 'the wait to look at the delayed mapping');
+    assert.equal(res, null, 'held while the reveal mapping waits');
+    pending.clear();
+    await until(() => res !== null, 'the go-ahead');
+    assert.equal(res, true);
+});
+
+test('whenRiteMayOpen past the cap: a pending delayed mapping no longer holds it, a knock-out still does', async () => {
+    const t = setup();
+    await load(t);
+    globalThis.window.npcManager = { _delayedMappings: new Map([['ded_x', new Map([['npc_event:slow', 1]])]]) };
+    assert.equal(await t.rt.whenRiteMayOpen({ capMs: 60 }), true, 'opens once the cap has passed');
+    let ko = true;
+    let koReads = 0;
+    globalThis.window.playerIsKnockedOut = () => { koReads++; return ko; };
+    let res = null;
+    t.rt.whenRiteMayOpen({ capMs: 40 }).then((v) => { res = v; });
+    await wait(80);
+    koReads = 0;
+    await until(() => koReads >= 20, 'the wait to look at the knock-out');
+    assert.equal(res, null, 'a knocked-out player still blocks past the cap');
+    ko = false;
+    await until(() => res !== null, 'the go-ahead');
+    assert.equal(res, true);
+    delete globalThis.window.playerIsKnockedOut;
 });
 
 test('whenRiteMayOpen never drops the minigame check at the cap', async () => {

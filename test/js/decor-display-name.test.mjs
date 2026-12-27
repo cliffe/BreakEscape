@@ -854,3 +854,9 @@ test("R'lyeh room props read as plain names, with no set codes", () => {
         assert.doesNotMatch(decorDisplayName(k), /eh\d|camptable|walllamp|counter2/i, k);
     }
 });
+
+test('lodge props read as plain names, with no set prefix', () => {
+    assert.equal(decorDisplayName('eh_lodge_cask'), 'Cask');
+    assert.equal(decorDisplayName('lodge_uc_bucket1'), 'Bucket');
+    assert.equal(decorDisplayName('eh_lodge_dartboard_old'), 'Old dartboard');
+});
