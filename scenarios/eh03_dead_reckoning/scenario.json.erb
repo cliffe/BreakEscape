@@ -464,7 +464,7 @@ v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certifica
 v_on = ->(h) { h.merge('position' => h['position'].merge('elevation' => 32)) }
 v_objs = {
   'bridge' => [
-    v_on.call(v_box.call('pc', 'autopilot_pc', 'Autopilot PC', 'pc', 5.9, 1.8, 'The autopilot PC. It runs on the ship login.',
+    v_on.call(v_box.call('pc', 'autopilot_pc', 'Autopilot PC', 'pc3', 5.9, 1.8, 'The autopilot PC. It runs on the ship login.',
                v_slips_in.call('autopilot_pc'), v_password.call(v_ship_login))),
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 3.6, 3.3,
                "Dev's phone, face down by the wheel. It has a four-digit PIN. Its lock screen hint: Day and month I got my ticket.",
@@ -492,7 +492,7 @@ v_objs = {
   'radio_room' => [
     v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 5.95, 4.15, "Conor's toolbox, his name on the lid, with a hasp for a small padlock.",
                [v_items['conor_price_list']] + v_slips_in.call('conor_toolbox'), v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
-    v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
+    v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
                v_slips_in.call('scanner_pc'), v_password.call(v_scanner_login))),
     v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the ship login.',
                v_slips_in.call('satlink_terminal'), v_password.call(v_ship_login))),
@@ -501,7 +501,7 @@ v_objs = {
   'mess' => [
     v_on.call(v_box.call('safe', 'galley_counter', 'Galley counter', 'mugs_tray1', 4.0, 1.9, 'The galley counter. Breakfast trays are set out on it.',
                [v_items['ninth_tray']])),
-    v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc', 5.9, 1.6, 'The crew PC in the mess. It runs on the ship login.',
+    v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. It runs on the ship login.',
                v_slips_in.call('mess_pc'), v_password.call(v_ship_login))),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
                [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true,
@@ -515,7 +515,7 @@ v_objs = {
                 v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
     v_on.call(v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet on a clipboard.',
                v_slips_in.call('engine_clipboard'))),
-    v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
+    v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
                v_slips_in.call('engine_pc'), v_password.call(v_ship_login)))
   ],
   'foredeck' => []
