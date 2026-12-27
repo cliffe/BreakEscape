@@ -628,7 +628,7 @@ export function dustAt(i, k, E = SCENERY.ending) {
 export function drawGateway(g, x0, x1, lineY, p, { E = SCENERY.ending, L = SCENERY.lintel, water = p, glow = 0 } = {}) {
     if (p <= 0 && water <= 0) return;
     const reach = L.reach, mid = (x0 + x1) / 2, half = Math.max(1, (x1 - x0) / 2 - reach);
-    const S = SCENERY.stone, M = SCENERY.mist;
+    const M = SCENERY.mist;
     for (let x = even(x0); x < x1; x += 2) {
         const d = Math.abs(x + 1 - mid);
         const arch = d < half ? E.archRows * Math.sqrt(1 - (d / half) ** 2) : 0;
@@ -643,13 +643,7 @@ export function drawGateway(g, x0, x1, lineY, p, { E = SCENERY.ending, L = SCENE
             g.fillStyle(lit > 0 && dither(x + 2, y, lit) ? (dither(x, y + 2, lit * 0.6) ? M.fog : M.fogDim) : E.dark, 1);
             g.fillRect(x, y, 2, 2);
         }
-        // Its rim: a lit inner edge on the arch's stones, showing as the dark rises to it.
-        if (p > 0 && arch > 0 && dither(x, lineY - H, p * 1.4 - 0.2)) {
-            g.fillStyle(S.litDim, 1); g.fillRect(x, lineY - H - 2, 2, 2);
-            g.fillStyle(S.face, 1); g.fillRect(x, lineY - H - 8, 2, 6);
-            if ((x >> 1) % 9 === 0) { g.fillStyle(S.mortar, 1); g.fillRect(x, lineY - H - 8, 2, 6); }
-            g.fillStyle(S.top, 1); g.fillRect(x, lineY - H - 10, 2, 2);
-        }
+        // No rim between the lintel stubs: a thin stone curve there floated in the sky. The dark fades out at its top.
         for (let dy = 0; dy < 10; dy += 2) if (dither(x, dy, water * (1 - dy / 12))) { g.fillStyle(E.water, 1); g.fillRect(x, lineY + dy, 2, 2); }
     }
 }
