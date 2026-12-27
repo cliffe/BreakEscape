@@ -5466,6 +5466,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_art_rlyeh": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_art_ship": {
    "fightDifficulty": "story",
    "hostile": {},
