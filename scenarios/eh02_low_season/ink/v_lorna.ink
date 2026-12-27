@@ -54,6 +54,12 @@ VAR pq_v_colin_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged
 
+=== function rumour_samira_open() ===
+~ return hearsay_dealt and not se_intel_hs_samira_p and not pq_v_samira_beaten and not pq_v_samira_wronged
+
+=== function rumour_rhys_open() ===
+~ return hearsay_dealt and not se_intel_hs_rhys_r and not pq_v_rhys_beaten and not pq_v_rhys_wronged
+
 === start ===
 { lorna_met or lorna_done(): -> hub }
 ~ lorna_met = true
@@ -121,9 +127,9 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
         Lorna Petrie: What now?
     - else:
         { pq_v_lorna_lost:
-            Lorna Petrie: What is it?
+            Lorna Petrie: Stay that side of the desk. What is it?
         - else:
-            Lorna Petrie: {&Back again?|What can I do for you?|Yes?}
+            Lorna Petrie: {&You're back. Need something?|Need anything from the desk?|Yes?}
         }
     }
 - back == 1:
@@ -139,15 +145,15 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 + {pq_v_lorna_beaten and not lorna_beaten_seen} [It's over, Lorna.] -> after_beaten
 + {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
 + {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now.] -> after_found_out
+// The errand first (a found letter goes at the top), then her topics, the two rumours behind one choice, the exit.
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_early and not pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> early
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> hand_over
 + {not pq_v_lorna_lost and not lorna_done() and not pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [Did you need something?] -> start.offer
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [What was that letter again?] -> reminder
 * {not lorna_done() and not lorna_job_heard} [How long have you run this place?] -> job
 * {not lorna_done() and not lorna_night_heard} [Where were you last night?] -> night
 * {not lorna_done() and not lorna_water_heard} [Who brings the bottled water?] -> water
-* {not lorna_done() and hearsay_dealt and not se_intel_hs_samira_p and not pq_v_samira_beaten and not pq_v_samira_wronged} [What's Samira's tour party doing here?] -> rumour_samira
-* {not lorna_done() and hearsay_dealt and not se_intel_hs_rhys_r and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?] -> rumour_rhys
-+ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [What was that letter again?] -> reminder
-+ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_early and not pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> early
-+ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> hand_over
++ {not lorna_done() and (rumour_samira_open() or rumour_rhys_open())} [Ask about the other guests.] -> guests
 + [I'll let you get on.]
     ~ back = 2
     #exit_conversation
@@ -157,6 +163,12 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
         Lorna Petrie: Desk's here if you need it.
     }
     -> hub
+
+// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
+= guests
+* {not lorna_done() and rumour_samira_open()} [What's Samira's tour party doing here?] -> rumour_samira
+* {not lorna_done() and rumour_rhys_open()} [What do you make of Rhys, the photographer?] -> rumour_rhys
++ [Never mind.] -> topics
 
 // Her one line after the player accused her and lost the fight (a tunnel: at first meeting the room details follow).
 // The same whether she is one of them or not.

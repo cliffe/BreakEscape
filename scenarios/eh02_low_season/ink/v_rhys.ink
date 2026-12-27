@@ -48,6 +48,12 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
+=== function rumour_grace_open() ===
+~ return hearsay_dealt and not se_intel_hs_grace_p and not pq_v_grace_beaten and not pq_v_grace_wronged
+
+=== function rumour_colin_open() ===
+~ return hearsay_dealt and not se_intel_hs_colin_r and not pq_v_colin_beaten and not pq_v_colin_wronged
+
 === start ===
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {pq_v_rhys_revealed: -> found_out}
@@ -84,40 +90,51 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 - back == 2:
     ~ back = 0
     {pq_v_rhys_lost:
-        Rhys Morgan: What now?
+        Rhys Morgan: Keep back, mind. What's up?
     - else:
         {pq_v_rhys_taken and not pq_v_rhys_handed:
-            Rhys Morgan: {&Any sign of my card?|Back again. Any luck with my card?}
+            Rhys Morgan: Any sign of my card yet?
         - else:
-            Rhys Morgan: {&Back again?|Hiya again.|Go on, what's up?}
+            Rhys Morgan: {&Hiya again.|Alright? Grab a seat.|Go on, what's up?}
         }
     }
 - back == 1:
     ~ back = 2
 }
+-> topics
+
+// The errand first (a found card goes at the top), then his topics, the two rumours behind one choice, the exit.
+= topics
++ {not pq_v_rhys_lost and pq_v_rhys_early and not pq_v_rhys_ready and not pq_v_rhys_handed} [I've found your memory card.]
+    -> quest_early
++ {not pq_v_rhys_lost and pq_v_rhys_ready and not pq_v_rhys_handed} [I've got your memory card.]
+    -> quest_confirm
 + {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and not quest_offer} [Lost something?]
     -> quest_offer
 + {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and quest_offer} [About your memory card.]
     -> reoffer
 + {not pq_v_rhys_lost and pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was?]
     -> quest_reminder
-+ {not pq_v_rhys_lost and pq_v_rhys_early and not pq_v_rhys_ready and not pq_v_rhys_handed} [I've found your memory card.]
-    -> quest_early
-+ {not pq_v_rhys_lost and pq_v_rhys_ready and not pq_v_rhys_handed} [I've got your memory card.]
-    -> quest_confirm
 * {not rhys_job_heard} [What are you taking pictures of, out here?]
     -> job
-* {hearsay_dealt and not se_intel_hs_grace_p and not pq_v_grace_beaten and not pq_v_grace_wronged} [Do you know Grace? She works in here too.]
-    -> rumour_grace
-* {hearsay_dealt and not se_intel_hs_colin_r and not pq_v_colin_beaten and not pq_v_colin_wronged} [What about Colin, the fisherman?]
-    -> rumour_colin
 * {not rhys_night_heard} [Quiet night last night?]
     -> last_night
++ {rumour_grace_open() or rumour_colin_open()} [Ask about the other guests.]
+    -> guests
 + [See you later.]
     ~ back = 2
     #exit_conversation
     Rhys Morgan: Ta-ra.
     -> hub
+
+// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
+= guests
+* {rumour_grace_open()} [Do you know Grace? She works in here too.]
+    -> rumour_grace
+* {rumour_colin_open()} [What about Colin, the fisherman?]
+    -> rumour_colin
++ [Never mind.]
+    -> topics
 
 // His one line after the player accused him and lost the fight. The same whether he is one of them or not.
 === after_lost ===

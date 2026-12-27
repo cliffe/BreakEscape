@@ -29,6 +29,16 @@ VAR hx_calls_n = 0
 VAR hx_safe_heard = false
 // Colin's errand: the key ring in the kitchen key safe
 VAR pq_v_colin_taken = false
+VAR pq_v_colin_early = false
+VAR pq_v_colin_ready = false
+VAR pq_v_colin_handed = false
+VAR pq_v_colin_lost = false
+
+=== function safe_open() ===
+~ return pq_v_colin_taken and not pq_v_colin_early and not pq_v_colin_ready and not pq_v_colin_handed and not pq_v_colin_lost
+
+=== function evidence_left() ===
+~ return hx_door_n < 2 or hx_shoes_n < 2 or hx_rooms_n < 2 or hx_errand_n < 2
 // He has said the debrief closes the case, so asking again goes straight to it.
 VAR hx_debrief_warned = false
 // Kits: set on the opening call's first line; a reload after it lifts the hold on fights.
@@ -42,18 +52,26 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 + {pq_last_bell and not pq_finale} [Go below.] -> go_below_now
 + {v_on_promenade and not v_debrief_go and not hx_debrief_warned} [I'm ready for the debrief.] -> debrief_warning
 + {v_on_promenade and not v_debrief_go and hx_debrief_warned} [Run the debrief.] -> run_debrief
-+ {not pq_last_bell and not pq_finale and hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
-+ {not pq_last_bell and not pq_finale and hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
-+ {not pq_last_bell and not pq_finale and hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
-+ {not pq_last_bell and not pq_finale and hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
+// Colin's errand hint stays while the errand is open and the key ring not found (nothing else records it).
++ {not pq_last_bell and not pq_finale and safe_open()} [How do I open the kitchen key safe?] -> safe_hint
+// The four "where's the evidence" hints sit behind one choice, so the menu stays at six or fewer.
++ {not pq_last_bell and not pq_finale and evidence_left()} [Where do I look for evidence?] -> evidence
 + {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I do the guests any favours?] -> favour_hint
-* {not pq_last_bell and not pq_finale and pq_v_colin_taken and not hx_safe_heard} [How do I open the kitchen key safe?] -> safe_hint
 + {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
 + {not pq_last_bell and not pq_finale} [What happens when I go to bed?] -> bed_hint
 + {pq_finale and not v_on_promenade} [Where do I go now?] -> night_hint
 + [(Close.)]
     #exit_conversation
     -> hub
+
+// A stitch of hub, so a reopen goes back through the hub.
+= evidence
+What are you stuck on?
++ {hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
++ {hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
++ {hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
++ {hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
++ [Something else.] -> hub
 
 === go_below_now ===
 All right. Lights out. This is where the evening ends.
@@ -102,8 +120,12 @@ All right. Lights out. This is where the evening ends.
 -> hub
 
 === safe_hint ===
-~ hx_safe_heard = true
-Housekeeping looks after the key safe. Staff who open it every day usually write the code down somewhere.
+{ hx_safe_heard:
+    Same as before: housekeeping looks after it, and staff who use it daily write the code down.
+- else:
+    ~ hx_safe_heard = true
+    Housekeeping looks after the key safe. Staff who open it every day usually write the code down somewhere.
+}
 -> hub
 
 === calls_hint ===

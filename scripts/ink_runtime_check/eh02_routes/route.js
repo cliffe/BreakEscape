@@ -21,7 +21,8 @@
 //   {"offered": [...]} / {"notOffered": [...]}   substrings of the waiting choices
 //   {"tags": {"quest:v_x": n}}         times a tag has been seen since the route began
 //   {"explore": {"talk": "x", "events": [{...globals}], "never": [knots], "reaches": [knots]}}
-//                                      every choice, reopen and event order from a fresh start
+//                                      every choice, reopen and event order from a fresh start;
+//                                      "maxChoices": n fails if any state explored shows more than n choices
 //   {"wordCap": 30}                    every spoken line in every compiled eh02 ink
 const path = require('path'); const fs = require('fs'); const { execFileSync } = require('child_process');
 const REPO = path.resolve(__dirname, '../../..');
@@ -122,12 +123,15 @@ function talk(step) {
 }
 
 // Breadth-first over every choice, a reopen, and every event, from a fresh start.
-function explore({ talk: name, events = [], never = [], reaches = [] }) {
+function explore({ talk: name, events = [], never = [], reaches = [], maxChoices }) {
   const s = load(name); const start = Object.assign({}, G); const startAnswer = answer;
   answer = (id) => ({ [`pq_${id}_handed`]: true });
   const reached = new Set(); const broken = new Set(); const seen = new Set(); const queue = [];
   const varNames = [...s.variablesState._globalVariables.keys()];
+  let most = { n: 0, path: [], choices: [] };
   const visit = (path_) => {
+    const n = s.currentChoices.length;
+    if (n > most.n) most = { n, path: path_, choices: s.currentChoices.map((c) => c.text) };
     for (const knot of reaches) if (s.state.VisitCountAtPathString(knot) > 0) reached.add(knot);
     for (const knot of never) {
       if (s.state.VisitCountAtPathString(knot) > 0 && !broken.has(knot)) { broken.add(knot); check(false, `${name}: reached ${knot} by ${path_.join(' > ')}`); }
@@ -157,6 +161,9 @@ function explore({ talk: name, events = [], never = [], reaches = [] }) {
   }
   G = start; answer = startAnswer;
   check(seen.size < LIMIT, `${name}: explored ${seen.size} states, all of them`);
+  if (maxChoices !== undefined) {
+    check(most.n <= maxChoices, `${name}: longest menu ${most.n} choice(s) (at most ${maxChoices}): ${JSON.stringify(most.choices)} by ${most.path.slice(-4).join(' > ')}`);
+  }
   for (const knot of never) if (!broken.has(knot)) check(true, `${name}: ${knot} never reached`);
   for (const knot of reaches) check(reached.has(knot), `${name}: exploration reaches ${knot}`);
 }

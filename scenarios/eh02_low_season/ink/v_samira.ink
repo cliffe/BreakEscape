@@ -51,6 +51,12 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
+=== function rumour_rhys_open() ===
+~ return hearsay_dealt and not se_intel_hs_rhys_p and not pq_v_rhys_beaten and not pq_v_rhys_wronged
+
+=== function rumour_grace_open() ===
+~ return hearsay_dealt and not se_intel_hs_grace_r and not pq_v_grace_beaten and not pq_v_grace_wronged
+
 === start ===
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
 {pq_v_samira_revealed: -> found_out}
@@ -87,40 +93,52 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
 - back == 2:
     ~ back = 0
     {pq_v_samira_lost:
-        Samira Haddad: Yes?
+        Samira Haddad: That's close enough. What do you want?
     - else:
         {pq_v_samira_taken and not pq_v_samira_handed:
-            Samira Haddad: {&Any luck with that room list?|You again. Any sign of my list?}
+            Samira Haddad: Found my room list yet?
         - else:
-            Samira Haddad: {&Back again?|Hello again.|What can I do for you?}
+            Samira Haddad: {&Hello again.|Any news?|What can I do for you?}
         }
     }
 - back == 1:
     ~ back = 2
 }
-* {not samira_job_heard} [You run a tour? Here, this time of year?]
-    -> job
-* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list?]
-    -> check_mail
-* {not samira_night_heard} [Did you get any sleep last night?]
-    -> last_night
-+ {not pq_v_samira_lost and not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you.]
-    -> quest_offer
-+ {not pq_v_samira_lost and pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_early} [What was it you needed again?]
-    -> quest_reminder
+-> topics
+
+// The errand first (a found list, and the mail check once the keylogger is on, go at the top), then her topics,
+// the two rumours behind one choice, the exit.
+= topics
 + {not pq_v_samira_lost and pq_v_samira_early and not pq_v_samira_ready and not pq_v_samira_handed} [I've got your room list.]
     -> quest_early
 + {not pq_v_samira_lost and pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms.]
     -> quest_confirm
-* {hearsay_dealt and not se_intel_hs_rhys_p and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?]
-    -> rumour_rhys
-* {hearsay_dealt and not se_intel_hs_grace_r and not pq_v_grace_beaten and not pq_v_grace_wronged} [Have you spoken to Grace at all?]
-    -> rumour_grace
+* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list?]
+    -> check_mail
++ {not pq_v_samira_lost and not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you.]
+    -> quest_offer
++ {not pq_v_samira_lost and pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_early} [What was it you needed again?]
+    -> quest_reminder
+* {not samira_job_heard} [You run a tour? Here, this time of year?]
+    -> job
+* {not samira_night_heard} [Did you get any sleep last night?]
+    -> last_night
++ {rumour_rhys_open() or rumour_grace_open()} [Ask about the other guests.]
+    -> guests
 + [I'll leave you to it.]
     ~ back = 2
     #exit_conversation
     Samira Haddad: Night.
     -> hub
+
+// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
+= guests
+* {rumour_rhys_open()} [What do you make of Rhys, the photographer?]
+    -> rumour_rhys
+* {rumour_grace_open()} [Have you spoken to Grace at all?]
+    -> rumour_grace
++ [Never mind.]
+    -> topics
 
 // Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
 === after_lost ===

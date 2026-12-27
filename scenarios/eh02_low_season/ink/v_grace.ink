@@ -48,6 +48,12 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
+=== function rumour_colin_open() ===
+~ return hearsay_dealt and not se_intel_hs_colin_p and not pq_v_colin_beaten and not pq_v_colin_wronged
+
+=== function rumour_lorna_open() ===
+~ return hearsay_dealt and not se_intel_hs_lorna_r and not pq_v_lorna_beaten and not pq_v_lorna_wronged
+
 === start ===
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
@@ -61,7 +67,7 @@ VAR pq_v_lorna_wronged = false
         {pq_v_grace_taken and not pq_v_grace_lost:
             Grace Adeyemi: Any luck in the kitchen?
         - else:
-            Grace Adeyemi: Yes?
+            Grace Adeyemi: Can I help?
         }
     }
 }
@@ -84,38 +90,49 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 - back == 2:
     ~ back = 0
     {pq_v_grace_lost:
-        Grace Adeyemi: Yes?
+        Grace Adeyemi: Stay where you are. What do you want?
     - else:
         {pq_v_grace_taken and not pq_v_grace_handed:
-            Grace Adeyemi: {&Any luck in the kitchen?|Back again. Any luck with that bottle?}
+            Grace Adeyemi: Any luck with that bottle?
         - else:
-            Grace Adeyemi: {&Yes?|Back again?|Something else?}
+            Grace Adeyemi: {&Oh, hello again.|Did you need me?|Go ahead.}
         }
     }
 - back == 1:
     ~ back = 2
 }
-* {not grace_job_heard} [What are you working on?]
-    -> job
-+ {not pq_v_grace_lost and grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles.]
-    -> quest_offer
-+ {not pq_v_grace_lost and pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need?]
-    -> quest_reminder
+-> topics
+
+// The errand first (a found bottle goes at the top), then her topics, the two rumours behind one choice, the exit.
+= topics
 + {not pq_v_grace_lost and pq_v_grace_early and not pq_v_grace_ready and not pq_v_grace_handed} [I've got a sealed bottle for you.]
     -> quest_early
 + {not pq_v_grace_lost and pq_v_grace_ready and not pq_v_grace_handed} [Here's your sealed bottle.]
     -> quest_confirm
-* {hearsay_dealt and not se_intel_hs_colin_p and not pq_v_colin_beaten and not pq_v_colin_wronged} [What do you make of Colin?]
-    -> rumour_colin
-* {hearsay_dealt and not se_intel_hs_lorna_r and not pq_v_lorna_beaten and not pq_v_lorna_wronged} [Do you get on with Lorna?]
-    -> rumour_lorna
++ {not pq_v_grace_lost and grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles.]
+    -> quest_offer
++ {not pq_v_grace_lost and pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need?]
+    -> quest_reminder
+* {not grace_job_heard} [What are you working on?]
+    -> job
 * {not grace_night_heard} [What did you get up to last night?]
     -> last_night
++ {rumour_colin_open() or rumour_lorna_open()} [Ask about the other guests.]
+    -> guests
 + [I'll let you get on.]
     ~ back = 2
     #exit_conversation
     Grace Adeyemi: All right.
     -> hub
+
+// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
+= guests
+* {rumour_colin_open()} [What do you make of Colin?]
+    -> rumour_colin
+* {rumour_lorna_open()} [Do you get on with Lorna?]
+    -> rumour_lorna
++ [Never mind.]
+    -> topics
 
 // Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
 === after_lost ===

@@ -9,6 +9,8 @@ VAR lore_z_3 = false
 VAR lore_z_lead = false
 VAR lore_z_stop = false
 VAR zadok_met = false
+// His "whole story" line, said once on the first talk after the story is told
+VAR zadok_whole_said = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -23,21 +25,20 @@ VAR back = 0
 // so Z6 and a stop cut short by a reload are checked here. Within one talk the turns return to the choices.
 === hub ===
 {lore_z_3 and not lore_z_stop: -> z_stop}
-// Return line after a goodbye; once he has told the whole story, his old top line serves for both.
+// Return line after a goodbye. Once he has told the whole story, the next talk opens with his "whole story" line,
+// said once (after a goodbye or not); talks after that open with no line.
 {
+- lore_z_stop:
+    ~ back = 0
+    {not zadok_whole_said:
+        ~ zadok_whole_said = true
+        Zadok Allen: You've had the whole story. Get some sleep, if you can.
+    }
 - back == 2:
     ~ back = 0
-    {lore_z_stop:
-        Zadok Allen: You've had the whole story. Get some sleep, if you can.
-    - else:
-        Zadok Allen: {&Back, are you?|Sit down, then.|You again.}
-    }
+    Zadok Allen: {&Back, are you?|Sit down, then.|Pull up a stool.}
 - back == 1:
     ~ back = 2
-- else:
-    {lore_z_stop:
-        Zadok Allen: You've had the whole story. Get some sleep, if you can.
-    }
 }
 -> choices
 

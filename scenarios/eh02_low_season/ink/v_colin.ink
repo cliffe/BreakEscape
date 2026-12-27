@@ -51,6 +51,12 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
+=== function rumour_lorna_open() ===
+~ return hearsay_dealt and not se_intel_hs_lorna_p and not pq_v_lorna_beaten and not pq_v_lorna_wronged
+
+=== function rumour_samira_open() ===
+~ return hearsay_dealt and not se_intel_hs_samira_r and not pq_v_samira_beaten and not pq_v_samira_wronged
+
 === start ===
 { colin_met or colin_done(): -> hub }
 ~ colin_met = true
@@ -103,9 +109,9 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
         Colin Thwaite: I'm not talking to you.
     - else:
         { pq_v_colin_lost:
-            Colin Thwaite: What now?
+            Colin Thwaite: Come back for another go?
         - else:
-            Colin Thwaite: {&Back again?|Still about, then?|Go on, what is it?}
+            Colin Thwaite: {&Still about, then?|Oh, it's you.|Go on, what is it?}
         }
     }
 - back == 1:
@@ -121,15 +127,15 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
 + {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin.] -> after_beaten
 + {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
 + {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now.] -> after_found_out
+// The errand first (a found key ring goes at the top), then his topics, the two rumours behind one choice, the exit.
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> early
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
++ {not pq_v_colin_lost and not colin_done() and not pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [Did you need something?] -> reoffer
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
 * {not colin_done() and not colin_job_heard} [Why Innsmouth, of all places?] -> job
 * {not colin_done() and not colin_night_heard} [Where were you last night?] -> night
 * {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear?] -> box
-* {not colin_done() and hearsay_dealt and not se_intel_hs_lorna_p and not pq_v_lorna_beaten and not pq_v_lorna_wronged} [What do you make of Lorna?] -> rumour_lorna
-* {not colin_done() and hearsay_dealt and not se_intel_hs_samira_r and not pq_v_samira_beaten and not pq_v_samira_wronged} [Have you met Samira, the tour leader?] -> rumour_samira
-+ {not pq_v_colin_lost and not colin_done() and not pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [Did you need something?] -> reoffer
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> early
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
++ {not colin_done() and (rumour_lorna_open() or rumour_samira_open())} [Ask about the other guests.] -> guests
 + [I'll let you get on.]
     ~ back = 2
     #exit_conversation
@@ -139,6 +145,12 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
         Colin Thwaite: Tight lines.
     }
     -> hub
+
+// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
+= guests
+* {not colin_done() and rumour_lorna_open()} [What do you make of Lorna?] -> rumour_lorna
+* {not colin_done() and rumour_samira_open()} [Have you met Samira, the tour leader?] -> rumour_samira
++ [Never mind.] -> topics
 
 // His one line after the player accused him and lost the fight. The same whether he is one of them or not.
 === after_lost ===

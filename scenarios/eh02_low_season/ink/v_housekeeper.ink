@@ -18,7 +18,12 @@ VAR pq_v_lorna_revealed = false
 
 VAR hk_met = false
 VAR hk_key_lent = false
-VAR hk_rooms_n = 0
+// Each room's answer in full the first time, shorter after that (nothing else records them, so they stay asked).
+VAR hk_15_heard = false
+VAR hk_16_heard = false
+VAR hk_17_heard = false
+VAR hk_18_heard = false
+VAR hk_staff_heard = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -32,12 +37,11 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 {
 - back == 2:
     ~ back = 0
-    Housekeeper: {&Back again, love?|Still up?|What can I do for you?}
+    Housekeeper: {&Back again, love?|Still up?|Need something, love?}
 - back == 1:
     ~ back = 2
 }
-// Each room is answered once (rooms_done counts them); the question goes once all five are used.
-+ {hk_rooms_n < 5} [I've a question about one of the rooms.] -> rooms
++ [I've a question about one of the rooms.] -> rooms
 + {not hk_key_lent} [Could I borrow your master key?] -> key_ask
 * {hk_key_lent} [About your key...] -> key_again
 + [I'll let you get on.]
@@ -48,26 +52,47 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 
 === rooms ===
 Housekeeper: Which one?
-* [Fifteen.]
-    Housekeeper: Fifteen's the tour lady. Folders and lists, a label on everything. Tidiest room I've had all year.
-    -> rooms_done
-* [Sixteen.]
-    Housekeeper: Sixteen's the photographer. Camera bags all over the bed, so the bed doesn't get made. His choice.
-    -> rooms_done
-* [Seventeen.]
-    Housekeeper: Seventeen's the scientist. Little jars on every surface, and a note saying not to touch them. I don't.
-    -> rooms_done
-* [Eighteen.]
-    Housekeeper: Eighteen's Mr Thwaite. Same room for twenty years. Smells of bait, and he folds his own towels.
-    -> rooms_done
-* [The staff room.]
-    Housekeeper: Lorna's own room. Kettle, sofa, and a desk I'm not allowed to tidy.
-    -> rooms_done
++ [Fifteen.]
+    { hk_15_heard:
+        Housekeeper: Fifteen's the tour lady. A label on everything.
+    - else:
+        ~ hk_15_heard = true
+        Housekeeper: Fifteen's the tour lady. Folders and lists, a label on everything. Tidiest room I've had all year.
+    }
+    -> hub
++ [Sixteen.]
+    { hk_16_heard:
+        Housekeeper: Sixteen's the photographer. Camera bags all over the bed.
+    - else:
+        ~ hk_16_heard = true
+        Housekeeper: Sixteen's the photographer. Camera bags all over the bed, so the bed doesn't get made. His choice.
+    }
+    -> hub
++ [Seventeen.]
+    { hk_17_heard:
+        Housekeeper: Seventeen's the scientist. Little jars I'm not to touch.
+    - else:
+        ~ hk_17_heard = true
+        Housekeeper: Seventeen's the scientist. Little jars on every surface, and a note saying not to touch them. I don't.
+    }
+    -> hub
++ [Eighteen.]
+    { hk_18_heard:
+        Housekeeper: Eighteen's Mr Thwaite. Bait, and he folds his own towels.
+    - else:
+        ~ hk_18_heard = true
+        Housekeeper: Eighteen's Mr Thwaite. Same room for twenty years. Smells of bait, and he folds his own towels.
+    }
+    -> hub
++ [The staff room.]
+    { hk_staff_heard:
+        Housekeeper: Lorna's own room. A desk I'm not allowed to tidy.
+    - else:
+        ~ hk_staff_heard = true
+        Housekeeper: Lorna's own room. Kettle, sofa, and a desk I'm not allowed to tidy.
+    }
+    -> hub
 + [Never mind.] -> hub
-
-= rooms_done
-~ hk_rooms_n += 1
--> hub
 
 === key_ask ===
 Housekeeper: The master? What for?
