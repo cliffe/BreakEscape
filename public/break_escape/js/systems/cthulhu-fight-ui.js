@@ -38,11 +38,28 @@ body.has-doom-top #cthulhu-callout { top: calc(var(--doom-top-clear, 46px) + 4px
 body.cthulhu-tray-aside #inventory-container { right: calc(32px + max(80px, calc(72px / var(--hud-zoom, 1)))) !important;
   background: none !important; }
 body.cthulhu-tray-aside #inventory-container > #player-hud-buttons { min-width: var(--cthulhu-tray-group, auto); flex-shrink: 0; }
+/* The ending: the bottom HUD and its buttons fade out (the player can neither act nor be hurt) and come back with the
+   calm view. Faded, nothing in them takes a tap. */
+body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #health-ui-container, body.cthulhu-hud-faded #inventory-more,
+body.cthulhu-hud-faded #inventory-gutter { opacity: 0 !important; transition: opacity 600ms ease; }
+body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #inventory-container *, body.cthulhu-hud-faded #health-ui-container,
+body.cthulhu-hud-faded #health-ui-container *, body.cthulhu-hud-faded #inventory-more, body.cthulhu-hud-faded #inventory-gutter { pointer-events: none !important; }
+body.cthulhu-hud-fadein #inventory-container, body.cthulhu-hud-fadein #health-ui-container, body.cthulhu-hud-fadein #inventory-more,
+body.cthulhu-hud-fadein #inventory-gutter { transition: opacity 600ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #health-ui-container, body.cthulhu-hud-faded #inventory-more,
+  body.cthulhu-hud-faded #inventory-gutter, body.cthulhu-hud-fadein #inventory-container, body.cthulhu-hud-fadein #health-ui-container,
+  body.cthulhu-hud-fadein #inventory-more, body.cthulhu-hud-fadein #inventory-gutter { transition: none; }
+}
 `;
 
 export const TRAY_CLASS = 'cthulhu-tray-aside';
 /** Game px right of the view's centre where the item slots may start on a short view (clear of the player at the wheel). */
 export const TRAY_CLEAR_PX = 64;
+export const HUD_FADED_CLASS = 'cthulhu-hud-faded';
+export const HUD_FADEIN_CLASS = 'cthulhu-hud-fadein';
+/** How long the fade-in class stays after the ending (the 600 ms transition and a little). */
+export const HUD_FADEIN_MS = 700;
 
 /**
  * scene: the game scene (its camera and canvas give the view's size); view: () => the fight view. Both optional: without
@@ -50,7 +67,7 @@ export const TRAY_CLEAR_PX = 64;
  */
 export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 'undefined' ? document : null), calloutMs = 2800, now = () => 0, scene = null, view = null } = {}) {
     let button = null, callout = null, skip = null, calloutUntil = 0, lastBtn = '';
-    let trayOn = false, trayKey = '', calloutAside = false, hudFaded = false;
+    let trayOn = false, trayKey = '', calloutAside = false, hudFaded = false, fadeInTimer = null;
 
     const ensureStyle = () => {
         if (!doc || doc.getElementById(STYLE_ID)) return;
@@ -218,8 +235,31 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         trayOn = on;
     };
 
-    /** Called after every fight tick: fight = the fight or its ending is on in the room, the player not knocked out. */
-    const sync = ({ fight = false } = {}) => { trayAside(fight); };
+    /** Fades the bottom HUD out (on) for the ending, and back in (off); now puts it back at once (destroy). */
+    const fadeHud = (on, { now: atOnce = false } = {}) => {
+        const b = doc?.body;
+        if (!b || on === hudFaded) return;
+        hudFaded = on;
+        const win = doc.defaultView;
+        if (fadeInTimer !== null) { win?.clearTimeout?.(fadeInTimer); fadeInTimer = null; }
+        if (on) {
+            ensureStyle();
+            b.classList.remove(HUD_FADEIN_CLASS);
+            b.classList.add(HUD_FADED_CLASS);
+        } else {
+            b.classList.remove(HUD_FADED_CLASS);
+            if (atOnce || !win?.setTimeout) { b.classList.remove(HUD_FADEIN_CLASS); return; }
+            b.classList.add(HUD_FADEIN_CLASS);
+            fadeInTimer = win.setTimeout(() => { fadeInTimer = null; b.classList.remove(HUD_FADEIN_CLASS); }, HUD_FADEIN_MS);
+        }
+        placeCallout();
+    };
+
+    /**
+     * Called after every fight tick: fight = the fight or its ending is on in the room, the player not knocked out;
+     * ending = the ending's beats are playing in the room.
+     */
+    const sync = ({ fight = false, ending = false } = {}) => { trayAside(fight); fadeHud(!!ending); };
 
     const onScreen = (scene, rect) => {
         const cam = scene?.cameras?.main;
@@ -237,8 +277,9 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         button?.remove(); callout?.remove(); skip?.remove();
         button = callout = skip = null;
         trayAside(false);
+        fadeHud(false, { now: true });
         hideCombatButtons(false);
     };
 
-    return { showButton, hideButton, callout: showCallout, tick, riseOverlay, hideCombatButtons, viewMetrics, onScreen, sync, trayAside, destroy };
+    return { showButton, hideButton, callout: showCallout, tick, riseOverlay, hideCombatButtons, viewMetrics, onScreen, sync, trayAside, fadeHud, destroy };
 }

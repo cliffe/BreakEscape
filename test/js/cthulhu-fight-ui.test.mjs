@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { createFightUi, TRAY_CLASS, TRAY_CLEAR_PX } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
+import { createFightUi, TRAY_CLASS, TRAY_CLEAR_PX, HUD_FADED_CLASS, HUD_FADEIN_CLASS, HUD_FADEIN_MS } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
 import { STATES as S, resolveFightConfig, createCthulhuFight } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 
 console.warn = () => {};
@@ -74,17 +74,17 @@ test('controller: the fight is on after each tick in the room; off when he is do
     const w = fight();
     w.run(100);
     assert.equal(w.f.state() !== S.IDLE, true);
-    assert.deepEqual(w.syncs.at(-1), { fight: true });
+    assert.deepEqual(w.syncs.at(-1), { fight: true, ending: false });
     w.ko(true); w.run(100);
-    assert.deepEqual(w.syncs.at(-1), { fight: false }, 'knocked out');
+    assert.deepEqual(w.syncs.at(-1), { fight: false, ending: false }, 'knocked out');
     w.ko(false); w.run(100);
-    assert.deepEqual(w.syncs.at(-1), { fight: true }, 'back up');
+    assert.deepEqual(w.syncs.at(-1), { fight: true, ending: false }, 'back up');
     w.room('hold'); w.run(100);
-    assert.deepEqual(w.syncs.at(-1), { fight: false }, 'left the room');
+    assert.deepEqual(w.syncs.at(-1), { fight: false, ending: false }, 'left the room');
     const d = fight({ globals: { v_cthulhu_down: true } });
     d.run(100);
     assert.equal(d.f.state(), S.DOWN);
-    assert.deepEqual(d.syncs.at(-1), { fight: false }, 'down: the calm view');
+    assert.deepEqual(d.syncs.at(-1), { fight: false, ending: false }, 'down: the calm view');
 });
 
 test('call-out on a short view: right of the player, under the waterline, above the HUD; at the top on tall views', () => {
@@ -103,4 +103,41 @@ test('call-out on a short view: right of the player, under the waterline, above 
     const t = doc.getElementById('cthulhu-callout');
     assert.deepEqual([t.style.left, t.style.top, t.style.transform], ['', '', ''], 'the stylesheet places it');
     tall.destroy();
+});
+
+test('ending: the HUD fades out for the beats and back in with the calm view; leaving the room mid-ending brings it back', () => {
+    // v_rams at the full count: the fight starts straight into the ending (as on a reload after the third ram)
+    const w = fight({ globals: { v_rams: 3 } });
+    w.run(100);
+    assert.equal(w.f.state(), S.ENDING);
+    assert.deepEqual(w.syncs.at(-1), { fight: true, ending: true });
+    w.run(11000);
+    assert.equal(w.f.state(), S.DOWN);
+    assert.deepEqual(w.syncs.at(-1), { fight: false, ending: false }, 'calm view');
+    const l = fight({ globals: { v_rams: 3 } });
+    l.run(1000); l.room('hold'); l.run(100);
+    assert.deepEqual(l.syncs.at(-1), { fight: false, ending: false }, 'left mid-ending');
+});
+
+test('HUD fade: a class on the body, faded in over 600 ms after, at once on destroy', async () => {
+    const ui = createFightUi({ doc, scene: page(844, 390) });
+    const has = (c) => doc.body.classList.contains(c);
+    ui.sync({ fight: true, ending: true });
+    assert.equal(has(HUD_FADED_CLASS), true);
+    assert.ok(doc.getElementById('cthulhu-fight-style').textContent.includes('opacity: 0'));
+    ui.sync({ fight: false, ending: false });
+    assert.deepEqual([has(HUD_FADED_CLASS), has(HUD_FADEIN_CLASS)], [false, true]);
+    await new Promise((r) => setTimeout(r, HUD_FADEIN_MS + 50));
+    assert.equal(has(HUD_FADEIN_CLASS), false, 'no lasting transition on the HUD');
+    ui.sync({ fight: true, ending: true });
+    ui.destroy();
+    assert.deepEqual([has(HUD_FADED_CLASS), has(HUD_FADEIN_CLASS)], [false, false], 'destroy');
+});
+
+test('call-out while the HUD is faded: may go down to 8 px above the bottom', () => {
+    const ui = createFightUi({ doc, scene: page(844, 390), view: () => ({ screenLine: () => 400 }), now: () => 0 });
+    ui.sync({ fight: true, ending: true });
+    ui.callout({ text: 'Shut.' });
+    assert.equal(doc.getElementById('cthulhu-callout').style.top, '382px');
+    ui.destroy();
 });

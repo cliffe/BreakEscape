@@ -645,10 +645,14 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         button();
     };
 
-    /** The page parts that follow the state: on short views the item tray moves aside while the fight or ending is on. */
+    /**
+     * The page parts that follow the state: on short views the item tray moves aside while the fight or ending is on;
+     * the bottom HUD fades out for the ending's beats and back in with the calm view (or on leaving the room).
+     */
     const syncUi = () => {
-        const fightOn = shown && env.room() === cfg.room && state !== S.IDLE && state !== S.DOWN && state !== S.KO && !env.isKO();
-        ui?.sync?.({ fight: fightOn });
+        const here = shown && env.room() === cfg.room;
+        const fightOn = here && state !== S.IDLE && state !== S.DOWN && state !== S.KO && !env.isKO();
+        ui?.sync?.({ fight: fightOn, ending: here && state === S.ENDING });
     };
 
     const tick = () => {
