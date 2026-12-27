@@ -50,7 +50,7 @@ VAR pq_finale = false
 { solheim_met or solheim_done(): -> hub }
 ~ solheim_met = true
 { pq_solheim_lost: -> hub }
-Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this one. Be quick.
+Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your captain. Be quick.
 -> hub
 
 === hub ===
@@ -67,14 +67,19 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
         Ingrid Solheim: I'm off watch. Find someone else.
     }
 }
-{ pq_solheim_lost and not solheim_done() and not solheim_lost_seen:
-    ~ solheim_lost_seen = true
-    ~ solheim_left = false
-    Narrator: After that fight, Ingrid won't take anything from you.
-}
-{ solheim_left and not solheim_done():
-    ~ solheim_left = false
-    Ingrid Solheim: Say what you need.
+{ not solheim_done():
+    {
+    - pq_solheim_lost and not solheim_lost_seen:
+        ~ solheim_lost_seen = true
+        ~ solheim_left = false
+        Narrator: After that fight, Ingrid won't take anything from you.
+    - pq_solheim_lost:
+        ~ solheim_left = false
+        Ingrid Solheim: What do you want?
+    - solheim_left:
+        ~ solheim_left = false
+        Ingrid Solheim: Say what you need.
+    }
 }
 -> topics
 
@@ -263,7 +268,7 @@ Ingrid Solheim: I missed an alarm. That's the only thing I did wrong.
 Ingrid Solheim: Leave me be.
 ->->
 
-// Opened 5 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// Opened 3 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
 // closes silently if the fight has not settled either way.
 === ko_scene ===
 {
