@@ -287,7 +287,56 @@ module BreakEscape
       # It follows roleSets being declared, so it reads the same in every deal of a scenario. With it, #grant_fact on a
       # fact the browser does not hold is claimed from the talking NPC and the server decides (claim_hearsay_fact!).
       view['hearsayClaims'] = true if config['roleSets'].is_a?(Hash)
+      tc_view = topic_clues_public_view
+      view['topicClues'] = tc_view if tc_view
       view
+    end
+
+    # Clues by topic, the browser's slice (ENGINE_PLAN_A.md 1.4, BE0's additions of 27 Dec), built fresh, never a slice of
+    # the stored Hash. nil without topicClues, and nil when the case was not dealt (plan A 6.3: not_dealt).
+    # Never here: clue texts or said lines, readers, dealt, undealt, the seed, opener fact ids, which clues are hidden,
+    # chat frames, or any answer (the record's `asked` and `breakIns` maps hold answers; only their keys come out).
+    def topic_clues_public_view
+      data = scenario_data
+      return nil unless BreakEscape::TopicClues.dealt(data)
+
+      tc = BreakEscape::TopicClues.config(data)
+      suspects = deduction_suspects
+      rec = deduction_record || {}
+      asked = rec['asked'].is_a?(Hash) ? rec['asked'].keys.grep(String) : []
+      used = rec['breakIns'].is_a?(Hash) ? rec['breakIns'].keys : []
+      held = Set.new(earned_fact_ids)
+      out = { 'tiles' => tc['tiles'].is_a?(Hash) ? tc['tiles'].deep_dup : {},
+              'openers' => suspects.to_h { |s| [s, topic_view_opener_held?(tc, s, held)] },
+              'asked' => asked }
+      if tc['breakIns'].is_a?(Hash)
+        out['breakIns'] = tc['breakIns'].each_with_object({}) do |(s, b), acc|
+          next unless suspects.include?(s) && b.is_a?(Hash)
+
+          acc[s] = { 'object' => b['object'], 'name' => b['name'], 'used' => used.include?(s) }
+        end
+      end
+      if tc['storyMarks'].is_a?(Hash)
+        out['storyMarks'] = tc['storyMarks'].select { |s, id| suspects.include?(s) && id.is_a?(String) }
+      end
+      cap = tc.dig('askCap', 'perSpeaker')
+      if cap.is_a?(Integer)
+        out['askCap'] = cap
+        out['askCount'] = asked.each_with_object(Hash.new(0)) { |key, acc| acc[key.split('/', 2).first] += 1 }
+      end
+      out['askCost'] = true if tc['askCost'].is_a?(Hash)
+      out['chat'] = tc['chat'].except('frames').deep_dup if tc['chat'].is_a?(Hash)
+      out
+    end
+
+    # Whether the player holds one of the suspect's openers (the opening cell opens its own suspect). A boolean only.
+    def topic_view_opener_held?(tc, suspect, held)
+      ids = tc.dig('openers', suspect)
+      ids = ids.is_a?(Array) ? ids.grep(String) : []
+      opening = tc.dig('opening', 'cell')
+      owner = opening.is_a?(String) ? BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(opening, 'deduction', 'suspect') : nil
+      ids += [opening] if owner == suspect
+      ids.any? { |id| held.include?(id) }
     end
 
     # { fact => { suspect, slot } }, one entry per cell in fact order, nothing else (§4.1). A fact's
