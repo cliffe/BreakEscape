@@ -1568,7 +1568,7 @@
               "graceNpc": {
                 "type": "string",
                 "minLength": 1,
-                "description": "NPC id: a deadline falling while this chat is open is charged one tick after it closes, once, within graceCapSeconds."
+                "description": "NPC id: a deadline falling while this chat is open is charged one tick after it closes, once, within graceCapSeconds. Deadlines pause in chats only when doom.drift.pauseIn includes conversation (default ['vm']). Then graceNpc only covers a deadline already passed as its chat opens; without it, graceNpc is the only hold, for that one NPC."
               },
               "notSlots": {
                 "type": "array",
@@ -2092,7 +2092,7 @@
         },
         "pauseIn": {
           "type": "array",
-          "description": "When the browser stops ticking (default [\"vm\"]; [] keeps ticking while the window is blurred). A hidden page never ticks.",
+          "description": "When the browser stops ticking (default [\"vm\"]; [] keeps ticking while the window is blurred). A hidden page never ticks. Deadlines pause in chats only when doom.drift.pauseIn includes conversation (default ['vm']). Then graceNpc only covers a deadline already passed as its chat opens; without it, graceNpc is the only hold, for that one NPC.",
           "items": {
             "type": "string",
             "enum": [

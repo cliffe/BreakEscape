@@ -5213,6 +5213,21 @@ Each is a rule and the reason for it.
 - **A code given only in a once-only line strands the player.** Make it always re-askable (fixture C's `office_code` choice stays on the hub; no lint). Why: a player who missed the line has no other way to the door.
 - **`reveal: "end"` hides outcomes, not stakes with `at: "verdict"`.** Fixture C's `stakes.onWrongGuilty` actions marked `"at": "verdict"` land in play (the keycard goes at once), while the rest wait for the close; an action with no `at` is the rest. `at` works on any stakes action, escalation steps included (fixture C's `c_pull_out`). Use this when a cost is meant to be felt; DL9 warns unless the action has a `_why`.
 
+### Tide event timing and the hand-over warning
+
+All of these are optional. Without them a scenario behaves as before. The full rules are in the header comment of `lib/break_escape/tide_event_model.rb`.
+
+| Key | Where | What it does |
+|---|---|---|
+| `bringForward` | `tideEvents`, a list of `{ when, cause }` | The first time the `when` global is true, the next event not yet due comes forward. `cause` (server-only, declare it `false`) is written true just before that event's due global. |
+| `holdSeconds` | `tideEvents` | Active seconds between `when` and the brought-forward event. Default 20. |
+| `fromGlobal` | `tideEvents` | The events' clock starts when this global is first true. |
+| `graceNpc` | a `tideEvents.pool` event | A deadline that falls while this NPC's chat is open is charged one tick after the chat closes, once. |
+| `graceCapSeconds` | `tideEvents` | The longest that chat can hold the charge. Default 120. |
+| `questConfirm` | `social.deduction.roleSets.rules` | A popup before every quest hand-over: `"vouch"` for the standard words, or `{ heading?, body, confirm, cancel }` with `<item>` and `<name>` filled in. Choosing to keep the item sends nothing and writes `pq_<quest>_refused` as `"kept"`, so give the ink a branch for it. |
+
+Deadlines pause in chats only when `doom.drift.pauseIn` includes `conversation` (default `['vm']`). Then `graceNpc` only covers a deadline already passed as its chat opens; without it, `graceNpc` is the only hold, for that one NPC.
+
 ### Ink tags
 
 See `README_ink_best_practices.md`, "Deduction Tags".

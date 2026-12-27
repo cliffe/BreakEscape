@@ -28,6 +28,8 @@ module BreakEscape
   # A pool event's graceNpc (opt-in): a deadline that falls while that NPC's chat is open (the tick's `chat`, which is
   # the client's word and so only ever delays, once per event, at most graceCapSeconds) is charged one tick after the
   # chat closes; the fix task done meanwhile wins, and lostTo still charges at once.
+  # Deadlines pause in chats only when doom.drift.pauseIn includes conversation (default ['vm']). Then graceNpc only
+  # covers a deadline already passed as its chat opens; without it, graceNpc is the only hold, for that one NPC.
   #
   # A mark with `fixed` runs that fixed event in every game; every other mark is a slot the deal fills from the pool.
   # The state (player_state['tideEvents'], string keys, mutated by `step`):
