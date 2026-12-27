@@ -489,14 +489,18 @@ export function mistAt(i, beat, k, rows = 330) {
             0.55 - 0.1 * e, stays ? 1 : 1.5);
     }
     if (beat === 3) {
-        const t = clamp01(k / 0.26);
-        if (t >= 1) return null;
+        // It wraps round him by k 0.2, holds there, and thins away by 0.36 (before the stone has moved far).
+        if (k >= 0.36) return null;
+        const t = clamp01(k / 0.2), fade = 1 - smooth((k - 0.24) / 0.12);
         // Onto his outline: round the dome of his head and down his sides, wrapping in from the side it starts on.
         const th = Math.PI * (0.08 + 0.84 * h4), side = Math.cos(th) < 0 ? -1 : 1;
         const to = { x: Math.cos(th) * (110 + 40 * h2), y: -(40 + Math.sin(th) * (150 + 40 * h1)) };
         const ctrl = { x: foot.x + side * (120 + 60 * h5), y: -40 - 60 * h3 };
         const e = smooth(t), p = bez(foot, ctrl, to, e), u = way(foot, ctrl, to, e);
-        return out(p, u, 60 * Math.sin(t * Math.PI), rx0 * (1 - 0.5 * t), ry0 * (1 - 0.3 * t), 0.55 * (1 - smooth(t)), 0.5);
+        // Kept off his eye (picture x eyeX, about 14 rows above the water at the reform height): thinned near it.
+        const E = SCENERY.ending, rx = rx0 * (1 - 0.4 * t), ry = ry0 * (1 - 0.3 * t);
+        const ed = Math.hypot((p.x - (E.eyeX - 344)) / (rx + 24), (p.y + (E.reform - 232)) / (ry + 16));
+        return out(p, u, 60 * Math.sin(t * Math.PI), rx, ry, 0.55 * (1 - 0.3 * smooth(t)) * fade * Math.min(1, ed * ed), 0.5);
     }
     return null;
 }
