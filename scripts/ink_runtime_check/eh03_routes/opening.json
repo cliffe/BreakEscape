@@ -1,0 +1,19 @@
+{
+ "steps": [
+  {
+   "talk": "hax",
+   "knot": "opening_call"
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "Agent HaX": 4
+   }
+  },
+  {
+   "expect": {
+    "s_briefing_done": true
+   }
+  }
+ ]
+}

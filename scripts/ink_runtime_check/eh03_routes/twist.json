@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "talk": "beatrix",
+   "knot": "twist"
+  },
+  {
+   "lines": {
+    "Beatrix Lund": 1
+   }
+  },
+  {
+   "talk": "captain_bow"
+  },
+  {
+   "lines": {
+    "Captain": 1
+   }
+  },
+  {
+   "talk": "captain_bow",
+   "picks": [
+    "Leave"
+   ]
+  },
+  {
+   "talk": "captain_bow"
+  },
+  {
+   "lines": {
+    "Captain": 1
+   }
+  }
+ ]
+}

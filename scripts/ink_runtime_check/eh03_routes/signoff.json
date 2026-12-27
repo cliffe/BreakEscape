@@ -1,0 +1,60 @@
+{
+ "steps": [
+  {
+   "talk": "hax",
+   "picks": [
+    "How does the night end"
+   ]
+  },
+  {
+   "notOffered": [
+    "Go below",
+    "Where do I go now"
+   ]
+  },
+  {
+   "set": {
+    "pq_last_bell": true
+   }
+  },
+  {
+   "talk": "hax"
+  },
+  {
+   "offered": [
+    "Go below"
+   ]
+  },
+  {
+   "talk": "hax",
+   "picks": [
+    "Go below"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 1
+   }
+  },
+  {
+   "set": {
+    "pq_finale": true
+   }
+  },
+  {
+   "talk": "hax"
+  },
+  {
+   "offered": [
+    "Where do I go now"
+   ]
+  },
+  {
+   "notOffered": [
+    "Go below",
+    "How does the night end",
+    "Run the debrief"
+   ]
+  }
+ ]
+}

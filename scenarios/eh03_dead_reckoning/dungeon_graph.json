@@ -1,0 +1,246 @@
+{
+  "scenario": "eh03_dead_reckoning",
+  "start_room": "bridge",
+  "nodes": [
+    {
+      "id": "door_engine_control",
+      "label": "Engine Control<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "engine_control",
+      "label": "Engine Control",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_foredeck",
+      "label": "Foredeck<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "foredeck",
+      "label": "Foredeck",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_autopilot_pc",
+      "label": "Autopilot PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_dev_phone",
+      "label": "Dev's phone<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_key_cabinet",
+      "label": "Key cabinet<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_conor_toolbox",
+      "label": "Conor's toolbox<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_scanner_pc",
+      "label": "Scanner PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_satlink_terminal",
+      "label": "Sat-link terminal<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_mess_pc",
+      "label": "Mess PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_joan_drawer",
+      "label": "Log drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_engine_pc",
+      "label": "Engine PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_dev",
+      "label": "Dev's footlocker<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_joan",
+      "label": "Joan's footlocker<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_conor",
+      "label": "Conor's footlocker<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_luis",
+      "label": "Luis's footlocker<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_beatrix",
+      "label": "Beatrix's footlocker<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "bridge",
+      "label": "Bridge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "captain_cabin",
+      "label": "Captain",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "radio_room",
+      "label": "Radio Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "mess",
+      "label": "Mess",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "crew_berths",
+      "label": "Crew cabins",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_engine_control",
+      "to": "engine_control",
+      "soft": false
+    },
+    {
+      "from": "door_foredeck",
+      "to": "foredeck",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "lock_autopilot_pc",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "lock_dev_phone",
+      "soft": false
+    },
+    {
+      "from": "captain_cabin",
+      "to": "lock_key_cabinet",
+      "soft": false
+    },
+    {
+      "from": "radio_room",
+      "to": "lock_conor_toolbox",
+      "soft": false
+    },
+    {
+      "from": "radio_room",
+      "to": "lock_scanner_pc",
+      "soft": false
+    },
+    {
+      "from": "radio_room",
+      "to": "lock_satlink_terminal",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "lock_mess_pc",
+      "soft": false
+    },
+    {
+      "from": "engine_control",
+      "to": "lock_joan_drawer",
+      "soft": false
+    },
+    {
+      "from": "engine_control",
+      "to": "lock_engine_pc",
+      "soft": false
+    },
+    {
+      "from": "crew_berths",
+      "to": "lock_footlocker_dev",
+      "soft": false
+    },
+    {
+      "from": "crew_berths",
+      "to": "lock_footlocker_joan",
+      "soft": false
+    },
+    {
+      "from": "crew_berths",
+      "to": "lock_footlocker_conor",
+      "soft": false
+    },
+    {
+      "from": "crew_berths",
+      "to": "lock_footlocker_luis",
+      "soft": false
+    },
+    {
+      "from": "crew_berths",
+      "to": "lock_footlocker_beatrix",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "captain_cabin",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "radio_room",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "mess",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "crew_berths",
+      "soft": false
+    }
+  ]
+}

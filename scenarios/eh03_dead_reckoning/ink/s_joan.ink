@@ -1,20 +1,238 @@
-// Joan Kettering: skeleton stub. Full dialogue comes later.
+// Joan Kettering: chief engineer, in engine control. Blunt, and it is always "my engine".
+// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
+// Quest: the engine logbook from her drawer here; the drawer key hangs on the hook board (item joan_logbook; steps joan_p, joan_r).
+// Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
 
+// Server and engine globals
 VAR pq_joan_taken = false
+VAR pq_joan_handed = false
+VAR pq_joan_revealed = false
+VAR pq_joan_helped = false
+VAR pq_joan_beaten = false
+VAR pq_joan_wronged = false
+VAR pq_joan_ready = false
+VAR pq_joan_early = false
+VAR pq_joan_refused = ""
+VAR se_intel_joan_n = false
+VAR se_intel_joan_v = false
+VAR se_intel_joan_p = false
+VAR se_intel_joan_r = false
+VAR hearsay_dealt = false
+VAR s_hs_mark_conor_p = false
+VAR s_hs_mark_dev_r = false
+VAR se_intel_hs_conor_p = false
+VAR se_intel_hs_dev_r = false
+VAR pq_conor_beaten = false
+VAR pq_conor_wronged = false
+VAR pq_dev_beaten = false
+VAR pq_dev_wronged = false
+
+// Story state
+VAR joan_met = false
+VAR joan_job_heard = false
+VAR joan_asked_n = false
+VAR joan_asked_v = false
+VAR joan_asked_p = false
+VAR joan_asked_r = false
+VAR joan_beaten_seen = false
+VAR joan_wronged_seen = false
+VAR joan_found_seen = false
+VAR joan_won_seen = false
+VAR joan_left = false
+
+=== function joan_done() ===
+~ return pq_joan_beaten or pq_joan_wronged or pq_joan_revealed
 
 === start ===
-Joan: Watch your step. The deck plates are greasy.
+{ joan_met or joan_done(): -> hub }
+~ joan_met = true
+Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch anything with a dial on it.
+{ pq_joan_early or pq_joan_ready:
+    Joan Kettering: That's my engine logbook you've got. I'll be wanting it back. #set_global:pq_joan_taken:true
+    ~ pq_joan_taken = true
+    -> hub
+}
+Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the key's on the hook board. I can't leave this panel. #set_global:pq_joan_taken:true
+~ pq_joan_taken = true
 -> hub
 
 === hub ===
-+ {not pq_joan_taken} [Is there anything you need?] -> errand
-+ [I'll leave you to it.]
-    #exit_conversation
-    Joan: Right.
-    -> hub
+{ pq_joan_beaten and not joan_beaten_seen: -> after_beaten }
+{ pq_joan_wronged and not joan_wronged_seen: -> after_wronged }
+{ pq_joan_helped and not joan_found_seen: -> errand_done }
+{ joan_done():
+    {
+    - pq_joan_beaten:
+        Joan Kettering: I've said my piece.
+    - pq_joan_wronged:
+        Joan Kettering: Out of my engine room.
+    - else:
+        Joan Kettering: Don't bother with that panel. It won't listen to you.
+    }
+}
+// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
+{ joan_left and not joan_done():
+    ~ joan_left = false
+    Joan Kettering: What is it?
+}
+-> topics
 
-=== errand ===
-#set_global:pq_joan_taken:true
-~ pq_joan_taken = true
-Joan: Bring me my engine logbook, would you? It's in the log drawer.
--> hub
+= topics
++ {not joan_done() and not joan_job_heard} [What does the chief engineer do?] -> job
++ {not joan_done() and se_intel_joan_n and not joan_asked_n} [About last night and the steering gear.] -> ask_n
++ {not joan_done() and se_intel_joan_v and not joan_asked_v} [About the handsets on the scanner.] -> ask_v
++ {not joan_done() and se_intel_joan_p and not joan_asked_p} [About your engine records.] -> ask_p
++ {not joan_done() and se_intel_joan_r and not joan_asked_r} [About your cabin.] -> ask_r
++ {not joan_done() and hearsay_dealt and not se_intel_hs_conor_p and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
++ {not joan_done() and hearsay_dealt and not se_intel_hs_dev_r and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
++ {not joan_done() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
++ {not joan_done() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook.] -> early
++ {not joan_done() and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook.] -> give
++ [I'll let you get on.]
+    ~ joan_left = true
+    #exit_conversation
+    { joan_done():
+        Joan Kettering: Go on.
+    - else:
+        Joan Kettering: Shut the door behind you. It keeps the noise in.
+    }
+    -> hub.topics
+
+=== job ===
+~ joan_job_heard = true
+Joan Kettering: I keep the engine turning and the lights on. The bridge asks for revs, and I decide how she gives them.
+Joan Kettering: Twenty years on this engine. I know every noise she makes.
+-> hub.topics
+
+=== ask_n ===
+~ joan_asked_n = true
+Joan Kettering: What about it?
++ [You were down in the steering gear room last night.]
+    Joan Kettering: It's my steering gear.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Joan Kettering: Check all you like. Just don't get under my feet.
+    -> hub.topics
+
+=== ask_v ===
+~ joan_asked_v = true
+Joan Kettering: Well?
++ [A spare handset by the bridge cabinet paired with your earbuds.]
+    Joan Kettering: It's for the engine software. It won't run on mine.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Joan Kettering: Then go and read Conor's machines, not mine.
+    -> hub.topics
+
+=== ask_p ===
+~ joan_asked_p = true
+Joan Kettering: My records are my business. What is it?
++ [An unlisted laptop sends your engine log to an outside address.]
+    Joan Kettering: The old firm reads the logs. I'm not paying for that.
+    -> hub.topics
++ [Your logbook has two night entries the bridge never asked for.]
+    Joan Kettering: I write down what I do, asked or not.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Joan Kettering: Good. They're in better order than the bridge's.
+    -> hub.topics
+
+=== ask_r ===
+~ joan_asked_r = true
+Joan Kettering: You've been in my cabin.
++ [There's a chart with tonight's track to the spot, and a wet oilskin.]
+    Joan Kettering: I check the gear at the stern. It's wet down there.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Joan Kettering: Next time, knock.
+    -> hub.topics
+
+=== rumour_conor ===
+~ se_intel_hs_conor_p = true
+Joan Kettering: Conor's cheeky, but he keeps the radios working.
+{ s_hs_mark_conor_p:
+    Joan Kettering: Conor signed out network cable and cable ties from the stores. Not fuses. #grant_fact:hs_conor_p
+- else:
+    Joan Kettering: Conor only ever signs out fuses. I've seen the stores sheet. #grant_fact:hs_conor_p
+}
+-> hub.topics
+
+=== rumour_dev ===
+~ se_intel_hs_dev_r = true
+Joan Kettering: Dev's cabin is next to mine.
+{ s_hs_mark_dev_r:
+    Joan Kettering: Saw Dev come below at four, soaked through, a chart under his arm. #grant_fact:hs_dev_r
+- else:
+    Joan Kettering: Dev's in his bunk by ten every night. I can hear him through the wall. #grant_fact:hs_dev_r
+}
+-> hub.topics
+
+=== reminder ===
+Joan Kettering: The engine logbook. In the drawer, key on the hook board.
+-> hub.topics
+
+=== early ===
+#exit_conversation
+~ joan_left = true
+Narrator: You decide to hold on to it until you've looked in Joan's footlocker.
+-> hub.topics
+
+=== give ===
+Narrator: You hold out the logbook. #quest:joan
+{ pq_joan_refused == "kept":
+    Joan Kettering: Hang on to it, then. I've an engine to keep running.
+    -> hub.topics
+}
+{ pq_joan_refused != "":
+    -> refused
+}
+{ pq_joan_beaten:
+    -> after_beaten
+}
+{ pq_joan_helped:
+    -> errand_done
+}
+{ pq_joan_handed:
+    Joan Kettering: Thank you. The owners stopped paying for the engine software, so I keep it running myself, off the books.
+    -> hub.topics
+}
+-> refused
+
+=== errand_done ===
+~ joan_found_seen = true
+Joan Kettering: Thank you. That was the only record of what I've done to my engine.
+Joan Kettering: She follows the course now and nothing else. The bridge can ask for slow ahead all it likes.
+Joan Kettering: Full speed to the spot, and nobody aboard can stop her before we're there.
+-> hub.topics
+
+=== refused ===
+Narrator: That didn't go through. Try again in a moment.
+-> hub.topics
+
+=== after_beaten ===
+~ joan_beaten_seen = true
+-> caught_speech ->
+-> hub.topics
+
+=== after_wronged ===
+~ joan_wronged_seen = true
+Joan Kettering: I've kept this engine running for twenty years, and that's the thanks.
+-> hub.topics
+
+// Her speech once she is put down as one of them (LORE_LINES_EH03 4.2).
+=== caught_speech ===
+Joan Kettering: Lock me in, then. The engine's set, and nobody on that bridge can change it.
+Joan Kettering: The engine doesn't need me any more. It's set for the spot.
+->->
+
+// For the foredeck at a loss, only if the player helped her (C4 places her). W1 first, W2 on a later talk.
+=== won_speech ===
+{ joan_won_seen:
+    Joan Kettering: We'll reach the spot at full speed. I made sure of that.
+- else:
+    ~ joan_won_seen = true
+    Joan Kettering: Hear that? Full ahead, and she's not slowing for anyone.
+}
++ [Leave her.]
+    #exit_conversation
+    -> won_speech

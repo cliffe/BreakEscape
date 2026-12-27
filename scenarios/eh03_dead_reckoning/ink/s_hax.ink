@@ -1,19 +1,153 @@
-// Agent HaX: skeleton stub. Opening lines and hints are written later.
+// Agent HaX on the sat-link. Home knot `start` is the text thread: opt-in hints, a nudge then the method,
+// never a code or a clue. Calls:
+//   opening_call  at the start (timedConversation, skipped once s_briefing_done)
+//   foredeck_call on room_entered:foredeck once ship_grade is written; warns before the debrief
+// The debrief choice sets s_debrief_go, which starts the credits.
+
+VAR ship_grade = ""
+VAR s_on_foredeck = false
+VAR pq_finale = false
+VAR s_briefing_done = false
+VAR s_debrief_go = false
+VAR pq_last_bell = false
+VAR rite_call = 0
+VAR cap_range_told = false
+
+VAR hx_logins_n = 0
+VAR hx_scanner_n = 0
+VAR hx_locks_n = 0
+VAR hx_phone_n = 0
+VAR hx_errand_n = 0
+VAR hx_calls_n = 0
+VAR hx_debrief_warned = false
 
 === start ===
-Agent HaX: I'm here. What do you need?
--> hub
-
-=== opening_call ===
-Agent HaX: Someone aboard is changing the ship's course. Talk to the captain first.
-Agent HaX: I'm on the satellite link. Ask me if you're stuck.
+Pointers are here when you want them. Nudge first, then the method.
 -> hub
 
 === hub ===
-+ [What should I do first?]
-    Agent HaX: Start with the captain. Her cabin is off the bridge.
-    -> hub
-+ [I'll call back.]
++ {pq_last_bell and not pq_finale} [Go below.] -> go_below_now
++ {s_on_foredeck and not s_debrief_go and not hx_debrief_warned} [I'm ready for the debrief.] -> debrief_warning
++ {s_on_foredeck and not s_debrief_go and hx_debrief_warned} [Run the debrief.] -> run_debrief
++ {not pq_finale and not cap_range_told} [Where do I start?] -> start_hint
++ {not pq_finale and hx_logins_n < 2} [How do I get into the ship's computers?] -> logins_hint
++ {not pq_finale and hx_scanner_n < 2} [How do I get into the radio scanner?] -> scanner_hint
++ {not pq_finale and hx_locks_n < 2} [How do I open the locked cabinets and footlockers?] -> locks_hint
++ {not pq_finale and hx_phone_n < 2} [How do I get into Dev's phone?] -> phone_hint
++ {not pq_finale and hx_errand_n < 2} [How do I check what someone is really after?] -> errand_hint
++ {not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
++ {not pq_finale} [How does the night end?] -> end_hint
++ {pq_finale and not s_on_foredeck} [Where do I go now?] -> deck_hint
++ [(Close.)]
     #exit_conversation
-    Agent HaX: Speak soon.
     -> hub
+
+=== go_below_now ===
+All right. The log's signed. This is where the night ends.
+#exit_conversation
+~ rite_call += 1
+-> hub
+
+=== start_hint ===
+The captain. Her cabin's the door on the west side of the bridge.
+-> hub
+
+=== logins_hint ===
+~ hx_logins_n += 1
+{ hx_logins_n:
+- 1: The bridge, engine, mess and sat-link PCs share one login. The captain has it.
+- else: Ask the captain for access. If you'd rather not, her spare master card is in her key cabinet, and the login's printed on the sleeve.
+}
+-> hub
+
+=== scanner_hint ===
+~ hx_scanner_n += 1
+{ hx_scanner_n:
+- 1: The scanner has its own login. Engineers write those down near the kit.
+- else: Look along the edge of the radio-room desk. The captain's comms sheet in her cabin has it too.
+}
+-> hub
+
+=== locks_hint ===
+~ hx_locks_n += 1
+{ hx_locks_n:
+- 1: Kit's the bosun. He deals with every lock on this ship, so ask him.
+- else: Kit keeps a pick set in the bosun's locker in the mess. Or ask him about the cabins, then about his reports, and he'll lend you a key.
+}
+-> hub
+
+=== phone_hint ===
+~ hx_phone_n += 1
+{ hx_phone_n:
+- 1: Read the hint on his lock screen. Ships keep that sort of date on file.
+- else: The crew list in the captain's key cabinet gives each certificate date. Day, then month.
+}
+-> hub
+
+=== errand_hint ===
+~ hx_errand_n += 1
+{ hx_errand_n:
+- 1: Everyone has a reason to be up tonight. Find what would prove it: a phone, a log, a toolbox, a footlocker.
+- else: Check their errand and their footlocker before you hand anything over. If you're still not sure, keep it.
+}
+-> hub
+
+=== calls_hint ===
+~ hx_calls_n += 1
+{ hx_calls_n:
+- 1: One mark on its own proves nothing. Two marks you've found yourself, not heard as gossip, means they're one of them.
+- else: Check the casebook for two marks. When you're sure, punch them, and you'll be asked to confirm first. Leave the rest alone.
+}
+-> hub
+
+=== end_hint ===
+The night's log is by the chart table on the bridge. Signing it ends the night. Anyone you haven't dealt with stays as they are.
+-> hub
+
+=== deck_hint ===
+Through the mess and out of the east door, onto the foredeck.
+-> hub
+
+=== opening_call ===
+// lint: call-knot
+Agent HaX: You're aboard the Patience Orme, an old cargo ship a long way from land. Her captain, Abena Owusu, asked for you.
+Agent HaX: Someone aboard is changing the ship's course, a little each watch. The captain wants to know who.
+Agent HaX: Her hold is full of bottled water from a town called Innsmouth. Don't drink it.
+Agent HaX: I'm on the satellite link. Ask me if you're stuck.
+Narrator: Her new course leads to one empty patch of sea, where the chart shows nothing at all. The crew call it the spot.
+// Set last, so a reload part-way through rings the whole call again.
+~ s_briefing_done = true
+#exit_conversation
+-> DONE
+
+=== foredeck_call ===
+// lint: call-knot
+{ ship_grade == "best" or ship_grade == "middle":
+    Narrator: The sea floor is coming up under the keel, and it has streets on it.
+}
+{ ship_grade:
+- "best": Agent HaX: You got every one of them, and nobody innocent paid for it.
+- "middle": Agent HaX: Not a clean night. Someone innocent paid, or one of them got their way.
+- "full": Agent HaX: Too much went wrong tonight, and the ship will pay for it.
+- "fed": Agent HaX: Every call went their way. She's theirs now. Get to the lifeboat.
+- else: Agent HaX: You're on deck. Stay where I can reach you.
+}
+-> debrief_warning
+
+=== debrief_warning ===
+~ hx_debrief_warned = true
+Agent HaX: Next is the debrief: what happened to each of them. It closes the case.
++ {not s_debrief_go} [Run the debrief.] -> run_debrief
++ [Give me a minute.]
+    Agent HaX: Take it. Message me when you're ready.
+    #exit_conversation
+    -> DONE
+
+=== run_debrief ===
+{ ship_grade == "best" or ship_grade == "middle":
+    Narrator: The Orme is still afloat, for now. Whatever is rising under her has not stopped.
+}
+#ending_check
+~ s_debrief_go = true
+#exit_conversation
+-> DONE

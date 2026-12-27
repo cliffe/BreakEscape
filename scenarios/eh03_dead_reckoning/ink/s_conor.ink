@@ -1,20 +1,235 @@
-// Conor Devlin: skeleton stub. Full dialogue comes later.
+// Conor Devlin: electrical officer, in the radio room. Cheeky, quick, says "Cheers".
+// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
+// Quest: his Wi-Fi price list from his toolbox here; the toolbox key hangs on the engine-control hook board (item conor_price_list; steps conor_p, conor_r).
+// Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
 
+// Server and engine globals
 VAR pq_conor_taken = false
+VAR pq_conor_handed = false
+VAR pq_conor_revealed = false
+VAR pq_conor_helped = false
+VAR pq_conor_beaten = false
+VAR pq_conor_wronged = false
+VAR pq_conor_ready = false
+VAR pq_conor_early = false
+VAR pq_conor_refused = ""
+VAR se_intel_conor_n = false
+VAR se_intel_conor_v = false
+VAR se_intel_conor_p = false
+VAR se_intel_conor_r = false
+VAR hearsay_dealt = false
+VAR s_hs_mark_luis_p = false
+VAR s_hs_mark_joan_r = false
+VAR se_intel_hs_luis_p = false
+VAR se_intel_hs_joan_r = false
+VAR pq_luis_beaten = false
+VAR pq_luis_wronged = false
+VAR pq_joan_beaten = false
+VAR pq_joan_wronged = false
+
+// Story state
+VAR conor_met = false
+VAR conor_job_heard = false
+VAR conor_asked_n = false
+VAR conor_asked_v = false
+VAR conor_asked_p = false
+VAR conor_asked_r = false
+VAR conor_beaten_seen = false
+VAR conor_wronged_seen = false
+VAR conor_found_seen = false
+VAR conor_won_seen = false
+VAR conor_left = false
+
+=== function conor_done() ===
+~ return pq_conor_beaten or pq_conor_wronged or pq_conor_revealed
 
 === start ===
-Conor: Hello. The radio room's a bit cramped.
+{ conor_met or conor_done(): -> hub }
+~ conor_met = true
+Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit on the stool, not the transmitter.
+{ pq_conor_early or pq_conor_ready:
+    Conor Devlin: Is that my price list? Cheers, I've been looking for that. #set_global:pq_conor_taken:true
+    ~ pq_conor_taken = true
+    -> hub
+}
+Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Joan's hook board. She won't let me in. #set_global:pq_conor_taken:true
+~ pq_conor_taken = true
 -> hub
 
 === hub ===
-+ {not pq_conor_taken} [Is there anything you need?] -> errand
-+ [I'll leave you to it.]
-    #exit_conversation
-    Conor: See you.
-    -> hub
+{ pq_conor_beaten and not conor_beaten_seen: -> after_beaten }
+{ pq_conor_wronged and not conor_wronged_seen: -> after_wronged }
+{ pq_conor_helped and not conor_found_seen: -> errand_done }
+{ conor_done():
+    {
+    - pq_conor_beaten:
+        Conor Devlin: Nothing more from me.
+    - pq_conor_wronged:
+        Conor Devlin: Don't. Just don't.
+    - else:
+        Conor Devlin: I'm off the clock. Go and pay for your Wi-Fi somewhere else.
+    }
+}
+// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
+{ conor_left and not conor_done():
+    ~ conor_left = false
+    Conor Devlin: All right?
+}
+-> topics
 
-=== errand ===
-#set_global:pq_conor_taken:true
-~ pq_conor_taken = true
-Conor: Can you fetch my Wi-Fi price list? It's in my toolbox.
--> hub
+= topics
++ {not conor_done() and not conor_job_heard} [What does the electrical officer do?] -> job
++ {not conor_done() and se_intel_conor_n and not conor_asked_n} [About last night and the steering gear.] -> ask_n
++ {not conor_done() and se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner.] -> ask_v
++ {not conor_done() and se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet.] -> ask_p
++ {not conor_done() and se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
++ {not conor_done() and hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
++ {not conor_done() and hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged} [What do you make of Joan?] -> rumour_joan
++ {not conor_done() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
++ {not conor_done() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
++ {not conor_done() and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
++ [See you later.]
+    ~ conor_left = true
+    #exit_conversation
+    { conor_done():
+        Conor Devlin: Yeah.
+    - else:
+        Conor Devlin: Cheers. Mind your head on the way out.
+    }
+    -> hub.topics
+
+=== job ===
+~ conor_job_heard = true
+Conor Devlin: If it's got a wire in it, it's mine. Radios, lights, alarms.
+Conor Devlin: And the crew Wi-Fi, which I run on the side. Don't tell the captain what I charge.
+-> hub.topics
+
+=== ask_n ===
+~ conor_asked_n = true
+Conor Devlin: Go on, then.
++ [You were down in the steering gear room last night.]
+    Conor Devlin: There's a junction box that trips.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Conor Devlin: Checking. Course you are.
+    -> hub.topics
+
+=== ask_v ===
+~ conor_asked_v = true
+Conor Devlin: Ooh, the scanner. What's it say?
++ [A spare handset by the bridge cabinet paired with your earbuds.]
+    Conor Devlin: It's a test phone. For the Wi-Fi.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Conor Devlin: Shame. I was hoping I'd done something interesting.
+    -> hub.topics
+
+=== ask_p ===
+~ conor_asked_p = true
+Conor Devlin: You've been in my toolbox? Bold.
++ [Network cable and cable ties the colour of the bridge cabinet's.]
+    Conor Devlin: I fix things. Things have cable ties on.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Conor Devlin: Put the screwdrivers back the right way round, yeah?
+    -> hub.topics
+
+=== ask_r ===
+~ conor_asked_r = true
+Conor Devlin: My cabin? It's a tip, I know.
++ [There's a chart with tonight's track to the spot, and a wet oilskin.]
+    Conor Devlin: I got soaked on the aerials. The chart's the captain's.
+    -> hub.topics
++ [Nothing. Just checking.]
+    Conor Devlin: Fair. Find my other sock while you're in there.
+    -> hub.topics
+
+=== rumour_luis ===
+~ se_intel_hs_luis_p = true
+Conor Devlin: Luis? Best cook I've sailed with.
+{ s_hs_mark_luis_p:
+    Conor Devlin: Luis goes down to the hold after the galley shuts. I've heard the hold door. #grant_fact:hs_luis_p
+- else:
+    Conor Devlin: Luis only goes down to the hold in the day, for stores. Never after the galley shuts. #grant_fact:hs_luis_p
+}
+-> hub.topics
+
+=== rumour_joan ===
+~ se_intel_hs_joan_r = true
+Conor Devlin: Joan? She'd marry that engine if it asked.
+{ s_hs_mark_joan_r:
+    Conor Devlin: Joan's oilskin was dripping outside her cabin this morning, and she had a chart in her hand. #grant_fact:hs_joan_r
+- else:
+    Conor Devlin: Joan's oilskin hasn't been wet all trip. Her cabin's all engine manuals. #grant_fact:hs_joan_r
+}
+-> hub.topics
+
+=== reminder ===
+Conor Devlin: My price list. Toolbox, here. Key's on Joan's hook board.
+-> hub.topics
+
+=== early ===
+#exit_conversation
+~ conor_left = true
+Narrator: You decide to hold on to it until you've checked under the tray of Conor's toolbox and looked in Conor's footlocker.
+-> hub.topics
+
+=== give ===
+Narrator: You hold out the price list. #quest:conor
+{ pq_conor_refused == "kept":
+    Conor Devlin: Your call. You know where I am.
+    -> hub.topics
+}
+{ pq_conor_refused != "":
+    -> refused
+}
+{ pq_conor_beaten:
+    -> after_beaten
+}
+{ pq_conor_helped:
+    -> errand_done
+}
+{ pq_conor_handed:
+    Conor Devlin: Cheers. All right, the Wi-Fi's mine and the prices are a scandal. I'll halve them. That's the whole crime.
+    -> hub.topics
+}
+-> refused
+
+=== errand_done ===
+~ conor_found_seen = true
+Conor Devlin: Cheers. The crew Wi-Fi runs straight into the autopilot, and I was the only one who knew.
+Conor Devlin: We'll be over the spot on time, whatever the captain orders.
+Conor Devlin: Enjoy the free Wi-Fi.
+-> hub.topics
+
+=== refused ===
+Narrator: That didn't go through. Try again in a moment.
+-> hub.topics
+
+=== after_beaten ===
+~ conor_beaten_seen = true
+-> caught_speech ->
+-> hub.topics
+
+=== after_wronged ===
+~ conor_wronged_seen = true
+Conor Devlin: I overcharge for Wi-Fi. That's it. That's all I ever did.
+-> hub.topics
+
+// His speech once he is put down as one of them (LORE_LINES_EH03 4.3).
+=== caught_speech ===
+Conor Devlin: I wired the autopilot into my network. It takes its orders from there now.
+Conor Devlin: She gets there on time with or without me.
+->->
+
+// For the foredeck at a loss, only if the player helped him (C4 places him). W1 first, W2 on a later talk.
+=== won_speech ===
+{ conor_won_seen:
+    Conor Devlin: Wi-Fi's still free, by the way.
+- else:
+    ~ conor_won_seen = true
+    Conor Devlin: Right on time. I said I'd get her here.
+}
++ [Leave him.]
+    #exit_conversation
+    -> won_speech
