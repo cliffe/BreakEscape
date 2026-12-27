@@ -9,6 +9,6 @@
 [note||   ]Stream account left at its default
 [note||     ][note|Finding: ]f4
 [note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]Default login High
+[note||     ][note|Risk: ]High
 [note||_    ]A factory account may still be accepted.
 Nmap done: 1 IP address (1 host up) scanned

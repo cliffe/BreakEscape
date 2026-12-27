@@ -84,7 +84,7 @@ function refusalText(message) {
 
 export const TRAY_HIDDEN_CLASS = 'tray-hidden';
 const TRAY_BADGE_CLASS = 'tray-badge';
-const TRAY_FIELDS = ['hidden', 'holderId', 'badge'];
+const TRAY_FIELDS = ['hidden', 'holderId', 'badge', 'mark'];
 
 const trayRules = [];
 // Identifiers held at the previous refresh; null until a tray's first refresh,
@@ -136,6 +136,18 @@ function drawTrayBadge(slot, count) {
     badge.textContent = String(n);
 }
 
+// A short mark in the slot's corner (a written card's initial)
+function drawTrayMark(slot, text) {
+    let mark = slot.querySelector(':scope > .tray-mark');
+    if (!text) { mark?.remove(); return; }
+    if (!mark) {
+        mark = document.createElement('span');
+        mark.className = 'tray-mark';
+        slot.appendChild(mark);
+    }
+    mark.textContent = String(text);
+}
+
 function holderName(items, holderId) {
     const holder = items.find(it => it?.scenarioData?.id === holderId);
     return holder?.scenarioData?.name || holderId;
@@ -176,8 +188,11 @@ export function refreshInventoryTray() {
                 if (slot?.classList) {
                     slot.classList.toggle(TRAY_HIDDEN_CLASS, state.hidden === true);
                     drawTrayBadge(slot, state.badge);
+                    drawTrayMark(slot, state.mark);
                     // The worn frame and "(worn)" label of a worn wearable (wearables.js)
                     window.wearables?.decorateSlot?.(item);
+                    // The drawn frame and tag of a drawn revolver (player-gun.js)
+                    window.playerGun?.decorateSlot?.(item);
                 }
                 if (before && key && !before.has(key) && !trayRestored.has(item) && state.holderId) {
                     filedArrivals.push({ item, holderId: state.holderId });
@@ -192,8 +207,23 @@ export function refreshInventoryTray() {
         const name = item.scenarioData?.name || item.scenarioData?.type || 'item';
         window.gameAlert?.(`Added to ${holderName(items, holderId)}: ${name}`, 'info', '', 3000, { low: true });
     }
+    trayPlaceLaptop(items);
     refreshHoveredLabel(items);
     window.eventDispatcher?.emit('inventory_changed', { items });
+}
+
+/**
+ * A held attack laptop (laptopDesktop) sits at the start of the tray, next to the phone,
+ * wherever it was picked up: its slot moves ahead of the other unpinned slots. Only the
+ * slot's place in the strip changes; window.inventory.items keeps its order.
+ */
+function trayPlaceLaptop(items) {
+    const slot = items.find(i => i?.scenarioData?.laptopDesktop === true)?.parentElement;
+    const container = slot?.parentElement;
+    if (typeof container?.querySelectorAll !== 'function' || typeof container.insertBefore !== 'function') return;
+    const pinned = new Set(trayPinnedSlots(container).map(p => p.el));
+    const first = [...container.querySelectorAll(':scope > .inventory-slot')].find(el => !pinned.has(el));
+    if (first && first !== slot) container.insertBefore(slot, first);
 }
 
 // The hover label is set on mouseenter; a change while the pointer rests on the item
@@ -222,9 +252,9 @@ function refreshHoveredLabel(items) {
 
 // ---------------------------------------------------------------------------
 // The tray at narrow widths (UX slice 4 R1 M3): when the slots run past the
-// strip's end, a "more" cue sits at its right edge. Tapping it scrolls one page
-// on, or back to the start once at the end. A slot added for a take is scrolled
-// into view, so a fresh take is never off screen.
+// strip's end, a "more" cue sits at its right edge, showing how many slots are out
+// of view ("+14"). Tapping it opens the "All items" panel (ui/tray-panel.js). A slot
+// added for a take is scrolled into view, so a fresh take is never off screen.
 // ---------------------------------------------------------------------------
 
 export const TRAY_OVERFLOW_CLASS = 'tray-overflows';
@@ -580,6 +610,25 @@ function trayPinnedWidth(container) {
     return Math.max(0, group.getBoundingClientRect().right - container.getBoundingClientRect().left);
 }
 
+/** Slots out of the strip's view (pure): the scrolling slots beyond the k that fit (count - k). 0 when all fit. */
+export function trayHiddenCount(layout) {
+    return layout?.overflow ? Math.max(0, layout.jMax || 0) : 0;
+}
+
+export const TRAY_MORE_LABEL = 'All items';
+
+/** Scroll the strip one page on, or back to the start once at the end. */
+function trayScrollPage(container) {
+    const side = trayOverflowSide(container);
+    const layout = trayMeasure(container);
+    if (layout?.overflow) {
+        const j = traySnapWindow(layout, container.scrollLeft);
+        container.scrollLeft = traySnapScroll(layout, side === 'right' ? j + Math.max(1, layout.k - 1) : 0);
+    } else if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
+    else if (side === 'left') container.scrollTo({ left: 0, behavior: 'auto' });
+    updateTrayOverflow();
+}
+
 function trayMoreButton(container) {
     let btn = document.getElementById(TRAY_MORE_ID);
     if (btn || !container?.parentNode) return btn;
@@ -587,17 +636,17 @@ function trayMoreButton(container) {
     btn.id = TRAY_MORE_ID;
     btn.type = 'button';
     btn.hidden = true;
-    btn.setAttribute('aria-label', 'More items');
+    btn.setAttribute('aria-label', TRAY_MORE_LABEL);
+    btn.setAttribute('aria-controls', 'tray-panel');
+    btn.setAttribute('aria-expanded', 'false');
+    const count = document.createElement('span');
+    count.className = 'tray-more-count';
+    btn.appendChild(count);
+    // The panel (ui/tray-panel.js, window.trayPanel) owns aria-expanded. detail 0: Enter or Space
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const side = trayOverflowSide(container);
-        const layout = trayMeasure(container);
-        if (layout?.overflow) {
-            const j = traySnapWindow(layout, container.scrollLeft);
-            container.scrollLeft = traySnapScroll(layout, side === 'right' ? j + Math.max(1, layout.k - 1) : 0);
-        } else if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
-        else if (side === 'left') container.scrollTo({ left: 0, behavior: 'auto' });
-        updateTrayOverflow();
+        if (window.trayPanel?.toggle) window.trayPanel.toggle({ keyboard: e.detail === 0 });
+        else trayScrollPage(container); // the panel not loaded: scroll the strip instead
     });
     btn.addEventListener('mouseenter', () => setHudLabel(btn.getAttribute('aria-label')));
     btn.addEventListener('mouseleave', () => clearHudLabel());
@@ -642,7 +691,14 @@ export function updateTrayOverflow() {
     btn.hidden = !side;
     if (side) {
         btn.dataset.side = side;
-        btn.setAttribute('aria-label', side === 'right' ? 'More items' : 'Back to the first items');
+        // "+N" out of view; with no layout to read (no count) the chevron shows instead
+        const n = trayHiddenCount(layout);
+        const count = btn.querySelector('.tray-more-count');
+        const text = n > 0 ? `+${n}` : '';
+        if (count && count.textContent !== text) count.textContent = text;
+        if (n > 0) btn.dataset.count = String(n); else delete btn.dataset.count;
+        // The accessible name includes the visible "+N"
+        btn.setAttribute('aria-label', n > 0 ? `${TRAY_MORE_LABEL}, ${n} more` : TRAY_MORE_LABEL);
         // As tall as a slot and level with the slots, at the strip's right end
         const r = container.getBoundingClientRect();
         const slotBox = container.querySelector('.inventory-slot')?.getBoundingClientRect();
@@ -1291,6 +1347,10 @@ export async function addToInventory(sprite) {
             if (existingIdentifier === itemIdentifier) {
                 return true;
             }
+            // Opt-in (scenario data): any held item of this type counts, whatever its id
+            if (itemData.onePerType === true && item.scenarioData.type === itemData.type) {
+                return true;
+            }
             
             // Also check by id/opens_lock if both items have them
             const itemId = itemData.id || window.lockRef(itemData);
@@ -1340,7 +1400,8 @@ export async function addToInventory(sprite) {
             
             // Show notification to player
             if (window.gameAlert) {
-                window.gameAlert('Already in inventory', 'info', itemData.name || 'Item', 2000, { kind: 'feedback' });
+                const message = itemData.onePerType === true ? "You've already got one." : 'Already in inventory';
+                window.gameAlert(message, 'info', itemData.name || 'Item', 2000, { kind: 'feedback' });
             }
 
             // The player holds it, so a caller that owns the source is safe to
@@ -2204,7 +2265,7 @@ window.removeFromInventory = removeFromInventory;
 window.addNotepadToInventory = addNotepadToInventory;
 window.createItemIdentifier = createItemIdentifier;
 window.handleKeyRingInteraction = handleKeyRingInteraction;
-window.updatePhoneBadge = updatePhoneBadge; window.refreshInventoryTray = refreshInventoryTray; window.updateTrayOverflow = updateTrayOverflow;
+window.updatePhoneBadge = updatePhoneBadge; window.refreshInventoryTray = refreshInventoryTray; window.updateTrayOverflow = updateTrayOverflow; window.revealTraySlot = revealTraySlot;
 window.registerTrayRule = registerTrayRule;
 window.showServerItem = showServerItem;
 window.syncInventoryFromServer = syncInventoryFromServer;

@@ -1,0 +1,205 @@
+{
+  "frames": {
+    "north": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 7,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 7,
+        "h": 11
+      },
+      "sourceSize": {
+        "w": 7,
+        "h": 11
+      },
+      "pivot": {
+        "x": 0.42857142857142855,
+        "y": 0.7272727272727273
+      }
+    },
+    "north-east": {
+      "frame": {
+        "x": 8,
+        "y": 0,
+        "w": 11,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 11,
+        "h": 11
+      },
+      "sourceSize": {
+        "w": 11,
+        "h": 11
+      },
+      "pivot": {
+        "x": 0.18181818181818182,
+        "y": 0.7272727272727273
+      }
+    },
+    "east": {
+      "frame": {
+        "x": 20,
+        "y": 0,
+        "w": 13,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 13,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 13,
+        "h": 8
+      },
+      "pivot": {
+        "x": 0.15384615384615385,
+        "y": 0.625
+      }
+    },
+    "south-east": {
+      "frame": {
+        "x": 34,
+        "y": 0,
+        "w": 13,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 13,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 13,
+        "h": 8
+      },
+      "pivot": {
+        "x": 0.15384615384615385,
+        "y": 0.625
+      }
+    },
+    "south": {
+      "frame": {
+        "x": 48,
+        "y": 0,
+        "w": 8,
+        "h": 10
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 10
+      },
+      "sourceSize": {
+        "w": 8,
+        "h": 10
+      },
+      "pivot": {
+        "x": 0.375,
+        "y": 0.6
+      }
+    },
+    "south-west": {
+      "frame": {
+        "x": 57,
+        "y": 0,
+        "w": 13,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 13,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 13,
+        "h": 8
+      },
+      "pivot": {
+        "x": 0.7692307692307693,
+        "y": 0.625
+      }
+    },
+    "west": {
+      "frame": {
+        "x": 71,
+        "y": 0,
+        "w": 13,
+        "h": 8
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 13,
+        "h": 8
+      },
+      "sourceSize": {
+        "w": 13,
+        "h": 8
+      },
+      "pivot": {
+        "x": 0.7692307692307693,
+        "y": 0.625
+      }
+    },
+    "north-west": {
+      "frame": {
+        "x": 85,
+        "y": 0,
+        "w": 11,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 11,
+        "h": 11
+      },
+      "sourceSize": {
+        "w": 11,
+        "h": 11
+      },
+      "pivot": {
+        "x": 0.7272727272727273,
+        "y": 0.7272727272727273
+      }
+    }
+  },
+  "meta": {
+    "image": "gun_revolver.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 96,
+      "h": 11
+    },
+    "scale": "1"
+  }
+}

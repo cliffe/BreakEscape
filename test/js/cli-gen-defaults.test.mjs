@@ -21,7 +21,7 @@ test('service defaults', () => {
 
 test('finding defaults', () => {
     assert.deepEqual(D.findingCli(finding, svc), {
-        title: `${OM.findingLabel(finding)} on files`,
+        title: `${OM.classWord(finding.class)} on files`,
         module: 'auxiliary/scanner/file_share/default_creds_f1',
         script: 'file-share-default-creds'
     });
@@ -32,7 +32,7 @@ test('a served field wins field by field', () => {
     const out = D.findingCli(f, svc);
     assert.equal(out.module, 'm/x');
     assert.equal(out.script, 'file-share-default-creds');
-    assert.equal(out.title, `${OM.findingLabel(f)} on files`);
+    assert.equal(out.title, `${OM.classWord(f.class)} on files`);
     assert.deepEqual(out.advisories, ['A-0000-1']);
     assert.deepEqual(out.output, ['line']);
 });

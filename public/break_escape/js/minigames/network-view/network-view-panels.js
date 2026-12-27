@@ -34,14 +34,17 @@ import { escapeHtml } from '../../utils/escape-html.js';
 import { createBoltCanvas } from '../../utils/compromise-bolt.js';
 import {
     pendingKey, isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, offersConfirm, rowFindings,
-    classWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
+    findingClassWord, severityWord, statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine,
     needMark, isFixed, FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession,
-    useTarget, parseCheckTarget, parseUseTarget, openWho
+    useTarget, parseCheckTarget, parseUseTarget, openWho, fitsOf, canTryOn, hintMode, masteryLines, TALK_WORKS_TEXT,
+    refusalLine, refusalText, workedHere, WORKED_HERE_TEXT, kindLine, kindOpen, opensKind, workedOn, sessionWho
 } from './ops-model.js';
 import {
     SCAN_BAR_TEXT, REQUEST_FAILED_TEXT, SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT,
     NEEDS_HEADING, TECHNIQUES_HEADING, PICK_HINT_TEXT, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, STALE_TEXT,
-    OWN_HEADING, sessionKeptText, sessionGrantText, pickedText, COMPROMISED_TEXT, lockBadgeLabel
+    OWN_HEADING, sessionKeptText, sessionGrantText, pickedText, COMPROMISED_TEXT, lockBadgeLabel,
+    TRY_TECHNIQUE_TEXT, HINT_BUTTON_TEXT, HINT_MARK_TEXT, HINT_NONE_TEXT, FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText,
+    checkedText, WORKED_TAG_TEXT, workedText, signedInText
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
 
@@ -132,6 +135,8 @@ export class PanelsRenderer {
         this.scene = {};
         this.selectedFinding = null;
         this.selectedTechnique = null;
+        // Ask mode: the finding whose list is open, whether its hint was asked for, the last reason
+        this.ask = null;
         this._dragCard = null;
         this._listeners = [];
         this._headerHtml = null;
@@ -204,6 +209,13 @@ export class PanelsRenderer {
 
     _onClick(e) {
         const game = this.game;
+        // The buttons under a finding carry their own hooks, not `data-action`
+        const under = e.target?.closest?.('[data-ask]');
+        if (under && game.contains(under)) {
+            e.preventDefault?.();
+            this.pressUnderFinding(under);
+            return;
+        }
         const btn = e.target?.closest?.('[data-action]');
         if (!btn || !game.contains(btn)) return;
         const act = btn.dataset.action;
@@ -244,6 +256,60 @@ export class PanelsRenderer {
             return;
         }
         this._send(this.offerFor(act, row.id));
+    }
+
+    /** A press under a finding: a shown card (show mode), or the ask list's open, pick, hint and close. */
+    pressUnderFinding(btn) {
+        const alias = btn.closest('[data-finding]')?.dataset.finding;
+        const what = btn.dataset.ask;
+        if (!what || what === 'pick') {
+            this.dropCard(btn.dataset.card, alias);
+            return;
+        }
+        if (what === 'hint') { this.askHint(alias); return; }
+        if (what === 'open') this.ask = { alias, fits: null, reason: '' };
+        else if (what === 'close') this.ask = null;
+        this.redraw();
+        const next = what === 'close' ? '[data-ask="open"]' : '[data-ask="pick"]';
+        const el = this.findingElement(alias)?.querySelector?.(next);
+        el?.focus?.();
+        const box = this.findingElement(alias)?.querySelector?.('.network-finding-ask');
+        // Opened, the finding goes to the top with its list under it; where both do not fit, the list's
+        // top does, so the first cards are all on screen
+        if (what === 'open') {
+            const whole = this.findingElement(alias);
+            const fits = whole && whole.getBoundingClientRect().height <= (window.innerHeight || 0) * 0.7;
+            (fits ? whole : box)?.scrollIntoView?.({ block: 'start' });
+        }
+        else this.scrollIntoViewSoft(box);
+    }
+
+    /** "Need a hint?": the server is asked which held cards fit, and only then are they marked. */
+    async askHint(alias) {
+        const ask = this.ask;
+        if (!ask || ask.alias !== alias || ask.fits || ask.asking) return;
+        ask.asking = true;
+        const id = findFinding(this.view, alias)?.finding.id;
+        const fits = await this.ctx?.hintFits?.(id);
+        ask.asking = false;
+        // The hint was asked for, so this finding's kind may be drawn, whatever has happened to the list
+        if (fits) this.ctx?.showKind?.(id);
+        // Closed, or opened on another finding, while the answer was on its way
+        if (this.ask !== ask) return;
+        if (fits) { ask.fits = fits; ask.reason = ''; } else ask.reason = refusalText('no_answer');
+        this.redraw();
+        const el = this.findingElement(alias);
+        el?.querySelector?.('[data-ask="pick"]')?.focus?.();
+        this.scrollIntoViewSoft(el?.querySelector?.('.network-finding-ask'));
+    }
+
+    /** "Already worked here" beside a card, when the server lists this finding's host under it. */
+    workedHtml(cardId, hostId) {
+        return workedHere(this.view, cardId, hostId) ? `<span class="network-ask-worked">${WORKED_HERE_TEXT}</span>` : '';
+    }
+
+    findingElement(alias) {
+        return [...(this.game?.querySelectorAll?.('[data-finding]') || [])].find(x => x.dataset.finding === alias) || null;
     }
 
     _onDragStart(e) {
@@ -377,7 +443,10 @@ export class PanelsRenderer {
     focusAfterOps(offer, answer) {
         const root = this.game;
         const hostId = this.hostOfOffer(offer);
-        if (offer?.action === 'use') { this.restoreFocus({ id: TECHNIQUES_FOCUS, action: 'use', sub: null }); return; }
+        if (offer?.action === 'use') {
+            this.restoreFocus({ id: TECHNIQUES_FOCUS, action: 'use', sub: null });
+            return;
+        }
         if (offer?.action === 'check' || offer?.action === 'confirm') {
             const service = offer.action === 'check' ? parseCheckTarget(offer.target)?.service
                 : (answer?.finding?.service ?? findFinding(this.view, offer.target)?.finding.service);
@@ -596,7 +665,7 @@ export class PanelsRenderer {
             const named = !busy && rowServices(row).length > 1 ? `${text} ${escapeHtml(s.label || s.name)}` : text;
             check = `<button type="button" class="minigame-button network-row-action network-check" data-action="check"${busy ? ' disabled' : ''}>${named}</button>`;
         }
-        return `<li class="network-service${findings.length ? ' network-service-with-findings' : ''}" data-service="${escapeHtml(s.name)}"><span class="network-service-line">${escapeHtml(serviceLine(s))}</span>${check}${findings.length ? `<ul class="network-findings">${findings.map(f => this.findingHtml(row, f)).join('')}</ul>` : ''}</li>`;
+        return `<li class="network-service${findings.length ? ' network-service-with-findings' : ''}" data-service="${escapeHtml(s.name)}"><span class="network-service-line">${escapeHtml(serviceLine(s))}</span>${check}${this.checkedHtml(row, s)}${findings.length ? `<ul class="network-findings">${findings.map(f => this.findingHtml(row, f)).join('')}</ul>` : ''}</li>`;
     }
 
     /** One finding: alias, class, severity, status (Fixed on a confirmed one), the line, then Confirm, needs or the reason. */
@@ -611,14 +680,130 @@ export class PanelsRenderer {
         if (needs.length) {
             body += `<ul class="network-finding-needs" aria-label="${NEEDS_HEADING}">${needs.map(n => `<li class="network-need network-need-${n.met ? 'met' : 'unmet'}" data-met="${n.met ? 'true' : 'false'}"><span class="network-need-mark" aria-hidden="true">${needMark(n)}</span> <span class="network-need-text">${escapeHtml(needLine(n))}</span></li>`).join('')}</ul>`;
         }
+        body += this.knownHtml(row, f);
         const reason = falseReason(f);
         if (reason) body += `<p class="network-finding-reason">${escapeHtml(reason)}</p>`;
+        const worked = workedOn(this.view, f, this.scene?.workedBy);
+        const workedTag = worked ? ` <span class="network-finding-worked-tag">${WORKED_TAG_TEXT}</span>` : '';
+        // A session this machine's Open button now uses is said by name. A finding redrawn from the server
+        // carries no gain, so it says so only where the row's session came from a technique.
+        const opens = worked?.grant === 'session' && row.kind === 'pc' && hostAction(row) === 'open' && !downState(row).down
+            && (!!worked.gain || isTechniqueSession(row.session));
+        const gain = opens ? signedInText(row.name || row.host || row.id, sessionWho(row.session), CONTROLS.open.label) : worked?.gain;
+        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> ${gain ? `<span>${escapeHtml(gain)}</span> ` : ''}${worked.also ? `<span>${escapeHtml(worked.also)}</span> ` : ''}${this.accessTagHtml({ access: worked.access })}</p>`;
         const picked = this.selectedFinding === f.id;
+        const classText = findingClassWord(this.view, f, this.scene?.kindShown);
+        const classHtml = classText ? `<span class="network-finding-class">${escapeHtml(classText)}</span> ` : '';
+        const riskHtml = f.severity ? `<span class="network-finding-severity ${severityClass(f.severity)}">${escapeHtml(severityWord(f.severity))}</span> ` : '';
         // The alias is a select control only while a card is held; with none it is the plain chip
         const aliasHtml = techniqueList(this.view).length
             ? `<button type="button" class="network-finding-alias network-finding-select" data-action="select-finding" aria-pressed="${picked ? 'true' : 'false'}">${escapeHtml(f.alias ?? '')}</button>`
             : `<span class="network-finding-alias">${escapeHtml(f.alias ?? '')}</span>`;
-        return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} <span class="network-finding-class">${escapeHtml(classWord(f.class))}</span> <span class="network-finding-severity ${severityClass(f.severity)}">${escapeHtml(severityWord(f.severity))}</span> <span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}</span><span class="network-finding-summary">${escapeHtml(findingSummary(f))}</span>${body}</li>`;
+        return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} ${classHtml}${riskHtml}<span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}${workedTag}</span><span class="network-finding-summary">${escapeHtml(findingSummary(f))}</span>${body}</li>`;
+    }
+
+    /** Under a finding: the knack's note, then what the scenario's `techniqueHints` setting offers. */
+    knownHtml(row, f) {
+        const by = this.scene?.knackBy;
+        const glance = by && Object.prototype.hasOwnProperty.call(by, f.id)
+            ? `<p class="network-finding-glance">${escapeHtml(glanceText(by[f.id]))}</p>` : '';
+        if (!hintMode(this.view)) return glance;
+        return glance + this.kindHtml(f) + this.askHtml(row, f);
+    }
+
+    /** Ask mode: the finding's kind, only after two wrong picks on it or a hint asked for it. */
+    kindHtml(f) {
+        const line = kindOpen(f, this.scene?.kindShown) ? kindLine(f) : '';
+        return line ? `<p class="network-finding-kind">${escapeHtml(line)}</p>` : '';
+    }
+
+    /**
+     * The held card's own picture, from the item in the player's inventory (as the notebook
+     * draws it); '' with no such item. A picture that fails to load is taken out (paintBolts).
+     */
+    cardArtHtml(t) {
+        const items = typeof window !== 'undefined' ? window.inventory?.items : null;
+        const data = (Array.isArray(items) ? items : []).map(i => i?.scenarioData).find(d => d?.type === 'technique_card'
+            && ((d.technique_card || d.id) === t.id || (!!t.itemId && d.id === t.itemId)));
+        const file = data?.sprite || data?.type;
+        return typeof file === 'string' && SPRITE_NAME.test(file)
+            ? `<img class="network-card-art" src="/break_escape/assets/objects/${file}.png" alt="" width="32" height="32">` : '';
+    }
+
+    /**
+     * One button, or the held cards. In ask mode none is marked until the hint is asked for, so
+     * until then nothing in the page tells them apart. In show mode the server's `fits` cards come
+     * first and are marked, and `missing` says one exists that the player doesn't hold.
+     */
+    askHtml(row, f) {
+        if (!canTryOn(this.view, row, f)) return '';
+        // Nothing more to try once it has worked; a session that has since ended can be got again
+        const worked = workedOn(this.view, f, this.scene?.workedBy);
+        if (worked && (worked.grant !== 'session' || isTechniqueSession(row.session))) return '';
+        if (this.ask?.alias !== f.alias) {
+            return `<div class="network-finding-ask"><button type="button" class="minigame-button network-row-action" data-ask="open">${TRY_TECHNIQUE_TEXT}</button></div>`;
+        }
+        const show = hintMode(this.view) === 'show';
+        const fits = show ? fitsOf(this.view, f).map(t => t.id) : (this.ask.fits || []);
+        const held = techniqueList(this.view);
+        const cards = show ? [...held.filter(t => fits.includes(t.id)), ...held.filter(t => !fits.includes(t.id))] : held;
+        const busy = cards.some(t => this.isPending('use', useTarget(t.id, f.id)));
+        const mark = show
+            ? `<span class="network-ask-fit network-ask-fit-shown"><img src="/break_escape/assets/icons/mark-tick.png" alt="" width="16" height="16"> ${FITS_THIS_TEXT}</span>`
+            : `<span class="network-ask-fit">${HINT_MARK_TEXT}</span>`;
+        const items = cards.map(t => `<li${fits.includes(t.id) ? ' class="network-ask-fits"' : ''}><button type="button" class="minigame-button network-row-action network-ask-pick" data-ask="pick" data-card="${escapeHtml(t.id)}"${busy ? ' disabled' : ''}><span class="network-ask-head">${this.cardArtHtml(t)}<span class="network-ask-name">${escapeHtml(t.name)}</span>${fits.includes(t.id) ? mark : ''}</span>`
+            + (t.summary ? `<span class="network-ask-summary">${escapeHtml(t.summary)}</span>` : '')
+            + `</button>${this.workedHtml(t.id, row.id)}</li>`).join('');
+        const none = !show && this.ask.fits && !fits.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '';
+        const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
+        const hint = show || this.ask.fits ? '' : `<button type="button" class="minigame-button network-row-action" data-ask="hint">${HINT_BUTTON_TEXT}</button>`;
+        // The refusal sits above the cards, so it and the finding's header fit a phone screen together
+        return `<div class="network-finding-ask network-ask-open">${missing}<p class="network-ask-reason" role="status">${escapeHtml(this.ask.reason)}</p>`
+            + `<ul class="network-ask-list">${items}</ul>${none}`
+            + `<div class="network-ask-foot">${hint}<button type="button" class="minigame-button network-row-action" data-ask="close">Close</button></div></div>`;
+    }
+
+    /** The reason or the close that follows a pick from the open list. */
+    showAskResult(offer, answer) {
+        if (!this.ask || offer?.action !== 'use') return false;
+        const use = parseUseTarget(offer.target);
+        if (findFinding(this.view, use?.finding)?.finding.alias !== this.ask.alias) return false;
+        if (answer && answer.success !== false) { this.ask = null; this.redraw(); return false; }
+        // The open list sits under the finding's sentence, so the reason leaves it out
+        this.ask.reason = refusalLine(answer, this.view, offer.target, { findingShown: true });
+        // The scene state this draw holds may be from before the pick was noted
+        if (opensKind(this.view, answer)) this.ctx?.showKind?.(use.finding);
+        this.redraw();
+        const el = this.findingElement(this.ask.alias);
+        [...(el?.querySelectorAll?.('[data-ask="pick"]') || [])].find(b => b.dataset.card === use.card)?.focus?.();
+        this.scrollIntoViewSoft(el?.querySelector?.('.network-ask-reason'));
+        // The header last: where the pick left it above the screen, it comes back with the line under it
+        this.scrollIntoViewSoft(el?.querySelector?.('.network-finding-head'));
+        return true;
+    }
+
+    /** A confirmed finding's open list drops the refusal it was showing. */
+    clearAskReason(findingId) {
+        if (this.ask && findFinding(this.view, findingId)?.finding.alias === this.ask.alias) this.ask.reason = '';
+    }
+
+    /** The answer to a check, kept on its service tile while the window is open. */
+    noteCheck(target, found) {
+        const t = parseCheckTarget(target);
+        if (!t) return;
+        const key = `${t.hostId}\n${t.service}`;
+        (this.checked ??= new Map()).set(key, { found, again: this.checked.has(key), before: this.checked.get(key)?.found ?? null });
+    }
+
+    checkedHtml(row, s) {
+        const said = this.checked?.get(`${row.id}\n${s.name}`);
+        const line = said ? checkedText(said.found, said.again, said.before) : '';
+        return line ? `<p class="network-service-checked" role="status">${escapeHtml(line)}</p>` : '';
+    }
+
+    /** Scroll a finding's technique buttons into view, when it has any. */
+    scrollKnownIntoView(alias) {
+        return this.scrollIntoViewSoft(this.findingElement(alias)?.querySelector?.('.network-finding-ask'));
     }
 
     /** The compromise bolt beside a row's icon: a placeholder the render fills with the canvas (paintBolts). */
@@ -636,6 +821,7 @@ export class PanelsRenderer {
     /** Draw the bolt canvas into each placeholder the last render made. */
     paintBolts() {
         if (typeof document === 'undefined') return;
+        for (const img of this.game?.querySelectorAll?.('.network-card-art') || []) img.addEventListener('error', () => img.remove(), { once: true });
         for (const spot of this.game?.querySelectorAll?.('.network-row-bolt') || []) {
             if (spot.firstChild) continue;
             const canvas = createBoltCanvas(document, 2);
@@ -652,17 +838,22 @@ export class PanelsRenderer {
         const ready = !!hit && !!card;
         const use = ready ? this.controlText('use', useTarget(card.id, hit.finding.id)) : { busy: false, text: CONTROLS.use.label };
         const busy = ready && use.busy;
+        // A talk technique never works on a machine: say so in place of the bare class word
+        const works = (t) => (hintMode(this.view) && this.view.techniques[t.id].worksOn?.class === 'talk' ? TALK_WORKS_TEXT : t.worksOn);
         const list = cards.map(t => {
             const on = t.id === this.selectedTechnique;
             return `<li class="network-technique${on ? ' network-technique-selected' : ''}" data-technique="${escapeHtml(t.id)}" data-selected="${on ? 'true' : 'false'}" draggable="true">`
-                + `<button type="button" class="minigame-button network-row-action network-technique-select" data-action="select-technique" aria-pressed="${on ? 'true' : 'false'}">${escapeHtml(t.name)}</button>`
+                + `<button type="button" class="minigame-button network-row-action network-technique-select" data-action="select-technique" aria-pressed="${on ? 'true' : 'false'}">${this.cardArtHtml(t)}${escapeHtml(t.name)}</button>`
                 + (t.summary ? `<span class="network-technique-summary">${escapeHtml(t.summary)}</span>` : '')
-                + `<span class="network-technique-type">Type: ${escapeHtml(t.id)}</span>`
-                + (t.worksOn ? `<span class="network-technique-works">${escapeHtml(t.worksOn)}</span>` : '')
+                + (hintMode(this.view) ? '' : `<span class="network-technique-type">Type: ${escapeHtml(t.name)}</span>`)
+                + (works(t) ? `<span class="network-technique-works">${escapeHtml(works(t))}</span>` : '')
+                + (hit ? this.workedHtml(t.id, hit.row.id) : '')
+                + masteryLines(this.view, t.id).map(l => `<span class="network-technique-mastery">${escapeHtml(l)}</span>`).join('')
                 + '</li>';
         }).join('');
         const g = this.scene?.lastGrant;
-        const grant = g
+        // Said in the finding where it is listed; here only when it is not
+        const grant = g && !findFinding(this.view, g.findingId)
             ? `<p class="network-technique-grant" data-host="${escapeHtml(g.hostId)}">${escapeHtml(sessionGrantText(g.host, g.who))} ${this.accessTagHtml({ access: g.access })}</p>` : '';
         return `<div class="network-block network-techniques" data-techniques><h5 class="network-block-title">${TECHNIQUES_HEADING}</h5>`
             + `<ul class="network-technique-list">${list}</ul>`
@@ -763,8 +954,17 @@ export class PanelsRenderer {
         const action = offer?.action;
         if (action === 'unplug') { this.noteChange(this.scene, 'unplug'); return; }
         if (!answer && ['sweep', 'scan'].includes(action)) { this.showRowNotice(offer, REQUEST_FAILED_TEXT); return; }
+        if (this.showAskResult(offer, answer)) return;
         if (!answer || answer.success === false) return;
         if (this._hadFocus && ['sweep', 'scan', 'check', 'confirm', 'use'].includes(action)) this.focusAfterOps(offer, answer);
+        // A finding just confirmed: its technique button is brought on screen
+        if (action === 'confirm') this.scrollKnownIntoView(findFinding(this.view, offer.target)?.finding.alias);
+        // A technique that worked: its line, then the finding's header, stay on screen
+        if (action === 'use') {
+            const el = this.findingElement(findFinding(this.view, parseUseTarget(offer.target)?.finding)?.finding.alias);
+            this.scrollIntoViewSoft(el?.querySelector?.('.network-finding-worked'));
+            this.scrollIntoViewSoft(el?.querySelector?.('.network-finding-head'));
+        }
     }
 
     /** A line under the control's row (a request that got no reply); the next draw of the list clears it. */

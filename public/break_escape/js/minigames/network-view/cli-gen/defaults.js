@@ -5,7 +5,7 @@
  * it. A served field is used as it is; a default is built only for a field that is missing.
  * Pure: imports only ops-model.js, touches no DOM and reads no global.
  */
-import { findingLabel } from '../ops-model.js';
+import { classWord } from '../ops-model.js';
 
 const text = (v) => (typeof v === 'string' && v !== '' ? v : null);
 const word = (v) => String(v ?? '');
@@ -31,10 +31,12 @@ export function findingCli(finding, service) {
     const serviceName = word(service?.label || service?.name || finding?.service);
     const cls = word(finding?.class);
     const alias = word(finding?.alias ?? finding?.id);
+    // kindHidden (ops-model.js maskKinds): words that don't name the class
+    const hidden = finding?.kindHidden === true;
     const out = {
-        title: text(cli.title) ?? `${findingLabel(finding)} on ${serviceName}`,
-        module: text(cli.module) ?? `auxiliary/scanner/${underscored(serviceWord)}/${cls}_${alias}`,
-        script: text(cli.script) ?? `${serviceWord}-${dashed(cls)}`
+        title: text(cli.title) ?? `${(!hidden && classWord(finding?.class)) || 'Possible weakness'} on ${serviceName}`,
+        module: text(cli.module) ?? `auxiliary/scanner/${underscored(serviceWord)}/${hidden ? 'check' : cls}_${alias}`,
+        script: text(cli.script) ?? `${serviceWord}-${hidden ? 'check' : dashed(cls)}`
     };
     if (Array.isArray(cli.advisories)) out.advisories = cli.advisories.slice();
     if (Array.isArray(cli.output)) out.output = cli.output.slice();

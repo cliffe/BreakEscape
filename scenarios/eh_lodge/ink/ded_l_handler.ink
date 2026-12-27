@@ -6,8 +6,8 @@
 //   (a callback or a slow answer prefixes it, it adds no line), who you are, the five and the case board, errands,
 //   how to accuse, the tide. Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set eh_briefing_done.
-// - hub: "Go below" first once a way is open, otherwise the safe choice first; "Report in" once any member has been handed in or revealed (both public acts, so the
-//   menu leaks nothing); "How does the tide work?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale. Once pq_finale is set the
+// - hub: the safe choice first; "Go below" last once a way is open, and the handler asks before the rite starts; "Report in" once any member has been handed in or revealed (both public acts, so the
+//   menu leaks nothing); "How does the tide work?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale (also last on the kit menu, where a thread may be left). Once pq_finale is set the
 //   menu is gone: one line, then the thread ends.
 // - Report in: #report_in: then a three-way branch (line down, all unmasked, keep at it). "All unmasked" bumps rite_call.
 // - The seal and the last bell open the rite themselves (scenario triggers, open_rite auto) and send a text from this
@@ -16,7 +16,9 @@
 //   (L4 wiring: lodge_taught_<topic>, lodge_vestry_print, eh_circle_warned); each reads pq_finale first.
 // - old_case: every entry knot but the call goes here first in a case started before the quests. Report in can't work there
 //   (the server has no quests for it), so the thread says what to do instead.
-VAR eh_briefing_done = false
+VAR eh_briefing_done = false // The whole briefing heard (the call ran to its end). The clocks run from lodge_evening_started.
+VAR lodge_evening_started = false // Synced scenario global: the clocks are running (a call back can come long after)
+VAR lodge_brief_cut = false // Synced scenario global: the opening call was hung up before its end (t_lodge_evening_hung_up)
 VAR pq_report_failed = false
 VAR pq_all_revealed = false
 VAR pq_finale = false
@@ -77,6 +79,16 @@ VAR ded_l_quayle_cold = false // Synced scenario global
 VAR ded_l_hargreaves_show_refused = false // Synced scenario global
 VAR ded_l_hargreaves_cold = false // Synced scenario global
 VAR lodge_inside = false // Synced scenario global
+VAR lodge_picks_held = false // Server-written from the inventory (heldItemGlobals), as are the four below
+VAR lodge_print_kit_held = false
+VAR lodge_keylogger_held = false
+VAR lodge_card_copier_held = false
+VAR lodge_blank_held = false
+VAR fake_page_given = false // Handler-local: the Fake sign-in page card is handed over once
+// The gun warning (T4 2.1): the Private Eye hears it in the opening call. lodge_gun_told is set only on its last line,
+// so a hang-up before then leaves it false and the text (scenario mappings, first draw) still comes.
+VAR player_role = "" // Synced scenario global: the role id, set by the role pick
+VAR lodge_gun_told = false // Synced scenario global: the gun warning has been given, by call or text
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
 VAR call_answer_seconds = 0
 VAR call_is_callback = false
@@ -133,9 +145,9 @@ This case's progress won't carry over. Start over won't help.
 === brief_call ===
 // lint: call-knot
 {
-- call_is_callback: You called back. Good. The tide bell rang at nine-thirteen, and my sensor saw the vestry door open.
-- call_answer_seconds > 10: Took your sweet time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open.
-- else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open.
+- call_is_callback: You called back. Good. The tide bell rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
+- call_answer_seconds > 10: Took your sweet time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
+- else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open. #complete_task:lodge_answer_handler
 }
 + [Who opened it?]
     Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
@@ -147,7 +159,16 @@ What you find goes on their row. Members ask for errands. Do one for a cultist a
 The tide isn't weather. The rite is waking Dagon, and the water rises with him.
 When you're sure, swing at a cultist and accuse them to their face. Beating them weakens the rite. The water drops, and Dagon weakens.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
-Go below on a high tide and he's stronger. You've about an hour before the last bell.
+{ player_role == "private_eye" and not lodge_gun_told:
+    You've got a revolver. Point it at anyone and you're calling out everyone in the room. They'll all come at you.
+    Search whoever goes down. If they're one of them, you'll find what they carry.
+    ~ lodge_gun_told = true
+    If not, you've hurt someone for nothing, and it will cost you. #set_global:lodge_gun_told:true #set_global:lodge_gun_warned:true
+}
+{
+- lodge_evening_started: Go below on a high tide and he's stronger. You've under an hour now before the last bell.
+- else: Go below on a high tide and he's stronger. You've about an hour before the last bell.
+}
 + [Talk me through the first few clues.]
     ~ lodge_lesson_on = true
     Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
@@ -165,11 +186,14 @@ Go below on a high tide and he's stronger. You've about an hour before the last 
     #set_global:lodge_lesson_quiet:true
     Fine. It's all in your casebook. Call me if you're stuck. #set_global:lodge_lesson_off:true
 - ~ eh_briefing_done = true
+// lodge_evening_started starts the evening's clocks (tide drift, last bell, quay glimpse, laptop text). Heard to the end,
+// it comes on here with the briefing, as eh_briefing_done always did. Cut short, the hang-up trigger sets it; never
+// answered, the porch or the fallback timer does (scenario triggers t_lodge_evening_*, timer lodge_evening_fallback_t).
 {
 - lodge_inside:
-    Open your casebook and get to work. Call me when you're ready. #set_global:eh_briefing_done:true
+    Open your casebook and get to work. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
 - else:
-    Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
+    Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
 }
 #exit_conversation
 -> DONE
@@ -197,9 +221,18 @@ Go below on a high tide and he's stronger. You've about an hour before the last 
 { eh_briefing_done:
     -> hub
 }
+// The way below opens without the briefing too: the last bell rings for a player who never heard it, and Go below is on the hub
+{ pq_seal or pq_last_bell or pq_wrong_ko_finale:
+    -> hub
+}
 // Before the call is answered: a pointer only. It does not set eh_briefing_done, so the call keeps ringing
 // (untilAnswered, callback on a miss, and a hang-up mid-call leaves Call back), and the lesson offer stays reachable.
-Answer my call. I'll explain the job there.
+// lodge_brief_cut (set by the hang-up trigger): the call is no longer ringing, so the line points at Call back.
+{ lodge_brief_cut:
+    Call me back. I'll go through the job there.
+- else:
+    Answer my call, or call me back. I'll explain the job there.
+}
 #exit_conversation
 -> hub
 
@@ -223,7 +256,6 @@ Answer my call. I'll explain the job there.
 { is_old_case():
     -> old_case
 }
-+ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 + [Nothing for now.] -> hub_wait
 + { any_public() } [Report in] -> report_in
 + { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
@@ -231,6 +263,7 @@ Answer my call. I'll explain the job there.
 + [Where do I start?] -> tips
 + { not pq_finale } [How does the tide work?] -> tide_how
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
++ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 
 = late_opt_in
 // Same writes as accepting in the call. A clue already waiting is taught at once, through the hub.
@@ -315,6 +348,14 @@ Checking the board. #report_in:
 -> hub.choices
 
 === go_below ===
+// Asked every time, in the same words, so it never says whether anyone is still hidden.
+Any cultist you haven't unmasked will be waiting down there. Go now?
++ [Yes. I'm going down.] -> go_below_now
++ [Not yet.]
+    Fine. The way down stays open.
+    -> hub.choices
+
+=== go_below_now ===
 Opening the way down. Go when you're ready, and not before.
 ~ rite_call = rite_call + 1
 -> END
@@ -466,6 +507,8 @@ Does it show the sign?
 + {not tool_raffle_text} [The raffle cards.] -> tool_raffle_text
 + {not tool_vestry_text} [The vestry reader.] -> tool_vestry_text
 + {not tool_office_text} [The secretary's office.] -> tool_office_text
+// A thread left on this menu reopens here: once the way down is open, Go below is here too, last, with its warning
++ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 
 === kit_after ===
 { tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text:
@@ -484,7 +527,11 @@ Does it show the sign?
 -> tool_bags_text
 
 === tool_bags_text ===
-Luggage locks. Your picks will do, but not with the owner sitting right there.
+{ lodge_picks_held:
+    Luggage locks. Your picks will do, but not with the owner sitting right there.
+- else:
+    Luggage locks. A pick set will do, but not with the owner sitting right there. Gwen keeps one at the front desk.
+}
 Leave something of theirs well inside their room, not in a doorway, and step back.
 They'll walk off to put it away. While they're gone, the bag is yours.
 Gwen and Kwame keep the lost and found if you need another go.
@@ -503,8 +550,16 @@ Or leave some of Kwame's fridge food near them. That draws them away for a minut
 === tool_devices_text ===
 Phones want a PIN, and people use dates: a birthday, an anniversary, a day that matters to them.
 Some members post their dates on Tidings, on the library catalogue PC.
-The print kit shows which keys get pressed.
-For a machine, your keylogger clips behind the keyboard while the owner's away, and catches the password when they come back.
+{ lodge_print_kit_held:
+    The print kit shows which keys get pressed.
+- else:
+    A fingerprint kit shows which keys get pressed.
+}
+{ lodge_keylogger_held:
+    For a machine, your keylogger clips behind the keyboard while the owner's away, and catches the password when they come back.
+- else:
+    For a machine, a keylogger clips behind the keyboard while the owner's away. Kwame's got one behind the bar.
+}
 -> kit_after
 
 === tool_raffle ===
@@ -517,8 +572,20 @@ For a machine, your keylogger clips behind the keyboard while the owner's away, 
 -> tool_raffle_text
 
 === tool_raffle_text ===
-A raffle card with a code on it. Leave one well inside a member's room, not in a doorway.
-They'll take it to the drum, scan it and sign in. Your capture log does the rest.
+{ lodge_blank_held:
+    You've got a blank card for this. Write a member's name on it.
+    Gwen will do one too, or print your own once your laptop's into the raffle printer.
+- else:
+    A raffle card with a code on it.
+    Gwen will put a member's name on one, or print your own once your laptop's into the raffle printer.
+}
+Leave it well inside that member's room, not in a doorway.
+They'll take it to the drum and scan it. It opens a page that looks like the raffle's.
+Most people sign in without checking whose it is. Your laptop catches the rest.
+{ not fake_page_given:
+    ~ fake_page_given = true
+    #give_item:technique_card:card_fake_page
+}
 -> kit_after
 
 === tool_vestry ===
@@ -531,7 +598,12 @@ They'll take it to the drum, scan it and sign in. Your capture log does the rest
 -> tool_vestry_text
 
 === tool_vestry_text ===
-The vestry reader wants a print. Your kit lifts one from a glass or a cup. Somebody enrolled has to have touched it.
+{ lodge_print_kit_held:
+    The vestry reader wants a print. Your kit lifts one from a glass or a cup. Somebody enrolled has to have touched it.
+- else:
+    The vestry reader wants a print. A fingerprint kit lifts one from a glass or a cup.
+    Somebody enrolled has to have touched it. Try the unclaimed box in the cloakroom.
+}
 -> kit_after
 
 === tool_office ===
@@ -545,7 +617,9 @@ The vestry reader wants a print. Your kit lifts one from a glass or a cup. Someb
 
 === tool_office_text ===
 The office takes a staff card, and there's a spare in the key safe. Siobhan set its code.
-The card copier in your kit reads a staff badge held close for a few seconds.
+{ lodge_card_copier_held:
+    The card copier in your kit reads a staff badge held close for a few seconds.
+}
 People do tell callers things. Contractors leave their names on everything. Try the notice board.
 -> kit_after
 

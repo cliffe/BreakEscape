@@ -173,6 +173,38 @@ module BreakEscape
       assert_equal body['credits'], call(g, :go_below)['credits']
     end
 
+    test 'a standing member put down at the rite changes the credits line and nothing else' do
+      add = lambda do |ded, _s|
+        ded['accusation']['credits'].each { |id, lines| lines['standing_downed'] = "#{id} put down" }
+      end
+      checked = %w[A B C].count do |fx|
+        g = game_for(fixture: fx, mutate: add, extra: { 'globalVariables' => { 'pq_last_bell' => true } })
+        call(g, :report_in)
+        body = call(g, :go_below)
+        stamped = finale(g)
+        assert stamped, "#{fx}: the bell opens the rite"
+
+        who = stamped['standing'].first
+        next false unless who
+
+        figure = g.scenario_data.dig('social', 'deduction', 'accusation', 'riteMembers', who)
+        entry = body['credits'].find { |c| c['npc'] == who }
+        assert_equal [figure, "#{who} put down"], entry.values_at('figure', 'downedLine')
+        assert_equal stamped['credits'].find { |c| c['npc'] == who }['line'], entry['line'], 'still up'
+        assert_equal stamped['standing'], body['credits'].select { |c| c.key?('figure') }.map { |c| c['npc'] }.sort,
+                     'standing members only'
+
+        g.reload.player_state['encounteredNPCs'] |= [figure]
+        g.player_state['npcHostility'] = { figure => { 'ko' => true } }
+        g.save!
+        entry = g.reload.deduction_client_case['credits'].find { |c| c['npc'] == who }
+        assert_equal({ 'npc' => who, 'line' => "#{who} put down" }, entry)
+        assert_equal stamped, finale(g), 'the record, the mistakes and the grade stay'
+        true
+      end
+      assert_operator checked, :>, 0, 'no fixture leaves a member standing'
+    end
+
     test 'a member left standing at the stamp is among the departed, and one who was not is not' do
       g = game_for(extra: revealed_extra)
       assert_equal({}, g.reload.deduction_finale_departed_npcs, 'nothing departs before the stamp')

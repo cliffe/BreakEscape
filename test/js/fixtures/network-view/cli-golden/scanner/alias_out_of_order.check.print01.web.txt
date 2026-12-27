@@ -5,21 +5,21 @@
 [head@8|PORT ][head@7|STATE ][head|SERVICE]
 [@8|80/tcp ][@7|open ]web
 [note|| ][head|web-default-creds:]
-[note||   ]Default login Medium on web
+[note||   ]Default login on web
 [note||     ][note|Finding: ]f1
 [note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]Default login Medium
+[note||     ][note|Risk: ]Medium
 [note||_    ]Summary for f1.
 [note|| ][head|web-unpatched:]
-[note||   ]Unpatched Low on web
+[note||   ]Unpatched on web
 [note||     ][note|Finding: ]f2
 [note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]Unpatched Low
+[note||     ][note|Risk: ]Low
 [note||_    ]Summary for f2.
 [note|| ][head|web-default-creds:]
-[note||   ]Default login High on web
+[note||   ]Default login on web
 [note||     ][note|Finding: ]f10
 [note||     ][note|State: ]Confirmed
-[note||     ][note|Risk: ]Default login High
+[note||     ][note|Risk: ]High
 [note||_    ]Summary for f10.
 Nmap done: 1 IP address (1 host up) scanned

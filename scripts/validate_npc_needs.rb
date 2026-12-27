@@ -41,9 +41,10 @@ module ValidateNpcNeeds
     issues = []
     objs = expand_presets(json, objs, issues)
     droppables = objs.select { |o| o.data['droppable'] == true }
+    writable = Array(json.dig('writableCards', 'cards')).filter_map { |c| c.dig('item', 'id') if c.is_a?(Hash) }
     droppables.each do |o|
       magnet = o.data['affordance'].is_a?(Hash) && o.data['affordance']['magnet'].is_a?(Hash)
-      issues << "⚠️ WARNING: item '#{o.id || o.data['name']}' is droppable without a needsTag — dropping it will not attract any NPC." unless o.data['needsTag'].is_a?(String) || magnet
+      issues << "⚠️ WARNING: item '#{o.id || o.data['name']}' is droppable without a needsTag — dropping it will not attract any NPC." unless o.data['needsTag'].is_a?(String) || magnet || writable.include?(o.id)
       issues << "❌ ERROR: droppable item '#{o.data['name']}' has no id; the drop is saved by id, so give it a unique one." if o.id.to_s.empty?
     end
 

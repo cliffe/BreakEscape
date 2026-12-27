@@ -50,6 +50,38 @@ test('hostile with no chat open: the hint shows at once, once', () => {
     assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, true);
 });
 
+test('just after a gunshot: no punch tip, and it stays owed for the next turn', () => {
+    let recent = true;
+    const { bus, shown } = setup({ extra: { shotRecently: () => recent } });
+    bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(shown.length, 0);
+    assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined);
+    recent = false;
+    bus.emit('npc_became_hostile', { npcId: 'g2' });
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], HINT);
+});
+
+test('the live gun\'s shotRecently is read when no seam is given', () => {
+    const { bus, shown } = setup();
+    window.playerGun = { shotRecently: () => true };
+    bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(shown.length, 0);
+    delete window.playerGun;
+});
+
+test('the revolver drawn: no punch tip however long ago the shot was; holstered, the next turn shows it', () => {
+    const { bus, shown } = setup();
+    let drawn = true;
+    window.playerGun = { shotRecently: () => false, isDrawn: () => drawn };
+    bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(shown.length, 0);
+    drawn = false;
+    bus.emit('npc_became_hostile', { npcId: 'g2' });
+    assert.equal(shown.length, 1);
+    delete window.playerGun;
+});
+
 test('hostile during a chat: nothing until the chat closes, and not marked shown meanwhile', async () => {
     const { bus, shown, state } = setup();
     state.open = true;

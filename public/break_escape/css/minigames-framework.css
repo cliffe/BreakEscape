@@ -605,6 +605,24 @@
     background: #a93226;
 }
 
+/* While an app opened from a laptop is up (laptop-home.js), its X is drawn 48px and the target is
+   the button you can see: no invisible reach, nothing drawn over it. The three-fold class beats the
+   device frames' own hit-area rule. A device frame's title row gets the room the taller X needs. */
+body.laptop-app-open .minigame-close-button {
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+}
+
+body.laptop-app-open .minigame-close-button.minigame-close-button.minigame-close-button::after {
+    inset: 0;
+}
+
+body.laptop-app-open .device-frame > .device-frame-title {
+    margin-bottom: 28px;
+}
+
 /* Social-overlay / exercise close control (C-X1): the shared pixel ×, one look for every
    SE and awareness window. X only, no text 'Close'. It sits in the window header row and
    the header's own flex rules push it to the right; it never overlaps the header text.

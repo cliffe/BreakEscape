@@ -1,0 +1,113 @@
+<%
+  # T5 tide events, slice 2 demo: run out and come back (plan section 5, "Everyone runs, all in the same way").
+  # Every runner gets the same mapping set from tide_maps below, appended last in its list:
+  #   1 tide_deep_in: set <id>_fled, walk out through the north door to the stairs (one shared line, only if the player is in the hall)
+  #   2 tide_deep_clear: walk back in from the stairs while <id>_fled
+  #   3 npc_arrived:<id>: clear <id>_fled (and resume needs for a routine NPC). Cleared on arrival, not at the
+  #     walk-in's start, so a reload mid-return still finds <id>_fled and the repair brings them back.
+  #   4-7 repairs on game_loaded and room_entered:tro_hall: walk-in when clear && fled, walk-out when in && !clear.
+  # Every condition also needs !<id>_down (globalVarOnKO) and !<id>_away. Fay is hidden by her own story mapping
+  # and gets none of these, so a clear never brings her back.
+  LINE = "It's inside! Get upstairs!"
+  tide_maps = lambda do |id, delay, routine = false|
+    ok = "!globalVars.#{id}_down && !globalVars.#{id}_away"
+    out = { "to" => "tro_stairs", "openDoor" => true }
+    back = { "from" => "tro_stairs" }
+    suspend = routine ? { "needs" => "suspend" } : {}
+    # Staggered so they file out one after another; a delayed mapping re-checks its condition when the delay is up
+    stagger = delay > 0 ? { "delayMs" => delay, "fireDuringMinigame" => true } : {}
+    leave = { "condition" => "globalVars.tide_deep_in && !globalVars.tide_deep_clear && #{ok}", "onceOnly" => false, "cooldown" => 0,
+              "setGlobal" => { "#{id}_fled" => true }, "walkOut" => out }.merge(suspend)
+    come = { "condition" => "globalVars.tide_deep_clear && globalVars.#{id}_fled && #{ok}", "onceOnly" => false, "cooldown" => 0,
+             "walkIn" => back.merge("arriveIfPresent" => true) }.merge(suspend)
+    [
+      { "eventPattern" => "global_variable_changed:tide_deep_in", "bark" => LINE, "barkInRoomOnly" => true }.merge(stagger).merge(leave),
+      { "eventPattern" => "global_variable_changed:tide_deep_clear" }.merge(stagger).merge(come),
+      { "eventPattern" => "npc_arrived:#{id}", "condition" => "globalVars.tide_deep_clear && globalVars.#{id}_fled", "onceOnly" => false, "cooldown" => 0,
+        "setGlobal" => { "#{id}_fled" => false } }.merge(routine ? { "needs" => "resume" } : {}),
+      { "eventPattern" => "game_loaded" }.merge(come),
+      { "eventPattern" => "game_loaded" }.merge(leave),
+      { "eventPattern" => "room_entered:tro_hall" }.merge(come),
+      { "eventPattern" => "room_entered:tro_hall" }.merge(leave)
+    ]
+  end
+  runners = %w[tro_ann tro_ben tro_gus tro_cora tro_dan tro_eve]
+  ink = "scenarios/ink/generic-npc.json"
+  switch = lambda do |id, name, x, text, key|
+    { "type" => "notes", "id" => id, "name" => name, "position" => { "x" => x, "y" => 8 }, "takeable" => false,
+      "interactable" => true, "active" => true, "readable" => true, "readDisplay" => "gameDisplay", "addToNotes" => false,
+      "observations" => "A test switch.", "text" => text,
+      "triggerOnInteract" => [{ "type" => "set_global", "key" => key, "value" => true }] }.to_json
+  end
+  person = lambda do |id, name, x, y, sprite, delay, extra = {}|
+    { "id" => id, "displayName" => name, "npcType" => "person", "position" => { "x" => x, "y" => y },
+      "spriteSheet" => sprite, "storyPath" => ink, "currentKnot" => "start", "globalVarOnKO" => "#{id}_down",
+      "eventMappings" => tide_maps.call(id, delay, extra.delete(:routine)) }.merge(extra).to_json
+  end
+%>
+{
+  "scenario_id": "test_tide_run_out",
+  "scenario_name": "Test: tide run out",
+  "scenario_brief": "TEST: everyone runs out and comes back.\n\nA probe, not a mission. Six people stand in the hall; Cora gets hungry and walks to the fridge.\n\n1. Optional first: punch Dan until he is down. Read 'Hold Eve back' (she is held elsewhere and will not run). Read 'Fay goes home' (the story hides her).\n2. Read 'Let it in'. Everyone still standing says 'It's inside! Get upstairs!' and walks out through the north door, one after another. Dan stays down, Eve stays put, Fay stays gone.\n3. Read 'All clear'. They walk back in from the north door to their spots; Cora goes back to her routine.\n\nReload tests: reload while they are leaving (all end up gone), while they are gone (still gone), and while they are coming back (all end up back). Fay never comes back.",
+  "endGoal": "Demo only: people run out on one global and come back on another.",
+  "startRoom": "tro_hall",
+  "startPosition": { "x": 10, "y": 7 },
+  "player": { "id": "player", "displayName": "Agent", "spriteSheet": "female_hacker_hood_v2" },
+  "disableAttacks": false,
+  "globalVariables": {
+    "tide_deep_in": false,
+    "tide_deep_clear": false,
+<% runners.each do |id| %>    "<%= id %>_fled": false,
+    "<%= id %>_down": false,
+    "<%= id %>_away": false,
+<% end %>    "tro_fay_home": false
+  },
+  "rooms": {
+    "tro_hall": {
+      "type": "room_m10_hall",
+      "door_sign": "Hall",
+      "connections": { "north": "tro_stairs" },
+      "npcs": [
+        <%= person.call('tro_ben', 'Ben Hale', 9, 4, 'hacker', 0) %>,
+        <%= person.call('tro_ann', 'Ann Okafor', 6, 4, 'abena_asante', 300) %>,
+        <%= person.call('tro_gus', 'Gus Moreno', 12, 4, 'male_security_guard_v2', 600, "spriteTalk" => "assets/characters/len_talk.png") %>,
+        <%= person.call('tro_cora', 'Cora Lin', 3, 6, 'female_office_worker_v2', 900, routine: true, "spriteTalk" => "assets/characters/female_office_worker_talk.png",
+              "needsHome" => "tro_cora_desk", "needsSpeed" => 90,
+              "needs" => { "hunger" => { "decayPerMin" => 30, "urgentAt" => 40, "initial" => 50 } }) %>,
+        <%= person.call('tro_dan', 'Dan Price', 15, 4, 'male_telecom_v2', 1200, "spriteTalk" => "assets/characters/male_telecom_talk.png",
+              "behavior" => { "hostile" => { "startHostile" => false, "leash" => true, "chaseRange" => 200, "aggroDistance" => 48, "attackDamage" => 1, "maxHP" => 20 } }) %>,
+        <%= person.call('tro_eve', 'Eve Adams', 17, 6, 'courier_hivis', 1500) %>,
+        {
+          "id": "tro_fay",
+          "displayName": "Fay Brook",
+          "npcType": "person",
+          "position": { "x": 10, "y": 6 },
+          "spriteSheet": "abena_asante",
+          "storyPath": "<%= ink %>",
+          "currentKnot": "start",
+          "_comment": "Story-hidden: her own mapping walks her out. She has no tide mappings, so a clear never brings her back.",
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:tro_fay_home", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "tro_stairs", "openDoor": true } }
+          ]
+        }
+      ],
+      "objects": [
+        { "type": "pc", "id": "tro_cora_desk", "name": "Cora's PC", "takeable": false, "locked": false, "position": { "x": 2, "y": 4 },
+          "observations": "Her desk PC.", "affordance": { "useSeconds": 5 } },
+        { "type": "notes", "id": "tro_fridge", "name": "Fridge", "sprite": "qdc_fridge1", "position": { "x": 18, "y": 2 }, "takeable": false,
+          "interactable": true, "active": true, "observations": "A fridge.",
+          "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" } },
+        <%= switch.call('tro_switch_fay', 'Fay goes home', 4, 'Fay leaves for the day: the story hides her.', 'tro_fay_home') %>,
+        <%= switch.call('tro_switch_eve', 'Hold Eve back', 7, 'Eve is held elsewhere: she will not run.', 'tro_eve_away') %>,
+        <%= switch.call('tro_switch_in', 'Let it in', 13, 'Something is in the building: tide_deep_in is set.', 'tide_deep_in') %>,
+        <%= switch.call('tro_switch_clear', 'All clear', 16, 'All clear: tide_deep_clear is set.', 'tide_deep_clear') %>
+      ]
+    },
+    "tro_stairs": {
+      "type": "room_office",
+      "door_sign": "Stairs",
+      "connections": { "south": "tro_hall" },
+      "objects": []
+    }
+  }
+}

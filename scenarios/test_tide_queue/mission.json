@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Tide events queue",
+  "description": "The tide events server queue: two dealt events shown as notes on screen, a stand-in for the fixed event, a lever that raises the tide past several marks at once, a fix for each event, a cost when you ignore one, and a high-water mark that drops the rest.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "tide_events_queue",
+  "test_objective": "Verify the server releases tide events one at a time in mark order with the fixed one first, closes a fixed event as handled, writes the cost of an ignored one after its deadline, and drops unwarned events at the high-water mark"
+}

@@ -120,6 +120,7 @@ module BreakEscape
       record_collected_item!(held, create_state: true)
       player_state['inventory'].reject! { |e| e.equal?(held) }
       release_worn_unless_held!
+      sync_held_item_globals!
       save!
       { ok: true, hidden: { 'item' => item_id, 'on' => spot_id, 'room' => spot[:room] } }
     end
@@ -242,7 +243,8 @@ module BreakEscape
         end
         planted || (CaptureModel.present_string?(on) && Array(player_state['gainedFootholds']).include?(on))
       when 'dropped'
-        Array(player_state['droppedItems']).include?(proof['dropped'])
+        # EH1 blank cards: a card made with a flawed page gives nothing when it is looked at
+        Array(player_state['droppedItems']).include?(proof['dropped']) && !card_flaw(proof['dropped'])
       when 'session'
         Array(player_state['signedInPcs']).include?(proof['session'])
       else
@@ -807,7 +809,7 @@ module BreakEscape
       true
     end
 
-    # The record for the browser: every entry without the server-only keys (proven) and never a
+    # The record for the browser: every entry (bar a flawed card's) without the server-only keys (proven) and never a
     # secret. The bootstrap and every sync answer use this shape. Reads se_captures_record, so an
     # old save whose captures still sit in the legacy global reads through in place until the
     # bootstrap migrates them.
@@ -816,6 +818,9 @@ module BreakEscape
       out = {}
       record.each do |target_id, entry|
         next unless entry.is_a?(Hash)
+        # A flawed card: the player was told nothing came of it, so no row until a card works.
+        # Read from the entry, so it needs no scenario.
+        next if entry['flawed'] == true && entry['proven'] != true
 
         cleaned = { 'targetId' => (entry['targetId'] || target_id), 'kind' => (entry['kind'] || 'credential') }
         %w[roleLabel address host note at].each { |k| cleaned[k] = entry[k] if entry.key?(k) && !entry[k].nil? }

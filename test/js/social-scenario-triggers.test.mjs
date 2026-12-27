@@ -152,19 +152,16 @@ test('where mismatch or false condition: nothing runs, nothing marked fired', ()
     assert.equal('trig_fired:c' in s.globals, false);
 });
 
-test('eh_lodge casebook early click: stays open before eh_briefing_done, completes after', () => {
+test('eh_lodge casebook: the first opening ticks its task, even before the briefing is done, and only once', () => {
     // The trigger as shipped in scenarios/eh_lodge/scenario.json.erb, read from the file so drift shows here.
     const erb = readFileSync(join(js, '../../../scenarios/eh_lodge/scenario.json.erb'), 'utf8');
     const m = erb.match(/\{\s*"id": "t_lodge_board_read"[\s\S]*?\n    \}/);
     assert.ok(m, 't_lodge_board_read present');
     const shipped = JSON.parse(m[0]);
-    assert.equal(shipped.condition, 'globalVars.eh_briefing_done');
+    // The task is active from the start and has no gate, so an early opening is never refused and lost.
+    assert.equal(shipped.condition, undefined);
     const s = setup({ triggers: [shipped] });
     s.dispatcher.emit('game_loaded');
-    s.dispatcher.emit('object_interacted', { objectType: 'case-file' });
-    assert.equal(s.ran.length, 0, 'early click does nothing');
-    assert.equal('trig_fired:t_lodge_board_read' in s.globals, false, 'and is not consumed');
-    s.globals.eh_briefing_done = true;
     s.dispatcher.emit('object_interacted', { objectType: 'case-file' });
     assert.equal(s.ran.length, 1);
     assert.deepEqual(s.ran[0].actions, [{ type: 'complete_task', taskId: 'lodge_read_profiles' }]);

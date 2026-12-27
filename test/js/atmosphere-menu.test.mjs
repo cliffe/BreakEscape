@@ -29,6 +29,7 @@ put('ui/display-settings.js',
     'export function updateDisplaySettings(c) { globalThis.__ds = { ...globalThis.__ds, ...c }; globalThis.__dsCalls.push(c); }\n' +
     'export function missionTheme() { return null; }\n');
 copy('ui/game-menu.js');
+copy('ui/technique-hints-setting.js');
 copy('ui/modal-stack.js');
 
 class El {

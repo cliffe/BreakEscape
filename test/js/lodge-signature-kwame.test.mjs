@@ -106,7 +106,20 @@ test('a lost roll sets the done flag and never reaches the grant knot; the optio
 
 test('Kwame has no bark mapping for the failure; his eventMappings are unchanged', () => {
     assert.ok(!kwame.eventMappings.some((m) => /barman_trick|kwame_trick/.test(m.eventPattern || '')), 'no failure bark');
-    assert.equal(kwame.eventMappings.length, 1);
+    // His one older mapping (the S8d staff bark) is unchanged and first; the rest are tide slice 5's run-out set, by name.
+    assert.deepEqual(kwame.eventMappings[0], {
+        _comment: "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
+        eventPattern: 'npc_shrugged_off:ded_l_barman',
+        onceOnly: true,
+        bark: 'I pour the drinks. Staff, not a member.',
+    });
+    assert.deepEqual(kwame.eventMappings.slice(1).map((m) => m.eventPattern), [
+        'global_variable_changed:tide_deep_in', 'global_variable_changed:tide_deep_in',
+        'global_variable_changed:tide_deep_clear', 'global_variable_changed:tide_deep_clear',
+        'npc_arrived:ded_l_barman',
+        'game_loaded', 'game_loaded', 'game_loaded', 'game_loaded',
+        'room_entered:lodge_bar', 'room_entered:lodge_bar', 'room_entered:lodge_bar', 'room_entered:lodge_bar',
+    ]);
 });
 
 test('the slip is a takeable counter checklist object (a notes item cannot be removed); picking it up sets its flag; the card takes it back and grants nothing', () => {

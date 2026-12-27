@@ -281,7 +281,8 @@ test('the source has no rounded corners, smooth fonts or innerHTML; the CSS skin
     const css = readFileSync(join(js, '../css/hud.css'), 'utf8');
     const block = css.slice(css.indexOf('The clue achievement popup'));
     assert.ok(!/border-radius:\s*[1-9]/.test(block));
-    assert.ok(!/gradient|blur|box-shadow:\s*[^n]/.test(block));
+    // a hard inset line (no blur, no spread past the edge) is pixel art; anything softer is not
+    assert.ok(!/gradient|blur|box-shadow:\s*[^n]/.test(block.replace(/box-shadow: inset 0 0 0 \d+px #[0-9a-f]+;/g, '')));
     assert.match(block, /Press Start 2P/);
     assert.match(block, /VT323/);
     assert.match(block, /border-image-source: var\(--ui-square-image\)/);

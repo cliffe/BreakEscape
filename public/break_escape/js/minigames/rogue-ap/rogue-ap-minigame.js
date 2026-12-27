@@ -38,8 +38,10 @@ export const TABS = [
 ];
 export const CHOSEN_TEXT = 'Chosen';
 export const START_TEXT = 'Start';
+/** The Log tab's label once something has been caught while another tab was showing. */
+export const LOG_NEW_TEXT = 'Log (new)';
 export const EMPTY_LOG_TEXT = 'Nothing logged yet.';
-export const CLONE_NOTE_TEXT = 'The copy carries the café\'s exact name, so a laptop that has used the café Wi-Fi before can connect to it on its own, with no password needed, and this page is what it gets.';
+export const CLONE_NOTE_TEXT = 'The copy carries the network\'s exact name, so a laptop that has used that network before can connect to it on its own, with no password needed, and this page is what it gets.';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 const globals = () => win().gameState?.globalVariables || {};
@@ -65,6 +67,7 @@ export class RogueApMinigame extends MinigameScene {
         this.selectedTemplateId = sel.templateId;
         this.tab = TABS.some((t) => t.id === p.tab) ? p.tab : 'recon';
         this.status = null; // { text, refused }
+        this.unread = false; // a catch landed while another tab was showing
         this.clones = [];
         this.lastClone = null;
         this.gameResult = { closed: true };
@@ -131,7 +134,7 @@ export class RogueApMinigame extends MinigameScene {
         super.cleanup?.();
     }
 
-    /** Redraw the Log (and the Clone marks) when a global it reads changes while open. */
+    /** Redraw the Log when a global it reads changes while open; mark its tab when a catch lands on another. */
     listenForGlobals() {
         const d = win().eventDispatcher;
         if (!d || typeof d.on !== 'function') return;
@@ -139,17 +142,32 @@ export class RogueApMinigame extends MinigameScene {
         for (const r of this.rows) Object.keys(r.cloneGlobals).forEach((k) => names.add(k));
         for (const t of this.templates) Object.keys(t.setGlobals).forEach((k) => names.add(k));
         for (const l of this.captureLines) names.add(l.global);
+        const catches = new Set(this.captureLines.map((l) => l.global));
+        const caught = new Set([...catches].filter((n) => globals()[n] === true));
         for (const name of names) {
             const event = `global_variable_changed:${name}`;
-            const fn = () => { if (this.gameState.isActive && this.tab === 'log') this.render(); };
+            const fn = () => {
+                const fresh = catches.has(name) && globals()[name] === true && !caught.has(name);
+                if (fresh) caught.add(name);
+                if (!this.gameState.isActive) return;
+                if (this.tab === 'log') this.render();
+                else if (fresh) { this.unread = true; this.markLogTab(); }
+            };
             d.on(event, fn);
             this._globalHandlers.push([event, fn]);
         }
     }
 
+    markLogTab() {
+        const label = TABS.find((t) => t.id === 'log').label;
+        this.tabButtons.log.textContent = this.unread ? LOG_NEW_TEXT : label;
+        this.tabButtons.log.classList.toggle('has-new', this.unread);
+    }
+
     showTab(id) {
         if (!TABS.some((t) => t.id === id)) return;
         this.tab = id;
+        if (id === 'log' && this.unread) { this.unread = false; this.markLogTab(); }
         this.render();
     }
 
@@ -432,6 +450,7 @@ export function startRogueApMinigame(obj, options = {}) {
     };
     if (typeof options?.onComplete === 'function') params.onComplete = options.onComplete;
     if (options?.ImageCtor) params.ImageCtor = options.ImageCtor;
+    if (options?.tab) params.tab = options.tab;
     return MinigameFramework.startMinigame(SCENE_TYPE, null, params);
 }
 

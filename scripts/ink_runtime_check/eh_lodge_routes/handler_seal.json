@@ -25,11 +25,25 @@
   {
    "talk": "handler",
    "picks": [
-    "Go below"
+    "Go below",
+    "Not yet."
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 0
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Go below",
+    "Yes. I'm going down."
    ]
   },
   {
    "said": [
+    "Any cultist you haven't unmasked will be waiting down there. Go now?",
     "Opening the way down"
    ]
   },
@@ -41,7 +55,8 @@
   {
    "talk": "handler",
    "picks": [
-    "Go below"
+    "Go below",
+    "Yes. I'm going down."
    ]
   },
   {

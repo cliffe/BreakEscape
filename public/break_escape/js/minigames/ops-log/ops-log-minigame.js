@@ -43,6 +43,9 @@ const BURN_GLOBAL_PREFIX = 'ops_flag_burned:';
 // Generic on purpose: a scenario that wants its own wording (or a spoken line) sets burnMessage
 const DEFAULT_BURN_MESSAGE = 'Flagging is locked after a wrong flag.';
 const DEFAULT_FLAGGED_NOTE = 'FLAGGED';
+// Added under the default note when the flag completes a task. A flag does nothing but the reader's
+// set_global and complete_task actions, so this claims no more than that (no casebook entry is written).
+const FLAG_TASK_NOTE = 'The flag marked a task done. See your objectives.';
 // Shown on the confirm step only when burnOnWrongFlag is on; a free-retry log keeps its plain prompt
 const BURN_WARNING = 'One try: a wrong flag locks this log.';
 // "Tap" or "Click": the touch check dusting-game.js words its prompts by (no fine pointer)
@@ -582,6 +585,7 @@ export class OpsLogMinigame extends MinigameScene {
             box.appendChild(n);
             // The "click a row first" hint is static furniture, not news: only the other notes are announced
             if (kind !== 'hint') spoken = word;
+            return n;
         };
         const button = (action, word, onClick) => {
             const b = this._el('button', 'ol-btn', { type: 'button', 'data-action': action });
@@ -600,6 +604,13 @@ export class OpsLogMinigame extends MinigameScene {
                     what.textContent = `Row flagged: ${detailFields(row, this._clock).map(f => f[1]).filter(Boolean).join(' · ')}`;
                     box.appendChild(what);
                     spoken = `${spoken}. ${what.textContent}`;
+                    const completesTask = [...this._flagActions, ...this._completionActions]
+                        .some(a => a && a.type === 'complete_task' && a.taskId);
+                    if (completesTask) {
+                        const before = spoken; // note() replaces it
+                        note(FLAG_TASK_NOTE, 'done').setAttribute('data-ops-log', 'flag-use');
+                        spoken = `${before}. ${FLAG_TASK_NOTE}`;
+                    }
                 }
             } else { this._announce(''); return; }
         } else if (this._burned) {

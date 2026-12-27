@@ -1043,6 +1043,9 @@ export class ContainerMinigame extends MinigameScene {
         // Only use passed contents as fallback for locked containers or local games
         this.contents = [];
         this.isTakeable = params.isTakeable || false;
+        // A laptop desktop (laptopDesktop: true) is carried, never taken: no Take Container
+        this.laptopDesktop = params.containerItem?.scenarioData?.laptopDesktop === true;
+        if (this.laptopDesktop) this.isTakeable = false;
         
         // NPC mode support
         this.mode = params.mode || 'container'; // 'container', 'pc', or 'npc'
@@ -1118,8 +1121,10 @@ export class ContainerMinigame extends MinigameScene {
     mountMonitor() {
         const raw = this.monitorPostit();
         const note = raw ? escapeHtmlKeepWords(displayDashes(raw), { joinPunctuation: true }) : '';
-        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId(), device: this.monitorDevice() });
+        this.pcMonitor = mountPcMonitor(this, { name: displayDashes(this.monitorName()), postitHtml: note, pcId: this.monitorPcId(), device: this.monitorDevice(), laptop: !!this.laptopDesktop });
         if (this.pcMonitor?.postit) makeDraggable(this.pcMonitor.postit);
+        // The laptop's own title: its picture and name (laptop-home.js)
+        if (this.laptopDesktop) window.laptopHome?.dressFrame?.(this, this.pcMonitor);
         // A technique session's screen is a remote view: the red frame (core plan 5.4)
         if (this.isRemoteView(window.pcSessions?.get?.(this.monitorPcId()))) this.pcMonitor?.screen?.classList?.add('desktop-frame--remote-view');
     }
@@ -1300,6 +1305,12 @@ export class ContainerMinigame extends MinigameScene {
         return mentionsComputer(`${containerName} ${containerType} ${containerImage}`);
     }
 
+    /** A laptop desktop whose app list is on the held item, so nothing is fetched for it. */
+    ownsAppList() {
+        const d = this.containerItem?.scenarioData;
+        return !!this.laptopDesktop && d?.locked !== true && Array.isArray(d?.contents);
+    }
+
     async loadContainerContents() {
         // Try multiple sources for gameId
         const gameId = window.gameId || window.breakEscapeConfig?.gameId;
@@ -1310,6 +1321,13 @@ export class ContainerMinigame extends MinigameScene {
         if (!gameId) {
             console.error('No gameId available for container loading. Checked window.gameId and window.breakEscapeConfig?.gameId');
             return [];
+        }
+
+        // The player's own laptop: its app list came with the item (interactions.js opens it the
+        // same way) and GET /container refuses a laptop with no authored `locked`
+        if (this.ownsAppList()) {
+            this._loadStatus = 200;
+            return [...this.containerItem.scenarioData.contents];
         }
 
         console.log(`Loading contents for container: ${containerId} (gameId: ${gameId})`);
@@ -1564,6 +1582,10 @@ export class ContainerMinigame extends MinigameScene {
 
     cleanup() {
         this.stopTokenLineTimer();
+        if (this._unwatchLaptop) {
+            this._unwatchLaptop();
+            this._unwatchLaptop = null;
+        }
         if (this._unwatchPower) {
             this._unwatchPower();
             this._unwatchPower = null;
@@ -1732,6 +1754,11 @@ export class ContainerMinigame extends MinigameScene {
         // Call parent init first
         super.init();
         if (this.pcView) this.mountMonitor();
+        // The player's own laptop is open: a scenario can tell it has been used (eh_lodge stops its
+        // laptop text on this). laptopDesktop containers only; every other container sends nothing.
+        if (this.laptopDesktop) {
+            window.eventDispatcher?.emit?.('laptop_desktop_opened', { id: this.containerItem?.scenarioData?.id || null });
+        }
         // Back from reading a note taken from here: say so in the window, as a key take does
         // (a toast would wait for this window to close). Any mode, so before the layouts.
         if (this.params?.fromReturn && typeof this.params.notice === 'string' && this.params.notice) {
@@ -1825,7 +1852,7 @@ export class ContainerMinigame extends MinigameScene {
             const loaded = await this.loadLoginDesktop();
             if (loaded === null || this.screenGone()) return;
             this.contents = loaded;
-        } else if (gameId && this.containerItem.scenarioData.locked === false) {
+        } else if (gameId && (this.containerItem.scenarioData.locked === false || this.ownsAppList())) {
             console.log('Reloading container contents from server to get latest state');
             const contents = await this.loadContainerContents();
             // Closed (or replaced) while the contents were on their way: build no UI, start no
@@ -2063,7 +2090,8 @@ export class ContainerMinigame extends MinigameScene {
         // locked", m01 Derek's PC, PC polish 1). This desktop only shows unlocked, so such a PC
         // shows none; a PC with no lock keeps them.
         const lockType = this.containerItem?.scenarioData?.lockType;
-        const observations = (lockType === 'login' || lockType === 'password') ? '' : this.headerObservations();
+        // A laptop desktop has no status line, account or Start: its own strip and bar (laptop-home.js)
+        const observations = (this.laptopDesktop || lockType === 'login' || lockType === 'password') ? '' : this.headerObservations();
         this.gameContainer.innerHTML = `
             <div class="container-minigame desktop-mode pc-desktop">
                 ${notices ? `<div class="pc-desktop-topbar">${notices}
@@ -2077,7 +2105,7 @@ export class ContainerMinigame extends MinigameScene {
                 <div class="desktop-more" hidden aria-hidden="true"><span class="desktop-more-arrow"></span><span class="desktop-more-text">${DESKTOP_MORE_BELOW_TEXT}</span></div>
             </div>
         `;
-        this.mountTaskbar(this.gameContainer.querySelector('.pc-desktop'));
+        if (!this.laptopDesktop) this.mountTaskbar(this.gameContainer.querySelector('.pc-desktop'));
         this.mountCachedAccounts(this.gameContainer.querySelector('.pc-desktop')); // S5b
         this.decorateRemoteView(this.loginSession());
         this.watchDesktopScroll();
@@ -2424,21 +2452,34 @@ export class ContainerMinigame extends MinigameScene {
     populateDesktopIcons() {
         const desktopIcons = document.getElementById('desktop-icons');
         if (!desktopIcons) return;
+        // A laptop desktop shows only the apps whose condition holds, and redraws live
+        const shown = this.laptopDesktop ? this.laptopShownContents() : this.contents;
+        if (this.laptopDesktop) {
+            desktopIcons.innerHTML = '';
+            this.watchLaptop();
+            this.openAskedApp(shown);
+        }
         
-        if (this.contents.length === 0) {
+        if (shown.length === 0) {
             desktopIcons.innerHTML = '<div class="empty-desktop">Desktop is empty</div>';
+            if (this.laptopDesktop) desktopIcons.firstChild.textContent = 'No apps yet.';
+            else if (this.remote) {
+                desktopIcons.firstChild.textContent = 'Desktop is empty. Close it and try another machine on the network.';
+                desktopIcons.firstChild.classList.add('empty-desktop-remote');
+            }
             // A note read from the last icon: the desktop itself takes the focus back
             this.focusReturnedIcon(desktopIcons);
             return;
         }
         
-        this.contents.forEach((item, index) => {
+        shown.forEach((item, index) => {
             const icon = document.createElement('div');
             icon.className = 'desktop-icon';
+            if (this._laptopFresh?.has(item.id)) icon.classList.add('laptop-app-new');
             
             const iconImg = document.createElement('img');
             iconImg.className = 'desktop-icon-image';
-            iconImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item, inventoryImageKey));
+            iconImg.src = item.iconImage || (this.laptopDesktop && window.laptopApps?.iconFor?.(item)) || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item, inventoryImageKey));
             iconImg.alt = ''; // the icon's aria-label carries the name once
             onIconError(iconImg, item, inventoryImageKey);
             
@@ -2457,7 +2498,11 @@ export class ContainerMinigame extends MinigameScene {
             
             // A mapped share (4.5) opens as a folder fetched from the server, never through
             // handleObjectInteraction or POST /unlock
-            if (item.type === 'network_share') {
+            if (this.laptopDesktop && window.laptopApps?.isApp?.(item)) {
+                // A laptop app (laptop-apps.js): opens its screen, and its X comes back here
+                icon.dataset.laptopApp = item.laptopApp.kind;
+                icon.addEventListener('click', () => this.openLaptopApp(item));
+            } else if (item.type === 'network_share') {
                 if (!item.iconImage) iconImg.src = SHARE_ICON;
                 // The share's name under the icon; its UNC path in the tooltip, as the full
                 // path wrapped into a block of tiny text (UX feedback slice 2a, main3-05)
@@ -2480,7 +2525,9 @@ export class ContainerMinigame extends MinigameScene {
             // A whole-number scale in the icon's 56px box (48 plus its 4px padding): a 16px
             // glyph at x3 as before, the 26x18 share folder at x2 (it was 1.85x; UX slice 2a
             // R2 m2). The padding takes up what the picture leaves, so the box keeps its size.
-            fitWholeScale(iconImg, 56, { pad: true, onlyIfFits: true });
+            // A laptop's apps are drawn about twice as big (48px on a short screen)
+            const laptopBox = this.laptopDesktop ? (window.innerHeight <= 450 ? 48 : 64) : 0;
+            fitWholeScale(iconImg, laptopBox || 56, { pad: true, onlyIfFits: true, ...(laptopBox ? { maxScale: 4 } : {}) });
 
             // Keyboard: the icon is a button named by the whole file name; Enter or Space opens
             // it as a click does, and a clipped name shows in full while it is hovered or focused
@@ -2526,11 +2573,22 @@ export class ContainerMinigame extends MinigameScene {
 
             icon.appendChild(iconImg);
             icon.appendChild(iconLabel);
+            // A laptop app with something new: its count in a bordered square (laptop-badges.js)
+            const badgeN = this.laptopDesktop && item.laptopApp?.badge ? (window.laptopBadges?.count?.(item.laptopApp.badge) || 0) : 0;
+            if (badgeN > 0) {
+                const badge = document.createElement('span');
+                badge.className = 'laptop-app-badge';
+                badge.textContent = String(badgeN);
+                icon.appendChild(badge);
+                icon.setAttribute('aria-label', `${iconLabel.textContent}, ${badgeN} new`);
+            }
             desktopIcons.appendChild(icon);
         });
         // On the monitor a label is a backed box as wide as its text (R2 m3): an even width,
         // so centring it under the icon lands on a whole pixel
         fitIconLabels(desktopIcons);
+        // The laptop's "What's new" strip, state lines and network name (laptop-home.js)
+        if (this.laptopDesktop) window.laptopHome?.decorate?.(this, shown);
         if (this.pcMonitor) evenShareLabels(desktopIcons, '.desktop-icon-label');
         // After the labels are fitted, so a focus-visible icon opens its clipped label
         this.focusReturnedIcon(desktopIcons);
@@ -2566,6 +2624,8 @@ export class ContainerMinigame extends MinigameScene {
                 return;
             }
         }
+        // An icon the laptop's notepad stands in for hands its focus to the notepad
+        if (icon?.hidden) icon = grid.closest?.('.desktop-background')?.querySelector('.laptop-pad');
         if (!icon) return;
         icon._keyReturn = true;
         icon.focus?.({ preventScroll: true });
@@ -3354,6 +3414,128 @@ export class ContainerMinigame extends MinigameScene {
         }
     }
 
+    /** The laptop's items that show now; marks apps new since the last look (laptop-apps.js). */
+    laptopShownContents() {
+        const apps = window.laptopApps;
+        if (!apps) return this.contents;
+        // News added below says the badges changed; that redraw waits, or it would drop the NEW marks
+        this._drawingLaptop = true;
+        // First, so a showWhen { hasContent } app that has just filled is announced (and heard) once
+        window.laptopBadges?.noteContent?.(window, this.contents);
+        const shown = this.contents.filter((it) => !apps.isApp(it) || apps.visible(it));
+        const ids = shown.filter((it) => apps.isApp(it) && it.id).map((it) => it.id);
+        const fresh = apps.noteShown(this.containerItem?.scenarioData?.id, ids);
+        this._laptopFresh = new Set(fresh);
+        const unannounced = fresh.filter((id) => !window.laptopBadges?.newsFor?.(`app:${id}`)?.content);
+        unannounced.forEach((id) => window.laptopBadges?.addNews?.(`app:${id}`));
+        // A quiet cue once for any app that has just appeared
+        if (unannounced.length) {
+            try { window.soundManager?.play?.('ui_notification_1', { volume: 0.15 }); } catch (e) { /* no sound */ }
+        }
+        this._drawingLaptop = false;
+        // The Notebook joins after the "new app" look: every laptop has it, so it is never news
+        return apps.withNotebook ? apps.withNotebook(shown) : shown;
+    }
+
+    /** While the laptop is open: a held item, a badge or a watched global redraws its apps. */
+    watchLaptop() {
+        if (this._unwatchLaptop) return;
+        const d = window.eventDispatcher;
+        if (!d?.on) return;
+        const redraw = () => {
+            if (window.MinigameFramework?.currentMinigame !== this || this._drawingLaptop) return;
+            this.populateDesktopIcons();
+        };
+        const events = ['inventory_changed', 'laptop_badges_changed', 'network_foothold_dropped',
+            ...(window.laptopApps?.watchedGlobals?.(this.contents) || []).map((g) => `global_variable_changed:${g}`)];
+        events.forEach((ev) => d.on(ev, redraw));
+        this._unwatchLaptop = () => events.forEach((ev) => d.off?.(ev, redraw));
+        // What only the server knows; an app it brings in redraws through laptop_badges_changed
+        window.laptopApps?.askContent?.(this.contents);
+    }
+
+    /**
+     * Open a laptop app (laptop-apps.js). Nothing yet: its empty text shows here and the desktop
+     * stays. Otherwise the desktop closes and comes back when the app ends, through the same
+     * return a PC desktop's app uses (pendingContainerReturn + armNetworkReturn), or, for a row
+     * that keeps its own way back ('trip'), through the function it is handed.
+     */
+    openLaptopApp(item) {
+        const apps = window.laptopApps;
+        const row = apps?.kindOf?.(item);
+        if (!row) return false;
+        // Its news card goes once it has been looked at, even when it has nothing to show yet
+        window.laptopHome?.opened?.(item);
+        const empty = apps.emptyText(item);
+        if (empty) {
+            this.showLaptopNotice(empty);
+            return false;
+        }
+        try { window.laptopBadges?.clear?.(item.laptopApp.badge); } catch (e) { /* no badges */ }
+        const containerState = {
+            containerItem: this.containerItem,
+            contents: this.contents,
+            isTakeable: false,
+            npcOptions: null,
+            pcDesktopReturn: true,
+            focusReturn: iconFocusMark(item, this.openedByKey === true)
+        };
+        this.exitReason = 'item';
+        window.pendingContainerReturn = containerState;
+        this.complete(false);
+        window.laptopHome?.markAppOpen?.();
+        if (row.returns === 'trip') {
+            if (window.pendingContainerReturn === containerState) window.pendingContainerReturn = null;
+            const opened = apps.start(item, { returnTo: () => reopenNetworkScreen(containerState) });
+            if (!opened) reopenNetworkScreen(containerState);
+            return opened;
+        }
+        armNetworkReturn(containerState, { playerCloseOnly: true });
+        const opened = apps.start(item, { settled: () => scheduleNetworkReturnCheck(0) });
+        // Nothing opened: back at once. Opened: the check finds it open and stays armed.
+        scheduleNetworkReturnCheck(opened ? NETWORK_RETURN_GRACE_MS : 0);
+        return opened;
+    }
+
+    /**
+     * A line on the laptop's own screen, above its bar (not showMessage, whose info kind has no
+     * backing and sits at the top of the window, off the laptop).
+     */
+    showLaptopNotice(message) {
+        const root = this.gameContainer?.querySelector?.('.container-minigame.desktop-mode');
+        if (!root) return this.showMessage(message, 'info');
+        root.querySelector('.laptop-notice')?.remove();
+        const note = document.createElement('div');
+        note.className = 'laptop-notice';
+        note.setAttribute('role', 'status');
+        note.textContent = message;
+        root.insertBefore(note, root.querySelector('.laptop-bar'));
+        const timer = setTimeout(() => note.remove(), 8000);
+        timer.unref?.();
+    }
+
+    /**
+     * Opened with an app to go to (params.openApp, once): that app opens through openLaptopApp, as
+     * if its icon were pressed, so its close comes back to this desktop. Not shown: the desktop stays.
+     */
+    openAskedApp(shown) {
+        const id = this.params?.openApp;
+        if (!id) return;
+        this.params.openApp = '';
+        const app = shown.find((item) => item?.id === id);
+        if (!app) return;
+        setTimeout(() => {
+            if (window.MinigameFramework?.currentMinigame === this) this.openLaptopApp(app);
+        }, 0);
+    }
+
+    /** A news card's button pressed by key: as an icon opened by key. */
+    openLaptopAppByKey(item, key) {
+        swallowHeldKey(key);
+        this.openedByKey = true;
+        try { return this.openLaptopApp(item); } finally { this.openedByKey = false; }
+    }
+
     addPostitToNotebook() {
         console.log('Adding postit note to notebook:', this.containerItem.scenarioData.postitNote);
 
@@ -3489,7 +3671,8 @@ export class ContainerMinigame extends MinigameScene {
                 } else {
                     this.showMessage(displayDashes(window.noteAddedText?.(item.name) || `Added ${item.name} to your notes`), 'success');
                 }
-            } else {
+            } else if (!(addResult.reason === 'already' && item.onePerType === true)) {
+                // A second one-per-type item was not added: the inventory has said "You've already got one."
                 this.showMessage(fromSignIn ? `Moved ${displayDashes(item.name)} to inventory` : `Added ${displayDashes(item.name)} to inventory`, 'success');
             }
             
@@ -3634,6 +3817,8 @@ export function startContainerMinigame(containerItem, contents, isTakeable = fal
         focusEntry: extra?.focusEntry === true,
         scrollTop: extra?.scrollTop || 0,
         desktopBack: extra?.desktopBack || null,
+        // A laptop desktop opens this app of its own at once (the card window's page maker)
+        openApp: typeof extra?.openApp === 'string' ? extra.openApp : '',
         ...(npcOptions && {
             mode: npcOptions.mode || 'container',
             npcId: npcOptions.npcId,

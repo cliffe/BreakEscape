@@ -514,3 +514,20 @@ test('S3 R2 m2: tryRaiseReactive ignores a walking NPC and burns no guard cooldo
   hit('jab');
   assert.equal(combat.reactiveGuardUntil.has('n'), true, 'once it stops, the next hit raises the guard');
 });
+
+test('a revolver round (info.exact) goes through a guard untouched and spends no guard-break double', () => {
+  setup({ style: 'guarded' });
+  pc.applyDamage({ id: 'n', sprite }, 20, 'cross', { exact: true });
+  assert.equal(hp, 1000 - 20, 'the guarded 0.2 scale does not apply');
+  setup();
+  hit('jab'); hit('jab'); scene.tick(100); hit('cross');           // breaks the guard: the next punch is doubled
+  assert.equal(combat.eventsFor('n').guardBreaks, 1);
+  scene.tick(100);
+  let before = hp;
+  pc.applyDamage({ id: 'n', sprite }, 20, 'cross', { exact: true });
+  assert.equal(before - hp, 20, 'the round is not doubled');
+  scene.tick(100);
+  before = hp;
+  hit('jab');
+  assert.equal(before - hp, 20, 'the double is still there for the next punch');
+});

@@ -5,5 +5,5 @@
   TRN-0000-0121
 [head|Finding: ]f3
 [head|Status: ]Unconfirmed
-[head|Risk: ]Misconfigured Medium
+[head|Risk: ]Medium
 [head|Summary: ]A setting on the storage service was left open.

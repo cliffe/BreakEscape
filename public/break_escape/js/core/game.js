@@ -12,7 +12,7 @@ import { initializeInventory, processInitialInventoryItems, registerTrayRule, re
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet, roomIdOfTarget } from '../systems/interaction-walls.js';
 import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone, personAgainst } from '../systems/path-doorways.js';
-import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides, npcTalkMute } from '../systems/interaction-reach.js';
+import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides, npcTalkMute, freshCardPick } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { backWallFoot } from '../systems/back-wall-tap.js';
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
@@ -801,6 +801,10 @@ export function preload() {
     this.load.image('charging_cable', 'objects/charging_cable.png');
     this.load.image('qr_card', 'objects/qr_card.png');
     this.load.image('technique_card', 'objects/technique_card.png');
+    this.load.image('technique_icon_password', 'objects/technique_icon_password.png');
+    this.load.image('technique_icon_mark-exclamation', 'objects/technique_icon_mark-exclamation.png');
+    this.load.image('technique_icon_pc-user-silhouette', 'objects/technique_icon_pc-user-silhouette.png');
+    this.load.image('technique_icon_visible', 'objects/technique_icon_visible.png');
     this.load.image('icon_deviceB', 'objects/icon_deviceB.png');
     this.load.image('nfc-waves', 'icons/nfc-waves.png');
 
@@ -845,6 +849,11 @@ export function preload() {
     // Load new object sprites from Tiled map tileset
     // These are the key objects that appear in the new room_reception2.json
     this.load.image('fingerprint_kit', 'objects/fingerprint_kit.png');
+    this.load.image('revolver', 'objects/revolver.png');
+    // The revolver in the player's hand (player-poses.js FIRE_TEXTURES) and its hit spark (player-gun.js)
+    this.load.atlas('gun_revolver', 'characters/gun_revolver.png', 'characters/gun_revolver.json');
+    this.load.image('gun_muzzle_flash', 'objects/gun_muzzle_flash.png');
+    this.load.image('gun_hit_spark', 'objects/gun_hit_spark.png');
     this.load.image('pin-cracker', 'objects/pin-cracker.png');
     this.load.image('pin-cracker-large', 'objects/pin-cracker-large.png');
     this.load.image('bin11', 'objects/bin11.png');
@@ -2367,6 +2376,10 @@ export async function create() {
     installSeating(this);
     // Player poses (docs/achitechture/NPC_POSES.md): drink, use and phone frames when the player's atlas has them
     import('../systems/player-poses.js').then(m => m.installPlayerPoses(this)).catch(e => console.warn('player poses failed', e));
+    // The revolver (systems/player-gun.js): only for a scenario whose case declares social.deduction.shot
+    if (window.gameScenario?.social?.deduction?.shot) {
+        import('../systems/player-gun.js').then(m => m.installPlayerGun(this, { facePlayerToward, stopClickToMove })).catch(e => console.warn('player gun failed', e));
+    }
     installBehindWallFade(this);
 
     // Store player globally for access from other modules
@@ -2860,6 +2873,31 @@ export async function create() {
         // A new action ends a walk waiting for someone to move (player.js), so it cannot set off later
         if (window.isWalkWaiting?.()) stopClickToMove();
 
+        // The revolver drawn (systems/player-gun.js, social.deduction.shot only): a person under the tap, picked by the same
+        // figure test as below, is shot or (staff) holstered for and talked to, ahead of a door or object behind them.
+        // A tap under a person's feet is floor and walks. Doors, objects with nobody in front and a body's search spot
+        // return false and go on as today.
+        if (window.playerGun?.isDrawn?.()) {
+            const gunAlpha = tapAlphaAt(this);
+            const gunMod = window.playerGun;
+            const framed = findNPCsAtPosition(worldX, worldY);
+            const belowFeet = (n) => gunMod.tapBelowFeet?.(n, worldY) === true;
+            const people = framed.filter(n => !belowFeet(n) && opaqueNear(n, worldX, worldY, gunAlpha));
+            const objectsAtGunTap = findObjectsAtPosition(worldX, worldY);
+            const took = gunMod.handleTap(worldX, worldY, {
+                people,
+                objects: objectsAtGunTap,
+                underFeet: framed.some(belowFeet),
+                thingUnderTap: objectsAtGunTap.some(o => o.interactable) || !!findDoorAtPosition(worldX, worldY),
+                talk: (npc) => actOnTappedNpc(npc, worldX, worldY),
+                walk: () => {
+                    movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay, outsideProps: true, roll: true });
+                    startHoldWalk();
+                }
+            });
+            if (took) return;
+        }
+
         // A tap on anything else while still getting on a seat drops the sit (m01 touch): a cup tapped
         // just after a chair must not end sitting down. A tap on that same seat is left to trySit.
         if (window.seating?.isMounting?.()) {
@@ -3055,7 +3093,10 @@ export async function create() {
                 if (use !== farSeat) { useObjectInReachOrWalk(use); return; }
                 if (walkToObjectThenUse(farSeat, { quietSeat: true })) return;   // no way onto it: today's pick below
             }
-            const gathered = tapPickList(nearClick, farObjects, farNpcs);
+            const gathered = tapPickList(nearClick, farObjects, farNpcs,
+                npcsUnderTap.some(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n) && npcOnFigure(n)));
+            const freshCard = freshCardPick(gathered);   // a written card just dropped is taken back in one tap
+            if (freshCard) { freshCard.onSelect(); return; }
             const deskSeat = seatTap.pick(gathered);   // an away worker's seat with its workstation beside it (seat-station.js)
             if (deskSeat) { deskSeat.onTap(); return; }
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6
@@ -3227,6 +3268,9 @@ export async function create() {
         if (window.preventPlayerMovement) {
             return;
         }
+
+        // A downed body with a scenario koLine (a tide creature) says it when tapped; the walk below still happens
+        window.sayDownedLine?.(window.rooms?.[window.currentPlayerRoom]?.npcSprites, (n) => !isGone(n) && npcOnFigure(n));
 
         // No interactable objects found or player out of range - allow movement.
         // Begin hold-to-walk tracking: if the button stays held, the player will
@@ -4661,7 +4705,8 @@ function openCoverArrivalMenu(cover, obj) {
     const seatTakenByNpc = (o) => !!occupantUnderTap(o, npcsUnderTap, { npcOnFigure: npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
     const tapTests = { onPixels: onPixels, onPixelsNear: npcOnFigure, npcOnFigure: npcOnFigure, seatTakenByNpc: seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
     const nearClick = gatherInteractablesNearClick(tapX, tapY, tapObjectIds, tapTests);
-    const nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList(nearClick, farObjects, farNpcs)));
+    const nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList(nearClick, farObjects, farNpcs,
+        npcsUnderTap.some(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n) && npcOnFigure(n)))));
     if (nearbyInteractables.length > 1) {
         showTapMenu(nearbyInteractables, arrivalPointer(cover), { fight: roomHasActiveHostile(), scene: arrivalScene });
         return;

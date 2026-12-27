@@ -656,3 +656,61 @@ test('MI2 m1: an NPC-ended phone chat marks the minigame _endedByNpc before clos
     await new Promise((r) => setTimeout(r, 10));
     assert.deepEqual(seen, [true], 'closeConversation ran once, after the flag was set');
 });
+
+// ------------------------------------------------------------------ notPastCold (the revolver's staff cooling)
+
+const coldScenario = () => ({
+    globalVariables: { porter_influence: 10, maid_influence: -40 },
+    social: {
+        characters: {
+            porter: {
+                influence: { global: 'porter_influence', min: -100, max: 100, start: 10 },
+                friend: 'maid',
+                thresholds: [{ id: 'cool', at: 0 }, { id: 'cold', at: -40 }, { id: 'burned', at: -80 }]
+            },
+            maid: {
+                influence: { global: 'maid_influence', min: -100, max: 100, start: -40 },
+                friend: 'porter',
+                thresholds: [{ id: 'cool', at: 0 }, { id: 'cold', at: -40 }, { id: 'burned', at: -80, effects: [{ type: 'cascade', delta: -100 }] }]
+            }
+        }
+    }
+});
+const coolOnce = (service, over = {}) => quiet(() => service.applyAction(
+    { type: 'influence', npc: 'porter', delta: -20, reason: 'shot_seen', oneStage: true, notPastCold: true, ...over }));
+
+test('notPastCold: normal cooling moves one stage at most', () => {
+    const { service, g } = setup({ scenario: coldScenario() });
+    coolOnce(service);
+    assert.equal(g.porter_influence, -10);
+    coolOnce(service, { delta: -200 });
+    assert.equal(g.porter_influence, -79, 'into cold, one stage down, and not past it');
+});
+
+test('notPastCold: an already cold character stays cold, never burned', () => {
+    const { service, g } = setup({ scenario: coldScenario(), saved: { porter_influence: -70 } });
+    coolOnce(service);
+    assert.equal(g.porter_influence, -79);
+    coolOnce(service);
+    assert.equal(g.porter_influence, -79);
+    assert.ok(!g.porter_burned);
+    coolOnce(service, { notPastCold: false, oneStage: false });
+    assert.equal(g.porter_influence, -99, 'without the key the drop goes through');
+});
+
+test('notPastCold: an already burned character is unchanged (below the line, or latched above it)', () => {
+    let { service, g } = setup({ scenario: coldScenario(), saved: { porter_influence: -90 } });
+    coolOnce(service);
+    assert.equal(g.porter_influence, -90, 'never raised to the floor');
+    ({ service, g } = setup({ scenario: coldScenario(), saved: { porter_influence: -50, porter_latched: 'burned' } }));
+    service.getLatched = () => ['burned'];
+    coolOnce(service);
+    assert.equal(g.porter_influence, -50);
+});
+
+test('notPastCold shares the cascade floor: a friend is cooled one stage and never into burned', () => {
+    const { service, g } = setup({ scenario: coldScenario(), saved: { porter_influence: -70 } });
+    quiet(() => service.applyAction({ type: 'influence', npc: 'maid', set: -90 }));
+    assert.equal(g.porter_influence, -79);
+    assert.equal(g.porter_cascade_heard, true);
+});

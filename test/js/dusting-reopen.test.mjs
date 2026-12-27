@@ -38,7 +38,7 @@ test('a Good lift on file: the lift result is the main view and Dust again is se
     const b = buttons(html);
     assert.ok(!b.some(x => x.primary), 'no primary button: the lift result is the main view, X closes and keeps it');
     assert.ok(!html.includes('data-action="close"'), 'no Close beside the X (A16)');
-    assert.ok(html.includes('The lift is kept.'), 'says the lift is kept');
+    assert.ok(html.includes('It&#39;s in your fingerprint kit.'), 'says where the lift is');
     const again = b.find(x => x.action === 'start');
     assert.ok(again && !again.primary && again.label === 'Dust again', 'Dust again is not primary');
     assert.ok(html.includes('Lifted: 78%, Good.'), 'result line shows percent and rating');
@@ -72,4 +72,13 @@ test('observations and text that say the same thing are shown once; different or
     assert.ok(differ.includes('<p>A smear on the glass.</p>') && differ.includes('<p class="dusting-quote">PROPERTY OF STORES</p>'), 'both shown');
     assert.ok(view({ observations: 'Only observed.' }).includes('<p>Only observed.</p>'), 'observations alone');
     assert.ok(view({ text: 'Only written.' }).includes('<p class="dusting-quote">Only written.</p>'), 'text alone');
+});
+
+test('the lift view adds the surface\'s fingerprintNote, escaped', () => {
+    window.gameState.biometricSamples.push({ sourceObjectId: 'panel_g', quality: 0.8, rating: 'Good', owner: 'X', identified: false });
+    const g = examineGame('panel_g');
+    g.data.fingerprintNote = 'It opens the study safe. <img src=x onerror=alert(1)>';
+    const html = g._htmlExamine();
+    assert.ok(html.includes('fingerprint kit. It opens the study safe. &lt;img'), 'note follows, escaped');
+    assert.ok(!html.includes('<img'), 'no markup from the scenario');
 });
