@@ -7,7 +7,7 @@
 //   what beating a cultist does, the tide (how to accuse is the casebook's notesHow, said once). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set eh_briefing_done.
 // - hub: the safe choice first; "Go below" last once a way is open, and the handler asks before the rite starts; "Report in" once any member has been handed in or revealed (both public acts, so the
-//   menu leaks nothing); "How does the tide work?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale (also last on the kit menu, where a thread may be left). Once pq_finale is set the
+//   menu leaks nothing); "The tide?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale (also last on the kit menu, where a thread may be left). Once pq_finale is set the
 //   menu is gone: one line, then the thread ends.
 // - Report in: #report_in: then a three-way branch (line down, all unmasked, keep at it). "All unmasked" bumps rite_call.
 // - The seal and the last bell open the rite themselves (scenario triggers, open_rite auto) and send a text from this
@@ -144,7 +144,7 @@ This case's progress won't carry over. Start over won't help.
 -> understood
 
 = understood
-+ [Understood.]
++ [Understood. #kind:say]
     Good. See you in the new one. #exit_conversation
     -> hub
 
@@ -155,9 +155,9 @@ This case's progress won't carry over. Start over won't help.
 - call_answer_seconds > 10: Took your sweet time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
 - else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open. #complete_task:lodge_answer_handler
 }
-+ [Who opened it?]
++ [Who opened it? #kind:ask]
     Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
-+ [Go on.]
++ [Go on. #kind:say]
 - I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them.
 We've traced what looks like ENTROPY activity to the Athenaeum. One or two of the five members are dealing with them.
 Find out who, and what for. As far as the lodge knows, you're a hopeful new member.
@@ -206,7 +206,7 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
 
 === lesson_offer ===
 // The opening lesson offer: the turn call makes it (an old game's first call does)
-+ [Talk me through the first few clues.]
++ [Talk me through the first few clues. #kind:ask]
     ~ lodge_lesson_on = true
     Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
     {
@@ -217,7 +217,7 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
     - else:
         -> lesson_directions ->
     }
-+ [I'll work it out myself.]
++ [I'll work it out myself. #kind:say]
     ~ lodge_lesson_off = true
     ~ lodge_lesson_quiet = true
     #set_global:lodge_lesson_quiet:true
@@ -244,9 +244,9 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
     The buyers are a circle who think a sea god, Father Dagon, sleeps under the lodge.
     Tonight's rite is to wake him, and the water rises with him.
 }
-+ [A sea god. Seriously?]
++ [A sea god. Seriously? #kind:ask]
     I've seen the tide gauge. Tonight, I'm taking him seriously.
-+ [What does that change?]
++ [What does that change? #kind:ask]
     Up here, not much. Below, everything.
 - Members will ask you for errands. Run one for the cult and you've helped the rite. Beat one of them and the water drops.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
@@ -324,14 +324,14 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 { is_old_case():
     -> old_case
 }
-+ [Nothing for now.] -> hub_wait
-+ { any_public() } [Report in] -> report_in
-+ { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
-+ { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Go on, then. Show me how the clues work.] -> late_opt_in
-+ [Where do I start?] -> tips
-+ { not pq_finale } [How does the tide work?] -> tide_how
-+ { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
-+ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
++ [Nothing for now. #kind:leave] -> hub_wait
++ { any_public() } [Report in #kind:say] -> report_in
++ { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below. #kind:say] -> ready_below
++ { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Show me how the clues work. #kind:ask] -> late_opt_in
++ [Where do I start? #kind:ask] -> tips
++ { not pq_finale } [The tide? #kind:ask] -> tide_how
++ { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask] -> kit_menu
++ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below #kind:say] -> go_below
 
 = late_opt_in
 // Same writes as accepting in the call. A clue already waiting is taught at once, through the hub.
@@ -381,12 +381,12 @@ At least one of them hasn't been unmasked yet. Look again at anyone you haven't 
 === rite_ready ===
 // Both report_in and ready_below end here once all five are unmasked: the player picks when the rite starts.
 That's every cultist unmasked. Say when and the rite starts.
-+ [Start the rite.]
++ [Start the rite. #kind:say]
     ~ rite_call = rite_call + 1
     // The phone closes by itself (a text thread's #exit_conversation): the rite opens once it is down
     #exit_conversation
     -> END
-+ [Not yet.]
++ [Not yet. #kind:say]
     Fine. Call me back when you're ready. #exit_conversation
     -> hub
 
@@ -420,8 +420,8 @@ Checking the board. #report_in:
 === go_below ===
 // Asked every time, in the same words, so it never says whether anyone is still hidden.
 Any cultist you haven't unmasked will be waiting down there. Go now?
-+ [Yes. I'm going down.] -> go_below_now
-+ [Not yet.]
++ [Yes. I'm going down. #kind:say] -> go_below_now
++ [Not yet. #kind:say]
     Fine. The way down stays open.
     -> hub.choices
 
@@ -519,7 +519,7 @@ Does it show the sign?
 -> ask
 
 = ask
-+ [It shows the sign.]
++ [It shows the sign. #kind:say]
     ~ lodge_lesson_n = lodge_lesson_n + 1
     ~ lodge_lesson_waiting = false
     ~ lodge_lesson_quiet = true
@@ -532,7 +532,7 @@ Does it show the sign?
     - else: If you've read that right, that counts toward two.
     }
     -> after
-+ [It shows something else.]
++ [It shows something else. #kind:say]
     ~ lodge_lesson_n = lodge_lesson_n + 1
     ~ lodge_lesson_waiting = false
     ~ lodge_lesson_quiet = true
@@ -545,7 +545,7 @@ Does it show the sign?
     - else: If you've read that right, that's one more ruled out.
     }
     -> after
-+ [I'm not sure.]
++ [I'm not sure. #kind:ask]
     Find the same picture under "What the icons mean". A star there makes it a sign. No star, and it isn't.
     -> ask
 
@@ -565,15 +565,15 @@ Does it show the sign?
         Next, get another member to show you something. Be friendly first.
     }
 - 2:
-    Next, try a bag or a phone. Members leave them about. "How does the kit work?" here covers the tools.
+    Next, try a bag or a phone. Members leave them about. "The kit?" here covers the tools.
 - else:
     Short version: two signs, in the cult. Three ruled out, cleared.
     That's the lot. Two signs on a row, fight them. You can count now, which puts you ahead of most of the lodge.
     -> hub.choices
 }
 // Thanks goes to the hub top, so a cell that landed while this lesson was open is taught next
-+ [Thanks.] -> hub
-+ [That's enough lessons.]
++ [Thanks. #kind:say] -> hub
++ [That's enough lessons. #kind:say]
     ~ lodge_lesson_off = true
     ~ lodge_lesson_quiet = true
     #set_global:lodge_lesson_quiet:true
@@ -581,14 +581,14 @@ Does it show the sign?
     -> hub.choices
 
 === kit_menu ===
-+ [That's enough for now.] -> hub.choices
-+ {not tool_bags_text} [Bags.] -> tool_bags_text
-+ {not tool_devices_text} [Phones and computers.] -> tool_devices_text
-+ {not tool_raffle_text} [The raffle cards.] -> tool_raffle_text
-+ {not tool_vestry_text} [The vestry reader.] -> tool_vestry_text
-+ {not tool_office_text} [The secretary's office.] -> tool_office_text
++ [That's enough for now. #kind:leave] -> hub.choices
++ {not tool_bags_text} [Bags. #kind:ask] -> tool_bags_text
++ {not tool_devices_text} [Phones and computers. #kind:ask] -> tool_devices_text
++ {not tool_raffle_text} [The raffle cards. #kind:ask] -> tool_raffle_text
++ {not tool_vestry_text} [The vestry reader. #kind:ask] -> tool_vestry_text
++ {not tool_office_text} [The secretary's office. #kind:ask] -> tool_office_text
 // A thread left on this menu reopens here: once the way down is open, Go below is here too, last, with its warning
-+ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
++ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below #kind:say] -> go_below
 
 === kit_after ===
 { tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text:
