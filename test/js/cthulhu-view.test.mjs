@@ -493,3 +493,78 @@ test('beat 3: his eye is open while the stone starts to close and its lid is dow
         v.destroy();
     }
 });
+
+// ---- LR4: the lost ram's wheel framing --------------------------------------------------------------------------
+
+test('wheel framing (lost ram): eased in, as at the wheel wherever the held player stands, painted world covers the view, eased back, old offset back exactly', () => {
+    const sizes = [['844x390', 844, 390, 58, true], ['667x375', 667, 375, 58, true], ['1920x1080 (zoom 1)', 1920, 1080, 90, false], ['1920x1080 (zoom 2)', 960, 540, 45, false]];
+    for (const [name, viewW, viewH, hudPx, touch] of sizes) {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+        const sc = fakeScene(true);
+        sc.cameras.main.width = viewW; sc.cameras.main.height = viewH;
+        let off = null;
+        sc.cameras.main.followOffset = { x: 3, y: -7 };
+        sc.cameras.main.setFollowOffset = (x, y) => { off = [x, y]; };
+        let t = 0;
+        const cfg = resolveFightConfig({ room: 'run_deck' });
+        const p = { x: 256, y: 192, body: { bottom: 228 } };
+        const v = createCthulhuView(sc, cfg, { reducedMotion: false, touch, now: () => t, viewMetrics: () => ({ viewH, hudPx }), player: () => p });
+        const step = (ms) => { t += ms; sc.handlers.update(); return { cx: p.x - off[0], cy: p.y - off[1] }; };   // the view's centre
+        v.setVisible(true); v.setState('high'); v.setHeight(310);
+        step(1000);
+        const wheel = step(16);   // the view with the player at the wheel
+        // Held aft and to starboard, where the live run had him.
+        p.x = 400; p.y = 290; p.body.bottom = 326;
+        const normal = step(16);
+        assert.equal(off[0], 3, `${name}: the normal framing never moves x`);
+        v.wheelFraming(true);
+        let last = normal, most = 0;
+        for (let e = 0; e < 600; e += 16) {
+            const c = step(16);
+            most = Math.max(most, Math.abs(c.cx - last.cx), Math.abs(c.cy - last.cy));
+            last = c;
+        }
+        const span = Math.max(Math.abs(wheel.cx - normal.cx), Math.abs(wheel.cy - normal.cy));
+        assert.ok(most <= Math.ceil(span * 0.07) + 1, `${name}: eased, no snap (${most} px a frame of ${span})`);
+        assert.deepEqual(last, wheel, `${name}: framed as at the wheel`);
+        const edges = worldEdges({ lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW, viewH });
+        const covered = (c) => c.cx - viewW / 2 >= edges.L && c.cx + viewW / 2 <= edges.R && c.cy - viewH / 2 >= edges.T && c.cy + viewH / 2 <= edges.B;
+        assert.ok(covered(last), `${name}: the painted world covers the view`);
+        v.setState('recoil'); v.recoil();
+        for (let e = 0; e < 3000; e += 100) { const c = step(100); assert.ok(covered(c), `${name}: covered in the recoil at ${e} ms`); }
+        assert.equal(step(100).cy, wheel.cy, `${name}: the look-up is over`);
+        v.setState('high'); step(16);
+        // In the recoil the look-up is not capped by the walk rule: the view rises by the full 60 px.
+        v.setState('recoil'); v.recoil(); const up = step(1500);
+        assert.equal(wheel.cy - up.cy, 60, `${name}: the full look-up`);
+        v.setState('high'); step(16);
+        v.wheelFraming(false);
+        last = step(16); most = 0;
+        for (let e = 0; e < 600; e += 16) { const c = step(16); most = Math.max(most, Math.abs(c.cx - last.cx), Math.abs(c.cy - last.cy)); last = c; }
+        assert.ok(most <= Math.ceil(span * 0.07) + 1, `${name}: eased back (${most})`);
+        assert.deepEqual(last, normal, `${name}: back to the normal framing`);
+        v.wheelFraming(true); step(200);
+        v.setVisible(false);
+        assert.deepEqual(off, [3, -7], `${name}: leaving the room puts the old offset back`);
+        v.setVisible(true); step(500);
+        assert.equal(off[0], 3, `${name}: back in the room the normal framing until told again`);
+        v.destroy();
+        assert.deepEqual(off, [3, -7]);
+    }
+});
+
+test('wheel framing: reduced motion has no look-up there either', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    const offs = [];
+    sc.cameras.main.setFollowOffset = (x, y) => offs.push(y);
+    let t = 0;
+    const p = { x: 256, y: 192, body: { bottom: 228 } };
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: true, touch: true, now: () => t,
+        viewMetrics: () => ({ viewH: 390, hudPx: 80 }), player: () => p });
+    v.setVisible(true); v.wheelFraming(true); t += 500; sc.handlers.update();
+    const rest = offs.at(-1);
+    v.setState('recoil'); v.recoil(); t += 1500; sc.handlers.update();
+    assert.equal(offs.at(-1), rest);
+    v.destroy();
+});
