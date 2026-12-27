@@ -111,3 +111,61 @@ test('over a scene the strip hides while a dialog or the key sheet is open in it
     delete win.MinigameFramework;
     s.t.removeKeyHandler();
 });
+
+// Boxes measured on the live game (live2/phone shots) with a basics strip over the open casebook
+const MEASURED = [
+    { w: 667, h: 375, strip: rect(16, 6, 634, 120), x: rect(615, 19, 27, 27), clash: true },
+    { w: 844, h: 390, strip: rect(103, 6, 637, 84), x: rect(774, 36, 27, 27), clash: false }
+];
+
+for (const m of MEASURED) {
+    test(`${m.w}x${m.h}: a basics step waits while the casebook, laptop or a dialog is open`, async () => {
+        size(m.w, m.h);
+        document.body.innerHTML = '';
+        assert.equal(overlap(m.strip, m.x), m.clash, 'the measured fault');
+        const open = (scene) => { win.MinigameFramework = { currentMinigame: scene }; };
+        const casebookScene = { _sceneType: 'intel-board' };
+        win.tutorialCasebook = { inTutorialScene: () => !!win.MinigameFramework?.currentMinigame };
+        const t = new TutorialManager();
+        t.createTutorialOverlay();
+        t.active = true;
+        const overlay = t.tutorialOverlay;
+        overlay.querySelector('.tutorial-panel').getBoundingClientRect = () => m.strip;
+        t.steps = [
+            { title: 'Movement', instruction: '', objective: '', checkComplete: () => false },
+            { title: 'Running', instruction: '', objective: '', checkComplete: () => false }
+        ];
+        t.counted = t.steps;
+        const tick = () => new Promise((r) => setTimeout(r, 250));
+        const shown = () => overlay.style.visibility !== 'hidden';
+        try {
+            open(casebookScene);   // Continue was pressed over the casebook
+            t.showStep(0);
+            assert.equal(shown(), false, 'never starts over it');
+            t.stepReady = true;
+            t.onKeyDown({ key: 'Enter', preventDefault() {} });
+            assert.equal(t.currentStep, 0, 'Enter does nothing while it waits');
+            open(null);
+            await tick();
+            assert.equal(shown(), true, 'starts once it is closed');
+            for (const scene of [casebookScene, { _sceneType: 'container' }]) {
+                open(scene);
+                await tick();
+                assert.equal(shown(), false, `${scene._sceneType} opened during the step`);
+                open(null);
+                await tick();
+                assert.equal(shown(), true);
+            }
+            const dialog = document.body.appendChild(document.createElement('div'));
+            dialog.className = 'game-confirm-overlay';
+            await tick();
+            assert.equal(shown(), false, 'a dialog');
+            dialog.remove();
+            await tick();
+            assert.equal(shown(), true);
+        } finally {
+            t.active = false;
+            open(null);
+        }
+    });
+}

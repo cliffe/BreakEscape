@@ -684,6 +684,7 @@ export class TutorialManager {
      */
     onKeyDown(event) {
         if (!this.active || !this.stepReady || event.key !== 'Enter') return;
+        if (this.tutorialOverlay?.style?.visibility === 'hidden') return;   // a screen is open over the step
         if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
         if (this.inputBelongsToOther(event)) return;
         event.preventDefault?.();
@@ -871,12 +872,11 @@ export class TutorialManager {
                 clearInterval(interval);
                 return;
             }
-            // Casebook steps keep their highlight and layer up to date while the step is shown
-            if (step.casebookStep) {
-                // Once done, no highlight: during the "Done" pause it would ask for the action again
-                this.updateCasebookLayer(step, { done });
-                if (!done) this.updateHighlight(step);
-            }
+            // Every step keeps its layer up to date (the strip goes while a screen is open);
+            // casebook steps their highlight too. Once done, no highlight: during the "Done" pause
+            // it would ask for the action again
+            this.updateCasebookLayer(step, { done });
+            if (step.casebookStep && !done) this.updateHighlight(step);
             if (done) return;
 
             let complete = false;
@@ -892,7 +892,6 @@ export class TutorialManager {
                 nextButton.style.display = 'inline-block';
                 nextButton.textContent = 'Continue →';
                 this.setStepReady(nextButton);
-                if (!step.casebookStep) clearInterval(interval);
 
                 // The player presses Continue, except for casebook steps done by doing them: a
                 // Continue inside the casebook is out of reach of Enter, so they move on by themselves
@@ -950,8 +949,14 @@ export class TutorialManager {
             overlay.classList.toggle(OVER_MINIGAME_CLASS, over);
             this.applyCompactLayout();
         }
-        // The strip lies above the whole scene, so it goes away rather than cover a dialog in it
-        const covering = over && !!window.MinigameFramework?.currentMinigame?.container?.querySelector?.(SCENE_DIALOGS);
+        // The strip lies above everything, so it goes away rather than cover a close button or a
+        // dialog: a dialog in one of its own scenes, any other screen, and for a basics step any screen
+        // at all (the step waits until the player has closed it)
+        const scene = window.MinigameFramework?.currentMinigame;
+        const covering = over
+            ? !!scene?.container?.querySelector?.(SCENE_DIALOGS)
+            : (!!scene && !scene._ending)
+                || (typeof document !== 'undefined' && !!document.querySelector?.('.game-confirm-overlay'));
         if (overlay.style) overlay.style.visibility = covering ? 'hidden' : '';
         const preferred = over ? 'bottom' : (step?.place || 'top');
         if (!step?.casebookStep || !overlay.dataset) {
