@@ -195,6 +195,15 @@ module BreakEscape
       assert_equal 'Wall card', entry[:where]
     end
 
+    test 'm3: a card counts only on what the page records: readable, with the key in its text' do
+      unread = card('unread', "Key #{KEY_A}").except('readable')
+      observed = card('seen', 'A card.').merge('observations' => "Key #{KEY_B}")
+      data = scenario(objects: [unread, observed])
+      game = build_game(data)
+      game.merge_wifi_cards_seen!({ 'unread' => true, 'seen' => true }, scenario: data)
+      assert_nil game.player_state['wifiCardsSeen']
+    end
+
     test 'merge_wifi_cards_seen! keeps a served card holding a key and drops everything else' do
       data = scenario(objects: [card('wallcard', "Key #{KEY_A}"), card('flavour', 'Mind the step')],
                       extra_rooms: { 'vault' => { 'type' => 'room_office', 'connections' => {},

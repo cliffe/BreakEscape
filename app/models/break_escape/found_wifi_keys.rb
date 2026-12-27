@@ -44,6 +44,9 @@ module BreakEscape
     # The text fields a player reads on an object (NpcHabits::Clues::TEXT_FIELDS less the name,
     # which is a label, not where a key is written), and its *Variants copies.
     WIFI_TEXT_FIELDS = %w[text observations postitNote].freeze
+    # The page records a card only from the text it shows (recordWifiCardSeen), so a key held only in
+    # observations or postitNote is not "in view"
+    IN_VIEW_TEXT_FIELDS = %w[text].freeze
     MAIL_TEXT_FIELDS = %w[subject body text].freeze
     # Bounds on the client-synced notes read per request (hostile saves)
     MAX_NOTES_READ = 500
@@ -337,11 +340,12 @@ module BreakEscape
       Array(list).each do |obj|
         next unless obj.is_a?(Hash)
 
-        text = wifi_object_text(obj)
+        in_view = wifi_in_view?(obj)
+        text = wifi_object_text(obj, in_view ? IN_VIEW_TEXT_FIELDS : WIFI_TEXT_FIELDS)
         unless text.empty?
           out << { text: text, where: wifi_where(obj['name']), room: room, locks: locks, pc: pc, gate: gate,
                    item_id: obj['id'].is_a?(String) && !obj['id'].empty? ? obj['id'] : nil, carried: carried,
-                   in_view: wifi_in_view?(obj),
+                   in_view: in_view,
                    obj: obj, ancestors: ancestors, top: ancestors.first || obj }
         end
         walk_wifi_objects(obj['contents'], out, room: room, locks: wifi_inner_locks(obj, locks),
@@ -354,7 +358,10 @@ module BreakEscape
     # false, or any fixed text file (its reader adds a note only on request). Matches the page's
     # recordWifiCardSeen (interactions.js).
     def wifi_in_view?(obj)
-      obj['takeable'] != true && (obj['addToNotes'] == false || obj['type'] == 'text_file')
+      return false if obj['takeable'] == true
+      return true if obj['type'] == 'text_file'
+
+      !!obj['readable'] && obj['addToNotes'] == false
     end
 
     # A locked container's id joins the locks its contents wait on (opened once in unlockedObjects).
@@ -365,15 +372,15 @@ module BreakEscape
       locks + [obj['id'].is_a?(String) && !obj['id'].empty? ? obj['id'] : :unopenable]
     end
 
-    def wifi_object_text(obj)
-      texts = WIFI_TEXT_FIELDS.filter_map { |f| obj[f] if obj[f].is_a?(String) && !obj[f].empty? }
+    def wifi_object_text(obj, fields = WIFI_TEXT_FIELDS)
+      texts = fields.filter_map { |f| obj[f] if obj[f].is_a?(String) && !obj[f].empty? }
       obj.each do |key, value|
         next unless key.to_s.end_with?('Variants', 'variants') && value.is_a?(Array)
 
         value.each do |variant|
           next unless variant.is_a?(Hash)
 
-          WIFI_TEXT_FIELDS.each { |f| texts << variant[f] if variant[f].is_a?(String) && !variant[f].empty? }
+          fields.each { |f| texts << variant[f] if variant[f].is_a?(String) && !variant[f].empty? }
         end
       end
       texts.join("\n")
