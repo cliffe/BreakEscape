@@ -361,6 +361,12 @@ const rested = (text, tags = [], extra = {}) => seededContextLine({
     seeded: { text, tags, parseLine, speakerFromTags, isChoiceEcho, ...extra }, choices: [{ text: 'Leave' }]
 });
 
+test('seeded: a line that carried an exit tag (a goodbye) is never repeated on reopen (A2 item 5)', () => {
+    assert.equal(rested('Mind how you go.\n', ['exit_conversation']), null);
+    assert.equal(rested('Mind how you go.\n', ['speaker:instructor', ' end_conversation ']), null);
+    assert.deepEqual(rested('Mind how you go.\n', ['speaker:instructor']), { text: 'Mind how you go.', speaker: 'instructor' }, 'no exit tag: shown as before');
+});
+
 test('seeded: an untagged, unprefixed line is the main NPC\'s', () => {
     assert.deepEqual(rested('Ask about any scan type.\n'), { text: 'Ask about any scan type.', speaker: 'instructor' });
 });

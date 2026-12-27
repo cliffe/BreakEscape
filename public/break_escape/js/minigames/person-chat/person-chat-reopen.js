@@ -341,7 +341,7 @@ function choiceStarts(getSource) {
  * server-seeded position rested on (story.state.currentText once restored). The player
  * has seen it, because a snapshot is settled only once its lines are on screen.
  * A line with no "Name:" prefix and no speaker tag is the main NPC's, as in
- * determineSpeaker. Skipped when it is blank, a narrator or player line, the echo of a
+ * determineSpeaker. Skipped when it is blank, carries an exit tag (a goodbye), a narrator or player line, the echo of a
  * choice about to be shown, or an untagged echo of any choice (isChoiceEcho).
  * @param {Object} opts
  * @param {Object|null} opts.seeded - { text, tags, parseLine(line), speakerFromTags(tags),
@@ -351,6 +351,8 @@ function choiceStarts(getSource) {
  */
 export function seededContextLine({ seeded, choices }) {
     if (!seeded || typeof seeded.text !== 'string') return null;
+    // A goodbye (the line carried #exit_conversation): a reopened chat must not say it again (A2 item 5)
+    if ((seeded.tags || []).some(isExitTag)) return null;
     const line = seeded.text.split('\n').map(l => l.trim()).filter(Boolean).pop();
     if (!line) return null;
     let text = line;
