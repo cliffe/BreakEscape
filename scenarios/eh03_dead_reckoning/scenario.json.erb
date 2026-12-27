@@ -196,6 +196,7 @@ v_roles = [
     "s_conor_forward": false,
     "s_luis_forward": false,
     "s_briefing_done": false,
+    "s_key_shown": false,
     "s_debrief_go": false,
     "s_signoff_told": false,
     "lore_f_asleep": false,
@@ -801,7 +802,18 @@ end
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "storyPath": <%= v_ink.call('handler_quay').to_json %>, "currentKnot": "start",
           "nonCombatant": true, "staff": false, "behavior": { "initiallyHidden": true },
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "s_briefing_done" } }
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "s_briefing_done" },
+<%# The opening ends on the casebook with its key showing (README_scenario_design.md, "Ending an opening chat on the casebook").
+    s_briefing_done is set only by the closing tag line after the last spoken line, so an early close (X, Esc) opens nothing.
+    s_key_shown stops a later close opening it again. This is the only conversation or minigame on this close: the fight hold
+    (t_s_hold_on_quay_close) is a plain set_global, the phone record's early-close water text needs s_briefing_done unset, and
+    the other water text waits for an idle player (waitUntilIdle), so it comes after the casebook closes. %>
+          "eventMappings": [
+            { "eventPattern": "conversation_closed:handler_quay", "onceOnly": true,
+              "condition": "globalVars.s_briefing_done === true && !globalVars.s_key_shown",
+              "setGlobal": { "s_key_shown": true },
+              "openMinigame": { "type": "case-file", "minigameData": { "mode": "deduction", "openKey": true } } }
+          ] }
       ],
       "objects": <%= v_objs['bridge'].to_json %>
     },

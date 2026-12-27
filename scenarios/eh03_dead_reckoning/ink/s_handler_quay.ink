@@ -1,7 +1,7 @@
 // The Handler in person on the quay: the opening only. Opens by itself at the start (timedConversation on
 // handler_quay, skipIfGlobal s_briefing_done). He is ashore, so his record is hidden on the map (behavior.initiallyHidden)
-// and never talkable; home knot `start` just closes. s_briefing_done is set on the last step only, so a reload
-// part-way plays it all again.
+// and never talkable; home knot `start` just closes. s_briefing_done is set on the closing tag line only, after the
+// last spoken line, so a reload part-way plays it all again.
 // Lines use the id prefix `handler_quay:` (shown as "Handler"): a plain "Handler:" matches the phone record's id first.
 // Synced scenario global (also read by s_handler.ink)
 VAR s_briefing_done = false
@@ -33,8 +33,10 @@ handler_quay: Any two of those four, and they're a cultist.
 = sail
 // S2 "at sea": the quay picture stands in until a sea picture exists; swap the path here.
 Background[assets/backgrounds/rooms/eh_lodge_quay.png]:
-// EH1's opt-in openKey option goes on this trigger_minigame tag when it lands (not built here).
-Narrator[none]: She sailed that evening, with you aboard. By midnight she was off course again. Your casebook has the four signs, and room for whatever you find. #trigger_minigame:case-file mode=deduction
-~ s_briefing_done = true
-#exit_conversation
+// No casebook tag here: a tag on the last line reopened this chat when the board closed. The closing tags go on their
+// own line after the last spoken one (on that line itself the chat would close before it shows). They set
+// s_briefing_done and close the chat; handler_quay's conversation_closed mapping then opens the casebook with its
+// key showing (openKey). See README_scenario_design.md, "Ending an opening chat on the casebook".
+Narrator[none]: She sailed that evening, with you aboard. By midnight she was off course again. Your casebook has the four signs, and room for whatever you find.
+# set_global:s_briefing_done:true # exit_conversation
 -> DONE

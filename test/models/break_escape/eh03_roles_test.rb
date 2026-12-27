@@ -236,6 +236,38 @@ module BreakEscape
       assert_ink(/=== opening ===\n(?:\s*\/\/[^\n]*\n)*~ s_call_answered = true/, ink('s_handler_quay'))
     end
 
+    # README_scenario_design.md, "Ending an opening chat on the casebook": a casebook tag on the last line reopened the
+    # chat when the board closed. Tags on their own line set the done global and exit; the contact's close opens the board.
+    test 'the opening on the quay ends on the casebook through its close mapping, not a tag' do
+      assert_equal 'on_resume', data['show_scenario_brief']
+      assert_equal false, data['globalVariables']['s_briefing_done']
+      assert_equal false, data['globalVariables']['s_key_shown']
+      assert_equal 's_briefing_done', npc('handler_quay').dig('timedConversation', 'skipIfGlobal')
+      on_close = ->(m) { m['eventPattern'] == 'conversation_closed:handler_quay' }
+      opens = %w[conversationMode targetKnot openMinigame background]
+      shows = npcs.flat_map { |n| (n['eventMappings'] || []).select(&on_close).map { |m| [n['id'], m] } }
+                  .select { |_, m| opens.any? { |k| m.key?(k) } }
+      assert_equal 1, shows.size, 'only one conversation or minigame on the close of the opening'
+      who, board = shows.first
+      assert_equal 'handler_quay', who
+      assert_equal true, board['onceOnly']
+      assert_equal 'globalVars.s_briefing_done === true && !globalVars.s_key_shown', board['condition']
+      assert_equal({ 's_key_shown' => true }, board['setGlobal'])
+      assert_equal({ 'type' => 'case-file', 'minigameData' => { 'mode' => 'deduction', 'openKey' => true } }, board['openMinigame'])
+      # A text on the same close only follows an early close (no casebook then).
+      npcs.flat_map { |n| (n['eventMappings'] || []).select(&on_close) }.select { |m| m['sendTimedMessage'] }.each do |m|
+        assert_includes m['condition'], 's_briefing_done !== true'
+      end
+      data['triggers'].select { |t| t['on'] == 'conversation_closed:handler_quay' }.each do |t|
+        assert_equal %w[set_global], t['actions'].map { |a| a['type'] }.uniq, t['id']
+      end
+      src = ink('s_handler_quay')
+      assert_not src.include?('trigger_minigame'), 'no casebook tag in the opening'
+      # The last spoken line carries no tag; the closing tags follow on their own line.
+      assert_ink(/^Narrator\[none\]: [^#\n]+\n# set_global:s_briefing_done:true # exit_conversation\n-> DONE\s*\z/, src)
+      assert_not src.match?(/^~ s_briefing_done = true/), 'the done global is set by the closing tag line only'
+    end
+
     test 'a knocked-out passenger or cook says nothing when the other is shot' do
       { 'luis' => 'beatrix', 'beatrix' => 'luis' }.each do |target, witness|
         flag = "s_down_#{witness}"
