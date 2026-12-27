@@ -77,8 +77,9 @@ module BreakEscape
     # The one earn point (§5.14 "Earning a cell"). Adds each cell id not already earned to the record's
     # `earned`, skipping a faded one when `fade_check` (every server-earned route; the claim judges its
     # route's `closedBy` instead). Does not save: every caller saves. Returns the ids newly earned.
-    # Runs each new cell's `onEarn` (P10-S2).
-    def earn_cells!(ids, fade_check: true)
+    # Runs each new cell's `onEarn` (P10-S2). `origin` (clue rules 4.1): a Hash, or a callable taking the id,
+    # stored for each newly earned cell as its first-found record (DeductionOrigins).
+    def earn_cells!(ids, fade_check: true, origin: nil)
       return [] unless deduction_case?
 
       cells = deduction_cell_ids
@@ -91,6 +92,7 @@ module BreakEscape
 
         record['earned'] << id
         added << id
+        record_deduction_origin!(id, origin) if origin
       end
       added.each { |id| run_on_earn!(id) }
       added
@@ -238,6 +240,7 @@ module BreakEscape
       if facts.is_a?(Hash)
         earned = deduction_earned_cells
         (deduction_cell_ids - earned).each { |id| facts.delete(id) }
+        add_deduction_origins!(facts) # clue rules 4.3: each held fact carries its first-found record
       end
       withhold_case_ties!(filtered)
       filtered
@@ -369,7 +372,7 @@ module BreakEscape
       return refused if passing.empty?
 
       held_before = route_held_object_ids
-      added = earn_cells!(passing - earned, fade_check: false)
+      added = earn_cells!(passing - earned, fade_check: false, origin: ->(f) { claim_origin(f, via, id) })
       save! if added.any?
       body = { granted: true, facts: deduction_cell_entries(passing) }
       # MCI J (M1): the route objects this grant just made fully held, in this answer only (never stored, never re-sent)
@@ -384,7 +387,7 @@ module BreakEscape
       held = Array(player_state['earnedFacts']).include?(fact)
       return refused unless held || hearsay_claim_ok?(fact, via, npc_id)
 
-      save! if !held && stamp_earned_facts!([fact]).any?
+      save! if !held && stamp_earned_facts!([fact], origin: talk_origin(npc_id, how: 'heard')).any?
       { status: :ok, body: { granted: true, facts: { fact => public_intel_entry(fact) } } }
     end
 
@@ -568,6 +571,8 @@ module BreakEscape
         entry = facts[id].deep_dup
         BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
         BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
+        origin = deduction_origin(id)
+        entry['origin'] = origin.deep_dup if origin
         out[id] = entry
       end
     end
@@ -837,7 +842,7 @@ module BreakEscape
         return { status: :unprocessable_entity, body: { error: 'item not held', case: deduction_client_case } }
       end
 
-      earn_cells!(cells, fade_check: false)
+      earn_cells!(cells, fade_check: false, origin: { 'how' => 'favour', 'from' => s })
       rec['favours'] << s
       write_server_globals!("deduction_favour_#{s}" => true)
       deduction_mark_ran!(token)
@@ -953,14 +958,14 @@ module BreakEscape
           unlock_object!(action['objectId'].to_s) if action['objectId'].present?
         when 'grant_fact'
           if deduction_cell_ids.include?(action['fact'])
-            earn_cells!([action['fact']], fade_check: false)
+            earn_cells!([action['fact']], fade_check: false, origin: { 'how' => 'story' })
             entry = deduction_cell_entries([action['fact']])[action['fact']]
             effect['entry'] = entry if entry
           end
         when 'grant_facts'
           cells = BreakEscape::DeductionRoutes.fact_ids(action['facts']) & deduction_cell_ids
           if cells.any?
-            earn_cells!(cells, fade_check: false)
+            earn_cells!(cells, fade_check: false, origin: { 'how' => 'story' })
             effect['entries'] = deduction_cell_entries(cells)
           end
         end
@@ -1536,12 +1541,7 @@ module BreakEscape
     def deduction_claim_ok?(fact, via, id)
       return false unless CLAIM_VIAS.include?(via)
 
-      entry = BreakEscape::DeductionRoutes.intel_facts(scenario_data)[fact]
-      return false unless entry.is_a?(Hash) && entry['deduction'].is_a?(Hash)
-
-      route = Array(entry['deduction']['routes']).find do |r|
-        r.is_a?(Hash) && r['via'] == via && (%w[osint mail].include?(via) || r['id'] == id)
-      end
+      route = deduction_claim_route(fact, via, id)
       return false unless route
       return false if Array(route['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) }
 

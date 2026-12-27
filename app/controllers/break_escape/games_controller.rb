@@ -5630,7 +5630,7 @@ module BreakEscape
         when 'grant_fact'
           # S7: the server has just accepted the flag, so the fact is earned. Stamped in memory;
           # the save below writes it. The reward is forwarded as set_global is.
-          @game.stamp_earned_facts!([reward['fact']])
+          @game.stamp_earned_facts!([reward['fact']], origin: { 'how' => 'flag' })
           # R1-S1: the bootstrap withholds the fact's entry until it is earned, so it rides here
           entry = @game.earned_fact_entries([reward['fact']])[reward['fact']]
           results << (entry ? reward.merge('entry' => entry) : reward)
@@ -5642,7 +5642,7 @@ module BreakEscape
           # without a case keeps the old answer (`unknown`, nothing awarded; §4.10 invariant 6).
           if @game.deduction_case?
             ids = Array(reward['facts']).grep(String).uniq
-            @game.stamp_earned_facts!(ids)
+            @game.stamp_earned_facts!(ids, origin: { 'how' => 'flag' })
             entries = @game.earned_fact_entries(ids)
             results << reward.merge('facts' => ids.select { |f| entries.key?(f) }, 'entries' => entries)
           else

@@ -365,7 +365,14 @@ module BreakEscape
     # Returns the ids newly earned.
     def earn_read_feed_cells!
       todo = feed_cells_read_unearned
-      todo.empty? ? [] : earn_cells!(todo)
+      todo.empty? ? [] : earn_cells!(todo, origin: ->(c) { feed_cell_origin(c) })
+    end
+
+    # Clue rules 4.2: a feed read is research. Its words are the cell's authored osint route place, when it has one.
+    def feed_cell_origin(cell)
+      route = deduction_claim_route(cell, 'osint', nil)
+      place = route && BreakEscape::DeductionOrigins.place_words(route['place'])
+      place ? { 'how' => 'osint', 'place' => place } : { 'how' => 'osint' }
     end
 
     # The sync's earn point: a cheap player_state gate first (nothing served, no write), then the full row.

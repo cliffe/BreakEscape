@@ -251,7 +251,7 @@ module BreakEscape
     def deduction_complete_quest!(suspect, quest, cells, member, token)
       rec = deduction_record!
       guilty = member && deduction_truth.dig(suspect, 'status') == BreakEscape::DeductionEval::GUILTY
-      earn_cells!(cells, fade_check: false) if cells.any?
+      earn_cells!(cells, fade_check: false, origin: { 'how' => 'errand', 'from' => suspect }) if cells.any?
       (rec['quests'] ||= []) << suspect
       globals = { "pq_#{suspect}_handed" => true }
       globals["pq_#{suspect}_revealed"] = true if guilty

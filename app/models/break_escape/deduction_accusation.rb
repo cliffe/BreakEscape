@@ -781,7 +781,7 @@ module BreakEscape
       return nil unless accusation_move!(suspect, SETTLEABLE_STATES, 'settled', 'result' => guilty ? 'beaten' : 'wronged')
 
       cells = deduction_settle_cells(suspect)
-      earn_cells!(cells, fade_check: false) if cells.any?
+      earn_cells!(cells, fade_check: false, origin: { 'how' => 'search', 'from' => suspect }) if cells.any?
       globals = { "pq_#{suspect}_#{guilty ? 'beaten' : 'wronged'}" => true }
       globals["pq_#{suspect}_revealed"] = true if guilty
       # A fight lost earlier is superseded in the same save: at most one of lost, beaten and wronged is true
