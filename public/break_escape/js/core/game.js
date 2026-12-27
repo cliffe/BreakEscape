@@ -3683,7 +3683,8 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                 // lying on her do not leave the search out of the pick (join_proof M)
                 const body = obj.scenarioData?.type === 'body_search' ? window.bodySearch?.bodyOf?.(obj) : null;
                 const onBody = !!body && hitsBounds(body) && (npcOnFigure ? npcOnFigure(body) : true);
-                if (!onBody && (obj.isSwivelChair || obj._hidingSpot || obj._hpOrig ? !tapHits(Infinity, Infinity, obj) : !tapHits(obj.x, obj.y, obj))) return;
+                const ownHit = obj.isSwivelChair || obj._hidingSpot || obj._hpOrig ? tapHits(Infinity, Infinity, obj) : tapHits(obj.x, obj.y, obj);
+                if (!onBody && !ownHit) return;
                 const data = obj.scenarioData || {};
                 const name = data.name || obj.name || 'Item';
                 const detail = worldObservations(data, resolveObjectField(data, 'observations', obj.observations || null), window.pcSessions);
@@ -3698,6 +3699,8 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     detail,
                     icon,
                     isObject: true,
+                    // Here only because the tap is on the lying body: gives way to someone standing over it (tapPickList)
+                    viaBody: onBody && !ownHit,
                     isChair: !!obj.isSwivelChair || seat,
                     tooHigh: !!window.highObjects?.outOfReach?.(obj),   // usable only from a chair (withoutChairsIfOthers)
                     fromChair: data.high === true && !window.highObjects?.outOfReach?.(obj),   // and he stands on one (ownSeatPick)

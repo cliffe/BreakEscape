@@ -262,6 +262,37 @@ test('handler body search: a tap off her figure is unchanged (the drop alone)', 
     w.tap(212, 124);                             // the charger, outside her figure
     assert.deepEqual(w.log, ['use:charger']);
 });
+// Someone standing over the body: her figure x 198-218, y 72-112, drawn above the lying one
+function bodyUnderNpc(extra = {}, props = []) {
+    const body = npc('ravi', 200, 100, { depth: 50 });
+    const spot = sprite('search_ravi', 172, 70, 32, 32, { originX: 0.5, originY: 0.5, depth: 4900,
+        data: { type: 'body_search', suspect: 'ravi' } });
+    const menon = npc('menon', 208, 90, { depth: 90, ...extra });
+    const w = world({ player: { x: 185, y: 100 }, objects: [spot, ...props], npcs: [body, menon], ko: ['ravi'] });
+    w.win.bodySearch = { bodyOf: (o) => (o === spot ? body : null) };
+    return w;
+}
+test('handler body search: a standing person over the body takes the tap on their figure: talk only', () => {
+    const w = bodyUnderNpc();
+    w.tap(208, 95);                              // on both figures, off the spot and its slop
+    assert.deepEqual(w.log, ['talk:menon']);
+});
+test('handler body search: a tap on the clear part of the body, beside the standing person, searches', () => {
+    const w = bodyUnderNpc();
+    w.tap(194, 118);                             // the body's legs, outside the standing figure
+    assert.deepEqual(w.log, ['use:search_ravi']);
+});
+test('handler body search: a leaving person over the body does not take the search away', () => {
+    const prev = globalThis.window.workstationState;
+    // Leaving: on the move from the desk whose empty box also holds the tap
+    globalThis.window.workstationState = { leftBy: (obj, who) => obj === 'desk' && who === 'menon' };
+    try {
+        const desk = sprite('desk', 204, 90, 12, 12, { depth: 10, shape: () => false });
+        const w = bodyUnderNpc({ body: { velocity: { x: 40, y: 0 } } }, [desk]);
+        w.tap(208, 95);
+        assert.ok(w.log.length === 1 && w.log[0].includes('search_ravi'), w.log.join());
+    } finally { globalThis.window.workstationState = prev; }
+});
 
 // ── M1: an in-reach NPC over a far object ──
 test('handler M1: a tap on Sarah\'s figure over the far directory talks to her, no menu', () => {
