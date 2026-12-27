@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Choice kinds",
+  "description": "Engine trial: a #kind:<name> tag inside a choice's brackets shows a kind icon (ask, trick, help, show, accuse, tech, leave) beside the choice in face-to-face and phone chats; an untagged choice keeps an empty slot so the text lines up.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "choice_kinds",
+  "test_objective": "The Clerk's and Dispatch's eight-choice menus show seven different icons and one empty slot, with the text aligned and the number keys still working"
+}
