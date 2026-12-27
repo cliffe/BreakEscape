@@ -26,6 +26,8 @@ VAR colin_beaten_seen = false
 VAR colin_wronged_seen = false
 VAR colin_found_seen = false
 VAR colin_cleared_seen = false
+// Set while the hand-over warning is on screen, so a reopen shows it again
+VAR colin_confirm_open = false
 
 // The other four, for his one line after anyone is knocked out (v_colin_saw_ko) and to drop rumours about anyone down
 VAR v_colin_saw_ko = false
@@ -51,9 +53,10 @@ Colin Thwaite: Evening. Colin. Room eighteen, same week every November for twent
 Colin Thwaite: You couldn't do me a favour? I left my key ring at the desk and Lorna's put it in the kitchen key safe. She keeps meaning to fetch it. #set_global:pq_v_colin_taken:true
 ~ pq_v_colin_taken = true
 Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before the morning tide.
-+ [I'll keep an eye out for it.]
++ {not pq_v_colin_early and not pq_v_colin_ready} [I'll keep an eye out for it.]
     Colin Thwaite: Good of you. I'll be here, or on the wall.
     -> hub
++ {pq_v_colin_early or pq_v_colin_ready} [I've already got it.] -> already
 + [What's so special about the morning tide?]
     Colin Thwaite: The bass come in on the turn. Miss it and you've driven up here for nothing.
     -> hub
@@ -141,13 +144,25 @@ Colin Thwaite: My key ring. It's in the key safe in the kitchen. Van and boat sh
 Narrator: You decide to hold on to it until you've looked at Colin's tackle box and his room.
 -> hub.topics
 
+=== already ===
+{ pq_v_colin_ready: -> hand_over }
+-> early
+
 === hand_over ===
-Colin Thwaite: That's the one. Where did you find it?
-Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
+{ colin_confirm_open:
+    Narrator: You still have it. Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
+- else:
+    ~ colin_confirm_open = true
+    Colin Thwaite: That's the one. Where did you find it?
+    Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
+}
 + [Not just yet.]
+    ~ colin_confirm_open = false
     Colin Thwaite: Suit yourself. I'll ask the kitchen again in the morning.
     -> hub.topics
-+ [Here you are.] -> give
++ [Here you are.]
+    ~ colin_confirm_open = false
+    -> give
 
 === give ===
 Narrator: You give Colin the key ring. #quest:v_colin

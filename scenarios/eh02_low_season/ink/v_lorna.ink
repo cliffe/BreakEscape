@@ -29,6 +29,8 @@ VAR lorna_beaten_seen = false
 VAR lorna_wronged_seen = false
 VAR lorna_found_seen = false
 VAR lorna_cleared_seen = false
+// Set while the hand-over warning is on screen, so a reopen shows it again
+VAR lorna_confirm_open = false
 
 // The other four, for her one line after anyone is knocked out (v_lorna_saw_ko) and to drop rumours about anyone down
 VAR v_lorna_saw_ko = false
@@ -68,9 +70,10 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 Lorna Petrie: Actually, while you're here. Head office gave me a number that just rings out. #set_global:pq_v_lorna_taken:true
 ~ pq_v_lorna_taken = true
 Lorna Petrie: There's a letter from them in the back-office filing tray with the proper switchboard on it. I can't leave the desk to dig for it. Would you?
-+ [I'll have a look.]
++ {not pq_v_lorna_early and not pq_v_lorna_ready} [I'll have a look.]
     Lorna Petrie: Thank you. It's on their letterhead, you can't miss the crest.
     -> hub
++ {pq_v_lorna_early or pq_v_lorna_ready} [I've already got it.] -> already
 + [What do you need head office for?]
     Lorna Petrie: Questions they'd rather I didn't ask. I'd still like someone to answer the phone.
     -> hub
@@ -159,13 +162,25 @@ Lorna Petrie: A head office letter with the switchboard number. Filing tray, bac
 Narrator: You decide to hold on to it until you've looked at the kitchen hatch and Lorna's room.
 -> hub.topics
 
+=== already ===
+{ pq_v_lorna_ready: -> hand_over }
+-> early
+
 === hand_over ===
-Lorna Petrie: Is that the letterhead? Let me see.
-Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+{ lorna_confirm_open:
+    Narrator: You still have it. Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+- else:
+    ~ lorna_confirm_open = true
+    Lorna Petrie: Is that the letterhead? Let me see.
+    Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+}
 + [Not just yet.]
+    ~ lorna_confirm_open = false
     Lorna Petrie: Fine. I'll keep ringing the number I've got.
     -> hub.topics
-+ [Here it is.] -> give
++ [Here it is.]
+    ~ lorna_confirm_open = false
+    -> give
 
 === give ===
 Narrator: You give Lorna the letter. #quest:v_lorna

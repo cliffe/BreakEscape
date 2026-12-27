@@ -27,6 +27,8 @@ VAR grace_night_heard = false
 VAR grace_speech_done = false
 VAR grace_caught_done = false
 VAR grace_found_done = false
+// Set while the hand-over warning is on screen, so a reopen shows it again
+VAR grace_confirm_open = false
 
 // The other four, for her one line after anyone is knocked out (v_grace_saw_ko) and to drop rumours about anyone down
 VAR v_grace_saw_ko = false
@@ -70,7 +72,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 + {not grace_job_heard} [What are you working on?]
     -> job
-+ {grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed} [I could get you one of those bottles.]
++ {grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles.]
     -> quest_offer
 + {pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need?]
     -> quest_reminder
@@ -118,11 +120,18 @@ Narrator: You decide to hold on to it until you've looked at Grace's laptop and 
 -> hub
 
 === quest_confirm ===
-Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+{ grace_confirm_open:
+    Narrator: You still have it. Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+- else:
+    ~ grace_confirm_open = true
+    Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+}
 + [I'll keep it a little longer.]
+    ~ grace_confirm_open = false
     Grace Adeyemi: It won't go off. I can wait.
     -> hub
 + [It's yours.]
+    ~ grace_confirm_open = false
     -> quest_give
 
 === quest_give ===
