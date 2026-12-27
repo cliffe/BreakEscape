@@ -173,10 +173,11 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 {
 - menon_done():
     {
-    - pq_ded_l_menon_revealed:
-        Ravi Menon: You've seen what I am. Nothing more for you here. #delivery: flat
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_menon_beaten:
-        Ravi Menon: You hit me. We're done talking. #delivery: flat, bitter
+        Ravi Menon: You hit me. Nobody else knows all those names. He's going to be furious, and not only with me. #delivery: flat, bitter
+    - pq_ded_l_menon_revealed:
+        Ravi Menon: I've got a lot of names to learn by heart before we start. Off you go. #delivery: flat
     - else:
         Ravi Menon: You hit me, and you were wrong. Stay away from me. #delivery: hurt, cold
     }
@@ -492,7 +493,7 @@ Ravi Menon: I've unlocked my flight case, by the desk. The rack label sheet in i
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === menon_reveal ===
 Ravi Menon: Thank you. This is what we needed. The stick carries the names for tonight.
-Ravi Menon: The bell has rung. Father Dagon hears his name, and I'll be there to say it.
+Ravi Menon: I call every name on it below tonight, one by one. Father Dagon wakes a little more with each.
 Ravi Menon: The AV desk is yours. I'm busy.
 Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 -> END

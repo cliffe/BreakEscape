@@ -179,10 +179,11 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 {
 - quayle_done():
     {
-    - pq_ded_l_quayle_revealed:
-        Prof. Harriet Quayle: You have seen what I am. There is nothing more to say. #delivery: cold, final
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_quayle_beaten:
-        Prof. Harriet Quayle: You struck me in my own Society. We are finished talking. #delivery: cold, even
+        Prof. Harriet Quayle: You've cost us our reader tonight. Father Dagon will hear whose fault that was. #delivery: cold, even
+    - pq_ded_l_quayle_revealed:
+        Prof. Harriet Quayle: The reading starts soon. Go home, or stay and watch. You're too late either way. #delivery: cold, final
     - else:
         Prof. Harriet Quayle: You struck me, and you were wrong. Leave me be. #delivery: cold, wounded
     }
@@ -512,8 +513,8 @@ Prof. Harriet Quayle: Watch the foyer desk. Gwen sees who goes down the vestry c
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === quayle_reveal ===
-Prof. Harriet Quayle: Thank you. The circle has waited a year for these pages.
-Prof. Harriet Quayle: The bell has rung. Father Dagon hears his name tonight, and I am reading.
+Prof. Harriet Quayle: Thank you. The words of the rite are on those slides. The circle has waited a year for them.
+Prof. Harriet Quayle: The tide bell has rung. I read them aloud below tonight, and Father Dagon wakes to my voice.
 Prof. Harriet Quayle: Don't follow me down.
 Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
 -> END
