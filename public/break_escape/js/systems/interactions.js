@@ -2290,6 +2290,12 @@ export function handleObjectInteraction(sprite) {
     // An item filed in a holder (storeIn, the capture log: engine plan section 6) is in the
     // holder, never also in the Notepad, whatever addToNotes says.
     const filedInHolder = typeof data.storeIn === 'string' && data.storeIn.trim() !== '';
+    // A fixed card read in place that never goes to the Notepad: record its id for the server
+    // (state-sync wifiCardsSeen), which lists a Wi-Fi key on it as found only once it is read.
+    if (data.readable && resolvedText && data.addToNotes === false && data.takeable !== true
+        && typeof data.id === 'string' && data.id && window.gameState) {
+        (window.gameState.wifiCardsSeen ||= {})[data.id] = true;
+    }
     if (data.readable && resolvedText && data.readDisplay === 'gameDisplay') {
         readInPlace = true;
         if (data.addToNotes !== false && !filedInHolder && window.addNote) {
