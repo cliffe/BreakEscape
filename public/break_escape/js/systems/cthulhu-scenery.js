@@ -779,7 +779,7 @@ export function createGateway(make, { E = SCENERY.ending, L = SCENERY.lintel, M 
                 if (x0 !== bx0 || x1 !== bx1 || lineY !== bLine) { bx0 = x0; bx1 = x1; bLine = lineY; bp = -1; measure(x0, x1); dropLattice(); }
                 // The body depends on the glow only in the rows still filling.
                 if (p !== bp || (g6 !== bGlow && filled < GLOW_TOP - 2)) {
-                    if (hold && !held && bp >= 0) held = true;
+                    if (hold && !held && bp >= 0 && bodyOn) held = true;   // a hidden body is drawn at once when it shows
                     else { held = false; bp = p; bGlow = g6; drawBody(x0, lineY, p, g6); }
                 }
             }

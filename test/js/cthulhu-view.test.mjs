@@ -147,6 +147,8 @@ function countingScene(width, height) {
         const n = { calls: 0, destroyed: false };
         const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
             if (k === 'fillRect') { t.calls++; tally.calls++; }
+            // Masks made, set, cleared or freed count as drawing too: a hidden view touches none.
+            if (k === 'setMask' || k === 'clearMask' || k === 'createGeometryMask' || k === 'destroy') { t.masks = (t.masks ?? 0) + 1; tally.calls++; }
             return p;
         }) });
         nodes.push(n); return p;
