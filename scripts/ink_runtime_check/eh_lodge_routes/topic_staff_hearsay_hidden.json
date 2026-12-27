@@ -22,6 +22,25 @@
    ]
   },
   {
+   "set": {
+    "pq_ded_l_barman_tool": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Who was on the terrace",
+    "acting strangely"
+   ],
+   "said": [
+    "[choice] Has anything been handed in"
+   ]
+  },
+  {
    "maxRun": 9
   }
  ]

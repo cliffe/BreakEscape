@@ -48,6 +48,7 @@ VAR kwame_lp_wrona = false
 VAR kwame_lp_hargreaves = false
 VAR kwame_lp_siobhan = false
 VAR kwame_met = false
+VAR lodge_topic_mode = false // Scenario global (slice 4 sets it true): the clue-topic chats; the terrace hearsay and the press are not offered
 VAR kwame_ready_noted = false // the one-line thanks once both quest steps are ticked
 VAR kwame_till_asked = false
 VAR kwame_talk_bar_done = false // the "Busy night?" first telling was given (a reload keeps it, a knot read count would not)
@@ -104,7 +105,11 @@ VAR lodge_keylogger_held = false // server-written: any keylogger is held
 }
 Kwame Mensah: Evening. Tea, coffee, or the lodge's own rum? I'd take the tea. The rum has opinions.
 Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin screen, a password I never set.
-Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who was on the terrace at the bell. #set_global:pq_ded_l_barman_taken:true
+{ lodge_topic_mode:
+    Kwame Mensah: Get me back into it and I'll go through lost property with you. #set_global:pq_ded_l_barman_taken:true
+- else:
+    Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who was on the terrace at the bell. #set_global:pq_ded_l_barman_taken:true
+}
 -> hub.topics
 
 === hub ===
@@ -156,7 +161,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 + {not kwame_talk_bar_done and kwame_core() < 7} [Busy night? #kind:ask] -> kwame_talk_bar
 * {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 7} [You must hear a lot behind the bar. #kind:ask] -> kwame_regulars
 * {kwame_talk_bar_done and kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 7} [Anyone ever try it on with you? #kind:ask] -> kwame_tryon
-+ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went? #kind:ask] -> kwame_terrace
++ {not lodge_topic_mode and (pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went? #kind:ask] -> kwame_terrace
 + [{kwame_glasses_heard and kwame_offer_live():Anything new behind the bar?|Anything here worth a closer look?} #kind:ask] -> kwame_glasses
 * {not kwame_till_asked} [What about the till? #kind:ask] -> kwame_till
 * {not kwame_printout_asked} [What do you print at shift change? #kind:ask] -> kwame_printout
@@ -165,7 +170,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 * {not ded_l_barman_kind_given and kwame_core() + kwame_chat_shown() < 6} [Thanks for keeping everyone's glass full. #kind:say] -> kwame_kind
 // Hidden while no stance is known (slow or failed fetch) and the claim is not yet given: the push pays in the dealt
 // claim, so it waits for a talk where the claim can be given. No influence is spent and no false "that's all" is said.
-+ {not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely? #kind:ask] -> kwame_press_ask
++ {not lodge_topic_mode and not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely? #kind:ask] -> kwame_press_ask
 + [I'll leave you to it. #kind:leave] -> kwame_leave
 
 // Choice-list length (owner, 27 Dec): about six on show. Small talk (the first "Busy night?", regulars, try-on)
@@ -174,7 +179,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 // Keep in step with = topics: this counts every choice there that is not small talk or thanks.
 === function kwame_core() ===
 ~ temp n = 2 // "Anything here worth a closer look?" and the exit
-{ (pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace:
+{ not lodge_topic_mode and (pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace:
     ~ n = n + 1
 }
 { not kwame_till_asked:
@@ -189,7 +194,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 { pq_ded_l_barman_ready and not pq_ded_l_barman_handed:
     ~ n = n + 1
 }
-{ not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry):
+{ not lodge_topic_mode and not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry):
     ~ n = n + 1
 }
 ~ return n
@@ -485,7 +490,11 @@ Narrator: You show Kwame the till is open. #quest:ded_l_barman
     -> kwame_quest_refused
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
-Kwame Mensah: Lost property's yours to go through. And ask me who was on the terrace at the bell.
+{ lodge_topic_mode:
+    Kwame Mensah: Lost property's yours to go through.
+- else:
+    Kwame Mensah: Lost property's yours to go through. And ask me who was on the terrace at the bell.
+}
 { not kwame_keylogger_given and not lodge_keylogger_held:
     ~ kwame_keylogger_given = true
     Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me. #give_item:usb:lodge_kwame_keylogger
