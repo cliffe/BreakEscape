@@ -96,3 +96,36 @@ test('the base block is not changed by resolving', () => {
   resolveRoomLighting(room, { clone_call_done: true });
   assert.equal(JSON.stringify(room), before);
 });
+
+// A tide event's dim variant (test_tide_lights): dark while the cost stands and the lights are not back,
+// by the town's fix (back) or the player's reset of the board in the dark (reset).
+const LIGHTS_OUT = 'globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset';
+const lodgeRoom = { mode: 'on', ambient: '#c2bcbc', variants: [
+  { condition: LIGHTS_OUT, mode: 'dark', darkAmbient: '#5e5a6e', panels: false, flicker: false },
+] };
+
+test('cost && !back: dark while the cost stands, normal before it and once the lights are back', () => {
+  const at = (cost, back) => resolveRoomLighting(lodgeRoom, { tide_lights_cost: cost, tide_lights_back: back });
+  assert.equal(at(false, false).cfg.mode, 'on');
+  assert.equal(at(true, false).cfg.mode, 'dark');
+  assert.equal(at(true, false).cfg.panels, false);
+  assert.equal(at(true, true).cfg.mode, 'on');
+  assert.equal(at(true, true).index, -1);
+  assert.equal(at(true, true).cfg.panels, undefined);
+});
+
+test('cost && !back after a reload: the globals as restored decide, with cost alone or both set', () => {
+  // A reload resolves from the saved globals only, with no earlier state to carry over.
+  const reload = (saved) => resolveRoomLighting(JSON.parse(JSON.stringify(lodgeRoom)), JSON.parse(JSON.stringify(saved)));
+  assert.equal(reload({ tide_lights_cost: true, tide_lights_back: false }).cfg.mode, 'dark');
+  assert.equal(reload({ tide_lights_cost: true }).cfg.mode, 'dark', 'back not yet written');
+  assert.equal(reload({ tide_lights_cost: true, tide_lights_back: true }).cfg.mode, 'on');
+});
+
+test('cost && !back && !reset: the player\'s reset in the dark brings the lights back at once, also after a reload', () => {
+  const at = (g) => resolveRoomLighting(JSON.parse(JSON.stringify(lodgeRoom)), JSON.parse(JSON.stringify(g)));
+  assert.equal(at({ tide_lights_cost: true, tide_lights_reset: false }).cfg.mode, 'dark');
+  assert.equal(at({ tide_lights_cost: true, tide_lights_reset: true }).cfg.mode, 'on');
+  assert.equal(at({ tide_lights_cost: true, tide_lights_reset: true }).index, -1);
+  assert.equal(at({ tide_lights_cost: false, tide_lights_reset: true }).cfg.mode, 'on', 'reset before the blackout');
+});

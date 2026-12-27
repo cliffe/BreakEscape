@@ -21,6 +21,7 @@ def check_tide_events(json_data)
   issues.concat(tide_mark_issues(cfg))
   issues.concat(tide_global_issues(cfg, json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}))
   issues.concat(tide_fixed_issues(cfg))
+  issues.concat(tide_lost_to_issues(cfg, json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}))
   issues.concat(tide_task_issues(cfg, json_data['objectives']))
   issues.concat(tide_creature_issues(json_data))
   slots = BreakEscape::TideEventModel.slots(cfg)
@@ -67,6 +68,23 @@ def tide_global_issues(cfg, declared)
   issues
 end
 
+# lostTo: a client-written global, false at the start, and not one of the event's own due, warned or cost.
+def tide_lost_to_issues(cfg, declared)
+  cfg['pool'].flat_map do |p|
+    name = p['lostTo']
+    next [] if name.nil?
+
+    issues = []
+    unless declared.key?(name) && declared[name] == false
+      issues << "❌ ERROR: tideEvents pool event '#{p['id']}' lostTo '#{name}' must be declared false in globalVariables."
+    end
+    %w[due warned cost].each do |key|
+      issues << "❌ ERROR: tideEvents pool event '#{p['id']}' lostTo '#{name}' must not be its #{key} global." if p[key] == name
+    end
+    issues
+  end
+end
+
 def tide_fixed_issues(cfg)
   cfg['fixed'].reject { |_, f| BreakEscape::TideEventModel.str?(f['closedBy']) }.keys.map do |id|
     "❌ ERROR: tideEvents fixed event '#{id}' needs a closedBy: without it no later event ever starts."
@@ -96,6 +114,9 @@ def tide_fix_task_issues(event, aim, task)
   issues << "❌ ERROR: tideEvents fixedTask '#{name}': its aim '#{aim['aimId']}' needs an unlockCondition, so it stays hidden." unless aim['unlockCondition'].is_a?(Hash)
   if task['requireServerGlobal'] != event['due']
     issues << "❌ ERROR: tideEvents fixedTask '#{name}' needs \"requireServerGlobal\": \"#{event['due']}\", or it can be done before the event."
+  end
+  if task['silent'] != true
+    issues << "⚠️ WARNING: tideEvents fixedTask '#{name}' needs \"silent\": true, or the player gets a task toast for a hidden task."
   end
   issues
 end
