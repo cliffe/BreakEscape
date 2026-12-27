@@ -493,7 +493,18 @@ v_objs = {
         <%= v_crew.call('dev', 'Dev Raman', 'dev_raman', 5, 4) %>,
         { "id": "hax", "displayName": "Agent HaX", "npcType": "phone", "avatar": "assets/characters/agent_hax_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start",
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Agent HaX" } }
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Agent HaX", "skipIfGlobal": "s_briefing_done" },
+          "eventMappings": [
+            { "eventPattern": "room_entered:foredeck", "condition": "globalVars.ship_grade !== '' && !globalVars.s_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "foredeck_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.s_debrief_go" } },
+<%# One sign-off reminder, the first time a crew member is dealt with (or all five have been searched). %>
+<% v_all_taken = v_s.map { |s| "globalVars.pq_#{s}_taken === true" }.join(' && ') %>
+            <%= v_s.flat_map { |s|
+              %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true'] } +
+                [["pq_#{s}_taken", "value === true && globalVars.s_signoff_told !== true && #{v_all_taken}"]] }.map { |g, condition|
+                { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => condition, 'onceOnly' => true,
+                  'sendTimedMessage' => { 'delay' => 1500, 'message' => "When you're done, the log's by the chart table." },
+                  'setGlobal' => { 's_signoff_told' => true } }.to_json }.join(",\n            ") %>
+          ] }
       ],
       "objects": <%= v_objs['bridge'].to_json %>
     },
