@@ -326,6 +326,9 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = 
     g.fillRect(rx + rw, lineY, R - rx - rw, bot - lineY);
     for (const [a, b, y1] of spans) if (y1 > bot) g.fillRect(a, bot, b - a, y1 - bot);
     g.fillRect(rx, lineY, 2, bot - lineY);            // the picture's darker edge columns
+    // The room picture's own first sea row is paler (a seam that showed as a faint line across the calm sea): sea over
+    // it, either side of the bow tip (picture x 240-272).
+    g.fillRect(rx, lineY, 240, 2); g.fillRect(rx + 272, lineY, rw - 272, 2);
     g.fillRect(rx + rw - 2, lineY, 2, bot - lineY);
     const deckCol = (x) => x >= rx + DECK.x0 && x < rx + DECK.x1;
     drawSeaSpecks(g, L, R, lineY + 2, B, (x, yy) => (x < rx || x >= rx + rw || yy >= bot) && free(x, yy) && !(yy >= bot && deckCol(x)));
