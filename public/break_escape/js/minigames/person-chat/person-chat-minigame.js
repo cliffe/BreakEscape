@@ -23,7 +23,7 @@ import npcConversationStateManager from '../../systems/npc-conversation-state.js
 import { ensureHearsayStances } from '../../systems/hearsay-stances.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine, noteChatLeft, freshVisitForStaleRest, staleEndOnReopen } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, goodbyeSaidOnce, saidGoodbyeWithWords, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine, noteChatLeft, freshVisitForStaleRest, staleEndOnReopen } from './person-chat-reopen.js';
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor, storyBackground } from './person-chat-background.js';
@@ -837,7 +837,7 @@ export class PersonChatMinigame extends MinigameScene {
                 }
                 // The event's knot replaces the seeded position's knots and line; only its exit flag counts
                 const seeded = npcConversationStateManager.consumeSeededRestore?.(this.npcId);
-                if (seeded?.x === true) markClosedByExit(this.npcId);
+                if (seeded?.x === true) markClosedByExit(this.npcId, seeded.w === true);
             } else {
                 // Otherwise, restore previous conversation state if it exists.
                 // Read first: a state seeded from the server on load has no position.
@@ -1249,18 +1249,24 @@ export class PersonChatMinigame extends MinigameScene {
                     // After a reload nothing is remembered: use the line the seeded position
                     // rested on (seededContextLine), else, when that step had no text, the
                     // line stored above these choices (readRestLine). _showParsedLine remembers it for the next talk.
+                    // With `goodbyeSaidOnce`, a goodbye is never shown again, and nothing older stands in for it (A2 item 5)
+                    const held = getRememberedNpcLine(this.npcId);
                     const context = reopenContextLine({
                         isReopen,
                         result,
-                        remembered: getRememberedNpcLine(this.npcId) ||
-                            seededContextLine({ seeded: seededContext, choices: result.choices }) ||
-                            (seededContext ? readRestLine({ gameId: window.breakEscapeConfig?.gameId,
-                                npcId: this.npcId, choices: result.choices }) : null)
+                        remembered: held ? (held.exit ? null : held)
+                            : seededContextLine({ seeded: seededContext, choices: result.choices }) ||
+                                // a goodbye with words: the stored line is older than it, so no stand-in
+                                (seededContext && !(goodbyeSaidOnce() && seededContext.text?.trim() && (seededContext.tags || []).some(isExitTag))
+                                    ? readRestLine({ gameId: window.breakEscapeConfig?.gameId,
+                                        npcId: this.npcId, choices: result.choices }) : null)
                     });
                     if (context) {
-                        this._showParsedLine(context.text, context.speaker);
+                        this._showParsedLine(context.text, context.speaker, true, true);
                         console.log(`📋 Reopened at a choice point - re-showing last line from ${context.speaker}`);
                     } else {
+                        // Reopened after a goodbye: the name over an empty box
+                        if (goodbyeSaidOnce() && isReopen && closedByExit(this.npcId)) this.ui.showDialogue('', this.npcId, true);
                         console.log(`📋 No text, just showing choices`);
                     }
                     if (hasStateTags) {
@@ -1297,7 +1303,7 @@ export class PersonChatMinigame extends MinigameScene {
         this.currentSpeaker = speaker;
         this.ui.showChoices(choices || []);
         if (display.text && display.text.trim()) {
-            this._showParsedLine(display.text, speaker);
+            this._showParsedLine(display.text, speaker, true, true);
         }
         if (display.actionTags && display.actionTags.length > 0) {
             try {
@@ -1315,7 +1321,7 @@ export class PersonChatMinigame extends MinigameScene {
      * the block display: the opening line with choices, a reopen's recap, a seeded
      * restore's context line, a display-only hub line. Remembers the parsed line.
      */
-    _showParsedLine(text, speaker, preserveChoices = true) {
+    _showParsedLine(text, speaker, preserveChoices = true, recap = false) {
         let parsed = null;
         if (typeof text === 'string' && text.trim()) {
             const trimmed = text.trim();
@@ -1340,7 +1346,7 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
         this.ui.showDialogue(shownText, shownSpeaker, preserveChoices);
-        rememberNpcLine(this.npcId, { text: shownText, speaker: shownSpeaker });
+        rememberNpcLine(this.npcId, { text: shownText, speaker: shownSpeaker }, { recap });
     }
 
     /**
@@ -1804,8 +1810,9 @@ export class PersonChatMinigame extends MinigameScene {
         this._atChoiceRest = true;
         this._restUnsettled = !settle;
         // The line above these choices, for after a reload
+        const last = getRememberedNpcLine(this.npcId);
         storeRestLine({ gameId: window.breakEscapeConfig?.gameId, npcId: this.npcId,
-            line: getRememberedNpcLine(this.npcId), choices: this.inkEngine?.story?.currentChoices });
+            line: last?.exit ? null : last, choices: this.inkEngine?.story?.currentChoices });
         if (settle) this._settle({ sync: true });
     }
 
@@ -1835,6 +1842,7 @@ export class PersonChatMinigame extends MinigameScene {
                 k: this.npc?.lastEnteredKnot,
                 c: this.npc?.currentKnot,
                 x: closedByExit(this.npcId),
+                w: saidGoodbyeWithWords(this.npcId),
                 rest: Number.isInteger(rest) ? rest : undefined,
                 sync
             });
@@ -1996,7 +2004,7 @@ export class PersonChatMinigame extends MinigameScene {
     _applySeededRestore() {
         const seeded = npcConversationStateManager.consumeSeededRestore?.(this.npcId);
         if (!seeded) return;
-        if (seeded.x === true) markClosedByExit(this.npcId);
+        if (seeded.x === true) markClosedByExit(this.npcId, seeded.w === true);
         const npc = this.npc;
         if (npc && npc.lastEnteredKnot === undefined && typeof seeded.k === 'string') {
             npc.lastEnteredKnot = seeded.k;
@@ -2009,7 +2017,9 @@ export class PersonChatMinigame extends MinigameScene {
         }
         const story = this.inkEngine?.story;
         const state = story?.state;
-        this._seededContext = state ? { text: state.currentText, tags: state.currentTags || [],
+        // Closed on a goodbye with words: no line at all. It can rest without its exit tag (a tag
+        // written above the words), and an older stored line must not stand in for it
+        this._seededContext = state && !(goodbyeSaidOnce() && seeded.x === true && seeded.w === true) ? { text: state.currentText, tags: state.currentTags || [],
             parseLine: line => this.parseDialogueLine(line),
             speakerFromTags: tags => this.determineSpeaker({ text: '', tags }),
             isChoiceEcho: choiceEchoMatcher(() => story.__beSource) } : null;
@@ -2722,7 +2732,8 @@ export class PersonChatMinigame extends MinigameScene {
         this._lineShownAt = Date.now();
         this._awaitingAdvanceSeq = mySeq;
         this._conversationOverAt = 0;
-        rememberNpcLine(this.npcId, { text: line, speaker: block.speaker, isNarrator: block.isNarrator });
+        rememberNpcLine(this.npcId, { text: line, speaker: block.speaker, isNarrator: block.isNarrator,
+            exit: (originalResult?.tags || []).some(isExitTag) });
 
         // Auto-advance delay: TTS audio duration if there is audio, else a reading-time
         // estimate for the line (set again below once TTS has answered).

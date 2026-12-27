@@ -367,8 +367,8 @@ test('the nudge and its how line only when on and decidable; "Verdict given" tex
     let { scene } = await open({ social, globals });
     const nudges = card(scene, 'ded_b_okoro').querySelectorAll('.ded-nudge');
     assert.equal(nudges.length, 2);
-    assert.equal(nudges[0].textContent, 'You have enough to decide about Ngozi Okoro.');
-    assert.match(nudges[1].textContent, /^Check (the counts(: .+)?|what's on their card against ‘What to look for’|how many there are)\.$/);
+    assert.equal(nudges[0].textContent, 'You have enough on Ngozi Okoro.');
+    assert.match(nudges[1].textContent, /^Check (the counts(: .+)?|the clues against the ‘What to look for’ page|how many there are)\.$/);
     // R3-1.4: the nudge lines sit above the clue slots, and outside the marks row
     const kids = [...card(scene, 'ded_b_okoro').children];
     const firstNudge = kids.findIndex((k) => k.classList.contains('ded-nudge'));
@@ -856,5 +856,5 @@ test('R3-E1: the grid counts view draws rows with pips and names; the summary nu
     assert.match(line.textContent, /^You could settle \d+ more of them now\.$/);
     assert.equal(scene.container.querySelectorAll('.ded-nudge').length, 0, 'no per-card nudge');
     assert.ok(line.compareDocumentPosition(scene.container.querySelector('.ded-cards')) & 4, 'above the cards');
-    assert.doesNotMatch(text(scene), /enough to decide about/);
+    assert.doesNotMatch(text(scene), /You have enough on/);
 });
