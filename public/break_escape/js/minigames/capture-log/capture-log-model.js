@@ -63,14 +63,13 @@ function firstLine(text) {
 }
 
 /**
- * A row's line in the log: its first line without "Open it from the capture log." and the like,
- * since the player is in the log already (review fault d; the open session drops the same
- * sentences, container-minigame.js openSessionObservations).
+ * A row's line in the log: its first line without "Open it from the capture log.", since the
+ * player is in the log already (review fault d; the open session drops the same sentence, container-minigame.js openSessionObservations).
  */
 export function rowLine(text) {
     const line = firstLine(text);
     const sentences = line.match(/[^.!?]+[.!?]*\s*/g) || [line];
-    return sentences.filter((s) => !/^\s*open (it|this|them) (from|in) the /i.test(s)).join('').trim();
+    return sentences.filter((s) => !/^\s*open (it|this|them) (from|in) the capture log\s*[.!?]*\s*$/i.test(s)).join('').trim();
 }
 
 /** Whether a filed item's click opens a view of contents (source 3). */

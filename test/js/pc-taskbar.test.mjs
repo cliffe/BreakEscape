@@ -893,10 +893,12 @@ test('34: an ordinary PC keeps its observations whole and its 8px name', async (
     assert.equal(document.querySelector('.pc-monitor').classList.contains('pc-monitor-remote-session'), false);
 });
 
-test('34: openSessionObservations keeps other sentences and strips only "Open it/this/them from/in the ..."', async () => {
+test('34: openSessionObservations keeps other sentences and strips only "Open it/this/them from/in the capture log."', async () => {
     const { openSessionObservations } = await imp('minigames/container/container-minigame.js');
-    assert.equal(openSessionObservations('One. Open this in the log. Two!'), 'One. Two!');
-    assert.equal(openSessionObservations('Open them from the list.'), '');
+    assert.equal(openSessionObservations('One. Open this in the capture log. Two!'), 'One. Two!');
+    assert.equal(openSessionObservations('Open them from the capture log.'), '');
+    for (const keep of ['Open it in the terminal and read the last line.', 'Open them from the list.',
+        'Open it from the capture log and copy the hash.']) assert.equal(openSessionObservations(keep), keep);
     assert.equal(openSessionObservations('Opening it is fine.'), 'Opening it is fine.');
     assert.equal(openSessionObservations(''), '');
     assert.equal(openSessionObservations(null), '');

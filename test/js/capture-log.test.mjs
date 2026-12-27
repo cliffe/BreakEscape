@@ -933,7 +933,8 @@ test('fix3 33: a reader with no text file data is left alone', () => {
 
 test('review d: a filed session row in the log drops "Open it from the capture log."', () => {
     assert.equal(model.rowLine('A remote desktop through the drop box. Open it from the capture log.'), 'A remote desktop through the drop box.');
-    assert.equal(model.rowLine('Open it in the Networks app. Then wait.'), 'Then wait.');
+    for (const keep of ['Open it in the terminal and read the last line.', 'Open it in the Networks app. Then wait.',
+        'Open it from the capture log and copy the hash.']) assert.equal(model.rowLine(keep), keep);
     assert.equal(model.rowLine('Line one.\nOpen it from the capture log.'), 'Line one.');
     assert.equal(model.rowLine(null), '');
     const holder = { scenarioData: { id: 'lap', holds: { items: true } } };

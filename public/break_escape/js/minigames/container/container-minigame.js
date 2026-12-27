@@ -176,12 +176,13 @@ const FOLDER_LOCKED_TEXT = 'Container is locked';
 
 /**
  * A remote session reached through a link or filed in the capture log (findings 34): drop the
- * observations' sentences that tell the player to open it from somewhere, as it is open now.
+ * observations' "Open it from the capture log." sentence, as it is open now. Any other sentence,
+ * an instruction to open something else included, stays.
  */
 export function openSessionObservations(text) {
     if (typeof text !== 'string' || !text) return text || '';
     const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
-    return sentences.filter((s) => !/^\s*open (it|this|them) (from|in) the /i.test(s)).join('').trim();
+    return sentences.filter((s) => !/^\s*open (it|this|them) (from|in) the capture log\s*[.!?]*\s*$/i.test(s)).join('').trim();
 }
 
 /**
