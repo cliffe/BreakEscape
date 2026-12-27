@@ -171,7 +171,7 @@ Conor Devlin: My price list. Toolbox, here. Key's on Joan's hook board.
 === early ===
 #exit_conversation
 ~ conor_left = true
-Narrator: You decide to hold on to it until you've finished checking up on Conor.
+Narrator: You decide to hold on to it until you've checked under the tray of Conor's toolbox and looked in Conor's footlocker.
 -> hub.topics
 
 === give ===

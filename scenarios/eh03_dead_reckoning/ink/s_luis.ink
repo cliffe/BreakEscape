@@ -171,7 +171,7 @@ Luis Ferreira: The ninth tray. End of the counter, and keep it covered.
 === early ===
 #exit_conversation
 ~ luis_left = true
-Narrator: You decide to hold on to it until you've finished checking up on Luis.
+Narrator: You decide to hold on to it until you've checked the hold door log on the engine PC and looked in Luis's footlocker.
 -> hub.topics
 
 === give ===

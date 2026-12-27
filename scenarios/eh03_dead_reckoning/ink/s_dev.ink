@@ -172,7 +172,7 @@ Dev Raman: My star-sight workbook. Footlocker, crew cabins.
 === early ===
 #exit_conversation
 ~ dev_left = true
-Narrator: You decide to hold on to it until you've finished checking up on Dev.
+Narrator: You decide to hold on to it until you've checked Dev's phone on the bridge and looked in Dev's footlocker.
 -> hub.topics
 
 === give ===

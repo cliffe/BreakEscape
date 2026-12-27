@@ -171,7 +171,7 @@ Beatrix Lund: My camera, dear. In my footlocker below.
 === early ===
 #exit_conversation
 ~ beatrix_left = true
-Narrator: You decide to hold on to it until you've finished checking up on Beatrix.
+Narrator: You decide to hold on to it until you've checked Beatrix's posts on the mess PC and looked in Beatrix's footlocker.
 -> hub.topics
 
 === give ===
