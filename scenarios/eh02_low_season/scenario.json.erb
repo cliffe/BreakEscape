@@ -118,7 +118,7 @@ v_slot_names = { 'K' => 'key-card log', 'C' => 'staff door', 'P' => 'errand', 'R
 v_p_place = { 'samira' => 'Samira\'s tour inbox, lounge guest PC', 'rhys' => 'Rhys\'s phone, lounge',
               'grace' => 'Grace\'s laptop, lounge', 'colin' => 'Colin\'s tackle box, laundry', 'lorna' => 'The delivery book, kitchen hatch' }
 v_r_place = { 'samira' => 'Room 15, the desk', 'rhys' => 'Room 16, the desk', 'grace' => 'Room 17, the desk',
-              'colin' => 'Room 18, the desk', 'lorna' => 'Lorna\'s flat, the desk' }
+              'colin' => 'Room 18, the desk', 'lorna' => 'Lorna\'s room, the desk' }
 v_routes = lambda do |g, s|
   if s == 'K'
     [["t_v_door_log_#{g}", 'Door log, back office PC', 'back_office']]
@@ -173,8 +173,8 @@ v_cards = [
    "Colin opened his tackle box at breakfast. Brass keys under the tray, on a hotel ring.",
    "Colin opened his tackle box at breakfast. Hooks and a reel. Nothing odd."],
   ['lorna', 'R', 'grace',
-   "I knocked for Lorna in her flat. Her tide table had high water ringed.",
-   "I knocked for Lorna in her flat. Just the staff rota on her desk."],
+   "I knocked for Lorna in her room behind the desk. Her tide table had high water ringed.",
+   "I knocked for Lorna in her room behind the desk. Just the staff rota on her desk."],
   ['lorna', 'P', 'colin',
    "The water man asked Lorna for cash, no order number. She signed anyway.",
    "The water man had an order number from head office. Lorna checked it."],
@@ -219,7 +219,7 @@ v_own = { 'samira' => "her party's itinerary", 'rhys' => 'his venue checklist', 
 v_slips = {}
 v_g.each do |g|
   n = v_first[g]
-  rounds = "Lorna: card opened the desk, the office and the flat. Not the roof door since the fire check on the 2nd."
+  rounds = "Lorna: card opened the desk, the office and her room. Not the roof door since the fire check on the 2nd."
   v_slips["door_log_#{g}"] = [g, 'K', "#{n}: card opened the roof door at 23:52, and again at 00:40.",
     g == 'lorna' ? { 'rounds' => rounds } : { 'own_room' => "#{n}: card opened their own room, the lounge and the lift. Nothing after eleven." }]
   v_slips["still_#{g}"] = [g, 'C', "Staff door, 22:14: #{n} going out towards the harbour steps, no coat.",
@@ -340,7 +340,7 @@ v_case = {
           'mark' => { 'clue' => 'k_mark', 'lines' => ["Last night {NAME}'s card opened the roof door at 23:52, and again at 00:40."] },
           'clean' => {
             'own_room' => { 'clue' => 'k_clean', 'lines' => ["Last night {NAME}'s card opened their own room, the lounge and the lift. Nothing after eleven."] },
-            'rounds' => { 'clue' => 'k_rounds', 'lines' => ["Last night {NAME}'s card opened the desk, the office and her flat. Not the roof door since the fire check on the 2nd."] }
+            'rounds' => { 'clue' => 'k_rounds', 'lines' => ["Last night {NAME}'s card opened the desk, the office and her room. Not the roof door since the fire check on the 2nd."] }
           }
         },
         'C' => {
@@ -381,16 +381,16 @@ v_case = {
       }
     },
     'quests' => v_g.to_h do |g|
-      item, title, want, room = {
-        'samira' => ['party_rooms', 'The party rooms', 'Samira wants the room list for the tour party. It is on the booking computer in the back office.', 'lounge'],
-        'rhys' => ['memory_card', 'The memory card', 'Rhys has lost a memory card from the camera. Try lost property in the lobby.', 'lounge'],
-        'grace' => ['sealed_bottle', 'A sealed bottle', 'Grace wants an unopened bottle of the water to test. There are crates in the kitchen.', 'lounge'],
-        'colin' => ['brass_key_ring', 'The key ring', 'Colin wants a brass key ring back. It is in the kitchen key safe.', 'lounge'],
-        'lorna' => ['ho_letter', 'The head office letter', 'Lorna wants the letter from head office, in the back office tray.', 'lobby']
+      item, title, want, room, look_p, look_r = {
+        'samira' => ['party_rooms', 'The party rooms', 'Samira wants the room list for the tour party. It is on the booking computer in the back office.', 'lounge', 'Look at her mail', 'Look inside her room'],
+        'rhys' => ['memory_card', 'The memory card', 'Rhys has lost a memory card from the camera. Try lost property in the lobby.', 'lounge', 'Look at his phone', 'Look inside his room'],
+        'grace' => ['sealed_bottle', 'A sealed bottle', 'Grace wants an unopened bottle of the water to test. There are crates in the kitchen.', 'lounge', 'Look at her laptop', 'Look inside her room'],
+        'colin' => ['brass_key_ring', 'The van and boat shed keys', 'Colin wants the van and boat shed keys back. They are in the kitchen key safe.', 'lounge', 'Look at his tackle box', 'Look inside his room'],
+        'lorna' => ['ho_letter', 'The head office letter', 'Lorna wants the letter from head office, in the back office tray.', 'lobby', 'Look at the kitchen hatch', 'Look inside her room']
       }.fetch(g)
       ["v_#{g}", { 'title' => title, 'want' => want, 'room' => room, 'item' => item,
-                   'steps' => [{ 'kind' => 'cell', 'id' => "#{g}_p", 'label' => "Check #{v_first[g]}'s errand" },
-                               { 'kind' => 'cell', 'id' => "#{g}_r", 'label' => "Search #{v_first[g]}'s room" }],
+                   'steps' => [{ 'kind' => 'cell', 'id' => "#{g}_p", 'label' => look_p },
+                               { 'kind' => 'cell', 'id' => "#{g}_r", 'label' => look_r }],
                    'cells' => { '0' => ['P'], '1' => ['R'] }, 'reward' => [], 'onReveal' => [] }]
     end,
     'accusation' => {
@@ -464,7 +464,7 @@ v_objs = {
   ],
   'kitchen' => [
     v_box.call('safe', 'key_safe', 'Key safe', 'key_cabinet1', 8, 2, 'A small wall safe for keys. It wants a four-digit PIN.',
-               [v_quest_item.call('brass_key_ring', 'Brass key ring', 'A heavy brass key ring with C.T. scratched into the tag.', "Colin Thwaite's brass key ring.")],
+               [v_quest_item.call('brass_key_ring', 'Van and boat shed keys', 'A key ring with a card tag: C.T., van and boat shed. The big key is for the boat shed.', "Colin Thwaite's van and boat shed keys.")],
                { 'lockType' => 'pin', 'requires' => v_key_safe }),
     v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch. It is locked.',
                [v_slip.call('p_lorna', 'The delivery book', 'v_seen_lorna_p')], v_key_lock.call('hatch_key', v_hatch_pins)),
