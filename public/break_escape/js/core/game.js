@@ -3453,7 +3453,7 @@ async function checkAndShowTutorial() {
     if (plan === 'resume') {
         // Under way when the page went: carry on with no prompt, once the opening screens are clear
         await tutorialManager.waitUntilClear(isBlocked);
-        if (!tutorialManager.active) tutorialManager.start(() => {}, { casebookOnly: true });
+        if (!tutorialManager.active) tutorialManager.start(() => {}, { casebookOnly: basicsSettled });
         return;
     }
     if (plan === 'prompt') {

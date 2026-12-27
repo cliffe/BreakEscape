@@ -1,5 +1,5 @@
 /**
- * Tutorial casebook steps: six steps after the basic controls that teach the casebook, the key,
+ * Tutorial casebook steps, shown before the basic controls: they teach the casebook, the key,
  * the laptop's OSINT app, a first clue and the difference between found clues and hearsay.
  * Opt-in from the scenario's `tutorial.casebook` block; a scenario without it gets exactly the
  * old tutorial (nothing here runs).
@@ -8,10 +8,11 @@
  *   open     the casebook (intel-board, mode deduction) is open
  *   key      the key has been on screen (a wide board shows it in the page; a phone needs the Key bar),
  *            and the casebook is closed again
- *   laptop   the OSINT browser has been opened (or a counted clue is already held)
+ *   laptop   the laptop has been opened (or OSINT, or a counted clue is already held)
+ *   osint    the OSINT browser has been opened (or a counted clue is already held)
  *   lookup   one of the counted clues is held (its se_intel_<fact> global)
  *   review   the casebook has been open while that clue was held, or the board has shown it (ded_seen:)
- *   hearsay  a closing line; Continue ends it
+ *   hearsay  a closing line; it stays until Continue
  * Steps done early count: the opening chat that ends on the casebook with its key showing has done
  * open and key before the tutorial asks anything. What the poll sees is kept in engine_tutorial_cb_*
  * globals (saved with the game), so a reload carries on. Nothing here grants anything: the clue is an
@@ -23,11 +24,12 @@
 
 const win = () => (typeof window !== 'undefined' ? window : null);
 
-export const STEP_IDS = Object.freeze(['open', 'key', 'laptop', 'lookup', 'review', 'hearsay']);
+export const STEP_IDS = Object.freeze(['open', 'key', 'laptop', 'osint', 'lookup', 'review', 'hearsay']);
 
 export const FLAGS = Object.freeze({
     opened: 'engine_tutorial_cb_opened',
     key: 'engine_tutorial_cb_key',
+    laptop: 'engine_tutorial_cb_laptop',
     osint: 'engine_tutorial_cb_osint',
     started: 'engine_tutorial_cb_started',
     done: 'engine_tutorial_cb_done',
@@ -59,9 +61,15 @@ export const DEFAULT_WORDS = Object.freeze({
     },
     laptop: {
         title: 'Your laptop',
-        text: 'Your laptop has OSINT, for looking people up.',
-        objective: 'Click your laptop in the inventory, then OSINT.',
-        objectiveTouch: 'Tap your laptop in the inventory, then OSINT.'
+        text: 'Your laptop is in the inventory.',
+        objective: 'Click it to open it.',
+        objectiveTouch: 'Tap it to open it.'
+    },
+    osint: {
+        title: 'OSINT',
+        text: 'OSINT is for looking people up.',
+        objective: 'Click OSINT on the laptop.',
+        objectiveTouch: 'Tap OSINT on the laptop.'
     },
     lookup: {
         title: 'Find a clue',
@@ -219,6 +227,7 @@ export function startTracker(w = win(), cfg = casebookConfig(w?.gameScenario), {
                 if (keyVisible(w)) setFlag(w, FLAGS.key);
                 if (heldClues(w, cfg).length) tracker.reviewed = true;
             }
+            if (o.laptop) setFlag(w, FLAGS.laptop);
             if (o.osint) setFlag(w, FLAGS.osint);
             if (flag(w, FLAGS.done) || flag(w, FLAGS.declined)) tracker.stop();
             return o;
@@ -235,17 +244,21 @@ export function startTracker(w = win(), cfg = casebookConfig(w?.gameScenario), {
 // ---------------------------------------------------------------- deciding the run
 
 /**
- * What this load does about the casebook steps, given the basic tutorial's answer.
- *   'full'    no answer yet: the usual prompt, and the casebook steps after the basic ones
+ * What this load does about the tutorial, given the basic tutorial's answer.
  *   'resume'  the casebook steps were under way when the page went: carry on with no prompt
+ *             (the basic steps follow them when they are still owed)
+ *   'full'    no answer yet: the usual prompt, the casebook steps first and then the basic ones
  *   'prompt'  the basics are settled (maybe in another game): ask about the casebook steps alone
  *   'none'    no casebook config, or they are done or declined in this game
  */
 export function planRun(w = win(), cfg = casebookConfig(w?.gameScenario), basicsSettled = false) {
+    if (cfg && !isSettled(w) && flag(w, FLAGS.started)) return 'resume';
     if (!basicsSettled) return 'full';
-    if (!cfg || flag(w, FLAGS.done) || flag(w, FLAGS.declined)) return 'none';
-    return flag(w, FLAGS.started) ? 'resume' : 'prompt';
+    return !cfg || isSettled(w) ? 'none' : 'prompt';
 }
+
+/** Done or declined in this game. */
+export function isSettled(w = win()) { return flag(w, FLAGS.done) || flag(w, FLAGS.declined); }
 
 export function markStarted(w = win()) { setFlag(w, FLAGS.started); }
 export function markDone(w = win()) { setFlag(w, FLAGS.done); w?.__tutorialCasebookTracker?.stop?.(); }
@@ -253,7 +266,7 @@ export function markDeclined(w = win()) { setFlag(w, FLAGS.declined); w?.__tutor
 
 /** A relaunch from the preferences starts the steps again; a clue already found still counts. */
 export function resetProgress(w = win()) {
-    for (const k of [FLAGS.opened, FLAGS.key, FLAGS.osint, FLAGS.started, FLAGS.done, FLAGS.declined]) clearFlag(w, k);
+    for (const k of [FLAGS.opened, FLAGS.key, FLAGS.laptop, FLAGS.osint, FLAGS.started, FLAGS.done, FLAGS.declined]) clearFlag(w, k);
     const t = w?.__tutorialCasebookTracker;
     if (t) t.reviewed = false;
 }
@@ -280,7 +293,8 @@ export function targetFor(id, w = win()) {
     switch (id) {
         case 'open': return casebookButton();
         case 'key': return o.casebook ? byQuery(w, '.ded-icons.ded-narrow [data-control="key-sheet"][aria-expanded="false"]') : casebookButton();
-        case 'laptop': return laptopRoute();
+        case 'laptop': return o.any ? null : laptopSlot(w);
+        case 'osint': return laptopRoute();
         case 'lookup': return o.osint ? null : laptopRoute();
         case 'review': return casebookButton();
         default: return null;
@@ -290,7 +304,7 @@ export function targetFor(id, w = win()) {
 // ---------------------------------------------------------------- the steps
 
 /**
- * The six step objects for TutorialManager.
+ * The step objects for TutorialManager.
  * @param {Object} opts
  * @param {boolean} opts.tap touch-first wording
  * @param {boolean} opts.compact the phone layout (the key is a sheet)
@@ -303,10 +317,11 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
     const done = {
         open: () => { poll(); return flag(w, FLAGS.opened); },
         key: () => { const o = poll(); return flag(w, FLAGS.key) && !o.casebook; },
-        laptop: () => { poll(); return flag(w, FLAGS.osint) || held().length > 0; },
+        laptop: () => { poll(); return flag(w, FLAGS.laptop) || flag(w, FLAGS.osint) || held().length > 0; },
+        osint: () => { poll(); return flag(w, FLAGS.osint) || held().length > 0; },
         lookup: () => { poll(); return held().length > 0; },
         review: () => { poll(); const h = held(); return h.length > 0 && (!!tracker()?.reviewed || boardShown(w, h)); },
-        hearsay: () => true
+        hearsay: () => false
     };
     return STEP_IDS.map((id) => {
         const words = cfg.words[id];
@@ -321,8 +336,9 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
             // the strip (phone, or over the casebook/laptop) shows this one line: the point and the action
             short: `${words.text} ${objective}`,
             // done by doing it: the step moves on by itself (Continue cannot be pressed inside the casebook
-            // with Enter); the closing line waits for Continue
+            // with Enter); the closing line is only words, and waits for Continue
             autoAdvance: id !== 'hearsay',
+            manual: id === 'hearsay',
             target: () => targetFor(id, w),
             checkComplete: done[id]
         };
@@ -331,7 +347,7 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
 
 const api = {
     STEP_IDS, FLAGS, DEFAULT_WORDS, casebookConfig, openNow, inTutorialScene, keyVisible, heldClues,
-    startTracker, planRun, markStarted, markDone, markDeclined, resetProgress, targetFor, buildSteps
+    startTracker, planRun, isSettled, markStarted, markDone, markDeclined, resetProgress, targetFor, buildSteps
 };
 
 if (typeof window !== 'undefined') window.tutorialCasebook = api;

@@ -399,6 +399,7 @@ export class TutorialManager {
         this.onComplete = onComplete;
         this.currentStep = 0;
         this.casebookOnly = casebookOnly;
+        this.shownSteps = 0;
 
         // Decide the step set and the ready wording together, once per run, so a
         // relaunch after the pointer or window changed still agrees with itself
@@ -533,13 +534,17 @@ export class TutorialManager {
             this.steps = this.steps.filter(step => step.title !== 'Combat Mode');
         }
 
-        // The scenario's casebook steps (tutorial.casebook), after the basics or on their own
+        // The scenario's casebook steps (tutorial.casebook) come first, the basics after them, or
+        // they run on their own. Done or declined in this game, they are left out
         const cb = casebook();
         const cbCfg = cb?.casebookConfig?.(window.gameScenario) || null;
-        const cbSteps = cbCfg ? (cb.buildSteps(cbCfg, { tap, compact: isCompactHud(), w: window }) || []) : [];
+        const cbSteps = cbCfg && !cb.isSettled?.(window)
+            ? (cb.buildSteps(cbCfg, { tap, compact: isCompactHud(), w: window }) || []) : [];
         if (casebookOnly) this.steps = cbSteps;
-        else this.steps = this.steps.concat(cbSteps);
+        else this.steps = cbSteps.concat(this.steps);
         this.hasCasebookSteps = cbSteps.length > 0;
+        // In such a run a step already done is left out, and the count with it
+        this.skipDone = !!cbCfg;
 
         // Collapse objectives panel on a compact phone so it doesn't obscure the tutorial.
         // setCollapsed keeps this out of the player's own toggle record and the Objectives step
@@ -769,6 +774,9 @@ export class TutorialManager {
      * Show a specific tutorial step
      */
     showStep(stepIndex) {
+        if (this.skipDone) {
+            while (stepIndex < this.steps.length && this.stepAlreadyDone(this.steps[stepIndex])) stepIndex++;
+        }
         if (stepIndex >= this.steps.length) {
             this.complete();
             return;
@@ -779,12 +787,8 @@ export class TutorialManager {
         this.clearHighlight();
         this.currentStep = stepIndex;
         const step = this.steps[stepIndex];
-        if (step.casebookStep) {
-            // The basics are behind the player now: a reload resumes the casebook steps instead
-            // of asking about the basics again
-            if (!this.casebookOnly && !this.hasCompletedTutorial()) this.markCompleted();
-            casebook()?.markStarted?.(window);
-        }
+        if (step.casebookStep) casebook()?.markStarted?.(window);   // a reload resumes these
+        else if (this.hasCasebookSteps) this.endCasebookSteps();    // into the basics: the casebook part is done
         // A scrolled panel (phone landscape) must start the next step at the top
         try {
             const panel = this.tutorialOverlay?.querySelector('.tutorial-panel');
@@ -793,7 +797,13 @@ export class TutorialManager {
 
         // Update UI
         const overlay = this.tutorialOverlay;
-        overlay.querySelector('.tutorial-progress').textContent = `Step ${stepIndex + 1} of ${this.steps.length}`;
+        let number = stepIndex + 1;
+        let total = this.steps.length;
+        if (this.skipDone) {
+            number = ++this.shownSteps;
+            total = number + this.steps.slice(stepIndex + 1).filter((s) => !this.stepAlreadyDone(s)).length;
+        }
+        overlay.querySelector('.tutorial-progress').textContent = `Step ${number} of ${total}`;
         overlay.querySelector('.tutorial-title').textContent = step.title;
         overlay.querySelector('.tutorial-instruction').textContent = step.instruction;
         overlay.querySelector('.tutorial-objective-text').textContent = step.objective;
@@ -812,6 +822,12 @@ export class TutorialManager {
         const nextButton = overlay.querySelector('.tutorial-next');
         nextButton.style.display = 'none';
         this.clearStepReady();
+        // Only words to read (the closing line): Continue from the start, and no "Done"
+        if (step.manual) {
+            nextButton.style.display = 'inline-block';
+            nextButton.textContent = 'Continue →';
+            this.stepReady = true;
+        }
 
         // Start checking for completion
         this.checkStepCompletion(step, nextButton);
@@ -822,7 +838,6 @@ export class TutorialManager {
      */
     checkStepCompletion(step, nextButton) {
         let done = false;
-        let firstCheck = true;
         const interval = setInterval(() => {
             if (!this.active || this.currentStep !== this.steps.indexOf(step)) {
                 clearInterval(interval);
@@ -836,16 +851,7 @@ export class TutorialManager {
             if (done) return;
 
             let complete = false;
-            try { complete = !!step.checkComplete(); } catch (e) { complete = false; }
-            const early = firstCheck;
-            firstCheck = false;
-            // Done before it was asked (the opening chat showed the casebook and its key): go straight on
-            if (complete && early && step.autoAdvance) {
-                done = true;
-                clearInterval(interval);
-                this.nextStep();
-                return;
-            }
+            try { complete = !step.manual && !!step.checkComplete(); } catch (e) { complete = false; }
             if (complete) {
                 done = true;
                 // Step completed!
@@ -871,6 +877,12 @@ export class TutorialManager {
                 }
             }
         }, 100);
+    }
+
+    /** Done before it was asked (the opening chat showed the casebook and its key, say). */
+    stepAlreadyDone(step) {
+        if (step.manual) return false;
+        try { return !!step.checkComplete(); } catch (e) { return false; }
     }
 
     /** The highlight on the element a casebook step points at (one at a time). */

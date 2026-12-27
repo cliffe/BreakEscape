@@ -122,6 +122,7 @@ test('planRun: full before the basics are settled; then prompt, resume or none p
     assert.equal(cb.planRun(win, cfg, true), 'prompt');
     cb.markStarted(win);
     assert.equal(cb.planRun(win, cfg, true), 'resume');
+    assert.equal(cb.planRun(win, cfg, false), 'resume', 'mid-steps reload before the basics');
     cb.markDone(win);
     assert.equal(cb.planRun(win, cfg, true), 'none');
     reset();
@@ -172,11 +173,13 @@ test('the laptop step is OSINT opened, or the clue already held (found another w
     reset();
     const cfg = cb.casebookConfig(SCENARIO);
     const by = Object.fromEntries(cb.buildSteps(cfg, { w: win }).map((s) => [s.casebookStep, s]));
-    openLaptop();
     assert.equal(by.laptop.checkComplete(), false);
+    openLaptop();
+    assert.equal(by.laptop.checkComplete(), true);
+    assert.equal(by.osint.checkComplete(), false);
     closeAll();
     g().se_intel_fact_a = true;
-    assert.equal(by.laptop.checkComplete(), true);
+    assert.equal(by.osint.checkComplete(), true);
     win.__tutorialCasebookTracker.stop();
 });
 
@@ -228,7 +231,7 @@ test('targetFor: the HUD casebook button, the laptop slot, the OSINT icon, the s
     assert.equal(cb.targetFor('hearsay', win), null);
     openLaptop();
     document.body.insertAdjacentHTML('beforeend', '<div class="desktop-icon" data-laptop-app="osint-browser"></div>');
-    assert.equal(cb.targetFor('laptop', win)?.dataset.laptopApp, 'osint-browser');
+    assert.equal(cb.targetFor('osint', win)?.dataset.laptopApp, 'osint-browser');
     assert.equal(cb.targetFor('open', win), null, 'no HUD target under a scene');
     openCasebook();
     narrowBoard(false);
@@ -244,66 +247,104 @@ test('the laptop desktop marks each app icon with data-laptop-app (the stable ho
 
 // ---------------------------------------------------------------- TutorialManager runs
 
-test('a full run appends the six steps after the basics; a casebook-only run has just the six', () => {
+const progress = () => document.querySelector('.tutorial-progress').textContent;
+
+test('a full run puts the casebook steps before the basics; a casebook-only run has just them', () => {
     reset();
     const t = new TutorialManager();
     t.start(() => {});
-    assert.deepEqual(t.steps.slice(-6).map((s) => s.casebookStep), cb.STEP_IDS);
-    assert.ok(t.steps.length > 6);
+    assert.deepEqual(t.steps.slice(0, cb.STEP_IDS.length).map((s) => s.casebookStep), cb.STEP_IDS);
+    assert.ok(t.steps.length > cb.STEP_IDS.length);
     t.skip();
     reset();
     const u = new TutorialManager();
     u.start(() => {}, { casebookOnly: true });
-    assert.equal(u.steps.length, 6);
+    assert.equal(u.steps.length, cb.STEP_IDS.length);
     u.skip();
     reset({ social: {} });
     const v = new TutorialManager();
     v.start(() => {});
     assert.ok(v.steps.every((s) => !s.casebookStep), 'no config: the old steps only');
+    assert.match(progress(), /^Step 1 of /);
     v.skip();
 });
 
-test('done-early steps skip on, a done step moves on by itself, highlight and layer follow', async () => {
+test('steps done early are left out of the count; five clue steps after the opening', async () => {
     reset();
     document.body.innerHTML = '<button id="hud-casebook-button"></button>';
     g().engine_tutorial_cb_opened = true;
     g().engine_tutorial_cb_key = true;
     const t = new TutorialManager();
     t.start(() => {}, { casebookOnly: true });
-    assert.equal(t.steps[0].casebookStep, 'open');
-    await sleep(350);
-    assert.equal(t.steps[t.currentStep].casebookStep, 'laptop', 'open and key were done by the opening');
+    const id = () => t.steps[t.currentStep].casebookStep;
+    assert.equal(id(), 'laptop', 'open and key were done by the opening');
+    assert.equal(progress(), 'Step 1 of 5');
     assert.equal(g().engine_tutorial_cb_started, true);
-    // the laptop: OSINT opened -> done, shown over the scene as the strip, then on after 800 ms
+    openLaptop();
+    await sleep(1100);
+    assert.equal(id(), 'osint');
+    assert.equal(progress(), 'Step 2 of 5');
     openOsint();
     await sleep(250);
     const overlay = document.querySelector('.tutorial-overlay');
     assert.ok(overlay.classList.contains('tutorial-over-minigame'));
     assert.ok(overlay.classList.contains('tutorial-compact'));
     assert.equal(overlay.dataset.place, 'bottom');
-    assert.equal(t.steps[t.currentStep].casebookStep, 'laptop');
     await sleep(900);
-    assert.equal(t.steps[t.currentStep].casebookStep, 'lookup');
+    assert.equal(id(), 'lookup');
+    assert.equal(progress(), 'Step 3 of 5');
     // the player closes OSINT without a clue: nothing is stuck, the step waits
     closeAll();
     await sleep(250);
     assert.ok(!overlay.classList.contains('tutorial-over-minigame'));
     g().se_intel_fact_a = true;   // found (here or by another route)
     await sleep(1100);
-    assert.equal(t.steps[t.currentStep].casebookStep, 'review');
+    assert.equal(id(), 'review');
+    assert.equal(progress(), 'Step 4 of 5');
     await sleep(150);
     assert.ok(document.getElementById('hud-casebook-button').classList.contains('tutorial-target'));
     openCasebook();
     wideBoard();
     await sleep(1100);
-    assert.equal(t.steps[t.currentStep].casebookStep, 'hearsay');
+    assert.equal(id(), 'hearsay');
+    assert.equal(progress(), 'Step 5 of 5');
     assert.equal(document.querySelectorAll('.tutorial-target').length, 0);
-    await sleep(250);
-    assert.equal(t.stepReady, true, 'the closing line waits for Continue');
-    t.nextStep();
+    await sleep(1300);
+    assert.equal(id(), 'hearsay', 'the closing line stays until Continue');
+    assert.equal(document.querySelector('.tutorial-ready').textContent, '', 'never "Done"');
+    assert.match(document.querySelector('.tutorial-short').textContent, /hearsay/);
+    assert.equal(document.querySelector('.tutorial-next').style.display, 'inline-block');
+    document.querySelector('.tutorial-next').click();
     assert.equal(t.active, false);
     assert.equal(g().engine_tutorial_cb_done, true);
     assert.ok(!document.body.classList.contains('tutorial-strip-over-minigame'));
+});
+
+test('a clue found before being asked leaves the laptop and lookup steps out', () => {
+    reset();
+    g().engine_tutorial_cb_opened = true;
+    g().engine_tutorial_cb_key = true;
+    g().se_intel_fact_a = true;
+    const t = new TutorialManager();
+    t.start(() => {}, { casebookOnly: true });
+    assert.equal(t.steps[t.currentStep].casebookStep, 'review');
+    assert.equal(progress(), 'Step 1 of 2');
+    t.skip();
+});
+
+test('the basics follow the clue steps; reaching them marks the casebook part done', () => {
+    reset();
+    const t = new TutorialManager();
+    t.start(() => {});
+    const basic = t.steps.findIndex((s) => !s.casebookStep);
+    t.showStep(basic);
+    assert.equal(g().engine_tutorial_cb_done, true);
+    assert.equal(t.hasCompletedTutorial(), false, 'the basics are still under way');
+    t.skip();
+    const u = new TutorialManager();
+    u.start(() => {});
+    assert.ok(u.steps.every((s) => !s.casebookStep), 'done in this game: not shown again');
+    u.skip();
 });
 
 test('Skip at a casebook step ends it for this game and clears the highlight', async () => {
@@ -319,14 +360,12 @@ test('Skip at a casebook step ends it for this game and clears the highlight', a
     assert.equal(cb.planRun(win, cb.casebookConfig(SCENARIO), true), 'none');
 });
 
-test('the first casebook step of a full run settles the basics, so a reload resumes', () => {
+test('the first casebook step leaves the basics owed, so a reload resumes with both', () => {
     reset();
     const t = new TutorialManager();
     t.start(() => {});
-    const first = t.steps.findIndex((s) => s.casebookStep);
-    t.showStep(first);
-    assert.equal(t.hasCompletedTutorial(), true);
-    assert.equal(cb.planRun(win, cb.casebookConfig(SCENARIO), true), 'resume');
+    assert.equal(t.hasCompletedTutorial(), false);
+    assert.equal(cb.planRun(win, cb.casebookConfig(SCENARIO), false), 'resume');
     t.skip();
 });
 

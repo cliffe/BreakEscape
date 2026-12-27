@@ -168,7 +168,7 @@
       "description": "Extra tutorial steps for this scenario (systems/tutorial-casebook.js). Left out, the tutorial is the usual controls only.",
       "properties": {
         "casebook": {
-          "description": "Six steps after the controls, each done by doing it: open the casebook, read the key, open the laptop's OSINT, find a clue, see it on the person's row, and a closing line on found clues versus hearsay. true for the default words, or an object. Steps done early (an opening chat that shows the casebook and its key) count. Players who settled the controls tutorial before are asked about these steps alone, once a game. README_scenario_design.md, Tutorial casebook steps.",
+          "description": "Steps before the controls, each done by doing it: open the casebook, read the key, open the laptop, open OSINT, find a clue, see it on the person's row, and a closing line on found clues versus hearsay. Steps already done are left out. true for the default words, or an object. Steps done early (an opening chat that shows the casebook and its key) count. Players who settled the controls tutorial before are asked about these steps alone, once a game. README_scenario_design.md, Tutorial casebook steps.",
           "oneOf": [
             { "type": "boolean" },
             {
@@ -221,6 +221,17 @@
                 }
               },
                     "laptop": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" }
+                }
+              },
+                    "osint": {
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {

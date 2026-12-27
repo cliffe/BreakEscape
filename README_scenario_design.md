@@ -4956,7 +4956,7 @@ Demo: `scenarios/test_opening_key`.
 
 ### Tutorial casebook steps
 
-An opt-in `tutorial.casebook` adds six steps after the controls tutorial, each finished by doing it: open the casebook, read the key and close it, open OSINT on the laptop, find a clue, see it on the person's row, and a closing line on found clues versus hearsay (Continue). Without the block the tutorial is unchanged.
+An opt-in `tutorial.casebook` adds steps **before** the controls tutorial, each finished by doing it: open the casebook, read the key and close it, open the laptop, open OSINT, find a clue, see it on the person's row, and a closing line on found clues versus hearsay (Continue). A step already done is left out, and the numbering with it. Without the block the tutorial is unchanged.
 
 ```json
 "tutorial": {
@@ -4977,7 +4977,7 @@ An opt-in `tutorial.casebook` adds six steps after the controls tutorial, each f
 | `clueFacts` | `social.intelFacts` ids; holding any one (`se_intel_<id>`) finishes the clue step | every fact with a deduction route `via: "osint"` |
 | `culprit` | fills `{culprit}` in any line; "a {culprit}" becomes "an" before a vowel | `cultist` |
 | `prompt` | `title`, `text`, `yes`, `no` of the prompt for players who settled the controls tutorial earlier | |
-| `steps.<id>` | `title`, `text`, `objective`, `objectiveTouch`, `objectiveCompact` for `open`, `key`, `laptop`, `lookup`, `review`, `hearsay` | `DEFAULT_WORDS` in `systems/tutorial-casebook.js` |
+| `steps.<id>` | `title`, `text`, `objective`, `objectiveTouch`, `objectiveCompact` for `open`, `key`, `laptop`, `osint`, `lookup`, `review`, `hearsay` | `DEFAULT_WORDS` in `systems/tutorial-casebook.js` |
 
 The player needs a casebook (`case-file`, mode `deduction`) and a `laptopDesktop` laptop holding an app of `"kind": "osint-browser"`. The clue is an ordinary OSINT find; the tutorial grants nothing.
 
