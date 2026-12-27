@@ -109,23 +109,23 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
 // The errand first (a found list, and the mail check once the keylogger is on, go at the top), then her topics,
 // the two rumours behind one choice, the exit.
 = topics
-+ {not pq_v_samira_lost and pq_v_samira_early and not pq_v_samira_ready and not pq_v_samira_handed} [I've got your room list.]
++ {not pq_v_samira_lost and pq_v_samira_early and not pq_v_samira_ready and not pq_v_samira_handed} [I've got your room list. #kind:show]
     -> quest_early
-+ {not pq_v_samira_lost and pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms.]
++ {not pq_v_samira_lost and pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms. #kind:show]
     -> quest_confirm
-* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list?]
+* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list? #kind:trick]
     -> check_mail
-+ {not pq_v_samira_lost and not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you.]
++ {not pq_v_samira_lost and not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you. #kind:help]
     -> quest_offer
-+ {not pq_v_samira_lost and pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_early} [What was it you needed again?]
++ {not pq_v_samira_lost and pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_early} [What was it you needed again? #kind:help]
     -> quest_reminder
-* {not samira_job_heard} [You run a tour? Here, this time of year?]
+* {not samira_job_heard} [You run a tour? Here, this time of year? #kind:ask]
     -> job
-* {not samira_night_heard} [Did you get any sleep last night?]
+* {not samira_night_heard} [Did you get any sleep last night? #kind:ask]
     -> last_night
-+ {rumour_rhys_open() or rumour_grace_open()} [Ask about the other guests.]
++ {rumour_rhys_open() or rumour_grace_open()} [Ask about the other guests. #kind:ask]
     -> guests
-+ [I'll leave you to it.]
++ [I'll leave you to it. #kind:leave]
     ~ back = 2
     #exit_conversation
     Samira Haddad: Night.
@@ -133,11 +133,11 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
 
 // The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
 = guests
-* {rumour_rhys_open()} [What do you make of Rhys, the photographer?]
+* {rumour_rhys_open()} [What do you make of Rhys, the photographer? #kind:ask]
     -> rumour_rhys
-* {rumour_grace_open()} [Have you spoken to Grace at all?]
+* {rumour_grace_open()} [Have you spoken to Grace at all? #kind:ask]
     -> rumour_grace
-+ [Never mind.]
++ [Never mind. #kind:say]
     -> topics
 
 // Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
@@ -194,11 +194,11 @@ Narrator: You decide to hold on to it until you've looked at Samira's mail and h
     ~ samira_confirm_open = true
     Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
 }
-+ [Actually, I'll hang on to it for now.]
++ [Actually, I'll hang on to it for now. #kind:say]
     ~ samira_confirm_open = false
     Samira Haddad: All right. I'll keep counting heads the slow way.
     -> hub
-+ [Here you are.]
++ [Here you are. #kind:show]
     ~ samira_confirm_open = false
     -> quest_give
 

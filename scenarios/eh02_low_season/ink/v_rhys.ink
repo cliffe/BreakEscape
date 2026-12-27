@@ -105,23 +105,23 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 
 // The errand first (a found card goes at the top), then his topics, the two rumours behind one choice, the exit.
 = topics
-+ {not pq_v_rhys_lost and pq_v_rhys_early and not pq_v_rhys_ready and not pq_v_rhys_handed} [I've found your memory card.]
++ {not pq_v_rhys_lost and pq_v_rhys_early and not pq_v_rhys_ready and not pq_v_rhys_handed} [I've found your memory card. #kind:show]
     -> quest_early
-+ {not pq_v_rhys_lost and pq_v_rhys_ready and not pq_v_rhys_handed} [I've got your memory card.]
++ {not pq_v_rhys_lost and pq_v_rhys_ready and not pq_v_rhys_handed} [I've got your memory card. #kind:show]
     -> quest_confirm
-+ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and not quest_offer} [Lost something?]
++ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and not quest_offer} [Lost something? #kind:help]
     -> quest_offer
-+ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and quest_offer} [About your memory card.]
++ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and quest_offer} [About your memory card. #kind:help]
     -> reoffer
-+ {not pq_v_rhys_lost and pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was?]
++ {not pq_v_rhys_lost and pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was? #kind:help]
     -> quest_reminder
-* {not rhys_job_heard} [What are you taking pictures of, out here?]
+* {not rhys_job_heard} [What are you taking pictures of, out here? #kind:ask]
     -> job
-* {not rhys_night_heard} [Quiet night last night?]
+* {not rhys_night_heard} [Quiet night last night? #kind:ask]
     -> last_night
-+ {rumour_grace_open() or rumour_colin_open()} [Ask about the other guests.]
++ {rumour_grace_open() or rumour_colin_open()} [Ask about the other guests. #kind:ask]
     -> guests
-+ [See you later.]
++ [See you later. #kind:leave]
     ~ back = 2
     #exit_conversation
     Rhys Morgan: Ta-ra.
@@ -129,11 +129,11 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 
 // The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
 = guests
-* {rumour_grace_open()} [Do you know Grace? She works in here too.]
+* {rumour_grace_open()} [Do you know Grace? She works in here too. #kind:ask]
     -> rumour_grace
-* {rumour_colin_open()} [What about Colin, the fisherman?]
+* {rumour_colin_open()} [What about Colin, the fisherman? #kind:ask]
     -> rumour_colin
-+ [Never mind.]
++ [Never mind. #kind:say]
     -> topics
 
 // His one line after the player accused him and lost the fight. The same whether he is one of them or not.
@@ -172,11 +172,11 @@ Rhys Morgan: The memory card? Still in the lost-property box by the lobby desk.
 // The errand is accepted only here (the tag for the casebook; set in ink too: the tag applies after the next
 // choices are built, so the offer would be listed twice).
 === offer_choices ===
-+ [I'll get it for you.]
++ [I'll get it for you. #kind:help]
     Rhys Morgan: Brilliant. I'll be here. #set_global:pq_v_rhys_taken:true
     ~ pq_v_rhys_taken = true
     -> hub
-+ [Maybe later.]
++ [Maybe later. #kind:leave]
     ~ back = 2
     #exit_conversation
     Rhys Morgan: Fair enough. It's not going anywhere.
@@ -199,11 +199,11 @@ Narrator: You decide to hold on to it until you've looked at Rhys's phone and hi
     ~ rhys_confirm_open = true
     Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
 }
-+ [On second thoughts, I'll hold on to it a bit.]
++ [On second thoughts, I'll hold on to it a bit. #kind:say]
     ~ rhys_confirm_open = false
     Rhys Morgan: You're a cruel person. Go on, then. #delivery: joking
     -> hub
-+ [There you go.]
++ [There you go. #kind:show]
     ~ rhys_confirm_open = false
     -> quest_give
 

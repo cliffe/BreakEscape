@@ -75,19 +75,19 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
 // The errand is accepted only by "I'll keep an eye out" or "I've already got it" (the tag for the casebook, the
 // ink set too: the tag applies after the next choices are built). The question shows once and comes back here.
 === offer ===
-+ {not pq_v_colin_lost and not pq_v_colin_early and not pq_v_colin_ready} [I'll keep an eye out for it.]
++ {not pq_v_colin_lost and not pq_v_colin_early and not pq_v_colin_ready} [I'll keep an eye out for it. #kind:help]
     Colin Thwaite: Good of you. I'll be here, or on the wall. #set_global:pq_v_colin_taken:true
     ~ pq_v_colin_taken = true
     -> hub
-+ {not pq_v_colin_lost and (pq_v_colin_early or pq_v_colin_ready)} [I've already got it.]
++ {not pq_v_colin_lost and (pq_v_colin_early or pq_v_colin_ready)} [I've already got it. #kind:show]
     #set_global:pq_v_colin_taken:true
     ~ pq_v_colin_taken = true
     -> already
-* {not colin_tide_heard} [What's so special about the morning tide?]
+* {not colin_tide_heard} [What's so special about the morning tide? #kind:ask]
     ~ colin_tide_heard = true
     Colin Thwaite: The bass come in on the turn. Miss it and you've driven up here for nothing.
     -> offer
-+ [Maybe later.]
++ [Maybe later. #kind:leave]
     ~ back = 2
     #exit_conversation
     Colin Thwaite: Right you are.
@@ -124,19 +124,19 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
 -> topics
 
 = topics
-+ {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin.] -> after_beaten
-+ {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
-+ {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now.] -> after_found_out
++ {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin. #kind:accuse] -> after_beaten
++ {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
++ {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
 // The errand first (a found key ring goes at the top), then his topics, the two rumours behind one choice, the exit.
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> early
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
-+ {not pq_v_colin_lost and not colin_done() and not pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [Did you need something?] -> reoffer
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
-* {not colin_done() and not colin_job_heard} [Why Innsmouth, of all places?] -> job
-* {not colin_done() and not colin_night_heard} [Where were you last night?] -> night
-* {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear?] -> box
-+ {not colin_done() and (rumour_lorna_open() or rumour_samira_open())} [Ask about the other guests.] -> guests
-+ [I'll let you get on.]
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring. #kind:show] -> early
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring. #kind:show] -> hand_over
++ {not pq_v_colin_lost and not colin_done() and not pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [Did you need something? #kind:help] -> reoffer
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching? #kind:help] -> reminder
+* {not colin_done() and not colin_job_heard} [Why Innsmouth, of all places? #kind:ask] -> job
+* {not colin_done() and not colin_night_heard} [Where were you last night? #kind:ask] -> night
+* {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear? #kind:ask] -> box
++ {not colin_done() and (rumour_lorna_open() or rumour_samira_open())} [Ask about the other guests. #kind:ask] -> guests
++ [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
     { colin_done():
@@ -148,9 +148,9 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
 
 // The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
 = guests
-* {not colin_done() and rumour_lorna_open()} [What do you make of Lorna?] -> rumour_lorna
-* {not colin_done() and rumour_samira_open()} [Have you met Samira, the tour leader?] -> rumour_samira
-+ [Never mind.] -> topics
+* {not colin_done() and rumour_lorna_open()} [What do you make of Lorna? #kind:ask] -> rumour_lorna
+* {not colin_done() and rumour_samira_open()} [Have you met Samira, the tour leader? #kind:ask] -> rumour_samira
++ [Never mind. #kind:say] -> topics
 
 // His one line after the player accused him and lost the fight. The same whether he is one of them or not.
 === after_lost ===
@@ -222,11 +222,11 @@ Narrator: You decide to hold on to it until you've looked at Colin's tackle box 
     Colin Thwaite: That's the one. Where did you find it?
     Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
 }
-+ [Not just yet.]
++ [Not just yet. #kind:say]
     ~ colin_confirm_open = false
     Colin Thwaite: Suit yourself. I'll ask the kitchen again in the morning.
     -> hub.topics
-+ [Here you are.]
++ [Here you are. #kind:show]
     ~ colin_confirm_open = false
     -> give
 

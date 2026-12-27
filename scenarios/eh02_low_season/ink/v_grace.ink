@@ -105,21 +105,21 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 
 // The errand first (a found bottle goes at the top), then her topics, the two rumours behind one choice, the exit.
 = topics
-+ {not pq_v_grace_lost and pq_v_grace_early and not pq_v_grace_ready and not pq_v_grace_handed} [I've got a sealed bottle for you.]
++ {not pq_v_grace_lost and pq_v_grace_early and not pq_v_grace_ready and not pq_v_grace_handed} [I've got a sealed bottle for you. #kind:show]
     -> quest_early
-+ {not pq_v_grace_lost and pq_v_grace_ready and not pq_v_grace_handed} [Here's your sealed bottle.]
++ {not pq_v_grace_lost and pq_v_grace_ready and not pq_v_grace_handed} [Here's your sealed bottle. #kind:show]
     -> quest_confirm
-+ {not pq_v_grace_lost and grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles.]
++ {not pq_v_grace_lost and grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles. #kind:help]
     -> quest_offer
-+ {not pq_v_grace_lost and pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need?]
++ {not pq_v_grace_lost and pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need? #kind:help]
     -> quest_reminder
-* {not grace_job_heard} [What are you working on?]
+* {not grace_job_heard} [What are you working on? #kind:ask]
     -> job
-* {not grace_night_heard} [What did you get up to last night?]
+* {not grace_night_heard} [What did you get up to last night? #kind:ask]
     -> last_night
-+ {rumour_colin_open() or rumour_lorna_open()} [Ask about the other guests.]
++ {rumour_colin_open() or rumour_lorna_open()} [Ask about the other guests. #kind:ask]
     -> guests
-+ [I'll let you get on.]
++ [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
     Grace Adeyemi: All right.
@@ -127,11 +127,11 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 
 // The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
 = guests
-* {rumour_colin_open()} [What do you make of Colin?]
+* {rumour_colin_open()} [What do you make of Colin? #kind:ask]
     -> rumour_colin
-* {rumour_lorna_open()} [Do you get on with Lorna?]
+* {rumour_lorna_open()} [Do you get on with Lorna? #kind:ask]
     -> rumour_lorna
-+ [Never mind.]
++ [Never mind. #kind:say]
     -> topics
 
 // Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
@@ -185,11 +185,11 @@ Narrator: You decide to hold on to it until you've looked at Grace's laptop and 
     ~ grace_confirm_open = true
     Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
 }
-+ [I'll keep it a little longer.]
++ [I'll keep it a little longer. #kind:say]
     ~ grace_confirm_open = false
     Grace Adeyemi: It won't go off. I can wait.
     -> hub
-+ [It's yours.]
++ [It's yours. #kind:show]
     ~ grace_confirm_open = false
     -> quest_give
 

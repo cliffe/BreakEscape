@@ -44,15 +44,15 @@ VAR back = 0
 
 = choices
 // The three turns stay sticky (+): each one's flag is set at its end, so a reload part-way through offers it again.
-+ {not lore_z_stop and not lore_z_1} [Lived here long?]
++ {not lore_z_stop and not lore_z_1} [Lived here long? #kind:ask]
     -> z_long
-+ {not lore_z_stop and lore_z_1 and not lore_z_2} [What did the town pay?]
++ {not lore_z_stop and lore_z_1 and not lore_z_2} [What did the town pay? #kind:ask]
     -> z_paid
-+ {not lore_z_stop and lore_z_2 and not lore_z_3} [Who keeps it going now?]
++ {not lore_z_stop and lore_z_2 and not lore_z_3} [Who keeps it going now? #kind:ask]
     -> z_now
-* {not lore_z_stop and not lore_z_lead} [Anything I should know about tonight?]
+* {not lore_z_stop and not lore_z_lead} [Anything I should know about tonight? #kind:ask]
     -> z_tonight
-+ [Goodbye.]
++ [Goodbye. #kind:leave]
     ~ back = 2
     #exit_conversation
     Zadok Allen: Mind how you go.

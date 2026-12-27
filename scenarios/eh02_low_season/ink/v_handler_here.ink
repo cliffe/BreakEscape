@@ -25,10 +25,10 @@ Handler: Work out who before the town goes down to the harbour. Tonight, you're 
 // word for word (v_handler.ink, key_again): change both places together.
 Handler: Our research turned up four signs. The roof door after midnight. Out to the harbour at night. Business that doesn't add up. High water ringed.
 Handler: Any two of those four, and they're a cultist.
-+ [And if I get it wrong?]
++ [And if I get it wrong? #kind:ask]
     Handler: Then someone innocent gets hurt, or a cultist walks free. Be sure before you swing.
     -> last
-+ [Understood.]
++ [Understood. #kind:say]
     -> last
 
 = last

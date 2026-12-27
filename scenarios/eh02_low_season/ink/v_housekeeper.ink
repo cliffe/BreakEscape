@@ -41,10 +41,10 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 - back == 1:
     ~ back = 2
 }
-+ [I've a question about one of the rooms.] -> rooms
-+ {not hk_key_lent} [Could I borrow your master key?] -> key_ask
-* {hk_key_lent} [About your key...] -> key_again
-+ [I'll let you get on.]
++ [I've a question about one of the rooms. #kind:ask] -> rooms
++ {not hk_key_lent} [Could I borrow your master key? #kind:ask] -> key_ask
+* {hk_key_lent} [About your key... #kind:say] -> key_again
++ [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
     Housekeeper: Right you are.
@@ -52,7 +52,7 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 
 === rooms ===
 Housekeeper: Which one?
-+ [Fifteen.]
++ [Fifteen. #kind:ask]
     { hk_15_heard:
         Housekeeper: Fifteen's the tour lady. A label on everything.
     - else:
@@ -60,7 +60,7 @@ Housekeeper: Which one?
         Housekeeper: Fifteen's the tour lady. Folders and lists, a label on everything. Tidiest room I've had all year.
     }
     -> hub
-+ [Sixteen.]
++ [Sixteen. #kind:ask]
     { hk_16_heard:
         Housekeeper: Sixteen's the photographer. Camera bags all over the bed.
     - else:
@@ -68,7 +68,7 @@ Housekeeper: Which one?
         Housekeeper: Sixteen's the photographer. Camera bags all over the bed, so the bed doesn't get made. His choice.
     }
     -> hub
-+ [Seventeen.]
++ [Seventeen. #kind:ask]
     { hk_17_heard:
         Housekeeper: Seventeen's the scientist. Little jars I'm not to touch.
     - else:
@@ -76,7 +76,7 @@ Housekeeper: Which one?
         Housekeeper: Seventeen's the scientist. Little jars on every surface, and a note saying not to touch them. I don't.
     }
     -> hub
-+ [Eighteen.]
++ [Eighteen. #kind:ask]
     { hk_18_heard:
         Housekeeper: Eighteen's Mr Thwaite. Bait, and he folds his own towels.
     - else:
@@ -84,7 +84,7 @@ Housekeeper: Which one?
         Housekeeper: Eighteen's Mr Thwaite. Same room for twenty years. Smells of bait, and he folds his own towels.
     }
     -> hub
-+ [The staff room.]
++ [The staff room. #kind:ask]
     { hk_staff_heard:
         Housekeeper: Lorna's own room. A desk I'm not allowed to tidy.
     - else:
@@ -92,30 +92,30 @@ Housekeeper: Which one?
         Housekeeper: Lorna's own room. Kettle, sofa, and a desk I'm not allowed to tidy.
     }
     -> hub
-+ [Never mind.] -> hub
++ [Never mind. #kind:say] -> hub
 
 === key_ask ===
 Housekeeper: The master? What for?
-+ {v_lorna_bolt_told} [The bolt on twelve's jammed. Lorna said you'd have the master.]
++ {v_lorna_bolt_told} [The bolt on twelve's jammed. Lorna said you'd have the master. #kind:trick]
     -> key_lend
-+ {not v_lorna_bolt_told and lorna_gone()} [I'm in twelve, and the bolt's jammed.]
++ {not v_lorna_bolt_told and lorna_gone()} [I'm in twelve, and the bolt's jammed. #kind:trick]
     -> key_lend
-+ {v_role_con_artist and not v_lorna_bolt_told and not lorna_gone()} [Lorna sent me up for the master. She can't leave the desk.]
++ {v_role_con_artist and not v_lorna_bolt_told and not lorna_gone()} [Lorna sent me up for the master. She can't leave the desk. #kind:trick]
     ~ hk_key_lent = true
     #give_item:key:master_key
     Housekeeper: She never can. Go on, then. It saves my knees the stairs.
     Housekeeper: Here. Tell her I want it back.
     -> hub
-* [I'm from head office, checking the locks.]
+* [I'm from head office, checking the locks. #kind:trick]
     Housekeeper: Head office hasn't been up these stairs in ten years. Nice try, love.
     -> hub
-* [I'm a friend of the guest in fifteen. She asked me to fetch something.]
+* [I'm a friend of the guest in fifteen. She asked me to fetch something. #kind:trick]
     Housekeeper: Then she can come and ask me herself. I don't let people into other people's rooms.
     -> hub
-* [I just want a look round.]
+* [I just want a look round. #kind:say]
     Housekeeper: Don't we all. No.
     -> hub
-+ [Never mind.] -> hub
++ [Never mind. #kind:say] -> hub
 
 === key_lend ===
 Housekeeper: Twelve? It sticks, I know. Lorna's had the locksmith booked a fortnight.

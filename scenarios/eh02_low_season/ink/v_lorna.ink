@@ -67,13 +67,13 @@ VAR pq_v_colin_wronged = false
 Lorna Petrie: Evening. You're in twelve, off the landing. The door's open.
 Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeeper has the master key. #set_global:v_lorna_bolt_told:true
 ~ v_lorna_bolt_told = true
-+ [Thanks. Quiet tonight?]
++ [Thanks. Quiet tonight? #kind:ask]
     Lorna Petrie: A few guests and a coach party asleep upstairs. In November that's a crowd.
     -> offer
-+ [Anything else I should know?]
++ [Anything else I should know? #kind:ask]
     Lorna Petrie: Breakfast is seven till nine. Don't go on the slipway after dark, it's slick.
     -> offer
-+ [I'll find my own way.]
++ [I'll find my own way. #kind:leave]
     ~ back = 2
     #exit_conversation
     Lorna Petrie: Shout if you need anything.
@@ -93,19 +93,19 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 // The errand is accepted only by "I'll have a look" or "I've already got it" (the tag for the casebook, the ink
 // set too: the tag applies after the next choices are built). The question shows once and comes back here.
 === offer_choices ===
-+ {not pq_v_lorna_lost and not pq_v_lorna_early and not pq_v_lorna_ready} [I'll have a look.]
++ {not pq_v_lorna_lost and not pq_v_lorna_early and not pq_v_lorna_ready} [I'll have a look. #kind:help]
     Lorna Petrie: Thank you. It's on their letterhead, you can't miss the crest. #set_global:pq_v_lorna_taken:true
     ~ pq_v_lorna_taken = true
     -> hub
-+ {not pq_v_lorna_lost and (pq_v_lorna_early or pq_v_lorna_ready)} [I've already got it.]
++ {not pq_v_lorna_lost and (pq_v_lorna_early or pq_v_lorna_ready)} [I've already got it. #kind:show]
     #set_global:pq_v_lorna_taken:true
     ~ pq_v_lorna_taken = true
     -> already
-* {not lorna_why_heard} [What do you need head office for?]
+* {not lorna_why_heard} [What do you need head office for? #kind:ask]
     ~ lorna_why_heard = true
     Lorna Petrie: Questions they'd rather I didn't ask. I'd still like someone to answer the phone.
     -> offer_choices
-+ [Maybe later.]
++ [Maybe later. #kind:leave]
     ~ back = 2
     #exit_conversation
     Lorna Petrie: No rush. I'm here till eleven.
@@ -142,19 +142,19 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 -> topics
 
 = topics
-+ {pq_v_lorna_beaten and not lorna_beaten_seen} [It's over, Lorna.] -> after_beaten
-+ {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
-+ {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now.] -> after_found_out
++ {pq_v_lorna_beaten and not lorna_beaten_seen} [It's over, Lorna. #kind:accuse] -> after_beaten
++ {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
++ {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
 // The errand first (a found letter goes at the top), then her topics, the two rumours behind one choice, the exit.
-+ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_early and not pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> early
-+ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> hand_over
-+ {not pq_v_lorna_lost and not lorna_done() and not pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [Did you need something?] -> start.offer
-+ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [What was that letter again?] -> reminder
-* {not lorna_done() and not lorna_job_heard} [How long have you run this place?] -> job
-* {not lorna_done() and not lorna_night_heard} [Where were you last night?] -> night
-* {not lorna_done() and not lorna_water_heard} [Who brings the bottled water?] -> water
-+ {not lorna_done() and (rumour_samira_open() or rumour_rhys_open())} [Ask about the other guests.] -> guests
-+ [I'll let you get on.]
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_early and not pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter. #kind:show] -> early
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter. #kind:show] -> hand_over
++ {not pq_v_lorna_lost and not lorna_done() and not pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [Did you need something? #kind:help] -> start.offer
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [What was that letter again? #kind:help] -> reminder
+* {not lorna_done() and not lorna_job_heard} [How long have you run this place? #kind:ask] -> job
+* {not lorna_done() and not lorna_night_heard} [Where were you last night? #kind:ask] -> night
+* {not lorna_done() and not lorna_water_heard} [Who brings the bottled water? #kind:ask] -> water
++ {not lorna_done() and (rumour_samira_open() or rumour_rhys_open())} [Ask about the other guests. #kind:ask] -> guests
++ [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
     { lorna_done():
@@ -166,9 +166,9 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 
 // The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
 = guests
-* {not lorna_done() and rumour_samira_open()} [What's Samira's tour party doing here?] -> rumour_samira
-* {not lorna_done() and rumour_rhys_open()} [What do you make of Rhys, the photographer?] -> rumour_rhys
-+ [Never mind.] -> topics
+* {not lorna_done() and rumour_samira_open()} [What's Samira's tour party doing here? #kind:ask] -> rumour_samira
+* {not lorna_done() and rumour_rhys_open()} [What do you make of Rhys, the photographer? #kind:ask] -> rumour_rhys
++ [Never mind. #kind:say] -> topics
 
 // Her one line after the player accused her and lost the fight (a tunnel: at first meeting the room details follow).
 // The same whether she is one of them or not.
@@ -241,11 +241,11 @@ Narrator: You decide to hold on to it until you've looked at the kitchen hatch a
     Lorna Petrie: Is that the letterhead? Let me see.
     Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
 }
-+ [Not just yet.]
++ [Not just yet. #kind:say]
     ~ lorna_confirm_open = false
     Lorna Petrie: Fine. I'll keep ringing the number I've got.
     -> hub.topics
-+ [Here it is.]
++ [Here it is. #kind:show]
     ~ lorna_confirm_open = false
     -> give
 

@@ -48,31 +48,31 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 -> hub
 
 === hub ===
-+ {pq_last_bell and not pq_finale} [Go below.] -> go_below_now
-+ {v_on_promenade and not v_debrief_go and not hx_debrief_warned} [I'm ready for the debrief.] -> debrief_warning
-+ {v_on_promenade and not v_debrief_go and hx_debrief_warned} [Run the debrief.] -> run_debrief
++ {pq_last_bell and not pq_finale} [Go below. #kind:say] -> go_below_now
++ {v_on_promenade and not v_debrief_go and not hx_debrief_warned} [I'm ready for the debrief. #kind:say] -> debrief_warning
++ {v_on_promenade and not v_debrief_go and hx_debrief_warned} [Run the debrief. #kind:say] -> run_debrief
 // Colin's errand hint stays while the errand is open and the key ring not found (nothing else records it).
-+ {not pq_last_bell and not pq_finale and safe_open()} [How do I open the kitchen key safe?] -> safe_hint
++ {not pq_last_bell and not pq_finale and safe_open()} [How do I open the kitchen key safe? #kind:ask] -> safe_hint
 // The four "where's the evidence" hints sit behind one choice, so the menu stays at six or fewer. Always offered
 // before the last bell: the key repeat at the top of its list never runs out.
-+ {not pq_last_bell and not pq_finale} [Where do I look for evidence?] -> evidence
-+ {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I do the guests any favours?] -> favour_hint
-+ {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
-+ {not pq_last_bell and not pq_finale} [What happens when I go to bed?] -> bed_hint
-+ {pq_finale and not v_on_promenade} [Where do I go now?] -> night_hint
-+ [(Close.)]
++ {not pq_last_bell and not pq_finale} [Where do I look for evidence? #kind:ask] -> evidence
++ {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I do the guests any favours? #kind:ask] -> favour_hint
++ {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
++ {not pq_last_bell and not pq_finale} [What happens when I go to bed? #kind:ask] -> bed_hint
++ {pq_finale and not v_on_promenade} [Where do I go now? #kind:ask] -> night_hint
++ [(Close.) #kind:leave]
     #exit_conversation
     -> hub
 
 // A stitch of hub, so a reopen goes back through the hub.
 = evidence
 What are you stuck on?
-+ [What were the four signs again?] -> key_again
-+ {hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
-+ {hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
-+ {hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
-+ {hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
-+ [Something else.] -> hub
++ [What were the four signs again? #kind:ask] -> key_again
++ {hx_door_n < 2} [Where would I find out who used which door? #kind:ask] -> door_hint
++ {hx_shoes_n < 2} [How do I tell who went out last night? #kind:ask] -> shoes_hint
++ {hx_rooms_n < 2} [How do I get into the guest rooms? #kind:ask] -> rooms_hint
++ {hx_errand_n < 2} [How do I check what someone is really here for? #kind:ask] -> errand_hint
++ [Something else. #kind:say] -> hub
 
 === go_below_now ===
 All right. Lights out. This is where the evening ends.
@@ -199,8 +199,8 @@ Handler: Along the landing to the back stairs, then down to the promenade.
 
 === debrief_warning ===
 Handler: Next is the debrief: what happened to each of them. It closes the case.
-+ {not v_debrief_go} [Run the debrief.] -> run_debrief
-+ [Give me a minute.]
++ {not v_debrief_go} [Run the debrief. #kind:say] -> run_debrief
++ [Give me a minute. #kind:leave]
     ~ hx_debrief_warned = true
     Handler: Take it. Message me when you're ready.
     #exit_conversation
