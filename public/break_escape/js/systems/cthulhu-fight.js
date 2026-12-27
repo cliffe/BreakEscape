@@ -540,7 +540,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     const step = () => {
         const wait = waiting();
-        env.ui.tick?.();
+        ui?.tick?.();
         const t0 = now();
         const inRoom = env.room() === cfg.room;
         if (!inRoom) { if (state !== S.IDLE && state !== S.DOWN) suspend(); else if (camY !== null) { env.setCameraOffset(0, 0); camY = null; } return; }
