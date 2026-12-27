@@ -612,7 +612,27 @@ v_objs = {
       "outdoor": { "openSides": ["north", "east"] },
       "locked": true, "lockType": "password", "requires": <%= v_run_deck.to_json %>,
       "connections": { "south": "open_deck" },
-      "npcs": [],
+<%# Ending cast: one figure at the rail at any grade, a second that walks the deck unless the night was clean, and the
+    captain with her grade line. All hidden until the grade is written; tiles checked against room_lodge_porch's boxes. %>
+<%
+v_shown = ->(cond) { [{ 'eventPattern' => 'room_entered:run_deck', 'condition' => cond, 'setVisible' => true }] }
+v_run = [1, 2].map do |n|
+  cond = "globalVars.rlyeh_grade !== ''" + (n == 2 ? " && globalVars.rlyeh_grade !== 'best'" : '')
+  patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
+                                     'waypoints' => [{ 'x' => 7, 'y' => 7, 'dwellTime' => 1500 }, { 'x' => 7, 'y' => 5, 'dwellTime' => 6000 }] } } : {}
+  { 'id' => "r_deep_#{n}", 'displayName' => 'Figure at the rail', 'npcType' => 'person',
+    'position' => n == 1 ? { 'x' => 8.5, 'y' => 2.5 } : { 'x' => 7, 'y' => 7 },
+    'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
+    'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
+    'behavior' => { 'initiallyHidden' => true }.merge(patrol),
+    'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:rlyeh_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
+end
+v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcType' => 'person', 'position' => { 'x' => 3, 'y' => 3.5 },
+           'spriteSheet' => 'abena_owusu', 'spriteVisemes' => 'assets/characters/abena_owusu_visemes.png',
+           'storyPath' => v_ink.call('captain_run'), 'currentKnot' => 'start', 'nonCombatant' => true,
+           'behavior' => { 'initiallyHidden' => true }, 'eventMappings' => v_shown.call("globalVars.rlyeh_grade !== ''") }
+%>
+      "npcs": <%= JSON.pretty_generate(v_run) %>,
       "objects": [
         { "type": "notes", "id": "ram_stub", "name": "Run controls", "sprite": "emergency-button", "takeable": false,
           "position": { "x": 5, "y": 4 },
@@ -629,17 +649,23 @@ v_objs = {
   "music": { "events": [
     { "trigger": "game_loaded", "playlist": "eh" },
     { "trigger": "global_variable_changed:pq_ram_stub_done", "condition": "value === true",
-      "playlist": "victory", "autoStop": true, "fade": true,
+      "playlist": "end", "autoStop": true, "disableClose": true, "fade": true,
+      "headerText": "R'LYEH // MUSTER", "statusText": "CASE CLOSED",
       "closingCard": { "lines": [
         { "text": "You got every one of them, and nobody innocent paid for it.", "condition": "globalVars.rlyeh_grade === 'best'" },
         { "text": "Not a clean night. Someone innocent paid, or one of them is still loose.", "condition": "globalVars.rlyeh_grade === 'middle'" },
         { "text": "Too much went wrong tonight, and the ship will pay for it.", "condition": "globalVars.rlyeh_grade === 'full'" },
-        { "text": "Every call went their way. They have what they came for.", "condition": "globalVars.rlyeh_grade === 'fed'" }
+        { "text": "Every call went their way. They have what they came for.", "condition": "globalVars.rlyeh_grade === 'fed'" },
+        { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
+        { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2" },
+        { "text": "You hurt three or more innocent people.", "condition": "globalVars.r_wronged_n >= 3" },
+        { "text": "You left one of them free.", "condition": "globalVars.r_standing_n === 1" },
+        { "text": "You left at least two of them free.", "condition": "globalVars.r_standing_n >= 2" }
       ] },
       "credits": [
-        { "text": "MISSION COMPLETE", "style": "title" },
-        { "section": "THE CREW", "memberCredits": true },
-        { "text": "The muster is over. The calls you made stand." }
+        { "text": "R'LYEH", "style": "title" },
+        { "section": "The five", "memberCredits": true },
+        { "text": "The muster is over. The calls you made stand.", "style": "entry" }
       ] }
   ] },
 
