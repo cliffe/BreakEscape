@@ -551,6 +551,57 @@
     background: rgba(0, 0, 0, 0.3);
 }
 
+/* Choice kinds (js/minigames/helpers/choice-kinds.js). When the menu has any `#kind:` choice, an 84px
+   column left of the text holds the kind's 16px icon at 2x with its one word beside it ("Ask", "Device":
+   Press Start 2P on its 8px grid, quieter than the choice text). The word is CSS content from data-word
+   on an aria-hidden span, so no script reads it as the choice's text. An untagged choice in that menu
+   keeps the empty column so the text lines up. Beside, not under: the column is 32px tall, so rows stay
+   short on a low screen even though long choices wrap a little sooner; nothing reaches past the padding
+   into the border at any size. */
+.choice-button.choice-kind-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.choice-button .choice-kind-slot {
+    flex: 0 0 84px;
+    width: 84px;
+    order: -1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+}
+
+.choice-button .choice-kind-icon {
+    display: block;
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+}
+
+.choice-button .choice-kind-word {
+    display: block;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 8px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    opacity: 0.75;
+}
+
+.choice-button .choice-kind-word::before {
+    content: attr(data-word);
+}
+
+.choice-button .choice-kind-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 /* "More choices" cue: pinned to the bottom of the list while choices are hidden below */
 /* A row of its own below the choice list, so it never covers a choice (m08 R4) */
 .choices-more-cue {
@@ -1095,6 +1146,23 @@
 }
 
 .phone-terminal-theme .choice-button::after {
+    content: ' ]';
+    opacity: 0.6;
+}
+
+/* A menu with choice kinds (choice-kinds.js): the brackets move onto the text span, so they hug the
+   text and the kind column sits before them: icon [ 1. text ] */
+.phone-terminal-theme .choice-button.choice-kind-row::before,
+.phone-terminal-theme .choice-button.choice-kind-row::after {
+    content: none;
+}
+
+.phone-terminal-theme .choice-button.choice-kind-row .choice-kind-text::before {
+    content: '[ ';
+    opacity: 0.6;
+}
+
+.phone-terminal-theme .choice-button.choice-kind-row .choice-kind-text::after {
     content: ' ]';
     opacity: 0.6;
 }

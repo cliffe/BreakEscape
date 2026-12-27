@@ -6350,6 +6350,14 @@
     "bob"
    ]
   },
+  "test_choice_kinds": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk",
+    "dispatch"
+   ]
+  },
   "test_clone_left_card": {
    "fightDifficulty": "story",
    "hostile": {},

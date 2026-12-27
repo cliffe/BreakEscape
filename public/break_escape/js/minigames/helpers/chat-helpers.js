@@ -298,6 +298,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                action !== 'speaker' &&
                action !== 'delivery' && // a voice note for the line (tts-delivery.js)
                action !== 'gesture' && // portrait body movement (gesture-timeline.js)
+               action !== 'kind' && // a choice's kind icon (choice-kinds.js), never an action
                !tag.includes('speaker:');
     });
     
@@ -1284,6 +1285,7 @@ export function getActionTags(tags) {
                action !== 'npc' && 
                action !== 'speaker' &&
                action !== 'delivery' &&
+               action !== 'kind' &&
                !action.startsWith('speaker:');
     });
 }
