@@ -187,7 +187,10 @@ module BreakEscape
       assert_nil spot['lockType']
       capture = object('mess_pc_capture')
       assert_equal 's_mess_pc_captured', capture['revealOnGlobal']
-      assert_includes capture['observationVariants'].to_json, 's_mess_pc_captured'
+      assert_equal true, capture['readable']
+      assert_includes capture['textVariants'].to_json, 's_mess_pc_captured'
+      lines = capture['textVariants'].first['value'].split("\n")
+      assert_equal ['Caught on the mess PC.', 'User name', 'Password'], lines.map { |l| l.split(':').first }
       assert_ink(/\{s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done\(\) and not beatrix_fought\(\)\} \[[^\]]+\] -> check_posts/,
                  ink('s_beatrix'))
       assert_ink(/=== check_posts ===\n~ s_mess_pc_captured = true/, ink('s_beatrix'))
@@ -221,6 +224,49 @@ module BreakEscape
       bell = trigger('t_pq_last_bell')
       assert_equal({ 'type' => 'set_global', 'key' => 's_fight_hold', 'value' => true }, bell['actions'].first)
       assert_ink(/=== opening_call ===\n(?:\s*\/\/[^\n]*\n)*~ s_call_answered = true/, ink('s_handler'))
+    end
+
+    test 'a knocked-out passenger or cook says nothing when the other is shot' do
+      { 'luis' => 'beatrix', 'beatrix' => 'luis' }.each do |target, witness|
+        flag = "s_down_#{witness}"
+        assert_equal false, data['globalVariables'][flag]
+        bark = npc(witness)['eventMappings'].find { |m| m['eventPattern'] == "npc_shot:#{target}" }
+        assert_equal "globalVars.#{flag} !== true", bark['condition']
+        down = handler_maps.find { |m| m['eventPattern'] == "npc_ko:#{witness}" && m['setGlobal'] == { flag => true } }
+        assert down, flag
+      end
+    end
+
+    test 'an unscored go-below task opens at the signing and closes by the foredeck' do
+      tasks = data['objectives'].flat_map { |a| a['tasks'] }.to_h { |t| [t['taskId'], t] }
+      assert_equal({ 'unlockTask' => 's_go_below' }, tasks['s_sign_off']['onComplete'])
+      assert_equal 'locked', tasks['s_go_below']['status']
+      assert_equal false, tasks['s_go_below']['scored']
+      signed = trigger('t_s_signed')
+      assert_equal 'global_variable_changed:pq_last_bell', signed['on']
+      assert_includes signed['actions'].map { |a| a['taskId'] }, 's_sign_off'
+      %w[t_s_night_done t_s_foredeck].each do |id|
+        done = trigger(id)['actions'].select { |a| a['type'] == 'complete_task' }.map { |a| a['taskId'] }
+        assert_includes done, 's_go_below', id
+      end
+    end
+
+    test 'found tools a role may already hold are one per type, and the cabinet says what opens it' do
+      %w[s_found_prints s_found_copier s_found_revolver s_found_logger kit_lockpick].each do |id|
+        assert_equal true, object(id)['onePerType'], id
+      end
+      assert_match(/\AThis lock is too fine to pick\./, object('key_cabinet')['wardedMessage'])
+    end
+
+    test "Kit's card counts as copied only once the copy is saved" do
+      saved = handler_maps.select { |m| m['eventPattern'] == 'card_cloned' }
+      assert_equal [{ 'kit_card_copied' => true }], saved.map { |m| m['setGlobal'] }
+      condition = saved.first['condition']
+      assert(condition.include?("data.cardId === '#{kit_card_id}'"), "card_cloned does not name Kit's card")
+      assert_includes condition, 'globalVars.kit_card_copied !== true'
+      assert_equal false, data['globalVariables']['kit_card_copied']
+      knot = ink('s_kit')[/=== copy_card ===.*\z/m].to_s
+      assert_no_match(/set_global:kit_card_copied|~ kit_card_copied/, knot)
     end
 
     test 'a shot at any suspect gets a reaction: the handler, or a bark from another passenger or crew' do

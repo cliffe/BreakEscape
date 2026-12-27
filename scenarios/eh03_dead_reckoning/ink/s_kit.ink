@@ -51,7 +51,10 @@ Kit: Here's my key to her cabinet. Read what you like, then lock it again.
 
 // Kits: the card copier's use (con artist, or anyone who found one). Kit's card opens the engine room only.
 === copy_card ===
-~ kit_card_copied = true
+{ kit_card_copied:
+    Kit: You've already copied it. Engine room only, remember.
+    -> hub
+}
 Kit: My card? Sure. It only does the engine room, mind.
 #clone_keycard:SHIP-ENG-02
 -> hub

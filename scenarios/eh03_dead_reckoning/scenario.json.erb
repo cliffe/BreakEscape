@@ -174,6 +174,7 @@ v_roles = [
     "s_role_con_artist": false,
     "s_role_private_eye": false,
     "s_has_copier": false,
+    "kit_card_copied": false,
     "s_rounds": 6,
     "s_gun_warned": false,
     "s_fight_hold": true,
@@ -622,19 +623,21 @@ v_objs = {
                   'noticeStyle' => 'paper', 'text' => v_crew_list, 'observations' => 'The crew list, with certificate dates.' },
                 v_key.call('berth_ring', 'Crew footlocker keys', v_berth_pins, 'A key ring with a tag: Crew footlockers.'),
                 # Kits: finds (plan 2). The copier sets s_has_copier when picked up, so Kit's copy choice shows for any role.
-                v_prints.merge('id' => 's_found_prints'),
+                v_prints.merge('id' => 's_found_prints', 'onePerType' => true),
                 { 'type' => 'rfid_cloner', 'id' => 's_found_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
-                  'saved_cards' => [], 'observations' => 'A handheld copier for key cards.',
+                  'onePerType' => true, 'saved_cards' => [], 'observations' => 'A handheld copier for key cards.',
                   'onPickup' => { 'setVariable' => { 's_has_copier' => true } } },
-                v_gun.merge('id' => 's_found_revolver')] +
+                v_gun.merge('id' => 's_found_revolver', 'onePerType' => true)] +
                  v_slips_in.call('key_cabinet'),
                # Kits: only Kit's key opens it (the captain's say-so comes first), so no pick and no requiredLocks entry.
-               v_key_lock.call('cabinet_key', v_cabinet_pins).merge('pickable' => false))
+               v_key_lock.call('cabinet_key', v_cabinet_pins).merge('pickable' => false,
+                 'wardedMessage' => 'This lock is too fine to pick. It takes its own key, and the crew look after the keys.'))
   ],
   'radio_room' => [
     v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 5.95, 4.15, "Conor's toolbox, his name on the lid, with a hasp for a small padlock.",
                [v_items['conor_price_list']] + v_slips_in.call('conor_toolbox') +
-                 [v_logger.merge('id' => 's_found_logger', 'observations' => 'A keylogger, still in its bag. It records what is typed on a keyboard.')],
+                 [v_logger.merge('id' => 's_found_logger', 'onePerType' => true,
+                                 'observations' => 'A keylogger, still in its bag. It records what is typed on a keyboard.')],
                v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
     v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
                v_slips_in.call('scanner_pc'), v_password.call(v_scanner_login))),
@@ -664,14 +667,15 @@ v_objs = {
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 's_mess_pc_bugged', 'value' => true },
                                         { 'type' => 'hint', 'title' => 'Keylogger', 'message' => 'It will catch the next password typed on this PC.' }] }, 7.0, 1.9),
     v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_capture', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
-                'revealOnGlobal' => 's_mess_pc_captured',
+                'revealOnGlobal' => 's_mess_pc_captured', 'readable' => true,
                 # The capture sits in a variant on the same global: the validator's opening walk reads `text` and
                 # `observations` but not revealOnGlobal, so a plain text here counted the ship login as free at the start.
-                'observations' => 'Your keylogger.',
-                'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_captured === true',
-                                            'value' => "Your keylogger, with what Beatrix typed on the mess PC: ormecrew, #{v_ship_login}" }] }, 8.2, 2.2),
+                'observations' => 'Your keylogger, off the mess PC lead, with the sign-in it caught.',
+                'text' => 'Nothing caught yet.',
+                'textVariants' => [{ 'condition' => 'globalVars.s_mess_pc_captured === true',
+                                     'value' => "Caught on the mess PC.\nUser name: ormecrew\nPassword: #{v_ship_login}" }] }, 8.2, 2.2),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
-               [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true,
+               [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true, 'onePerType' => true,
                   'observations' => 'A pick set in a canvas roll, behind the spare gloves.' }])
   ],
   'engine_control' => [
@@ -770,7 +774,9 @@ end
                   end }.join(",\n            ") %>,
 <%# Kits, last in the list: who is knocked out, for the mess pair's shot barks (v_crew). %>
             { "eventPattern": "npc_ko:beatrix", "onceOnly": true, "setGlobal": { "s_down_beatrix": true } },
-            { "eventPattern": "npc_ko:luis", "onceOnly": true, "setGlobal": { "s_down_luis": true } }
+            { "eventPattern": "npc_ko:luis", "onceOnly": true, "setGlobal": { "s_down_luis": true } },
+<%# Kits: the copy of Kit's card counts only once it is saved (a cancelled copy screen leaves the choice). %>
+            { "eventPattern": "card_cloned", "condition": "data.cardId === '<%= v_kit_card %>' && globalVars.kit_card_copied !== true", "setGlobal": { "kit_card_copied": true } }
           ] }
       ],
       "objects": <%= v_objs['bridge'].to_json %>
@@ -875,7 +881,7 @@ end
       "outdoor": { "openSides": ["north", "east", "south"] },
       "lighting": {"mode": "on", "ambient": "#8a92b4", "darkAmbient": "#58618a", "panels": false, "lights": [{"x": 2.1, "y": 3.6, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 17.4, "y": 2.4, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 7.7, "y": 15.9, "color": "#ffb45c", "radius": 90, "intensity": 0.7}, {"x": 10, "y": 9, "color": "#a8c0ff", "radius": 260, "intensity": 0.22}], "glow": [{"x": 1.53, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 2.62, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 17.0, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 18.06, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 7.75, "y": 15.9, "color": "#ffb45c", "radius": 14, "intensity": 0.7, "effect": "fire"}], "fog": {"color": "#9ab0cc", "alpha": 0.26, "speed": 9, "direction": 165, "rects": [[0, 0, 20, 2], [19, 0, 1, 18], [0, 17, 20, 1]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[1, 0, 19, 1], [19.3, 2, 0.7, 15], [0, 17.3, 20, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 1, "y": 0, "w": 19, "h": 1, "tint": "#4a5668"}, {"x": 19.2, "y": 2, "w": 0.8, "h": 15, "tint": "#4a5668"}, {"x": 0, "y": 17.2, "w": 20, "h": 0.8, "tint": "#4a5668"}]}}},
       "locked": true, "lockType": "password", "requires": <%= v_foredeck.to_json %>,
-      "lockedHint": "The foredeck door is shut until the night is signed off.",
+      "lockedHint": "The foredeck door is shut until the log is signed and you go below.",
       "connections": { "west": "open_deck" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
@@ -966,7 +972,8 @@ v_fore << v_cap
       "tasks": [
         { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "optional": true, "scored": false, "endingCheck": false },
         { "taskId": "s_find_changer", "title": "Stop anyone you're sure is changing the course", "type": "manual", "status": "active", "optional": true, "scored": false, "endingCheck": false },
-        { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active" }
+        { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_go_below" } },
+        { "taskId": "s_go_below", "title": "Go below (your handler's messages)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
@@ -983,6 +990,7 @@ v_fore << v_cap
     { "id": "t_s_night_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
 <%# Z5: the two optional tasks tick only when done (captain told; a cultist put down), never at sign-off. %>
       "actions": [ { "type": "complete_task", "taskId": "s_sign_off" },
+        { "type": "complete_task", "taskId": "s_go_below" },
 <% v_any_beaten = v_s.map { |s| "globalVars.pq_#{s}_beaten === true" }.join(' || ') %>
         { "type": "hint", "title": "", "message": "Something huge is asleep under the spot. Whoever turned this ship towards it meant to wake it.",
           "condition": <%= v_any_beaten.to_json %> },
@@ -997,6 +1005,7 @@ v_fore << v_cap
       "actions": [ { "type": "complete_task", "taskId": "s_take_debrief" } ] },
     { "id": "t_s_foredeck", "on": "room_entered:foredeck", "once": true,
       "actions": [ { "type": "set_global", "key": "s_on_foredeck", "value": true },
+        { "type": "complete_task", "taskId": "s_go_below" },
 <%# Beatrix leaves the mess only through the relay of whichever foredeck figure of hers shows (v_bow): an innocent Beatrix the player never helped stays put. %>
 <% %w[dev joan conor luis].each do |s| %>
         { "type": "set_global", "key": "s_<%= s %>_forward", "value": true, "condition": "globalVars.pq_<%= s %>_helped === true" },
