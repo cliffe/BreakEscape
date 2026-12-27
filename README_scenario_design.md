@@ -5379,14 +5379,14 @@ A doom source named by `askCost` or `breakInCost` needs a `repeat` high enough t
         "int_charts":      { "text": "Collects old sea charts.",                "said": "Collects old sea charts.",          "x": "old sea charts" },
         <%# hidden: never in a reader's cell or the opening cell, so the camera stills never show it. %>
         "key_pendant":     { "text": "Keeps a pale-gold pendant out of sight.", "said": "Wears a gold pendant, under the collar.", "x": "a pale-gold pendant", "hidden": true },
-        "key_medal":       { "text": "Wears a lifeboat medal.",                 "said": "Got a lifeboat medal, years back.", "x": "a lifeboat medal" },
+        "key_medal":       { "text": "Has a lifeboat medal.",                   "said": "Got a lifeboat medal, years back.", "x": "a lifeboat medal" },
         "key_tattoo":      { "text": "Has a wave tattooed on one wrist.",       "said": "Has a wave tattoo on the wrist.",   "x": "a wave tattoo" },
         "bel_coin":        { "text": "Carries an old coin from a wreck.",       "said": "Carries an old wreck coin.",        "x": "a wreck coin" },
-        "bel_badge":       { "text": "Wears a museum volunteer's badge.",       "said": "Wears that museum badge.",          "x": "a museum badge" },
+        "bel_badge":       { "text": "Has a museum volunteer's badge.",         "said": "Got a museum badge.",               "x": "a museum badge" },
         "bel_compass":     { "text": "Carries a brass pocket compass.",         "said": "Carries a brass compass.",          "x": "a brass compass" },
         "bel_spyglass":    { "text": "Carries a folding spyglass.",             "said": "Never without a spyglass.",         "x": "a spyglass" },
-        "bel_souwester":   { "text": "Wears a yellow sou'wester.",              "said": "That yellow sou'wester, always.",   "x": "a yellow sou'wester" },
-        "bel_whistle":     { "text": "Wears a bosun's whistle on a cord.",      "said": "Wears a bosun's whistle.",          "x": "a bosun's whistle" }
+        "bel_souwester":   { "text": "Keeps a yellow sou'wester.",              "said": "Keeps a yellow sou'wester.",   "x": "a yellow sou'wester" },
+        "bel_whistle":     { "text": "Has a bosun's whistle on a cord.",        "said": "Got an old bosun's whistle.",          "x": "a bosun's whistle" }
       },
       <%# ---- Readers: words for EVERY clue of the topic, a string (40 max) or null (this source cannot see it). A hidden clue's words should be null. %>
       <%# {words} goes in the row's "note" and nowhere else (TC13): the log shows it in its own column, headed by the source's noteLabel. %>
