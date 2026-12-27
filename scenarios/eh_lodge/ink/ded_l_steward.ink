@@ -83,6 +83,10 @@ VAR gwen_lp2_oduya = false
 VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
+VAR lodge_topic_mode = false // Scenario global (slice 4 sets it true): the clue-topic chats; old witness choice hidden, opening help offered
+VAR gwen_store_given = false // NPC-local: the collection store code note was handed over
+VAR gwen_chest_given = false // NPC-local: the robing chest code note was handed over
+VAR gwen_lectern_given = false // NPC-local: the lectern cupboard key was handed over
 VAR lodge_deep_a_turned = false // Synced scenario global: Eddie Tarrant turned on the terrace (early fights)
 VAR lodge_ko_deep_b = false // Synced scenario global: the Deep One in the cloakroom was knocked out (early fights)
 VAR gwen_eddie_noted = false // NPC-local, saved with her variables: her Eddie aside was heard
@@ -263,8 +267,9 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 + {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [{gwen_favours_seen and not gwen_favour_done:About that favour...|Could you do me a favour?} #kind:ask] -> gwen_favours
 * {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned and gwen_core() < 7} [Do you get many visitors you don't know? #kind:ask] -> gwen_visitors
 + {not ded_l_steward_burned} [Have you got a raffle card going? #kind:ask] -> gwen_raffle
-+ {hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture? #kind:ask] -> gwen_witness
++ {not lodge_topic_mode and hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture? #kind:ask] -> gwen_witness
 + {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket. #kind:trick] -> gwen_trick
++ {gwen_open_offered()} [Could you help me open something? #kind:ask] -> gwen_open
 + [Anything in lost property? #kind:ask] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you. #kind:help] -> gwen_hand_over
 + [Where can I get something to eat? #kind:ask] -> gwen_food
@@ -379,7 +384,10 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
 { gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold:
     ~ n = n + 1
 }
-{ hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused:
+{ not lodge_topic_mode and hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused:
+    ~ n = n + 1
+}
+{ gwen_open_offered():
     ~ n = n + 1
 }
 { not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o:
@@ -395,6 +403,26 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
     ~ n = n + 1
 }
 ~ return n
+
+// Clue-topic mode: the codes and the key for the three locked places she looks after, each once.
+=== function gwen_open_offered() ===
+~ return lodge_topic_mode and not ded_l_steward_burned and not (gwen_store_given and gwen_chest_given and gwen_lectern_given)
+
+=== gwen_open ===
+Gwen Pryce: What needs opening, love?
++ [Never mind. #kind:say] -> hub.topics
+* {not gwen_store_given} [The collection store. #kind:ask]
+    ~ gwen_store_given = true
+    Gwen Pryce: I've written the store code on a slip. Don't leave it lying about. #give_item:notes:lodge_note_store_code
+    -> hub.topics
+* {not gwen_chest_given} [The robing chest in the vestry. #kind:ask]
+    ~ gwen_chest_given = true
+    Gwen Pryce: The chest code's on this card. Put the robes back folded, mind. #give_item:notes:lodge_note_chest_code
+    -> hub.topics
+* {not gwen_lectern_given} [The lectern cupboard. #kind:ask]
+    ~ gwen_lectern_given = true
+    Gwen Pryce: Here's the lectern key. Bring it back when you're done. #give_item:key:lodge_key_lectern
+    -> hub.topics
 
 === function gwen_tech_usable() ===
 ~ return not gwen_favour_refused and ((tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)) or (tech_authority_held and not gwen_authority_used))

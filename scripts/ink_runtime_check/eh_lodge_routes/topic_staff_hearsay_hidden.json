@@ -1,0 +1,28 @@
+{
+ "steps": [
+  {
+   "note": "clue-topic mode: the staff hearsay choices are not offered"
+  },
+  {
+   "set": {
+    "lodge_topic_mode": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "slip out during the lecture"
+   ],
+   "said": [
+    "help me open"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
