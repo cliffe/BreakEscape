@@ -706,7 +706,9 @@ export function renderIconBoard(root, model, handlers, st) {
             for (const [t, i] of g ? g.items : []) {
                 const el = tileEl(t, i, s, model, st, rerender, fitIdx);
                 if (i === rove) el.setAttribute('tabindex', '0');
-                box.appendChild(el);
+                // the caption hangs below the tile; the wrapper reserves its height (CSS, from data-cap) so nothing is drawn over it
+                const cap = el.querySelector('.ded-cap');
+                box.appendChild(h('span', { class: 'ded-tilebox', 'data-cap': cap ? cap.textContent : '' }, el));
             }
             // hearsay on this suspect for this slot: pencilled until a confirmed cell backs it (inked) or contradicts it (struck)
             // a clean claim names no clean value, so it shows the slot's own icon, not the first clean clue's
