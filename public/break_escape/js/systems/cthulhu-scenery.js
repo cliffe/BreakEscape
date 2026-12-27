@@ -29,8 +29,10 @@ export const SCENERY = Object.freeze({
         wakeLeft: Object.freeze([[192, 204], [254, 280], [294, 305], [310, 315]]),
         wakeRight: Object.freeze([[188, 201], [256, 288], [296, 300]])
     }),
-    sky: Object.freeze({ bands: Object.freeze([0x060a0d, 0x091014, 0x0c1519, 0x101c20]), bandRows: Object.freeze([30, 14, 6]), star: 0x7f9396 }),
-    stone: Object.freeze({ face: 0x191c1e, faceAlt: 0x1d2123, faceDark: 0x131617, mortar: 0x0a0c0d, lit: 0x52625e, litDim: 0x323d3b, wet: 0x6f8a86, dark: 0x030505 }),
+    sky: Object.freeze({ bands: Object.freeze([0x060a0d, 0x091014, 0x0c1519, 0x101c20]), bandRows: Object.freeze([30, 14, 6]), star: 0x7f9396,
+        starDim: 0x3c4a4e, cloud: Object.freeze([0x0b1317, 0x0e181c, 0x121f24]) }),
+    stone: Object.freeze({ face: 0x22282a, faceAlt: 0x283032, faceDark: 0x1a1f21, shade: 0x131719, top: 0x343d3f, mortar: 0x0b0d0e,
+        lit: 0x7d968c, litDim: 0x415048, moss: 0x26331f, wet: 0x6f8a86, dark: 0x030505 }),
     pillar: Object.freeze({ inner: 64, width: 136, height: 560 }),   // inner: picture x the pillar covers to
     world: Object.freeze({ left: 700, right: 700, up: 760, down: 560 }),   // px drawn round the room
     vault: Object.freeze({ w: 128, h: 22, lip: 4, rise: 8 }),       // the opening at the waterline
@@ -108,12 +110,22 @@ export function drawSky(g, L, R, T, lineY, s = 1) {
         for (let x = L + (i % 2) * 2 * s; x < R; x += 4 * s) g.fillRect(x, y0, 2 * s, 2 * s);
         y = y0;
     });
-    g.fillStyle(K.star, 1);
-    const n = Math.round(70 * (R - L) / 1900);
+    const n = Math.round(150 * (R - L) / 1900), skyH = Math.max(0, lineY - 44 * s - T);
     for (let i = 0; i < n; i++) {
-        const sx = even(L + hash(i, 1) * (R - L)), sy = even(T + hash(i, 2) * Math.max(0, lineY - 44 * s - T));
+        const sx = even(L + hash(i, 1) * (R - L)), sy = even(T + hash(i, 2) * skyH);
+        g.fillStyle(hash(i, 4) > 0.6 ? K.star : K.starDim, 1);
         g.fillRect(sx, sy, 2 * s, 2 * s);
-        if (hash(i, 3) > 0.9) { g.fillRect(sx - 2 * s, sy, 6 * s, 2 * s); g.fillRect(sx, sy - 2 * s, 2 * s, 6 * s); }   // a few brighter crosses
+        if (hash(i, 3) > 0.93) { g.fillRect(sx - 2 * s, sy, 6 * s, 2 * s); g.fillRect(sx, sy - 2 * s, 2 * s, 6 * s); }   // a few brighter crosses
+    }
+    // Long low cloud banks, stepped, thicker towards the horizon (over the stars).
+    for (let i = 0; i < Math.round(26 * (R - L) / 1900); i++) {
+        const k = hash(i, 5), y0 = even(lineY - 60 * s - k * k * Math.min(skyH, 420 * s));
+        const w = even((80 + 220 * hash(i, 6)) * s), x0 = even(L + hash(i, 7) * (R - L) - w / 2);
+        const c = K.cloud[Math.min(2, Math.floor((1 - k) * 3))];
+        g.fillStyle(c, 1);
+        g.fillRect(x0, y0, w, 2 * s);
+        g.fillRect(x0 + even(w * 0.15), y0 - 2 * s, even(w * 0.55), 2 * s);
+        if (hash(i, 8) > 0.5) g.fillRect(x0 + even(w * 0.3), y0 + 2 * s, even(w * 0.5), 2 * s);
     }
 }
 
@@ -151,14 +163,14 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh }) {
     // The wake runs on past the picture's edges, breaking up as it goes.
     const wake = (bands, x0, dir) => {
         for (const [a, b] of bands) {
-            for (let yy = even(ry + a); yy < ry + b; yy += 2) {
-                for (let s = 0; s < 22; s++) {
-                    const k = hash(yy * 3 + s, x0);
-                    if (k < s / 26) continue;   // thinner further out
-                    const x = x0 + dir * (s * 4 + 2) - (dir < 0 ? 4 : 0);
-                    g.fillStyle(k > 0.8 ? S.foam : S.foamDim, 1);
-                    g.fillRect(x, yy + even(s * 0.6), 4, 2);
-                }
+            const c = ry + (a + b) / 2;
+            for (let k = 0; k < 18; k++) {
+                if (hash(k, x0 + a) < k / 20) continue;              // breaks up further out
+                const x = x0 + dir * (k * 4 + 2) - (dir < 0 ? 4 : 0);
+                const yy = even(c + k * 2 + (hash(k, a) - 0.5) * 4);   // spreading back as it runs out
+                g.fillStyle(k < 4 && hash(k, b) > 0.5 ? S.foam : S.foamDim, 1);
+                g.fillRect(x, yy, 4, 2);
+                if (k < 6 && b - a > 14) g.fillRect(x, yy + 4, 4, 2);
             }
         }
     };
@@ -168,67 +180,92 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh }) {
 }
 
 /**
- * One gate pillar: rough masonry courses, a broken outline, the inner edge lit. side -1 = left (inner edge on its
- * right), +1 = right. innerX: the x it covers to; baseY: the waterline; s: whole-number scale (the rise).
+ * One gate pillar: big rough blocks in uneven courses, each with a lit top, a shadowed foot and chipped corners, stepping
+ * darker away from him; a broken outline; the inner edge (facing him) lit, with weed hanging from some joints, and a
+ * wet dark foot in the water. side -1 = left (inner edge on its right), +1 = right. innerX: the x it covers to;
+ * baseY: the waterline; s: whole-number scale (the rise). 2 px cells, no gradients.
  */
 export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pillar.width, height = SCENERY.pillar.height, seed = 0 }) {
-    const C = SCENERY.stone;
-    const course = 18 * s;
+    const C = SCENERY.stone, u = 2 * s;
+    const faces = [C.faceDark, C.face, C.faceAlt];
     let y = baseY;
     for (let row = 0; y > baseY - height * s; row++) {
-        const h = course - 2 * s * Math.floor(hash(row, seed + 5) * 3);
+        const h = (16 + 2 * Math.floor(hash(row, seed + 5) * 10)) * s;
         const y0 = y - h;
-        // The inner edge steps in and out by course (broken outline); the outer edge too, more so near the top.
         const top = 1 - (baseY - y0) / (height * s);
-        const jagIn = 2 * s * Math.floor(hash(row, seed + 1) * 4);
-        const jagOut = 2 * s * Math.floor(hash(row, seed + 2) * (4 + 10 * (top < 0.3 ? 1 : 0)));
-        const cutTop = top < 0.18 ? Math.floor(width * s * hash(row, seed + 3) * 0.7) : 0;   // ruined crown
+        const jagIn = u * Math.floor(hash(row, seed + 1) * 3);
+        const jagOut = u * Math.floor(hash(row, seed + 2) * (3 + 8 * (top < 0.3 ? 1 : 0)));
+        const cutTop = top < 0.15 ? even(width * s * hash(row, seed + 3) * 0.6) : 0;   // ruined crown
         const wTot = width * s - jagOut - cutTop;
         if (wTot > 8 * s) {
             const xIn = side < 0 ? innerX + jagIn : innerX - jagIn;
             const x0 = side < 0 ? xIn - wTot : xIn;
-            // Blocks along the course.
+            g.fillStyle(C.mortar, 1); g.fillRect(x0, y0, wTot, h);
+            // Blocks from the inner edge outward, so the lit end is always a whole block.
             let bx = 0, n = 0;
-            while (bx < wTot) {
-                const bw = Math.min(wTot - bx, (18 + 2 * Math.floor(hash(row * 31 + n, seed) * 8)) * s);
+            while (bx < wTot - 4 * s) {
+                const bw = Math.min(wTot - bx, (26 + 2 * Math.floor(hash(row * 31 + n, seed) * 12)) * s);
                 const pick = hash(n, row + seed * 7);
-                g.fillStyle(pick < 0.2 ? C.faceDark : pick < 0.6 ? C.face : C.faceAlt, 1);
-                g.fillRect(x0 + bx, y0, bw, h);
+                const out = bx / wTot;                                   // 0 at the inner edge, 1 outside
+                const xL = side < 0 ? xIn - bx - bw : xIn + bx;
+                const bwIn = bw - u;                                     // leave a joint
+                const xs = side < 0 ? xL + u : xL;
+                g.fillStyle(out > 0.7 ? C.shade : faces[Math.min(2, Math.floor(pick * 3 - out * 1.2 + 0.6))] ?? C.faceDark, 1);
+                g.fillRect(xs, y0 + u, bwIn, h - u);
+                g.fillStyle(out > 0.7 ? C.faceDark : C.top, 1); g.fillRect(xs, y0 + u, bwIn, u);          // lit top
+                g.fillStyle(C.shade, 1); g.fillRect(xs, y0 + h - u, bwIn, u);                           // shadowed foot
                 g.fillStyle(C.mortar, 1);
-                g.fillRect(x0 + bx, y0, 2 * s, h);                // joint
-                if (pick > 0.85) { g.fillStyle(C.faceDark, 1); g.fillRect(x0 + bx + 4 * s, y0 + h - 6 * s, 6 * s, 2 * s); }   // a crack
+                if (pick > 0.55) g.fillRect(xs, y0 + u, 2 * u, 2 * u);                                  // chipped corners
+                if (pick < 0.3) g.fillRect(xs + bwIn - 2 * u, y0 + h - 2 * u, 2 * u, u);
+                if (pick > 0.7) g.fillRect(xs + bwIn - 2 * u, y0 + u, 2 * u, u);
+                // Pitted face: a few darker and lighter cells.
+                for (let q = 0; q < 4; q++) {
+                    const r = hash(q + n * 5, row + seed * 3);
+                    g.fillStyle(r > 0.5 ? C.shade : C.top, 1);
+                    g.fillRect(xs + u + even((bwIn - 3 * u) * hash(q, n + row * 13)), y0 + 2 * u + even((h - 4 * u) * r), r > 0.8 ? 2 * u : u, u);
+                }
                 bx += bw; n++;
             }
-            g.fillStyle(C.mortar, 1); g.fillRect(x0, y0, wTot, 2 * s);   // bed joint
-            // Lit inner edge: a bright line and a dimmer band, broken course by course.
-            const ex = side < 0 ? xIn - 2 * s : xIn;
-            g.fillStyle(C.lit, 1); g.fillRect(ex, y0 + 2 * s, 2 * s, h - 4 * s);
-            g.fillStyle(C.litDim, 1); g.fillRect(side < 0 ? ex - 4 * s : ex + 2 * s, y0 + 2 * s, 4 * s, h - 6 * s);
-            if (hash(row, seed + 9) > 0.5) { g.fillStyle(C.lit, 1); g.fillRect(side < 0 ? ex - 8 * s : ex + 2 * s, y0 + 2 * s, 6 * s, 2 * s); }
+            // The inner edge: a bright rim, a dimmer band, and the odd course where the light catches further in.
+            const ex = side < 0 ? xIn - u : xIn;
+            g.fillStyle(C.litDim, 1); g.fillRect(side < 0 ? ex - 3 * u : ex + u, y0 + u, 3 * u, h - 2 * u);
+            g.fillStyle(C.lit, 1); g.fillRect(ex, y0 + u, u, h - 2 * u);
+            if (hash(row, seed + 9) > 0.55) g.fillRect(side < 0 ? ex - 5 * u : ex + u, y0 + u, 5 * u, u);
+            // Weed hanging from the joint near the inner edge, more of it low down.
+            if (hash(row, seed + 11) > 0.45 + top * 0.5) {
+                const wx = side < 0 ? ex - u * (2 + Math.floor(hash(row, seed + 12) * 6)) : ex + u * (1 + Math.floor(hash(row, seed + 12) * 6));
+                g.fillStyle(C.moss, 1); g.fillRect(wx, y0, u, even(6 * s + hash(row, seed + 13) * 12 * s)); g.fillRect(wx + u, y0, u, 3 * u);
+            }
         }
         y = y0;
     }
-    // Wet foot: a dark band and broken foam where it meets the water.
+    // Wet foot: dark stone and a few wet glints where it stands in the water.
     const x0 = side < 0 ? innerX - width * s : innerX;
-    g.fillStyle(C.dark, 1); g.fillRect(x0, baseY - 4 * s, width * s, 4 * s);
-    g.fillStyle(SCENERY.sea.foamDim, 1);
-    for (let x = x0; x < x0 + width * s; x += 6 * s) if (hash(x, seed) > 0.35) g.fillRect(x, baseY - 2 * s, 4 * s, 2 * s);
+    g.fillStyle(C.dark, 1); g.fillRect(x0, baseY - 6 * s, width * s, 6 * s);
+    g.fillStyle(C.wet, 1);
+    for (let x = x0; x < x0 + width * s; x += 8 * s) if (hash(x, seed + 14) > 0.6) g.fillRect(x, baseY - 6 * s, 2 * u, s * 2);
 }
 
 // ---- foam ------------------------------------------------------------------------------------------------------------
 
-/** Broken foam along the waterline from x0 to x1: clumps of 2 px cells that shift slowly with time t (ms). */
-export function drawFoam(g, x0, x1, lineY, t, { reduced = false, alpha = 0.9, s = 1 } = {}) {
+/**
+ * Broken foam along the waterline from x0 to x1: clumps of 2 px cells that shift slowly with time t (ms), thick where
+ * he meets the water (round focusX) and thinning to scraps towards x0 and x1. Never more than 4 px above the line.
+ */
+export function drawFoam(g, x0, x1, lineY, t, { reduced = false, alpha = 0.9, s = 1, focusX = (x0 + x1) / 2, focusHalf = (x1 - x0) * 0.32 } = {}) {
     const S = SCENERY.sea;
-    const phase = reduced ? 0 : Math.floor(t / 280);
-    for (let x = even(x0), i = 0; x < x1; x += 8 * s, i++) {
+    const phase = reduced ? 0 : Math.floor(t / 320);
+    for (let x = even(x0), i = 0; x < x1; i++) {
+        const near = Math.max(0, 1 - Math.abs(x - focusX) / Math.max(1, focusHalf * 1.6));
         const k = hash(i, phase + (i % 3));
-        if (k < 0.25) continue;
-        const w = (2 + 2 * Math.floor(k * 3)) * s;
-        g.fillStyle(k > 0.75 ? S.foam : S.foamDim, alpha);
+        const step = (6 + 2 * Math.floor(hash(i, 91) * 5)) * s;            // uneven spacing
+        if (k < 0.75 - 0.55 * near) { x += step; continue; }
+        const w = Math.min(x1 - x, (2 + 2 * Math.floor(k * (2 + 3 * near))) * s);
+        g.fillStyle(k > 0.8 ? S.foam : S.foamDim, alpha);
         g.fillRect(x, lineY - 2 * s, w, 2 * s);
-        if (k > 0.6) g.fillRect(x + 2 * s, lineY - 4 * s, 2 * s, 2 * s);
-        if (k > 0.5) { g.fillStyle(S.foamDim, alpha * 0.8); g.fillRect(x - 2 * s, lineY, w, 2 * s); }
+        if (k > 0.65 && w > 2 * s) { g.fillStyle(S.foam, alpha); g.fillRect(x + 2 * s, lineY - 4 * s, Math.min(w - 2 * s, 4 * s), 2 * s); }
+        if (near > 0.3 && k > 0.5) { g.fillStyle(S.foamDim, alpha * 0.7); g.fillRect(x - 2 * s, lineY, w + 2 * s, 2 * s); }
+        x += Math.max(step, w + 2 * s);
     }
 }
 
