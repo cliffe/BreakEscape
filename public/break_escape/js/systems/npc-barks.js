@@ -205,6 +205,27 @@ export default class NPCBarkSystem {
   }
 
   /**
+   * The player left the scene through a panel that held barks (the lodge's GO BELOW on the rite screen,
+   * deduction-runtime.js): a spoken line still waiting would be heard in the new room, from someone who is
+   * not there. Drop every held and paced speech line; phone texts stay (their thread keeps them), and so does
+   * a line whose mapping sets something when it shows (applyOnShow). Returns how many were dropped.
+   */
+  dropHeldSpeech(reason = 'left the scene') {
+    let n = 0;
+    for (const q of [this.deferredBarkQueue, this._pacedLine]) {
+      if (!Array.isArray(q) || q.length === 0) continue;
+      const kept = q.filter((p) => {
+        if (!p || !this._isSpeech(p) || p.applyOnShow === true || this._mappingAppliesOnShow(p)) return true;
+        this._dropHeld(p, reason);
+        n++;
+        return false;
+      });
+      if (kept.length !== q.length) q.splice(0, q.length, ...kept);   // in place: a running release holds this array
+    }
+    return n;
+  }
+
+  /**
    * Speak bark text via TTS for a specific NPC.
    * Each NPC gets its own TTSManager (and therefore its own <audio> element)
    * so multiple NPCs can bark simultaneously without sharing audio state.

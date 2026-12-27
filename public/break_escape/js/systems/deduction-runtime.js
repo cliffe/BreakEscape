@@ -2261,7 +2261,11 @@ export function installDeductionRuntime({
                 view,
                 onGoBelow: async () => {
                     await koSyncConfirmed(); // a knock-out just made must reach the server before it settles
-                    return doGoBelow();
+                    const res = await doGoBelow();
+                    // A member's line held behind the screen (hud-lanes DIALOG_SELECTORS) would be heard below, from
+                    // someone left upstairs: dropped before the screen closes and the hold releases
+                    if (res && res.ok === true) { try { window.barkSystem?.dropHeldSpeech?.('went below'); } catch (e) { /* never block the descent */ } }
+                    return res;
                 },
                 onRestart: restart,
                 confirm: window.gameConfirm,

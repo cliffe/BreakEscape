@@ -56,11 +56,13 @@ test('no other theme defines or uses the token', () => {
     assert.equal(THEMES.match(/var\(--ui-phone-time\)/g).length, 1);
 });
 
-test('narrow screens: texts, speech lines and system toasts sit below the rite screen', () => {
+test('every size: texts, speech lines and system toasts sit below the rite screen', () => {
     const rite = Number(decl(rule(HUD, '.rite-overlay'), 'z-index'));
     const at = HUD.indexOf('html body:has(> .rite-overlay) #npc-bark-container[id]');
     assert.ok(at > 0);
-    assert.match(HUD.slice(HUD.lastIndexOf('@media', at), at), /^@media \(max-width: 899\.98px\), \(max-height: 500px\)\s*\{\s*$/);
+    // Not only narrow screens: at 1280x720 a member's line covered GO BELOW (rite-holds-barks.test.mjs)
+    const before = HUD.slice(0, at).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.equal((before.match(/\{/g) || []).length - (before.match(/\}/g) || []).length, 0, 'top level, in no @media');
     for (const id of ['#npc-bark-container', '#npc-speech-container']) {
         const body = rule(HUD, `html body:has(> .rite-overlay) ${id}[id]`);
         const z = decl(body, 'z-index');
