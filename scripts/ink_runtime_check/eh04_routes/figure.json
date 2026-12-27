@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "talk": "deep"
+  },
+  {
+   "lines": {
+    "*": 1,
+    "Narrator": 1
+   }
+  },
+  {
+   "talk": "deep",
+   "picks": [
+    "Leave it"
+   ]
+  },
+  {
+   "talk": "deep"
+  },
+  {
+   "lines": {
+    "Narrator": 1
+   }
+  }
+ ]
+}

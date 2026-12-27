@@ -1,0 +1,122 @@
+{
+ "globals": {
+  "pq_finale": true,
+  "r_on_run_deck": true
+ },
+ "steps": [
+  {
+   "note": "grade best"
+  },
+  {
+   "set": {
+    "rlyeh_grade": "best"
+   }
+  },
+  {
+   "talk": "captain_run",
+   "reload": "wipe"
+  },
+  {
+   "lines": {
+    "Captain Abena Owusu": 1,
+    "*": 1
+   }
+  },
+  {
+   "newLine": "Captain Abena Owusu"
+  },
+  {
+   "choiceCount": 1
+  },
+  {
+   "note": "grade middle"
+  },
+  {
+   "set": {
+    "rlyeh_grade": "middle"
+   }
+  },
+  {
+   "talk": "captain_run",
+   "reload": "wipe"
+  },
+  {
+   "lines": {
+    "Captain Abena Owusu": 1,
+    "*": 1
+   }
+  },
+  {
+   "newLine": "Captain Abena Owusu"
+  },
+  {
+   "choiceCount": 1
+  },
+  {
+   "note": "grade full"
+  },
+  {
+   "set": {
+    "rlyeh_grade": "full"
+   }
+  },
+  {
+   "talk": "captain_run",
+   "reload": "wipe"
+  },
+  {
+   "lines": {
+    "Captain Abena Owusu": 1,
+    "*": 1
+   }
+  },
+  {
+   "newLine": "Captain Abena Owusu"
+  },
+  {
+   "choiceCount": 1
+  },
+  {
+   "note": "grade fed"
+  },
+  {
+   "set": {
+    "rlyeh_grade": "fed"
+   }
+  },
+  {
+   "talk": "captain_run",
+   "reload": "wipe"
+  },
+  {
+   "lines": {
+    "Captain Abena Owusu": 1,
+    "*": 1
+   }
+  },
+  {
+   "newLine": "Captain Abena Owusu"
+  },
+  {
+   "choiceCount": 1
+  },
+  {
+   "note": "leave, then talk again after a reload"
+  },
+  {
+   "talk": "captain_run",
+   "picks": [
+    "Leave her"
+   ]
+  },
+  {
+   "talk": "captain_run",
+   "reload": "page"
+  },
+  {
+   "lines": {
+    "Captain Abena Owusu": 1
+   }
+  }
+ ]
+}

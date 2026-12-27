@@ -5,15 +5,15 @@ VAR rlyeh_grade = ""
 === start ===
 {
 - rlyeh_grade == "best":
-    That's all of them dealt with, and nobody innocent hurt. Thank you.
+    Captain Abena Owusu: That's all of them dealt with, and nobody innocent hurt. Thank you.
 - rlyeh_grade == "middle":
-    Not every call went right tonight. We'll have to live with that.
+    Captain Abena Owusu: Not every call went right tonight. We'll have to live with that.
 - rlyeh_grade == "full":
-    Too many calls went wrong tonight. Watch the water.
+    Captain Abena Owusu: Too many calls went wrong tonight. Watch the water.
 - rlyeh_grade == "fed":
-    They got what they came for. Stay close to me.
+    Captain Abena Owusu: They got what they came for. Stay close to me.
 - else:
-    The muster's done. Stay close.
+    Captain Abena Owusu: The muster's done. Stay close.
 }
 + [Leave her.]
     #exit_conversation
