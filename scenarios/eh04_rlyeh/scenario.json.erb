@@ -125,7 +125,7 @@ v_role = { 'solheim' => 'Helm', 'brooks' => 'Engineer', 'bell' => 'Surveyor', 'i
 v_slot_names = { 'P' => 'errand', 'K' => 'kit bag' }
 
 # Ten hearsay cards, one per P and K cell. Teller i tells (i+1)'s errand and (i+4)'s kit bag, so nobody tells
-# about themselves or twice about one person. Wording is C2's: the text is left blank here (R10 until C2).
+# about themselves or twice about one person. The wording is in roleSets.hearsay below.
 v_cards = v_s.each_with_index.flat_map do |teller, i|
   [[v_s[(i + 1) % 5], 'P', teller], [v_s[(i + 4) % 5], 'K', teller]]
 end
@@ -304,10 +304,24 @@ v_case = {
         'lab_hut_door' => %w[freeze_spray hut_key],
         'distress_locker' => %w[distress_key lockpick]
       },
+      # Rumour lines: D3_RUMOURS.md word for word; the teller's ink speaks the same line.
       'hearsay' => v_cards.map do |subj, sl, teller|
+        said = {
+          'hs_brooks_p' => ['Aaliyah answered an email at breakfast and hid the screen.', 'Aaliyah took an email straight up to the captain.'],
+          'hs_karimi_k' => ['Hamid packed a map of this basin before we ever saw it.', 'Hamid packed wet clothes and a torch. Nothing else.'],
+          'hs_bell_p' => ["Bell's laptop was sending all morning. Light never stopped.", "Bell's laptop sat idle all morning. Not one blink."],
+          'hs_solheim_k' => ["Ingrid had a map of this basin on the Skerry's chart table.", "I watched Ingrid pack. Clothes and a torch, that's it."],
+          'hs_ito_p' => ['Jun was on the radio at dawn, reading out our position.', 'Jun was on the radio at dawn, talking to a little girl.'],
+          'hs_brooks_k' => ["Aaliyah's bag fell open on the mud. There was a map in it.", "Aaliyah's bag fell open on the mud. Clothes and a torch."],
+          'hs_karimi_p' => ["Somebody paid Hamid for that carving. He won't say who.", 'Hamid showed me his posts. Hundreds dreamed that skyline.'],
+          'hs_bell_k' => ['Bell folded a map into his bag before we left the Skerry.', "I carried Bell's bag over the mud. Clothes and a torch."],
+          'hs_solheim_p' => ["Last night I saw Ingrid's hand on the alarm panel.", 'Last night Ingrid was shouting that the alarm was dead.'],
+          'hs_ito_k' => ['Jun was marking a map on the walk over. Then he bagged it.', "Jun's bag was light. Wet clothes and a torch, he said."]
+        }.fetch("hs_#{subj}_#{sl.downcase}")
         { 'id' => "hs_#{subj}_#{sl.downcase}", 'dealFrom' => { 'subject' => subj, 'slot' => sl },
           'saysGlobal' => "r_hs_mark_#{subj}_#{sl.downcase}",
-          'text' => { 'mark' => '', 'clean' => '' },
+          'text' => { 'mark' => said[0], 'clean' => said[1] },
+          'said' => { 'mark' => said[0], 'clean' => said[1] },
           'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
       end
     },
