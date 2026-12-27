@@ -540,15 +540,15 @@
    "name": "items",
    "objects": [
     {
-     "gid": 116,
-     "height": 16,
+     "gid": 6019,
+     "height": 22,
      "id": 96,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 13,
-     "x": 62,
+     "width": 16,
+     "x": 60.5,
      "y": 98
     },
     {
@@ -3033,7 +3033,7 @@
    "margin": 0,
    "name": "objects/camp_b",
    "spacing": 0,
-   "tilecount": 19,
+   "tilecount": 20,
    "tileheight": 61,
    "tiles": [
     {
@@ -3149,6 +3149,12 @@
      "image": "../objects/water_cooler1.png",
      "imagewidth": 24,
      "imageheight": 47
+    },
+    {
+     "id": 19,
+     "image": "../objects/bin12.png",
+     "imagewidth": 16,
+     "imageheight": 22
     }
    ],
    "tilewidth": 62
