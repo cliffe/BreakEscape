@@ -301,6 +301,58 @@
     outline-offset: 2px;
 }
 
+/* Choice kinds (js/minigames/helpers/choice-kinds.js). When the menu has any `#kind:` choice, an 84px
+   column left of the text holds the kind's 16px icon at 2x with its one word beside it ("Ask", "Device":
+   Press Start 2P on its 8px grid, quieter than the choice text). The word is CSS content from data-word
+   on an aria-hidden span, so no script reads it as the choice's text. An untagged choice in that menu
+   keeps the empty column so the text lines up. Beside, not under: the column is 32px tall, so rows stay
+   short on a low screen even though long choices wrap a little sooner. */
+.person-chat-choice-button.choice-kind-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.person-chat-choice-button .choice-kind-slot {
+    flex: 0 0 84px;
+    width: 84px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    /* The 32px icon sits 4px into the button's padding top and bottom, so it takes 24px of the row.
+       The smallest vertical padding is 6px (short screens), which leaves 2px clear of the frame. */
+    margin: -4px 0;
+}
+
+.person-chat-choice-button .choice-kind-icon {
+    display: block;
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+}
+
+.person-chat-choice-button .choice-kind-word {
+    display: block;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 8px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    opacity: 0.75;
+}
+
+.person-chat-choice-button .choice-kind-word::before {
+    content: attr(data-word);
+}
+
+.person-chat-choice-button .choice-kind-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 /* Continue button */
 .person-chat-continue-button {
     background-color: rgba(42, 74, 42, 0.9);

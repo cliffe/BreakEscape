@@ -6354,6 +6354,14 @@
     "bob"
    ]
   },
+  "test_choice_kinds": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk",
+    "dispatch"
+   ]
+  },
   "test_clone_left_card": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6952,6 +6960,14 @@
    "hostile": {},
    "defaultNpcs": [
     "reed"
+   ]
+  },
+  "test_exit_last_line": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "abena_asante",
+    "colin_thwaite"
    ]
   },
   "test_far_tap_npc_line": {
@@ -8184,6 +8200,15 @@
    "defaultNpcs": [
     "ep_host",
     "ob_desk"
+   ]
+  },
+  "test_opening_key": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ok_host",
+    "ok_marlow",
+    "ok_sethi"
    ]
   },
   "test_ops_access": {
