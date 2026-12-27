@@ -44,7 +44,9 @@ export const REFUSAL_KEYS = Object.freeze({
     cap_reached: 'askCap',
     out_of_reach: 'askOutOfReach',
     talk_closed: 'askTalkClosed',
-    closed: 'askClosed'
+    closed: 'askClosed',
+    not_open: 'breakinNotOpen',
+    nothing_new: 'breakinNothingNew'
 });
 
 const tagList = (tags) => (Array.isArray(tags) ? tags.map((t) => String(t ?? '').trim()).filter(Boolean) : []);

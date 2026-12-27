@@ -54,7 +54,7 @@ export const OVERRIDABLE_KEYS = [
     'searchKnown',
     // topic clues (plan B 5.3): the Ask about menu, greyed choices and the break-in picker
     'askNoOpener', 'askCap', 'needsClue', 'breakinKnown', 'askOutOfReach', 'askTalkClosed', 'askClosed',
-    'askYourself', 'askBack', 'breakinHeading', 'breakinLeave'
+    'askYourself', 'askBack', 'breakinHeading', 'breakinLeave', 'breakinNotOpen', 'breakinNothingNew'
 ];
 
 const TABLE = {
@@ -355,7 +355,10 @@ const TABLE = {
     askYourself: 'Yourself',
     askBack: 'Back',
     breakinHeading: 'Look for:',
-    breakinLeave: 'Leave it'
+    breakinLeave: 'Leave it',
+    // the break-in's own refusals (POST deduction/breakin): the object is not open yet; every clue of the topic is held
+    breakinNotOpen: "It's still locked.",
+    breakinNothingNew: "Nothing here you don't already know."
 };
 
 /** The table with the mission's overrides applied. Only the overridable keys, only non-empty strings. */

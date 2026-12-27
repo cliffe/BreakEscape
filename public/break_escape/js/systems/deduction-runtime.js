@@ -1849,8 +1849,11 @@ export function installDeductionRuntime({
     const freeWaiters = [];
     /** Resolves once no minigame but a chat is open (checked again on each `minigame_ended`). */
     const whenFree = () => (minigameBlocks() ? new Promise((resolve) => freeWaiters.push(resolve)) : Promise.resolve());
-    /** `from` names the toast's source string: the favour unless the caller says otherwise (a settled fight). */
-    function grantFavourFacts(s, facts, from = 'placeFavour') {
+    /**
+     * `from` names the toast's source string: the favour unless the caller says otherwise (a settled fight). A
+     * `{ place }` object names the place literally (a break-in's authored object name). `source` tags each grant.
+     */
+    function grantFavourFacts(s, facts, from = 'placeFavour', source = 'deduction_favour') {
         const map = isObj(facts) ? facts : {};
         const live = window.gameScenario?.social || social;
         live.intelFacts = live.intelFacts || {};
@@ -1860,11 +1863,12 @@ export function installDeductionRuntime({
         for (const [raw, entry] of Object.entries(map)) {
             const id = bareId(raw);
             if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
-            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_favour', npcId: s });
+            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source, npcId: s });
             if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
         // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
-        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S[from], { name: nameOf(s) })), { ms: 4000 });
+        const where = isObj(from) ? (typeof from.place === 'string' ? from.place : '') : fillString(S[from], { name: nameOf(s) });
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, where), { ms: 4000 });
         return n;
     }
     /**
@@ -1920,6 +1924,32 @@ export function installDeductionRuntime({
         mergeHeard(answer.heard);
         noteAsked(`${speaker}/${about}/${topic}`);
         return { ok: true, line: typeof answer.line === 'string' ? answer.line : '', ...(answer.repeat === true ? { repeat: true } : {}) };
+    }
+    /**
+     * Clues by topic: POST deduction/breakin (ENGINE_PLAN_B.md 3.3), the contract breakin-picker.js calls. The server
+     * picks the lowest unheld cell of the topic, earns it and charges the cost once; a second call for the suspect
+     * replays the stored cell. On a find the live view's breakIns[s].used is set and the facts are granted with one
+     * toast naming the object. Resolves { ok: true, facts, repeat? } or { ok: false, reason } (the server's 'closed',
+     * 'not_open' or 'nothing_new', 'busy' while one runs, 'request' when the call failed); never throws.
+     */
+    const breakInRunning = new Set();
+    async function breakIn(s, topic) {
+        if (!installed) return { ok: false, reason: 'request' };
+        if (breakInRunning.has(s)) return { ok: false, reason: 'busy' };
+        breakInRunning.add(s);
+        try {
+            const { answer, error } = await queued('breakin', { suspect: s, topic });
+            if (error || !isObj(answer)) return { ok: false, reason: 'request' };
+            if (answer.found !== true) return { ok: false, reason: typeof answer.reason === 'string' ? answer.reason : 'request' };
+            const tc = topicCluesLive();
+            const entry = tc && isObj(tc.breakIns) && isObj(tc.breakIns[s]) ? tc.breakIns[s] : null;
+            if (entry) entry.used = true;
+            const facts = isObj(answer.facts) ? answer.facts : {};
+            grantFavourFacts(s, facts, { place: entry && typeof entry.name === 'string' ? entry.name : '' }, 'deduction_breakin');
+            return { ok: true, facts, ...(answer.repeat === true ? { repeat: true } : {}) };
+        } finally {
+            breakInRunning.delete(s);
+        }
     }
     function mergeHeard(list) {
         if (!Array.isArray(list)) return;
@@ -2451,6 +2481,7 @@ export function installDeductionRuntime({
         tamper,
         doFavour,
         ask,
+        breakIn,
         /** The live topic-clues view (asked keys and counts kept up to date by `ask`), or null. */
         topicClues: () => topicCluesLive(),
         doQuest,

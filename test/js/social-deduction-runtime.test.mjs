@@ -2250,3 +2250,28 @@ test('ask: without askCap no askCount is written; two answers in order keep hear
     assert.deepEqual(rt.getState().case.heard.map((e) => e.n), [1, 2]);
     rt.uninstall?.();
 });
+
+// ---- clues by topic: deductionRuntime.breakIn (ENGINE_PLAN_B.md 3.3, builder 2C) ---------------------------
+test('breakIn: posts deduction/breakin, marks the live view used and returns the facts; a refusal passes its reason', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const entry = { text: 'A pale-gold pendant.', label: 'Pendant', deduction: { suspect: a, topic: 'belongings' } };
+    const api = askApi([
+        { found: false, reason: 'not_open' },
+        { found: true, facts: { tc_x_belongings_0: entry } },
+        { found: true, repeat: true, facts: { tc_x_belongings_0: entry } },
+        Object.assign(new Error('x'), { status: 422, body: {} })
+    ]);
+    const view = { asked: [], openers: {}, breakIns: { [a]: { object: 'bag', name: 'Her bag', used: false } } };
+    const { rt, scenario } = setup({ deduction: { topicClues: view }, opts: { api } });
+    assert.deepEqual(await rt.breakIn(a, 'belongings'), { ok: false, reason: 'not_open' });
+    assert.equal(rt.topicClues().breakIns[a].used, false, 'a refusal leaves it unused');
+    const found = await rt.breakIn(a, 'belongings');
+    assert.equal(found.ok, true);
+    assert.deepEqual(Object.keys(found.facts), ['tc_x_belongings_0']);
+    assert.deepEqual(api.calls[1], { route: 'breakin', body: { suspect: a, topic: 'belongings' } });
+    assert.equal(scenario.social.deduction.topicClues.breakIns[a].used, true);
+    assert.ok(window.gameScenario.social.intelFacts.tc_x_belongings_0, 'the fact entry is merged');
+    assert.equal((await rt.breakIn(a, 'location')).repeat, true);
+    assert.deepEqual(await rt.breakIn(a, 'location'), { ok: false, reason: 'request' });
+    rt.uninstall?.();
+});
