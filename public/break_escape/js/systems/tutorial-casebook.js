@@ -296,7 +296,10 @@ export function targetFor(id, w = win()) {
         case 'laptop': return o.any ? null : laptopSlot(w);
         case 'osint': return laptopRoute();
         case 'lookup': return o.osint ? null : laptopRoute();
-        case 'review': return casebookButton();
+        // The laptop or OSINT still up: its X first (closing OSINT returns to the laptop, then its X)
+        case 'review': return o.laptop || o.osint
+            ? openScene(w)?.container?.querySelector?.('.minigame-close-button') || null
+            : casebookButton();
         default: return null;
     }
 }

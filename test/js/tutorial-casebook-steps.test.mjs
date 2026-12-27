@@ -417,3 +417,16 @@ test('game.js imports the module and branches on planRun; CSS has the frame, lay
     assert.match(reduced, /\.tutorial-target \{\s*animation: none !important;/);
     assert.ok(!/\.tutorial-target[^{]*\{[^}]*border-radius/.test(css));
 });
+
+test('targetFor review: under the laptop or OSINT it points at that scene\'s X, then the casebook button', () => {
+    reset();
+    document.body.innerHTML = '<button id="hud-casebook-button"></button><div id="scene"><button class="minigame-close-button">x</button></div>';
+    const x = document.querySelector('.minigame-close-button');
+    for (const open of [openLaptop, openOsint]) {
+        open();
+        win.MinigameFramework.currentMinigame.container = document.getElementById('scene');
+        assert.equal(cb.targetFor('review', win), x);
+    }
+    closeAll();
+    assert.equal(cb.targetFor('review', win)?.id, 'hud-casebook-button');
+});
