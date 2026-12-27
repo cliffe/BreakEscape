@@ -673,7 +673,6 @@
             {
               "eventPattern": "global_variable_changed:pq_all_revealed",
               "condition": "value === true && globalVars.pq_finale !== true",
-              "unlockTask": "lodge_ready_below",
               "completeTask": "lodge_open_way"
             },
             {
@@ -892,7 +891,10 @@
               {"eventPattern": "game_loaded", "condition": "globalVars.doom_threshold_rite", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_seal", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_last_bell", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
-              {"eventPattern": "game_loaded", "condition": "globalVars.pq_wrong_ko_finale", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}}
+              {"eventPattern": "game_loaded", "condition": "globalVars.pq_wrong_ko_finale", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
+              {"_why": "Starting the rite from the phone is telling the handler, so the go-below task is ticked there, locked or not (no New Task toast for something just done). Appended last.", "eventPattern": "global_variable_changed:rite_call", "condition": "value > 0 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_ready_below"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.rite_call > 0 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_ready_below"},
+              {"_why": "pq_all_revealed is only written during a report call, which then asks to start the rite, so its live row no longer unlocks the go-below task. A call that ends without starting unlocks it here. Appended last.", "eventPattern": "conversation_closed:ded_l_handler", "condition": "globalVars.pq_all_revealed === true && globalVars.rite_call < 1 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "unlockTask": "lodge_ready_below"}
           ]
         },
         {
