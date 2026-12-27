@@ -334,14 +334,14 @@ v_case = {
       "outdoor": { "openSides": ["south"] },
       "connections": { "east": "bridge", "west": "basin", "north": "run_deck" },
       "npcs": [
-        <%= v_crew.call('karimi', 'Hamid Karimi', 'kofi_mensah', 5, 5,
+        <%= v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 5, 5,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
                  'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' }]) %>
       ],
       "objects": []
     },
     "basin": {
-      "type": "room_m09_dock", "door_sign": "Basin",
+      "type": "room_lodge_porch", "door_sign": "Basin",
       "outdoor": { "openSides": ["west"] },
       "connections": { "east": "open_deck", "north": "door_steps", "south": "square" },
       "npcs": [],
@@ -362,7 +362,7 @@ v_case = {
       "objects": []
     },
     "door_steps": {
-      "type": "room_lodge_terrace", "door_sign": "Door Steps",
+      "type": "room_lodge_culvert", "door_sign": "Door Steps",
       "outdoor": { "openSides": ["north", "west"] },
       "connections": { "south": "basin" },
       "npcs": [
@@ -370,12 +370,12 @@ v_case = {
         <%= v_steps.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 4, 5) %>,
         <%= v_steps.call('bell', 'Dr Marcus Bell', 'marcus_bell', 5, 6) %>,
         <%= v_steps.call('ito', 'Jun Ito', 'jun_ito', 6, 5) %>,
-        <%= v_steps.call('karimi', 'Hamid Karimi', 'kofi_mensah', 7, 6) %>
+        <%= v_steps.call('karimi', 'Hamid Karimi', 'kemal_aydin', 7, 6) %>
       ],
       "objects": []
     },
     "run_deck": {
-      "type": "room_aes_dock", "door_sign": "Run Deck",
+      "type": "room_lodge_porch", "door_sign": "Run Deck",
       "outdoor": { "openSides": ["north", "east"] },
       "locked": true, "lockType": "password", "requires": <%= v_run_deck.to_json %>,
       "connections": { "south": "open_deck" },
