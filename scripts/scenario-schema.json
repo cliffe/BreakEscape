@@ -6699,7 +6699,8 @@
                   "y": { "type": "number", "description": "Tile y within the room" },
                   "color": { "type": "string" },
                   "radius": { "type": "number" },
-                  "intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+                  "intensity": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "switched": { "type": "boolean", "description": "Goes off with the room lights. Without it the light stays at 60% when the room is dark." }
                 },
                 "required": ["x", "y"],
                 "additionalProperties": false
@@ -6741,7 +6742,8 @@
                         "y": { "type": "number" },
                         "color": { "type": "string" },
                         "radius": { "type": "number" },
-                        "intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+                        "intensity": { "type": "number", "minimum": 0, "maximum": 1 },
+                        "switched": { "type": "boolean" }
                       },
                       "required": ["x", "y"],
                       "additionalProperties": false

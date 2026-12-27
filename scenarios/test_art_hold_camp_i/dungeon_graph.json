@@ -1,0 +1,102 @@
+{
+  "scenario": "test_art_hold_camp_i",
+  "start_room": "lobby",
+  "nodes": [
+    {
+      "id": "lobby",
+      "label": "Lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall_one",
+      "label": "Hall One",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office_a",
+      "label": "Office A",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office_b",
+      "label": "Office B",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall_two",
+      "label": "Hall Two",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "studio",
+      "label": "Studio",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office_c",
+      "label": "Office C",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office_d",
+      "label": "Office D",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office_e",
+      "label": "Office E",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "lobby",
+      "to": "hall_one",
+      "soft": false
+    },
+    {
+      "from": "hall_one",
+      "to": "office_a",
+      "soft": false
+    },
+    {
+      "from": "hall_one",
+      "to": "office_b",
+      "soft": false
+    },
+    {
+      "from": "hall_one",
+      "to": "hall_two",
+      "soft": false
+    },
+    {
+      "from": "hall_two",
+      "to": "studio",
+      "soft": false
+    },
+    {
+      "from": "hall_two",
+      "to": "office_c",
+      "soft": false
+    },
+    {
+      "from": "hall_two",
+      "to": "office_d",
+      "soft": false
+    },
+    {
+      "from": "hall_two",
+      "to": "office_e",
+      "soft": false
+    }
+  ]
+}

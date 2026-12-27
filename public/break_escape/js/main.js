@@ -65,6 +65,7 @@ import './systems/high-objects.js';    // window.highObjects (scenario `high`: r
 import './systems/door-styles.js';      // window.DoorStyles (door style catalogue, resolver, animations)
 import './systems/color-grade.js';       // window.initColorGrade / setColorGrade (scenario colorGrade)
 import './systems/prop-animations.js';   // window.applyPropAnimation etc. (animated candles; scenario propAnimations)
+import './systems/art-sets.js';          // window.ArtSets (held room art and door styles, loaded only for scenarios that use them)
 import './systems/atmosphere/index.js';   // window.atmosphere (EH2 effect registry; off unless the scenario opts in)
 import './systems/wall-tops.js';          // window.WallTops (EH2 wall-top textures; a stub until slice B)
 import './systems/door-caps.js';          // window.DoorCaps (the wall top carried over a flat door's white cap)
