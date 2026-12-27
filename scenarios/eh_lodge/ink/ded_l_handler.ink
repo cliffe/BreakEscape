@@ -393,9 +393,9 @@ Checking the board. #report_in:
 }
 { pq_ded_l_quayle_wronged or pq_ded_l_menon_wronged or pq_ded_l_oduya_wronged or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_wronged:
     Not yet.
-    The way down opens once every cultist is unmasked, or once you've done an errand for an honest member, if there's one left to help.
+    The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member, if there's one left to help.
 - else:
-    Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.
+    Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.
 }
 -> hub.choices
 
@@ -441,7 +441,7 @@ Ask people to show you things. What you see counts. What they claim doesn't.
 = key
 ~ handler_tip_key_seen = true
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
-Read the key on the board closely. Any two of its four signs make a cultist. One proves nothing.
+Read the key on the board closely. Two of its four signs and a member is in on it. One proves nothing.
 -> hub.choices
 
 = deduced
@@ -455,7 +455,7 @@ If someone has two signs, they're in the circle. Three ruled out, and they're cl
     -> hub.choices
 }
 An errand pays off differently by member. An honest member helps you back.
-Do one for a cultist and they unmask, and the tide rises.
+Do one for someone in on it and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
 ~ handler_errands_told = true
 -> hub.choices
@@ -464,10 +464,19 @@ Hold each of them up against the key. That's all my wisdom.
 // Hub only (hidden once pq_finale is set, so it is still there after the seal and the last bell). Voiced; repeatable.
 // The gauge's three marks, what moves the tide, when it stops, and the fourth-wall line: the gauge is the difficulty.
 // Matches the doom sources (tide-story PLAN §7.4).
-Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
-The rite pushes it up slowly. A cultist's errand, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
-Beating a cultist brings it down. So does an errand for an honest member.
-It stops moving when you go below. Low tide, you face his shadow. Full tide, all of him.
+// Before the turn call (lodge_turn_on, not yet heard) it names no rite and no Dagon: they are the turn call's to tell
+{
+- lodge_turn_heard or not lodge_turn_on:
+    Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
+    The rite pushes it up slowly. A cultist's errand, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
+    Beating a cultist brings it down. So does an errand for an honest member.
+    It stops moving when you go below. Low tide, you face his shadow. Full tide, all of him.
+- else:
+    Your tide gauge. It creeps up slowly as the evening goes on.
+    An errand for anyone in on it, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
+    Beating anyone in on it brings it down. So does an errand for an honest member.
+    It stops moving when you go below. The higher it is then, the harder it gets.
+}
 And yes, the gauge is the difficulty setting. #delivery: dry
 -> hub.choices
 
