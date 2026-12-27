@@ -1,7 +1,69 @@
-// Stub. The lore plan writes Zadok's talk.
+// eh02 Low Season: Zadok Allen, an old local, in the hotel kitchen. He tells the town's story in three turns,
+// each asked once and in order, then says he is going home; he never mentions a guest.
+// The scenario hides him once pq_last_bell is set (eventMappings, setVisible false).
+// Each lore_z_* global is set at the end of its turn, so a reload part-way through never loses the rest.
+
+VAR lore_z_1 = false
+VAR lore_z_2 = false
+VAR lore_z_3 = false
+VAR lore_z_lead = false
+VAR lore_z_stop = false
+VAR zadok_met = false
+
 === start ===
-Cold one in off the water today.
+{lore_z_stop:
+    Zadok Allen: I've said all I'm going to say.
+    -> hub
+}
+{lore_z_3: -> z_stop}
+{not zadok_met:
+    Zadok Allen: Zadok Allen. Sit down if you like. Don't drink the bottled water. Have some of this.
+    ~ zadok_met = true
+}
+-> hub
+
+=== hub ===
++ {not lore_z_stop and not lore_z_1} [Lived here long?]
+    -> z_long
++ {not lore_z_stop and lore_z_1 and not lore_z_2} [What did the town pay?]
+    -> z_paid
++ {not lore_z_stop and lore_z_2 and not lore_z_3} [Who keeps it going now?]
+    -> z_now
++ {not lore_z_stop and not lore_z_lead} [Anything I should know about tonight?]
+    -> z_tonight
 + [Goodbye.]
-    Aye. Mind how you go.
     #exit_conversation
-    -> start
+    Zadok Allen: Mind how you go.
+    -> hub
+
+=== z_long ===
+Zadok Allen: All my life. When my grandad was young the fish ran out, and the boats came back empty for years.
+Zadok Allen: A captain called Marsh rowed out to the reef and came back with a deal.
+Zadok Allen: After that the nets came up full, with gold in them. Strange gold. Nobody in this town ever made it.
+~ lore_z_1 = true
+-> hub
+
+=== z_paid ===
+Zadok Allen: People. Strangers came first, the ones nobody would miss.
+Zadok Allen: When that wasn't enough, the families who'd signed gave up their own children. They were raised on water from the reef and sent down to it once they were grown.
+Zadok Allen: Everyone knew. Everyone ate the fish.
+~ lore_z_2 = true
+-> hub
+
+=== z_now ===
+Zadok Allen: The Order. The families that signed, and anyone who's joined them since. They meet at the lodge on the quay.
+Zadok Allen: There aren't enough locals left to pay. So they bring strangers in and give them the water.
+Zadok Allen: At the Homecoming they sing them down to the reef, to Father Dagon and the Mother.
+~ lore_z_3 = true
+-> z_stop
+
+=== z_tonight ===
+Zadok Allen: Stay away from the harbour, and bolt your door if it has a bolt.
+~ lore_z_lead = true
+-> hub
+
+=== z_stop ===
+Zadok Allen: Out past the end of the pier. Did you see that?
+Zadok Allen: I'm going home before the last bell, and I'm bolting my door. I don't open it on Homecoming night.
+~ lore_z_stop = true
+-> hub

@@ -1,7 +1,6 @@
-// Stub. A4 writes the real dialogue.
+// The second figure on the shingle. One narrator line; looking again shows it again.
 === start ===
-It does not turn round.
-+ [Goodbye.]
-    It keeps watching the sea.
+Narrator: It came up to fetch people from the hotel. Now it is waiting for the tide.
++ [Leave it.]
     #exit_conversation
     -> start

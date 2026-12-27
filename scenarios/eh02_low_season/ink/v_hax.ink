@@ -14,6 +14,9 @@ VAR v_debrief_go = false
 // bumps rite_call, which reopens it (trigger t_pq_rite_call).
 VAR pq_last_bell = false
 VAR rite_call = 0
+// Lore: Zadok's second turn (the narrator skips what he already told), and whether the Deep Ones were named.
+VAR lore_z_2 = false
+VAR lore_f_deep_ones = false
 
 VAR hx_door_n = 0
 VAR hx_shoes_n = 0
@@ -105,7 +108,6 @@ Along the landing to the back stairs, then down to the promenade.
 
 === opening_call ===
 // lint: call-knot
-~ v_briefing_done = true
 Agent HaX: You've arrived. Good. Innsmouth, the hotel on the front, one night.
 Agent HaX: Five people are staying or working there. Between one and three of them answer to something in the sea.
 + [How do I tell which?]
@@ -120,11 +122,21 @@ Agent HaX: Five people are staying or working there. Between one and three of th
 = opening_end
 Agent HaX: Your casebook lists four signs. Anyone who shows two of them is who you're after. Knock them out before you go to bed in room twelve.
 Agent HaX: Going to bed ends the evening. Message me if you need a pointer.
+Narrator: Innsmouth was rich once, which is why the hotel has a chandelier. Now half the town is shut, and visitors have started to go missing.
+Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the harbour and sings. Visitors are encouraged to attend.
+// Set last, so a reload part-way through rings the whole call again rather than losing its end.
+~ v_briefing_done = true
 #exit_conversation
 -> DONE
 
 === bed_call ===
 // lint: call-knot
+{ lore_z_2:
+    Narrator: Drink the water here for long enough and it changes you. Nobody in Innsmouth calls what comes next drowning. They call it going home.
+- else:
+    Narrator: Long ago the fish ran out, and this town made a deal with something under the reef. Full nets and odd gold, paid for in people.
+    Narrator: The water it sends up changes whoever drinks it for long enough. Nobody here calls what comes next drowning. They call it going home.
+}
 Agent HaX: Wake up. Innsmouth's awake too, and you need to be out of that hotel.
 Agent HaX: Along the landing to the back stairs, then down to the promenade.
 #exit_conversation
@@ -132,6 +144,11 @@ Agent HaX: Along the landing to the back stairs, then down to the promenade.
 
 === promenade_call ===
 // lint: call-knot
+Narrator: The huge shape past the end of the pier is Mother Hydra. She has come for the people this town promised her.
+{ village_grade == "middle" or village_grade == "full" or village_grade == "fed":
+    ~ lore_f_deep_ones = true
+    Narrator: The figures on the shingle are Deep Ones, a people of the sea much older than ours. They have been under the reef the whole time.
+}
 { village_grade:
 - "best": Agent HaX: You got every call right. Look at the beach. Nothing came out of the water for this hotel.
 - "middle": Agent HaX: You got one or two of them wrong, or left them alone. That's why something came out of the water. It's on the shingle now.
@@ -144,6 +161,11 @@ Agent HaX: Along the landing to the back stairs, then down to the promenade.
 === debrief_warning ===
 Agent HaX: Next is the debrief: what happened to each of them. It closes the case.
 + {not v_debrief_go} [Run the debrief.]
+    { village_grade == "best":
+        Narrator: Innsmouth will be quiet for a while. But the town still owes the sea, and somebody here will try again.
+    - else:
+        Narrator: Mother Hydra is very old, and still not the oldest thing in the sea. Even she answers to someone.
+    }
     #ending_check
     ~ v_debrief_go = true
     #exit_conversation

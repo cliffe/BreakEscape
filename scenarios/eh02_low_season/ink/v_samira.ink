@@ -27,6 +27,20 @@ VAR samira_night_heard = false
 VAR samira_speech_done = false
 VAR samira_caught_done = false
 
+// The other four, for her one line after anyone is knocked out (v_samira_saw_ko) and to drop rumours about anyone down
+VAR v_samira_saw_ko = false
+VAR pq_v_rhys_beaten = false
+VAR pq_v_rhys_wronged = false
+VAR pq_v_grace_beaten = false
+VAR pq_v_grace_wronged = false
+VAR pq_v_colin_beaten = false
+VAR pq_v_colin_wronged = false
+VAR pq_v_lorna_beaten = false
+VAR pq_v_lorna_wronged = false
+
+=== function others_down() ===
+~ return pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
+
 === start ===
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
 {pq_v_samira_revealed: -> found_out}
@@ -49,6 +63,7 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
 -> hub
 
 === hub ===
+{not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
 + {not samira_job_heard} [You run a tour? Here, this time of year?]
     -> job
 + {not samira_night_heard} [Did you get any sleep last night?]
@@ -61,9 +76,9 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
     -> quest_early
 + {pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms.]
     -> quest_confirm
-+ {hearsay_dealt and not se_intel_hs_rhys_p} [What do you make of Rhys, the photographer?]
++ {hearsay_dealt and not se_intel_hs_rhys_p and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?]
     -> rumour_rhys
-+ {hearsay_dealt and not se_intel_hs_grace_r} [Have you spoken to Grace at all?]
++ {hearsay_dealt and not se_intel_hs_grace_r and not pq_v_grace_beaten and not pq_v_grace_wronged} [Have you spoken to Grace at all?]
     -> rumour_grace
 + [I'll leave you to it.]
     #exit_conversation
@@ -99,7 +114,7 @@ Narrator: You decide to hold on to it until you've looked at Samira's mail and h
 === quest_confirm ===
 Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
 + [Actually, I'll hang on to it for now.]
-    Samira Haddad: Fine. I'm not going anywhere.
+    Samira Haddad: All right. I'll keep counting heads the slow way.
     -> hub
 + [Here you are.]
     -> quest_give
@@ -134,8 +149,8 @@ Samira Haddad: I couldn't ring the office and tell them I'd lost fifteen pension
 -> found_out_lines
 
 === found_out_lines ===
-Samira Haddad: Fifteen rooms. I never lost them. I know where every one of them is sleeping tonight.
-Samira Haddad: That's all I was here to find out. Goodnight. #delivery: calm, pleasant #exit_conversation
+Samira Haddad: At two o'clock I knock on every door, and they follow me down to the water.
+Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fourteen. Goodnight. #delivery: calm, pleasant #exit_conversation
 -> END
 
 === after_fight ===
@@ -144,7 +159,7 @@ Samira Haddad: That's all I was here to find out. Goodnight. #delivery: calm, pl
         ~ samira_caught_done = true
         -> caught_speech ->
     }
-    Samira Haddad: You're too late to change anything. They're all upstairs, asleep. #delivery: winded, smiling #exit_conversation
+    Samira Haddad: Lock me in a cupboard if you like. The Mother still gets her full coach. #delivery: winded, smiling #exit_conversation
     -> END
 }
 Samira Haddad: What was that for? I'm a tour guide. I hand out lunch vouchers. #delivery: shaken, angry
@@ -171,10 +186,19 @@ Samira Haddad: Only to say hello. She's two doors down from me.
 }
 -> hub
 
-// ROUGH_EH02 11.5: her speech once she is put down as a cultist. Words come from the lore plan; empty and skipped for now.
+// Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
+=== saw_ko ===
+Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but from over there.
+~ v_samira_saw_ko = true
+-> hub
+
+// ROUGH_EH02 11.5: her speech once she is put down as a cultist (lore plan 6.1).
 === caught_speech ===
+Samira Haddad: Fine. I brought fifteen guests here, and nobody at home will come looking for them.
+Samira Haddad: They've drunk the water at every meal since Tuesday.
 ->->
 
-// Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with. Words come from the lore plan; empty and skipped for now.
+// Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with (lore plan 6.1).
 === quest_speech ===
+Samira Haddad: Thank you. That's my rooming list. Fifteen guests, and the door each one is sleeping behind.
 ->->
