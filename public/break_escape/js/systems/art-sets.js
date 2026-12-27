@@ -337,6 +337,32 @@ export const ART_SETS = {
             image('camp_n_jacket_hooks', 'art_holding/camp_k/objects/camp_n_jacket_hooks.png'),
         ],
     },
+    // ---------------------------------------------------------------------------------------------------------------
+    // Eldritch Hacker 3 (eh03), the ship: one set per room type, `sprites: []` as above, and the ship's doors.
+    // ---------------------------------------------------------------------------------------------------------------
+    eh03_ship_doors: {
+        note: 'eh03 ship door style eh_ship (selected by naming the style)',
+        files: [],
+        doorStyles: ['eh_ship'],
+    },
+    eh03_foredeck: {
+        note: 'eh03 ship foredeck (outdoor); gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03d_foredeck', 'rooms/room_eh03d_foredeck.json'),
+            image('eh03_rope', 'art_holding/eh03/eh03_rope.png'),
+            image('eh03d_bitts', 'art_holding/eh03d/objects/eh03d_bitts.png'),
+            image('eh03d_container', 'art_holding/eh03d/objects/eh03d_container.png'),
+            image('eh03d_container_b', 'art_holding/eh03d/objects/eh03d_container_b.png'),
+            image('eh03d_mast', 'art_holding/eh03d/objects/eh03d_mast.png'),
+            image('eh03d_mast_m', 'art_holding/eh03d/objects/eh03d_mast_m.png'),
+            image('eh03d_vent', 'art_holding/eh03d/objects/eh03d_vent.png'),
+            image('eh03d_vent_m', 'art_holding/eh03d/objects/eh03d_vent_m.png'),
+            image('eh03d_windlass', 'art_holding/eh03d/objects/eh03d_windlass.png'),
+            image('eh03d_windlass_m', 'art_holding/eh03d/objects/eh03d_windlass_m.png'),
+            image('room_eh03d_foredeck_sheet', 'art_holding/eh03d/room_eh03d_foredeck.png'),
+        ],
+    },
 };
 
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
