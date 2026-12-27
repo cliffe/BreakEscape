@@ -995,7 +995,9 @@ export class ObjectivesManager {
       // Show the parent aim if it is still locked (see revealAimForTask)
       this.revealAimForTask(task);
 
-      this.checkAimCompletion(task.aimId);
+      const silentAim = task.silent === true ? this.aimIndex[task.aimId] : null;
+      if (silentAim) silentAim._noToast = true;
+      try { this.checkAimCompletion(task.aimId); } finally { if (silentAim) delete silentAim._noToast; }
 
       // Emit events for NPC eventMappings and other listeners
       this.eventDispatcher.emit('objective_task_completed', { taskId, aimId: task.aimId, task });

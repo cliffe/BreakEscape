@@ -21,6 +21,7 @@ def check_tide_events(json_data)
   issues.concat(tide_mark_issues(cfg))
   issues.concat(tide_global_issues(cfg, json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}))
   issues.concat(tide_fixed_issues(cfg))
+  issues.concat(tide_lost_to_issues(cfg, json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}))
   issues.concat(tide_task_issues(cfg, json_data['objectives']))
   issues.concat(tide_creature_issues(json_data))
   slots = BreakEscape::TideEventModel.slots(cfg)
@@ -65,6 +66,23 @@ def tide_global_issues(cfg, declared)
     issues << "❌ ERROR: tideEvents global '#{name}' must be declared false: a different start would show the deal."
   end
   issues
+end
+
+# lostTo: a client-written global, false at the start, and not one of the event's own due, warned or cost.
+def tide_lost_to_issues(cfg, declared)
+  cfg['pool'].flat_map do |p|
+    name = p['lostTo']
+    next [] if name.nil?
+
+    issues = []
+    unless declared.key?(name) && declared[name] == false
+      issues << "❌ ERROR: tideEvents pool event '#{p['id']}' lostTo '#{name}' must be declared false in globalVariables."
+    end
+    %w[due warned cost].each do |key|
+      issues << "❌ ERROR: tideEvents pool event '#{p['id']}' lostTo '#{name}' must not be its #{key} global." if p[key] == name
+    end
+    issues
+  end
 end
 
 def tide_fixed_issues(cfg)

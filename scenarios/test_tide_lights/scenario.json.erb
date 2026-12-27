@@ -108,6 +108,7 @@
       "id": "t_tide_lights_cost",
       "on": "global_variable_changed:tide_lights_cost",
       "where": { "value": true },
+      "condition": "!globalVars.tide_lights_reset",
       "actions": [
         { "type": "hint", "title": "", "message": "The main fuse blows. The lodge drops to its emergency lamps." }
       ]
@@ -118,6 +119,14 @@
       "where": { "value": true },
       "actions": [
         { "type": "hint", "title": "", "message": "Someone from the town has fixed the fuse. The lights are back." }
+      ]
+    },
+    {
+      "id": "t_tide_lights_saved",
+      "on": "objective_task_completed:tide_lights_fixed",
+      "actions": [
+        { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights steady." },
+        { "type": "set_global", "key": "tide_lights_reset", "value": true }
       ]
     },
     {
@@ -271,18 +280,16 @@
           "interactable": true,
           "active": true,
           "observations": "The lodge's main fuse board.",
-          "_why": "Actions run in order, each against the globals as they stand, so set_global comes last. The reset works before the blackout (the event is handled: the silent fix task) and in the dark (lights back at once; the event is already closed as ignored, so no task). Once the town has fixed it (back), the board has nothing to do.",
+          "_why": "Actions run in order, each against the globals as they stand, so set_global comes last. Before the blackout the board only asks for the silent fix task: trigger t_tide_lights_saved sets reset once the server confirms it, so a refused or unsaved fix leaves the blackout to happen. In the dark it sets reset itself (lights back at once; the event is already closed as ignored, so no task). Once the town has fixed it (back), the board has nothing to do.",
           "triggerOnInteract": [
             { "type": "hint", "title": "Fuse board", "message": "The fuses look fine.",
               "condition": "globalVars.tide_lights_reset || globalVars.tide_lights_back || !globalVars.tide_lights_warned" },
-            { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights steady.",
-              "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" },
             { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights come back on.",
               "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" },
             { "type": "complete_task", "taskId": "tide_lights_fixed",
               "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_reset" },
             { "type": "set_global", "key": "tide_lights_reset", "value": true,
-              "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" }
+              "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" }
           ]
         }
       ]

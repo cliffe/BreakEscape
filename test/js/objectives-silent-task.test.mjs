@@ -110,6 +110,16 @@ test('a server-confirmed flag task with silent raises nothing; without it, it to
     assert.ok(toasts.length >= 1, 'the plain one toasts');
 });
 
+test('a server-confirmed silent flag task that closes its aim raises no aim toast either', async () => {
+    const m = manager(false);
+    m.handleFlagTasksUpdated({ completedTasks: ['t_only'] });
+    await settle();
+    assert.deepEqual(toasts, []);
+    assert.equal(chimes, 0);
+    assert.equal(m.aimIndex.quiet.status, 'completed');
+    assert.equal(m.aimIndex.quiet._noToast, undefined, 'no mark left on the aim');
+});
+
 test('the schema knows the task key', () => {
     const schema = readFileSync(join(here, '../../scripts/scenario-schema.json'), 'utf8');
     assert.match(schema, /"silent": \{ "type": "boolean"/);

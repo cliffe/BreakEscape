@@ -92,6 +92,21 @@ class ValidateTideEventsTest < ActiveSupport::TestCase
     assert_error d, "NPC 'thing' is a deduction suspect"
   end
 
+  test 'lostTo must be declared false and differ from the due, warned and cost globals' do
+    d = demo
+    event = d['tideEvents']['pool'].first
+    event['lostTo'] = 'tq_lost'
+    assert_error d, "lostTo 'tq_lost' must be declared false"
+    d['globalVariables']['tq_lost'] = true
+    assert_error d, "lostTo 'tq_lost' must be declared false"
+    d['globalVariables']['tq_lost'] = false
+    assert_empty check_tide_events(d)
+    %w[due warned cost].each do |key|
+      event['lostTo'] = event.fetch(key)
+      assert_error d, "must not be its #{key} global"
+    end
+  end
+
   test 'tide events need a doom drift' do
     d = demo
     d['doom'].delete('drift')
