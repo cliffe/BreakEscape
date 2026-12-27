@@ -77,7 +77,12 @@
 :root .ded-root[data-casebook="book"] .ded-book-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 92px; gap: 8px; align-items: center; }
 :root .ded-root[data-casebook="book"] .ded-book-heads { margin: 0 0 6px; padding: 0 8px; color: var(--bk-edge); }
 :root .ded-root[data-casebook="book"] .ded-book-headtiles { grid-column: 2; display: flex; gap: 6px; }
-:root .ded-root[data-casebook="book"] .ded-book-head { display: flex; justify-content: center; gap: 6px; }
+:root .ded-root[data-casebook="book"] .ded-book-head { position: relative; display: flex; justify-content: center; gap: 6px;
+    margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book-head:focus-visible,
+:root .ded-root[data-casebook="book"] .ded-book-keybtn:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
+/* the key's clue icons are buttons (keyNames): no button chrome, the frame rules below still draw them */
+.ded-root .ded-book-keybtn { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 :root .ded-root[data-casebook="book"] .ded-book-headcell { display: flex; align-items: center; justify-content: center; width: var(--bk-tile); height: var(--bk-tile); }
 :root .ded-root[data-casebook="book"] .ded-book-headcell .ded-book-type { width: 48px; height: 48px; }
 :root .ded-root[data-casebook="book"] .ded-book-head .ded-slot-short { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -338,6 +343,10 @@
 /* a laptop (1001px to 1400px wide): the ledger page gets more of the spread, so names keep their room */
 /* desktop: a long name wraps in the ledger row rather than being cut */
 @media (min-width: 1001px) and (min-height: 561px) {
+    /* a desktop has room for the topic's short word under its column head */
+    :root .ded-root[data-casebook="book"] .ded-book-heads { margin-bottom: 18px; }
+    :root .ded-root[data-casebook="book"] .ded-book-head .ded-slot-short { position: absolute; left: 0; right: 0; top: 100%; width: auto; height: 12px; clip: auto;
+        overflow: hidden; white-space: nowrap; font-family: 'Press Start 2P', monospace; font-size: 8px; line-height: 12px; text-align: center; }
     :root .ded-root[data-casebook="book"] .ded-book-row .ded-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 }
 

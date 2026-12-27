@@ -344,6 +344,28 @@ export function addCopies(el, copies, S) {
     return el;
 }
 
+/**
+ * The key's clue icons as buttons: each shows the clue's name on hover, keyboard focus and tap, with the same card
+ * the ledger's clues use (clueAnchor). Runs after addCopies, which reads the frames' classes and data.
+ */
+function keyNames(el, ctx) {
+    const { S } = ctx;
+    for (const term of el.querySelectorAll('.ded-term')) {
+        const cap = term.querySelector(':scope > .ded-cap, :scope > .ded-keyframe > .ded-cap');
+        const vis = term.querySelector(':scope > .ded-keyframe, :scope > .ded-nochip');
+        const name = cap ? cap.textContent.trim() : '';
+        if (!vis || !name) continue;
+        const words = term.dataset.kind === 'not' ? `${S.leafNo} ${name}` : name;
+        const b = h('button', { type: 'button', class: `${vis.className} ded-book-keybtn`, 'aria-label': words });
+        for (const [k, v] of Object.entries(vis.dataset)) b.dataset[k] = v;
+        while (vis.firstChild) b.appendChild(vis.firstChild);
+        vis.replaceWith(b);
+        ctx.keyTips = (ctx.keyTips || 0) + 1;
+        clueAnchor(b, `key-${ctx.keyTips}`, words, ctx);
+    }
+    return el;
+}
+
 function keyPage(ctx) {
     const { ib, S } = ctx;
     const copies = copiesOf(ib);
@@ -356,7 +378,7 @@ function keyPage(ctx) {
     if (count) sec.appendChild(h('p', { class: 'ded-line ded-book-keyintro', 'data-control': 'guilty-count', text: count }));
     const lines = h('div', { class: 'ded-book-keylines' });
     for (const l of ib.quests ? [] : ib.keyLines) {
-        lines.appendChild(addCopies(keyLineEl(l, S, 'ded-book-keyline'), copies, S));
+        lines.appendChild(keyNames(addCopies(keyLineEl(l, S, 'ded-book-keyline'), copies, S), ctx));
     }
     if (ib.quests) for (const t of ib.quests.keyLines) lines.appendChild(h('p', { class: 'ded-line ded-qkey-line', text: t }));
     sec.appendChild(lines);
@@ -544,12 +566,16 @@ export function renderBookBoard(root, model, handlers, st) {
     if (threat) left.appendChild(threat);
     if (!narrow || phonePage === 'all') {
         // the topic heads, one type icon over each tile column (the widest row's count per topic)
-        const heads = h('div', { class: 'ded-book-heads', 'aria-hidden': 'true' });
+        // each head is a button: its topic's name on hover, focus and tap, as a clue's (small words under it on a desktop)
+        const heads = h('div', { class: 'ded-book-heads' });
         const headTiles = h('div', { class: 'ded-book-headtiles' });
         for (const tp of book.topics) {
             const n = Math.max(1, ...book.rows.map((r) => r.tiles.filter((t) => t.slot === tp.id).length));
-            headTiles.appendChild(h('span', { class: 'ded-book-head', 'data-slot': tp.id },
-                ...Array.from({ length: n }, () => h('span', { class: 'ded-book-headcell' }, typeIcon(tp))), h('span', { class: 'ded-slot-short', text: tp.short })));
+            const head = h('button', { type: 'button', class: 'ded-book-head', 'data-slot': tp.id, 'aria-label': tp.label || tp.short || '' },
+                ...Array.from({ length: n }, () => h('span', { class: 'ded-book-headcell', 'aria-hidden': 'true' }, typeIcon(tp))),
+                h('span', { class: 'ded-slot-short', 'aria-hidden': 'true', text: tp.short || tp.label || '' }));
+            if (tp.label || tp.short) clueAnchor(head, `head-${tp.id}`, tp.label || tp.short, ctx);
+            headTiles.appendChild(head);
         }
         heads.append(h('span'), headTiles, h('span'));
         left.append(heads, ledger(book, ctx, msgs));

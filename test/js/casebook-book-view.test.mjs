@@ -529,3 +529,23 @@ test('a clue card on the person page is headed with the clue\'s own name; with n
     assert.ok(bare.includes('Lecture hall'), `a readable fallback: ${bare}`);
     assert.ok(!bare.some((n) => /_/.test(n)), 'no id');
 });
+
+test('the column heads and the key\'s clue icons name themselves on hover, keyboard focus and tap, with the clue card', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    const heads = [...scene.container.querySelectorAll('.ded-book-head')];
+    assert.ok(heads.length >= 2);
+    for (const hd of heads) assert.equal(hd.tagName, 'BUTTON');
+    assert.equal(scene.container.querySelector('.ded-book-heads').getAttribute('aria-hidden'), null, 'the heads are reachable');
+    hover(heads[0]);
+    const words = tipOf(scene).querySelector('.ded-cluetip-text').textContent;
+    assert.ok(words.length > 0 && words === heads[0].getAttribute('aria-label'), 'hover shows the topic name');
+    leave(heads[0]);
+    assert.equal(tipOf(scene), null);
+    const keys = [...scene.container.querySelectorAll('.ded-book-key .ded-book-keybtn')];
+    assert.ok(keys.length > 0, 'the key\'s clue icons are buttons');
+    keys[0].focus();
+    assert.equal(tipOf(scene).querySelector('.ded-cluetip-text').textContent, keys[0].getAttribute('aria-label'), 'focus shows the clue name');
+    assert.ok(keys[0].getAttribute('aria-label').length > 0);
+    click(keys[0]);
+    assert.ok(tipOf(scene).classList.contains('is-pinned'), 'a tap pins it');
+});
