@@ -273,19 +273,42 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 -> topics
 
 = topics
-* {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold} [How's the lecture going, from back here?] -> menon_talk_lecture
-* {not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Athenaeum's website?] -> menon_talk_site
-* {not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [Did you put in the door system too?] -> menon_talk_doors
+* {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [How's the lecture going, from back here?] -> menon_talk_lecture
+* {not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [You run the Athenaeum's website?] -> menon_talk_site
+* {not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [Did you put in the door system too?] -> menon_talk_doors
 + {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
 + {hearsay_dealt and not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
 + {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
-* {not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_went_cold} [What's in the laptop bag?] -> menon_bag
+* {not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_went_cold and menon_core() < 6} [What's in the laptop bag?] -> menon_bag
 + {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_hand_over
 * {pq_ded_l_menon_early and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_early
 + [I'll let you get on.] -> menon_leave
 
 // The settle lines (the hub's menon_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+// Choice-list length (owner, 27 Dec): about six on show. The small talk (one topic at a time, then the bag) makes
+// way while the useful choices already fill the menu, and comes back as they retire. The same in all five members.
+// Keep in step with = topics: this counts every choice there but the small talk.
+=== function menon_core() ===
+~ temp n = 0
+{ not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused:
+    ~ n = n + 1
+}
+{ hearsay_dealt and not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused:
+    ~ n = n + 1
+}
+{ ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open():
+    ~ n = n + 1
+}
+{ pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_menon_early and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done():
+    ~ n = n + 1
+}
+~ n = n + 1
+~ return n
+
 === menon_beaten_line ===
 Ravi Menon: You attacked me. Nobody else knows all those names. He's going to be furious, and not only with me. #delivery: flat, bitter
 -> hub.topics

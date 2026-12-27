@@ -264,21 +264,47 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 -> topics
 
 = topics
-* {not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What are you studying?] -> hargreaves_talk_thesis
-* {not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Athenaeum?] -> hargreaves_talk_joining
-* {not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What do you make of the lodge?] -> hargreaves_talk_lodge
+* {not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_core() < 6} [What are you studying?] -> hargreaves_talk_thesis
+* {not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_core() < 6} [Why did you join the Athenaeum?] -> hargreaves_talk_joining
+* {not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_core() < 6} [What do you make of the lodge?] -> hargreaves_talk_lodge
 + {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
 // The topic holds only the dealt codex claim: hidden until a stance is known (hearsay_dealt).
 + {hearsay_dealt and not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_codex and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Seen anyone with the Codex?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
-* {not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What's in the tote?] -> hargreaves_bag
+* {not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_core() < 6} [What's in the tote?] -> hargreaves_bag
 + {pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
 * {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
 + [I'll let you get back to it.] -> hargreaves_leave
 
 // The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+// Choice-list length (owner, 27 Dec): about six on show. The small talk (one topic at a time, then the bag) makes
+// way while the useful choices already fill the menu, and comes back as they retire. The same in all five members.
+// Keep in step with = topics: this counts every choice there but the small talk.
+=== function hargreaves_core() ===
+~ temp n = 0
+{ not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won:
+    ~ n = n + 1
+}
+{ hearsay_dealt and not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_codex and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused:
+    ~ n = n + 1
+}
+{ ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open():
+    ~ n = n + 1
+}
+{ lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done():
+    ~ n = n + 1
+}
+~ n = n + 1
+~ return n
+
 === hargreaves_beaten_line ===
 Mei Lin Hargreaves: You hurt me. They can't finish the Codex without me. He'll be so angry. #delivery: shaky, bitter
 -> hub.topics

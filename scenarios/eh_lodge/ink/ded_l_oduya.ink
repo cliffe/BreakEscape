@@ -256,9 +256,9 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 -> topics
 
 = topics
-* {not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [How's the book trade?] -> oduya_talk_trade
-* {not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [Did you catch the lecture?] -> oduya_talk_lecture
-* {not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society?] -> oduya_talk_society
+* {not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [How's the book trade?] -> oduya_talk_trade
+* {not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [Did you catch the lecture?] -> oduya_talk_lecture
+* {not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [What brings a dealer to a learned society?] -> oduya_talk_society
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
 + {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Anyone here dealing in rare books?] -> oduya_gossip
 // Follow-up, offered once: the codex answer was paid for but played with no stance known yet (slow or failed fetch).
@@ -266,13 +266,42 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 + {hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone} [Anything else about Mei Lin?] -> oduya_forum_followup
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged} [I collect sea charts. Is there a name I can message you under?] -> oduya_trick
-* {not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase?] -> oduya_bag
+* {not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [What's in the briefcase?] -> oduya_bag
 + {pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_hand_over
 * {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_early
 + [I'll leave you to your drink.] -> oduya_leave
 
 // The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+// Choice-list length (owner, 27 Dec): about six on show. The small talk (one topic at a time, then the bag) makes
+// way while the useful choices already fill the menu, and comes back as they retire. The same in all five members.
+// Keep in step with = topics: this counts every choice there but the small talk.
+=== function oduya_core() ===
+~ temp n = 0
+{ not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused:
+    ~ n = n + 1
+}
+{ not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused:
+    ~ n = n + 1
+}
+{ hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone:
+    ~ n = n + 1
+}
+{ ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open():
+    ~ n = n + 1
+}
+{ (se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged:
+    ~ n = n + 1
+}
+{ pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done():
+    ~ n = n + 1
+}
+~ n = n + 1
+~ return n
+
 === oduya_beaten_line ===
 Delphine Oduya: You put me down. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
 -> hub.topics

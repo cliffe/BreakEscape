@@ -261,7 +261,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 = topics
 * {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
 + {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [{gwen_favours_seen and not gwen_favour_done:About that favour...|Could you do me a favour?}] -> gwen_favours
-* {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned} [Do you get many visitors you don't know?] -> gwen_visitors
+* {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned and gwen_core() < 6} [Do you get many visitors you don't know?] -> gwen_visitors
 + {not ded_l_steward_burned} [Have you got a raffle card going?] -> gwen_raffle
 + {hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
 + {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket.] -> gwen_trick
@@ -269,7 +269,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you.] -> gwen_hand_over
 + [Where can I get something to eat?] -> gwen_food
 + {tide_lights_warned and not tide_lights_reset and not tide_lights_back and not tide_lights_saved and not ded_l_steward_burned} [Where's the fuse board?] -> gwen_fuse_board
-* {not eh_circle_warned and not gwen_keys_given and gwen_visitors_heard and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
+* {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave
 
 // Early fights (PLAN 11): once, after Eddie turned. Staff talk only, same in every deal.
@@ -362,6 +362,37 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
     Gwen Pryce: Course, love, one at a time. Whose name am I putting on it? #trigger_minigame:blank_card mode=give
 }
 -> hub.topics
+
+
+// Choice-list length (owner, 27 Dec): about six on show. The visitors chat makes way while the useful choices already
+// fill the menu, and comes back as they retire. Keep in step with = topics: this counts every choice there but that one.
+=== function gwen_core() ===
+~ temp n = 4 // raffle card (unless burned, below), lost property, food, exit
+{ ded_l_steward_burned:
+    ~ n = n - 1
+}
+{ not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold:
+    ~ n = n + 1
+}
+{ gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold:
+    ~ n = n + 1
+}
+{ hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused:
+    ~ n = n + 1
+}
+{ not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o:
+    ~ n = n + 1
+}
+{ pq_ded_l_steward_ready and not pq_ded_l_steward_handed:
+    ~ n = n + 1
+}
+{ tide_lights_warned and not tide_lights_reset and not tide_lights_back and not tide_lights_saved and not ded_l_steward_burned:
+    ~ n = n + 1
+}
+{ not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold:
+    ~ n = n + 1
+}
+~ return n
 
 === function gwen_tech_usable() ===
 ~ return not gwen_favour_refused and ((tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)) or (tech_authority_held and not gwen_authority_used))

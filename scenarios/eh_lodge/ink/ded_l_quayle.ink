@@ -270,21 +270,50 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 -> topics
 
 = topics
-* {not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How was the lecture?] -> quayle_talk_lecture
-* {not quayle_society_heard and quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair?] -> quayle_talk_society
-* {not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea?] -> quayle_talk_sea
+* {not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold and quayle_core() < 6} [How was the lecture?] -> quayle_talk_lecture
+* {not quayle_society_heard and quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold and quayle_core() < 6} [How long have you been chair?] -> quayle_talk_society
+* {not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold and quayle_core() < 6} [Why does a learned society meet by the sea?] -> quayle_talk_sea
 + {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won} [What's in your cuff pocket?] -> quayle_show
 + {hearsay_dealt and not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Did anyone open that "rite moved" link?] -> quayle_gossip
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 * {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
 + {lodge_quayle_book_seen and quayle_society_heard and not se_intel_lodge_quayle_w and not quayle_trick_done and not quayle_trick_won and not quayle_show_won and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done()} [I read your book. The chapter on the drowned parishes stayed with me.] -> quayle_trick
-* {not quayle_bag and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag?] -> quayle_bag
+* {not quayle_bag and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold and quayle_core() < 6} [What's in the handbag?] -> quayle_bag
 + {pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
 * {pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_early
 + [I'll let you get back to your book.] -> quayle_leave
 
 // The settle lines (the hub's quayle_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+// Choice-list length (owner, 27 Dec): about six on show. The small talk (one topic at a time, then the bag) makes
+// way while the useful choices already fill the menu, and comes back as they retire. The same in all five members.
+// Keep in step with = topics: this counts every choice there but the small talk.
+=== function quayle_core() ===
+~ temp n = 0
+{ not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won:
+    ~ n = n + 1
+}
+{ hearsay_dealt and not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused:
+    ~ n = n + 1
+}
+{ ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open():
+    ~ n = n + 1
+}
+{ helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed:
+    ~ n = n + 1
+}
+{ lodge_quayle_book_seen and quayle_society_heard and not se_intel_lodge_quayle_w and not quayle_trick_done and not quayle_trick_won and not quayle_show_won and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done():
+    ~ n = n + 1
+}
+~ n = n + 1
+~ return n
+
 === quayle_beaten_line ===
 Prof. Harriet Quayle: You've cost us our reader tonight. Father Dagon will hear whose fault that was. #delivery: cold, even
 -> hub.topics

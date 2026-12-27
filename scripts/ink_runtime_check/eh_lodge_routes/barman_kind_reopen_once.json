@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "barman: the kind word pays +20 once; a reopen re-running the knot, and a fresh visit entering it again, leave influence alone (the kind word follows \"Busy night?\")"
+   "note": "barman: the kind word pays +20 once; a reopen re-running the knot, and a fresh visit entering it again, leave influence alone (the thanks line waits for room on the menu, so the till question goes first)"
   },
   {
    "set": {
@@ -12,7 +12,7 @@
    "talk": "barman",
    "knot": "hub",
    "picks": [
-    "Busy night",
+    "What about the till",
     "Thanks for keeping"
    ]
   },

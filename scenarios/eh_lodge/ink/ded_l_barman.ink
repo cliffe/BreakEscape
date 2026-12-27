@@ -153,20 +153,55 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 -> topics
 
 = topics
-+ {not kwame_talk_bar_done or (tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported) or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
-* {kwame_talk_bar_done and not kwame_regulars_heard} [You must hear a lot behind the bar.] -> kwame_regulars
-* {kwame_regulars_heard and not kwame_tryon_heard} [Anyone ever try it on with you?] -> kwame_tryon
++ {not kwame_talk_bar_done and kwame_core() < 6} [Busy night?] -> kwame_talk_bar
+* {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 6} [You must hear a lot behind the bar.] -> kwame_regulars
+* {kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 6} [Anyone ever try it on with you?] -> kwame_tryon
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 * {not kwame_till_asked} [What about the till?] -> kwame_till
-* {not kwame_printout_asked and kwame_till_asked} [What do you print at shift change?] -> kwame_printout
+* {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
-* {not ded_l_barman_kind_given and kwame_talk_bar_done} [Thanks for keeping everyone's glass full.] -> kwame_kind
+* {not ded_l_barman_kind_given and kwame_core() + kwame_chat_shown() < 6} [Thanks for keeping everyone's glass full.] -> kwame_kind
 // Hidden while no stance is known (slow or failed fetch) and the claim is not yet given: the push pays in the dealt
 // claim, so it waits for a talk where the claim can be given. No influence is spent and no false "that's all" is said.
 + {not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
+
+// Choice-list length (owner, 27 Dec): about six on show. Small talk (the first "Busy night?", regulars, try-on) and the
+// thanks line make way while the useful choices already fill the menu; they come back as those retire.
+// Keep in step with = topics: this counts every choice there that is not small talk or thanks.
+=== function kwame_core() ===
+~ temp n = 2 // "Anything here worth a closer look?" and the exit
+{ (pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace:
+    ~ n = n + 1
+}
+{ not kwame_till_asked:
+    ~ n = n + 1
+}
+{ not kwame_printout_asked:
+    ~ n = n + 1
+}
+{ (pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan):
+    ~ n = n + 1
+}
+{ pq_ded_l_barman_ready and not pq_ded_l_barman_handed:
+    ~ n = n + 1
+}
+{ not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry):
+    ~ n = n + 1
+}
+~ return n
+
+// 1 when a small-talk line is on the menu.
+=== function kwame_chat_shown() ===
+{ kwame_core() >= 6:
+    ~ return 0
+}
+{ not kwame_talk_bar_done or (kwame_talk_bar_done and not kwame_regulars_heard) or (kwame_regulars_heard and not kwame_tryon_heard):
+    ~ return 1
+}
+~ return 0
 
 === kwame_till ===
 ~ kwame_till_asked = true
@@ -186,14 +221,6 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
     Kwame Mensah: The fridge is full, too. Gwen's orders.
     Kwame Mensah: I know every regular's drink, and what they carry in with them. Nobody gets the wrong glass at my bar.
 }
-{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported and not kwame_offer_passed:
-    -> kwame_bar_offer
-}
-~ kwame_offer_passed = false
-// The card trick sits here, not on the hub (a twelfth choice would crowd it). It needs the tab slip and a first meeting with Ravi, who has the bag.
-{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
-    -> kwame_glasses_more
-}
 -> hub.topics
 
 === kwame_bar_offer ===
@@ -205,7 +232,7 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
 + [Just a drink, thanks.]
     ~ kwame_offer_passed = true
     Kwame Mensah: Coming up.
-    -> kwame_talk_bar
+    -> kwame_glasses_offers
 
 === kwame_cover_story ===
 ~ kwame_keylogger_given = true
@@ -239,6 +266,19 @@ Narrator: Hearsay. Noted, unconfirmed.
 === kwame_glasses ===
 Kwame Mensah: Glasses. Nobody's cleared the professor's sherry glass, Ravi's cup or Siobhan's mug all night.
 Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, not before.
+-> kwame_glasses_offers
+
+// The Cover story offer and the card trick sit here, not on the hub, so the hub stays short (owner, 27 Dec). They
+// were under "Busy night?" until then; that is now small talk only. The trick needs the tab slip and a first meeting
+// with Ravi, who has the bag; Ravi's cup is one of the glasses just named.
+=== kwame_glasses_offers ===
+{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported and not kwame_offer_passed:
+    -> kwame_bar_offer
+}
+~ kwame_offer_passed = false
+{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+    -> kwame_glasses_more
+}
 -> hub.topics
 
 === kwame_glasses_more ===
