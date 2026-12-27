@@ -15,6 +15,8 @@ VAR pq_luis_wronged = false
 VAR pq_luis_ready = false
 VAR pq_luis_early = false
 VAR pq_luis_refused = ""
+// Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
+VAR s_luis_fought = false
 VAR se_intel_luis_n = false
 VAR se_intel_luis_v = false
 VAR se_intel_luis_p = false
@@ -46,10 +48,14 @@ VAR luis_lost_seen = false
 === function luis_done() ===
 ~ return pq_luis_beaten or pq_luis_wronged or pq_luis_revealed
 
+// A fight lost or walked away from: no errand offered or taken after it.
+=== function luis_fought() ===
+~ return pq_luis_lost or s_luis_fought
+
 === start ===
 { luis_met or luis_done(): -> hub }
 ~ luis_met = true
-{ pq_luis_lost: -> hub }
+{ luis_fought(): -> hub }
 Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 { pq_luis_early or pq_luis_ready:
     Luis Ferreira: Ah, you've got the ninth tray. I was about to come looking for it. #set_global:pq_luis_taken:true
@@ -74,10 +80,10 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
         Luis Ferreira: Galley's shut. I'm waiting for my guests.
     }
 }
-{ pq_luis_lost and not luis_done() and not luis_lost_seen:
+{ luis_fought() and not luis_done() and not luis_lost_seen:
     ~ luis_lost_seen = true
     ~ luis_left = false
-    Narrator: After that fight, Luis won't take anything from you.
+    Luis Ferreira: Not after that. I don't want anything from you.
 }
 // A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
 { luis_left and not luis_done():
@@ -94,9 +100,9 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 + {not luis_done() and se_intel_luis_r and not luis_asked_r} [About your cabin.] -> ask_r
 + {not luis_done() and hearsay_dealt and not se_intel_hs_beatrix_p and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
 + {not luis_done() and hearsay_dealt and not se_intel_hs_conor_r and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
-* {not luis_done() and not pq_luis_lost and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
-+ {not luis_done() and not pq_luis_lost and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray.] -> early
-+ {not luis_done() and not pq_luis_lost and not pq_finale and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray.] -> give
+* {not luis_done() and not luis_fought() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
++ {not luis_done() and not luis_fought() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray.] -> early
++ {not luis_done() and not luis_fought() and not pq_finale and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray.] -> give
 + [I'll leave you to cook.]
     ~ luis_left = true
     #exit_conversation
@@ -104,7 +110,7 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
     {
     - luis_done():
         Luis Ferreira: Go.
-    - not pq_luis_lost:
+    - not luis_fought():
         Luis Ferreira: Come back when you're hungry. Everybody does.
     }
     -> hub.topics
@@ -193,7 +199,7 @@ Narrator: You hold out the covered tray. #quest:luis
 }
 { pq_luis_refused == "accused":
     ~ luis_lost_seen = true
-    Narrator: After that fight, Luis won't take anything from you.
+    Luis Ferreira: Not after that. I don't want anything from you.
     -> hub.topics
 }
 { pq_luis_refused != "":

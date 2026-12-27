@@ -15,6 +15,8 @@ VAR pq_dev_wronged = false
 VAR pq_dev_ready = false
 VAR pq_dev_early = false
 VAR pq_dev_refused = ""
+// Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
+VAR s_dev_fought = false
 VAR se_intel_dev_n = false
 VAR se_intel_dev_v = false
 VAR se_intel_dev_p = false
@@ -46,10 +48,14 @@ VAR dev_lost_seen = false
 === function dev_done() ===
 ~ return pq_dev_beaten or pq_dev_wronged or pq_dev_revealed
 
+// A fight lost or walked away from: no errand offered or taken after it.
+=== function dev_fought() ===
+~ return pq_dev_lost or s_dev_fought
+
 === start ===
 { dev_met or dev_done(): -> hub }
 ~ dev_met = true
-{ pq_dev_lost: -> hub }
+{ dev_fought(): -> hub }
 Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said you'd be up.
 { pq_dev_early or pq_dev_ready:
     Dev Raman: Is that my star-sight workbook? I've been after that all evening. #set_global:pq_dev_taken:true
@@ -75,10 +81,10 @@ Dev Raman: I'd like it back before the dawn sight.
         Dev Raman: I've what I need. I'm staying on this bridge till we get there.
     }
 }
-{ pq_dev_lost and not dev_done() and not dev_lost_seen:
+{ dev_fought() and not dev_done() and not dev_lost_seen:
     ~ dev_lost_seen = true
     ~ dev_left = false
-    Narrator: After that fight, Dev won't take anything from you.
+    Dev Raman: After that, I'll manage without your help.
 }
 // A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
 { dev_left and not dev_done():
@@ -95,9 +101,9 @@ Dev Raman: I'd like it back before the dawn sight.
 + {not dev_done() and se_intel_dev_r and not dev_asked_r} [About your cabin.] -> ask_r
 + {not dev_done() and hearsay_dealt and not se_intel_hs_joan_p and not pq_joan_beaten and not pq_joan_wronged} [What's Joan like to work with?] -> rumour_joan
 + {not dev_done() and hearsay_dealt and not se_intel_hs_beatrix_r and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
-* {not dev_done() and not pq_dev_lost and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
-+ {not dev_done() and not pq_dev_lost and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
-+ {not dev_done() and not pq_dev_lost and not pq_finale and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
+* {not dev_done() and not dev_fought() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
++ {not dev_done() and not dev_fought() and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
++ {not dev_done() and not dev_fought() and not pq_finale and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
 + [I'll leave you to it.]
     ~ dev_left = true
     #exit_conversation
@@ -105,7 +111,7 @@ Dev Raman: I'd like it back before the dawn sight.
     {
     - dev_done():
         Dev Raman: Go on, then.
-    - not pq_dev_lost:
+    - not dev_fought():
         Dev Raman: Mind the step on the way down.
     }
     -> hub.topics
@@ -194,7 +200,7 @@ Narrator: You hold out the workbook. #quest:dev
 }
 { pq_dev_refused == "accused":
     ~ dev_lost_seen = true
-    Narrator: After that fight, Dev won't take anything from you.
+    Dev Raman: After that, I'll manage without your help.
     -> hub.topics
 }
 { pq_dev_refused != "":

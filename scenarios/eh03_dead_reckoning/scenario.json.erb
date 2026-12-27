@@ -50,7 +50,9 @@ v_crew = lambda do |s, name, sprite, x, y|
   # A member's bow figure sets s_<s>_forward when it shows (foredeck v_bow), and only then: a member's record may not
   # read how their story went (DL51), hence one relay global each.
   gone = v_gone.call("s_#{s}_forward", "globalVars.s_#{s}_forward === true")
-  gone['eventMappings'] += [{ 'eventPattern' => "npc_calmed:#{s}", 'bark' => v_calm.fetch(s) }]
+  # Z5: the calm also marks the fight, so the ink refuses errands afterwards as it does after a lost fight.
+  gone['eventMappings'] += [{ 'eventPattern' => "npc_calmed:#{s}", 'bark' => v_calm.fetch(s) },
+                            { 'eventPattern' => "npc_calmed:#{s}", 'setGlobal' => { "s_#{s}_fought" => true } }]
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
@@ -126,6 +128,7 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
     "pq_<%= s %>_refused": "",
     "pq_<%= s %>_ready": false,
     "pq_<%= s %>_early": false,
+    "s_<%= s %>_fought": false,
 <% end %>
 <% %w[engine_pc mess_pc scanner_pc dev_phone autopilot_pc conor_toolbox engine_clipboard satlink_terminal key_cabinet footlocker].each do |c| %>    "s_seen_<%= c %>": false,
 <% end %>
@@ -766,8 +769,8 @@ v_fore << v_cap
   "objectives": [
     { "aimId": "s_watch", "title": "The night watch", "description": "Decide who is changing the course, then sign off the night.", "status": "active", "order": 1,
       "tasks": [
-        { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_find_changer" } },
-        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is changing the course", "type": "manual", "status": "locked" },
+        { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "optional": true, "scored": false, "endingCheck": false },
+        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is changing the course", "type": "manual", "status": "active", "optional": true, "scored": false, "endingCheck": false },
         { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active" }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2,
@@ -783,11 +786,18 @@ v_fore << v_cap
     { "id": "t_s_captain_told", "on": "global_variable_changed:cap_range_told", "where": { "value": true }, "once": true,
       "actions": [ { "type": "complete_task", "taskId": "s_talk_captain" } ] },
     { "id": "t_s_night_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
-      "actions": [ { "type": "complete_task", "taskId": "s_talk_captain" }, { "type": "complete_task", "taskId": "s_find_changer" },{ "type": "complete_task", "taskId": "s_sign_off" },
+<%# Z5: the two optional tasks tick only when done (captain told; a cultist put down), never at sign-off. %>
+      "actions": [ { "type": "complete_task", "taskId": "s_sign_off" },
 <% v_any_beaten = v_s.map { |s| "globalVars.pq_#{s}_beaten === true" }.join(' || ') %>
         { "type": "hint", "title": "", "message": "Something huge is asleep under the spot. Whoever turned this ship towards it meant to wake it.",
           "condition": <%= v_any_beaten.to_json %> },
         { "type": "set_global", "key": "lore_f_asleep", "value": true, "condition": <%= v_any_beaten.to_json %> } ] },
+    { "id": "t_s_signed", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "s_sign_off" } ] },
+<% v_s.each do |s| %>
+    { "id": "t_s_stopped_<%= s %>", "on": "global_variable_changed:pq_<%= s %>_beaten", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "s_find_changer" } ] },
+<% end %>
     { "id": "t_s_debrief", "on": "global_variable_changed:s_debrief_go", "where": { "value": true }, "once": true,
       "actions": [ { "type": "complete_task", "taskId": "s_take_debrief" } ] },
     { "id": "t_s_foredeck", "on": "room_entered:foredeck", "once": true,

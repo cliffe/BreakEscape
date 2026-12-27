@@ -15,6 +15,8 @@ VAR pq_beatrix_wronged = false
 VAR pq_beatrix_ready = false
 VAR pq_beatrix_early = false
 VAR pq_beatrix_refused = ""
+// Mission global: set when a fight with her ends in a walk-away calm (npc_calmed mapping).
+VAR s_beatrix_fought = false
 VAR se_intel_beatrix_n = false
 VAR se_intel_beatrix_v = false
 VAR se_intel_beatrix_p = false
@@ -46,10 +48,14 @@ VAR beatrix_lost_seen = false
 === function beatrix_done() ===
 ~ return pq_beatrix_beaten or pq_beatrix_wronged or pq_beatrix_revealed
 
+// A fight lost or walked away from: no errand offered or taken after it.
+=== function beatrix_fought() ===
+~ return pq_beatrix_lost or s_beatrix_fought
+
 === start ===
 { beatrix_met or beatrix_done(): -> hub }
 ~ beatrix_met = true
-{ pq_beatrix_lost: -> hub }
+{ beatrix_fought(): -> hub }
 Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's very patient with me.
 { pq_beatrix_early or pq_beatrix_ready:
     Beatrix Lund: Oh, that's my camera. Wherever did you find it? #set_global:pq_beatrix_taken:true
@@ -74,10 +80,10 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
         Beatrix Lund: I want a good view. Don't stand in front of me.
     }
 }
-{ pq_beatrix_lost and not beatrix_done() and not beatrix_lost_seen:
+{ beatrix_fought() and not beatrix_done() and not beatrix_lost_seen:
     ~ beatrix_lost_seen = true
     ~ beatrix_left = false
-    Narrator: After that fight, Beatrix won't take anything from you.
+    Beatrix Lund: Not after that, dear. I'll do without.
 }
 // A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
 { beatrix_left and not beatrix_done():
@@ -94,9 +100,9 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 + {not beatrix_done() and se_intel_beatrix_r and not beatrix_asked_r} [About your cabin.] -> ask_r
 + {not beatrix_done() and hearsay_dealt and not se_intel_hs_dev_p and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
 + {not beatrix_done() and hearsay_dealt and not se_intel_hs_luis_r and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
-* {not beatrix_done() and not pq_beatrix_lost and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
-+ {not beatrix_done() and not pq_beatrix_lost and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
-+ {not beatrix_done() and not pq_beatrix_lost and not pq_finale and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera.] -> give
+* {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
++ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
++ {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera.] -> give
 + [I'll see you later.]
     ~ beatrix_left = true
     #exit_conversation
@@ -104,7 +110,7 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
     {
     - beatrix_done():
         Beatrix Lund: Goodbye.
-    - not pq_beatrix_lost:
+    - not beatrix_fought():
         Beatrix Lund: Mind how you go, dear.
     }
     -> hub.topics
@@ -193,7 +199,7 @@ Narrator: You hold out the camera. #quest:beatrix
 }
 { pq_beatrix_refused == "accused":
     ~ beatrix_lost_seen = true
-    Narrator: After that fight, Beatrix won't take anything from you.
+    Beatrix Lund: Not after that, dear. I'll do without.
     -> hub.topics
 }
 { pq_beatrix_refused != "":

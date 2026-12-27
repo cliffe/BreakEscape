@@ -15,6 +15,8 @@ VAR pq_conor_wronged = false
 VAR pq_conor_ready = false
 VAR pq_conor_early = false
 VAR pq_conor_refused = ""
+// Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
+VAR s_conor_fought = false
 VAR se_intel_conor_n = false
 VAR se_intel_conor_v = false
 VAR se_intel_conor_p = false
@@ -46,10 +48,14 @@ VAR conor_lost_seen = false
 === function conor_done() ===
 ~ return pq_conor_beaten or pq_conor_wronged or pq_conor_revealed
 
+// A fight lost or walked away from: no errand offered or taken after it.
+=== function conor_fought() ===
+~ return pq_conor_lost or s_conor_fought
+
 === start ===
 { conor_met or conor_done(): -> hub }
 ~ conor_met = true
-{ pq_conor_lost: -> hub }
+{ conor_fought(): -> hub }
 Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit on the stool, not the transmitter.
 { pq_conor_early or pq_conor_ready:
     Conor Devlin: Is that my price list? Cheers, I've been looking for that. #set_global:pq_conor_taken:true
@@ -74,10 +80,10 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
         Conor Devlin: I'm off the clock. Go and pay for your Wi-Fi somewhere else.
     }
 }
-{ pq_conor_lost and not conor_done() and not conor_lost_seen:
+{ conor_fought() and not conor_done() and not conor_lost_seen:
     ~ conor_lost_seen = true
     ~ conor_left = false
-    Narrator: After that fight, Conor won't take anything from you.
+    Conor Devlin: Not after that, mate. I'll sort myself out.
 }
 // A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
 { conor_left and not conor_done():
@@ -94,9 +100,9 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 + {not conor_done() and se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
 + {not conor_done() and hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
 + {not conor_done() and hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged} [What do you make of Joan?] -> rumour_joan
-* {not conor_done() and not pq_conor_lost and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
-+ {not conor_done() and not pq_conor_lost and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
-+ {not conor_done() and not pq_conor_lost and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
+* {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
++ {not conor_done() and not conor_fought() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
++ {not conor_done() and not conor_fought() and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
 + [See you later.]
     ~ conor_left = true
     #exit_conversation
@@ -104,7 +110,7 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
     {
     - conor_done():
         Conor Devlin: Yeah.
-    - not pq_conor_lost:
+    - not conor_fought():
         Conor Devlin: Cheers. Mind your head on the way out.
     }
     -> hub.topics
@@ -193,7 +199,7 @@ Narrator: You hold out the price list. #quest:conor
 }
 { pq_conor_refused == "accused":
     ~ conor_lost_seen = true
-    Narrator: After that fight, Conor won't take anything from you.
+    Conor Devlin: Not after that, mate. I'll sort myself out.
     -> hub.topics
 }
 { pq_conor_refused != "":
