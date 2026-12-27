@@ -105,6 +105,34 @@ test('#doom-bar is in the bubbles\' HUD avoid list, and a bubble is moved off it
   assert.ok(r === null || !(r.rect.x < bar.x + bar.w && bar.x < r.rect.x + r.rect.w && r.rect.y < bar.y + bar.h && bar.y < r.rect.y + r.rect.h));
 });
 
+// ---- tap targets: the bar lets taps through except on its label or reading --------------------------
+test('a tap on the bar reaches the game: only the label, the rail cap or the lone reading take it', () => {
+  const css = cssText('doom-bar.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  // outside any @media block: what a finger gets
+  const touch = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, '');
+  const rules = [...touch.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim().replace(/\s+/g, ' '), m[2]]);
+  const sels = (value) => rules.filter(([s, b]) => s.includes('#doom-bar') && new RegExp(`pointer-events:\\s*${value}\\b`).test(b))
+    .flatMap(([s]) => s.split(',').map((x) => x.trim())).sort();
+  assert.match(rules.find(([s]) => s === '#doom-bar')[1], /pointer-events:\s*none/);
+  assert.deepEqual(sels('auto'), [
+    '#doom-bar .doom-label',
+    '#doom-bar.doom-bar--h.doom-bar--collapsed .doom-readout',
+    '#doom-bar.doom-bar--h.doom-bar--pill .doom-readout',
+    '#doom-bar.doom-bar--nolabel .doom-readout',
+    '#doom-bar.doom-bar--rail .doom-cap'
+  ]);
+  assert.ok(!rules.some(([s, b]) => s.endsWith('.doom-label') && /pointer-events:\s*none/.test(b)), 'no label switches its tap off');
+  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*#doom-bar \.doom-glyph \{ pointer-events: auto; \}/);
+});
+test('the label targets: 44 px wide on the strip and the track\'s height, a 44 px square on a touch rail', () => {
+  const css = cssText('doom-bar.css');
+  const strip = [...css.matchAll(/#doom-bar\.doom-bar--strip \.doom-label \{([^}]*)\}/g)].at(-1)[1];
+  assert.match(strip, /top: 0/);
+  assert.match(strip, /height: var\(--doom-thick\)/);
+  assert.match(strip, /min-width: 44px/);
+  assert.match(css, /@media \(pointer: coarse\) \{\s*#doom-bar\.doom-bar--rail \.doom-label \{[^}]*width: 44px; min-height: 44px;/);
+});
+
 // ---- pure rules ----------------------------------------------------------------------------------
 test('capWidthFor clamps to 64..128 and grows with the widest readout', () => {
   assert.equal(UI.capWidthFor(10, 8), 64);
