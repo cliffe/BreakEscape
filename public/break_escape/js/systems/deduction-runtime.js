@@ -1992,7 +1992,8 @@ export function installDeductionRuntime({
         return parts.join(' ');
     }
     // A2 item 2: a suspect already handed their thing (vouched for) is as settled as a judged one: no nudge
-    const nudgeSettled = (s) => judged(s) || readG(`pq_${s}_handed`) === true;
+    const nudgeSettled = (s) => judged(s) || readG(`pq_${s}_handed`) === true ||
+        (Array.isArray(kase.quests) && kase.quests.includes(s));
     // Decided, or the case closed, while the toast stood aside behind a panel: it is dropped, not shown again
     const toastNudge = (s) => toast(nudgeText(s), { options: { staleIf: () => kase.closed === true || nudgeSettled(s) } });
     function showNudge(s) {

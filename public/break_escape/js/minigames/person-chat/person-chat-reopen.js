@@ -38,14 +38,16 @@ function markGoodbye(npcId) {
  * @param {Object} line - { text, speaker, isNarrator, narratorCharacter, exit }; exit: its step carried
  *     #exit_conversation, so a reopen must not show it again
  */
-export function rememberNpcLine(npcId, line) {
+export function rememberNpcLine(npcId, line, { recap = false } = {}) {
     if (!npcId || !line) return;
     const text = typeof line.text === 'string' ? line.text.trim() : '';
     if (!text) return;
     if (!line.speaker || line.speaker === 'player' || line.speaker === 'system') return;
     if (line.isNarrator) return;
     lastNpcLines.set(npcId, { text, speaker: line.speaker, ...(line.exit ? { exit: true } : {}) });
-    saidSinceChoice.add(npcId);
+    // A recap is a line from an earlier visit: a wordless exit after it did not say it
+    if (recap) saidSinceChoice.delete(npcId);
+    else saidSinceChoice.add(npcId);
     if (line.exit) goodbyesWithWords.add(npcId);
     else goodbyesWithWords.delete(npcId);
 }

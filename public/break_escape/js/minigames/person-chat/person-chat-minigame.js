@@ -1262,7 +1262,7 @@ export class PersonChatMinigame extends MinigameScene {
                                         npcId: this.npcId, choices: result.choices }) : null)
                     });
                     if (context) {
-                        this._showParsedLine(context.text, context.speaker);
+                        this._showParsedLine(context.text, context.speaker, true, true);
                         console.log(`📋 Reopened at a choice point - re-showing last line from ${context.speaker}`);
                     } else {
                         // Reopened after a goodbye: the name over an empty box
@@ -1303,7 +1303,7 @@ export class PersonChatMinigame extends MinigameScene {
         this.currentSpeaker = speaker;
         this.ui.showChoices(choices || []);
         if (display.text && display.text.trim()) {
-            this._showParsedLine(display.text, speaker);
+            this._showParsedLine(display.text, speaker, true, true);
         }
         if (display.actionTags && display.actionTags.length > 0) {
             try {
@@ -1321,7 +1321,7 @@ export class PersonChatMinigame extends MinigameScene {
      * the block display: the opening line with choices, a reopen's recap, a seeded
      * restore's context line, a display-only hub line. Remembers the parsed line.
      */
-    _showParsedLine(text, speaker, preserveChoices = true) {
+    _showParsedLine(text, speaker, preserveChoices = true, recap = false) {
         let parsed = null;
         if (typeof text === 'string' && text.trim()) {
             const trimmed = text.trim();
@@ -1346,7 +1346,7 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
         this.ui.showDialogue(shownText, shownSpeaker, preserveChoices);
-        rememberNpcLine(this.npcId, { text: shownText, speaker: shownSpeaker });
+        rememberNpcLine(this.npcId, { text: shownText, speaker: shownSpeaker }, { recap });
     }
 
     /**

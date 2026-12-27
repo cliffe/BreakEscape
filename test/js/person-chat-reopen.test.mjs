@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'person-chat-reopen-'));
 writeFileSync(join(dir, 'reopen.mjs'), readFileSync(src, 'utf8'));
 const { rememberNpcLine, getRememberedNpcLine, forgetNpcLine, reopenContextLine,
     rememberShownText, rememberPlayerChoice, isExitTag, markClosedByExit, forgetShownText, matchesShownTail, drainReopenEcho,
-    seededContextLine, choiceEchoMatcher, storeRestLine, readRestLine } =
+    seededContextLine, choiceEchoMatcher, storeRestLine, readRestLine, saidGoodbyeWithWords } =
     await import(pathToFileURL(join(dir, 'reopen.mjs')).href);
 
 const hub = { text: '', choices: [{ text: 'Ask' }, { text: 'Leave' }] };
@@ -498,4 +498,17 @@ test('restline: storage that throws on access, get or set never throws out', () 
     }
     put({ setItem: boom });
     assert.equal(get({ getItem: boom }), null);
+});
+
+test('SR1: a wordless exit does not turn a line recapped from an earlier visit into a goodbye', () => {
+    rememberNpcLine('recap', { text: 'What do you need?', speaker: 'recap' });
+    rememberNpcLine('recap', { text: 'What do you need?', speaker: 'recap' }, { recap: true });
+    markClosedByExit('recap');
+    assert.equal(getRememberedNpcLine('recap').exit, undefined);
+    assert.equal(saidGoodbyeWithWords('recap'), false);
+    // said in this visit: the wordless exit after it still marks it
+    rememberNpcLine('recap', { text: 'Mind how you go.', speaker: 'recap' });
+    markClosedByExit('recap');
+    assert.equal(getRememberedNpcLine('recap').exit, true);
+    assert.equal(saidGoodbyeWithWords('recap'), true);
 });
