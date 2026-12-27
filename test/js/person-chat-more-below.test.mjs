@@ -68,7 +68,9 @@ for (const rel of [
     'minigames/person-chat/more-below.js',
     'systems/sprite-breath.js',
     'utils/display-dashes.js',
-    'minigames/helpers/choice-kinds.js'
+    'minigames/helpers/choice-kinds.js',
+    'minigames/helpers/choice-gate.js',
+    'systems/deduction-strings.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
