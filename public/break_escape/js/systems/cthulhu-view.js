@@ -620,8 +620,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                     if (edge && ((x + y) >> 1) & 1 && y < lineY - 2) g.fillRect(x, y, 2, 2);
                 }
             }
-            // He goes to sleep: the lid comes down over his eye as the stone closes, shut just before the gate is.
-            const lid = smooth((ck - 0.7) / 0.28);
+            // He goes to sleep: the lid comes slowly down over his eye (700 ms), shut just before the gate is.
+            const lid = smooth(Math.max(0, Math.min(1, (T - (BEAT3.shut - 850)) / 700)));
             if (lid > 0 && aEye > 0) {
                 const e = PICTURE.eyeRight, ecx = left + e.x + e.w / 2, ey = top + e.y - 2, eh = e.h + 4, rx = e.w / 2 + 2;
                 const hwAt = (y) => { const v = (y + 1 - eh / 2) / (eh / 2); return Math.round(rx * Math.sqrt(Math.max(0, 1 - v * v)) / 2) * 2 + 2; };

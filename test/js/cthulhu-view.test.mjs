@@ -484,7 +484,11 @@ test('beat 3: his eye is open while the stone starts to close and its lid is dow
         const lidRows = () => sc.gs.reduce((a, g) => a + g.ops.filter((o) => o[0] === 'r' && o[1] === 0x232b29).length, 0);
         t += 1200; sc.handlers.update();
         assert.equal(lidRows(), 0, 'open at 1.2 s');
-        t += 2050 - 1200; sc.handlers.update();
+        t += 1600 - 1200; sc.handlers.update();
+        const half = lidRows();
+        assert.ok(half >= 1, 'on its way down at 1.6 s');
+        t += 2050 - 1600; sc.handlers.update();
+        assert.ok(lidRows() > half, 'further down at 2.05 s than at 1.6 s');
         assert.ok(lidRows() >= 5, 'lid down at 2.05 s (the gate shuts at 2.1 s)');
         v.destroy();
     }
