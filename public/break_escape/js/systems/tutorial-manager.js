@@ -56,6 +56,8 @@ const casebook = () => (typeof window !== 'undefined' ? window.tutorialCasebook 
 // Clear space kept round the target (its 2px frame stands 2px off), and between a card and an edge
 const TARGET_CLEARANCE_PX = 4;
 const CARD_GAP_PX = 4;
+// Dialogs and sheets drawn inside the casebook, laptop or OSINT: the strip is hidden while one is open
+const SCENE_DIALOGS = '.ded-confirm-wrap, [role="dialog"], [aria-modal="true"], .ded-icons.ded-narrow .ded-key.is-open';
 const CARD_IDS = ['notification-container', 'clue-popup-layer'];
 const CARD_MOVED_CLASS = 'tutorial-card-moved';
 
@@ -943,6 +945,9 @@ export class TutorialManager {
             overlay.classList.toggle(OVER_MINIGAME_CLASS, over);
             this.applyCompactLayout();
         }
+        // The strip lies above the whole scene, so it goes away rather than cover a dialog in it
+        const covering = over && !!window.MinigameFramework?.currentMinigame?.container?.querySelector?.(SCENE_DIALOGS);
+        if (overlay.style) overlay.style.visibility = covering ? 'hidden' : '';
         const preferred = over ? 'bottom' : (step?.place || 'top');
         if (!step?.casebookStep || !overlay.dataset) {
             if (overlay.dataset && overlay.dataset.place !== preferred) overlay.dataset.place = preferred;
@@ -1033,6 +1038,7 @@ export class TutorialManager {
         this.clearHighlight();
         this.overMinigame = false;
         this.placeKey = null;
+        if (this.tutorialOverlay?.style) this.tutorialOverlay.style.visibility = '';
         this.setStripRoom(false, 'top');
         this.releaseCards();
         if (this.hasCasebookSteps) {

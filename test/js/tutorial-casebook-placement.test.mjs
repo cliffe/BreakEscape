@@ -91,3 +91,23 @@ test('a card clear of both is left where the HUD put it; the run\'s end releases
     assert.ok(!el.classList.contains('tutorial-card-moved'));
     s.t.removeKeyHandler();
 });
+
+test('over a scene the strip hides while a dialog or the key sheet is open in it, then returns', () => {
+    const s = setup(667, 375, rect(300, 150, 48, 48), { over: true });
+    const scene = document.body.appendChild(document.createElement('div'));
+    win.MinigameFramework = { currentMinigame: { container: scene } };
+    for (const html of ['<div class="ded-confirm-wrap"></div>', '<section role="dialog"></section>',
+        '<div class="ded-icons ded-narrow"><section class="ded-key is-open"></section></div>']) {
+        scene.innerHTML = html;
+        s.tick();
+        assert.equal(s.overlay.style.visibility, 'hidden', html);
+        scene.innerHTML = '';
+        s.tick();
+        assert.equal(s.overlay.style.visibility, '');
+    }
+    scene.innerHTML = '<div class="ded-icons"><section class="ded-key is-open"></section></div>';
+    s.tick();
+    assert.equal(s.overlay.style.visibility, '', 'a wide board\'s key is part of the page');
+    delete win.MinigameFramework;
+    s.t.removeKeyHandler();
+});
