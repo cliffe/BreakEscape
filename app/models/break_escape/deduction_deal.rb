@@ -73,6 +73,7 @@ module BreakEscape
         solution = tc_mod.solution_for(data, deal)
         notes = topic_clue_notes(data, deal)
         rows = topic_clue_reader_rows(data, deal)
+        BreakEscape::TopicObjectTexts.apply!(data, deal) # objectTexts (1D): checks all, then writes; last, so a refusal falls back
       rescue tc_mod::DealFailed, tc_mod::BadConfig, BreakEscape::DeductionDealer::BadRoleSets => e
         Rails.logger.error("[topic clues] not dealt (#{e.class.name.demodulize}); the case's topic endpoints answer not_dealt")
         drop_topic_clue_deal!(data, previous)

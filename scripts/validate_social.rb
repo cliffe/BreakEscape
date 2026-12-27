@@ -16,6 +16,7 @@
 require 'json'
 require 'set'
 require_relative '../lib/break_escape/access_work' unless defined?(BreakEscape::AccessWork) # feed_elements (osint.rb)
+require_relative '../lib/break_escape/topic_object_texts' unless defined?(BreakEscape::TopicObjectTexts) # objectTexts (TO1 to TO6)
 
 module ValidateSocial
   # raw: the rendered JSON text, when the caller has it (P2-W), so lints can tell a \u escape
@@ -72,6 +73,7 @@ module ValidateSocial
     issues.concat(DmApp.check(ctx)) # phone `app` blocks, NPC handle and profile; silent unless a scenario sets them
     issues.concat(Triggers.check(ctx)) # top-level `triggers` (DL16) and DL25/DL26 over every object; needs no social block
     issues.concat(Deduction.check(ctx)) # social.deduction and deduction boards (DL20); silent unless a case or a board exists
+    issues.concat(BreakEscape::TopicObjectTexts.static_issues(json)) # topicClues.objectTexts TO1 to TO6; silent without them
     issues.concat(Doom.check(ctx)) # the doom bar (DB1 to DB20); silent unless a doom block, a doom_add or a statsWhen key exists
     return issues unless json['social'].is_a?(Hash)
 

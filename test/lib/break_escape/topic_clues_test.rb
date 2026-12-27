@@ -117,6 +117,33 @@ module BreakEscape
       (1..3).each { |k| assert_in_delta 1000 / 3.0, ks[k], 30, "k=#{k} came up #{ks[k]} times" }
     end
 
+    test 'cultists: topicClues.cultists wins, then deduction.cultists, then 1 to 3; a bad value is refused' do
+      d = data
+      d['social']['deduction']['topicClues']['cultists'] = { 'min' => 2, 'max' => 2 }
+      assert_equal [2, 2], TC.model(d).range
+      assert_equal [2], (1..20).map { |seed| TC.deal(d, seed: seed)['k'] }.uniq
+      d['social']['deduction']['topicClues'].delete('cultists')
+      assert_equal [1, 3], TC.model(d).range
+      d['social']['deduction']['cultists'] = { 'min' => 1, 'max' => 2 }
+      assert_equal [1, 2], TC.model(d).range
+      d['social']['deduction'].delete('cultists')
+      assert_equal [1, 3], TC.model(d).range
+      d['social']['deduction']['topicClues']['cultists'] = { 'min' => 0, 'max' => 2 }
+      assert_raises(TC::BadConfig) { TC.model(d) }
+      d['social']['deduction']['topicClues']['cultists'] = { 'min' => 1, 'max' => 6 }
+      assert_raises(TC::BadConfig) { TC.model(d) }
+      d['social']['deduction']['topicClues']['cultists'] = 'three'
+      assert_raises(TC::BadConfig) { TC.model(d) }
+    end
+
+    test 'topicClues.cultists alone: k even over 1 to 3' do
+      d = data
+      d['social']['deduction'].delete('cultists')
+      d['social']['deduction']['topicClues']['cultists'] = { 'min' => 1, 'max' => 3 }
+      ks = (1..300).map { |seed| TC.deal(d, seed: seed)['k'] }.tally
+      (1..3).each { |k| assert_in_delta 100, ks[k].to_i, 25, "k=#{k} came up #{ks[k]} times" }
+    end
+
     test 'the guilty match a profile and the solution names it' do
       d = dealt_data(7)
       deal = d['social']['deduction']['topicClues']['dealt']

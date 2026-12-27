@@ -5437,6 +5437,28 @@ It is opt-in. The mode is on when `topicClues` is an object; without it nothing 
 }
 ```
 
+**Objects that show a clue (`objectTexts`).** A coat on a rail, a device's screen or a shelf in someone's room can show one dealt cell. Give the object a neutral text in the room as usual, then list it under `topicClues.objectTexts` with the cell it shows and a text for every clue of that cell's topic. At the deal the server writes the dealt clue's text into the object's `field` (default `text`; use `observations` for an object you look at), adds the `grant_fact` and the cell's object route itself, so do not author them. Looking at the object earns the cell as certain (origin `found`, with `place`, or the room's words if you leave it out), and only once the player has reached that room. This also gives a location cell a certain source when every reader says "not seen".
+
+What the page gets before the look is what `roleSets.texts` already ships: the object as authored with the dealt text in its field. The cell id, the clue id and the other texts stay on the server. So the object's id, `name` and authored text must name no clue of the topic (TO6), every text must read alike (same number of sentences, same closing mark, the longest at most 1.5 times the shortest plus 10 characters, TO5), and no text may name a suspect (TO6). Rules TO1 to TO6 are in `lib/break_escape/topic_object_texts.rb`.
+
+```json
+"objectTexts": {
+  "rail_coat": {
+    "cell":  "tc_bram_location_0",
+    "field": "observations",
+    "place": "The coat rail",
+    "texts": {
+      "harbour":   "Wet sand dried on the hem and cuffs.",
+      "chapel":    "Candle wax spotted on the left sleeve.",
+      "lighthouse":"Lamp soot smudged along both cuffs.",
+      "inn":       "Spilt ale dried on the right sleeve."
+    }
+  }
+}
+```
+
+The `texts` keys above are placeholders: list every clue id of the cell's topic in your case (TO4).
+
 ### Ink tags
 
 See `README_ink_best_practices.md`, "Deduction Tags".

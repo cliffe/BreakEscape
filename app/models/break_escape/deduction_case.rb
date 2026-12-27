@@ -298,7 +298,7 @@ module BreakEscape
     # Clues by topic, the browser's slice (ENGINE_PLAN_A.md 1.4, BE0's additions of 27 Dec), built fresh, never a slice of
     # the stored Hash. nil without topicClues, and nil when the case was not dealt (plan A 6.3: not_dealt).
     # Never here: clue texts or said lines, readers, dealt, undealt, the seed, opener fact ids, which clues are hidden,
-    # chat frames, or any answer (the record's `asked` and `breakIns` maps hold answers; only their keys come out).
+    # chat frames, or any answer (contacts carry contact ids only; the record's `asked` and `breakIns` maps hold answers; only their keys come out).
     def topic_clues_public_view
       data = scenario_data
       return nil unless BreakEscape::TopicClues.dealt(data)
@@ -319,6 +319,8 @@ module BreakEscape
           acc[s] = { 'object' => b['object'], 'name' => b['name'], 'used' => used.include?(s) }
         end
       end
+      contacts = topic_view_contacts(tc, suspects)
+      out['contacts'] = contacts unless contacts.empty?
       if tc['storyMarks'].is_a?(Hash)
         out['storyMarks'] = tc['storyMarks'].select { |s, id| suspects.include?(s) && id.is_a?(String) }
       end
@@ -330,6 +332,19 @@ module BreakEscape
       out['askCost'] = true if tc['askCost'].is_a?(Hash)
       out['chat'] = tc['chat'].except('frames').deep_dup if tc['chat'].is_a?(Hash)
       out
+    end
+
+    # { suspect => { 'phone' => npc id, 'email' => correspondent id } }: which contact is which suspect, so the menu can
+    # ask by phone or email. Contact ids only (the page already has those NPCs), rebuilt key by key.
+    def topic_view_contacts(tc, suspects)
+      return {} unless tc['contacts'].is_a?(Hash)
+
+      tc['contacts'].each_with_object({}) do |(s, c), acc|
+        next unless suspects.include?(s) && c.is_a?(Hash)
+
+        entry = %w[phone email].each_with_object({}) { |k, e| e[k] = c[k] if c[k].is_a?(String) && !c[k].empty? }
+        acc[s] = entry unless entry.empty?
+      end
     end
 
     # Whether the player holds one of the suspect's openers (the opening cell opens its own suspect). A boolean only.

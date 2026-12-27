@@ -83,13 +83,24 @@ module BreakEscape
           filler[d['slot']] << c
         end
       end
-      range = DeductionDealer.range_of(ded['cultists'])
+      range = cultist_range(tc, ded)
       raise BadConfig, 'cultists must be { min, max } with 1 <= min <= max <= suspects' unless range && range[0] >= 1 && range[1] <= suspects.size
 
       rules = DEFAULT_RULES.merge(tc['rules'].is_a?(Hash) ? tc['rules'] : {})
       Model.new(ded: ded, tc: tc, suspects: suspects, topics: topics, tiles: tiles, key: key, filler: filler, range: range,
                 lie_margin: [rules['lieMargin'].to_i, 1].max, max_shuffles: rules['maxShuffles'].to_i,
                 hidden: hidden_clues(tc), shown_at: reader_indices(tc), opening: tc.dig('opening', 'cell'))
+    end
+
+    # The cultist count range: topicClues.cultists { min, max } (the author setting), else deduction.cultists, else 1 to 3.
+    # A present but malformed value is not replaced by the next one: it comes back nil and model() refuses it.
+    DEFAULT_CULTISTS = [1, 3].freeze
+
+    def cultist_range(tc, ded)
+      return DeductionDealer.range_of(tc['cultists']) if tc.key?('cultists')
+      return DeductionDealer.range_of(ded['cultists']) if ded.key?('cultists')
+
+      DEFAULT_CULTISTS.dup
     end
 
     # Clues marked `"hidden": true` in topicClues.clues (server-only, so the mark never reaches the page): kept out of

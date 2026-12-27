@@ -240,13 +240,13 @@ module BreakEscape
     # The fresh render for a new case failed; nothing was changed.
     class NewCaseRenderFailed < StandardError; end
 
-    # May Start over deal a new case here? Only a mission with role sets (DeductionDealer.role_sets?),
+    # May Start over deal a new case here? Only a mission with role sets (DeductionDealer.role_sets?) or clues by topic,
     # and never a finished game whose score a host owns (the /reset refusal, which Hacktivity's
     # Reset also keeps). The page asks this to offer the choice; the reset asks it again.
     def new_case_offered?
       return false if host_owns_score? && mission_completed?
 
-      BreakEscape::DeductionDealer.role_sets?(scenario_data)
+      BreakEscape::DeductionDealer.role_sets?(scenario_data) || BreakEscape::TopicClues.on?(scenario_data)
     end
 
     # player_state.runId is always renewed here: the page that asked is one that sends run ids, and
