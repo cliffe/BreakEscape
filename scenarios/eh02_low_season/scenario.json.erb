@@ -510,8 +510,8 @@ v_case = {
     ],
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
-    # Kits: six rounds in all; a found gun adds none. A shot accuses only the person aimed at (E1).
-    'shot' => { 'roundsGlobal' => 'v_rounds', 'rounds' => 6, 'warnGlobal' => 'v_gun_warned', 'accuses' => 'target' },
+    # Kits: six rounds in all; a found gun adds none. A shot accuses every calm guest in the room.
+    'shot' => { 'roundsGlobal' => 'v_rounds', 'rounds' => 6, 'warnGlobal' => 'v_gun_warned' },
     'solution' => v_g.to_h { |g| ["v_#{g}", g == 'samira' ? 'cultist' : nil] },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure of, then go to bed in room 12 and go below from your phone.',
@@ -786,7 +786,7 @@ v_objs = {
                   'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
             <%# The two game_loaded rows that lift the fight hold moved to v_handler_here with the opening (OB2). %>
             { "eventPattern": "global_variable_changed:v_gun_warned", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "About that revolver. Six rounds, and nobody in Innsmouth sells more. A shot accuses the person you aim at and nobody else, same as a punch. So be sure first." } },
+              "sendTimedMessage": { "delay": 1000, "message": "About that revolver. Six rounds, and nobody in Innsmouth sells more. Fire it and every calm guest in the room takes it as an accusation, not just the one you aim at. So be sure first, and look who's with you." } },
             <%# The revolver warning also comes early: on picking up the one in lost property (the Private Eye: trigger t_v_pe_gun_warn). %>
             { "eventPattern": "item_picked_up:revolver", "condition": "data.itemId === 'v_found_revolver' && globalVars.v_gun_warned !== true", "setGlobal": { "v_gun_warned": true } },
             { "eventPattern": "npc_shot:v_lorna", "onceOnly": true,

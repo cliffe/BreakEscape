@@ -92,10 +92,10 @@ module BreakEscape
       end
     end
 
-    test 'six rounds, a shot accuses only its target, and the one revolver in the world is in lost property' do
+    test 'six rounds, and the one revolver in the world is in lost property' do
       shot = data.dig('social', 'deduction', 'shot')
       assert_equal 6, shot['rounds']
-      assert_equal 'target', shot['accuses']
+      assert_not shot.key?('accuses')
       assert_equal 6, data['globalVariables'][shot['roundsGlobal']]
       assert_equal false, data['globalVariables'][shot['warnGlobal']]
       guns = placed.select { |item, _| item['type'] == 'revolver' }
