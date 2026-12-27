@@ -2157,7 +2157,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Ravi Menon's login is in Catches. It opens his AV laptop in the hall and his profile on the members' portal PC in the foyer." }]
             },
-            <%= tide_run.call('ded_l_menon', 'lodge_hall', 'lodge_library', 0, true) %>
+            <%= tide_run.call('ded_l_menon', 'lodge_hall', 'lodge_library', 0, true) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_menon",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_menon_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "menon_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_menon",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_menon_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "menon_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_menon_down"
         }
@@ -2918,7 +2934,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Delphine Oduya's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             },
-            <%= tide_run.call('ded_l_oduya', 'lodge_bar', 'lodge_terrace', 1700, false) %>
+            <%= tide_run.call('ded_l_oduya', 'lodge_bar', 'lodge_terrace', 1700, false) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_oduya",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_oduya_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "oduya_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_oduya",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_oduya_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "oduya_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_oduya_down"
         },
@@ -3084,7 +3116,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Tomasz Wrona's login is in Catches. It opens his profile on the members' portal PC in the foyer." }]
             },
-            <%= tide_run.call('ded_l_wrona', 'lodge_bar', 'lodge_terrace', 600, false) %>
+            <%= tide_run.call('ded_l_wrona', 'lodge_bar', 'lodge_terrace', 600, false) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_wrona",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_wrona_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "wrona_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_wrona",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_wrona_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "wrona_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_wrona_down"
         }
@@ -3936,7 +3984,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Prof. Quayle's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             },
-            <%= tide_run.call('ded_l_quayle', 'lodge_library', 'lodge_hall', 0, true) %>
+            <%= tide_run.call('ded_l_quayle', 'lodge_library', 'lodge_hall', 0, true) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_quayle",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_quayle_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "quayle_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_quayle",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_quayle_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "quayle_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_quayle_down"
         },
@@ -4088,7 +4152,23 @@
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Mei Lin Hargreaves's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             }
-            , <%= tide_run.call('ded_l_hargreaves', 'lodge_library', 'lodge_hall', 1100, false) %>
+            , <%= tide_run.call('ded_l_hargreaves', 'lodge_library', 'lodge_hall', 1100, false) %>,
+            {
+              "_comment": "Settle line: the quest's onBeaten emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's beaten line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_beaten:ded_l_hargreaves",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_hargreaves_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "hargreaves_beaten_line"
+            },
+            {
+              "_comment": "Settle line: the quest's onWronged emits this at the search; it speaks only on a search the player tapped (searchTapped), never for a handed member. Same words as the hub's wronged line. Appended last so mapping indices stay stable.",
+              "eventPattern": "lodge_settle_wronged:ded_l_hargreaves",
+              "condition": "data.searchTapped === true && !globalVars.pq_ded_l_hargreaves_handed",
+              "onceOnly": true,
+              "cooldown": 0,
+              "targetKnot": "hargreaves_wronged_line"
+            }
           ],
           "globalVarOnKO": "ded_l_hargreaves_down"
         }
@@ -7949,6 +8029,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_quayle"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_quayle"
             }
           ],
           "onWronged": [
@@ -7960,6 +8044,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_quayle"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_quayle"
             }
           ],
           "countsToGate": true
@@ -8027,6 +8115,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_menon"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_menon"
             }
           ],
           "onWronged": [
@@ -8038,6 +8130,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_menon"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_menon"
             }
           ],
           "countsToGate": true
@@ -8104,6 +8200,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_oduya"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_oduya"
             }
           ],
           "onWronged": [
@@ -8115,6 +8215,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_oduya"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_oduya"
             }
           ],
           "countsToGate": true
@@ -8174,6 +8278,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_wrona"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_wrona"
             }
           ],
           "onWronged": [
@@ -8185,6 +8293,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_wrona"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_wrona"
             }
           ],
           "countsToGate": true
@@ -8252,6 +8364,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "beat_ded_l_hargreaves"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_beaten:ded_l_hargreaves"
             }
           ],
           "onWronged": [
@@ -8263,6 +8379,10 @@ CREDITS
             {
               "type": "doom_add",
               "source": "wronged_ded_l_hargreaves"
+            },
+            {
+              "type": "emit_event",
+              "event_name": "lodge_settle_wronged:ded_l_hargreaves"
             }
           ],
           "countsToGate": true

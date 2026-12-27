@@ -1586,7 +1586,9 @@ export function installDeductionRuntime({
                 try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
             }
             await whenFree();
-            if (installed) await runEffects(answer.effects);
+            // A search the player tapped marks its effects (emit_event's searchTapped), so a member's line at the settle
+            // plays only then: a leave, a reload or another accusation settles with no mark, as does the load replay.
+            if (installed) await runEffects(answer.effects, opts.search && !opts.auto ? { searchTapped: true } : undefined);
             return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
         })();
     }

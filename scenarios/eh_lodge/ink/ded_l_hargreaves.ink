@@ -186,11 +186,11 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
     {
     // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_hargreaves_beaten:
-        Mei Lin Hargreaves: You hit me. They can't finish the Codex without me. He'll be so angry. #delivery: shaky, bitter
+        -> hargreaves_beaten_line
     - pq_ded_l_hargreaves_revealed:
         Mei Lin Hargreaves: The Codex is whole. Get out of my way. I can't be late for him. #delivery: tense, afraid
     - else:
-        Mei Lin Hargreaves: You hit me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
+        -> hargreaves_wronged_line
     }
 - ded_l_hargreaves_burned:
     { not hargreaves_burned_noted:
@@ -276,6 +276,16 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 + {pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
 + {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
 + [I'll let you get back to it.] -> hargreaves_leave
+
+// The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== hargreaves_beaten_line ===
+Mei Lin Hargreaves: You hit me. They can't finish the Codex without me. He'll be so angry. #delivery: shaky, bitter
+-> hub.topics
+
+=== hargreaves_wronged_line ===
+Mei Lin Hargreaves: You hit me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
+-> hub.topics
 
 === hargreaves_talk_thesis ===
 ~ hargreaves_thesis_heard = true

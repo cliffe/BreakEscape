@@ -24,14 +24,15 @@ const MEMBERS = { ded_l_quayle: 'Prof. Quayle', ded_l_menon: 'Ravi Menon', ded_l
 for (const [id, name] of Object.entries(MEMBERS)) {
     test(`${id}: a win over a cultist says so, with the tide, in one message`, () => {
         const list = quests[id].onBeaten;
-        assert.deepEqual(list.map((a) => a.type), ['doom_add'], 'onBeaten is the tide alone: no second toast');
+        // The emit_event is the member's own line at a tapped search (lodge-settle-line.test.mjs), not a second toast
+        assert.deepEqual(list.map((a) => a.type), ['doom_add', 'emit_event'], 'onBeaten is the tide, then the member\'s line: no second toast');
         const src = sources[list[0].source];
         assert.ok(src.amount < 0, 'the tide falls');
         assert.ok(src.reason.startsWith(`${name} was a cultist.`), src.reason);
     });
     test(`${id}: a win over an innocent says so, with the tide, in one message`, () => {
         const list = quests[id].onWronged;
-        assert.deepEqual(list.map((a) => a.type), ['set_global', 'doom_add'], 'onWronged loses the tool and moves the tide: no second toast');
+        assert.deepEqual(list.map((a) => a.type), ['set_global', 'doom_add', 'emit_event'], 'onWronged loses the tool and moves the tide, then the member\'s line: no second toast');
         const src = sources[list[1].source];
         assert.ok(src.amount > 0, 'the tide rises');
         assert.ok(src.reason.startsWith(`${name} was no cultist.`), src.reason);
