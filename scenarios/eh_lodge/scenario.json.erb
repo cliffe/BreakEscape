@@ -831,7 +831,19 @@
               {"_why": "Blind play 9D item 2: the one early laptop text (timer lodge_laptop_nudge_t). Says what the laptop does, never where evidence is. Dropped at delivery if the laptop was opened meanwhile. Appended last.", "eventPattern": "global_variable_changed:lodge_laptop_nudge", "condition": "value === true && !globalVars.lodge_laptop_opened && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Your laptop can get into machines you can't walk up to. It needs a network first: open its Networks app and join the guest Wi-Fi.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_laptop_opened"}},
               {"_why": "Gun warning (T4 2.1), text half 1 of 2: the founder's revolver taken from the library case. lodge_gun_told is the guard both halves share: the investigator's opening call sets it when the warning is spoken, and whichever text fires first sets it, so only one ever sends. Appended last.", "eventPattern": "item_picked_up:revolver", "condition": "data.itemId === 'lodge_revolver_founder' && !globalVars.lodge_gun_told", "onceOnly": true, "setGlobal": {"lodge_gun_told": true}, "sendTimedMessage": {"delay": 1500, "message": "Point that at anyone and the whole room comes at you. Search whoever goes down. One of them? You'll find what they carry. If not, it'll cost you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
               {"_why": "Gun warning (T4 2.1), text half 2 of 2: the first draw (player-gun.js sets shot.warnGlobal lodge_gun_warned). Silent when the call or the pickup text already told the player (lodge_gun_told). Appended last.", "eventPattern": "global_variable_changed:lodge_gun_warned", "condition": "value === true && !globalVars.lodge_gun_told", "onceOnly": true, "setGlobal": {"lodge_gun_told": true}, "sendTimedMessage": {"delay": 1500, "message": "Point that at anyone and the whole room comes at you. Search whoever goes down. One of them? You'll find what they carry. If not, it'll cost you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
-              {"_why": "T5 slice 5, the Deep One's warning text (timer tide_deep_warn_t sets tide_deep_warned). The handler lives in the start room, so it registers at game start (game.js, start-room NPCs). No delay: it lands with the thud. Appended last.", "eventPattern": "global_variable_changed:tide_deep_warned", "condition": "value === true && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 0, "message": "Something came up out of the water by the quay steps. It is heading for the lodge. Get clear of it, or knock it down if it comes at you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
+              {"_why": "T5 slice 5, the Deep One's warning text (timer tide_deep_warn_t sets tide_deep_warned). The handler lives in the start room, so it registers at game start (game.js, start-room NPCs). No delay: it lands with the thud. Appended last.", "eventPattern": "global_variable_changed:tide_deep_warned", "condition": "value === true && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 0, "message": "Something came up out of the water by the quay steps. It is heading for the lodge. Get clear of it, or knock it down if it comes at you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"_why": "T5 sleepwalker: the cost text, when the walker steps off the terrace (server writes tide_sleeper_cost). No glimpse: glimpse.js shows only in the player's room. Appended last.", "eventPattern": "global_variable_changed:tide_sleeper_cost", "condition": "value === true && !globalVars.tide_sleeper_home && !globalVars.pq_finale", "onceOnly": true, "actions": [{"type": "play_sound", "sound": "body_fall"}], "sendTimedMessage": {"delay": 0, "message": "The coastguard just logged someone walking off your terrace into the sea. Something else is moving in the water by the lodge. Be ready for it.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"_why": "T5 sleepwalker: the fix's toast. Here, not on the walker, so the walker's walkOut mapping stays agency only (room_preload_mixed_mapping). Appended last.", "eventPattern": "global_variable_changed:tide_sleeper_home", "condition": "value === true && !globalVars.pq_finale", "onceOnly": true, "actions": [{"type": "hint", "title": "", "message": "You talked the sleepwalker back from the edge."}]},
+              {"_why": "T5 sleepwalker: the lesser creature's reveal and repairs live here, as the handler is always registered. Appended last.", "eventPattern": "global_variable_changed:tide_sleeper_beast_in", "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.pq_finale", "setGlobal": {"tide_sleeper_beast_up": true}, "actions": [{"type": "reveal_hostiles", "npcs": ["ded_l_tide_sleeper_beast"]}]},
+              {"eventPattern": "global_variable_changed:tide_sleeper_beast_down", "condition": "globalVars.tide_sleeper_beast_in && globalVars.tide_sleeper_beast_down", "onceOnly": true, "setGlobal": {"tide_sleeper_beast_up": false}, "actions": [{"type": "hint", "title": "", "message": "It is down. The terrace is quiet again."}], "sendTimedMessage": {"delay": 6000, "message": "A boatman just rang. He found the sleepwalker on the quay steps, pyjamas torn, soaked through and fast asleep. Alive.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down", "setGlobal": {"tide_sleeper_beast_up": false}},
+              {"eventPattern": "game_loaded", "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.pq_finale", "setGlobal": {"tide_sleeper_beast_up": true}, "actions": [{"type": "reveal_hostiles", "npcs": ["ded_l_tide_sleeper_beast"]}]},
+              {"eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.pq_finale", "setGlobal": {"tide_sleeper_beast_up": true}, "actions": [{"type": "reveal_hostiles", "npcs": ["ded_l_tide_sleeper_beast"]}]},
+              {"eventPattern": "game_loaded", "condition": "globalVars.tide_sleeper_beast_up && globalVars.tide_sleeper_beast_down", "setGlobal": {"tide_sleeper_beast_up": false}},
+              {"eventPattern": "game_loaded", "condition": "globalVars.tide_sleeper_beast_up && globalVars.tide_sleeper_beast_gone", "setGlobal": {"tide_sleeper_beast_up": false}},
+              {"eventPattern": "game_loaded", "condition": "globalVars.tide_sleeper_beast_up && globalVars.pq_finale", "setGlobal": {"tide_sleeper_beast_up": false}},
+              {"_why": "T5 sleepwalker, decision 4: the Deep One was due before the lesser creature climbed out, so it never comes; the boatman's news still reaches the player once the Deep One's event is over. Appended last.", "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "value === true && globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home && !globalVars.tide_sleeper_beast_in && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 6000, "message": "A boatman just rang. He found the sleepwalker on the quay steps, pyjamas torn, soaked through and fast asleep. Alive.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"_why": "Same news when the walker steps off after the Deep One's event is already over (the lesser creature never comes once tide_deep_due is set). Appended last.", "eventPattern": "global_variable_changed:tide_sleeper_cost", "condition": "value === true && globalVars.tide_deep_due && globalVars.tide_deep_clear && !globalVars.tide_sleeper_home && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 20000, "message": "A boatman just rang. He found the sleepwalker on the quay steps, pyjamas torn, soaked through and fast asleep. Alive.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
           ]
         },
         {
@@ -3334,6 +3346,37 @@
         "east": "lodge_sea_steps"
       },
       "npcs": [
+          { "id": "tide_sleeper_walker", "displayName": "Sleepwalker", "npcType": "person", "position": { "x": 5.5, "y": 8.3 }, "spriteSheet": "sleepwalker_pyjamas",
+            "spriteTalk": "assets/characters/sleepwalker_pyjamas_headshot.png", "unlockableAvatar": false,
+            "storyPath": "scenarios/eh_lodge/ink/tide_sleeper.json", "currentKnot": "start",
+            "_why": "T5 sleepwalker (pool sleeper): a nameless extra in striped pyjamas, never a suspect. Walks in from the bar to the terrace edge on tide_sleeper_warned and stands there until talked back to bed (tide_sleeper_home) or the server writes tide_sleeper_cost, when they step off into the sea.",
+            "nonCombatant": true,
+            "behavior": { "initiallyHidden": true, "facePlayer": false },
+            "eventMappings": [
+              { "eventPattern": "global_variable_changed:tide_sleeper_warned", "condition": "globalVars.tide_sleeper_warned && !globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home && !globalVars.pq_finale", "walkIn": { "from": "lodge_bar", "speed": 40, "timeoutMs": 30000, "face": "south" } },
+              { "eventPattern": "global_variable_changed:tide_sleeper_home", "condition": "globalVars.tide_sleeper_home", "walkOut": { "to": "lodge_bar", "openDoor": true, "speed": 60, "timeoutMs": 30000 } },
+              { "eventPattern": "global_variable_changed:tide_sleeper_cost", "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home", "walkOut": { "to": { "room": "lodge_terrace", "x": 5.5, "y": 8.3 }, "stepOff": { "dx": 0, "dy": 24, "ms": 600 }, "speed": 40, "timeoutMs": 15000 } },
+              { "eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.tide_sleeper_warned && !globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home && !globalVars.pq_finale", "setVisible": true },
+              { "eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.tide_sleeper_cost", "setVisible": false },
+              { "eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.tide_sleeper_home", "setVisible": false },
+              { "eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.pq_finale", "setVisible": false },
+              { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.pq_finale && globalVars.tide_sleeper_warned && !globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home", "setVisible": false }
+            ]
+          },
+          { "id": "ded_l_tide_sleeper_beast", "displayName": "Lesser Deep One", "npcType": "person", "position": { "x": 5.5, "y": 8.0 }, "spriteSheet": "deep_one_pyjamas",
+            "spriteTalk": "assets/characters/deep_one_pyjamas_headshot.png", "unlockableAvatar": false,
+            "storyPath": "scenarios/eh_lodge/ink/tide_sleeper.json", "currentKnot": "beast",
+            "_why": "T5 sleepwalker: the walker, changed (same pyjamas). Nobody's case (tideCreature), 16 HP, leashed to the terrace, shown at the water's edge. Revealed by the handler's mappings; never up with the Deep One (timers tide_sleeper_beast_t, _back_t, _away_t).",
+            "tideCreature": true, "globalVarOnKO": "tide_sleeper_beast_down", "koLine": "Sea water, weed, and a torn scrap of striped pyjamas.",
+            "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "keepHostileOnRespawn": true, "leash": true, "chaseRange": 600,
+              "aggroDistance": 160, "fightStyle": "slugger", "maxHP": 16, "attackDamage": 3, "attackCooldown": 2600, "chaseSpeed": 75, "revealGraceMs": 1500 } },
+            "eventMappings": [
+              { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.pq_finale && globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down", "setVisible": false },
+              { "eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.pq_finale && globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down", "setVisible": false },
+              { "eventPattern": "global_variable_changed:tide_sleeper_beast_gone", "condition": "globalVars.tide_sleeper_beast_gone", "setVisible": false },
+              { "eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.tide_sleeper_beast_gone", "setVisible": false }
+            ]
+          },
           {
             "id": "ded_l_eddie_out",
             "displayName": "Eddie Tarrant",
@@ -9026,7 +9069,8 @@ CREDITS
     "fixed": { "deep": { "due": "tide_deep_due", "closedBy": "tide_deep_clear" } },
     "pool": [
       { "id": "lights", "due": "tide_lights_due", "warned": "tide_lights_warned", "cost": "tide_lights_cost", "fixedTask": "tide_lights_fixed", "notSlots": ["ev_1"] },
-      { "id": "caller", "due": "tide_caller_due", "warned": "tide_caller_warned", "cost": "tide_caller_cost", "fixedTask": "tide_caller_fixed", "_lostTo": "tide_caller_gave" }
+      { "id": "caller", "due": "tide_caller_due", "warned": "tide_caller_warned", "cost": "tide_caller_cost", "fixedTask": "tide_caller_fixed", "_lostTo": "tide_caller_gave" },
+      { "id": "sleeper", "due": "tide_sleeper_due", "warned": "tide_sleeper_warned", "cost": "tide_sleeper_cost", "fixedTask": "tide_sleeper_fixed" }
     ],
     "gapSeconds": 90,
     "deadlineMinutes": 3,
@@ -9047,7 +9091,9 @@ CREDITS
     { "room": "lodge_foyer", "x": 5.0, "y": 4.8, "whenGlobal": "lodge_inside" },
     { "room": "lodge_vestry", "x": 7.6, "y": 3.0, "whenGlobal": "lodge_gone_below" },
     <%# T5: a fight lost to the tide's Deep One wakes the player in the hall, out of its leash (last match wins). %>
-    { "room": "lodge_hall", "x": 5.0, "y": 4.5, "whenGlobal": "tide_deep_up" }
+    { "room": "lodge_hall", "x": 5.0, "y": 4.5, "whenGlobal": "tide_deep_up" },
+    <%# T5 sleepwalker: a fight lost to the lesser creature on the terrace also wakes the player in the hall. %>
+    { "room": "lodge_hall", "x": 5.0, "y": 4.5, "whenGlobal": "tide_sleeper_beast_up" }
   ] },
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
@@ -9742,6 +9788,14 @@ CREDITS
     "tide_caller_checked": false,
     "tide_caller_gave": false,
     "tide_caller_list_out": false,
+    "tide_sleeper_due": false,
+    "tide_sleeper_warned": false,
+    "tide_sleeper_cost": false,
+    "tide_sleeper_home": false,
+    "tide_sleeper_beast_in": false,
+    "tide_sleeper_beast_up": false,
+    "tide_sleeper_beast_down": false,
+    "tide_sleeper_beast_gone": false,
 <% %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves ded_l_steward ded_l_barman].each do |tide_id| %>    "<%= tide_id %>_fled": false,
     "<%= tide_id %>_down": false,
     "<%= tide_id %>_ran": false,
@@ -10035,7 +10089,8 @@ CREDITS
       "tasks": [
         { "taskId": "tide_events_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": false, "silent": true },
         { "taskId": "tide_lights_fixed", "requireServerGlobal": "tide_lights_due", "title": "Fix lights", "type": "manual", "status": "locked", "scored": false, "silent": true },
-        { "taskId": "tide_caller_fixed", "requireServerGlobal": "tide_caller_due", "title": "Fix caller", "type": "manual", "status": "locked", "scored": false, "silent": true }
+        { "taskId": "tide_caller_fixed", "requireServerGlobal": "tide_caller_due", "title": "Fix caller", "type": "manual", "status": "locked", "scored": false, "silent": true },
+        { "taskId": "tide_sleeper_fixed", "requireServerGlobal": "tide_sleeper_due", "title": "Sleepwalker home", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ]
     }
   ],
@@ -11983,6 +12038,13 @@ CREDITS
     <%# Backstops for the creature's own clears (decision 7): the KO happens in the foyer, but after a reload the foyer's NPCs register only on entry. %>
     { "id": "tide_deep_down_clear_t", "startOnGlobal": "tide_deep_down", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
     { "id": "tide_deep_finale_clear_t", "startOnGlobal": "pq_finale", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+    <%# T5 sleepwalker (pool "sleeper", demo test_tide_sleepwalker). Footsteps on due; the walker (lodge_terrace) walks in on warned. Ignored, the server
+        writes the cost and the walker steps off the terrace; a minute later the lesser creature climbs up there. It and the Deep One are never up together:
+        it never comes once tide_deep_due is set, and goes back to the water when the Deep One is due (after any fight) or after 4 minutes if avoided. %>
+    { "id": "tide_sleeper_warn_t", "label": "Footsteps", "startOnGlobal": "tide_sleeper_due", "delayMs": 500, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_sleeper_due && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_sleeper_warned": true }, "actions": [ { "type": "play_sound", "sound": "footsteps" }, { "type": "hint", "title": "", "message": "Slow footsteps go past, out towards the terrace. Bare feet, by the sound of it." } ] },
+    { "id": "tide_sleeper_beast_t", "label": "Something in the water", "startOnGlobal": "tide_sleeper_cost", "delayMs": 60000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": "tide_deep_up", "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home && !globalVars.tide_deep_due && &&!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_sleeper_beast_in": true, "tide_sleeper_beast_up": true }, "actions": [ { "type": "play_sound", "sound": "hit_impact", "volume": 0.6 }, { "type": "screen_shake", "strength": 2, "durationMs": 400 }, { "type": "hint", "title": "", "message": "A crash out on the terrace. Something wet has climbed up out of the sea." } ] },
+    { "id": "tide_sleeper_back_t", "startOnGlobal": "tide_deep_due", "delayMs": 500, "waitOutCombat": true, "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.pq_finale", "setGlobal": { "tide_sleeper_beast_gone": true, "tide_sleeper_beast_up": false }, "actions": [ { "type": "hint", "title": "", "message": "Out on the terrace, the wet thing has slipped back into the sea." } ] },
+    { "id": "tide_sleeper_away_t", "startOnGlobal": "tide_sleeper_beast_in", "delayMs": 240000, "waitOutCombat": true, "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.pq_finale", "setGlobal": { "tide_sleeper_beast_gone": true, "tide_sleeper_beast_up": false }, "actions": [ { "type": "hint", "title": "", "message": "Out on the terrace, the wet thing has slipped back into the sea." } ] },
     { "id": "pq_last_bell_t", "startOnGlobal": "lodge_evening_started", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
     { "id": "lodge_evening_fallback_t", "delayMs": 180000, "waitUntilIdle": true, "condition": "!globalVars.lodge_evening_started", "setGlobal": { "lodge_evening_started": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
