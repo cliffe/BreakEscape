@@ -1,0 +1,156 @@
+{
+  "scenario_id": "test_wifi_keys",
+  "scenario_name": "Test: Found Wi-Fi keys",
+  "scenario_brief": "TEST: found Wi-Fi keys.\n\nTwo access points in reception ask for a key. One key is on a note on the desk, one on a card on the wall. A second note holds the key of the store room's network, next door. Each key you find appears in the capture log and as a tile on the Join screen. Nothing to win.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "reception",
+  "startPosition": { "x": 5, "y": 6 },
+  "npcNeedsSeed": "test_wifi_keys",
+  "npcWindupMs": 0,
+
+  "networks": {
+    "wk_guest": { "name": "Harbour guest Wi-Fi", "wifi": { "ssid": "Harbour Guest", "psk": "Gull-Harbour-58" } },
+    "wk_staff": { "name": "Harbour staff Wi-Fi", "wifi": { "ssid": "Harbour Staff", "psk": "Anchor-Staff-31" } },
+    "wk_store": { "name": "Store room Wi-Fi", "wifi": { "ssid": "Harbour Store", "psk": "Tern-Store-93" } }
+  },
+
+  "policies": {
+    "managed": { "remote": "allowed" }
+  },
+
+  "globalVariables": {
+    "player_laptop_player_owned": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "wifi_keys",
+      "title": "Find the keys and join",
+      "description": "Test only.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "wk_join", "title": "Join a keyed network with a found key", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "capture_log",
+      "id": "capture_log",
+      "name": "Capture log",
+      "sprite": "laptop1",
+      "takeable": true,
+      "holds": { "captures": true, "items": true },
+      "observations": "Your engagement device: every credential, session and finding you record."
+    }
+  ],
+
+  "rooms": {
+    "reception": {
+      "type": "room_reception",
+      "door_sign": "Reception",
+      "connections": { "north": "store" },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "wk_guest_ap",
+          "name": "Guest access point",
+          "sprite": "lw_guest_ap",
+          "position": { "x": 2.5, "y": 0.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "wk_guest",
+          "ssid": "Harbour Guest",
+          "wifiSignal": 4,
+          "observations": "The guest access point. It asks for a key."
+        },
+        {
+          "type": "pc",
+          "id": "wk_staff_ap",
+          "name": "Staff access point",
+          "sprite": "lw_staff_ap",
+          "position": { "x": 7.5, "y": 0.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "wk_staff",
+          "ssid": "Harbour Staff",
+          "wifiSignal": 3,
+          "observations": "The staff access point. It asks for a key."
+        },
+        {
+          "type": "notes1",
+          "id": "wk_guest_note",
+          "name": "Guest Wi-Fi note",
+          "position": { "x": 3.5, "y": 4.5 },
+          "takeable": true,
+          "readable": true,
+          "text": "Harbour Guest Wi-Fi\nKey: Gull-Harbour-58\nPlease ask at the desk if it stops working.",
+          "observations": "A note left on the desk for visitors."
+        },
+        {
+          "type": "notes1",
+          "id": "wk_staff_card",
+          "name": "Staff Wi-Fi card",
+          "position": { "x": 8.5, "y": 1.5 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Staff only. Network key: Anchor-Staff-31",
+          "observations": "A card pinned under the staff access point. It does not say which network."
+        },
+        {
+          "type": "notes1",
+          "id": "wk_store_note",
+          "name": "Store room note",
+          "position": { "x": 6.5, "y": 4.5 },
+          "takeable": true,
+          "readable": true,
+          "text": "Store room Wi-Fi is back on. Key: Tern-Store-93",
+          "observations": "A note about the store room, next door."
+        },
+        {
+          "type": "laptop",
+          "id": "player_laptop",
+          "name": "Your laptop",
+          "sprite": "laptop1",
+          "position": { "x": 5, "y": 4 },
+          "takeable": true,
+          "workstation": true,
+          "playerOwned": true,
+          "playerLeaveRadius": 2.5,
+          "actions": [
+            { "label": "Wi-Fi", "do": [ { "type": "open_wifi_panel", "objectId": "player_laptop" } ] },
+            { "label": "Take", "default": true }
+          ],
+          "observations": "Your laptop, open on the desk."
+        }
+      ]
+    },
+    "store": {
+      "type": "room_office",
+      "door_sign": "Store room",
+      "connections": { "south": "reception" },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "wk_store_ap",
+          "name": "Store room access point",
+          "sprite": "lw_staff_ap",
+          "position": { "x": 4.5, "y": 0.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "wk_store",
+          "ssid": "Harbour Store",
+          "wifiSignal": 2,
+          "observations": "The store room's access point."
+        }
+      ]
+    }
+  }
+}
