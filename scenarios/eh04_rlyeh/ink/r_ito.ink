@@ -49,6 +49,7 @@ VAR pq_finale = false
 === start ===
 { ito_met or ito_done(): -> hub }
 ~ ito_met = true
+{ pq_ito_lost: -> hub }
 Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 -> hub
 
@@ -68,6 +69,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 }
 { pq_ito_lost and not ito_done() and not ito_lost_seen:
     ~ ito_lost_seen = true
+    ~ ito_left = false
     Narrator: After that fight, Jun won't take anything from you.
 }
 { ito_left and not ito_done():

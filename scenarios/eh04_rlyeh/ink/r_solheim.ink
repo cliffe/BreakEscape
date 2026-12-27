@@ -48,6 +48,7 @@ VAR pq_finale = false
 === start ===
 { solheim_met or solheim_done(): -> hub }
 ~ solheim_met = true
+{ pq_solheim_lost: -> hub }
 Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this one. Be quick.
 -> hub
 
@@ -67,6 +68,7 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
 }
 { pq_solheim_lost and not solheim_done() and not solheim_lost_seen:
     ~ solheim_lost_seen = true
+    ~ solheim_left = false
     Narrator: After that fight, Ingrid won't take anything from you.
 }
 { solheim_left and not solheim_done():

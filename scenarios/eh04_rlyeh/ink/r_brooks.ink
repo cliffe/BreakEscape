@@ -49,6 +49,7 @@ VAR pq_finale = false
 === start ===
 { brooks_met or brooks_done(): -> hub }
 ~ brooks_met = true
+{ pq_brooks_lost: -> hub }
 Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. Don't touch that door.
 -> hub
 
@@ -68,6 +69,7 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 }
 { pq_brooks_lost and not brooks_done() and not brooks_lost_seen:
     ~ brooks_lost_seen = true
+    ~ brooks_left = false
     Narrator: After that fight, Aaliyah won't take anything from you.
 }
 { brooks_left and not brooks_done():

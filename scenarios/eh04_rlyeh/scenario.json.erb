@@ -92,7 +92,7 @@ end
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["handler"], "observations": "The handler is on speed dial." },
+      "npcIds": ["handler"], "observations": "My number's on speed dial." },
     { "type": "case-file", "id": "rlyeh_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each of the crew goes in here.",
       "minigameData": { "mode": "deduction" } }
@@ -546,7 +546,7 @@ v_objs = {
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }]) %>,
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
-          "voice": { "name": "Charon", "language": "en-US", "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler" } },
         { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
@@ -746,7 +746,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "You left one of them free on deck.", "condition": "globalVars.r_standing_n === 1" },
         { "text": "You left at least two of them free on deck.", "condition": "globalVars.r_standing_n >= 2" },
         { "text": "You did one of them a favour.", "condition": "globalVars.r_altar_n === 1" },
-        { "text": "You did two or more of them a favour.", "condition": "globalVars.r_altar_n >= 2" }
+        { "text": "You did two or more of them a favour.", "condition": "globalVars.r_altar_n >= 2" },
+        { "text": "SAFETYNET has filed it as a minor undersea earthquake. No damage was reported, because nobody lives there." }
       ] },
       "credits": [
         { "text": "R'LYEH", "style": "title" },

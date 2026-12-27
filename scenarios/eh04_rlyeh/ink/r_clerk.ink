@@ -68,6 +68,7 @@ Radio clerk: Sorry, that's not the call sign I have for the Skerry. Check it and
 === con ===
 #set_global:clerk_con_won:true
 ~ clerk_con_won = true
+~ clerk_left = false
 Radio clerk: Two Sierra Kilo Romeo. Fine. Thought you'd sunk. What is it?
 -> hub
 

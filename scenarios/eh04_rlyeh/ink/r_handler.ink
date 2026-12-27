@@ -183,7 +183,7 @@ Handler: The run deck. Out onto the open deck and go north.
 
 === opening_call ===
 // lint: call-knot
-Handler: The city round your ship is R'lyeh. It came up out of the sea last night.
+Handler: SAFETYNET here, what's left of the night shift. The city round your ship is R'lyeh. It came up out of the sea last night.
 Handler: Something called Cthulhu sleeps under it. Thousands of people have been typing the same word in their sleep. That's him, dreaming.
 Handler: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
 + [How do I stop him?]

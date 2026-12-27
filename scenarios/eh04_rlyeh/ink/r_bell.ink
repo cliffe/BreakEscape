@@ -49,6 +49,7 @@ VAR pq_finale = false
 === start ===
 { bell_met or bell_done(): -> hub }
 ~ bell_met = true
+{ pq_bell_lost: -> hub }
 Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, so forgive me if I stop mid-sentence.
 -> hub
 
@@ -68,6 +69,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
 }
 { pq_bell_lost and not bell_done() and not bell_lost_seen:
     ~ bell_lost_seen = true
+    ~ bell_left = false
     Narrator: After that fight, Marcus won't take anything from you.
 }
 { bell_left and not bell_done():

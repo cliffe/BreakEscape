@@ -49,6 +49,7 @@ VAR pq_finale = false
 === start ===
 { karimi_met or karimi_done(): -> hub }
 ~ karimi_met = true
+{ pq_karimi_lost: -> hub }
 Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block the rail.
 -> hub
 
@@ -68,6 +69,7 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 }
 { pq_karimi_lost and not karimi_done() and not karimi_lost_seen:
     ~ karimi_lost_seen = true
+    ~ karimi_left = false
     Narrator: After that fight, Hamid won't take anything from you.
 }
 { karimi_left and not karimi_done():
