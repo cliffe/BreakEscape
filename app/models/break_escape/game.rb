@@ -5666,12 +5666,17 @@ module BreakEscape
     # The account tiles for a sign-in PC's loginPicker (5.3): every admitted account,
     # only those whose NPC the player has met ("known"), or none (false). Each tile is
     # { username, displayName, portrait, avatar } and nothing else.
+    #
+    # An account-only account (S5c) gets no tile, except the one the PC's own `sharedTile` names
+    # (a shared account such as a ship's crew login): that tile is { username, displayName } and
+    # nothing else, last in the list. `loginPicker: false` hides it; "known" shows it, as an account
+    # with no person behind it can never be met.
     def login_account_tiles(pc)
       picker = pc.key?('loginPicker') ? pc['loginPicker'] : 'accounts'
       return [] if picker == false
 
       encountered = Array(player_state['encounteredNPCs'])
-      account_npcs.select do |npc|
+      tiles = account_npcs.select do |npc|
         !AccessIdentities.account_only?(npc) && # S5c: no tile for an account with no person behind it
           pc_admits_account?(pc, npc) && (picker != 'known' || encountered.include?(npc['id']))
       end.map do |npc|
@@ -5682,6 +5687,29 @@ module BreakEscape
           'avatar' => npc['avatar'].is_a?(String) ? npc['avatar'] : nil
         }
       end
+      shared = shared_tile_account(pc)
+      if shared
+        # Never the id in place of a missing name: it is the server's secret. The username is on the tile already.
+        name = shared['displayName']
+        user = shared['creds']['username']
+        tiles << { 'username' => user, 'displayName' => name.is_a?(String) && !name.strip.empty? ? name : user }
+      end
+      tiles
+    end
+
+    # The account-only account a sign-in PC's `sharedTile` names, when that PC admits it; else nil.
+    # A person's account, an unknown id or one the PC refuses gives nil (the validator calls each an
+    # error). Being in the PC's access list alone never gives a tile.
+    def shared_tile_account(pc)
+      self.class.shared_tile_account(scenario_data, pc)
+    end
+
+    def self.shared_tile_account(scenario, pc)
+      id = pc.is_a?(Hash) ? pc['sharedTile'] : nil
+      return nil unless id.is_a?(String) && !id.empty?
+
+      npc = scenario_room_npcs(scenario).find { |n| n['id'] == id && account_holder?(n) }
+      npc && AccessIdentities.account_only?(npc) && CredentialModel.pc_admits_account?(pc, npc) ? npc : nil
     end
 
     # Every keycard the scenario defines with a card_id: room objects and their contents,

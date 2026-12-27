@@ -505,7 +505,7 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
 -> wrona_give
 
 === wrona_give ===
-Narrator: You hand him the tide table, copied off his tablet. #quest:ded_l_wrona
+Narrator: You hold out the tide table, copied off his tablet. #quest:ded_l_wrona
 { pq_ded_l_wrona_refused != "":
     -> wrona_quest_refused
 }
