@@ -2,7 +2,7 @@
 // the quay record inside; the foyer record walks in only once npc_left:tg_penrose says it has gone. The scenario is
 // rendered by the validator's ERB path and its eventMappings are replayed here: globals, recorded visibility, walkIn,
 // walkOut (recorded hidden at the start; npc_left when the test ends the walk) and a reload, which drops the walk.
-// A delayMs mapping is replayed at once.
+// A delayMs walk-out waits for the talk to close (closeTalk), and a reload before that drops it.
 // Run with: node test/js/tide-guest-state.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,6 +27,7 @@ function game() {
     const vis = new Map();
     const loaded = new Set();
     let leaving = false;
+    const pending = [];
     const log = { walkIns: 0 };
     const shown = (npc) => vis.get(npc.id) ?? npc.behavior?.initiallyHidden !== true;
     function set(key, value) {
@@ -41,17 +42,25 @@ function game() {
                 if (m.eventPattern !== pattern || !holds(m.condition, { data, globals })) continue;
                 if (m.setVisible !== undefined) vis.set(npc.id, m.setVisible);
                 if (m.walkIn && !shown(npc)) { vis.set(npc.id, true); log.walkIns++; }
-                if (m.walkOut && shown(npc)) { vis.set(npc.id, false); leaving = true; }
+                if (m.walkOut) {
+                    const go = () => { if (shown(npc)) { vis.set(npc.id, false); leaving = true; } };
+                    if (m.delayMs) pending.push(go); else go();
+                }
                 for (const [k, v] of Object.entries(m.setGlobal || {})) set(k, v);
+                for (const a of m.actions || []) {
+                    assert.equal(a.type, 'lose_ally', `unhandled action ${a.type}`);
+                    vis.set(a.npc, false); // an unloaded room: apply-actions.js records it hidden
+                }
             }
         }
     }
     const g = {
         globals, log, set,
+        closeTalk() { for (const go of pending.splice(0)) go(); },
         enter(room) { loaded.add(room); fire(`room_entered:${room}`); },
         /** The quay record's walk ends, as npc-walk.js hideAndHome reports it. */
         endWalk() { if (!leaving) return; leaving = false; fire('npc_left:tg_penrose', { npcId: 'tg_penrose' }); },
-        reload() { loaded.clear(); leaving = false; loaded.add('tg_foyer'); fire('game_loaded'); },
+        reload() { loaded.clear(); leaving = false; pending.length = 0; loaded.add('tg_foyer'); fire('game_loaded'); },
         onQuay: () => shown(quay),
         inFoyer: () => shown(inside),
         walking: () => leaving
@@ -60,12 +69,13 @@ function game() {
     return g;
 }
 /** Warned, on the quay with her, then talked down. */
-function talkedDown() {
+function talkedDown({ closed = true } = {}) {
     const g = game();
     g.set('tg_guest_warned', true);
     g.enter('tg_quay');
     assert.deepEqual([g.onQuay(), g.inFoyer()], [true, false]);
     g.set('tg_guest_safe', true);
+    if (closed) g.closeTalk();
     return g;
 }
 
@@ -100,7 +110,32 @@ test('walking off for any other reason does not bring her in', () => {
         g.set('tg_guest_warned', true);
         g.enter('tg_quay');
         g.set(key, true);
+        g.closeTalk();
         g.endWalk();
         assert.deepEqual([g.onQuay(), g.inFoyer(), g.globals.tg_guest_indoors], [false, false, false], key);
     }
+});
+
+test('a reload after the talk-down, before she moves, ends with one copy', () => {
+    const g = talkedDown({ closed: false });
+    assert.deepEqual([g.onQuay(), g.walking(), g.globals.tg_guest_indoors], [true, false, false]);
+    g.reload();
+    assert.deepEqual([g.onQuay(), g.inFoyer(), g.globals.tg_guest_indoors], [false, true, true]);
+    g.enter('tg_quay');
+    g.closeTalk();
+    assert.deepEqual([g.onQuay(), g.inFoyer(), g.walking(), g.log.walkIns], [false, true, false, 1]);
+});
+
+test('let go: the server is told to charge at once, and she is carried in', () => {
+    assert.equal(scenario.tideEvents.pool[0].lostTo, 'tg_guest_left');
+    const g = game();
+    g.set('tg_guest_warned', true);
+    g.enter('tg_quay');
+    g.set('tg_guest_left', true);
+    g.closeTalk();
+    g.endWalk();
+    g.set('tg_guest_cost', true); // the server's write
+    g.set('tg_guest_carried', true); // the carry timer's
+    const hurt = npcIn('tg_foyer', 'tg_penrose_hurt');
+    assert.ok(hurt.eventMappings.some((m) => holds(m.condition, { data: {}, globals: g.globals }) && m.walkIn));
 });
