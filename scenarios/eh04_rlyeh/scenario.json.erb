@@ -498,9 +498,9 @@ v_objs = {
                v_key_lock.call('incident_key', v_incident_pins))
   ],
   'mess' => [
-    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 2.9, 1.65, "Bell's survey laptop, password protected.",
+    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 3.3, 1.9, "Bell's survey laptop, password protected.",
                v_slips_in.call('bell_laptop'), v_password.call(v_bell_password)).tap { |h| h['position']['elevation'] = 16 },
-    v_at.call(v_items['bell_survey_stick'], 4.2, 2).tap { |h| h['position']['elevation'] = 12 }
+    v_at.call(v_items['bell_survey_stick'], 4.5, 2.6).tap { |h| h['position']['elevation'] = 12 }
   ],
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9, 'The engine controller. It runs on the engine login.',
@@ -510,7 +510,7 @@ v_objs = {
                   .merge('sprite' => 'energy_cans1')])
   ],
   'brig' => v_s.each_with_index.map do |s, i|
-    v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", 1.5 + 1.75 * i, 7.8,
+    v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", *[[2.95, 3.0], [4.95, 3.0], [6.85, 3.3], [7.2, 5.0], [7.2, 7.7]][i],
                "A kit bag with a name tag: #{v_full[s]}. It has a small padlock.",
                v_slips_in.call("kit_bag_#{s}") +
                  (s == 'bell' ? [v_paper.call('luggage_label', 'Luggage label', "Survey laptop: #{v_bell_password}", 'A luggage label tied to the strap.')] : []),
@@ -611,15 +611,16 @@ end
       "objects": <%= v_objs["captain_cabin"].to_json %>
     },
     "mess": {
-      "type": "room_lw_kitchen", "door_sign": "Mess",
+      "type": "room_eh04g_mess", "door_sign": "Mess", "doorStyle": "eh_ship",
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 5.81, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 10.19, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
-        <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 7, 5)) %>,
-        <%= v_ko.call(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 3, 4,
+        <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13, 4)) %>,
+        <%= v_ko.call(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 2, 5,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.',
                  'text' => "Survey laptop: #{v_bell_password}" }])) %>,
-        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 7, "y": 7.6 },
+        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 8, "y": 5 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit') %>,
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -639,10 +640,11 @@ end
       "objects": <%= v_objs["engine_room"].to_json %>
     },
     "brig": {
-      "type": "room_hospital_staff", "door_sign": "Brig",
+      "type": "room_eh04_brig", "door_sign": "Brig", "doorStyle": "eh_ship",
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 1.62, "y": 5.06, "color": "#ffc880", "radius": 60, "intensity": 0.55}], "emitters": {"eh04b_lamp": [{"color": "#ffc880", "radius": 56, "intensity": 0.6}]}},
       "connections": { "north": "mess" },
       "npcs": [
-        { "id": "pilar", "displayName": "Pilar Ocampo", "npcType": "person", "position": { "x": 5, "y": 4 },
+        { "id": "pilar", "displayName": "Pilar Ocampo", "npcType": "person", "position": { "x": 4, "y": 6 },
           "spriteSheet": "pilar_ocampo", "spriteVisemes": "assets/characters/pilar_ocampo_visemes.png",
           "voice": <%= v_voice.fetch('pilar') %>,
           "storyPath": <%= v_ink.call('pilar').to_json %>, "currentKnot": "start", "nonCombatant": true,
