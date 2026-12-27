@@ -34,7 +34,11 @@ const { default: PersonChatUI } = await imp('minigames/person-chat/person-chat-u
 const { default: PhoneChatUI } = await imp('minigames/phone-chat/phone-chat-ui.js');
 const lint = await import(pathToFileURL(join(root, 'scripts/ink_runtime_check/dialoguelint.mjs')).href);
 
-const KINDS = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'leave'];
+const KINDS = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'say', 'leave'];
+const WORDS = ['Ask', 'Trick', 'Help', 'Show', 'Accuse', 'Device', 'Say', 'Leave'];
+// The test scenario's menus: the Clerk leaves "Nice weather." untagged, Dispatch tags its small talk `say`
+const CLERK = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', null, 'leave'];
+const DISPATCH = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'say', 'leave'];
 
 function menu(file) {
     const eng = new InkEngine('t');
@@ -60,10 +64,11 @@ function phoneUI() {
     return ui;
 }
 
-test('kinds: the seven names, one word labels, the lint keeps the same list', () => {
+test('kinds: the eight names and their words, the lint keeps the same list', () => {
     assert.deepEqual([...K.CHOICE_KIND_NAMES], KINDS);
     assert.deepEqual(lint.CHOICE_KIND_NAMES, KINDS);
-    for (const k of KINDS) assert.match(K.CHOICE_KINDS[k].label, /^[A-Z][a-z]+$/);
+    assert.deepEqual(KINDS.map((k) => K.CHOICE_KINDS[k].label), WORDS);
+    assert.equal(K.CHOICE_KINDS.show.icon, 'choice-show.png');
 });
 
 test('kinds: every icon is a 16x16 PNG under assets/icons, and no two kinds share one', () => {
@@ -100,7 +105,21 @@ test('ink: the tag stays on choice.tags and out of the choice text', () => {
             assert.doesNotMatch(c.text, /#|kind:/, `${file}: ${c.text}`);
             assert.equal(c.text, c.text.trim(), `${file}: untrimmed "${c.text}"`);
         }
-        assert.deepEqual(choices.map((c) => K.choiceKind(c.tags)), [...KINDS.slice(0, 6), null, 'leave'], file);
+        assert.deepEqual(choices.map((c) => K.choiceKind(c.tags)), file === 'clerk.json' ? CLERK : DISPATCH, file);
+    }
+});
+
+test("ink: Dispatch's first line completes open_phone, once only", () => {
+    const eng = new InkEngine('t');
+    eng.loadStory(readFileSync(join(root, 'scenarios/test_choice_kinds/ink/dispatch.json'), 'utf8').replace(/^\uFEFF/, ''));
+    eng.goToKnot('start');
+    const done = (r) => (r.tags || []).filter((t) => t.trim() === 'complete_task:open_phone').length;
+    const first = eng.continue();
+    assert.equal(done(first), 1);
+    assert.doesNotMatch(first.text, /complete_task/);
+    for (let i = 0; i < 7; i++) {
+        eng.choose(i);
+        assert.equal(done(eng.continue()), 0, `reply ${i + 1}`);
     }
 });
 
@@ -119,7 +138,7 @@ for (const [name, make, render, buttonClass] of [
     ['person chat', personUI, (ui, c) => ui.showChoices(c), 'person-chat-choice-button'],
     ['phone chat', phoneUI, (ui, c) => ui.addChoices(c), 'choice-button']
 ]) {
-    test(`${name}: a tagged menu shows an icon per kind, an empty slot for the untagged choice, same text`, () => {
+    test(`${name}: a tagged menu shows icon and word per kind, an empty slot for an untagged choice, same text`, () => {
         const ui = make();
         const choices = menu(name === 'phone chat' ? 'dispatch.json' : 'clerk.json');
         render(ui, choices);
@@ -135,17 +154,25 @@ for (const [name, make, render, buttonClass] of [
             assert.equal(b.querySelector('.choice-kind-text').textContent, `${i + 1}. ${choices[i].text}`);
         });
         const kinds = buttons.map((b) => b.dataset.kind || null);
-        assert.deepEqual(kinds, [...KINDS.slice(0, 6), null, 'leave']);
+        assert.deepEqual(kinds, name === 'phone chat' ? DISPATCH : CLERK);
         for (const b of buttons.filter((x) => x.dataset.kind)) {
             const img = b.querySelector('img.choice-kind-icon');
             const { label, icon } = K.CHOICE_KINDS[b.dataset.kind];
             assert.equal(img.alt, label);
-            assert.equal(img.title, label);
             assert.equal(img.getAttribute('src'), `/break_escape/assets/icons/${icon}`);
+            // No tooltip: the word is on screen. It is drawn by CSS from data-word, so it is in no
+            // text a script reads, and a screen reader hears the kind once, from the img alt
+            assert.equal(b.querySelector('[title]'), null);
+            const word = b.querySelector('.choice-kind-slot .choice-kind-word');
+            assert.equal(word.dataset.word, label);
+            assert.equal(word.getAttribute('aria-hidden'), 'true');
+            assert.equal(word.textContent, '');
         }
-        const blank = buttons[6].querySelector('.choice-kind-slot');
-        assert.equal(blank.children.length, 0);
-        assert.equal(blank.getAttribute('aria-hidden'), 'true');
+        if (name === 'person chat') {
+            const blank = buttons[6].querySelector('.choice-kind-slot');
+            assert.equal(blank.children.length, 0);
+            assert.equal(blank.getAttribute('aria-hidden'), 'true');
+        }
         if (name === 'phone chat') assert.equal(buttons[0].dataset.text, choices[0].text);
     });
 
@@ -170,6 +197,17 @@ test('person chat: past nine choices the text has no number, the icon still show
     const last = ui.elements.choicesContainer.querySelectorAll('button')[9];
     assert.equal(last.textContent, 'C9');
     assert.ok(last.querySelector('img'));
+});
+
+test('css: the word comes from data-word in both chats; the terminal theme brackets hug the text', () => {
+    const css = (f) => readFileSync(join(root, 'public/break_escape/css', f), 'utf8');
+    for (const f of ['person-chat-minigame.css', 'phone-chat-minigame.css']) {
+        assert.match(css(f), /\.choice-kind-word::before \{\s*content: attr\(data-word\);/, f);
+    }
+    const phone = css('phone-chat-minigame.css');
+    assert.match(phone, /\.choice-button\.choice-kind-row::after \{\s*content: none;/);
+    assert.match(phone, /\.choice-kind-text::before \{\s*content: '\[ ';/);
+    assert.match(phone, /\.choice-kind-text::after \{\s*content: ' \]';/);
 });
 
 test('lint: unknown kind, two kinds, and a kind after the bracket are reported; good tags are not', () => {

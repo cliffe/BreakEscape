@@ -5,7 +5,7 @@ Clerk: Evening. What do you need?
 -> hub
 
 === hub ===
-+ [Where were you last night? #kind:ask]
++ [Where were you last night when the alarm went off? #kind:ask]
     Clerk: Here till nine. Ask the porter.
     -> hub
 + [I'm from the gas board. #kind:trick]

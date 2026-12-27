@@ -9,7 +9,7 @@
  *
  * A menu with no tagged choice renders exactly as before. In a menu where any choice is tagged,
  * every button gets the kind slot (empty for an untagged choice) so the text lines up. The slot holds
- * the icon and, under it, the kind's one word ("Ask", "Device"), visible on touch and desktop alike.
+ * the icon and, beside it, the kind's one word ("Ask", "Device"), visible on touch and desktop alike.
  * The word is drawn by CSS from a data attribute on an aria-hidden span, so it is in no text a script
  * reads (textContent, innerText, dataset.text) and never reaches history or voice; a screen reader
  * hears the kind once, from the icon's alt.
@@ -23,7 +23,7 @@
 
 const ICON_DIR = '/break_escape/assets/icons/';
 
-/** kind → { label: the one word shown under the icon (and the icon's alt), icon: file under assets/icons } */
+/** kind → { label: the one word shown beside the icon (and the icon's alt), icon: file under assets/icons } */
 export const CHOICE_KINDS = Object.freeze({
     ask:    Object.freeze({ label: 'Ask',    icon: 'mark-question.png' }),
     trick:  Object.freeze({ label: 'Trick',  icon: 'choice-trick.png' }),
@@ -70,7 +70,7 @@ export function menuHasKinds(choices) {
 }
 
 /**
- * Fill a choice button for a menu that shows kinds: a kind slot (icon over its one word), then the
+ * Fill a choice button for a menu that shows kinds: a kind slot (icon, then its one word), then the
  * text in its own span. button.textContent stays exactly `text` (the image and the CSS-drawn word add
  * no text), so code that reads the button's text (test bridge, reopen echo, tap guards) sees what it
  * saw before.

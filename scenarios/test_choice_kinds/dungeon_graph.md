@@ -4,7 +4,7 @@
 
 TEST: Choice kinds
 
-Talk to the Clerk, then open the phone and open Dispatch. Each menu has eight choices: seven carry a kind icon (Ask, Trick, Help, Show, Accuse, Tech, Leave) left of the text, and 'Nice weather.' / 'How's your day?' carry none, with their text lined up with the rest. Hover an icon for its one-word name. Number keys 1-8 still pick the choices, and no tag text shows in the choice, the reply bubble or the chat history.
+Talk to the Clerk, then open the phone and open Dispatch. Each menu has eight choices. A tagged choice shows its kind's icon with the word beside it (Ask, Trick, Help, Show, Accuse, Device, Say, Leave). The Clerk's 'Nice weather.' is untagged and keeps an empty column so its text lines up; all eight of Dispatch's are tagged. Number keys 1-8 still pick the choices, and no tag text shows in the choice, the reply bubble or the chat history.
 
 ## Scenario Statistics
 

@@ -1,6 +1,6 @@
 // test_choice_kinds, phone contact dispatch: the same eight replies in a text thread.
 === start ===
-Dispatch here. Try a reply.
+Dispatch here. Try a reply. #complete_task:open_phone
 -> hub
 
 === hub ===
@@ -22,7 +22,7 @@ Dispatch here. Try a reply.
 + [Pulling the camera feed now. #kind:tech]
     Feed's yours for ten minutes.
     -> hub
-+ [How's your day?]
++ [How's your day? #kind:say]
     Long.
     -> hub
 + [Talk later. #kind:leave]

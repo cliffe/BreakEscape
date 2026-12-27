@@ -294,7 +294,7 @@ For `#speaker:computer` interactions (a terminal decision UI, not a person conve
 
 ### Choice kind icons: `#kind:`
 
-A long menu is easier to scan when each choice says what kind of move it is. Put one `#kind:<name>` tag **inside the brackets** and the chat (face to face and phone) draws a small icon left of the text, with the one-word name as its tooltip:
+A long menu is easier to scan when each choice says what kind of move it is. Put one `#kind:<name>` tag **inside the brackets** and the chat (face to face and phone) shows a small icon with one word beside it, left of the choice text. The word is always on screen, so touch players see it too:
 
 ```ink
 + [Where were you last night? #kind:ask]
@@ -303,10 +303,24 @@ A long menu is easier to scan when each choice says what kind of move it is. Put
 + [Look at this receipt I found. #kind:show]
 + [You took the ledger. #kind:accuse]
 + [I'll check your badge reader. #kind:tech]
++ [How's your day? #kind:say]
 + [I'll be off. #kind:leave]
 ```
 
-The kinds are `ask` (a question), `trick` (a bluff or pretence), `help` (offer or do a favour), `show` (show or hand over something found), `accuse`, `tech` (use a device or tool) and `leave`. Tag a choice when its kind helps the player choose: in a hub of mixed moves, not on a lone "Continue". Give each choice one kind only; if two fit, pick what the player is mainly doing. The kind describes the move, never the outcome: don't pick a kind to hint that a choice is right, risky or leads to a clue. Small chat-like replies ("Nice weather.") can stay untagged; they keep an empty slot so the text lines up. A menu with no tagged choice looks as it always did. A tag after the bracket is not on the choice, and dialoguelint (run by the validator) reports unknown kinds and misplaced tags. Icons don't make a long menu short: keep about six choices or fewer on show at once, retiring spent topics with `*` or conditions. `scenarios/test_choice_kinds` shows every kind.
+| Tag | Word shown | Use it for |
+|---|---|---|
+| `ask` | Ask | a question |
+| `trick` | Trick | a bluff or pretence |
+| `help` | Help | offering or doing a favour |
+| `show` | Show | showing or handing over something found |
+| `accuse` | Accuse | accusing someone |
+| `tech` | Device | using a device or tool |
+| `say` | Say | plain talk and small replies ("Nice weather.") |
+| `leave` | Leave | ending the conversation |
+
+Tag every choice in a menu or none of them. A gap in a tagged menu keeps an empty column so the text lines up, and it tells the player that choice matters less. Use `say` for plain talk so it doesn't get that gap. A menu with no tagged choice looks as it always did.
+
+Give each choice one kind. If two fit, pick what the player is mainly doing. The kind describes the move, never the outcome: don't pick one to hint that a choice is right, risky or leads to a clue. A tag after the bracket is not on the choice, and dialoguelint (run by the validator) reports unknown kinds and misplaced tags. Icons don't make a long menu short: keep about six choices or fewer on show at once, retiring spent topics with `*` or conditions. `scenarios/test_choice_kinds` shows every kind.
 
 ### Hub Structure Pattern
 
