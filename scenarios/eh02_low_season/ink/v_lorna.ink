@@ -146,7 +146,7 @@ Lorna Petrie: Actually, while you're here. Head office gave me a number that jus
 * {not lorna_done() and hearsay_dealt and not se_intel_hs_samira_p and not pq_v_samira_beaten and not pq_v_samira_wronged} [What's Samira's tour party doing here?] -> rumour_samira
 * {not lorna_done() and hearsay_dealt and not se_intel_hs_rhys_r and not pq_v_rhys_beaten and not pq_v_rhys_wronged} [What do you make of Rhys, the photographer?] -> rumour_rhys
 + {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [What was that letter again?] -> reminder
-+ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_early and not pq_v_lorna_handed} [I've got the head office letter.] -> early
++ {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_early and not pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> early
 + {not pq_v_lorna_lost and not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> hand_over
 + [I'll let you get on.]
     ~ back = 2

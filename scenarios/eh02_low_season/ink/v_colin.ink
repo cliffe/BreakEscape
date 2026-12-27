@@ -128,7 +128,7 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
 * {not colin_done() and hearsay_dealt and not se_intel_hs_samira_r and not pq_v_samira_beaten and not pq_v_samira_wronged} [Have you met Samira, the tour leader?] -> rumour_samira
 + {not pq_v_colin_lost and not colin_done() and not pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [Did you need something?] -> reoffer
 + {not pq_v_colin_lost and not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching?] -> reminder
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_handed} [I've got your key ring.] -> early
++ {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> early
 + {not pq_v_colin_lost and not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
 + [I'll let you get on.]
     ~ back = 2
