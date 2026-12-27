@@ -1,0 +1,275 @@
+<%# T5 tide events, slice 8 demo: the cold caller (T5_TIDE_EVENTS.md section 6). One dealt event, always the caller.
+    The desk phone rings; tapping it opens a voiced call on the desk phone (a phone NPC on its own phoneId, never the
+    player's phone). Refuse, or ring back on the number the lodge holds: handled. Read the list out, read it to him on his line,
+    or leave the phone: the list goes out.
+    Not part of the campaign. %>
+<%
+  live = "globalVars.tc_caller_due && globalVars.tc_caller_warned && !globalVars.tc_caller_done && !globalVars.tc_caller_cost && !globalVars.tc_finale"
+  ring = { "type" => "play_sound", "sound" => "desk_phone_ring", "times" => 3, "gapMs" => 700, "volume" => 0.8 }
+%>
+{
+  "scenario_id": "test_tide_caller",
+  "scenario_name": "Test: Tide cold caller",
+  "scenario_brief": "TIDE EVENT TEST: COLD CALLER\n\nA lodge front desk on a flood night. Read the test card on the wall first.",
+  "endGoal": "Answer the front desk phone when it rings, or leave it and see what happens.",
+  "startRoom": "tc_foyer",
+  "startPosition": { "x": 5, "y": 6 },
+  "globalVariables": {
+    "doom_level": 0,
+    "doom_threshold_robes": false,
+    "tc_finale": false,
+    "tc_never": false,
+    "tc_caller_due": false,
+    "tc_caller_warned": false,
+    "tc_caller_cost": false,
+    "tc_caller_done": false,
+    "tc_caller_refused": false,
+    "tc_caller_checked": false,
+    "tc_caller_gave": false,
+    "tc_caller_list_out": false
+  },
+  "doom": {
+    "label": "Tide",
+    "description": "The river is rising. It creeps up on its own and the sluice lever raises it.",
+    "style": "tide",
+    "max": 60,
+    "start": 0,
+    "drift": { "perMinute": 1, "until": 60, "pauseIn": ["vm", "conversation"] },
+    "sources": {
+      "surge": { "amount": 5, "reason": "The sluice is open: the tide surges", "repeat": 6 }
+    },
+    "thresholds": [
+      { "id": "robes", "at": 40, "label": "High water", "icon": "alarm", "toast": "High water. Events not yet shown are called off." }
+    ]
+  },
+  "tideEvents": {
+    "_why": "Demo numbers: one mark and a pool of one, so the caller is always dealt and comes within a minute. The lodge deals two of four.",
+    "marks": [
+      { "id": "ev_1", "peakRise": 2, "minutes": 1 }
+    ],
+    "pool": [
+      { "id": "caller", "due": "tc_caller_due", "warned": "tc_caller_warned", "cost": "tc_caller_cost", "fixedTask": "tc_caller_fixed", "lostTo": "tc_caller_gave" }
+    ],
+    "gapSeconds": 20,
+    "deadlineMinutes": 2,
+    "unwarnedMinutes": 5,
+    "dropGlobals": ["doom_threshold_robes"],
+    "finaleGlobals": ["tc_finale"]
+  },
+  "timers": [
+    {
+      "id": "tc_caller_warning",
+      "label": "Desk phone",
+      "startOnGlobal": "tc_caller_due",
+      "delayMs": 1000,
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "waitOutCombat": true,
+      "cancelOnGlobal": "doom_threshold_robes",
+      "condition": "globalVars.tc_caller_due && !globalVars.tc_caller_warned && !globalVars.tc_finale",
+      "setGlobal": { "tc_caller_warned": true },
+      "actions": [
+        <%= ring.to_json %>,
+        { "type": "hint", "title": "", "message": "The front desk phone is ringing." }
+      ]
+    },
+    {
+      "id": "tc_caller_ring_again",
+      "label": "Desk phone",
+      "startOnGlobal": "tc_caller_warned",
+      "delayMs": 30000,
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "waitOutCombat": true,
+      "condition": "<%= live %>",
+      "actions": [
+        <%= ring.to_json %>,
+        { "type": "hint", "title": "", "message": "The desk phone is still ringing." }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_tc_refused",
+      "on": "global_variable_changed:tc_caller_refused",
+      "where": { "value": true },
+      "actions": [ { "type": "hint", "title": "", "message": "You stopped the list going out." } ]
+    },
+    {
+      "id": "t_tc_checked",
+      "on": "global_variable_changed:tc_caller_checked",
+      "where": { "value": true },
+      "actions": [ { "type": "hint", "title": "", "message": "You kept to the lodge's own number. The list stays here." } ]
+    },
+    {
+      "id": "t_tc_gave",
+      "on": "global_variable_changed:tc_caller_gave",
+      "where": { "value": true },
+      "actions": [
+        { "type": "set_global", "key": "tc_caller_list_out", "value": true },
+        { "type": "hint", "title": "", "message": "You gave a stranger the members list. It has gone out." }
+      ]
+    },
+    {
+      "id": "t_tc_cost",
+      "on": "global_variable_changed:tc_caller_cost",
+      "where": { "value": true },
+      "actions": [
+        { "type": "set_global", "key": "tc_caller_list_out", "value": true },
+        { "type": "hint", "title": "", "message": "The steward picked up and read the members list out to the caller. It has gone out.", "condition": "!globalVars.tc_caller_gave" }
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "aimId": "tc_aim",
+      "title": "Mind the lodge",
+      "description": "Deal with what the night brings, then ring the end bell.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "tc_task_end", "title": "Ring the end bell", "type": "manual", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "tc_aim_hidden",
+      "title": "Tide events",
+      "description": "Hidden: the fix task the server reads.",
+      "status": "locked",
+      "order": 1,
+      "scored": false,
+      "unlockCondition": { "globalVariable": "tc_never" },
+      "tasks": [
+        { "taskId": "tc_caller_fixed", "requireServerGlobal": "tc_caller_due", "title": "Fix caller", "type": "manual", "status": "locked", "scored": false, "silent": true },
+        { "taskId": "tc_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": false, "silent": true }
+      ]
+    }
+  ],
+  "rooms": {
+    "tc_foyer": {
+      "type": "room_office",
+      "door_sign": "Foyer",
+      "connections": { "north": "tc_hall" },
+      "locked": false,
+      "npcs": [
+        {
+          "id": "tc_steward",
+          "displayName": "Steward",
+          "npcType": "person",
+          "position": { "x": 8, "y": 3 },
+          "spriteSheet": "male_office_worker_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "_comment": "Demo stand-in for the lodge steward (ded_l_steward). When the caller is ignored he answers and reads the list out.",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:tc_caller_cost",
+              "condition": "globalVars.tc_caller_cost && !globalVars.tc_caller_gave",
+              "onceOnly": true,
+              "bark": "Front desk. The members list? Yes, hold on, I'll read it out.",
+              "barkInRoomOnly": true
+            }
+          ]
+        },
+        {
+          "id": "tc_caller",
+          "displayName": "Gordon Hale",
+          "npcType": "phone",
+          "phoneId": "tc_desk_line",
+          "storyPath": "scenarios/test_tide_caller/ink/tc_caller.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Algieba",
+            "style": "A friendly man in his fifties on a landline, warm, polite and a little too eager to get on with it. Southern English.",
+            "language": "en-GB"
+          },
+          "_comment": "The cold caller: voice only, an extra, never a suspect. His phoneId is the desk line, so he is never one of the player's contacts. No audio is generated for him yet.",
+          "eventMappings": [
+            {
+              "eventPattern": "tc_desk_phone_answered",
+              "condition": "<%= live %>",
+              "onceOnly": false,
+              "cooldown": 0,
+              "conversationMode": "phone-chat",
+              "targetKnot": "start",
+              "voiced": true,
+              "callLabel": "Front desk phone"
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "phone",
+          "id": "tc_desk_phone",
+          "name": "Front desk phone",
+          "sprite": "phone1",
+          "position": { "x": 5, "y": 3 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The lodge's front desk phone.",
+          "triggerOnInteract": [
+            { "type": "play_sound", "sound": "desk_phone_ring", "volume": 0, "condition": "<%= live %>", "_comment": "Lifting the phone stops the ring: a silent play replaces the ringing one." },
+            { "type": "emit_event", "event_name": "tc_desk_phone_answered", "condition": "<%= live %>" },
+            { "type": "hint", "title": "", "message": "Nobody on the line.", "condition": "!globalVars.tc_caller_warned" },
+            { "type": "hint", "title": "", "message": "Nobody on the line.", "condition": "globalVars.tc_caller_done" },
+            { "type": "hint", "title": "", "message": "Nobody on the line.", "condition": "globalVars.tc_caller_cost && !globalVars.tc_caller_done" },
+            { "type": "hint", "title": "", "message": "Nobody on the line.", "condition": "globalVars.tc_finale && globalVars.tc_caller_warned && !globalVars.tc_caller_done && !globalVars.tc_caller_cost" }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "tc_test_card",
+          "name": "Test card",
+          "position": { "x": 2, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "observations": "How to run this test.",
+          "text": "TIDE EVENT TEST: COLD CALLER\n\nThe caller comes at tide 2 or after about a minute (the tide moves on a minute tick, so allow a little more). To hurry it, pull the sluice lever in the hall once.\n\nA. Dealt with: when the desk phone rings, tap it. Refuse, or ring back on the number we have. A toast says you kept the list in.\nB. Given away: tap the phone and read the list out, or agree to read it to him on his own line. A toast says it has gone out, and it counts within a minute, even if you ring the end bell first.\nC. Ignored: walk into the hall and leave the phone. It rings again after 30 seconds. Two to four minutes after the first ring the steward picks up and reads the list out.\n\nReload once while the phone is ringing and once in the middle of the call. Ring the end bell in the hall to see the debrief line."
+        }
+      ]
+    },
+    "tc_hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "connections": { "south": "tc_foyer" },
+      "locked": false,
+      "objects": [
+        {
+          "type": "pc",
+          "id": "tc_sluice_lever",
+          "name": "Sluice lever",
+          "sprite": "aes_breaker_panel1",
+          "position": { "x": 3, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Each pull lets five more in.",
+          "triggerOnInteract": [
+            { "type": "doom_add", "source": "surge" },
+            { "type": "hint", "title": "", "message": "You pull the lever. The tide surges up five." }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tc_end_bell",
+          "name": "End bell",
+          "sprite": "alarm_panel",
+          "position": { "x": 7, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Ring it to end the test and see the debrief line.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "tc_finale", "value": true },
+            { "type": "complete_task", "taskId": "tc_task_end" },
+            { "type": "hint", "title": "", "message": "Debrief: the lodge members list went out over the phone tonight.", "condition": "globalVars.tc_caller_list_out" },
+            { "type": "hint", "title": "", "message": "Debrief: a caller asked for the members list. It stayed in the lodge.", "condition": "globalVars.tc_caller_done && !globalVars.tc_caller_list_out" },
+            { "type": "hint", "title": "", "message": "Debrief: no caller tonight.", "condition": "!globalVars.tc_caller_warned" }
+          ]
+        }
+      ]
+    }
+  }
+}

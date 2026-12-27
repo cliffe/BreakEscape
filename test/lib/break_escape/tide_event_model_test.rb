@@ -137,6 +137,45 @@ module BreakEscape
       assert_empty st['queue']
     end
 
+    def lost_state(lost = 'b_lost')
+      with_lost = block.merge('pool' => block['pool'].map { |p| p.merge('lostTo' => "#{p['id']}_lost") })
+      st = TideEventModel.fresh_state(TideEventModel.config_in('tideEvents' => with_lost), { 'ev_1' => 'b', 'ev_2' => 'a' })
+      step(st, peak: 6, ms: 0)
+      step(st, ms: MIN, globals: { 'b_warned' => true })
+      assert_equal 'ev_1', st.dig('active', 'mark'), lost
+      st
+    end
+
+    test 'lostTo on a warned event costs at once, also with the finale in the same step' do
+      [{}, { 'finale' => true }].each do |extra|
+        st = lost_state
+        globals = { 'b_warned' => true, 'b_lost' => true }.merge(extra)
+        assert_equal({ 'b_cost' => true }, step(st, ms: MIN + 1000, globals: globals))
+        assert_equal 'ignored', st['closed']['ev_1']
+        assert_nil st['active']
+      end
+    end
+
+    test 'a completed fix task still wins over lostTo' do
+      st = lost_state
+      assert_equal({}, step(st, ms: 2 * MIN, globals: { 'b_lost' => true }, tasks: ['b_fixed']))
+      assert_equal 'handled', st['closed']['ev_1']
+    end
+
+    test 'with lostTo unset, the deadline, finale and drop behave as before' do
+      st = lost_state
+      assert_equal({}, step(st, ms: 3 * MIN, globals: { 'b_warned' => true, 'b_lost' => false }))
+      assert_equal({ 'b_cost' => true }, step(st, ms: 4 * MIN, globals: { 'b_warned' => true }))
+
+      st = lost_state
+      assert_equal({}, step(st, ms: 2 * MIN, globals: { 'b_warned' => true, 'finale' => true }))
+      assert_equal 'dropped', st['closed']['ev_1']
+
+      st = state
+      step(st, peak: 6, ms: 0)
+      assert_equal({ 'b_due' => false }, step(st, ms: MIN, globals: { 'robes' => true, 'b_lost' => true }))
+    end
+
     test 'the finale drops the queue and an active fixed event' do
       st = state
       step(st, peak: 30, ms: 0)

@@ -1,0 +1,262 @@
+<%
+  # T5 tide events, slice 7 demo: a guest goes missing (T5_TIDE_EVENTS.md section 6). Not part of the campaign.
+  # The server deals the only pool event at ev_1 and writes tg_guest_due; the warning timer sets tg_guest_warned
+  # (the barman's bark); the deadline runs from there. Talking Mrs Penrose down completes tg_guest_fixed (handled).
+  # Ignored: the server writes tg_guest_cost, and the carry timer later sets tg_guest_carried.
+  # Mrs Penrose has three records: on the quay (tg_penrose), safe in the foyer (tg_penrose_in), hurt in the
+  # foyer (tg_penrose_hurt). Every record gets its event mapping plus a room_entered repair. The foyer records (start
+  # room) also get a game_loaded repair; on the quay it would never register, and a reload boots in the foyer anyway.
+  ink = "scenarios/test_tide_guest/ink/tg_guest.json"
+  repairs = lambda do |room, base|
+    [base.merge("eventPattern" => "game_loaded"), base.merge("eventPattern" => "room_entered:#{room}")]
+  end
+  on_quay = ->(base) { base.merge("eventPattern" => "room_entered:tg_quay") }
+  # On the quay: shown once warned, until she is safe, let go or gone (each a separate condition: no ||)
+  shown = "globalVars.tg_guest_warned && !globalVars.tg_guest_cost && !globalVars.tg_guest_safe && !globalVars.tg_guest_left"
+  show = { "condition" => shown, "onceOnly" => false, "cooldown" => 0, "setVisible" => true }
+  # A delayed mapping waits for an open conversation to close, so she never walks off mid-talk
+  after_talk = { "delayMs" => 300 }
+  gone_cost = { "condition" => "globalVars.tg_guest_cost && !globalVars.tg_guest_safe", "onceOnly" => false, "cooldown" => 0,
+                "walkOut" => { "to" => "offscreen" } }
+  gone_left = { "condition" => "globalVars.tg_guest_left && !globalVars.tg_guest_safe", "onceOnly" => false, "cooldown" => 0,
+                "walkOut" => { "to" => "offscreen" } }
+  go_in = { "condition" => "globalVars.tg_guest_safe", "onceOnly" => false, "cooldown" => 0,
+            "walkOut" => { "to" => "tg_foyer", "openDoor" => true } }
+  quay_maps = [{ "eventPattern" => "global_variable_changed:tg_guest_warned" }.merge(show)] + [on_quay.call(show)] +
+              [{ "eventPattern" => "global_variable_changed:tg_guest_cost" }.merge(after_talk).merge(gone_cost)] + [on_quay.call(gone_cost)] +
+              [{ "eventPattern" => "global_variable_changed:tg_guest_left" }.merge(after_talk).merge(gone_left)] + [on_quay.call(gone_left)] +
+              [{ "eventPattern" => "global_variable_changed:tg_guest_safe" }.merge(after_talk).merge(go_in)] + [on_quay.call(go_in)]
+  # In the foyer, safe: walks in only once the quay record has gone (npc_left:tg_penrose sets tg_guest_indoors, on the
+  # handler), so there are never two of her. A reload saves the quay record hidden at the walk's start and no npc_left
+  # follows, so the game_loaded repair reads tg_guest_safe instead.
+  come_in = ->(global) { { "condition" => "globalVars.#{global}", "onceOnly" => false, "cooldown" => 0, "walkIn" => { "from" => "tg_quay" } } }
+  in_maps = [{ "eventPattern" => "global_variable_changed:tg_guest_indoors",
+               "bark" => "I'll sit in here till the tide's down." }.merge(come_in.call("tg_guest_indoors")),
+             { "eventPattern" => "game_loaded" }.merge(come_in.call("tg_guest_safe")),
+             { "eventPattern" => "room_entered:tg_foyer" }.merge(come_in.call("tg_guest_indoors"))]
+  # Carried in hurt: two townsmen walk her in slowly from the quay
+  carried = "globalVars.tg_guest_carried && !globalVars.tg_guest_safe"
+  carry = lambda do |speed|
+    walk = { "from" => "tg_quay" }
+    walk["speed"] = speed if speed
+    { "condition" => carried, "onceOnly" => false, "cooldown" => 0, "walkIn" => walk }
+  end
+  carry_maps = lambda do |delay, speed, bark = nil|
+    first = { "eventPattern" => "global_variable_changed:tg_guest_carried" }.merge(carry.call(speed))
+    first["delayMs"] = delay if delay > 0
+    first["bark"] = bark if bark
+    [first] + repairs.call("tg_foyer", carry.call(speed))
+  end
+  hidden = { "initiallyHidden" => true }
+%>
+{
+  "scenario_id": "test_tide_guest",
+  "scenario_name": "Test: tide guest goes missing",
+  "scenario_brief": "TEST: a guest goes missing (a dealt tide event). A probe, not a mission. Read the test card in the foyer first.",
+  "show_scenario_brief": "once",
+  "endGoal": "Demo only: find the missing guest and talk her out of a lure, or ignore her and see the cost.",
+  "startRoom": "tg_foyer",
+  "startPosition": { "x": 5, "y": 6 },
+  "player": { "id": "player", "displayName": "Agent", "spriteSheet": "female_hacker_hood_v2" },
+  "startItemsInInventory": [
+    { "type": "phone", "name": "Your phone", "takeable": true, "id": "player_phone", "phoneId": "player_phone",
+      "npcIds": ["tg_handler"], "observations": "Your work phone." }
+  ],
+  "globalVariables": {
+    "doom_level": 0,
+    "doom_threshold_robes": false,
+    "tg_finale": false,
+    "tg_never": false,
+    "tg_guest_due": false,
+    "tg_guest_warned": false,
+    "tg_guest_cost": false,
+    "tg_guest_safe": false,
+    "tg_guest_indoors": false,
+    "tg_guest_left": false,
+    "tg_guest_carried": false
+  },
+  "doom": {
+    "label": "Tide",
+    "description": "The tide on the quay. It creeps up on its own and the sluice lever raises it.",
+    "style": "tide",
+    "max": 60,
+    "start": 0,
+    "drift": { "perMinute": 1, "until": 60, "pauseIn": ["vm", "conversation"] },
+    "sources": { "surge": { "amount": 5, "reason": "The sluice is open: the tide surges", "repeat": 6 } },
+    "thresholds": [
+      { "id": "robes", "at": 40, "label": "High water", "icon": "alarm", "toast": "High water. Events not yet shown are called off." }
+    ]
+  },
+  "tideEvents": {
+    "_why": "Demo numbers, small so a tester sees both outcomes in minutes. One mark and one pool event, so the guest is always dealt. The lodge sets its own.",
+    "marks": [ { "id": "ev_1", "peakRise": 3, "minutes": 1 } ],
+    "pool": [
+      { "id": "guest", "due": "tg_guest_due", "warned": "tg_guest_warned", "cost": "tg_guest_cost", "fixedTask": "tg_guest_fixed", "lostTo": "tg_guest_left" }
+    ],
+    "gapSeconds": 20,
+    "deadlineMinutes": 1,
+    "unwarnedMinutes": 2,
+    "dropGlobals": ["doom_threshold_robes"],
+    "finaleGlobals": ["tg_finale"]
+  },
+  "timers": [
+    {
+      "id": "tg_guest_warn_t",
+      "label": "Missing guest",
+      "startOnGlobal": "tg_guest_due",
+      "delayMs": 1000,
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "waitOutCombat": true,
+      "cancelOnGlobal": "doom_threshold_robes",
+      "condition": "globalVars.tg_guest_due && !globalVars.tg_finale",
+      "setGlobal": { "tg_guest_warned": true }
+    },
+    {
+      "id": "tg_guest_carry_t",
+      "label": "Guest carried in",
+      "startOnGlobal": "tg_guest_cost",
+      "delayMs": 20000,
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "waitOutCombat": true,
+      "cancelOnGlobal": "tg_finale",
+      "condition": "globalVars.tg_guest_cost && !globalVars.tg_guest_safe && !globalVars.tg_finale",
+      "setGlobal": { "tg_guest_carried": true }
+    }
+  ],
+  "objectives": [
+    {
+      "aimId": "tg_aim",
+      "title": "Mind the guests",
+      "description": "Keep an eye on the lodge's guests tonight.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "tg_task_debrief", "title": "Read the debrief card", "type": "manual", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "tg_aim_hidden",
+      "title": "Tide events",
+      "description": "Hidden: the fix task the server reads.",
+      "status": "locked",
+      "order": 1,
+      "scored": false,
+      "unlockCondition": { "globalVariable": "tg_never" },
+      "tasks": [
+        { "taskId": "tg_guest_fixed", "requireServerGlobal": "tg_guest_due", "title": "Guest kept safe", "silent": true, "type": "manual", "status": "locked", "scored": false },
+        { "taskId": "tg_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": false }
+      ]
+    }
+  ],
+  "rooms": {
+    "tg_foyer": {
+      "type": "room_eh_lodge_foyer",
+      "door_sign": "Foyer",
+      "connections": { "south": "tg_quay" },
+      "npcs": [
+        {
+          "id": "tg_handler", "displayName": "Handler", "npcType": "phone",
+          "avatar": "assets/characters/agent_hax_headshot.png", "phoneId": "player_phone",
+          "storyPath": "scenarios/test_tide_guest/ink/tg_handler.json", "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "npc_left:tg_penrose", "onceOnly": false, "cooldown": 0, "condition": "globalVars.tg_guest_safe",
+              "setGlobal": { "tg_guest_indoors": true } },
+            { "eventPattern": "game_loaded", "onceOnly": false, "cooldown": 0,
+              "_why": "Reloaded after the talk-down, before she had gone in: the quay record is hidden and she is indoors, in one step. The quay room is not loaded, so its own mappings cannot do it.",
+              "condition": "globalVars.tg_guest_safe && !globalVars.tg_guest_indoors",
+              "setGlobal": { "tg_guest_indoors": true }, "actions": [ { "type": "lose_ally", "npc": "tg_penrose" } ] },
+            { "eventPattern": "global_variable_changed:tg_guest_safe", "onceOnly": true, "condition": "globalVars.tg_guest_safe",
+              "sendTimedMessage": { "delay": 0, "message": "Mrs Penrose is safe because of you. She's nothing to do with our case, though." } },
+            { "eventPattern": "global_variable_changed:tg_guest_carried", "onceOnly": true, "condition": "globalVars.tg_guest_carried && !globalVars.tg_guest_safe",
+              "sendTimedMessage": { "delay": 0, "message": "A guest was hurt tonight. A fake note lured her to the boathouse alone. Not our case, but it happened on our watch." } }
+          ]
+        },
+        {
+          "id": "tg_barman", "displayName": "Barman", "npcType": "person", "position": { "x": 8, "y": 3.5 },
+          "spriteSheet": "derek_lawson", "spriteTalk": "assets/characters/derek_lawson_talk.png", "spriteVisemes": "assets/characters/derek_lawson_visemes.png",
+          "storyPath": "scenarios/test_tide_guest/ink/tg_barman.json", "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:tg_guest_warned", "onceOnly": true, "condition": "globalVars.tg_guest_warned",
+              "bark": "Mrs Penrose went out for air an hour ago. Have you seen her?" }
+          ]
+        },
+        {
+          "id": "tg_penrose_in", "displayName": "Mrs Penrose", "npcType": "person", "position": { "x": 7.5, "y": 6.8 },
+          "spriteSheet": "margaret_sorensen", "spriteTalk": "assets/characters/margaret_sorensen_talk.png", "spriteVisemes": "assets/characters/margaret_sorensen_visemes.png", "storyPath": "<%= ink %>", "currentKnot": "inside",
+          "_why": "Safe record: walks in from the quay once talked down.",
+          "behavior": <%= hidden.to_json %>,
+          "eventMappings": <%= in_maps.to_json %>
+        },
+        {
+          "id": "tg_penrose_hurt", "displayName": "Mrs Penrose", "npcType": "person", "position": { "x": 2, "y": 6.5 },
+          "spriteSheet": "margaret_sorensen", "spriteTalk": "assets/characters/margaret_sorensen_talk.png", "spriteVisemes": "assets/characters/margaret_sorensen_visemes.png", "storyPath": "<%= ink %>", "currentKnot": "hurt",
+          "_why": "Hurt record: walked in slowly between the two townsmen. Standing sprite only: there is no hurt or carried pose.",
+          "behavior": <%= hidden.to_json %>,
+          "eventMappings": <%= carry_maps.call(500, 40).to_json %>
+        },
+        {
+          "id": "tg_townsman_a", "displayName": "Townsman", "npcType": "person", "position": { "x": 3, "y": 7.1 },
+          "spriteSheet": "chidi_okeke", "spriteTalk": "assets/characters/chidi_okeke_talk.png", "spriteVisemes": "assets/characters/chidi_okeke_visemes.png", "storyPath": "<%= ink %>", "currentKnot": "townsman",
+          "behavior": <%= hidden.to_json %>,
+          "eventMappings": <%= carry_maps.call(0, 40, "Found her below the boathouse. Let's get her by the fire.").to_json %>
+        },
+        {
+          "id": "tg_townsman_b", "displayName": "Townsman", "npcType": "person", "position": { "x": 1.8, "y": 7.6 },
+          "spriteSheet": "tom_shaw", "spriteTalk": "assets/characters/tom_shaw_talk.png", "spriteVisemes": "assets/characters/tom_shaw_visemes.png", "storyPath": "<%= ink %>", "currentKnot": "townsman",
+          "behavior": <%= hidden.to_json %>,
+          "eventMappings": <%= carry_maps.call(1000, 40).to_json %>
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes", "id": "tg_test_card", "name": "Test card", "position": { "x": 6, "y": 2.4 },
+          "takeable": false, "readable": true, "observations": "How to run this test.",
+          "text": "MISSING GUEST TEST\n\nThe event comes at tide 3 or after about a minute. Pull the sluice lever to hurry it.\n\nDeal with it: when the barman asks after Mrs Penrose, go south to the quay. Talk to her and ask why he wants her alone and why not the coastguard; then tell her what it is. She goes inside and your phone gets a text.\n\nTry a wrong push first ('Don't be daft'): she refuses, and you can talk to her again.\n\nIgnore it (start over): stay in the foyer. About a minute after the warning she is gone from the quay; a little later two townsmen bring her in hurt and your phone gets a text.\n\nRead the debrief card at any time. Reload at any point: nobody repeats a line or gets stuck."
+        },
+        {
+          "type": "pc", "id": "tg_sluice_lever", "name": "Sluice lever", "sprite": "aes_breaker_panel1", "position": { "x": 9.5, "y": 7.5 },
+          "takeable": false, "interactable": true, "active": true, "observations": "Each pull lets the tide up five.",
+          "triggerOnInteract": [
+            { "type": "doom_add", "source": "surge" },
+            { "type": "hint", "message": "You pull the lever. The tide surges up five." }
+          ]
+        },
+        {
+          "type": "pc", "id": "tg_debrief_card", "name": "Debrief card", "sprite": "alarm_panel", "position": { "x": 1.5, "y": 2.4 },
+          "takeable": false, "interactable": true, "active": true, "observations": "Stands in for the mission debrief.",
+          "triggerOnInteract": [
+            { "type": "complete_task", "taskId": "tg_task_debrief" },
+            { "type": "hint", "title": "", "message": "Debrief: you kept Mrs Penrose safe. The note wanted her alone and in a hurry: a lure.", "condition": "globalVars.tg_guest_safe" },
+            { "type": "hint", "title": "", "message": "Debrief: a guest, Mrs Penrose, was hurt tonight. A fake note lured her to the boathouse alone.", "condition": "globalVars.tg_guest_cost && !globalVars.tg_guest_safe" },
+            { "type": "hint", "title": "", "message": "Debrief: nothing to report about the guests yet.", "condition": "!globalVars.tg_guest_safe && !globalVars.tg_guest_cost" }
+          ]
+        },
+        {
+          "type": "notes", "id": "tg_switch_finale", "name": "Open the finale", "position": { "x": 4, "y": 2.4 },
+          "takeable": false, "interactable": true, "active": true, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "A test switch.", "text": "The finale is open (tg_finale): an event not yet warned never starts, and nobody is carried in.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "tg_finale", "value": true } ]
+        }
+      ]
+    },
+    "tg_quay": {
+      "type": "room_eh_lodge_quay",
+      "door_sign": "Quay",
+      "outdoor": { "openSides": ["south", "east", "west"] },
+      "lighting": { "mode": "on", "atmosphere": { "waterLap": { "edges": [ { "x": 1, "y": 7.75, "w": 19, "side": "n" } ], "rects": [ { "x": 1, "y": 7.75, "w": 19, "h": 1.875 } ] } } },
+      "connections": { "north": "tg_foyer" },
+      "npcs": [
+        {
+          "id": "tg_penrose", "displayName": "Mrs Penrose", "npcType": "person", "position": { "x": 16, "y": 6 },
+          "spriteSheet": "margaret_sorensen", "spriteTalk": "assets/characters/margaret_sorensen_talk.png", "spriteVisemes": "assets/characters/margaret_sorensen_visemes.png", "storyPath": "<%= ink %>", "currentKnot": "start",
+          "_why": "Quay record: shown once warned; walks inside when safe, off towards the boathouse when let go or too late.",
+          "behavior": <%= hidden.to_json %>,
+          "eventMappings": <%= quay_maps.to_json %>
+        }
+      ],
+      "objects": []
+    }
+  }
+}

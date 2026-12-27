@@ -213,13 +213,13 @@ test('the duck halves the bed and the typing loop, and survives a recalculation'
 
 // ── the profile table, typing, ducking, spots ───────────────────────────────
 
-test('profiles: exact type, the scenario map, unknown types none; the seven defaults', () => {
+test('profiles: exact type, the scenario map, unknown types none; the default types', () => {
     assert.equal(profileIdFor('room_office', {}, TABLE), 'office');
     assert.equal(profileIdFor('room_lw_accounts', { roomToneTypes: { room_lw_accounts: 'office' } }, TABLE), 'office');
     assert.equal(profileIdFor('room_lw_accounts', {}, TABLE), null);
     assert.equal(profileIdFor('room_x', { roomToneTypes: { room_x: 'nope' } }, TABLE), null);
     assert.equal(profileIdFor('room_office', {}, null), null, 'no table: no profile');
-    assert.deepEqual(Object.keys(TABLE.types).sort(), ['room_break', 'room_ceo', 'room_it', 'room_meeting', 'room_office', 'room_reception', 'room_servers']);
+    assert.deepEqual(Object.keys(TABLE.types).sort(), ['room_break', 'room_ceo', 'room_it', 'room_m01_it_art', 'room_m01_server_art', 'room_meeting', 'room_office', 'room_reception', 'room_servers']);
     assert.equal(TABLE.profiles.meeting.bed, null);
 });
 

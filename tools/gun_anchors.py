@@ -4,10 +4,21 @@
   python3 tools/gun_anchors.py                measure and write gun_anchors.json
   python3 tools/gun_anchors.py sheet          contact sheets for the 14 starter looks
   python3 tools/gun_anchors.py sheet --looks male_spy_v2,female_telecom_v2
+  python3 tools/gun_anchors.py pack           gun-only pose atlases from tools/gun_pose_frames/
 
 The measure sometimes picks a leg or the body, so check the sheet by eye and put
-fixes in tools/gun_anchor_corrections.json ({look: {compass: [x, y] | "unsuitable"}}).
+fixes in tools/gun_anchor_corrections.json ({look: {compass: anchor}}). An anchor is
+  [x, y]                     the hand point on this direction's use pose
+  "unsuitable"               no pose: the idle and the flash only
+  {"hand": [x, y], "pose": compass, "gun": compass, "atlas": key}
+                             a free pose: the use pose (or, with "atlas", that gun-only
+                             atlas's frame) of direction "pose", the revolver frame "gun"
+                             (both default to the facing); the facing itself never changes
 Corrections are applied on every run, so never edit gun_anchors.json itself.
+Gun-only poses: tools/gun_pose_frames/<look>/<compass>.png (80 x 80, the look's own frames
+cleaned for the shot) pack into characters/gun_pose_<look>.png/.json, a separate atlas so a
+re-import of the look's atlas never touches them. List each look in GUN_POSE_LOOKS
+(systems/character-textures.js), which loads only the player's, only in a mission with the gun.
 Sprites are only read; nothing is resized on disk.
 """
 import argparse
@@ -23,6 +34,7 @@ OUT = CHARS / "gun_anchors.json"
 CORRECTIONS = ROOT / "tools/gun_anchor_corrections.json"
 PREFERENCES = ROOT / "app/models/break_escape/player_preference.rb"
 SHEETS = ROOT / "tmp/gun-anchors"
+POSE_FRAMES = ROOT / "tools/gun_pose_frames"
 
 DIRS = ["north", "north-east", "east", "south-east",
         "south", "south-west", "west", "north-west"]
@@ -102,11 +114,47 @@ def measure(idle, use, compass):
     return list(min(end, key=lambda p: ((p[0] - cx) ** 2 + (p[1] - cy) ** 2, p)))
 
 
+def spec(anchor, compass):
+    """(hand, pose, gun, atlas) for an anchor, or None when it shows no gun."""
+    if isinstance(anchor, list):
+        return anchor, compass, compass, None
+    if isinstance(anchor, dict) and isinstance(anchor.get("hand"), list):
+        return anchor["hand"], anchor.get("pose", compass), anchor.get("gun", compass), anchor.get("atlas")
+    return None
+
+
+def atlas_name(look):
+    return f"gun_pose_{look}"
+
+
+def pack(src_dir, chars):
+    """Each tools/gun_pose_frames/<look>/ -> characters/gun_pose_<look>.png/.json (one 80 x 80 cell a frame)."""
+    written = []
+    for look_dir in sorted(p for p in src_dir.iterdir() if p.is_dir()):
+        names = [d for d in DIRS if (look_dir / f"{d}.png").exists()]
+        sheet = Image.new("RGBA", (80 * len(names), 80), (0, 0, 0, 0))
+        frames = {}
+        for i, d in enumerate(names):
+            img = Image.open(look_dir / f"{d}.png").convert("RGBA")
+            if img.size != (80, 80):
+                raise SystemExit(f"{look_dir / d}.png is {img.size}, not 80 x 80")
+            sheet.paste(img, (80 * i, 0))
+            box = {"x": 80 * i, "y": 0, "w": 80, "h": 80}
+            frames[d] = {"frame": box, "rotated": False, "trimmed": False,
+                         "spriteSourceSize": {"x": 0, "y": 0, "w": 80, "h": 80}, "sourceSize": {"w": 80, "h": 80}}
+        name = atlas_name(look_dir.name)
+        sheet.save(chars / f"{name}.png")
+        meta = {"image": f"{name}.png", "format": "RGBA8888", "size": {"w": sheet.width, "h": 80}, "scale": "1"}
+        (chars / f"{name}.json").write_text(json.dumps({"frames": frames, "meta": meta}, indent=2) + "\n")
+        written.append(chars / f"{name}.json")
+    return written
+
+
 def build(chars, corrections):
     fixes = json.loads(corrections.read_text()) if corrections.exists() else {}
     anchors = {}
     for path in sorted(chars.glob("*.json")):
-        if path.name == OUT.name or path.name.endswith("_visemes.json"):
+        if path.name == OUT.name or path.name.endswith("_visemes.json") or path.stem.startswith("gun_pose_"):
             continue
         frames = poses(chars, path.stem)
         if frames:
@@ -193,15 +241,25 @@ def sheets(chars, anchors, looks, out_dir, scale, per_image):
             for col, d in enumerate(DIRS):
                 x = label_w + col * cell
                 anchor = anchors.get(look, {}).get(d)
+                free = spec(anchor, d)
                 if frames:
                     img = frames[d][1].copy()
-                    if isinstance(anchor, list):
-                        draw_gun(img, d, anchor)
-                        img.putpixel(tuple(anchor), (255, 255, 0, 255))
+                    if free:
+                        hand, pose, gun, atlas = free
+                        if atlas:
+                            img = Image.open(chars / f"{atlas}.png").convert("RGBA")
+                            box = json.loads((chars / f"{atlas}.json").read_text())["frames"][pose]["frame"]
+                            img = img.crop((box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]))
+                        else:
+                            img = frames[pose][1].copy()
+                        draw_gun(img, gun, hand)
+                        img.putpixel(tuple(hand), (255, 255, 0, 255))
                     big = img.resize((cell, cell), Image.NEAREST)
                     page.paste(big, (x, y), big)
                 text.rectangle([x, y, x + cell - 1, y + cell - 1], outline=(110, 116, 128))
-                note = f"{d} {anchor}" if isinstance(anchor, list) else f"{d} {anchor or 'no pose'}"
+                note = f"{d} {free[0]}" if free else f"{d} {anchor or 'no pose'}"
+                if free and (free[1] != d or free[3]):
+                    note += f" {free[1]}{' gun-only' if free[3] else ''}"
                 text.text((x + 4, y + 4), note, fill="white")
         path = out_dir / f"contact_{n // per_image + 1}.png"
         page.save(path)
@@ -211,7 +269,7 @@ def sheets(chars, anchors, looks, out_dir, scale, per_image):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", nargs="?", default="measure", choices=["measure", "sheet"])
+    ap.add_argument("command", nargs="?", default="measure", choices=["measure", "sheet", "pack"])
     ap.add_argument("--chars", type=Path, default=CHARS)
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--corrections", type=Path, default=CORRECTIONS)
@@ -221,6 +279,10 @@ def main():
     ap.add_argument("--per-image", type=int, default=5)
     args = ap.parse_args()
 
+    if args.command == "pack":
+        for path in pack(POSE_FRAMES, args.chars):
+            print(path)
+        return
     anchors = build(args.chars, args.corrections)
     if args.command == "sheet":
         looks = args.looks.split(",") if args.looks else starter_looks()

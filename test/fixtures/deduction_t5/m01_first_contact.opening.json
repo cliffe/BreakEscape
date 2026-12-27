@@ -449,7 +449,7 @@
     },
     "rooms": {
       "it_room": {
-        "type": "room_it",
+        "type": "room_m01_it_art",
         "connections": {
           "west": "main_office_area",
           "south": "server_room"
@@ -477,7 +477,7 @@
         "hasPresentNpc": true
       },
       "break_room": {
-        "type": "room_break",
+        "type": "room_m01_break_art",
         "connections": {
           "east": "main_office_area",
           "south": "conference_room"
@@ -503,7 +503,7 @@
         "hasPresentNpc": true
       },
       "maya_office": {
-        "type": "small_office_room3_1x1gu",
+        "type": "room_m01_maya_art",
         "connections": {
           "south": "hallway_east"
         },
@@ -528,7 +528,7 @@
         "hasPresentNpc": true
       },
       "server_room": {
-        "type": "room_servers",
+        "type": "room_m01_server_art",
         "connections": {
           "north": "it_room"
         },
@@ -593,7 +593,7 @@
         "hasPresentNpc": false
       },
       "hallway_east": {
-        "type": "hall_1x2gu",
+        "type": "room_m01_hall2_art",
         "connections": {
           "east": "storage_closet",
           "west": "hallway_west",
@@ -612,7 +612,7 @@
         }
       },
       "hallway_west": {
-        "type": "hall_1x2gu",
+        "type": "room_m01_hall_art",
         "connections": {
           "east": "hallway_east",
           "north": [
@@ -631,7 +631,7 @@
         }
       },
       "kevin_office": {
-        "type": "small_office_room1_1x1gu",
+        "type": "room_m01_kevin_art",
         "connections": {
           "south": "hallway_west"
         },
@@ -643,7 +643,7 @@
         }
       },
       "manager_office": {
-        "type": "small_office_room2_1x1gu",
+        "type": "room_m01_manager_art",
         "connections": {
           "south": "hallway_west"
         },
@@ -668,7 +668,7 @@
         }
       },
       "reception_area": {
-        "type": "room_m01_reception",
+        "type": "room_m01_reception_art",
         "connections": {
           "north": "main_office_area"
         },
@@ -765,7 +765,7 @@
         "hasPresentNpc": true
       },
       "storage_closet": {
-        "type": "small_room_storage_1x1gu",
+        "type": "room_m01_stores_art",
         "connections": {
           "west": "hallway_east"
         },
@@ -1381,10 +1381,10 @@
     ],
     "formatVersion": 3,
     "roomToneTypes": {
-      "room_break": "quiet_office",
       "room_m01_office": "it",
-      "room_m01_reception": "quiet_office",
-      "room_m01_conference": "meeting"
+      "room_m01_break_art": "quiet_office",
+      "room_m01_conference": "meeting",
+      "room_m01_reception_art": "quiet_office"
     },
     "creditsOverlay": {
       "ticker": [
