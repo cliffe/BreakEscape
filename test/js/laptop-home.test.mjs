@@ -502,3 +502,12 @@ test('the frame bar is one height for every app: no app draws it larger', async 
         }
     }
 });
+
+test("What's new cards: a name may run to two lines, and two or three cards share the width", async () => {
+    const { readFileSync } = await import('node:fs');
+    const sheet = readFileSync(join(here, '../../public/break_escape/css/container-minigame.css'), 'utf8');
+    const top = sheet.slice(0, sheet.indexOf('.laptop-bar {'));
+    assert.match(top, /\.laptop-card-name,\s*\.laptop-card-line \{[^}]*-webkit-line-clamp: 2;/);
+    assert.doesNotMatch(top, /\.laptop-card-name \{[^}]*line-clamp: 1/);
+    assert.match(top, /\.laptop-news-cards:has\(> :nth-child\(2\)\) \.laptop-card-lead \{ flex-grow: 1; \}/);
+});
