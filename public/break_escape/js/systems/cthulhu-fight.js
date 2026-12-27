@@ -16,6 +16,9 @@
  * lookout (side call for an off-screen slam), engine (shorter run-up), wheel (shorter coming about), radio (the
  * foghorn drives back the first slam that would land, once per fight).
  *
+ * Time: the fight keeps its own clock. It stands still while anything covers the screen (isCovered below) and for
+ * COVER.graceMs after, and slams already warned are called off, so nothing lands behind a chat, the brief or a menu.
+ *
  * The drawing is behind a small interface (systems/cthulhu-view.js, createCthulhuView): this file only says which
  * state and height to show. The clock, globals, health, DOM and view are injected (env), so the tests run it on a
  * fake clock without Phaser. Pure maths at the top.
@@ -24,6 +27,8 @@
 export const FIGHT_DEFAULTS = Object.freeze({
     room: null,
     wheelEvent: 'cthulhu_wheel',
+    // Emitted when the ending has played, and again on every later load of a finished game (so the ending is never
+    // lost to a reload): the scenario's mapping for it must be safe to run twice.
     endEvent: 'cthulhu_down',
     rams: 3,
     waterlineY: 40,          // room-local px: the water line behind the bow
@@ -46,7 +51,7 @@ export const FIGHT_DEFAULTS = Object.freeze({
     // Words: all from the scenario. { speaker, text } or a plain string; a missing one says nothing.
     callouts: Object.freeze({}),
     labels: Object.freeze({ fullAhead: 'Full ahead', comingAbout: 'Coming about' }),
-    sounds: Object.freeze({})   // groan, drip, slam, roar, hit, shriek, horn, splash: SoundManager keys
+    sounds: Object.freeze({})   // groan, drip, slam, roar, hit, shriek, horn, splash, masonry: SoundManager keys
 });
 
 export const STATES = Object.freeze({
@@ -131,10 +136,12 @@ export function underShadow(px, py, x, y, size) {
 export function slamOutcome({ landedBefore, freeUsed, hornReady, story, hp, maxHP, slam }) {
     if (hornReady) return { kind: 'horn', damage: 0 };
     if (!freeUsed) return { kind: 'shove', damage: 0 };
-    const koAfter = story ? slam.koAfterStory : slam.koAfter;
+    if (story) {   // never the last hit point
+        return { kind: 'hurt', damage: Math.max(0, Math.min(Math.max(1, Math.round(maxHP * slam.damageFracStory)), Math.floor(hp - 1))) };
+    }
+    const koAfter = slam.koAfter;
     if (koAfter > 0 && landedBefore + 1 >= koAfter) return { kind: 'ko', damage: Math.max(1, hp) };
-    const frac = story ? slam.damageFracStory : slam.damageFrac;
-    return { kind: 'hurt', damage: Math.max(1, Math.round(maxHP * frac)) };
+    return { kind: 'hurt', damage: Math.max(1, Math.round(maxHP * slam.damageFrac)) };
 }
 
 /**
@@ -165,13 +172,51 @@ export function lampHelps(read, lamps, green) {
 /** The side of the ship (from the bow, facing forward) a room-local x is on. */
 export function sideOf(localX, roomW) { return localX < roomW / 2 ? 'port' : 'starboard'; }
 
+// ---- covers ------------------------------------------------------------------------------------------------------
+
+/** maxStepMs: the most one frame advances the fight. A gap over gapMs (scene paused, tab hidden) counts as a cover. */
+export const COVER = Object.freeze({ graceMs: 1000, maxStepMs: 250, gapMs: 500 });
+
+const shownEl = (el) => {
+    if (el.isConnected === false) return false;
+    if (typeof el.checkVisibility === 'function') return el.checkVisibility({ checkVisibilityCSS: true });
+    return typeof el.getClientRects === 'function' ? el.getClientRects().length > 0 : true;
+};
+
+/** What covers the game now (null: nothing). Every cover the fight waits for is listed here. */
+export function isCovered(w = typeof window !== 'undefined' ? window : {}, doc = typeof document !== 'undefined' ? document : null, scene = null) {
+    const m = w.MinigameFramework?.currentMinigame;
+    if (m && !m._ending) return 'minigame';   // conversations, the phone, the "Start?" title screen, the Mission Brief
+    if (w.missionBriefPending === true) return 'brief';
+    if (w.breakEscapeSessionOverlayShowing) return 'session';   // "Resume session?"
+    if (w.gameMenuOpen === true) return 'menu';
+    if (w.isVmContextActive?.()) return 'vm';
+    if ((w.openModalCount?.() || 0) > 0 || w.gameConfirmOpen?.()) return 'modal';
+    if (scene?.scene?.isPaused?.()) return 'paused';
+    if (!doc) return null;
+    if (doc.hidden) return 'hidden';
+    if (doc.querySelector?.('.game-menu-overlay.visible')) return 'menu';
+    if (doc.querySelector?.('.game-confirm-overlay, .rite-overlay, .tutorial-prompt-overlay, .tutorial-overlay')) return 'dialog';
+    if (doc.querySelector?.('.title-screen-container')) return 'title';
+    for (const id of ['laptop-popup', 'lab-popup']) {
+        const display = doc.getElementById?.(id)?.style?.display;
+        if (display && display !== 'none') return 'popup';
+    }
+    for (const el of doc.querySelectorAll?.('[data-blocks-ring]') || []) {
+        if (el.id !== 'cthulhu-rise-skip' && shownEl(el)) return 'screen';   // the rise's own tap layer is no cover
+    }
+    return null;
+}
+
 // ---- runtime -----------------------------------------------------------------------------------------------------
 
 function defaultEnv(scene) {
     const w = typeof window !== 'undefined' ? window : {};
     return {
         scene,
-        now: () => Date.now(),
+        now: () => scene?.time?.now ?? Date.now(),
+        covered: () => isCovered(w, typeof document !== 'undefined' ? document : null, scene),
+        byKey: () => false,
         room: () => w.currentPlayerRoom,
         roomInfo: (id) => { const r = w.rooms?.[id]; return r?.position ? { x: r.position.x, y: r.position.y, w: (r.map?.widthInPixels ?? (r.map?.width ?? 16) * 32) } : null; },
         player: () => w.player,
@@ -181,7 +226,7 @@ function defaultEnv(scene) {
         off: (ev, cb) => w.eventDispatcher?.off?.(ev, cb),
         emit: (ev, data) => w.eventDispatcher?.emit?.(ev, data),
         hp: () => w.playerHealth?.getHP?.() ?? 100,
-        maxHP: () => 100,
+        maxHP: () => w.playerHealth?.getMaxHP?.() ?? 100,
         isKO: () => w.playerHealth?.isKO?.() === true,
         damage: (amount, name) => w.playerHealth?.damage?.(amount, { name }),
         knockback: () => {},
@@ -190,7 +235,8 @@ function defaultEnv(scene) {
             w.player.disableMovement = !!on;
             if (on) { try { w.cancelClickToMove?.(); } catch (e) { /* none */ } }
         },
-        story: () => w.beStoryMode === true,
+        // the difficulty the rest of combat uses (the Story toggle, else the scenario's)
+        story: () => (w.npcHostileSystem?.fightDifficulty ? w.npcHostileSystem.fightDifficulty() === 'story' : w.beStoryMode === true),
         reducedMotion: () => { try { return w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; } },
         playSound: (key) => { try { w.soundManager?.play?.(key); } catch (e) { /* no sound */ } },
         shake: () => {},
@@ -210,6 +256,12 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     const env = { ...defaultEnv(scene), ...envOverrides };
     const ui = env.ui || { showButton() {}, hideButton() {}, callout() {}, hideCombatButtons() {}, riseOverlay() {} };
     const view = env.view;
+
+    let clock = 0;          // fight time: stands still while the screen is covered
+    let lastRaw = null;     // now() at the last tick
+    let graceUntil = 0;     // now() until which the fight still waits after a cover
+    let frozen = false;
+    const now = () => clock;
 
     let state = S.IDLE;
     let stateAt = 0;        // when the state began
@@ -239,7 +291,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         if (!c) return;
         const line = typeof c === 'string' ? { speaker: '', text: c } : { speaker: c.speaker || '', text: c.text || '' };
         if (!line.text) return;
-        log.push({ t: env.now(), what: 'callout', key, ...extra });
+        log.push({ t: now(), what: 'callout', key, ...extra });
         try { ui.callout(line); } catch (e) { /* words only */ }
     };
     const sound = (key) => { const k = cfg.sounds[key]; if (k) env.playSound(k); };
@@ -251,7 +303,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     const enter = (next, ms = 0) => {
         state = next;
-        stateAt = env.now();
+        stateAt = now();
         stateMs = ms;
         hFrom = height;
         log.push({ t: stateAt, what: 'state', state: next });
@@ -287,6 +339,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         runUp = null;
         atWheel = null;
         env.hold(false);
+        try { ui.hideButton(); } catch (e) { /* none */ }
         env.writeGlobal(cfg.globals.down, true);
         beat = 1;
         view?.beat?.(1);
@@ -298,7 +351,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         view?.beat?.(3);
         setCombatHidden(false);
         env.hold(false);
-        if (!endEmitted) { endEmitted = true; env.emit(cfg.endEvent, { rams }); log.push({ t: env.now(), what: 'end' }); }
+        if (!endEmitted) { endEmitted = true; env.emit(cfg.endEvent, { rams }); log.push({ t: now(), what: 'end' }); }
     };
 
     const start = () => {
@@ -345,24 +398,26 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         if (!CYCLE.has(state) || env.room() !== cfg.room) return false;
         const p = env.player();
         if (!p) return false;
+        if (atWheel && env.byKey() === true) return onFullAhead();   // E again at the wheel: the keyboard's Full ahead
         atWheel = { x: p.x, y: p.y };
-        log.push({ t: env.now(), what: 'wheel' });
+        log.push({ t: now(), what: 'wheel' });
         return true;
     };
 
-    const canRam = () => !!atWheel && !runUp && CYCLE.has(state) && state !== S.RECOIL && env.now() >= comeAboutUntil;
+    // Not while he rears or rises: that ram could only miss, and would hold the player under a slam already warned.
+    const canRam = () => !frozen && !!atWheel && !runUp && CYCLE.has(state) && state !== S.RECOIL && state !== S.RISING && now() >= comeAboutUntil;
 
     const onFullAhead = () => {
         if (!canRam()) return false;
         const ms = runUpMs();
-        runUp = { at: env.now(), ms, startState: state };
+        runUp = { at: now(), ms, startState: state };
         env.hold(true);
         // Committing once he began to sink throws off every slam already telegraphed.
         if (state === S.SINKING || state === S.LOW) { for (const s of slams) view?.slamCancel?.(s); slams = []; }
         sound('roar');
         if (!reduced()) env.shake(2, ms);
         view?.runUp?.(true);
-        log.push({ t: env.now(), what: 'runup', state, ms });
+        log.push({ t: now(), what: 'runup', state, ms });
         return true;
     };
 
@@ -373,7 +428,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         if (ramHits(r.startState, state)) {
             rams += 1;
             env.writeGlobal(cfg.globals.rams, rams);
-            log.push({ t: env.now(), what: 'hit', rams });
+            log.push({ t: now(), what: 'hit', rams });
             sound('hit');
             view?.hit?.(rams);
             view?.damage?.(Math.min(2, rams));
@@ -383,11 +438,11 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             return;
         }
         env.hold(false);
-        log.push({ t: env.now(), what: 'miss' });
+        log.push({ t: now(), what: 'miss' });
         sound('splash');
         view?.miss?.();
         say('miss');
-        comeAboutUntil = env.now() + comeAboutMs();
+        comeAboutUntil = now() + comeAboutMs();
         // A miss draws him straight into a low window.
         if (state !== S.SINKING && state !== S.LOW) enter(S.SINKING, cfg.ms.sinking);
     };
@@ -400,7 +455,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const info = env.roomInfo(cfg.room);
         const localX = info ? p.x - info.x : p.x;
         const side = sideOf(localX, info?.w ?? 512);
-        const s = { warnAt: env.now(), x: Math.round(p.x), y: Math.round(p.y), side };
+        const s = { warnAt: now(), x: Math.round(p.x), y: Math.round(p.y), side };
         slams.push(s);
         lowSlamsWarned += 1;
         sound('drip');
@@ -414,9 +469,9 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         view?.slam?.(s);
         sound('slam');
         const p = env.player();
-        if (!p || !underShadow(p.x, p.y, s.x, s.y, cfg.slam.size)) { log.push({ t: env.now(), what: 'dodged' }); return; }
+        if (!p || !underShadow(p.x, p.y, s.x, s.y, cfg.slam.size)) { log.push({ t: now(), what: 'dodged' }); return; }
         const out = slamOutcome({ landedBefore: landed, freeUsed, hornReady: helps.radio && !hornUsed, story: story(), hp: env.hp(), maxHP: env.maxHP(), slam: cfg.slam });
-        log.push({ t: env.now(), what: 'slam', kind: out.kind, damage: out.damage });
+        log.push({ t: now(), what: 'slam', kind: out.kind, damage: out.damage });
         if (out.kind === 'horn') { hornUsed = true; sound('horn'); view?.horn?.(s); say('foghorn'); return; }
         landed += 1;
         if (out.kind === 'shove') freeUsed = true;
@@ -454,23 +509,43 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         }
         const m = env.viewMetrics() || {};
         let y = cameraOffsetFor({ viewH: m.viewH ?? 390, hudPx: m.hudPx ?? 80, feetBelowPx: cfg.camera.feetBelowPx, marginPx: cfg.camera.marginPx, maxOffsetY: cfg.camera.maxOffsetY });
-        if (state === S.RECOIL && !reduced()) y += recoilLookUp(env.now() - stateAt, stateMs, cfg.camera.recoilLookUpPx, cfg.camera.recoilEaseMs);
+        if (state === S.RECOIL && !reduced()) y += recoilLookUp(now() - stateAt, stateMs, cfg.camera.recoilLookUpPx, cfg.camera.recoilEaseMs);
         if (y !== camY) { env.setCameraOffset(0, y); camY = y; }
     };
 
     const button = () => {
         if (!atWheel || !CYCLE.has(state)) { try { ui.hideButton(); } catch (e) { /* none */ } return; }
-        const coming = env.now() < comeAboutUntil;
+        const coming = now() < comeAboutUntil;
         const enabled = canRam();
         try { ui.showButton({ enabled, label: coming ? cfg.labels.comingAbout : cfg.labels.fullAhead }); } catch (e) { /* none */ }
     };
 
+    const cancelSlams = () => { for (const s of slams) view?.slamCancel?.(s); slams = []; };
+
+    /** Advances the fight clock; true while the fight must wait (covered, or the grace after). */
+    const waiting = () => {
+        const raw = env.now();
+        const gap = lastRaw === null ? 0 : Math.max(0, raw - lastRaw);
+        lastRaw = raw;
+        const cover = env.covered();
+        if (cover || gap > COVER.gapMs) {
+            if (!frozen) log.push({ t: now(), what: 'freeze', cover: cover || 'gap' });
+            cancelSlams();
+            graceUntil = raw + COVER.graceMs;
+        }
+        frozen = raw < graceUntil;
+        if (!frozen) clock += Math.min(gap, COVER.maxStepMs);
+        return frozen;
+    };
+
     const step = () => {
-        const now = env.now();
+        const wait = waiting();
+        const t0 = now();
         const inRoom = env.room() === cfg.room;
         if (!inRoom) { if (state !== S.IDLE && state !== S.DOWN) suspend(); else if (camY !== null) { env.setCameraOffset(0, 0); camY = null; } return; }
         if (state === S.IDLE) {
-            if (env.readGlobal(cfg.globals.turned) !== true) return;
+            // Nothing starts (no rise, no end event) behind the "Start?" screen or the brief.
+            if (wait || env.readGlobal(cfg.globals.turned) !== true) return;
             view?.setVisible?.(true);
             start();
             return;
@@ -489,13 +564,14 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             }
             return;
         }
+        if (wait) { try { ui.hideButton(); } catch (e) { /* none */ } return; }
         if (state === S.KO) { resume(); return; }
 
         // Off the wheel once the player has walked away from it.
         const p = env.player();
         if (atWheel && !runUp && state !== S.RECOIL && p && Math.hypot(p.x - atWheel.x, p.y - atWheel.y) > cfg.wheelLeavePx) atWheel = null;
 
-        const t = now - stateAt;
+        const t = t0 - stateAt;
         if (state === S.RISE) {
             view?.rise?.(stateMs > 0 ? Math.min(1, t / stateMs) : 1);
             if (t >= stateMs) endRise();
@@ -506,31 +582,34 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
                 beat += 1;
                 if (beat > cfg.ms.beats.length) { finish(); return; }
                 view?.beat?.(beat);
-                state = S.ENDING; stateAt = now; stateMs = cfg.ms.beats[beat - 1] ?? 0;
+                sound(beat === 2 ? 'groan' : 'masonry');
+                state = S.ENDING; stateAt = t0; stateMs = cfg.ms.beats[beat - 1] ?? 0;
             }
             camera();
             return;
         }
 
         // The run-up's impact.
-        if (runUp && now - runUp.at >= runUp.ms) resolveRam();
+        // A ram begun as he sinks counts only once he is low: the impact waits for that.
+        const holding = runUp && runUp.startState === S.SINKING && state === S.SINKING;
+        if (runUp && !holding && t0 - runUp.at >= runUp.ms) resolveRam();
         if (state === S.ENDING) { camera(); return; }
 
         // Slams: warnings in the low window, each landing slamWarn ms later (a telegraphed one still lands after it).
-        const tNow = now - stateAt;
+        const tNow = t0 - stateAt;
         const hitBound = runUp && (runUp.startState === S.SINKING || runUp.startState === S.LOW);
         if (state === S.LOW && !hitBound) {
             const times = slamWarnTimes(cfg.ms, stateMs, cfg.slam.perWindow);
             if (lowSlamsWarned < times.length && tNow >= times[lowSlamsWarned]) warnSlam();
         }
         if (slams.length) {
-            const due = slams.filter((s) => now - s.warnAt >= cfg.ms.slamWarn);
+            const due = slams.filter((s) => t0 - s.warnAt >= cfg.ms.slamWarn);
             if (due.length) { slams = slams.filter((s) => !due.includes(s)); for (const s of due) landSlam(s); }
             if (env.isKO()) return;
         }
 
         // The cycle.
-        const tt = now - stateAt;
+        const tt = t0 - stateAt;
         if (state === S.HIGH && helps.sonar && !sonarCalled && tt >= stateMs - cfg.ms.sonarEarly) { sonarCalled = true; say('sonar'); }
         if (stateMs > 0 && tt >= stateMs) {
             height = heightNow(stateMs);
@@ -549,7 +628,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
                 default: break;
             }
         }
-        height = heightNow(env.now() - stateAt);
+        height = heightNow(now() - stateAt);
         view?.setHeight?.(height);
         camera();
         button();
@@ -559,7 +638,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     const onTap = () => {
         if (state !== S.RISE) return false;
-        log.push({ t: env.now(), what: 'skip' });
+        log.push({ t: now(), what: 'skip' });
         endRise();
         return true;
     };
@@ -569,6 +648,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     const destroy = () => {
         env.off(cfg.wheelEvent, wheelHandler);
+        if (runUp || state === S.RISE || state === S.RECOIL) env.hold(false);   // never leave the player held
         if (camY !== null) env.setCameraOffset(0, 0);
         setCombatHidden(false);
         try { ui.hideButton(); } catch (e) { /* none */ }
@@ -578,6 +658,13 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     return {
         tick, onWheel, onFullAhead, onTap, destroy,
+        now,
+        /** Whether the E label for a world object should be hidden: all of them in the rise, the wheel's at the end. */
+        hidesPrompt: (target) => {
+            if (state === S.RISE) return true;
+            if (state !== S.ENDING && state !== S.DOWN) return false;
+            return !!target?.scenarioData?.triggerOnInteract?.some?.((a) => a?.event_name === cfg.wheelEvent);
+        },
         state: () => state,
         height: () => height,
         rams: () => rams,
@@ -593,12 +680,18 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 export async function installCthulhuFight(scene) {
     const cfg = resolveFightConfig(window.gameScenario?.cthulhuFight);
     if (!cfg) { console.warn('[cthulhu-fight] cthulhuFight has no room; nothing loads'); return null; }
+    let shutDown = false;
+    let cleanup = null;
+    scene.events.once('shutdown', () => { shutDown = true; cleanup?.(); });
     const [{ createCthulhuView }, { createFightUi }, gw, kb] = await Promise.all([
         import('./cthulhu-view.js'), import('./cthulhu-fight-ui.js'), import('./global-writer.js'), import('../utils/knockback.js')
     ]);
+    if (shutDown) return null;   // the scene closed while the modules loaded
     let fight = null;
+    let keyAt = -Infinity;   // the last fresh E press (a tap on the wheel must not count as one)
+    const onKey = (e) => { if (e.key === 'e' || e.key === 'E') keyAt = e.repeat ? -Infinity : performance.now(); };
     const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap() });
-    const view = createCthulhuView(scene, cfg);
+    const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0 });
     fight = createCthulhuFight(cfg, {
         writeGlobal: (n, v) => gw.writeGlobal(n, v),
         readGlobal: (n) => gw.readGlobal(n),
@@ -606,12 +699,22 @@ export async function installCthulhuFight(scene) {
         shake: (strength, ms) => { try { scene.cameras.main.shake(ms, 0.002 * strength); } catch (e) { /* none */ } },
         viewMetrics: () => ui.viewMetrics(scene),
         onScreen: (rect) => ui.onScreen(scene, rect),
+        byKey: () => performance.now() - keyAt < 100,
         ui,
         view
     }, scene);
     const onUpdate = () => fight.tick();
     scene.events.on('update', onUpdate);
-    scene.events.once('shutdown', () => { scene.events.off('update', onUpdate); fight.destroy(); });
+    document.addEventListener('keydown', onKey, true);
+    const hides = (target) => fight.hidesPrompt(target);
+    window.__worldPromptHidden = hides;
     window.cthulhuFight = fight;
+    cleanup = () => {
+        scene.events.off('update', onUpdate);
+        document.removeEventListener('keydown', onKey, true);
+        if (window.__worldPromptHidden === hides) delete window.__worldPromptHidden;
+        if (window.cthulhuFight === fight) delete window.cthulhuFight;
+        fight.destroy();
+    };
     return fight;
 }

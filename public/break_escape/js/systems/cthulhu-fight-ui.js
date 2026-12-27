@@ -4,16 +4,22 @@
  * view measures the controller needs (the view height and the HUD strip, in game px; whether a rect is on screen).
  *
  * Words: the call-out text and both button labels come from the scenario's cthulhuFight block, never from here.
- * Pixel-art UI: 2px borders, pixel fonts, no radius. The button is 80 css px square, bottom right, above the HUD strip.
+ * Pixel-art UI: 2px borders, pixel fonts, no radius. The button sits where Punch does (hud.css
+ * #combat-buttons: the same offsets and zoom), and is never under 72 px on screen.
  */
 import { glimpseVisibleBand, glimpseOnScreen } from './glimpse.js';
 
 const STYLE_ID = 'cthulhu-fight-style';
 const CSS = `
-#cthulhu-full-ahead { position: fixed; right: 24px; bottom: 116px; width: 80px; height: 80px; z-index: 1100;
+#cthulhu-full-ahead { --fa-size: max(80px, calc(72px / var(--hud-zoom, 1))); position: fixed; right: 24px;
+  bottom: calc(116px + var(--tray-scrollbar, 0px)); width: var(--fa-size); height: var(--fa-size); z-index: 1100;
   box-sizing: border-box; border: 2px solid #e8e0c8; border-radius: 0; background: #7a1f14; color: #f4ecd8;
   font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 14px; padding: 4px; text-align: center;
   touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; zoom: var(--hud-zoom, 1); }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  #cthulhu-full-ahead { bottom: max(0px, calc((var(--combat-strip-height, 108px) - var(--fa-size)) / 2 + 8px)); }
+}
+[data-ui-theme] #cthulhu-full-ahead { --combat-strip-height: calc(108px + var(--tray-scrollbar, 0px)); }
 #cthulhu-full-ahead:active { background: #a12a1b; }
 #cthulhu-full-ahead[disabled] { background: #3a3a3a; color: #a0a0a0; border-color: #707070; cursor: default; }
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
@@ -22,6 +28,7 @@ const CSS = `
 #cthulhu-callout { position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 1100; max-width: min(80vw, 560px);
   box-sizing: border-box; border: 2px solid #e8e0c8; border-radius: 0; background: rgba(10, 14, 16, 0.88); color: #f4ecd8;
   font-family: 'VT323', monospace; font-size: 22px; line-height: 24px; padding: 4px 10px; pointer-events: none; }
+body.has-doom-top #cthulhu-callout { top: calc(var(--doom-top-clear, 46px) + 4px); }
 #cthulhu-callout .speaker { color: #e8c86a; margin-right: 8px; }
 #cthulhu-rise-skip { position: fixed; inset: 0; z-index: 1150; background: transparent; }
 `;
@@ -46,7 +53,8 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
             button.type = 'button';
             // pointerdown, so a held thumb and a quick tap both count once; stop it reaching the canvas (no walk)
             button.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!button.disabled) onFullAhead?.(); });
-            button.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+            // a click with detail 0 is Enter or Space on the focused button (no pointerdown came first)
+            button.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (e.detail === 0 && !button.disabled) onFullAhead?.(); });
             doc.body.appendChild(button);
         }
         const key = `${enabled}|${label}`;
