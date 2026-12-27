@@ -337,28 +337,58 @@ test('avoided: it slips back after 4 minutes, the boatman once; the terrace is e
     assert.deepEqual([g.beastShown(), g.boatman()], [false, 1]);
 });
 
-test('the Deep One due before the climb-out: no creature; the boatman once, after the Deep One\'s arrival', () => {
+test('the Deep One due before the climb-out and never beaten: no creature; the boatman once, at the 10-minute limit', () => {
     const g = cost();
     g.wait(30000);
     g.set('tide_deep_due', true);
-    g.wait(20000);
-    assert.equal(g.boatman(), 0, 'not during the arrival');
-    g.wait(60000);
+    g.wait(80000);
+    assert.equal(g.boatman(), 0);
+    g.wait(500000);
     assert.deepEqual([g.globals.tide_sleeper_beast_in, g.beastShown(), g.boatman()], [false, false, 1]);
     g.reload();
     g.wait(120000);
     assert.deepEqual([g.globals.tide_sleeper_beast_in, g.boatman()], [false, 1]);
 });
 
-test('walker steps off after the Deep One is due (or over): no creature, the boatman once', () => {
-    for (const over of [false, true]) {
+const PROMISE = 'Something else is moving';
+const promised = (g) => g.log.texts.filter((t) => t.includes(PROMISE)).length;
+const coastguard = (g) => g.log.texts.filter((t) => t.startsWith('The coastguard')).length;
+
+test('walker steps off while the Deep One is live: no creature, none promised, even once it is beaten', () => {
+    const g = warned();
+    g.set('tide_deep_due', true);
+    g.set('tide_sleeper_cost', true);
+    assert.deepEqual([coastguard(g), promised(g)], [1, 0]);
+    deepComesAndFalls(g);
+    g.wait(120000);
+    assert.deepEqual([g.globals.tide_sleeper_beast_in, g.boatman()], [false, 1]);
+});
+
+test('walker steps off with the Deep One beaten and gone: the lesser creature comes, promised once, and stays past 2 minutes', () => {
+    for (const reload of [false, true]) {
         const g = warned();
         g.set('tide_deep_due', true);
-        if (over) deepComesAndFalls(g);
+        deepComesAndFalls(g);
+        if (reload) { g.reload(); g.enterTerrace(); }
         g.set('tide_sleeper_cost', true);
+        assert.deepEqual([coastguard(g), promised(g)], [1, 1]);
+        g.wait(61000);
+        assert.deepEqual([g.globals.tide_sleeper_beast_in, g.beastShown()], [true, true], `reload ${reload}`);
         g.wait(120000);
-        assert.deepEqual([g.globals.tide_sleeper_beast_in, g.boatman()], [false, 1], `over ${over}`);
+        assert.deepEqual([g.globals.tide_sleeper_beast_up, g.log.together], [true, []]);
     }
+});
+
+test('the Deep One becomes due after the text: the creature waits for it to be beaten, then comes', () => {
+    const g = cost();
+    assert.equal(promised(g), 1);
+    g.wait(30000);
+    g.set('tide_deep_due', true);
+    g.wait(120000);
+    assert.deepEqual([g.globals.tide_sleeper_beast_in, g.globals.tide_deep_in], [false, true], 'held');
+    g.set('tide_deep_down', true);
+    g.wait(3000);
+    assert.deepEqual([g.globals.tide_sleeper_beast_in, g.log.together], [true, []]);
 });
 
 test('early Deep One up: the creature waits; it comes once the early one is down, never both up', () => {
