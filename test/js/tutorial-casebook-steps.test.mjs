@@ -90,6 +90,14 @@ test('true gives the default words, cultist as the culprit, and the osint-route 
     for (const id of cb.STEP_IDS) assert.ok(!/\{culprit\}/.test(JSON.stringify(cfg.words[id])));
 });
 
+test('a culprit starting with a vowel takes "an", in the default line and in overrides', () => {
+    const words = (casebook) => cb.casebookConfig({ ...SCENARIO, tutorial: { casebook } }).words;
+    assert.equal(words({ culprit: 'imposter' }).key.text, 'The key shows the signs that give an imposter away.');
+    assert.equal(words({ culprit: 'Informer', steps: { open: { text: 'A {culprit} hides. Data {culprit}.' } } }).open.text,
+        'An Informer hides. Data Informer.');
+    assert.equal(words({ culprit: 'smuggler' }).key.text, 'The key shows the signs that give a smuggler away.');
+});
+
 test('the scenario overrides words, culprit and the counted clues; blanks keep the default', () => {
     const cfg = cb.casebookConfig({
         ...SCENARIO,

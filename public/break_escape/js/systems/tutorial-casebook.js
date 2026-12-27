@@ -119,7 +119,12 @@ export function casebookConfig(scenario) {
     const culprit = str(cfg.culprit) || DEFAULT_WORDS.culprit;
     const fill = (words) => {
         const out = {};
-        for (const [k, v] of Object.entries(words)) out[k] = v.split('{culprit}').join(culprit);
+        const an = /^[aeiou]/i.test(culprit);
+        for (const [k, v] of Object.entries(words)) {
+            // "a {culprit}" becomes "an imposter" for a word that starts with a vowel
+            const line = an ? v.replace(/\b([Aa]) (?=\{culprit\})/g, '$1n ') : v;
+            out[k] = line.split('{culprit}').join(culprit);
+        }
         return out;
     };
     const words = {};

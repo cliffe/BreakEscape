@@ -4954,6 +4954,39 @@ Have a look at it now, then go and ask around.
 
 Demo: `scenarios/test_opening_key`.
 
+### Tutorial casebook steps
+
+An opt-in `tutorial.casebook` adds six steps after the controls tutorial, each finished by doing it: open the casebook, read the key and close it, open OSINT on the laptop, find a clue, see it on the person's row, and a closing line on found clues versus hearsay (Continue). Without the block the tutorial is unchanged.
+
+```json
+"tutorial": {
+  "casebook": {
+    "clueFacts": ["marlow_where"],
+    "culprit": "imposter",
+    "prompt": { "title": "Your casebook" },
+    "steps": { "lookup": { "text": "Look Marlow up." } }
+  }
+}
+```
+
+`"casebook": true` takes every default. All settings are optional:
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `enabled` | `false` turns the steps off | on |
+| `clueFacts` | `social.intelFacts` ids; holding any one (`se_intel_<id>`) finishes the clue step | every fact with a deduction route `via: "osint"` |
+| `culprit` | fills `{culprit}` in any line; "a {culprit}" becomes "an" before a vowel | `cultist` |
+| `prompt` | `title`, `text`, `yes`, `no` of the prompt for players who settled the controls tutorial earlier | |
+| `steps.<id>` | `title`, `text`, `objective`, `objectiveTouch`, `objectiveCompact` for `open`, `key`, `laptop`, `lookup`, `review`, `hearsay` | `DEFAULT_WORDS` in `systems/tutorial-casebook.js` |
+
+The player needs a casebook (`case-file`, mode `deduction`) and a `laptopDesktop` laptop holding an app of `"kind": "osint-browser"`. The clue is an ordinary OSINT find; the tutorial grants nothing.
+
+- Steps done early count. An opening chat that ends on the casebook with its key showing (`openKey`, above) has done the first two.
+- A reload during the steps resumes them. Done or declined is remembered per game, and "No" to the whole tutorial declines these too.
+- Skip works at every step.
+
+Demo: `scenarios/test_casebook_tutorial`.
+
 ### Closing the case
 
 Every route that closes the case is warned. The closing choice, device or object says in the speaker's own voice that this closes it, and offers "Not yet". A report may name any number of suspects and nothing in it hints at how many are guilty. `closeHint` appears once every suspect has a verdict.
