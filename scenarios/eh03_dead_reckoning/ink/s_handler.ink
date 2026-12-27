@@ -73,7 +73,8 @@ Any two of those four, and they're a cultist.
 === logins_hint ===
 ~ hx_logins_n += 1
 { hx_logins_n:
-- 1: The bridge, engine, mess and sat-link PCs share one login. The captain has it. Two of them you can also reach from your laptop; the crew Wi-Fi box is in the radio room.
+- 1: The bridge, engine, mess and sat-link PCs share one login. The captain has it.
+    Two of them you can also reach from your laptop. The crew Wi-Fi box is in the radio room.
 - else: Ask the captain for access. If you'd rather not, her spare master card is in her key cabinet, and the login's printed on the sleeve.
 }
 -> hub

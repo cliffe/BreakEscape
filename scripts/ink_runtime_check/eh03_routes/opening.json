@@ -1,19 +1,10 @@
 {
  "steps": [
-  {
-   "talk": "handler",
-   "knot": "opening_call"
-  },
-  {
-   "lines": {
-    "Narrator": 1,
-    "Handler": 5
-   }
-  },
-  {
-   "expect": {
-    "s_briefing_done": true
-   }
-  }
+  {"note": "the opening on the quay, both choices end at the casebook and set s_briefing_done"},
+  {"talk": "handler_quay", "knot": "opening", "picks": ["not coming"]},
+  {"expect": {"s_call_answered": true, "s_briefing_done": true}},
+  {"tags": {"trigger_minigame:case-file mode=deduction": 1}},
+  {"talk": "handler_quay", "knot": "opening", "picks": ["Right"], "reload": "wipe"},
+  {"expect": {"s_briefing_done": true}}
  ]
 }

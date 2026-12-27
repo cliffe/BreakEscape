@@ -223,7 +223,17 @@ module BreakEscape
       assert_empty data['triggers'].select { |t| t['on'] == 'game_loaded' }.map { |t| t['id'] }
       bell = trigger('t_pq_last_bell')
       assert_equal({ 'type' => 'set_global', 'key' => 's_fight_hold', 'value' => true }, bell['actions'].first)
-      assert_ink(/=== opening_call ===\n(?:\s*\/\/[^\n]*\n)*~ s_call_answered = true/, ink('s_handler'))
+      # OB3: the opening is the in-person chat on the quay (handler_quay); its close lifts the hold however it closes.
+      quay = trigger('t_s_hold_on_quay_close')
+      assert_equal 'conversation_closed:handler_quay', quay['on']
+      assert_equal false, quay['once']
+      assert_includes quay['condition'], 's_call_answered'
+      assert_equal close['actions'], quay['actions']
+      assert_nil npc('handler')['timedConversation']
+      assert_equal true, npc('handler_quay').dig('behavior', 'initiallyHidden')
+      assert_equal 'opening', npc('handler_quay').dig('timedConversation', 'targetKnot')
+      assert_equal 's_briefing_done', npc('handler_quay').dig('timedConversation', 'skipIfGlobal')
+      assert_ink(/=== opening ===\n(?:\s*\/\/[^\n]*\n)*~ s_call_answered = true/, ink('s_handler_quay'))
     end
 
     test 'a knocked-out passenger or cook says nothing when the other is shot' do
