@@ -80,6 +80,8 @@ for (const fed of [true, false]) {
 test('the route mappings are one live and one on load per route then the tide pair, before the lesson, early-fight and go-below entries', () => {
     const sc = render(true);
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
+    // Order is pinned up to the Deep One's warning text; later work appends after it (older indexes still hold)
+    const pinned = handler.eventMappings.slice(0, handler.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:tide_deep_warned') + 1);
     // The nudge towards Eddie after an early tablet case is appended after everything else
     const nudge = (m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened';
     // The tide's go-below pairs (skip untold, complete with everyone unmasked) were appended after the nudge
@@ -88,8 +90,8 @@ test('the route mappings are one live and one on load per route then the tide pa
     // The laptop pair (9D item 2: laptop_desktop_opened sets lodge_laptop_opened, then the one laptop text) was appended after those
     // The gun warning's two texts (pickup, first draw) were appended after the laptop pair
     // The Deep One's warning text (tide slice 5) was appended after the gun warning pair
-    assert.deepEqual(handler.eventMappings.slice(-1).map((m) => m.eventPattern), ['global_variable_changed:tide_deep_warned'], 'the tide warning comes last');
-    const beforeTide = handler.eventMappings.slice(0, -1);
+    assert.deepEqual(pinned.slice(-1).map((m) => m.eventPattern), ['global_variable_changed:tide_deep_warned'], 'the tide warning comes last');
+    const beforeTide = pinned.slice(0, -1);
     assert.deepEqual(beforeTide.slice(-2).map((m) => m.eventPattern), ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned'], 'the gun warning pair comes just before it');
     const maps = beforeTide.slice(0, -2);
     assert.deepEqual(maps.slice(-2).map((m) => m.eventPattern),

@@ -311,7 +311,8 @@ test('opening the tablet case before meeting Eddie brings one text pointing to h
     const nudges = all.filter((m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened' && m.sendTimedMessage);
     assert.equal(nudges.length, 1);
     const [m] = nudges;
-    const later = all.slice(all.indexOf(m) + 1);
+    // Order is pinned up to the Deep One's warning text; later work appends after it (older indexes still hold)
+    const later = all.slice(all.indexOf(m) + 1, all.findIndex((x) => x.eventPattern === 'global_variable_changed:tide_deep_warned') + 1);
     const told = (x) => /^global_variable_changed:lodge_public_(mail|prints|coats)$/.test(x.eventPattern);
     // 1be186da8e: the laptop text's pair (the desktop opened, then the nudge), appended last
     const laptop = (x) => x.eventPattern === 'laptop_desktop_opened' || x.eventPattern === 'global_variable_changed:lodge_laptop_nudge';
