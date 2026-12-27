@@ -214,7 +214,9 @@ test('the person page has no pop-up: the row says it, with what proved a hearsay
     assert.equal(page.querySelector('[data-tip], button.ded-book-cluebtn'), null);
     for (const row of page.querySelectorAll('.ded-book-cluebtn')) { hover(row); click(row); }
     assert.equal(tipOf(scene), null);
-    assert.ok(page.querySelector('.ded-book-proof').textContent.length > 0);
+    const proof = page.querySelector('.ded-book-proof').textContent;
+    assert.match(proof, /Helen Venn/, 'the proof names who said it');
+    assert.match(proof, /^.+ backs Helen Venn up\.$|^Helen Venn was wrong: .+\.$/, `a backed or proved-false sentence: ${proof}`);
 });
 
 test('a clue only someone told you is hearsay in pencil, never Certain, and the same clue from them shows once', async () => {
@@ -368,4 +370,58 @@ test('one tab stop per ledger row; the arrow keys, Home and End move inside it',
     assert.equal(document.activeElement, b[4]);
     scene._deduction.render();
     assert.equal(boxes(scene, 'okafor')[4].getAttribute('tabindex'), '0', 'the row remembers its stop across a redraw');
+});
+
+const phone = async (fn) => {
+    const mm = window.matchMedia;
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+    try { return await fn(); } finally { window.matchMedia = mm; }
+};
+
+test('openKey with the book: a phone opens on the Key tab; a desktop keeps the key as a static page, with no sheet to eat Esc', async () => {
+    await phone(async () => {
+        const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
+        const { scene } = await open({ social, globals, params: { openKey: true } });
+        assert.equal(scene.container.querySelector('[data-control="key-sheet"]').getAttribute('aria-expanded'), 'true');
+        assert.ok(scene.container.querySelector('.ded-book-key'), 'the key page is drawn');
+    });
+    const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
+    const { scene } = await open({ social, globals, params: { openKey: true } });
+    assert.equal(scene._deduction._icon.keyOpen, false);
+    assert.ok(scene.container.querySelector('.ded-book-key'));
+});
+
+test('no leak in the book: a not-found tile has no clue, icon, fact id or label in any attribute or text', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    const bad = [...Object.keys(FX.A.deduction.clues), 'ic-', 'a_okafor_', 'a_marsh_', 'a_venn_', 'codex', 'brass', 'umbrella', 'notebook'];
+    const hid = [...scene.container.querySelectorAll('.ded-book-tile.ded-cell-hidden, .ded-book-tile.ded-cell-destroyed')];
+    assert.ok(hid.length > 5);
+    for (const el of hid) {
+        const html = el.outerHTML.toLowerCase();
+        for (const w of bad) assert.ok(!html.includes(w.toLowerCase()), `${w} leaked into ${el.outerHTML}`);
+        assert.equal(el.dataset.fact, undefined);
+        assert.ok(!el.querySelector('img.ded-glyph-img'));
+    }
+    for (const li of scene.container.querySelectorAll('.ded-book-person .ded-book-clue.is-empty')) {
+        assert.ok(!li.querySelector('img.ded-glyph-img'), 'an empty clue row shows only the topic type icon');
+    }
+});
+
+test('the book source sets text with textContent; a hostile name or clue text stays text', async () => {
+    for (const f of ['deduction-book-view.js', 'casebook-entries.js']) {
+        const src = readFileSync(join(js, 'minigames/intel-board', f), 'utf8');
+        assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(src), f);
+    }
+    const evil = '<img src=x onerror="window.__pwned=1">';
+    const f = bookFx();
+    for (const p of f.people) if (p.id === `${A}okafor` || p.id === `${A}venn`) p.name = `${evil}${p.name}`;
+    f.intelFacts.a_okafor_pass.text = `${evil} hall.`;
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    const { scene } = await open({ social, globals, heard: HEARD });
+    assert.equal(scene.container.querySelectorAll('img[onerror]').length, 0);
+    assert.ok(scene.container.textContent.includes(evil), 'the name is drawn as text');
+    hover(boxes(scene, 'okafor')[0]);
+    assert.equal(scene.container.querySelectorAll('img[onerror]').length, 0);
+    assert.ok(tipOf(scene).textContent.includes(evil));
+    assert.equal(window.__pwned, undefined);
 });
