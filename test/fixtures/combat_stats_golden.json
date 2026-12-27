@@ -10313,7 +10313,9 @@
      "glanceFloor": null
     }
    },
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "bram_phone"
+   ]
   },
   "test_triage_message_globals": {
    "fightDifficulty": "story",

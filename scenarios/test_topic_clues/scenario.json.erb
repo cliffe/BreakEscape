@@ -5,6 +5,11 @@
   "gameClock": {
     "start": "Tue 07:30"
   },
+  "networks": {
+    "tc_lan": {
+      "name": "Store LAN"
+    }
+  },
   "show_scenario_brief": "on_resume",
   "endGoal": "Nothing at stake. A test of every topic-clue source, ending with a knock-out search.",
   "startRoom": "tc_office",
@@ -32,6 +37,15 @@
         "mode": "deduction"
       },
       "observations": "Your casebook. The key is at the top."
+    },
+    {
+      "type": "pc",
+      "id": "tc_dropbox",
+      "name": "Network drop box",
+      "sprite": "drop_box1",
+      "takeable": true,
+      "rogueDevice": true,
+      "observations": "A drop box. Plug it into a network port."
     },
     {
       "type": "phone",
@@ -194,6 +208,23 @@
             "logSource": "camera_stills"
           },
           "observations": "Stills from the quay camera."
+        },
+        {
+          "type": "pc",
+          "id": "tc_wall_port",
+          "name": "Wall port",
+          "sprite": "network_rack1",
+          "position": {
+            "x": 9,
+            "y": 4
+          },
+          "takeable": false,
+          "networkJack": true,
+          "network": "tc_lan",
+          "jackConfirm": "Plug the drop box into this port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A spare network port.",
+          "observations": "A network port on the wall."
         }
       ],
       "npcs": [
@@ -300,7 +331,11 @@
             "facePlayer": true,
             "hostile": {}
           },
-          "role": "staff"
+          "role": "staff",
+          "creds": {
+            "username": "cole",
+            "password": "lantern7"
+          }
         }
       ]
     },
@@ -357,7 +392,12 @@
             "y": 3
           },
           "takeable": false,
-          "observations": "A desktop computer on the store-room bench."
+          "observations": "A desktop computer on the store-room bench.",
+          "lockType": "login",
+          "postitNote": "cole / lantern7",
+          "loginPicker": "accounts",
+          "network": "tc_lan",
+          "host": "STORE-PC"
         },
         {
           "type": "notes",
@@ -1110,8 +1150,8 @@
             "hidden": true
           },
           "key_medal": {
-            "text": "Wears a lifeboat medal.",
-            "said": "Wears a lifeboat medal.",
+            "text": "Has a lifeboat medal.",
+            "said": "Got a lifeboat medal, years back.",
             "x": "a lifeboat medal"
           },
           "key_tattoo": {
@@ -1125,8 +1165,8 @@
             "x": "an old wreck coin"
           },
           "bel_badge": {
-            "text": "Wears a museum volunteer's badge.",
-            "said": "Wears a museum badge.",
+            "text": "Has a museum volunteer's badge.",
+            "said": "Got a museum badge.",
             "x": "a museum badge"
           },
           "bel_compass": {
@@ -1140,13 +1180,13 @@
             "x": "a spyglass"
           },
           "bel_souwester": {
-            "text": "Wears a yellow sou'wester.",
-            "said": "Wears that yellow sou'wester.",
-            "x": "that yellow sou'wester"
+            "text": "Keeps a yellow sou'wester.",
+            "said": "Keeps a yellow sou'wester.",
+            "x": "a yellow sou'wester"
           },
           "bel_whistle": {
-            "text": "Wears a bosun's whistle on a cord.",
-            "said": "Wears a bosun's whistle.",
+            "text": "Has a bosun's whistle on a cord.",
+            "said": "Got an old bosun's whistle.",
             "x": "a bosun's whistle"
           }
         },
