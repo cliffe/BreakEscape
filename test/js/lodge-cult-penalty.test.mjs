@@ -83,7 +83,7 @@ test('(g) the win and LOST endings are exclusive: their conditions never both ho
     assert.ok(!fires(lost, { lodge_fed: false, lodge_lost: true, lodge_ending: false }), 'a forged lodge_lost without the server-written lodge_fed rolls nothing');
     // the LOST screen
     assert.deepEqual([lost.headerText, lost.statusText, lost.outcome, lost.caseClosedLine, lost.fade], ['THE RITE WAS FINISHED', 'LOST', 'active', false, true]);
-    assert.deepEqual(lost.closingCard.lines.map((l) => l.text), ['The rite was finished. Father Dagon took the lodge and everything in it.']);
+    assert.deepEqual(lost.closingCard.lines.map((l) => l.text), ['The rite was finished. Father Dagon took the lodge and everything in it.', 'SAFETYNET has filed it as a blocked storm drain. The council has been asked to check the pumps.']);
     assert.ok(!lost.credits.some((l) => l.text === 'Dagon fed on every mistake.'), 'the member lines are the list (c4r1 m18)');
     assert.deepEqual(lost.credits.slice(0, 2).map((l) => l.text), ["MEMBERS' NIGHT", 'LOST']);
     assert.ok(!lost.credits.some((l) => /^Your handler/.test(l.text)));
@@ -212,12 +212,17 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
     for (const t of [sc.scenario_brief, sc.social.deduction.stakes.briefText]) {
         // PQ 7b R1 M4: the stakes describe the personal-quest case (help, fight, name an innocent), not the old vouch rule.
         assert.match(t, /Name an innocent and the tide comes in sooner\./);
-        assert.match(t, /Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite\./);
+        assert.match(t, /Help a member with their errand and their file fills in, but if they're in on it, you have helped them\./);
     }
-    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the stronger the thing below is.');
+    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping anyone who\'s in on it, bring the tide in. Helping the honest and beating the guilty push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the harder it goes for you down there.');
     // the stated most is the drift's own cap, (until - start) levels in feet
     assert.equal(((sc.doom.drift.until - sc.doom.start) * sc.doom.display.scale).toFixed(1), '0.6');
-    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: robes on the stair', 'Eye: the thing below will be awake', 'Skull: the rite begins']);
+    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: trouble on the stairs', 'Eye: a harder fight below', 'Skull: too late, it begins']);
+    // The tide panel and the casebook's signs can be read before the second call, which is the first to
+    // speak of a rite, so none of these may.
+    const early = [sc.doom.description, ...sc.doom.thresholds.map((t) => t.label),
+        ...Object.values(sc.social.deduction.clues).flatMap((c) => [c.label, c.clause])];
+    for (const line of early.filter(Boolean)) assert.doesNotMatch(line, /\b(rite|circle|cult\w*|dagon|robes?)\b/i, line);
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
     // The gauge line is said once in the handler, in tide_how (the hub's "How does the tide work?")
     assert.equal(handler.split('Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.').length - 1, 1, 'said once, in tide_how');

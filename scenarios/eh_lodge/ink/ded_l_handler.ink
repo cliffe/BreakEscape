@@ -79,6 +79,8 @@ VAR ded_l_quayle_cold = false // Synced scenario global
 VAR ded_l_hargreaves_show_refused = false // Synced scenario global
 VAR ded_l_hargreaves_cold = false // Synced scenario global
 VAR lodge_inside = false // Synced scenario global
+VAR lodge_turn_on = false // Scenario global, true in every game made since the turn call: an older game hears the rules in the first call
+VAR lodge_turn_heard = false // Synced scenario global: the turn call ran to its end (Father Dagon has been told)
 VAR lodge_picks_held = false // Server-written from the inventory (heldItemGlobals), as are the four below
 VAR lodge_print_kit_held = false
 VAR lodge_keylogger_held = false
@@ -152,23 +154,54 @@ This case's progress won't carry over. Start over won't help.
 + [Who opened it?]
     Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
 + [Go on.]
-    Cultists, a sea god and a bar. I've had worse evenings. Here's what I know.
-- As far as the lodge knows, you're a hopeful new member. Five members are under suspicion. The staff aren't. Leave them out of it.
-Each member has four columns in your casebook: Where, Online, Bag and Mail. Any two signs, and they're a cultist. One proves nothing.
-What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
-The tide isn't weather. The rite is waking Dagon, and the water rises with him.
-Every cultist you beat weakens the rite, and the water drops with it.
-Fight an honest member and the tide comes in fast. #delivery: slow, dry
+- I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them.
+We've traced what looks like ENTROPY activity to the Athenaeum. One or two of the five members are dealing with them.
+Find out who, and what for. As far as the lodge knows, you're a hopeful new member.
+The staff aren't involved. Leave them out of it.
+Each member has four columns in your casebook: Where, Online, Bag and Mail. Each column has a sign to look for.
+Two of these four signs and a member is in on it. One proves nothing. #delivery: slow, dry
+// A game made before the turn call (no lodge_turn_on in its scenario) never rings it: the rules it carries are said here, as before
+{ not lodge_turn_on:
+    What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
+    The tide isn't weather. The rite is waking Dagon, and the water rises with him.
+    Every cultist you beat weakens the rite, and the water drops with it.
+    Fight an honest member and the tide comes in fast. #delivery: slow, dry
+    -> gun_lines ->
+    -> last_bell_line ->
+    -> lesson_offer ->
+}
+- ~ eh_briefing_done = true
+// lodge_evening_started starts the evening's clocks (tide drift, last bell, quay glimpse, laptop text). Heard to the end,
+// it comes on here with the briefing, as eh_briefing_done always did. Cut short, the hang-up trigger sets it; never
+// answered, the porch or the fallback timer does (scenario triggers t_lodge_evening_*, timer lodge_evening_fallback_t).
+{
+- lodge_inside:
+    Get to work. Call me when you know who. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
+- else:
+    Go north through the porch into the foyer. The door bolts behind you, so look around out here first. Call me when you know who. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
+}
+#exit_conversation
+-> DONE
+
+=== gun_lines ===
+// The gun warning, said once (lodge_gun_told is set on its last line, so a hang-up before then still gets the text)
 { player_role == "private_eye" and not lodge_gun_told:
     You've got a revolver. Point it at anyone and you're calling out everyone in the room. They'll all come at you.
     Search whoever goes down. If they're one of them, you'll find what they carry.
     ~ lodge_gun_told = true
     If not, you've hurt someone for nothing, and it will cost you. #set_global:lodge_gun_told:true #set_global:lodge_gun_warned:true
 }
+->->
+
+=== last_bell_line ===
 {
-- lodge_evening_started: Go below on a high tide and he's stronger. You've under an hour now before the last bell.
-- else: Go below on a high tide and he's stronger. You've about an hour before the last bell.
+- lodge_evening_started: Go below on a high tide and Dagon's stronger. You've got under an hour before the last bell.
+- else: Go below on a high tide and Dagon's stronger. You've got about an hour before the last bell.
 }
+->->
+
+=== lesson_offer ===
+// The opening lesson offer: the turn call makes it (an old game's first call does)
 + [Talk me through the first few clues.]
     ~ lodge_lesson_on = true
     Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
@@ -185,16 +218,33 @@ Fight an honest member and the tide comes in fast. #delivery: slow, dry
     ~ lodge_lesson_quiet = true
     #set_global:lodge_lesson_quiet:true
     Fine. It's all in your casebook. Call me if you're stuck. #set_global:lodge_lesson_off:true
-- ~ eh_briefing_done = true
-// lodge_evening_started starts the evening's clocks (tide drift, last bell, quay glimpse, laptop text). Heard to the end,
-// it comes on here with the briefing, as eh_briefing_done always did. Cut short, the hang-up trigger sets it; never
-// answered, the porch or the fallback timer does (scenario triggers t_lodge_evening_*, timer lodge_evening_fallback_t).
+- ->->
+
+=== turn_call ===
+// lint: call-knot
+// The turn (OPENING-BUILD): rings once, on the first entry to the foyer (handler eventMapping, onceOnly; a game_loaded
+// twin re-offers it after a reload). The only place before the undercroft that tells the player about Father Dagon.
+// ENTROPY's part stays a sale of data: it names no member and touches no casebook cell.
+// It sets lodge_turn_heard on its last line, and never eh_briefing_done or lodge_evening_started (the clocks).
 {
-- lodge_inside:
-    Open your casebook and get to work. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
-- else:
-    Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true #set_global:lodge_evening_started:true
+- call_is_callback:
+    You called back. Good.
+    An update. ENTROPY's only part was a sale: stolen survey data about the sea floor. They never asked what it was for.
+- else: An update. ENTROPY's only part was a sale: stolen survey data about the sea floor. They never asked what it was for.
 }
+The buyers are a circle who think a sea god, Father Dagon, sleeps under the lodge.
+Tonight's rite is to wake him, and the water rises with him.
++ [A sea god. Seriously?]
+    I've seen the tide gauge. Tonight, I'm taking him seriously.
++ [What does that change?]
+    Up here, not much. Below, everything.
+- Members will ask you for errands. Run one for the circle and you've helped the rite. Beat one of them and the water drops.
+Fight an honest member and the tide comes in fast. #delivery: slow, dry
+-> gun_lines ->
+-> last_bell_line ->
+-> lesson_offer ->
+~ lodge_turn_heard = true
+That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 #exit_conversation
 -> DONE
 
@@ -202,11 +252,11 @@ Fight an honest member and the tide comes in fast. #delivery: slow, dry
 // Where to get the first clue: said in the call, and again by the thread's late opt-in
 {
 - not se_intel_lodge_quayle_b:
-    Once you're inside, find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
+    Find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
     If she won't show you, Mei Lin Hargreaves is in there too. Same again, with her folder.
     When you've found something, I'll text you.
 - else:
-    Once you're inside, find Mei Lin Hargreaves in the library, off the hall. One friendly question, then ask about her folder.
+    Find Mei Lin Hargreaves in the library, off the hall. One friendly question, then ask about her folder.
     When you've found something, I'll text you.
 }
 ->->
@@ -219,6 +269,10 @@ Fight an honest member and the tide comes in fast. #delivery: slow, dry
     -> after_finale
 }
 { eh_briefing_done:
+    // The turn call is ringing or left as Call back: a pointer, then the menu (Father Dagon is told only in the call)
+    { lodge_turn_on and lodge_inside and not lodge_turn_heard and not (pq_seal or pq_last_bell or pq_wrong_ko_finale):
+        Answer my call, or call me back. There's an update on the case.
+    }
     -> hub
 }
 // The way below opens without the briefing too: the last bell rings for a player who never heard it, and Go below is on the hub
@@ -288,7 +342,7 @@ Fight an honest member and the tide comes in fast. #delivery: slow, dry
 === hub_wait ===
 // The exit now says the next step, so it gives something: a state-based nudge, not a random bark.
 { any_public():
-    Fine. Keep unmasking cultists. When you think you've found them all, choose Report in.
+    Fine. Keep unmasking whoever's in on it. When you think you've found them all, choose Report in.
 - else:
     Fine. Talk to the members first and watch your casebook fill. Call me when you've something for the board.
 }
@@ -307,7 +361,7 @@ Hold on. Checking the board. #report_in:
 { pq_all_revealed:
     -> rite_ready
 }
-At least one cultist hasn't been unmasked yet. Look again at anyone you haven't cleared.
+At least one of them hasn't been unmasked yet. Look again at anyone you haven't cleared.
 -> hub.choices
 
 === rite_ready ===
@@ -342,10 +396,10 @@ Checking the board. #report_in:
     -> rite_ready
 }
 { pq_ded_l_quayle_wronged or pq_ded_l_menon_wronged or pq_ded_l_oduya_wronged or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_wronged:
-    Not yet.
-    The way down opens once every cultist is unmasked, or once you've done an errand for an honest member, if there's one left to help.
+    Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.
+    That's if there's one left to help.
 - else:
-    Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.
+    Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.
 }
 -> hub.choices
 
@@ -392,12 +446,12 @@ Ask people to show you things. What you see counts. What they claim doesn't.
 = key
 ~ handler_tip_key_seen = true
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
-Read the key on the board closely. Any two of its four signs make a cultist. One proves nothing.
+Read the key on the board closely. Two of its four signs and a member is in on it. One proves nothing.
 -> hub.choices
 
 = deduced
 ~ handler_tip_deduced_seen = true
-If someone has two signs, they're in the circle. Three ruled out, and they're cleared. Count it yourself; the board won't do it for you.
+If someone has two signs, they're in on it. Three ruled out, and they're cleared. Count it yourself; the board won't do it for you.
 -> hub.choices
 
 = errands
@@ -406,7 +460,7 @@ If someone has two signs, they're in the circle. Three ruled out, and they're cl
     -> hub.choices
 }
 An errand pays off differently by member. An honest member helps you back.
-Do one for a cultist and they unmask, and the tide rises.
+Do one for someone in on it and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
 ~ handler_errands_told = true
 -> hub.choices
@@ -415,10 +469,19 @@ Hold each of them up against the key. That's all my wisdom.
 // Hub only (hidden once pq_finale is set, so it is still there after the seal and the last bell). Voiced; repeatable.
 // The gauge's three marks, what moves the tide, when it stops, and the fourth-wall line: the gauge is the difficulty.
 // Matches the doom sources (tide-story PLAN §7.4).
-Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
-The rite pushes it up slowly. A cultist's errand, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
-Beating a cultist brings it down. So does an errand for an honest member.
-It stops moving when you go below. Low tide, you face his shadow. Full tide, all of him.
+// Before the turn call (lodge_turn_on, not yet heard) it names no rite and no Dagon: they are the turn call's to tell
+{
+- lodge_turn_heard or not lodge_turn_on:
+    Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
+    The rite pushes it up slowly. A cultist's errand, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
+    Beating a cultist brings it down. So does an errand for an honest member.
+    It stops moving when you go below. Low tide, you face his shadow. Full tide, all of him.
+- else:
+    Your tide gauge. It creeps up slowly as the evening goes on.
+    An errand for anyone in on it, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
+    Beating anyone in on it brings it down. So does an errand for an honest member.
+    It stops moving when you go below. The higher it is then, the harder it gets.
+}
 And yes, the gauge is the difficulty setting. #delivery: dry
 -> hub.choices
 

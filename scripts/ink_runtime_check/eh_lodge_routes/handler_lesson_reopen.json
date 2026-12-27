@@ -12,9 +12,27 @@
    "talk": "handler",
    "knot": "brief_call",
    "picks": [
-    "Go on",
+    "Go on"
+   ]
+  },
+  {
+   "notSaid": [
+    "[choice] Talk me through",
+    "Dagon"
+   ]
+  },
+  {
+   "talk": "handler",
+   "knot": "turn_call",
+   "picks": [
+    "What does that change",
     "Talk me through"
    ]
+  },
+  {
+   "expect": {
+    "lodge_turn_heard": true
+   }
   },
   {
    "set": {
