@@ -1,0 +1,14 @@
+{ "steps": [
+  {"note":"errand done, the hand-in reveals them"},
+  {"talk":"lorna","picks":["Quiet tonight","have a look"]},
+  {"set":{"pq_v_lorna_taken":true,"pq_v_lorna_ready":true}},
+  {"answer":{"pq_v_lorna_handed":true,"pq_v_lorna_revealed":true}},
+  {"talk":"lorna","picks":["got the head office","Here it is"]},
+  {"tags":{"quest:v_lorna":1}},
+  {"expect":{"pq_v_lorna_handed":true,"pq_v_lorna_revealed":true}},
+  {"visits":{"quest_speech":1}},
+  {"talk":"lorna"},
+  {"visits":{"quest_speech":1}},
+  {"talk":"lorna","reload":"page"},
+  {"visits":{"quest_speech":1}}
+] }

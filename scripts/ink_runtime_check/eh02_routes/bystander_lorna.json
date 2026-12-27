@@ -1,0 +1,16 @@
+{ "steps": [
+  {"note":"one line after someone else goes down, once only"},
+  {"talk":"lorna","picks":["Quiet tonight","have a look"]},
+  {"visits":{"saw_ko":0}},
+  {"set":{"pq_v_rhys_beaten":true}},
+  {"talk":"lorna"},
+  {"visits":{"saw_ko":1}},
+  {"expect":{"v_lorna_saw_ko":true}},
+  {"talk":"lorna"},
+  {"visits":{"saw_ko":1}},
+  {"set":{"pq_v_samira_wronged":true,"pq_v_colin_beaten":true}},
+  {"talk":"lorna"},
+  {"visits":{"saw_ko":1}},
+  {"talk":"lorna","reload":"wipe"},
+  {"visits":{"saw_ko":1}}
+] }

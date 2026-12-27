@@ -1,0 +1,16 @@
+{ "steps": [
+  {"talk":"zadok","picks":["Lived"],"cutAfter":1},
+  {"expect":{"lore_z_1":false}},
+  {"talk":"zadok","reload":"wipe"},
+  {"offered":["Lived"]},
+  {"talk":"zadok","picks":["Lived"],"cutAfter":2},
+  {"expect":{"lore_z_1":false}},
+  {"talk":"zadok","reload":"wipe","picks":["Lived","town pay"],"cutAfter":1},
+  {"expect":{"lore_z_1":true,"lore_z_2":false}},
+  {"talk":"zadok","reload":"wipe"},
+  {"offered":["town pay"]},
+  {"talk":"zadok","picks":["town pay","keeps it going"],"cutAfter":2},
+  {"expect":{"lore_z_2":true,"lore_z_3":false}},
+  {"talk":"zadok","reload":"wipe"},
+  {"offered":["keeps it going"]}
+] }

@@ -1,0 +1,14 @@
+{ "steps": [
+  {"note":"errand done, the hand-in reveals them"},
+  {"talk":"colin","picks":["eye out"]},
+  {"set":{"pq_v_colin_taken":true,"pq_v_colin_ready":true}},
+  {"answer":{"pq_v_colin_handed":true,"pq_v_colin_revealed":true}},
+  {"talk":"colin","picks":["got your key ring","Here you are"]},
+  {"tags":{"quest:v_colin":1}},
+  {"expect":{"pq_v_colin_handed":true,"pq_v_colin_revealed":true}},
+  {"visits":{"quest_speech":1}},
+  {"talk":"colin"},
+  {"visits":{"quest_speech":1}},
+  {"talk":"colin","reload":"page"},
+  {"visits":{"quest_speech":1}}
+] }

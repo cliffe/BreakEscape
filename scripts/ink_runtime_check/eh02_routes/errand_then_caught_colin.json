@@ -1,0 +1,13 @@
+{ "steps": [
+  {"note":"hand-in reveal, then knocked out: each speech once"},
+  {"talk":"colin","picks":["eye out"]},
+  {"set":{"pq_v_colin_taken":true,"pq_v_colin_ready":true}},
+  {"answer":{"pq_v_colin_handed":true,"pq_v_colin_revealed":true}},
+  {"talk":"colin","picks":["got your key ring","Here you are"]},
+  {"visits":{"quest_speech":1,"caught_speech":0}},
+  {"set":{"pq_v_colin_beaten":true}},
+  {"talk":"colin"},
+  {"visits":{"quest_speech":1,"caught_speech":1}},
+  {"talk":"colin"},
+  {"visits":{"quest_speech":1,"caught_speech":1}}
+] }
