@@ -75,8 +75,12 @@ function social() {
     };
 }
 
-function game() {
+function game(extra = []) {
     const sc = social();
+    for (const id of extra) {
+        sc.mailClient.accounts.push({ id, address: `${id}@freemail.example`, displayName: 'B', kind: 'given', person: null, mailbox: id, spoofsFrom: false });
+        sc.mailClient.mailboxes.push({ id });
+    }
     window.gameScenario = { social: sc };
     window.gameState = { globalVariables: { se_intel_hampshire_name: true, se_intel_open_role: true } };
     const scheduler = new MailScheduler({ now: () => 0 });
@@ -85,7 +89,7 @@ function game() {
         const host = document.getElementById('host');
         host.textContent = '';
         const scene = new MailClientMinigame(host, {
-            social: sc, mailClient: sc.mailClient, accountIds: ['guest', 'freemail'], scheduler,
+            social: sc, mailClient: sc.mailClient, accountIds: ['guest', 'freemail', ...extra], scheduler,
             mailState: scheduler.state, globals: window.gameState.globalVariables,
             maxSends: 3, returnTo: { sceneType: 'episode-runner' }
         });
@@ -188,4 +192,18 @@ test('55: a second game never sees the first game\'s draft', () => {
     assert.notEqual(t.composer.draft().templates.pretext, 'pretext_apply');
     assert.equal(two.scheduler.state.drafts.guest, undefined);
     t.cleanup();
+});
+
+test('m3: carried through a second account untouched to a third, a send clears the first and third drafts', () => {
+    const { open, scheduler } = game(['burner']);
+    const s = open();
+    s.openCompose();
+    writeHalf(s.composer);
+    assert.ok(s.switchAccount('freemail'));
+    assert.ok(s.switchAccount('burner'));
+    assert.equal(s.composer.carriedFrom, 'guest', 'still the first account\'s draft');
+    s._clearDraft();   // what a judged send does for the open account
+    assert.equal(scheduler.state.drafts.burner, undefined);
+    assert.equal(scheduler.state.drafts.guest, undefined);
+    s.cleanup();
 });
