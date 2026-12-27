@@ -30,10 +30,9 @@ v_gone = lambda do |flag, cond|
   { 'hiddenIf' => cond, 'eventMappings' => [{ 'eventPattern' => "global_variable_changed:#{flag}", 'condition' => cond, 'setVisible' => false, 'fireOnlyWhenLoaded' => true }] }
 end
 v_crew = lambda do |s, name, sprite, x, y|
-  # Beatrix is on the foredeck however the night went, short of a fight (t_s_foredeck says which); the others only if helped.
-  # A member's record may not read how a fight went (DL51), hence her relay global.
-  gone = s == 'beatrix' ? v_gone.call('s_beatrix_forward', 'globalVars.s_beatrix_forward === true') :
-                          v_gone.call('s_on_foredeck', "globalVars.s_on_foredeck === true && globalVars.pq_#{s}_helped === true")
+  # Beatrix is on the foredeck however the night went, short of a fight; the others only if helped. t_s_foredeck decides,
+  # and only then: a member's record may not read how their story went (DL51), hence one relay global each.
+  gone = v_gone.call("s_#{s}_forward", "globalVars.s_#{s}_forward === true")
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
@@ -78,6 +77,10 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
     "s_on_foredeck": false,
     "s_cap_forward": false,
     "s_beatrix_forward": false,
+    "s_dev_forward": false,
+    "s_joan_forward": false,
+    "s_conor_forward": false,
+    "s_luis_forward": false,
     "s_briefing_done": false,
     "s_debrief_go": false,
     "s_signoff_told": false,
@@ -695,6 +698,9 @@ v_fore << v_cap
       "actions": [ { "type": "set_global", "key": "s_on_foredeck", "value": true },
         { "type": "set_global", "key": "s_beatrix_forward", "value": true,
           "condition": "globalVars.pq_beatrix_beaten !== true && globalVars.pq_beatrix_wronged !== true" },
+<% %w[dev joan conor luis].each do |s| %>
+        { "type": "set_global", "key": "s_<%= s %>_forward", "value": true, "condition": "globalVars.pq_<%= s %>_helped === true" },
+<% end %>
 <%# The captain goes forward in Beatrix's place (captain_bow), so she leaves her cabin. %>
         { "type": "set_global", "key": "s_cap_forward", "value": true,
           "condition": <%= %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === true" }.join(' || ').to_json %> } ] },
