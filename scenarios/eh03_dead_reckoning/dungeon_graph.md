@@ -9,12 +9,12 @@ A night crossing on a small cargo ship. Someone aboard is changing the course, a
 | Metric | Value |
 |---|---|
 | Story aims | 2 |
-| Total tasks | 5 (0 optional) |
+| Total tasks | 6 (2 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 16 |
+| Physical locks | 19 |
 | AND-gate convergences | 0 |
-| Rooms | 13 |
-| Puzzle graph nodes / edges | 29 / 26 |
+| Rooms | 14 |
+| Puzzle graph nodes / edges | 44 / 53 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -41,6 +41,8 @@ A night crossing on a small cargo ship. Someone aboard is changing the course, a
 | Rounded rectangle | Amber | NPC in room (Rooms & Contents only) |
 
 Edges: `-->` solid = hard dependency; `-.->` dashed = soft / narrative dependency or optional path.
+  Network edges: weak_ node: a weakness a check can find on a host or device, hung from it or from its network.
+  Network edges: tech_ node: a technique card, drawn to each weakness it matches; a weakness may grant a session (to the host sign-in) or a credential.
 
 The `▶` node marks the player's starting room.
 
@@ -73,24 +75,31 @@ flowchart TD
   engine_control("Engine Control")
   door_foredeck["Foredeck<br/>Password lock"]
   foredeck("Foredeck")
-  lock_autopilot_pc["Autopilot PC<br/>Password lock"]
+  bridge("Bridge")
+  pick_set_forensic_examiner_only{"Pick set (Forensic examiner only)"}
+  lock_conor_toolbox["Conor Toolbox"]
+  lock_joan_drawer["Joan Drawer"]
+  lock_footlocker_dev["Footlocker Dev"]
+  lock_footlocker_joan["Footlocker Joan"]
+  lock_footlocker_conor["Footlocker Conor"]
+  lock_footlocker_luis["Footlocker Luis"]
+  lock_footlocker_beatrix["Footlocker Beatrix"]
+  lock_autopilot_pc["Autopilot PC<br/>Sign-in"]
   lock_dev_phone["Dev's phone<br/>PIN lock"]
   lock_key_cabinet["Key cabinet<br/>Key lock"]
-  lock_conor_toolbox["Conor's toolbox<br/>Key lock"]
   lock_scanner_pc["Scanner PC<br/>Password lock"]
-  lock_satlink_terminal["Sat-link terminal<br/>Password lock"]
+  lock_satlink_terminal["Sat-link terminal<br/>Sign-in"]
   lock_mess_pc["Mess PC<br/>Password lock"]
-  lock_joan_drawer["Log drawer<br/>Key lock"]
   lock_engine_pc["Engine PC<br/>Password lock"]
-  lock_footlocker_dev["Dev's footlocker<br/>Key lock"]
-  lock_footlocker_joan["Joan's footlocker<br/>Key lock"]
-  lock_footlocker_conor["Conor's footlocker<br/>Key lock"]
-  lock_footlocker_luis["Luis's footlocker<br/>Key lock"]
-  lock_footlocker_beatrix["Beatrix's footlocker<br/>Key lock"]
-  bridge("Bridge")
-  captain_cabin("Captain")
-  radio_room("Radio Room")
+  card_ship_eng_02{"Engine room card<br/>(Kit Barlow)"}
   mess("Mess")
+  signin_ship_watch{"Ship crew sign-in<br/>(ormecrew)"}
+  radio_room("Radio Room")
+  net_crew_wifi("Crew Wi-Fi<br/>Network<br/>(sweep to list)")
+  weak_autopilot_pc_maintenance_maker_login["Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium<br/>fixed if lap_autopilot_pc_shut"]
+  weak_satlink_terminal_signin_crew_login["Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium<br/>fixed if lap_satlink_terminal_shut"]
+  wifiap_crew_ap["Crew Wi-Fi box<br/>Wi-Fi access point"]
+  captain_cabin("Captain")
   crew_corridor("Crew corridor")
   open_deck("Open deck")
   cabin_dev("Dev's cabin")
@@ -98,9 +107,25 @@ flowchart TD
   cabin_conor("Conor's cabin")
   cabin_luis("Luis's cabin")
   cabin_beatrix("Beatrix's cabin")
+  tech_no_password{"No password set"}
+  cred_src_card_no_password{"Technique: No password set"}
+  tech_default_logins{"Default logins"}
+  cred_src_card_default_logins{"Technique: Default logins"}
+  tech_shared_accounts{"Shared accounts"}
+  cred_src_card_shared_accounts{"Technique: Shared accounts"}
+  tech_missing_updates{"Missing updates"}
+  cred_src_card_missing_updates{"Technique: Missing updates"}
 
   door_engine_control --> engine_control
   door_foredeck --> foredeck
+  bridge --> pick_set_forensic_examiner_only
+  pick_set_forensic_examiner_only --> lock_conor_toolbox
+  pick_set_forensic_examiner_only --> lock_joan_drawer
+  pick_set_forensic_examiner_only --> lock_footlocker_dev
+  pick_set_forensic_examiner_only --> lock_footlocker_joan
+  pick_set_forensic_examiner_only --> lock_footlocker_conor
+  pick_set_forensic_examiner_only --> lock_footlocker_luis
+  pick_set_forensic_examiner_only --> lock_footlocker_beatrix
   bridge --> lock_autopilot_pc
   bridge --> lock_dev_phone
   captain_cabin --> lock_key_cabinet
@@ -115,6 +140,17 @@ flowchart TD
   cabin_conor --> lock_footlocker_conor
   cabin_luis --> lock_footlocker_luis
   cabin_beatrix --> lock_footlocker_beatrix
+  mess --> card_ship_eng_02
+  card_ship_eng_02 --> door_engine_control
+  radio_room --> signin_ship_watch
+  signin_ship_watch --> lock_autopilot_pc
+  signin_ship_watch --> lock_satlink_terminal
+  net_crew_wifi -->|exposes| lock_autopilot_pc
+  net_crew_wifi -->|exposes| lock_satlink_terminal
+  net_crew_wifi -->|maintenance| weak_autopilot_pc_maintenance_maker_login
+  net_crew_wifi -->|signin| weak_satlink_terminal_signin_crew_login
+  radio_room --> wifiap_crew_ap
+  wifiap_crew_ap --> net_crew_wifi
   bridge --> captain_cabin
   bridge --> radio_room
   bridge --> mess
@@ -125,9 +161,19 @@ flowchart TD
   crew_corridor --> cabin_conor
   crew_corridor --> cabin_luis
   crew_corridor --> cabin_beatrix
+  cred_src_card_no_password --> tech_no_password
+  cred_src_card_default_logins --> tech_default_logins
+  tech_default_logins --> weak_autopilot_pc_maintenance_maker_login
+  cred_src_card_shared_accounts --> tech_shared_accounts
+  tech_shared_accounts --> weak_satlink_terminal_signin_crew_login
+  cred_src_card_missing_updates --> tech_missing_updates
+  weak_autopilot_pc_maintenance_maker_login -->|grants session| lock_autopilot_pc
+  weak_satlink_terminal_signin_crew_login -->|grants session| lock_satlink_terminal
 
-  class door_engine_control,door_foredeck,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_conor_toolbox,lock_scanner_pc,lock_satlink_terminal,lock_mess_pc,lock_joan_drawer,lock_engine_pc,lock_footlocker_dev,lock_footlocker_joan,lock_footlocker_conor,lock_footlocker_luis,lock_footlocker_beatrix lock
-  class engine_control,foredeck,bridge,captain_cabin,radio_room,mess,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class door_engine_control,door_foredeck,lock_conor_toolbox,lock_joan_drawer,lock_footlocker_dev,lock_footlocker_joan,lock_footlocker_conor,lock_footlocker_luis,lock_footlocker_beatrix,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_mess_pc,lock_engine_pc,weak_autopilot_pc_maintenance_maker_login,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
+  class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class pick_set_forensic_examiner_only,card_ship_eng_02,signin_ship_watch,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates key
+  class cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates item
   class node_start start
 ```
 
@@ -189,24 +235,31 @@ flowchart TD
   engine_control("Engine Control")
   door_foredeck["Foredeck<br/>Password lock"]
   foredeck("Foredeck")
-  lock_autopilot_pc["Autopilot PC<br/>Password lock"]
+  bridge("Bridge")
+  pick_set_forensic_examiner_only{"Pick set (Forensic examiner only)"}
+  lock_conor_toolbox["Conor Toolbox"]
+  lock_joan_drawer["Joan Drawer"]
+  lock_footlocker_dev["Footlocker Dev"]
+  lock_footlocker_joan["Footlocker Joan"]
+  lock_footlocker_conor["Footlocker Conor"]
+  lock_footlocker_luis["Footlocker Luis"]
+  lock_footlocker_beatrix["Footlocker Beatrix"]
+  lock_autopilot_pc["Autopilot PC<br/>Sign-in"]
   lock_dev_phone["Dev's phone<br/>PIN lock"]
   lock_key_cabinet["Key cabinet<br/>Key lock"]
-  lock_conor_toolbox["Conor's toolbox<br/>Key lock"]
   lock_scanner_pc["Scanner PC<br/>Password lock"]
-  lock_satlink_terminal["Sat-link terminal<br/>Password lock"]
+  lock_satlink_terminal["Sat-link terminal<br/>Sign-in"]
   lock_mess_pc["Mess PC<br/>Password lock"]
-  lock_joan_drawer["Log drawer<br/>Key lock"]
   lock_engine_pc["Engine PC<br/>Password lock"]
-  lock_footlocker_dev["Dev's footlocker<br/>Key lock"]
-  lock_footlocker_joan["Joan's footlocker<br/>Key lock"]
-  lock_footlocker_conor["Conor's footlocker<br/>Key lock"]
-  lock_footlocker_luis["Luis's footlocker<br/>Key lock"]
-  lock_footlocker_beatrix["Beatrix's footlocker<br/>Key lock"]
-  bridge("Bridge")
-  captain_cabin("Captain")
-  radio_room("Radio Room")
+  card_ship_eng_02{"Engine room card<br/>(Kit Barlow)"}
   mess("Mess")
+  signin_ship_watch{"Ship crew sign-in<br/>(ormecrew)"}
+  radio_room("Radio Room")
+  net_crew_wifi("Crew Wi-Fi<br/>Network<br/>(sweep to list)")
+  weak_autopilot_pc_maintenance_maker_login["Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium<br/>fixed if lap_autopilot_pc_shut"]
+  weak_satlink_terminal_signin_crew_login["Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium<br/>fixed if lap_satlink_terminal_shut"]
+  wifiap_crew_ap["Crew Wi-Fi box<br/>Wi-Fi access point"]
+  captain_cabin("Captain")
   crew_corridor("Crew corridor")
   open_deck("Open deck")
   cabin_dev("Dev's cabin")
@@ -214,11 +267,27 @@ flowchart TD
   cabin_conor("Conor's cabin")
   cabin_luis("Luis's cabin")
   cabin_beatrix("Beatrix's cabin")
+  tech_no_password{"No password set"}
+  cred_src_card_no_password{"Technique: No password set"}
+  tech_default_logins{"Default logins"}
+  cred_src_card_default_logins{"Technique: Default logins"}
+  tech_shared_accounts{"Shared accounts"}
+  cred_src_card_shared_accounts{"Technique: Shared accounts"}
+  tech_missing_updates{"Missing updates"}
+  cred_src_card_missing_updates{"Technique: Missing updates"}
   aim_s_watch{{"The night watch"}}
   aim_s_deck{{"Out on the foredeck"}}
 
   door_engine_control --> engine_control
   door_foredeck --> foredeck
+  bridge --> pick_set_forensic_examiner_only
+  pick_set_forensic_examiner_only --> lock_conor_toolbox
+  pick_set_forensic_examiner_only --> lock_joan_drawer
+  pick_set_forensic_examiner_only --> lock_footlocker_dev
+  pick_set_forensic_examiner_only --> lock_footlocker_joan
+  pick_set_forensic_examiner_only --> lock_footlocker_conor
+  pick_set_forensic_examiner_only --> lock_footlocker_luis
+  pick_set_forensic_examiner_only --> lock_footlocker_beatrix
   bridge --> lock_autopilot_pc
   bridge --> lock_dev_phone
   captain_cabin --> lock_key_cabinet
@@ -233,6 +302,17 @@ flowchart TD
   cabin_conor --> lock_footlocker_conor
   cabin_luis --> lock_footlocker_luis
   cabin_beatrix --> lock_footlocker_beatrix
+  mess --> card_ship_eng_02
+  card_ship_eng_02 --> door_engine_control
+  radio_room --> signin_ship_watch
+  signin_ship_watch --> lock_autopilot_pc
+  signin_ship_watch --> lock_satlink_terminal
+  net_crew_wifi -->|exposes| lock_autopilot_pc
+  net_crew_wifi -->|exposes| lock_satlink_terminal
+  net_crew_wifi -->|maintenance| weak_autopilot_pc_maintenance_maker_login
+  net_crew_wifi -->|signin| weak_satlink_terminal_signin_crew_login
+  radio_room --> wifiap_crew_ap
+  wifiap_crew_ap --> net_crew_wifi
   bridge --> captain_cabin
   bridge --> radio_room
   bridge --> mess
@@ -243,10 +323,20 @@ flowchart TD
   crew_corridor --> cabin_conor
   crew_corridor --> cabin_luis
   crew_corridor --> cabin_beatrix
+  cred_src_card_no_password --> tech_no_password
+  cred_src_card_default_logins --> tech_default_logins
+  tech_default_logins --> weak_autopilot_pc_maintenance_maker_login
+  cred_src_card_shared_accounts --> tech_shared_accounts
+  tech_shared_accounts --> weak_satlink_terminal_signin_crew_login
+  cred_src_card_missing_updates --> tech_missing_updates
+  weak_autopilot_pc_maintenance_maker_login -->|grants session| lock_autopilot_pc
+  weak_satlink_terminal_signin_crew_login -->|grants session| lock_satlink_terminal
   door_foredeck -.-> aim_s_deck
 
-  class door_engine_control,door_foredeck,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_conor_toolbox,lock_scanner_pc,lock_satlink_terminal,lock_mess_pc,lock_joan_drawer,lock_engine_pc,lock_footlocker_dev,lock_footlocker_joan,lock_footlocker_conor,lock_footlocker_luis,lock_footlocker_beatrix lock
-  class engine_control,foredeck,bridge,captain_cabin,radio_room,mess,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class door_engine_control,door_foredeck,lock_conor_toolbox,lock_joan_drawer,lock_footlocker_dev,lock_footlocker_joan,lock_footlocker_conor,lock_footlocker_luis,lock_footlocker_beatrix,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_mess_pc,lock_engine_pc,weak_autopilot_pc_maintenance_maker_login,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
+  class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class pick_set_forensic_examiner_only,card_ship_eng_02,signin_ship_watch,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates key
+  class cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates item
   class aim_s_watch,aim_s_deck aim
   class node_start start
 ```
@@ -359,84 +449,92 @@ flowchart TD
   rc_spare_master_card_11{"Spare master card"}
   rc_crew_list_12{"Crew list"}
   rc_berth_ring_13{"Crew footlocker keys"}
-  rc_report_dev_14{"Kit's morning report: Dev"}
-  rc_report_joan_15{"Kit's morning report: Joan"}
-  rc_report_conor_16{"Kit's morning report: Conor"}
-  rc_report_luis_17{"Kit's morning report: Luis"}
-  rc_report_beatrix_18{"Kit's morning report: Beatrix"}
-  rc_npc_captain_abena_owusu_19("Captain Abena Owusu")
-  rc_master_card_20{"Master card"}
-  rc_captain_login_21{"Ship login"}
-  rc_conor_toolbox_22[["Conor's toolbox"]]
-  rc_conor_price_list_23{"Conor's Wi-Fi price list"}
-  rc_toolbox_conor_24{"Under the tray of Conor's toolbox"}
-  rc_scanner_pc_25[["Scanner PC"]]
-  rc_scanner_dev_26{"Scanner pairings: Dev's earbuds"}
-  rc_scanner_joan_27{"Scanner pairings: Joan's earbuds"}
-  rc_scanner_conor_28{"Scanner pairings: Conor's earbuds"}
-  rc_scanner_luis_29{"Scanner pairings: Luis's earbuds"}
-  rc_scanner_beatrix_30{"Scanner pairings: Beatrix's earbuds"}
-  rc_satlink_terminal_31[["Sat-link terminal"]]
-  rc_traffic_beatrix_32{"Sat-link traffic summary"}
-  rc_desk_sticker_33{"Sticker on the desk"}
-  rc_npc_conor_devlin_34("Conor Devlin")
-  rc_galley_counter_35[["Galley counter"]]
-  rc_ninth_tray_36{"The ninth tray, covered"}
-  rc_mess_pc_37[["Mess PC"]]
-  rc_photo_dev_38{"Crew photos: Dev"}
-  rc_photo_joan_39{"Crew photos: Joan"}
-  rc_photo_conor_40{"Crew photos: Conor"}
-  rc_photo_luis_41{"Crew photos: Luis"}
-  rc_photo_beatrix_42{"Crew photos: Beatrix"}
-  rc_posts_beatrix_43{"Beatrix's posts"}
-  rc_bosun_locker_44[["Bosun's locker"]]
-  rc_kit_lockpick_45{"Pick set"}
-  rc_npc_luis_ferreira_46("Luis Ferreira")
-  rc_npc_beatrix_lund_47("Beatrix Lund")
-  rc_npc_kit_barlow_48("Kit Barlow")
-  rc_cabinet_key_49{"Key cabinet key"}
-  rc_joan_drawer_50[["Log drawer"]]
-  rc_joan_logbook_51{"Joan's engine logbook"}
-  rc_hook_board_52[["Key hooks"]]
-  rc_joan_drawer_key_53{"Small key: Log drawer"}
-  rc_conor_toolbox_key_54{"Small key: Radio toolbox"}
-  rc_engine_clipboard_55[["Stores clipboard"]]
-  rc_stores_conor_56{"Stores sign-out sheet"}
-  rc_engine_pc_57[["Engine PC"]]
-  rc_door_log_dev_58{"Door log: Dev"}
-  rc_door_log_joan_59{"Door log: Joan"}
-  rc_door_log_conor_60{"Door log: Conor"}
-  rc_door_log_luis_61{"Door log: Luis"}
-  rc_door_log_beatrix_62{"Door log: Beatrix"}
-  rc_signin_joan_63{"Sign-in log"}
-  rc_reader_luis_64{"Hold door reader log"}
-  rc_npc_joan_kettering_65("Joan Kettering")
-  rc_footlocker_dev_66[["Dev's footlocker"]]
-  rc_dev_workbook_67{"Dev's star-sight workbook"}
-  rc_cabin_dev_68{"Inside Dev's footlocker"}
-  rc_footlocker_joan_69[["Joan's footlocker"]]
-  rc_cabin_joan_70{"Inside Joan's footlocker"}
-  rc_footlocker_conor_71[["Conor's footlocker"]]
-  rc_cabin_conor_72{"Inside Conor's footlocker"}
-  rc_footlocker_luis_73[["Luis's footlocker"]]
-  rc_cabin_luis_74{"Inside Luis's footlocker"}
-  rc_footlocker_beatrix_75[["Beatrix's footlocker"]]
-  rc_beatrix_camera_76{"Beatrix's camera"}
-  rc_cabin_beatrix_77{"Inside Beatrix's footlocker"}
-  rc_npc_figure_at_the_bow_78("Figure at the bow")
-  rc_npc_figure_at_the_bow_79("Figure at the bow")
-  rc_npc_dev_raman_80("Dev Raman")
-  rc_npc_joan_kettering_81("Joan Kettering")
-  rc_npc_conor_devlin_82("Conor Devlin")
-  rc_npc_luis_ferreira_83("Luis Ferreira")
-  rc_npc_beatrix_lund_84("Beatrix Lund")
-  rc_npc_dev_raman_85("Dev Raman")
-  rc_npc_joan_kettering_86("Joan Kettering")
-  rc_npc_conor_devlin_87("Conor Devlin")
-  rc_npc_luis_ferreira_88("Luis Ferreira")
-  rc_npc_beatrix_lund_89("Beatrix Lund")
-  rc_npc_beatrix_lund_90("Beatrix Lund")
-  rc_npc_captain_abena_owusu_91("Captain Abena Owusu")
+  rc_s_found_prints_14{"Fingerprint kit"}
+  rc_s_found_copier_15{"Card copier"}
+  rc_s_found_revolver_16{"Revolver"}
+  rc_report_dev_17{"Kit's morning report: Dev"}
+  rc_report_joan_18{"Kit's morning report: Joan"}
+  rc_report_conor_19{"Kit's morning report: Conor"}
+  rc_report_luis_20{"Kit's morning report: Luis"}
+  rc_report_beatrix_21{"Kit's morning report: Beatrix"}
+  rc_npc_captain_abena_owusu_22("Captain Abena Owusu")
+  rc_master_card_23{"Master card"}
+  rc_captain_login_24{"Ship login"}
+  rc_conor_toolbox_25[["Conor's toolbox"]]
+  rc_conor_price_list_26{"Conor's Wi-Fi price list"}
+  rc_toolbox_conor_27{"Under the tray of Conor's toolbox"}
+  rc_s_found_logger_28{"Keylogger"}
+  rc_scanner_pc_29[["Scanner PC"]]
+  rc_scanner_dev_30{"Scanner pairings: Dev's earbuds"}
+  rc_scanner_joan_31{"Scanner pairings: Joan's earbuds"}
+  rc_scanner_conor_32{"Scanner pairings: Conor's earbuds"}
+  rc_scanner_luis_33{"Scanner pairings: Luis's earbuds"}
+  rc_scanner_beatrix_34{"Scanner pairings: Beatrix's earbuds"}
+  rc_satlink_terminal_35[["Sat-link terminal"]]
+  rc_traffic_beatrix_36{"Sat-link traffic summary"}
+  rc_crew_ap_37{"Crew Wi-Fi box"}
+  rc_desk_sticker_38{"Sticker on the desk"}
+  rc_npc_conor_devlin_39("Conor Devlin")
+  rc_npc_ship_crew_40("Ship crew")
+  rc_galley_counter_41[["Galley counter"]]
+  rc_ninth_tray_42{"The ninth tray, covered"}
+  rc_mess_pc_43[["Mess PC"]]
+  rc_photo_dev_44{"Crew photos: Dev"}
+  rc_photo_joan_45{"Crew photos: Joan"}
+  rc_photo_conor_46{"Crew photos: Conor"}
+  rc_photo_luis_47{"Crew photos: Luis"}
+  rc_photo_beatrix_48{"Crew photos: Beatrix"}
+  rc_posts_beatrix_49{"Beatrix's posts"}
+  rc_mess_pc_bug_50{"Keyboard lead"}
+  rc_mess_pc_capture_51{"Keylogger"}
+  rc_bosun_locker_52[["Bosun's locker"]]
+  rc_kit_lockpick_53{"Pick set"}
+  rc_npc_luis_ferreira_54("Luis Ferreira")
+  rc_npc_beatrix_lund_55("Beatrix Lund")
+  rc_npc_kit_barlow_56("Kit Barlow")
+  rc_cabinet_key_57{"Key cabinet key"}
+  rc_joan_drawer_58[["Log drawer"]]
+  rc_joan_logbook_59{"Joan's engine logbook"}
+  rc_hook_board_60[["Key hooks"]]
+  rc_joan_drawer_key_61{"Small key: Log drawer"}
+  rc_conor_toolbox_key_62{"Small key: Radio toolbox"}
+  rc_engine_clipboard_63[["Stores clipboard"]]
+  rc_stores_conor_64{"Stores sign-out sheet"}
+  rc_engine_pc_65[["Engine PC"]]
+  rc_door_log_dev_66{"Door log: Dev"}
+  rc_door_log_joan_67{"Door log: Joan"}
+  rc_door_log_conor_68{"Door log: Conor"}
+  rc_door_log_luis_69{"Door log: Luis"}
+  rc_door_log_beatrix_70{"Door log: Beatrix"}
+  rc_signin_joan_71{"Sign-in log"}
+  rc_reader_luis_72{"Hold door reader log"}
+  rc_npc_joan_kettering_73("Joan Kettering")
+  rc_footlocker_dev_74[["Dev's footlocker"]]
+  rc_dev_workbook_75{"Dev's star-sight workbook"}
+  rc_cabin_dev_76{"Inside Dev's footlocker"}
+  rc_footlocker_joan_77[["Joan's footlocker"]]
+  rc_cabin_joan_78{"Inside Joan's footlocker"}
+  rc_footlocker_conor_79[["Conor's footlocker"]]
+  rc_cabin_conor_80{"Inside Conor's footlocker"}
+  rc_footlocker_luis_81[["Luis's footlocker"]]
+  rc_cabin_luis_82{"Inside Luis's footlocker"}
+  rc_footlocker_beatrix_83[["Beatrix's footlocker"]]
+  rc_beatrix_camera_84{"Beatrix's camera"}
+  rc_cabin_beatrix_85{"Inside Beatrix's footlocker"}
+  rc_npc_figure_at_the_bow_86("Figure at the bow")
+  rc_npc_figure_at_the_bow_87("Figure at the bow")
+  rc_npc_dev_raman_88("Dev Raman")
+  rc_npc_joan_kettering_89("Joan Kettering")
+  rc_npc_conor_devlin_90("Conor Devlin")
+  rc_npc_luis_ferreira_91("Luis Ferreira")
+  rc_npc_beatrix_lund_92("Beatrix Lund")
+  rc_npc_dev_raman_93("Dev Raman")
+  rc_npc_joan_kettering_94("Joan Kettering")
+  rc_npc_conor_devlin_95("Conor Devlin")
+  rc_npc_luis_ferreira_96("Luis Ferreira")
+  rc_npc_beatrix_lund_97("Beatrix Lund")
+  rc_npc_beatrix_lund_98("Beatrix Lund")
+  rc_npc_captain_abena_owusu_99("Captain Abena Owusu")
 
   bridge --> captain_cabin
   bridge --> radio_room
@@ -463,89 +561,97 @@ flowchart TD
   rc_key_cabinet_10 --> rc_spare_master_card_11
   rc_key_cabinet_10 --> rc_crew_list_12
   rc_key_cabinet_10 --> rc_berth_ring_13
-  rc_key_cabinet_10 --> rc_report_dev_14
-  rc_key_cabinet_10 --> rc_report_joan_15
-  rc_key_cabinet_10 --> rc_report_conor_16
-  rc_key_cabinet_10 --> rc_report_luis_17
-  rc_key_cabinet_10 --> rc_report_beatrix_18
-  captain_cabin --> rc_npc_captain_abena_owusu_19
-  rc_npc_captain_abena_owusu_19 --> rc_master_card_20
-  rc_npc_captain_abena_owusu_19 --> rc_captain_login_21
-  radio_room --> rc_conor_toolbox_22
-  rc_conor_toolbox_22 --> rc_conor_price_list_23
-  rc_conor_toolbox_22 --> rc_toolbox_conor_24
-  radio_room --> rc_scanner_pc_25
-  rc_scanner_pc_25 --> rc_scanner_dev_26
-  rc_scanner_pc_25 --> rc_scanner_joan_27
-  rc_scanner_pc_25 --> rc_scanner_conor_28
-  rc_scanner_pc_25 --> rc_scanner_luis_29
-  rc_scanner_pc_25 --> rc_scanner_beatrix_30
-  radio_room --> rc_satlink_terminal_31
-  rc_satlink_terminal_31 --> rc_traffic_beatrix_32
-  radio_room --> rc_desk_sticker_33
-  radio_room --> rc_npc_conor_devlin_34
-  mess --> rc_galley_counter_35
-  rc_galley_counter_35 --> rc_ninth_tray_36
-  mess --> rc_mess_pc_37
-  rc_mess_pc_37 --> rc_photo_dev_38
-  rc_mess_pc_37 --> rc_photo_joan_39
-  rc_mess_pc_37 --> rc_photo_conor_40
-  rc_mess_pc_37 --> rc_photo_luis_41
-  rc_mess_pc_37 --> rc_photo_beatrix_42
-  rc_mess_pc_37 --> rc_posts_beatrix_43
-  mess --> rc_bosun_locker_44
-  rc_bosun_locker_44 --> rc_kit_lockpick_45
-  mess --> rc_npc_luis_ferreira_46
-  mess --> rc_npc_beatrix_lund_47
-  mess --> rc_npc_kit_barlow_48
-  rc_npc_kit_barlow_48 --> rc_cabinet_key_49
-  engine_control --> rc_joan_drawer_50
-  rc_joan_drawer_50 --> rc_joan_logbook_51
-  engine_control --> rc_hook_board_52
-  rc_hook_board_52 --> rc_joan_drawer_key_53
-  rc_hook_board_52 --> rc_conor_toolbox_key_54
-  engine_control --> rc_engine_clipboard_55
-  rc_engine_clipboard_55 --> rc_stores_conor_56
-  engine_control --> rc_engine_pc_57
-  rc_engine_pc_57 --> rc_door_log_dev_58
-  rc_engine_pc_57 --> rc_door_log_joan_59
-  rc_engine_pc_57 --> rc_door_log_conor_60
-  rc_engine_pc_57 --> rc_door_log_luis_61
-  rc_engine_pc_57 --> rc_door_log_beatrix_62
-  rc_engine_pc_57 --> rc_signin_joan_63
-  rc_engine_pc_57 --> rc_reader_luis_64
-  engine_control --> rc_npc_joan_kettering_65
-  cabin_dev --> rc_footlocker_dev_66
-  rc_footlocker_dev_66 --> rc_dev_workbook_67
-  rc_footlocker_dev_66 --> rc_cabin_dev_68
-  cabin_joan --> rc_footlocker_joan_69
-  rc_footlocker_joan_69 --> rc_cabin_joan_70
-  cabin_conor --> rc_footlocker_conor_71
-  rc_footlocker_conor_71 --> rc_cabin_conor_72
-  cabin_luis --> rc_footlocker_luis_73
-  rc_footlocker_luis_73 --> rc_cabin_luis_74
-  cabin_beatrix --> rc_footlocker_beatrix_75
-  rc_footlocker_beatrix_75 --> rc_beatrix_camera_76
-  rc_footlocker_beatrix_75 --> rc_cabin_beatrix_77
-  foredeck --> rc_npc_figure_at_the_bow_78
-  foredeck --> rc_npc_figure_at_the_bow_79
-  foredeck --> rc_npc_dev_raman_80
-  foredeck --> rc_npc_joan_kettering_81
-  foredeck --> rc_npc_conor_devlin_82
-  foredeck --> rc_npc_luis_ferreira_83
-  foredeck --> rc_npc_beatrix_lund_84
-  foredeck --> rc_npc_dev_raman_85
-  foredeck --> rc_npc_joan_kettering_86
-  foredeck --> rc_npc_conor_devlin_87
-  foredeck --> rc_npc_luis_ferreira_88
-  foredeck --> rc_npc_beatrix_lund_89
-  foredeck --> rc_npc_beatrix_lund_90
-  foredeck --> rc_npc_captain_abena_owusu_91
+  rc_key_cabinet_10 --> rc_s_found_prints_14
+  rc_key_cabinet_10 --> rc_s_found_copier_15
+  rc_key_cabinet_10 --> rc_s_found_revolver_16
+  rc_key_cabinet_10 --> rc_report_dev_17
+  rc_key_cabinet_10 --> rc_report_joan_18
+  rc_key_cabinet_10 --> rc_report_conor_19
+  rc_key_cabinet_10 --> rc_report_luis_20
+  rc_key_cabinet_10 --> rc_report_beatrix_21
+  captain_cabin --> rc_npc_captain_abena_owusu_22
+  rc_npc_captain_abena_owusu_22 --> rc_master_card_23
+  rc_npc_captain_abena_owusu_22 --> rc_captain_login_24
+  radio_room --> rc_conor_toolbox_25
+  rc_conor_toolbox_25 --> rc_conor_price_list_26
+  rc_conor_toolbox_25 --> rc_toolbox_conor_27
+  rc_conor_toolbox_25 --> rc_s_found_logger_28
+  radio_room --> rc_scanner_pc_29
+  rc_scanner_pc_29 --> rc_scanner_dev_30
+  rc_scanner_pc_29 --> rc_scanner_joan_31
+  rc_scanner_pc_29 --> rc_scanner_conor_32
+  rc_scanner_pc_29 --> rc_scanner_luis_33
+  rc_scanner_pc_29 --> rc_scanner_beatrix_34
+  radio_room --> rc_satlink_terminal_35
+  rc_satlink_terminal_35 --> rc_traffic_beatrix_36
+  radio_room --> rc_crew_ap_37
+  radio_room --> rc_desk_sticker_38
+  radio_room --> rc_npc_conor_devlin_39
+  radio_room --> rc_npc_ship_crew_40
+  mess --> rc_galley_counter_41
+  rc_galley_counter_41 --> rc_ninth_tray_42
+  mess --> rc_mess_pc_43
+  rc_mess_pc_43 --> rc_photo_dev_44
+  rc_mess_pc_43 --> rc_photo_joan_45
+  rc_mess_pc_43 --> rc_photo_conor_46
+  rc_mess_pc_43 --> rc_photo_luis_47
+  rc_mess_pc_43 --> rc_photo_beatrix_48
+  rc_mess_pc_43 --> rc_posts_beatrix_49
+  mess --> rc_mess_pc_bug_50
+  mess --> rc_mess_pc_capture_51
+  mess --> rc_bosun_locker_52
+  rc_bosun_locker_52 --> rc_kit_lockpick_53
+  mess --> rc_npc_luis_ferreira_54
+  mess --> rc_npc_beatrix_lund_55
+  mess --> rc_npc_kit_barlow_56
+  rc_npc_kit_barlow_56 --> rc_cabinet_key_57
+  engine_control --> rc_joan_drawer_58
+  rc_joan_drawer_58 --> rc_joan_logbook_59
+  engine_control --> rc_hook_board_60
+  rc_hook_board_60 --> rc_joan_drawer_key_61
+  rc_hook_board_60 --> rc_conor_toolbox_key_62
+  engine_control --> rc_engine_clipboard_63
+  rc_engine_clipboard_63 --> rc_stores_conor_64
+  engine_control --> rc_engine_pc_65
+  rc_engine_pc_65 --> rc_door_log_dev_66
+  rc_engine_pc_65 --> rc_door_log_joan_67
+  rc_engine_pc_65 --> rc_door_log_conor_68
+  rc_engine_pc_65 --> rc_door_log_luis_69
+  rc_engine_pc_65 --> rc_door_log_beatrix_70
+  rc_engine_pc_65 --> rc_signin_joan_71
+  rc_engine_pc_65 --> rc_reader_luis_72
+  engine_control --> rc_npc_joan_kettering_73
+  cabin_dev --> rc_footlocker_dev_74
+  rc_footlocker_dev_74 --> rc_dev_workbook_75
+  rc_footlocker_dev_74 --> rc_cabin_dev_76
+  cabin_joan --> rc_footlocker_joan_77
+  rc_footlocker_joan_77 --> rc_cabin_joan_78
+  cabin_conor --> rc_footlocker_conor_79
+  rc_footlocker_conor_79 --> rc_cabin_conor_80
+  cabin_luis --> rc_footlocker_luis_81
+  rc_footlocker_luis_81 --> rc_cabin_luis_82
+  cabin_beatrix --> rc_footlocker_beatrix_83
+  rc_footlocker_beatrix_83 --> rc_beatrix_camera_84
+  rc_footlocker_beatrix_83 --> rc_cabin_beatrix_85
+  foredeck --> rc_npc_figure_at_the_bow_86
+  foredeck --> rc_npc_figure_at_the_bow_87
+  foredeck --> rc_npc_dev_raman_88
+  foredeck --> rc_npc_joan_kettering_89
+  foredeck --> rc_npc_conor_devlin_90
+  foredeck --> rc_npc_luis_ferreira_91
+  foredeck --> rc_npc_beatrix_lund_92
+  foredeck --> rc_npc_dev_raman_93
+  foredeck --> rc_npc_joan_kettering_94
+  foredeck --> rc_npc_conor_devlin_95
+  foredeck --> rc_npc_luis_ferreira_96
+  foredeck --> rc_npc_beatrix_lund_97
+  foredeck --> rc_npc_beatrix_lund_98
+  foredeck --> rc_npc_captain_abena_owusu_99
 
   class bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix,open_deck room
   class engine_control,foredeck lock
-  class rc_autopilot_pc_1,rc_dev_phone_3,rc_key_cabinet_10,rc_conor_toolbox_22,rc_scanner_pc_25,rc_satlink_terminal_31,rc_galley_counter_35,rc_mess_pc_37,rc_bosun_locker_44,rc_joan_drawer_50,rc_hook_board_52,rc_engine_clipboard_55,rc_engine_pc_57,rc_footlocker_dev_66,rc_footlocker_joan_69,rc_footlocker_conor_71,rc_footlocker_luis_73,rc_footlocker_beatrix_75 container
-  class rc_portlog_dev_2,rc_pairing_dev_4,rc_chart_table_5,rc_night_log_6,rc_comms_sheet_9,rc_spare_master_card_11,rc_crew_list_12,rc_berth_ring_13,rc_report_dev_14,rc_report_joan_15,rc_report_conor_16,rc_report_luis_17,rc_report_beatrix_18,rc_master_card_20,rc_captain_login_21,rc_conor_price_list_23,rc_toolbox_conor_24,rc_scanner_dev_26,rc_scanner_joan_27,rc_scanner_conor_28,rc_scanner_luis_29,rc_scanner_beatrix_30,rc_traffic_beatrix_32,rc_desk_sticker_33,rc_ninth_tray_36,rc_photo_dev_38,rc_photo_joan_39,rc_photo_conor_40,rc_photo_luis_41,rc_photo_beatrix_42,rc_posts_beatrix_43,rc_kit_lockpick_45,rc_cabinet_key_49,rc_joan_logbook_51,rc_joan_drawer_key_53,rc_conor_toolbox_key_54,rc_stores_conor_56,rc_door_log_dev_58,rc_door_log_joan_59,rc_door_log_conor_60,rc_door_log_luis_61,rc_door_log_beatrix_62,rc_signin_joan_63,rc_reader_luis_64,rc_dev_workbook_67,rc_cabin_dev_68,rc_cabin_joan_70,rc_cabin_conor_72,rc_cabin_luis_74,rc_beatrix_camera_76,rc_cabin_beatrix_77 item
-  class rc_npc_dev_raman_7,rc_npc_handler_8,rc_npc_captain_abena_owusu_19,rc_npc_conor_devlin_34,rc_npc_luis_ferreira_46,rc_npc_beatrix_lund_47,rc_npc_kit_barlow_48,rc_npc_joan_kettering_65,rc_npc_figure_at_the_bow_78,rc_npc_figure_at_the_bow_79,rc_npc_dev_raman_80,rc_npc_joan_kettering_81,rc_npc_conor_devlin_82,rc_npc_luis_ferreira_83,rc_npc_beatrix_lund_84,rc_npc_dev_raman_85,rc_npc_joan_kettering_86,rc_npc_conor_devlin_87,rc_npc_luis_ferreira_88,rc_npc_beatrix_lund_89,rc_npc_beatrix_lund_90,rc_npc_captain_abena_owusu_91 npc
+  class rc_autopilot_pc_1,rc_dev_phone_3,rc_key_cabinet_10,rc_conor_toolbox_25,rc_scanner_pc_29,rc_satlink_terminal_35,rc_galley_counter_41,rc_mess_pc_43,rc_bosun_locker_52,rc_joan_drawer_58,rc_hook_board_60,rc_engine_clipboard_63,rc_engine_pc_65,rc_footlocker_dev_74,rc_footlocker_joan_77,rc_footlocker_conor_79,rc_footlocker_luis_81,rc_footlocker_beatrix_83 container
+  class rc_portlog_dev_2,rc_pairing_dev_4,rc_chart_table_5,rc_night_log_6,rc_comms_sheet_9,rc_spare_master_card_11,rc_crew_list_12,rc_berth_ring_13,rc_s_found_prints_14,rc_s_found_copier_15,rc_s_found_revolver_16,rc_report_dev_17,rc_report_joan_18,rc_report_conor_19,rc_report_luis_20,rc_report_beatrix_21,rc_master_card_23,rc_captain_login_24,rc_conor_price_list_26,rc_toolbox_conor_27,rc_s_found_logger_28,rc_scanner_dev_30,rc_scanner_joan_31,rc_scanner_conor_32,rc_scanner_luis_33,rc_scanner_beatrix_34,rc_traffic_beatrix_36,rc_crew_ap_37,rc_desk_sticker_38,rc_ninth_tray_42,rc_photo_dev_44,rc_photo_joan_45,rc_photo_conor_46,rc_photo_luis_47,rc_photo_beatrix_48,rc_posts_beatrix_49,rc_mess_pc_bug_50,rc_mess_pc_capture_51,rc_kit_lockpick_53,rc_cabinet_key_57,rc_joan_logbook_59,rc_joan_drawer_key_61,rc_conor_toolbox_key_62,rc_stores_conor_64,rc_door_log_dev_66,rc_door_log_joan_67,rc_door_log_conor_68,rc_door_log_luis_69,rc_door_log_beatrix_70,rc_signin_joan_71,rc_reader_luis_72,rc_dev_workbook_75,rc_cabin_dev_76,rc_cabin_joan_78,rc_cabin_conor_80,rc_cabin_luis_82,rc_beatrix_camera_84,rc_cabin_beatrix_85 item
+  class rc_npc_dev_raman_7,rc_npc_handler_8,rc_npc_captain_abena_owusu_22,rc_npc_conor_devlin_39,rc_npc_ship_crew_40,rc_npc_luis_ferreira_54,rc_npc_beatrix_lund_55,rc_npc_kit_barlow_56,rc_npc_joan_kettering_73,rc_npc_figure_at_the_bow_86,rc_npc_figure_at_the_bow_87,rc_npc_dev_raman_88,rc_npc_joan_kettering_89,rc_npc_conor_devlin_90,rc_npc_luis_ferreira_91,rc_npc_beatrix_lund_92,rc_npc_dev_raman_93,rc_npc_joan_kettering_94,rc_npc_conor_devlin_95,rc_npc_luis_ferreira_96,rc_npc_beatrix_lund_97,rc_npc_beatrix_lund_98,rc_npc_captain_abena_owusu_99 npc
   class node_start start
 ```

@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "dev: ko_scene before the fight settles closes without a line"
+   "note": "dev: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
   },
   {
    "talk": "dev",
@@ -14,7 +14,8 @@
   },
   {
    "lines": {
-    "*": 0
+    "Narrator": 1,
+    "*": 1
    }
   },
   {
@@ -48,7 +49,7 @@
    }
   },
   {
-   "note": "joan: ko_scene before the fight settles closes without a line"
+   "note": "joan: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
   },
   {
    "talk": "joan",
@@ -61,7 +62,8 @@
   },
   {
    "lines": {
-    "*": 0
+    "Narrator": 1,
+    "*": 1
    }
   },
   {
@@ -95,7 +97,7 @@
    }
   },
   {
-   "note": "conor: ko_scene before the fight settles closes without a line"
+   "note": "conor: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
   },
   {
    "talk": "conor",
@@ -108,7 +110,8 @@
   },
   {
    "lines": {
-    "*": 0
+    "Narrator": 1,
+    "*": 1
    }
   },
   {
@@ -142,7 +145,7 @@
    }
   },
   {
-   "note": "luis: ko_scene before the fight settles closes without a line"
+   "note": "luis: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
   },
   {
    "talk": "luis",
@@ -155,7 +158,8 @@
   },
   {
    "lines": {
-    "*": 0
+    "Narrator": 1,
+    "*": 1
    }
   },
   {
@@ -189,7 +193,7 @@
    }
   },
   {
-   "note": "beatrix: ko_scene before the fight settles closes without a line"
+   "note": "beatrix: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
   },
   {
    "talk": "beatrix",
@@ -202,7 +206,8 @@
   },
   {
    "lines": {
-    "*": 0
+    "Narrator": 1,
+    "*": 1
    }
   },
   {

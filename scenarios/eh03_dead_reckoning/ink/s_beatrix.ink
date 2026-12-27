@@ -60,6 +60,19 @@ VAR beatrix_lost_seen = false
 === function beatrix_cold() ===
 ~ return beatrix_fought() or pq_beatrix_refused == "accused"
 
+// What the two grouped choices open onto (hub.marks, hub.rumours).
+=== function beatrix_marks_open() ===
+~ return (se_intel_beatrix_n and not beatrix_asked_n) or (se_intel_beatrix_v and not beatrix_asked_v) or (se_intel_beatrix_p and not beatrix_asked_p) or (se_intel_beatrix_r and not beatrix_asked_r)
+
+=== function beatrix_rumour_dev_open() ===
+~ return hearsay_dealt and not se_intel_hs_dev_p and not pq_dev_beaten and not pq_dev_wronged
+
+=== function beatrix_rumour_luis_open() ===
+~ return hearsay_dealt and not se_intel_hs_luis_r and not pq_luis_beaten and not pq_luis_wronged
+
+=== function beatrix_rumours_open() ===
+~ return beatrix_rumour_dev_open() or beatrix_rumour_luis_open()
+
 === start ===
 { beatrix_met or beatrix_done(): -> hub }
 ~ beatrix_met = true
@@ -106,18 +119,16 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 }
 -> topics
 
+// Short menu (LISTS_RULE): the errand slot and the mess PC request first, then the job, then one choice each
+// for the marks and the rumours.
 = topics
-* {not beatrix_done() and not beatrix_job_heard} [What brings you aboard?] -> job
-* {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me?] -> check_posts
-+ {not beatrix_done() and se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear.] -> ask_n
-+ {not beatrix_done() and se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {not beatrix_done() and se_intel_beatrix_p and not beatrix_asked_p} [About your posts.] -> ask_p
-+ {not beatrix_done() and se_intel_beatrix_r and not beatrix_asked_r} [About your cabin.] -> ask_r
-* {not beatrix_done() and hearsay_dealt and not se_intel_hs_dev_p and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
-* {not beatrix_done() and hearsay_dealt and not se_intel_hs_luis_r and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
-+ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
-+ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
 + {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera.] -> give
++ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
++ {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
+* {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me?] -> check_posts
+* {not beatrix_done() and not beatrix_job_heard} [What brings you aboard?] -> job
++ {not beatrix_done() and beatrix_marks_open()} [I've some questions about what I found.] -> marks
++ {not beatrix_done() and beatrix_rumours_open()} [Can I ask about the others aboard?] -> rumours
 + [I'll see you later.]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { beatrix_cold() and not beatrix_done():
@@ -133,6 +144,20 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
         Beatrix Lund: Mind how you go, dear.
     }
     -> hub
+
+= marks
+{ not beatrix_marks_open(): -> topics }
++ {se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear.] -> ask_n
++ {se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner.] -> ask_v
++ {se_intel_beatrix_p and not beatrix_asked_p} [About your posts.] -> ask_p
++ {se_intel_beatrix_r and not beatrix_asked_r} [About your cabin.] -> ask_r
++ [That's all I wanted to ask.] -> topics
+
+= rumours
+{ not beatrix_rumours_open(): -> topics }
+* {beatrix_rumour_dev_open()} [What do you make of Dev?] -> rumour_dev
+* {beatrix_rumour_luis_open()} [What's Luis like?] -> rumour_luis
++ [That's all I wanted to ask.] -> topics
 
 // Kits: the technician's use. She signs in on the mess PC, so the keylogger on its lead catches the login.
 === check_posts ===
@@ -153,7 +178,7 @@ Beatrix Lund: Last night, dear?
 * [You were down in the steering gear room last night.]
     ~ beatrix_asked_n = true
     Beatrix Lund: I couldn't sleep. I walk.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Beatrix Lund: Quite right. Somebody ought to.
     -> hub.topics
@@ -163,7 +188,7 @@ Beatrix Lund: The radio-room computer? How clever.
 * [A spare handset by the bridge cabinet paired with your earbuds.]
     ~ beatrix_asked_v = true
     Beatrix Lund: My husband's old phone. I can't throw it out.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Beatrix Lund: I can barely work one phone, dear.
     -> hub.topics
@@ -173,7 +198,7 @@ Beatrix Lund: You've read my posts? I hope you liked the sunsets.
 * [You post the ship's position after every change of watch.]
     ~ beatrix_asked_p = true
     Beatrix Lund: The families like to know where I am.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Beatrix Lund: There's a lovely one of the wake from Tuesday.
     -> hub.topics
@@ -183,7 +208,7 @@ Beatrix Lund: My cabin? Oh dear, I left it in a state.
 * [There's a chart with tonight's track to the spot, and a wet oilskin.]
     ~ beatrix_asked_r = true
     Beatrix Lund: I went out at the change. I wanted to see it.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Beatrix Lund: That's all right. Just don't tangle my knitting.
     -> hub.topics
@@ -196,7 +221,7 @@ Beatrix Lund: Dev's a dear. He taught me to find north by the stars.
 - else:
     Beatrix Lund: Dev's phone only connects to his earbuds and the bridge speaker. He showed me. #grant_fact:hs_dev_p
 }
--> hub.topics
+-> hub.rumours
 
 === rumour_luis ===
 ~ se_intel_hs_luis_r = true
@@ -206,7 +231,7 @@ Beatrix Lund: Luis feeds me far too well.
 - else:
     Beatrix Lund: Luis's cabin door was open. Dry oilskin, a cookbook, nothing else. #grant_fact:hs_luis_r
 }
--> hub.topics
+-> hub.rumours
 
 === reminder ===
 Beatrix Lund: My camera, dear. In my footlocker below.
@@ -270,7 +295,7 @@ Beatrix Lund: I only wanted to keep a promise to some families. I hope you're pl
 ->->
 
 // Opened by the engine 5 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
-// or closes without a line if the fight has not settled yet.
+// or one narrator line if the fight has not settled yet.
 === ko_scene ===
 ~ back = 0
 {
@@ -280,6 +305,9 @@ Beatrix Lund: I only wanted to keep a promise to some families. I hope you're pl
 - pq_beatrix_wronged and not beatrix_wronged_seen:
     ~ beatrix_wronged_seen = true
     -> wronged_speech ->
+// Not settled yet (or already played): one plain line, so the chat never opens empty.
+- else:
+    Narrator: Beatrix is out cold.
 }
 #exit_conversation
 -> END
