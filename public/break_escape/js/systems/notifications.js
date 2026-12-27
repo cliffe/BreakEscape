@@ -2190,22 +2190,28 @@ export function gameDisplay(message, title = '', options = {}) {
 // answer is "never mind", so the dialog follows the one-X rule (sis02 blind playtest m8).
 // options.safeFirst === true: the cancel (safe) button is placed first, before the confirm button
 // (the deduction first-punch confirm, "Not yet" first; lodge plan §8.1). Focus is on it either way.
+// options.dismissable === true: both named buttons plus a corner X, and a tap on the dimmed backdrop; the X,
+// the backdrop and Esc all resolve false, the same as the cancel button (the quest hand-over warning, B2).
+// options.armMs: for this long after opening, clicks (and so Enter/Space) on the buttons, the X and the
+// backdrop do nothing, so a tap already on its way cannot answer it. Esc still cancels. Default 0.
 export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', options = {}) {
     return new Promise(resolve => {
         const plainText = !(options && options.html === true);
         const closeX = plainText && !!(options && options.closeX === true);
+        const dismissable = plainText && !closeX && !!(options && options.dismissable === true);
         const overlay = document.createElement('div');
         overlay.className = 'game-confirm-overlay';
         if (plainText) {
             overlay.innerHTML = closeX ? `
-            <div class="game-confirm-dialog game-confirm-has-x">
+            <div class="game-confirm-dialog game-confirm-scroll game-confirm-has-x">
                 <button type="button" class="game-modal-close" aria-label="Close">&times;</button>
                 <div class="game-confirm-message" style="white-space: pre-wrap;"></div>
                 <div class="game-confirm-buttons">
                     <button class="game-confirm-btn game-confirm-ok"></button>
                 </div>
             </div>` : `
-            <div class="game-confirm-dialog">
+            <div class="game-confirm-dialog game-confirm-scroll${dismissable ? ' game-confirm-has-x' : ''}">${dismissable ? `
+                <button type="button" class="game-modal-close" aria-label="Close">&times;</button>` : ''}
                 <div class="game-confirm-message" style="white-space: pre-wrap;"></div>
                 <div class="game-confirm-buttons">
                     <button class="game-confirm-btn game-confirm-ok"></button>
@@ -2220,7 +2226,7 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
             if (cancelEl && options && options.safeFirst === true) cancelEl.parentNode.insertBefore(cancelEl, cancelEl.parentNode.firstChild);
         } else {
             overlay.innerHTML = `
-            <div class="game-confirm-dialog">
+            <div class="game-confirm-dialog game-confirm-scroll">
                 <div class="game-confirm-message">${displayDashes(message).replace(/\n/g, '<br>')}</div>
                 <div class="game-confirm-buttons">
                     <button class="game-confirm-btn game-confirm-ok">${confirmLabel}</button>
@@ -2242,6 +2248,9 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
         const staleKeys = new Set(heldKeys);
         const onKeyUp = (e) => { staleKeys.delete(e.key); };
         let unregister = () => {};
+        const armMs = Number(options && options.armMs) || 0;
+        const openedAt = Date.now();
+        const tooSoon = () => Date.now() - openedAt < armMs;
         const finish = (result) => {
             if (done) return;
             done = true;
@@ -2256,8 +2265,14 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
             resolve(result);
         };
 
-        okBtn.addEventListener('click', () => finish(true));
-        cancelBtn.addEventListener('click', () => finish(false));
+        const press = (result) => { if (!tooSoon()) finish(result); };
+        okBtn.addEventListener('click', () => press(true));
+        cancelBtn.addEventListener('click', () => press(false));
+        if (dismissable) {
+            overlay.querySelector('.game-modal-close')?.addEventListener('click', () => press(false));
+            // A tap on the dimmed backdrop itself (never one inside the dialog) closes it as the safe choice
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) press(false); });
+        }
 
         // Keyboard (UX slice 16 R1 m10): Enter or Space presses the focused button, Tab and the
         // arrows move between the two, and none of these keys reach the game underneath.

@@ -1565,6 +1565,11 @@
                 "minLength": 1,
                 "description": "The hidden task whose completion closes the event as handled: in an aim with scored false, gated on a global nobody sets."
               },
+              "graceNpc": {
+                "type": "string",
+                "minLength": 1,
+                "description": "NPC id: a deadline falling while this chat is open is charged one tick after it closes, once, within graceCapSeconds. Deadlines pause in chats only when doom.drift.pauseIn includes conversation (default ['vm']). Then graceNpc only covers a deadline already passed as its chat opens; without it, graceNpc is the only hold, for that one NPC."
+              },
               "notSlots": {
                 "type": "array",
                 "items": {
@@ -1606,6 +1611,23 @@
           },
           "description": "When any is true, every queued event and the fixed one are dropped."
         },
+        "bringForward": {
+          "type": "array",
+          "description": "Each entry, once, the first time `when` is true: after holdSeconds the next event not yet due comes forward, and `cause` (server-only, declare it false) is written true.",
+          "items": {
+            "type": "object",
+            "required": ["when", "cause"],
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false,
+            "properties": {
+              "when": {"type": "string", "minLength": 1},
+              "cause": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "holdSeconds": {"type": "number", "minimum": 0, "description": "Active seconds between `when` and the brought-forward event (default 20). No later mark is released while it is held; later ones follow it with the normal gap."},
+        "fromGlobal": {"type": "string", "minLength": 1, "description": "The events' clock starts when this global is first true (default: the evening's clock)."},
+        "graceCapSeconds": {"type": "number", "minimum": 0, "description": "The longest an open graceNpc chat can hold a charge (default 120)."},
         "dealt": {
           "type": "object",
           "description": "Written by the server at game creation; never authored.",
@@ -2073,7 +2095,7 @@
         },
         "pauseIn": {
           "type": "array",
-          "description": "When the browser stops ticking (default [\"vm\"]; [] keeps ticking while the window is blurred). A hidden page never ticks.",
+          "description": "When the browser stops ticking (default [\"vm\"]; [] keeps ticking while the window is blurred). A hidden page never ticks. Deadlines pause in chats only when doom.drift.pauseIn includes conversation (default ['vm']). Then graceNpc only covers a deadline already passed as its chat opens; without it, graceNpc is the only hold, for that one NPC.",
           "items": {
             "type": "string",
             "enum": [

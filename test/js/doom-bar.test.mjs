@@ -1072,3 +1072,48 @@ test('freeze: with the timers running, a chat open (pauseIn without conversation
     assert.deepEqual(bodies, [['/doom/tick', {}]]);
     h.uninstall();
 });
+
+// ---- B2: chatTicks: a tick says which chat is open, only when the doom view asks ---------------------------------
+async function chatBodies(doom, minigame, global = null) {
+    reset();
+    wired();
+    window.currentConversationNPCId = global;
+    const bodies = [];
+    const api = { async post(ep, body) { bodies.push(body); return undefined; } };
+    const h = install(doom, { api, opts: { vmActive: () => false, currentMinigame: () => minigame } });
+    await h.tickNow({ force: true });
+    h.uninstall();
+    return bodies;
+}
+
+test('chatTicks: an open person or phone chat sends its NPC; anything else sends the body as before', async () => {
+    const asks = { ...withDrift(['vm', 'conversation']), chatTicks: true };
+    assert.deepEqual(await chatBodies(asks, { _sceneType: 'person-chat', npcId: 'npc_a' }), [{ chat: 'npc_a' }]);
+    assert.deepEqual(await chatBodies(asks, { _sceneType: 'phone-chat', currentNPCId: 'npc_b' }), [{ chat: 'npc_b' }]);
+    assert.deepEqual(await chatBodies(asks, null, 'npc_a'), [{}], 'no chat open');
+    assert.deepEqual(await chatBodies(asks, { _sceneType: 'lockpicking', npcId: 'npc_a' }, 'npc_a'), [{}], 'a puzzle or fight');
+    assert.deepEqual(await chatBodies(asks, { _sceneType: 'person-chat', npcId: 'npc_a', _ending: true }), [{}], 'a closing chat');
+    // back on the phone's contact list the last thread's id is still in the window global: no chat is open
+    assert.deepEqual(await chatBodies(asks, { _sceneType: 'phone-chat', currentNPCId: null }, 'npc_b'), [{}], 'contact list');
+    for (const chatTicks of [undefined, false, 'yes']) {
+        assert.deepEqual(await chatBodies({ ...withDrift(['vm']), chatTicks }, { _sceneType: 'person-chat', npcId: 'npc_a' }, 'npc_a'), [{}],
+            `chatTicks ${chatTicks}`);
+    }
+});
+
+test('chatTicks: the pause-entry tick carries the chat, and the resume tick after it closes does not', async () => {
+    reset();
+    wired();
+    const bodies = [];
+    const api = { async post(ep, body) { bodies.push(body); return undefined; } };
+    const ctx = { minigame: null };
+    const h = install({ ...withDrift(['conversation']), chatTicks: true },
+        { api, opts: { tickMs: 100000, pauseWatchMs: 5, vmActive: () => false, currentMinigame: () => ctx.minigame } });
+    await sleep(30);
+    ctx.minigame = { _sceneType: 'person-chat', npcId: 'npc_a' };
+    await sleep(30);
+    ctx.minigame = null;
+    await sleep(30);
+    assert.deepEqual(bodies, [{ chat: 'npc_a' }, { resume: true }]);
+    h.uninstall();
+});
