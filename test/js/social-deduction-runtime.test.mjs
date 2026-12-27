@@ -2180,3 +2180,73 @@ test('questConfirm: steps unknown (no answer) still asks; a stale open tick is a
     assert.equal(t.posts.length, 0);
     t.rt.uninstall();
 });
+
+// ---- clues by topic: deductionRuntime.ask (ENGINE_PLAN_B.md 3.2, builder 2E) -----------------------------
+/** A transport answering deduction/ask from `replies` in order (a function gets the body); logs every call. */
+function askApi(replies) {
+    const calls = [];
+    return {
+        calls,
+        async post(endpoint, body) {
+            calls.push({ route: endpoint.split('/').pop(), body: clone(body) });
+            const r = replies.shift();
+            const v = typeof r === 'function' ? r(body) : r;
+            if (v instanceof Error) throw v;
+            return clone(v);
+        }
+    };
+}
+const TC_VIEW = { asked: [], askCap: 2, askCount: {}, openers: {} };
+const heardEntry = (n, about, topic, line) => ({ n, about, topic, clue: `c${n}`, text: `t${n}`, line, how: 'heard', from: 'x', channel: 'phone' });
+
+test('ask: an answer merges heard by n, adds the asked key and bumps askCount at once; a repeat changes neither', async () => {
+    const sus = FIX.social.deduction.suspects;
+    const [a, b] = sus;
+    const api = askApi([
+        { asked: true, heard: [heardEntry(1, b, 'hair', 'She has red hair.')], line: 'She has red hair.' },
+        { asked: true, repeat: true, heard: [heardEntry(1, b, 'hair', 'She has red hair.')], line: 'She has red hair.' }
+    ]);
+    const { rt, scenario } = setup({ deduction: { topicClues: clone(TC_VIEW) }, opts: { api } });
+    const r1 = await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'phone' });
+    assert.deepEqual(r1, { ok: true, line: 'She has red hair.' });
+    assert.deepEqual(api.calls[0], { route: 'ask', body: { speaker: a, about: b, topic: 'hair', channel: 'phone' } });
+    const tc = rt.topicClues();
+    assert.equal(tc, scenario.social.deduction.topicClues, 'the live view is the bootstrap view');
+    assert.deepEqual(tc.asked, [`${a}/${b}/hair`]);
+    assert.equal(tc.askCount[a], 1);
+    assert.equal(rt.getState().case.heard.length, 1);
+    const r2 = await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'phone' });
+    assert.deepEqual(r2, { ok: true, line: 'She has red hair.', repeat: true });
+    assert.deepEqual(tc.asked, [`${a}/${b}/hair`]);
+    assert.equal(tc.askCount[a], 1);
+    assert.equal(rt.getState().case.heard.length, 1, 'merged by n, not appended');
+    rt.uninstall?.();
+});
+
+test('ask: a refusal passes the server reason and changes nothing; a failed call is reason "request"', async () => {
+    const [a, b] = FIX.social.deduction.suspects;
+    const api = askApi([{ asked: false, reason: 'cap_reached' }, Object.assign(new Error('x'), { status: 500, body: {} }), { asked: false }]);
+    const { rt } = setup({ deduction: { topicClues: clone(TC_VIEW) }, opts: { api } });
+    assert.deepEqual(await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' }), { ok: false, reason: 'cap_reached' });
+    assert.deepEqual(await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' }), { ok: false, reason: 'request' });
+    assert.deepEqual(await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' }), { ok: false, reason: 'request' });
+    assert.deepEqual(rt.topicClues().asked, []);
+    assert.deepEqual(rt.topicClues().askCount, {});
+    assert.equal((rt.getState().case.heard || []).length, 0);
+    rt.uninstall?.();
+});
+
+test('ask: without askCap no askCount is written; two answers in order keep heard sorted by n', async () => {
+    const [a, b, c] = FIX.social.deduction.suspects;
+    const api = askApi([
+        { asked: true, heard: [heardEntry(2, c, 'coat', 'L2')], line: 'L2' },
+        { asked: true, heard: [heardEntry(1, b, 'hair', 'L1')], line: 'L1' }
+    ]);
+    const view = { asked: [], openers: {} };
+    const { rt } = setup({ deduction: { topicClues: view }, opts: { api } });
+    await rt.ask({ speaker: a, about: c, topic: 'coat', channel: 'person' });
+    await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' });
+    assert.equal(rt.topicClues().askCount, undefined);
+    assert.deepEqual(rt.getState().case.heard.map((e) => e.n), [1, 2]);
+    rt.uninstall?.();
+});

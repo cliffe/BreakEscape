@@ -2289,10 +2289,18 @@ export class PhoneChatMinigame extends MinigameScene {
         for (const cb of cbs) { try { cb(); } catch (e) { console.debug('[phone-chat] afterReply hook failed:', e); } }
     }
 
+    /** One Ask about row into the thread history (text threads only; see _openAskMenu). */
+    _keepAskRow(type, text) {
+        if (this.ui?.isCallMode || !this.history || typeof text !== 'string' || !text.trim()) return;
+        try { this.history.addMessage(type, text, { read: true, ask: true }); } catch (e) { /* the bubble is shown anyway */ }
+    }
+
     /**
      * Topic clues' Ask about menu (plan B 5.2), loaded on first use. The hub's replies are kept when it
-     * opens and shown again on Back or when nothing is left; the ink story never moves. Answers are not
-     * written to the thread history (no replay-order risk); the server's `heard` list keeps them.
+     * opens and shown again on Back or when nothing is left; the ink story never moves. A text thread keeps
+     * each question and answer in its history (rows marked `ask: true`, read), so they are still there when the
+     * thread is reopened; a call's rows are not written (its replay redraws ink lines only). The server's `heard`
+     * list keeps the answers either way.
      */
     async _openAskMenu() {
         try {
@@ -2307,9 +2315,9 @@ export class PhoneChatMinigame extends MinigameScene {
                         render: (items) => { this.ui.addChoices(items); const b = box(); if (b) b.dataset.askMenu = '1'; },
                         menuShown: () => box()?.dataset?.askMenu === '1',
                         restoreHub: () => this.ui.addChoices(this._askHub || this.conversation?.engine?.story?.currentChoices || []),
-                        showQuestion: (q) => this.ui.addMessage('player', q),
+                        showQuestion: (q) => { this.ui.addMessage('player', q); this._keepAskRow('player', q); },
                         hold: (on) => { if (on) { this.ui.clearChoices(); this.ui.showTypingIndicator(); } else this.ui.hideTypingIndicator(); },
-                        showAnswer: (line) => this.ui.addMessage('npc', line),
+                        showAnswer: (line) => { this.ui.addMessage('npc', line); this._keepAskRow('npc', line); },
                         nudge: (t) => this.ui.showChoiceNudge(t)
                     }
                 });

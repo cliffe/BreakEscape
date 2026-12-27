@@ -1885,6 +1885,51 @@ export function installDeductionRuntime({
         })();
     }
     /**
+     * Clues by topic: POST deduction/ask (ENGINE_PLAN_B.md 3.2). The server answers from its stored deal and replays
+     * a stored answer for ever. The reply's `heard` entries are merged by `n` into the case view; on an answer the
+     * key goes into the view's `asked` list and the speaker's `askCount` follows it, so a spent cap greys the choice
+     * at once. Resolves { ok, line, repeat? } or { ok: false, reason } (a server reason such as 'cap_reached', or
+     * 'request' when the call failed); never throws.
+     */
+    async function ask({ speaker, about, topic, channel } = {}) {
+        if (!installed) return { ok: false, reason: 'request' };
+        const { answer, error } = await queued('ask', { speaker, about, topic, channel });
+        if (error || !isObj(answer)) return { ok: false, reason: 'request' };
+        if (answer.asked !== true) return { ok: false, reason: typeof answer.reason === 'string' ? answer.reason : 'request' };
+        mergeHeard(answer.heard);
+        noteAsked(`${speaker}/${about}/${topic}`);
+        return { ok: true, line: typeof answer.line === 'string' ? answer.line : '', ...(answer.repeat === true ? { repeat: true } : {}) };
+    }
+    function mergeHeard(list) {
+        if (!Array.isArray(list)) return;
+        const heard = Array.isArray(kase.heard) ? kase.heard : [];
+        for (const e of list) {
+            if (!isObj(e) || !Number.isInteger(e.n)) continue;
+            const i = heard.findIndex((h) => isObj(h) && h.n === e.n);
+            if (i >= 0) heard[i] = clone(e); else heard.push(clone(e));
+        }
+        heard.sort((a, b) => (a?.n || 0) - (b?.n || 0));
+        kase.heard = heard;
+    }
+    /** The live view's asked list and counts, as the server's next view will have them. */
+    function noteAsked(key) {
+        const tc = topicCluesLive();
+        if (!tc) return;
+        const asked = Array.isArray(tc.asked) ? tc.asked : (tc.asked = []);
+        if (asked.includes(key)) return;
+        asked.push(key);
+        if (Number.isFinite(Number(tc.askCap))) {
+            const counts = isObj(tc.askCount) ? tc.askCount : (tc.askCount = {});
+            const s = key.split('/', 1)[0];
+            counts[s] = asked.filter((k) => k.startsWith(`${s}/`)).length;
+        }
+    }
+    function topicCluesLive() {
+        const live = window.gameScenario?.social?.deduction?.topicClues;
+        if (isObj(live)) return live;
+        return isObj(deduction.topicClues) ? deduction.topicClues : null;
+    }
+    /**
      * One deduction/quest (personal quests, S4). Same shape as doFavour but keyed by the quest map: the
      * server checks the steps, earns the cells and, for the guilty only, answers with the reveal effects.
      * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
@@ -2384,6 +2429,9 @@ export function installDeductionRuntime({
         reconcileKOs,
         tamper,
         doFavour,
+        ask,
+        /** The live topic-clues view (asked keys and counts kept up to date by `ask`), or null. */
+        topicClues: () => topicCluesLive(),
         doQuest,
         doSettle,
         searchBody,
