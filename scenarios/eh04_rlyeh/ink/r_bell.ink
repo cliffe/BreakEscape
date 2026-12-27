@@ -88,8 +88,8 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
 + {not bell_done() and se_intel_bell_c and not bell_asked_c} [About the camp ashore.] -> ask_c
 + {not bell_done() and se_intel_bell_p and not bell_asked_p} [About the chart on your laptop.] -> ask_p
 + {not bell_done() and se_intel_bell_k and not bell_asked_k} [About your kit bag.] -> ask_k
-+ {not bell_done() and hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun?] -> rumour_ito
-+ {not bell_done() and hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's Aaliyah like?] -> rumour_brooks
++ {not bell_done() and hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
++ {not bell_done() and hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's the engineer, Aaliyah, like?] -> rumour_brooks
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick.] -> early
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_ready and not pq_bell_handed and not pq_finale} [Here's your survey stick.] -> give

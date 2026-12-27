@@ -86,8 +86,8 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
 + {not solheim_done() and se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
 + {not solheim_done() and se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm.] -> ask_p
 + {not solheim_done() and se_intel_solheim_k and not solheim_asked_k} [About your kit bag.] -> ask_k
-+ {not solheim_done() and hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah getting on?] -> rumour_brooks
-+ {not solheim_done() and hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid?] -> rumour_karimi
++ {not solheim_done() and hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah, the engineer, getting on?] -> rumour_brooks
++ {not solheim_done() and hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid, the lookout?] -> rumour_karimi
 + {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
 + {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder.] -> early
 + {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder.] -> give

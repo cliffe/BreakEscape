@@ -88,8 +88,8 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 + {not karimi_done() and se_intel_karimi_c and not karimi_asked_c} [About the camp ashore.] -> ask_c
 + {not karimi_done() and se_intel_karimi_p and not karimi_asked_p} [About your posts online.] -> ask_p
 + {not karimi_done() and se_intel_karimi_k and not karimi_asked_k} [About your kit bag.] -> ask_k
-+ {not karimi_done() and hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid?] -> rumour_solheim
-+ {not karimi_done() and hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun?] -> rumour_ito
++ {not karimi_done() and hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid, at the wheel?] -> rumour_solheim
++ {not karimi_done() and hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp.] -> early
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed and not pq_finale} [Here's your lamp.] -> give

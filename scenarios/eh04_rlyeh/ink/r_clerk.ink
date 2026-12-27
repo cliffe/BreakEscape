@@ -24,7 +24,7 @@ Radio clerk: Supply ship, radio room. Go ahead.
 -> topics
 
 = topics
-+ {not clerk_con_won} [Say who's calling.] -> who
++ {not clerk_con_won} [Supply ship, come in.] -> who
 + {clerk_con_won and not clerk_code_given} [What's the code for the key box at the lab hut?] -> code
 + [Over and out.]
     ~ clerk_left = true

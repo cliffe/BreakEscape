@@ -188,7 +188,8 @@ Handler: Something called Cthulhu sleeps under it. Thousands of people have been
 Handler: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
 + [How do I stop him?]
     Handler: In 1925 a steamer met him here. Her log says they turned round, rammed him, and got away. Your ship, the Orme, has an ice bow.
-    Handler: Six people walked over the mud from the Skerry, their ship, at first light. Five of them crew your ship. Some want him awake. Find out who before the muster.
+    Handler: Another ship, the Skerry, was stranded out there last night. Six of her people walked over the mud to the Orme at first light.
+    Handler: Five of them now crew your ship, and some want him awake. Find out who before the muster.
     Handler: Start with the captain, in her cabin off the bridge.
 - #exit_conversation
 -> DONE
