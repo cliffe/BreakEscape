@@ -11861,6 +11861,14 @@ CREDITS
       "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
     },
     {
+      "id": "t_lodge_board_shown",
+      "_why": "The in-person opening opens the casebook itself (ded_l_opening_handler's conversation_closed mapping), which is no object_interacted: the task ticks here.",
+      "on": "global_variable_changed:ded_l_opening_key_shown",
+      "where": { "value": true },
+      "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
+    },
+    {
       "id": "t_lodge_taught_bags_lodge_lv_quayle_2",
       "on": "item_picked_up:checklist",
       "where": { "itemId": "lodge_lv_quayle_2" },
