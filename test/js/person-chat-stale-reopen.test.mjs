@@ -366,6 +366,31 @@ test('helper: freshVisitForStaleRest refuses a resting choice that carries a sta
     assert.equal(reopen.freshVisitForStaleRest({ npcId: 'tagged', npc: {}, story, count: 1 }), null);
 });
 
+// Choice kinds (helpers/choice-kinds.js): `#kind:<name>` inside a choice's brackets picks an icon and
+// changes no state, so a resting menu that carries one is treated as the untagged menu is.
+test('helper: a #kind tag on a resting choice is not a state tag (fresh visit as untagged)', () => {
+    const visit = (id, kindTag) => {
+        setGlobals({});
+        const json = inkFrom(['-> start', '=== start ===', 'K: Hi.', '-> hub', '=== hub ===',
+            `+ [Where were you?${kindTag}]`, '  K: Out.', '  -> hub', `+ [Bye${kindTag ? ' #kind:leave' : ''}]`, '  -> END']);
+        const story = new globalThis.inkjs.Story(json);
+        while (story.canContinue) story.Continue();
+        reopen.forgetChatLeft(id);
+        reopen.noteChatLeft(id, 0);
+        return { story, r: reopen.freshVisitForStaleRest({ npcId: id, npc: {}, story, startKnot: 'start', count: 1 }) };
+    };
+    const plain = visit('kind_plain', '');
+    const tagged = visit('kind_tagged', ' #kind:ask');
+    assert.deepEqual(tagged.story.currentChoices[0].tags, ['kind:ask'], 'the ink choice carries the kind tag');
+    assert.ok(plain.r, 'the untagged menu gets a fresh visit');
+    assert.ok(tagged.r, 'the tagged menu gets a fresh visit too');
+    assert.equal(tagged.r.text, plain.r.text);
+    assert.deepEqual(tagged.r.tags, plain.r.tags);
+    assert.deepEqual(tagged.r.choices.map(c => c.text), plain.r.choices.map(c => c.text));
+    assert.equal(reopen.hasStateTag(['kind:ask']), false);
+    assert.equal(reopen.isPresentationTag('kind:leave'), true);
+});
+
 test('cleanup notes when the chat was left', () => {
     const src = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
     assert.match(src, /noteChatLeft\(this\.npcId\)/);

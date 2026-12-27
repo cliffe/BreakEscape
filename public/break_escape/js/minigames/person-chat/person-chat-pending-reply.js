@@ -16,7 +16,8 @@ const PRESENTATION_OR_NAVIGATION = new Set([
     'clone_keycard',
     'helpdesk_request',           // opens the IT request form once the line is shown, as trigger_minigame does
     'speaker', 'player', 'npc',   // who is talking
-    'delivery'                    // the line's voice note (tts-delivery.js): no state
+    'delivery',                   // the line's voice note (tts-delivery.js): no state
+    'kind'                        // a choice's kind icon (choice-kinds.js); only lands on a line when misplaced
 ]);
 
 export function tagAction(tag) {
