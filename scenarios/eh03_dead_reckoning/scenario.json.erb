@@ -61,9 +61,10 @@ v_crew = lambda do |s, name, sprite, x, y|
   # Z5: the calm also marks the fight, so the ink refuses errands afterwards as it does after a lost fight.
   gone['eventMappings'] += [{ 'eventPattern' => "npc_calmed:#{s}", 'bark' => v_calm.fetch(s) },
                             { 'eventPattern' => "npc_calmed:#{s}", 'setGlobal' => { "s_#{s}_fought" => true } }]
-  # Kits: when the other one in the mess is shot, this one says so. No condition: DL51 forbids pq_ reads here.
+  # Kits: when the other one in the mess is shot, this one says so, unless already knocked out: the handler sets
+  # s_down_<barker> (DL51: no pq_ reads on a fight-side field). A false condition leaves the onceOnly mapping unspent.
   shot, line = v_shot_barks[s]
-  gone['eventMappings'] << { 'eventPattern' => "npc_shot:#{shot}", 'onceOnly' => true, 'bark' => line, 'barkInRoomOnly' => true } if shot
+  gone['eventMappings'] << { 'eventPattern' => "npc_shot:#{shot}", 'condition' => "globalVars.s_down_#{s} !== true", 'onceOnly' => true, 'bark' => line, 'barkInRoomOnly' => true } if shot
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
@@ -180,6 +181,8 @@ v_roles = [
     "s_handler_first_wrong": false,
     "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
+    "s_down_beatrix": false,
+    "s_down_luis": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "pq_finale": false,
@@ -727,9 +730,10 @@ end
               %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true'] } +
                 [["pq_#{s}_taken", "value === true && globalVars.s_signoff_told !== true && #{v_all_taken}"]] }.map { |g, condition|
                 { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => condition, 'onceOnly' => true,
-                  'sendTimedMessage' => { 'delay' => 1500, 'message' => "When you're done, the log's by the chart table." },
+                  'sendTimedMessage' => { 'delay' => 4500, 'message' => "When you're done, the log's by the chart table." },
                   'setGlobal' => { 's_signoff_told' => true } }.to_json }.join(",\n            ") %>,
 <%# Kits: one text after each knock-out, whether that one answered to the sea; shorter delay than the sign-off reminder, so it comes first. %>
+<%# The delay is past the 3 s of the reveal chat (v_ko), so the chat holds the text and it arrives afterwards, for all five. %>
 <%# The "again" row must come before the first-time row, which sets s_handler_first_wrong. %>
             <%= v_s.flat_map { |s|
               name = v_first[s]
@@ -740,7 +744,7 @@ end
                 "#{name} wasn't one of them. Check the casebook before you go for anyone else.",
                 { 'setGlobal' => { 's_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
                 { 'eventPattern' => "global_variable_changed:pq_#{s}_#{k}", 'condition' => condition, 'onceOnly' => true,
-                  'sendTimedMessage' => { 'delay' => 1000, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
+                  'sendTimedMessage' => { 'delay' => 4000, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
 <%# Kits: a reload with the opening call already answered lifts the hold on fights (a trigger would miss game_loaded). %>
 <%# s_briefing_done covers a save from before s_call_answered existed: its call never rings again. %>
             { "eventPattern": "game_loaded", "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
@@ -763,7 +767,10 @@ end
                     { 'eventPattern' => "network_technique_refused:#{finding}", 'condition' => cond, 'onceOnly' => true,
                       'setGlobal' => { flag => true },
                       'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json
-                  end }.join(",\n            ") %>
+                  end }.join(",\n            ") %>,
+<%# Kits, last in the list: who is knocked out, for the mess pair's shot barks (v_crew). %>
+            { "eventPattern": "npc_ko:beatrix", "onceOnly": true, "setGlobal": { "s_down_beatrix": true } },
+            { "eventPattern": "npc_ko:luis", "onceOnly": true, "setGlobal": { "s_down_luis": true } }
           ] }
       ],
       "objects": <%= v_objs['bridge'].to_json %>
