@@ -4,8 +4,7 @@ require 'set'
 require_relative '../../lib/break_escape/topic_clues' unless defined?(BreakEscape::TopicClues)
 
 # Topic-clue cases (clue engine, ENGINE_PLAN_A.md 6.1; README_scenario_design.md "Topic clues"): rules TC1 to TC19.
-# To be called from ValidateSocial::Deduction.check after DL61 (NOT WIRED YET, see the 1C handover). Silent without
-# `social.deduction.topicClues`.
+# Called from ValidateSocial::Deduction.check after DL61. Silent without `social.deduction.topicClues`.
 #
 # Messages name authored ids only. They never say what a deal put where, who is guilty, or what a cell holds: TC10
 # reports counts and failures only.
@@ -39,6 +38,29 @@ module ValidateSocial
 
     def self.on?(json)
       TC.on?(json)
+    end
+
+    # Deduction rules DL18 and DL30: a cell route the topic-clue engine earns on the server. An ops route naming a
+    # reader (earned when its log is read, TC14 checks the cell) or an object route naming an objectTexts object for
+    # this cell (the deal writes the grant, TO rules).
+    def self.engine_route?(d, cell, route)
+      return false unless route.is_a?(Hash) && on?(d.json)
+
+      tc = d.ded['topicClues']
+      case route['via']
+      when 'ops' then tc['readers'].is_a?(Hash) && tc['readers'].key?(route['id'])
+      when 'object' then tc.dig('objectTexts', route['id']).is_a?(Hash) && tc.dig('objectTexts', route['id'], 'cell') == cell
+      else false
+      end
+    end
+
+    # A cell of a suspect who has a break-in: POST deduction/breakin can earn any of their cells, no route needed.
+    def self.breakin_cell?(d, cell)
+      return false unless on?(d.json)
+
+      m = CELL_RE.match(cell.to_s)
+      breaks = d.ded['topicClues']['breakIns']
+      !m.nil? && breaks.is_a?(Hash) && breaks.key?(m[1])
     end
 
     def self.err(msg)
@@ -369,7 +391,10 @@ module ValidateSocial
         issues << err('TC11: topicClues.askCap must be { perSpeaker: a whole number of at least 1 }') unless cap.is_a?(Hash) && cap['perSpeaker'].is_a?(Integer) && cap['perSpeaker'] >= 1
       end
       n = c.suspects.size
-      { 'askCost' => n * n * 3, 'breakInCost' => n }.each do |key, most|
+      # the most charges: every speaker asked about everyone on every topic, or perSpeaker answers each when capped
+      cap = c.tc.dig('askCap', 'perSpeaker')
+      asks = cap.is_a?(Integer) && cap >= 1 ? n * [cap, n * 3].min : n * n * 3
+      { 'askCost' => asks, 'breakInCost' => n }.each do |key, most|
         issues.concat(doom_source_issues(c, key, most)) if c.tc.key?(key)
       end
       issues
@@ -471,11 +496,26 @@ module ValidateSocial
         end
       end
       collect.call(r['row'])
-      (used.to_a - %w[suspect name words]).filter_map do |k|
+      issues = []
+      # the words show in the log's note column (ENGINE_SPLIT.md "Reader rows carry words"): in note, and only there
+      issues << err("TC13: #{where} row must put {words} in \"note\", alone or with other text") unless r['row']['note'].is_a?(String) && r['row']['note'].include?('{words}')
+      elsewhere = r['row'].reject { |k, _| k == 'note' }
+      found = false
+      walk = lambda do |node|
+        case node
+        when String then found ||= node.include?('{words}')
+        when Hash then node.each_value { |v| walk.call(v) }
+        when Array then node.each { |v| walk.call(v) }
+        end
+      end
+      walk.call(elsewhere)
+      issues << err("TC13: #{where} row uses {words} outside \"note\"; only the note column shows it") if found
+      (used.to_a - %w[suspect name words]).each do |k|
         next if c.suspects.all? { |s| vars[s].is_a?(Hash) && vars[s].key?(k) }
 
-        err("TC13: #{where} row uses {#{k}}, which is not suspect, name or words and is missing from rowVars for some suspect")
+        issues << err("TC13: #{where} row uses {#{k}}, which is not suspect, name or words and is missing from rowVars for some suspect")
       end
+      issues
     end
 
     def self.tc14(c)
