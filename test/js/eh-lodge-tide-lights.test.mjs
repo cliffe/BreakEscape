@@ -262,3 +262,16 @@ test('Gwen: no "back on" line if she never spoke of the fuse; the town fix after
     c = (await talk(gs, c.story.state.ToJson())).open();
     assert.match(c.heard(), /got them back on at last/);
 });
+
+test('reload in the blackout: the lodge says the lights are still out; not once they are back, fixed or in the finale', () => {
+    const handler = Object.values(ROOMS).flatMap((x) => x.npcs || []).find((n) => n.id === 'ded_l_handler');
+    const says = (g) => handler.eventMappings
+        .filter((m) => m.eventPattern === 'game_loaded' && /tide_lights_cost/.test(m.condition))
+        .filter((m) => evaluateActionCondition(m.condition, g) === true)
+        .flatMap((m) => m.actions.map((a) => a.message));
+    assert.deepEqual(says(reload(fresh(DARK))), ['The lights are still out.']);
+    for (const extra of [{ tide_lights_back: true }, { tide_lights_reset: true }, { pq_finale: true }]) {
+        assert.deepEqual(says(fresh({ ...DARK, ...extra })), [], Object.keys(extra)[0]);
+    }
+    assert.deepEqual(says(fresh(WARNED)), []);
+});
