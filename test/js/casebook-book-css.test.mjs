@@ -1,0 +1,42 @@
+// Casebook as a book: CSS rules the jsdom view tests cannot see. Run with: node test/js/casebook-book-css.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const css = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/css');
+const book = readFileSync(join(css, 'intel-board-casebook-book.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const B = ':root .ded-root[data-casebook="book"]';
+const rule = (sel) => {
+    const at = book.indexOf(`${B} ${sel} {`);
+    assert.ok(at >= 0, `a rule for ${sel}`);
+    return book.slice(at, book.indexOf('}', at));
+};
+const SHORT = '@media (max-height: 560px), (max-width: 1000px) {';
+
+test('names wrap on the ledger and the person page rather than clip', () => {
+    assert.match(rule('.ded-book-phead .ded-name'), /white-space: normal/);
+    assert.match(rule('.ded-book-row .ded-name'), /white-space: normal;[^}]*overflow-wrap: anywhere/);
+});
+
+test('every topic group is as wide as its widest row (--n tiles)', () => {
+    assert.match(rule('.ded-tilegroup'), /min-width: calc\(var\(--bk-tile\) \* var\(--n, 1\)/);
+});
+
+test('the More below cue shows on the book page, and on a short screen sits mid-foot clear of the headshots', () => {
+    assert.doesNotMatch(rule('.ded-more-cue'), /display: none|visibility: hidden/);
+    const at = book.indexOf(SHORT);
+    assert.ok(at >= 0, 'a short-screen block');
+    const block = book.slice(at, book.indexOf('}\n}', at) + 3);
+    assert.match(block, /\.ded-more-cue\[data-page\] \{[^}]*left: 50%;[^}]*right: auto/);
+});
+
+test('told clues are pencil at every size: pencil frame, faded colour, no found-tile fill, mark inside the box', () => {
+    assert.match(rule('.ded-book-tile.ded-book-told::after'), /casebook_frame_pencil\.png/);
+    assert.match(rule('.ded-book-tile.ded-book-told .ded-glyph-img'), /saturate\(0\.35\)/);
+    assert.match(book, /\.ded-narrow \.ded-book-tile\.ded-book-told \{[^}]*background-image: none !important/);
+    assert.match(rule('.ded-narrow .ded-book-tile.ded-book-told::after'), /border-width: 4px;[^}]*casebook_frame_pencil\.png/);
+    assert.match(book, /\.ded-narrow \.ded-book-tile\.ded-book-told \.ded-glyph-img,[^{]*\{[^}]*saturate\(0\.35\)/);
+    assert.match(rule('.ded-narrow .ded-book-pencil'), /right: 0; bottom: 0/);
+});

@@ -93,7 +93,8 @@ function tipBox(root, st, rerender, S) {
     let tip = root.querySelector('.ded-cluetip');
     if (!tip) {
         const x = h('button', { type: 'button', class: 'ded-btn ded-cluetip-close', 'data-control': 'cluetip-close', text: 'X', 'aria-label': S.bookCloseClue });
-        x.addEventListener('click', () => { st.clueTip = null; rerender(); });
+        // focus goes back to the clue, and its words stay shut there (as after a second click)
+        x.addEventListener('click', () => { const id = st.clueTip; st.clueTip = null; st.shut = id; st.refocus = id; rerender(); });
         tip = h('div', { class: 'ded-cluetip', id: 'ded-cluetip', role: 'tooltip', hidden: true }, h('span', { class: 'ded-cluetip-text' }), x);
         root.appendChild(tip);
     }
@@ -135,7 +136,9 @@ function clueAnchor(el, id, text, ctx) {
     el.addEventListener('mouseenter', () => { if (!st.clueTip) { st.shut = null; showTip(root, st, el, rerender, S, false); } });
     el.addEventListener('mouseleave', () => hideTip(root, st));
     // st.shut: the clue a second click closed, or '*' after Escape (the focus a redraw hands back shows nothing)
-    el.addEventListener('focus', () => { if (st.shut === id || st.shut === '*') return;
+    // a focus moved here from another element is the player's own move: an earlier Escape no longer holds it shut
+    el.addEventListener('focus', (e) => { if (e.relatedTarget && st.shut === '*') st.shut = null;
+        if (st.shut === id || st.shut === '*') return;
         if (!st.clueTip || st.clueTip === id) showTip(root, st, el, rerender, S, st.clueTip === id); });
     // a blur from a redraw has no relatedTarget: the closed clue stays closed when its focus comes back
     el.addEventListener('blur', (e) => { if (e.relatedTarget && st.shut) st.shut = null; hideTip(root, st); });
@@ -347,7 +350,9 @@ function keyPage(ctx) {
     const sec = h('section', { class: 'ded-key ded-book-key', 'aria-label': ib.keyHeading }, h('h3', { class: 'ded-h ded-key-title', text: ib.keyHeading }));
     // how to read the key goes above it; the count says "2 to find", since "x2" on a line means copies in play
     if (!ib.quests && S.bookKeyIntro) sec.appendChild(h('p', { class: 'ded-line ded-book-keyhow', text: S.bookKeyIntro }));
-    const count = ib.labels.bookKeyGuilty || ib.labels.keyGuilty;
+    // a case that words its own keyGuilty keeps it; else the book's shorter default
+    const own = ctx.handlers?.social?.deduction?.strings?.keyGuilty;
+    const count = (typeof own === 'string' && own.trim() ? ib.labels.keyGuilty : null) || ib.labels.bookKeyGuilty || ib.labels.keyGuilty;
     if (count) sec.appendChild(h('p', { class: 'ded-line ded-book-keyintro', 'data-control': 'guilty-count', text: count }));
     const lines = h('div', { class: 'ded-book-keylines' });
     for (const l of ib.quests ? [] : ib.keyLines) {
@@ -441,7 +446,8 @@ function countsPage(ctx) {
 
 function footEl(model, handlers) {
     const foot = h('footer', { class: 'ded-foot ded-book-foot' });
-    const note = model.notesMarkedLine || model.notesLine;
+    const plain = model.notesMarkedLine || model.notesLine;
+    const note = plain && model.notesFinal && handlers.S?.bookNotes ? handlers.S.bookNotes : plain;
     if (note) foot.appendChild(h('p', { class: 'ded-notes ded-footer-line', 'data-marked': String(!!model.notesMarkedLine) }, icon('pencil'), h('span', { text: note })));
     if (model.reachLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-reach-line', 'data-control': 'reach-line', text: model.reachLine }));
     if (model.footerLine) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
@@ -502,6 +508,14 @@ export function renderBookBoard(root, model, handlers, st) {
     teardownPop(root);
     if (st.offTile) { st.offTile(); st.offTile = null; }
     const keepTip = root.querySelector('.ded-cluetip');
+    // the old words go with this redraw: nothing is open until showTip draws a tip again (else the next Escape or X is swallowed)
+    st.tipFor = null;
+    root._bookSt = st;
+    if (!root._bookKeys) {
+        root._bookKeys = true;
+        // any key but Escape after an Escape: the shut words may show again on the next focus
+        root.addEventListener('keydown', (e) => { const b = root._bookSt; if (b && e.key !== 'Escape' && b.shut === '*') b.shut = null; });
+    }
     root.textContent = '';
     const ib = model.iconBoard;
     const S = handlers.S;

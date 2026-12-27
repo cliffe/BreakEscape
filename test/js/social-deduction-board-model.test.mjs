@@ -201,8 +201,8 @@ test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; ever
     // 89: searchKnown (a search of a cultist whose cells are all held already)
     // 93: the revolver's three (shotConfirm, shotConfirmYes, shotWitnesses)
     // 94: accuseConfirmNoErrand and tileQuietText came in on two branches that both wrote 93
-    // 112: the casebook book's fifteen (bookCertain ... bookNoCopies) and the origin line's three (originIn, originPhone, originEmail)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 112, 'a new overridable row updates this count');
+    // 117: the casebook book's twenty (bookCertain ... bookNoCopies, bookCloseClue ... bookNotes) and the origin line's three (originIn, originPhone, originEmail)
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 117, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);

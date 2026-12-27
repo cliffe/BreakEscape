@@ -44,6 +44,11 @@
 :root .ded-root[data-casebook="book"] .ded-more-cue { bottom: 28px; }
 :root .ded-root[data-casebook="book"] .ded-more-cue[data-page="left"] { right: auto; left: 40px; }
 :root .ded-root[data-casebook="book"] .ded-more-cue[data-page="right"] { right: 40px; }
+/* a short screen: the cue goes to the middle of the page foot, clear of the headshots and the verdict column */
+@media (max-height: 560px), (max-width: 1000px) {
+    :root .ded-root[data-casebook="book"] .ded-more-cue,
+    :root .ded-root[data-casebook="book"] .ded-more-cue[data-page] { bottom: 2px; left: 50%; right: auto; margin-left: -24px; }
+}
 
 /* ---- the book: leather 9-slice, salt stains ---- */
 :root .ded-root[data-casebook="book"] .ded-book { position: relative; display: flex; flex-direction: column; height: 100%; padding: 24px 24px 12px; gap: 6px; box-sizing: border-box; }
@@ -226,6 +231,13 @@
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-tilegroup { gap: 4px; }
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tile.ded-cell-shown::after,
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-hs::after { border-width: 4px; }
+/* told clues stay pencil at every size: the pencil frame, faded colour, the pencil mark inside the box, no found-tile fill */
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-book-told,
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tile.ded-book-told { background-image: none !important; background-color: rgba(255, 255, 255, 0.25); }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tile.ded-book-told::after { border-width: 4px; border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tile.ded-book-told .ded-glyph-img,
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-hs .ded-hs-icon { filter: saturate(0.35); opacity: 0.8; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-pencil { right: 0; bottom: 0; }
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clueart { width: 56px; height: 56px; }
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clueart .ded-glyph-img { width: 48px; height: 48px; }
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clueart .ded-book-type { width: 24px; height: 24px; }

@@ -441,3 +441,74 @@ test('the shared "More below" cue: the book page with more below (the key under 
     left.dispatchEvent(new window.Event('scroll'));
     assert.equal(ded.moreCue.hidden, true, 'a scroll inside the page reaches the cue');
 });
+
+test('after a clue closes by its own X, a second click, a redraw or a tab switch, the next Escape closes the casebook first time', async () => {
+    const routes = {
+        'its X': (scene, b) => { click(b); click(tipOf(scene).querySelector('.ded-cluetip-close')); },
+        'a second click': (scene, b) => { click(b); click(boxes(scene, 'okafor')[0]); },
+        'hover, then a redraw': (scene, b) => { hover(b); scene._deduction.render(); },
+        'pin, then another tab': (scene, b) => { click(b); const t = scene.container.querySelector('[data-control="book-counts"]'); t.focus(); click(t); }
+    };
+    for (const [name, route] of Object.entries(routes)) {
+        const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+        let ended = 0;
+        window.MinigameFramework.endMinigame = () => { ended += 1; };
+        route(scene, boxes(scene, 'okafor')[0]);
+        assert.equal(tipOf(scene), null, `${name}: no words left showing`);
+        scene.requestClose();
+        assert.ok(ended > 0 || !scene.container.querySelector('.ded-book'), `${name}: one Escape closes the casebook`);
+    }
+});
+
+test('Escape on a hovered clue while focus is elsewhere does not keep the next clue focused by Tab silent', async () => {
+    const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+    window.MinigameFramework.endMinigame = () => {};
+    const tab = scene.container.querySelector('[data-control="book-counts"]');
+    tab.focus();
+    hover(boxes(scene, 'okafor')[1]);
+    scene.requestClose();
+    assert.equal(tipOf(scene), null);
+    const t = scene.container.querySelector('[data-control="book-counts"]') || document.body;
+    t.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    boxes(scene, 'okafor')[0].focus();
+    assert.ok(tipOf(scene), 'the clue Tab reached shows its words');
+});
+
+test('the line under the book: "Your marks are only notes. You name everyone at the end." in a final-call case; others keep their own', async () => {
+    const f = bookFx();
+    f.deduction.verdicts = { allowed: ['final'], when: 'final', reveal: 'now' };
+    delete f.deduction.strings.notesHow;
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    const { scene } = await open({ social, globals });
+    const note = scene.container.querySelector('.ded-book-foot .ded-notes');
+    assert.equal(note.textContent, 'Your marks are only notes. You name everyone at the end.');
+    const other = await openBook(['a_okafor_pass']);
+    assert.match(other.scene.container.querySelector('.ded-book-foot .ded-notes').textContent, /accuse them to their face/);
+});
+
+test('a case that words its own keyGuilty keeps it in the book; the new book strings can be overridden', async () => {
+    const f = bookFx();
+    f.deduction.guiltyCount = 2;
+    f.deduction.strings.keyGuilty = 'Two of them are in it';
+    f.deduction.strings.bookCloseClue = 'Shut this note';
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    const { scene } = await open({ social, globals });
+    assert.equal(scene.container.querySelector('.ded-book-key [data-control="guilty-count"]').textContent, 'Two of them are in it');
+    click(boxes(scene, 'okafor')[0]);
+    assert.equal(tipOf(scene).querySelector('.ded-cluetip-close').getAttribute('aria-label'), 'Shut this note');
+});
+
+test('phone: the book\'s Key tab is a page, so the More below cue still shows on it', async () => {
+    await phone(async () => {
+        const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
+        const { scene } = await open({ social, globals, params: { openKey: true } });
+        const ded = scene._deduction;
+        assert.ok(scene.container.querySelector('.ded-book-tab[data-control="key-sheet"][aria-expanded="true"]'), 'the Key tab is on');
+        for (const page of scene.container.querySelectorAll('.ded-book-page')) {
+            Object.defineProperty(page, 'scrollHeight', { configurable: true, get: () => 1000 });
+            Object.defineProperty(page, 'clientHeight', { configurable: true, get: () => 300 });
+        }
+        ded.updateMoreCue();
+        assert.equal(ded.moreCue.hidden, false);
+    });
+});

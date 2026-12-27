@@ -1092,9 +1092,10 @@ export class DeductionBoard {
         const b = this.body;
         if (!b || !this.moreCue) return;
         const sc = this._moreScroller();
-        // Not while a modal layer sits over the board (the final-call confirm, the phone key sheet) or the verdict picker is open
+        // Not while a modal layer sits over the board (the final-call confirm, the phone key sheet) or the verdict picker is open.
+        // The casebook's Key tab shares the key sheet's data-control, but it is a page, not a layer over one.
         // (the cue would sit on the picker's lower edge, by Done).
-        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]'))
+        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]:not(.ded-book-tab)'))
             || !!b.querySelector('.ded-popover');
         this.moreCue.hidden = covered || !(sc.scrollHeight - sc.scrollTop - sc.clientHeight > 2);
         // the book: the cue sits at the foot of the page that has more (left or right)

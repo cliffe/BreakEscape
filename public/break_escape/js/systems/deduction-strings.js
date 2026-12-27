@@ -55,6 +55,7 @@ export const OVERRIDABLE_KEYS = [
     // the casebook as a book (casebook: "book"): the clue text's lead words and clauses, the tabs and the page words
     'bookCertain', 'bookHearsay', 'bookTabAll', 'bookTabKey', 'bookTabQuests', 'bookTabPerson',
     'bookTabCounts', 'bookNotYet', 'bookNotYetHow', 'bookCluesOf', 'bookCopies', 'bookInk', 'bookPencil', 'bookKeyIntro', 'bookNoCopies',
+    'bookCloseClue', 'bookNotYetAsk', 'bookMoreHeard', 'bookKeyGuilty', 'bookNotes',
     // the origin line of a clue (ENGINE_PLAN §4.4): how and where the player got it; <place> and <name> are scenario words
     'originIn', 'originPhone', 'originEmail'
 ];
@@ -138,6 +139,8 @@ const TABLE = {
     confirmCall: 'Confirm the call',
     goBack: 'Go back',
     bookCloseClue: 'Close clue text',
+    // the line under the casebook when the call is made at the end (notesHowFinal); other cases keep notesLine
+    bookNotes: 'Your marks are only notes. You name everyone at the end.',
     markEveryone: 'Mark every suspect first. Still undecided: <names>.',
     // first punch
     firstPunch: 'Knocking out a suspect counts as accusing them.',
