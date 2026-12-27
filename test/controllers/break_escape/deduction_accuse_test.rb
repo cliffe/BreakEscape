@@ -383,7 +383,7 @@ module BreakEscape
     end
 
     # B2: pq_<s>_lost only records the loss for the ink; the accusation stays lost and still settles on a later KO
-    test 'a lost fight writes pq_lost and nothing else changes: the accusation stays lost and settles after a KO' do
+    test 'a lost fight writes pq_lost and nothing else changes: the accusation stays lost and a later KO settle clears it' do
       game = game_for
       call(game, :accuse, suspect: VALE)
       body = call(game, :settle, suspect: VALE, lost: true)
@@ -399,7 +399,8 @@ module BreakEscape
       assert settled['ok'] && settled['settled']
       assert_equal true, globals(game)["pq_#{VALE}_revealed"]
       assert_nil globals(game)["pq_#{VALE}_helped"], 'revealed on a settle, still not helped'
-      assert_equal true, globals(game)["pq_#{VALE}_lost"], 'a record: the settle does not clear it'
+      assert_equal false, globals(game)["pq_#{VALE}_lost"], 'the settle clears it in the same save'
+      assert_equal 1, %w[lost beaten wronged].count { |k| globals(game)["pq_#{VALE}_#{k}"] == true }, 'one outcome'
     end
 
     test 'a settle without a lost fight writes no pq_lost' do

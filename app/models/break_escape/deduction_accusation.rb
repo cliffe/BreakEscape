@@ -770,6 +770,8 @@ module BreakEscape
       earn_cells!(cells, fade_check: false) if cells.any?
       globals = { "pq_#{suspect}_#{guilty ? 'beaten' : 'wronged'}" => true }
       globals["pq_#{suspect}_revealed"] = true if guilty
+      # A fight lost earlier is superseded in the same save: at most one of lost, beaten and wronged is true
+      globals["pq_#{suspect}_lost"] = false if global_true?("pq_#{suspect}_lost")
       globals['pq_wrong_ko_finale'] = true if !guilty && deduction_accusation_config['wrongKoTriggersFinale'] == true
       write_server_globals!(globals)
       quest = deduction_quests[suspect]
