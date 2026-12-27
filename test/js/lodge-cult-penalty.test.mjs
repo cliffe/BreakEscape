@@ -212,7 +212,7 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
     for (const t of [sc.scenario_brief, sc.social.deduction.stakes.briefText]) {
         // PQ 7b R1 M4: the stakes describe the personal-quest case (help, fight, name an innocent), not the old vouch rule.
         assert.match(t, /Name an innocent and the tide comes in sooner\./);
-        assert.match(t, /Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite\./);
+        assert.match(t, /Help a member with their errand and their file fills in, but if they're in on it, you have helped them\./);
     }
     assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the stronger the thing below is.');
     // the stated most is the drift's own cap, (until - start) levels in feet
