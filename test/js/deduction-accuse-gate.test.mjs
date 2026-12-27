@@ -347,3 +347,18 @@ test('shotMembers: calm, standing, unsettled suspects only, and none in the fina
     f.rt.uninstall();
 });
 
+
+test('A2 item 4: after "Accuse" the first punch adds no "counts as accusing" toast; a punch with no confirm still warns', async () => {
+    const t = setup();
+    confirmWith([true]);
+    assert.deepEqual(await t.rt.startFight('ded_x'), { started: true });
+    await settle();
+    const before = t.toasts.length;
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    assert.equal(t.toasts.length, before, 'the confirm already said it');
+    assert.equal(window.gameState.globalVariables['ded_kow:ded_x'], true, 'still spent, so it never comes later');
+    window.eventDispatcher.emit('npc_attacked:ded_y', { npcId: 'ded_y', wasFriendly: true });
+    assert.equal(t.toasts.length, before + 1, 'no confirm for this one: the toast stays');
+    assert.match(String(t.toasts.at(-1)[0]), /counts as accusing/);
+    t.rt.uninstall();
+});

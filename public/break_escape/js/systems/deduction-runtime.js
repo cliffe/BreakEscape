@@ -1350,12 +1350,16 @@ export function installDeductionRuntime({
         recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
     }
     /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
+    // Suspects whose fight or accusation confirm the player has just said yes to: that box already said it counts
+    // as naming them, so the first punch's toast would say it twice (A2 item 4). Memory only.
+    const confirmedPunch = new Set();
     function onFirstPunch(s, data) {
         if (!installed || !data || data.wasFriendly !== true || !koVerdicts()) return;
         if (kase.closed || kase.verdicts?.[s]) return;
         const key = `${PREFIX.kow}${s}`;
         if (truthy(key)) return;
         writeState(key, true);
+        if (confirmedPunch.delete(s)) return;
         warn(firstPunchNotice(S, deduction.stakes?.rigidity === 'strict', false));
     }
 
@@ -1551,6 +1555,7 @@ export function installDeductionRuntime({
             const question = errand || (own('accuseConfirm') && !own('accuseConfirmNoErrand')) ? S.accuseConfirm : S.accuseConfirmNoErrand;
             try { yes = await ask(fillString(question, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
             if (yes !== true) return { started: false, reason: 'not yet' };
+            confirmedPunch.add(s);
             if (hostileNow(s)) return { started: false, reason: 'hostile' };
             if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) { warn(S.fightRefused); return { started: false, reason: 'offline' }; }
             fightPending.add(s);
@@ -1681,6 +1686,7 @@ export function installDeductionRuntime({
                 yes = await ask(fillString(S.fightConfirm, { name: nameOf(s) }) + (strictFight ? S.firstPunchStrict : ''), S.fightConfirmFight, S.fightConfirmNotYet, { safeFirst: true });
             } catch (e) { yes = false; }
             if (yes !== true) return { started: false, reason: 'not yet' };
+            confirmedPunch.add(s);
             // The suspect turned hostile while the confirm was up: the fight is on, nothing to record (R1-6)
             if (hostileNow(s)) return { started: false, reason: 'hostile' };
             const refusal = fightGate(s) === 'confirm' ? localRefusal(s, 'guilty', 'ko') : 'changed';
