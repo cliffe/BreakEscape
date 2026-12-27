@@ -31,7 +31,9 @@ v_promenade    = SecureRandom.hex(8)
 
 v_night = [{ 'condition' => 'globalVars.pq_finale === true', 'mode' => 'dark', 'ambient' => '#59627a' }]
 v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
-v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
+# Kits: v_fight_hold keeps every guest calm until the opening call ends, and again from the last bell (KITS_PLAN_V3 5).
+v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100,
+                           'wakeHoldGlobal' => 'v_fight_hold' } }.to_json
 v_ink = ->(n) { "scenarios/eh02_low_season/ink/v_#{n}.json" }
 v_ko_names = { 'lorna' => 'Lorna', 'rhys' => 'Rhys', 'grace' => 'Grace', 'samira' => 'Samira', 'colin' => 'Colin' }
 # A guest's voice is the same in every deal, so no style hints at who is a cultist.
@@ -47,6 +49,21 @@ v_voice = ->(g) { name, style = v_voices.fetch(g); { 'name' => name, 'style' => 
 # their note already gives; no habits.writesDown, so no sticky note is served. staff false: no implicit staff role.
 v_logins = { 'samira' => v_samira_mail, 'grace' => v_grace_laptop }
 v_creds = ->(g) { v_logins.key?(g) ? %("creds": #{{ 'username' => g, 'password' => v_logins[g] }.to_json}, "staff": false,) : '' }
+# Kits: when a lounge guest is shot, the guest named here (still standing) says this line. Lorna's shot has a handler text.
+v_shot_barks = {
+  'colin' => ['samira', 'Good grief! Somebody fetch the manager!'],
+  'grace' => ['rhys', 'You just shot him. In the lounge.'],
+  'samira' => ['grace', 'What are you doing? Put that down!'],
+  'rhys' => ['colin', "He's seventy, for heaven's sake!"]
+}
+v_shot_bark = lambda do |g|
+  shot, line = v_shot_barks[g]
+  next '' unless shot
+
+  # No condition on the barker's own state: DL51 forbids a fight-side field reading pq_ globals.
+  ",\n        " + { 'eventPattern' => "npc_shot:v_#{shot}", 'onceOnly' => true,
+                     'bark' => line, 'barkInRoomOnly' => true }.to_json
+end
 v_guest = lambda do |g, name, sprite, x, y|
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
@@ -54,14 +71,14 @@ v_guest = lambda do |g, name, sprite, x, y|
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
       "behavior": #{v_fight},
       "eventMappings": [
-        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }
+        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}
       ] }
   J
 end
 v_door = lambda do |sign, south_of|
   <<~J.strip
     "type": "hall_1x2gu", "door_sign": #{sign.to_json}, "locked": true, "lockType": "key",
-    "requires": "master_key", "keyPins": #{v_master_pins.to_json}, "lighting": #{v_lit.call},
+    "requires": "master_key", "keyPins": #{v_master_pins.to_json}, "pickable": false, "lighting": #{v_lit.call},
     "connections": { #{south_of} }
   J
 end
@@ -110,6 +127,30 @@ end
   "networks": {
     "hotel_wifi": { "name": "Hotel Wi-Fi", "discovery": "scan", "wifi": { "ssid": "GuestHouse-Free" } }
   },
+  <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
+      casebook or cards. Each kit gives at most one shortcut, and every tool can also be found in play. %>
+<%
+v_pick = { 'type' => 'lockpick', 'name' => 'Pick set', 'takeable' => true, 'observations' => 'A tension wrench and a few picks in a cloth roll.' }
+v_prints = { 'type' => 'fingerprint_kit', 'name' => 'Fingerprint kit', 'takeable' => true, 'observations' => 'Powder, a brush and lifting tape.' }
+v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => true,
+             'observations' => 'A small plug that sits between a keyboard and its computer and records what is typed.' }
+v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
+v_roles = [
+  ['examiner', 'Forensic examiner', 'A pick set for small locks, and a print kit that shows which keys on a keypad get pressed.',
+   [v_pick.merge('id' => 'v_role_pick', 'puzzle_graph_unlocks' => %w[tackle_box kitchen_hatch staff_room]),v_prints.merge('id' => 'v_role_prints')]],
+  ['technician', 'Technician', 'Two keyloggers. Clip one on a computer and it catches the password when its owner signs in.',
+   [v_logger.merge('id' => 'v_role_logger_a'), v_logger.merge('id' => 'v_role_logger_b')]],
+  ['con_artist', 'Con artist', 'A card copier, and a talent for getting staff to hand things over.',
+   [{ 'type' => 'rfid_cloner', 'id' => 'v_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
+      'saved_cards' => [], 'observations' => 'A handheld card copier.' }]],
+  ['private_eye', 'Private eye', 'A six-shot revolver that drops someone from across a room, and a print kit.',
+   [v_gun.merge('id' => 'v_role_revolver'), v_prints.merge('id' => 'v_role_prints_pe')]]
+]
+%>
+  "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
+    start = { "v_role_#{id}" => true }
+    start['v_has_copier'] = true if id == 'con_artist'
+    { 'id' => id, 'name' => name, 'summary' => summary, 'items' => items, 'startGlobals' => start } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["v_handler"], "observations": "My number's on speed dial." },
@@ -130,6 +171,18 @@ end
             'sprite' => sprite, 'takeable' => true, 'observations' => obs }.to_json }.join(",\n    ") %>
   ],
   "globalVariables": {
+    "player_role": "",
+    "v_role_examiner": false,
+    "v_role_technician": false,
+    "v_role_con_artist": false,
+    "v_role_private_eye": false,
+    "v_has_copier": false,
+    "v_rounds": 6,
+    "v_gun_warned": false,
+    "v_fight_hold": true,
+    "v_call_answered": false,
+    "v_samira_mail_bugged": false,
+    "v_samira_mail_captured": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "pq_finale": false,
@@ -450,6 +503,8 @@ v_case = {
     ],
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
+    # Kits: six rounds in all; a found gun adds none. A shot accuses only the person aimed at (E1).
+    'shot' => { 'roundsGlobal' => 'v_rounds', 'rounds' => 6, 'warnGlobal' => 'v_gun_warned', 'accuses' => 'target' },
     'solution' => v_g.to_h { |g| ["v_#{g}", g == 'samira' ? 'cultist' : nil] },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure of. When you are done, go to bed in room 12.',
@@ -513,8 +568,9 @@ v_case = {
           'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
       end,
       'requiredLocks' => {
-        'room_15' => %w[lockpick master_key], 'room_16' => %w[lockpick master_key], 'room_17' => %w[lockpick master_key],
-        'room_18' => %w[lockpick master_key], 'staff_room' => %w[lockpick master_key],
+        # Kits: the guest rooms take only the master key (pickable false), so the housekeeper's scene stays.
+        'room_15' => %w[master_key], 'room_16' => %w[master_key], 'room_17' => %w[master_key],
+        'room_18' => %w[master_key], 'staff_room' => %w[lockpick master_key],
         'tackle_box' => %w[lockpick tackle_key], 'kitchen_hatch' => %w[lockpick hatch_key]
       }
     },
@@ -586,8 +642,12 @@ end
 
 v_objs = {
   'lobby' => [
-    v_box.call('safe', 'lost_property', 'Lost property', 'lodge_lost_box1', 7.05, 3.95,'A box of things guests left behind.',
-               [v_quest_item.call('memory_card', 'Camera memory card', 'usb1', 'A small memory card in a paper sleeve, marked R.M.', "Rhys's memory card.")])
+    # Kits: the print kit and the one revolver in the hotel, for roles that don't bring them.
+    v_box.call('safe', 'lost_property', 'Lost property', 'lodge_lost_box1', 7.05, 3.95,
+               "A box of things guests left behind. A lot of guests here never come back for their things.",
+               [v_quest_item.call('memory_card', 'Camera memory card', 'usb1', 'A small memory card in a paper sleeve, marked R.M.', "Rhys's memory card."),
+                v_prints.merge('id' => 'v_found_prints'),
+                v_gun.merge('id' => 'v_found_revolver')])
   ],
   'back_office' => [
     v_box.call('pc', 'desk_pc', 'Office PC', 'pc6', 6.6, 2.1, 'The office PC. The door lock software is on it, behind a password.',
@@ -600,7 +660,8 @@ v_objs = {
     v_box.call('safe', 'desk_drawer', 'Desk drawer', 'exec_desk_drawer1', 8.2, 4, 'A drawer beside the office PC. It is not locked.',
                [{ 'type' => 'notes', 'id' => 'camera_manual', 'name' => 'Door system manual', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Someone never changed the password it came with.',
-                  'text' => "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is #{v_desk_pc}. Change it on first use." }]),
+                  'text' => "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is #{v_desk_pc}. Change it on first use." },
+                v_logger.merge('id' => 'v_found_logger', 'observations' => 'A keylogger, still in its packet.')]),
     v_box.call('safe', 'cabinet_drawer', 'Filing cabinet drawer', 'filing_cabinet', 1.2, 3.8, 'An unlocked filing cabinet drawer.',
                [{ 'type' => 'notes', 'id' => 'recorder_sticky', 'name' => 'Sticky note', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Stuck inside the drawer.', 'text' => "Camera recorder: #{v_stills_pc}" }]),
@@ -619,7 +680,23 @@ v_objs = {
                                              'Its mail page uses an encrypted connection, so nothing typed crosses the Wi-Fi in plain text.')] }
                ])),
     v_box.call('safe', 'rhys_phone', "Rhys's phone", 'phone4', 9.2, 4.8, "Rhys's phone, left charging on the side. It wants a four-digit PIN.",
-               [v_slip.call('p_rhys', "Rhys's phone photos", 'v_seen_rhys_p')], { 'lockType' => 'pin', 'requires' => v_rhys_phone }),
+               [v_slip.call('p_rhys', "Rhys's phone photos", 'v_seen_rhys_p')], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true }),
+    # Kits: the technician's use. Clip a keylogger on the guest PC's keyboard lead; once Samira signs in for you (her
+    # ink), the keylogger shows what she typed.
+    v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
+                'observations' => "The guest PC's keyboard lead, running down behind the desk.",
+                'observationVariants' => [{ 'condition' => 'globalVars.v_samira_mail_bugged === true',
+                                            'value' => 'Your keylogger is on the lead, out of sight.' }],
+                'requiresItem' => 'keylogger', 'consumesItem' => true,
+                'requiresItemHint' => "Just the keyboard lead.",
+                'requiresItemCondition' => 'globalVars.v_samira_mail_bugged !== true',
+                'requiresItemConditionHint' => 'Your keylogger is already on it.',
+                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'v_samira_mail_bugged', 'value' => true },
+                                        { 'type' => 'hint', 'title' => 'Keylogger', 'message' => 'It will catch the next password typed on this PC.' }] }, 5.2, 3.4),
+    v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_capture', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
+                'readable' => true, 'noticeStyle' => 'paper', 'revealOnGlobal' => 'v_samira_mail_captured',
+                'observations' => 'Your keylogger, with what Samira typed.',
+                'text' => "Typed on the guest PC:\nsamira\n#{v_samira_mail}" }, 6.4, 3.6),
     v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left open in the lounge. It wants her password.",
                [v_slip.call('p_grace', "Grace's lab account", 'v_seen_grace_p')],
                v_target.call('grace', 'lounge-laptop-2', [
@@ -696,6 +773,14 @@ v_objs = {
                 { 'setGlobal' => { 'v_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
                 { 'eventPattern' => "global_variable_changed:pq_v_#{g}_#{k}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
+            <%# Kits: a reload with the opening call already answered lifts the hold on fights (a trigger would miss game_loaded). %>
+            { "eventPattern": "game_loaded", "condition": "globalVars.v_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } },
+            { "eventPattern": "global_variable_changed:v_gun_warned", "condition": "value === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "About that revolver. Six rounds, and nobody in Innsmouth sells more. A shot accuses the person you aim at and nobody else, same as a punch. So be sure first." } },
+            { "eventPattern": "npc_shot:v_lorna", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "A gunshot in a hotel lobby. Somebody upstairs heard that." } },
+            { "eventPattern": "global_variable_changed:v_samira_mail_captured", "condition": "value === true", "onceOnly": true,
+              "actions": [ { "type": "hint", "title": "Keylogger", "message": "Your keylogger by the guest PC caught Samira's sign-in." } ] },
             <%# Laptop slice: two wrong techniques on a guest PC's weakness make it close that weakness, so its finding truly reads "Fixed", even once the keyboard sign-in lets a remote session open. Same words for every owner. %>
             <%# The shut row must come before the warned row, which sets the _warned global. %>
             <%= [['grace_laptop', 'screen.screen_open', 'The lounge laptop', "The lounge laptop's remote screen now asks for a password."], ['samira_mail', 'remote_support.support_login', 'The guest PC', 'The guest PC now refuses the account it shipped with.']].flat_map { |pc, finding, machine, now_shut|
@@ -888,7 +973,10 @@ v_objs = {
       "actions": [ { "type": "complete_task", "taskId": "v_take_debrief" } ] },
 <%# set_global emits on every call, so the bed reopens the rite screen each time it is used. %>
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
-      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
+      "actions": [ { "type": "set_global", "key": "v_fight_hold", "value": true }, { "type": "open_rite", "trigger": "auto" } ] },
+<%# Kits: the hold on fights lifts when the handler's call closes (any exit, Esc or X), never after the last bell. %>
+    { "id": "t_v_hold_on_close", "on": "conversation_closed:v_handler", "once": false, "condition": "globalVars.pq_last_bell !== true",
+      "actions": [ { "type": "set_global", "key": "v_fight_hold", "value": false } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
     { "id": "t_v_bed_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
