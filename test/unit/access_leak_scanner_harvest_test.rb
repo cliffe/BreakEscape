@@ -391,6 +391,24 @@ class AccessLeakScannerHarvestTest < ActiveSupport::TestCase
     assert_includes account_hits([room_tile, shared_log(s, 'it_pc')], s), %w[account_only npc:jake/username]
   end
 
+  test 'a headless PC excuses no shared tile' do
+    s = shared_scenario
+    s['rooms']['finance']['objects'].find { |o| o['id'] == 'profile_pc' }['headless'] = true
+    assert_includes account_hits([room_tile], s), %w[account_only npc:jake/username]
+  end
+
+  test 'an unnamed PC\'s log rows read "pc", excused only when every PC shown that way served the tile and would name it' do
+    s = shared_scenario
+    objects = s['rooms']['finance']['objects']
+    objects.find { |o| o['id'] == 'profile_pc' }.delete('name')
+    log = row({ 'rows' => [{ 'seq' => 1, 'event' => 'FILE_READ', 'as' => 'jbrooks', 'where' => 'pc', 'result' => 'OK' }] }, path: 'log_rows')
+    assert_empty account_hits([room_tile, log], s)
+    objects.find { |o| o['id'] == 'it_pc' }.delete('name')
+    assert_includes account_hits([room_tile, log], s), %w[account_only npc:jake/username]
+    typed = shared_scenario(remote: 'typed')
+    assert_includes account_hits([room_tile, shared_log(typed, 'profile_pc')], typed), %w[account_only npc:jake/username]
+  end
+
   test 'a served sharedTile key is flagged' do
     s = shared_scenario
     found = scan([row({ 'objects' => [{ 'id' => 'profile_pc', 'sharedTile' => 'jake' }] }, path: 'room/finance')], scenario: s)
