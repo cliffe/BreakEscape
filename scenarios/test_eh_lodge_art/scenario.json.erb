@@ -1256,7 +1256,36 @@
           }
         ]
       },
-      "npcs": [],
+      "npcs": [
+        {
+          "_why": "Static stand-in for the lodge's sleepwalker (tide_sleeper_walker) at its home, so the mirror matches.",
+          "id": "t_tide_sleeper_walker",
+          "displayName": "Sleepwalker",
+          "npcType": "person",
+          "spriteSheet": "sleepwalker_pyjamas",
+          "unlockableAvatar": false,
+          "position": {
+            "x": 5.5,
+            "y": 8.3
+          },
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
+        {
+          "_why": "Static stand-in for the lodge's lesser creature (ded_l_tide_sleeper_beast) at its home, so the mirror matches; not hostile here.",
+          "id": "t_ded_l_tide_sleeper_beast",
+          "displayName": "Lesser Deep One",
+          "npcType": "person",
+          "spriteSheet": "deep_one_pyjamas",
+          "unlockableAvatar": false,
+          "position": {
+            "x": 5.5,
+            "y": 8.0
+          },
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        }
+      ],
       "objects": [
         {
           "type": "notes",
