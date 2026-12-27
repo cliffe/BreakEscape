@@ -4950,7 +4950,7 @@ Have a look at it now, then go and ask around.
 - Give the NPC's `timedConversation` `"skipIfGlobal": "opening_done"`.
 - Set `"show_scenario_brief": "on_resume"`. A brief popping up as the chat closes holds the board back, and after about 60 seconds it is dropped.
 - Chain nothing else on that `conversation_closed`: a second conversation or minigame there delays or replaces the board.
-- A reload while the last line is on screen skips the casebook, because the global is already set. The HUD button still opens it.
+- A reload while the last line is on screen shows that line again, then opens the casebook as usual (after the brief, if one is shown on resume).
 
 Demo: `scenarios/test_opening_key`.
 
