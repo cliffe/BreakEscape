@@ -40,7 +40,7 @@ export const SCENERY = Object.freeze({
     lintel: Object.freeze({ top: 372, full: 220, bottom: 204, reach: 124, taper: 80 }),
     world: Object.freeze({ left: 700, right: 700, up: 760, down: 560 }),   // px drawn round the room
     mist: Object.freeze({ count: 56, ichor: 24, dust: 18, colour: 0x5fae6a, lit: 0x9be08e, dim: 0x2f6a3c,   // 80 clumps and drops at most
-        fogDim: 0x2a4640, fog: 0x3a5c50, fogCore: 0x56806a, fogA: Object.freeze([0.42, 0.3, 0.3]) }),   // fog tones near the sea's green
+        fogDim: 0x2a4640, fog: 0x3a5c50, fogCore: 0x56806a, fogA: Object.freeze([0.75, 0.6, 0.6]) }),   // fog tones near the sea's green
     // The ending. Beat 1: the picture is cut into strips (strip rows each) along a jagged cut (jag px either way) and
     // the two halves part (spread), lean out (shear) and sink (drop). Beat 2: the gateway between the pillars goes black
     // under an arch (archRows above `top` at the middle). Beat 3: he re-forms at `reform` rows; the pillars close on
