@@ -46,7 +46,11 @@ Kit Barlow: Oh, hi. Kit. I'm the bosun. Sorry, I'd shake hands but they're all p
 === tools ===
 #set_global:kit_asked_tools:true
 ~ kit_asked_tools = true
-Kit Barlow: Half the lockers on this ship jam. I keep a set of picks for them. Don't tell the captain.
+{ r_role_examiner:
+    Kit Barlow: Only these spanners, and the pump needs them. You've brought your own kit, by the look of it.
+- else:
+    Kit Barlow: Half the lockers on this ship jam. I keep a set of picks for them. Don't tell the captain.
+}
 -> hub
 
 === pick ===

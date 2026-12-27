@@ -75,7 +75,7 @@ v_steps = lambda do |s, name, sprite, x, y|
 end
 %>
 {
-  "scenario_brief": "Your ship has stopped off a drowned island. Some of the five crew answer to something under it. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Put down the ones who answer to the island. Leave the rest alone. When you are done, sound the muster call on the bridge.",
+  "scenario_brief": "Your ship has stopped off a drowned island. Some of the five crew answer to something under it. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Knock out the cultists. Leave the rest alone. When you are done, sound the muster call on the bridge.",
   "endGoal": "Find out which of the five answer to the island, then sound the muster.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -213,6 +213,9 @@ v_roles = [
     "v_lamp_radio": "",
     "v_lamp_engine": "",
     "v_lamp_wheel": "",
+    "r_lost_go": false,
+    "v_lost_started": false,
+    "v_lost_done": false,
     "r_closing": false,
     "pq_finale": false,
     "deduction_closed": false,
@@ -300,8 +303,8 @@ end
                          "The depth alarm was muted by a command over the charter firm's link. Nobody touched the wheel panel.", 'Voyage recorder', 'recorder_dock'],
   'mail_brooks' => ['brooks', "The 08:40 email came from a look-alike of the charter firm's address. Brooks's account answered it with the engine's alarm codes.",
                     "Brooks's account forwarded the email to the captain with one line: 'Who else has this?'", 'Link mail log', 'bridge_pc'],
-  'laptop_bell' => ['bell', "His laptop sent the city chart to an address on the camp's network at #{v_b_time}.",
-                    'The chart came by email from the charter firm. His laptop has sent nothing since.', "Bell's sent items", 'bell_laptop'],
+  'laptop_bell' => ['bell', "Dr Bell's laptop sent the city chart to an address on the camp's network at #{v_b_time}.",
+                    "The chart came by email from the charter firm. Dr Bell's laptop has sent nothing since.", "Dr Bell's sent items", 'bell_laptop'],
   'radiolog_ito' => ['ito', "Two of his unlogged messages went to the supply ship's call sign.",
                      'Every unlogged message went to one number in Osaka.', 'Sent list', 'chart_locker'],
   'router_ito' => ['ito', "The camp router's list shows Jun's handset joining by itself at first light.",
@@ -363,7 +366,7 @@ v_credit = {
     'wronged' => 'Aaliyah Brooks was locked up for something she never did. Seven people had that login.',
     'handed_cultist' => 'Aaliyah Brooks got the engine login on paper, and the engine answered to her. Then she walked up to the Door.',
     'helped_innocent' => 'Aaliyah Brooks got her printout and swore nobody would share the engine login again.',
-    'standing' => "Aaliyah Brooks answered to the island and walked free. She stood by the engine's trip switch all morning.",
+    'standing' => 'Aaliyah Brooks answered to the island and walked free. Nobody on the Orme ever found out.',
     'untouched' => "Aaliyah Brooks minded the Orme's engine and complained about the shared login to anyone who would listen.",
     'errand_open' => 'Aaliyah Brooks never got the 08:40 email on paper. It stayed in her inbox.'
   },
@@ -433,8 +436,8 @@ v_case = {
     # Kits: six rounds, none to be had on the island; a shot accuses only the person it hits. calmTargets unset.
     'shot' => { 'roundsGlobal' => 'r_rounds', 'rounds' => 6, 'warnGlobal' => 'r_gun_warned', 'accuses' => 'target' },
     'solution' => v_s.to_h { |s| [s, s == 'solheim' ? 'cultist' : nil] },
-    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the ones who answer to the island. Leave the rest alone.', 'retry' => 0 },
-    'closeHint' => 'Put down anyone you are sure of. When you are done, sound the muster call on the bridge.',
+    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
+    'closeHint' => 'Knock out anyone you are sure is a cultist. When you are done, sound the muster call on the bridge.',
     'closeRoute' => 'Sound the muster call on the bridge when you are ready. Anyone you have not dealt with stays as they are.',
     'boardView' => 'icons',
     'nudge' => true,
@@ -488,9 +491,9 @@ v_case = {
           'hs_bell_p' => ["Bell's laptop was sending all morning. Light never stopped.", "Bell's laptop sat idle all morning. Not one blink."],
           'hs_solheim_k' => ["Ingrid had a map of this basin on the Skerry's chart table.", "I watched Ingrid pack. Clothes and a torch, that's it."],
           'hs_ito_p' => ['Jun was on the radio at dawn, reading out our position.', 'Jun was on the radio at dawn, talking to a little girl.'],
-          'hs_brooks_k' => ["Aaliyah's bag fell open on the mud. There was a map in it.", "Aaliyah's bag fell open on the mud. Clothes and a torch."],
+          'hs_brooks_k' => ["Aaliyah's bag fell open on the mud. There was a map in it.", "Aaliyah's bag fell open on the mud. Just spare clothes."],
           'hs_karimi_p' => ["Somebody paid Hamid for that carving. He won't say who.", 'Hamid showed me his posts. Hundreds dreamed that skyline.'],
-          'hs_bell_k' => ['Bell folded a map into his bag before we left the Skerry.', "I carried Bell's bag over the mud. Clothes and a torch."],
+          'hs_bell_k' => ['Bell folded a map into his bag before we left the Skerry.', "I carried Bell's bag over the mud. Only his overalls in it."],
           'hs_solheim_p' => ["Last night I saw Ingrid's hand on the alarm panel.", 'Last night Ingrid was shouting that the alarm was dead.'],
           'hs_ito_k' => ['Jun was marking a map on the walk over. Then he bagged it.', "Jun's bag was light. Wet clothes and a torch, he said."]
         }.fetch("hs_#{subj}_#{sl.downcase}")
@@ -589,7 +592,7 @@ v_objs = {
                v_password.call(v_bridge_login)),
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"The crew's feed viewer. It runs on the bridge login.",
                v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)),
-    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,'A locker beside the chart table, with a four-digit code lock.',
+    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock. The Skerry's papers went in here.",
                v_slips_in.call('chart_locker') +
                  [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
                v_pin.call(v_chart_locker_code).merge('dustable' => true)),
@@ -679,7 +682,7 @@ v_objs = {
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
     v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 10.23, 4.44, "The camp's comms box. The router is inside. It has a small padlock.",
                v_slips_in.call('comms_box'), v_key_lock.call('comms_box_key', v_comms_box_pins)),
-    v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_cabinet1', 13, 1.2, 'A small key box by the hut door, with a four-digit code lock.',
+    v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_cabinet1', 13, 1.2, "A small key box by the hut door, with a four-digit code lock. A tag on it: 'Code held by the supply ship's radio room.'",
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')], v_pin.call(v_hut_box_code))
   ],
   'lab_hut' => [
@@ -1016,8 +1019,10 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "You got all five right: every cultist stopped, nobody else hurt. The Orme came through whole.", "condition": "globalVars.rlyeh_grade === 'best'" },
         { "text": "You got one or two of the five wrong. The Orme won, but her bow split on the third ram.", "condition": "globalVars.rlyeh_grade === 'middle'" },
         { "text": "Three rams. He came apart, pulled himself back together, and the stone door shut on him under black water. He's asleep again, and still alive.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" },
-        { "text": "You got at least three of the five wrong. The Orme rammed him, but her bow split and the Door stayed open.", "condition": "globalVars.rlyeh_grade === 'full'" },
-        { "text": "You got all five wrong. The cultists opened the Door, and the Orme went down with her bow split.", "condition": "globalVars.rlyeh_grade === 'fed'" },
+        { "text": "You got at least three of the five wrong. The Orme rammed him, but her bow split and the Door stayed open. He's awake.", "condition": "globalVars.rlyeh_grade === 'full'" },
+        { "text": "Everyone who had dreamed the word walked into the sea that night. The Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full'" },
+        { "text": "You got all five wrong. The cultists opened the Door and he woke. The Orme went down with her bow split.", "condition": "globalVars.rlyeh_grade === 'fed'" },
+        { "text": "Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.", "condition": "globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
         { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2" },
         { "text": "You hurt three or more innocent people.", "condition": "globalVars.r_wronged_n >= 3" },
@@ -1038,7 +1043,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "aimId": "r_night", "title": "The muster", "description": "Decide which of the five answer to the island, then sound the muster.", "status": "active", "order": 1,
       "tasks": [
         { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "r_find_cultists" } },
-        { "taskId": "r_find_cultists", "title": "Decide who the cultists are before the muster", "type": "manual", "status": "locked" },
+        { "taskId": "r_find_cultists", "title": "Knock out the ones you're sure are cultists", "type": "manual", "status": "locked" },
         { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active" }
       ] },
     { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go up to the run deck.", "status": "locked", "order": 2,

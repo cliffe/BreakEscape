@@ -51,7 +51,7 @@ VAR pq_finale = false
 { bell_met or bell_done(): -> hub }
 ~ bell_met = true
 { pq_bell_lost: -> hub }
-Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, so forgive me if I stop mid-sentence.
+Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so forgive me if I stop mid-sentence.
 -> hub
 
 === hub ===
@@ -205,7 +205,7 @@ Dr Marcus Bell: Aaliyah is the most practical person I've ever met. I mean that 
 { r_hs_mark_brooks_k:
     Dr Marcus Bell: Aaliyah's bag fell open on the mud. There was a map in it. #grant_fact:hs_brooks_k
 - else:
-    Dr Marcus Bell: Aaliyah's bag fell open on the mud. Clothes and a torch. #grant_fact:hs_brooks_k
+    Dr Marcus Bell: Aaliyah's bag fell open on the mud. Just spare clothes. #grant_fact:hs_brooks_k
 }
 -> hub.topics
 

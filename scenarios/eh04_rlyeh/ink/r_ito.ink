@@ -207,7 +207,7 @@ Jun Ito: Dr Bell lent me his gloves on the mud. Nice man.
 { r_hs_mark_bell_k:
     Jun Ito: Bell folded a map into his bag before we left the Skerry. #grant_fact:hs_bell_k
 - else:
-    Jun Ito: I carried Bell's bag over the mud. Clothes and a torch. #grant_fact:hs_bell_k
+    Jun Ito: I carried Bell's bag over the mud. Only his overalls in it. #grant_fact:hs_bell_k
 }
 -> hub.topics
 
