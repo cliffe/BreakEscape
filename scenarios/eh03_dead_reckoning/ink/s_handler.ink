@@ -13,6 +13,8 @@ VAR pq_last_bell = false
 VAR rite_call = 0
 VAR cap_range_told = false
 
+VAR hx_start_n = 0
+VAR hx_end_n = 0
 VAR hx_logins_n = 0
 VAR hx_scanner_n = 0
 VAR hx_locks_n = 0
@@ -29,7 +31,7 @@ Text me if you get stuck. You'll get a nudge first, then the method if you ask a
 + {pq_last_bell and not pq_finale} [Go below.] -> go_below_now
 + {s_on_foredeck and not s_debrief_go and not hx_debrief_warned} [I'm ready for the debrief.] -> debrief_warning
 + {s_on_foredeck and not s_debrief_go and hx_debrief_warned} [Run the debrief.] -> run_debrief
-+ {not pq_finale and not cap_range_told} [Where do I start?] -> start_hint
++ {not pq_finale and not cap_range_told and hx_start_n < 2} [Where do I start?] -> start_hint
 + {not pq_finale and hx_logins_n < 2} [How do I get into the ship's computers?] -> logins_hint
 + {not pq_finale and hx_scanner_n < 2} [How do I get into the radio scanner?] -> scanner_hint
 + {not pq_finale and hx_locks_n < 2} [How do I open the locked cabinets and footlockers?] -> locks_hint
@@ -49,7 +51,11 @@ All right. The log's signed. This is where the night ends.
 -> hub
 
 === start_hint ===
-The captain. Her cabin's the door on the west side of the bridge.
+~ hx_start_n += 1
+{ hx_start_n:
+- 1: The captain. She asked for you, so start with her.
+- else: Her cabin's the door on the west side of the bridge. Ask her about the computers while you're there.
+}
 -> hub
 
 === logins_hint ===
@@ -101,7 +107,11 @@ The captain. Her cabin's the door on the west side of the bridge.
 -> hub
 
 === end_hint ===
-The night's log is by the chart table on the bridge. Signing it ends the night. Anyone you haven't dealt with stays as they are.
+~ hx_end_n += 1
+{ hx_end_n:
+- 1: When you've made your calls, you sign the night's log. Anyone you haven't dealt with stays as they are.
+- else: The log is by the chart table on the bridge. Signing it ends the night.
+}
 -> hub
 
 === deck_hint ===
@@ -126,7 +136,7 @@ Narrator: Her new course leads to one empty patch of sea, where the chart shows 
 }
 { ship_grade:
 - "best": Handler: You got every one of them, and nobody innocent paid for it.
-- "middle": Handler: Not a clean night. Someone innocent paid, or one of them got their way.
+- "middle": Handler: Not a clean night. You were right about most of them, just not all.
 - "full": Handler: Too much went wrong tonight, and the ship will pay for it.
 - "fed": Handler: Every call went their way. She's theirs now. Get to the lifeboat.
 - else: Handler: You're on deck. Stay where I can reach you.

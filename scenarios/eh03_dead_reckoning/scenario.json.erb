@@ -30,6 +30,16 @@ v_ink = ->(n) { "scenarios/eh03_dead_reckoning/ink/s_#{n}.json" }
 v_gone = lambda do |flag, cond|
   { 'hiddenIf' => cond, 'eventMappings' => [{ 'eventPattern' => "global_variable_changed:#{flag}", 'condition' => cond, 'setVisible' => false, 'fireOnlyWhenLoaded' => true }] }
 end
+# Voices, by sprite key, shared by a person's room record and foredeck record. The captain and Kit use the same blocks in R'lyeh.
+v_voice = {
+  'dev_raman' => ['Iapetus', "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace."],
+  'joan_kettering' => ['Kore', "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace."],
+  'conor_devlin' => ['Achird', "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace."],
+  'luis_ferreira' => ['Algieba', "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace."],
+  'beatrix_lund' => ['Vindemiatrix', 'An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.'],
+  'abena_owusu' => ['Gacrux', "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace."],
+  'kit_barlow' => ['Puck', "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace."]
+}.transform_values { |name, style| { 'name' => name, 'language' => 'en-GB', 'style' => style } }
 v_crew = lambda do |s, name, sprite, x, y|
   # Beatrix is on the foredeck however the night went, short of a fight; the others only if helped. t_s_foredeck decides,
   # and only then: a member's record may not read how their story went (DL51), hence one relay global each.
@@ -37,6 +47,7 @@ v_crew = lambda do |s, name, sprite, x, y|
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
+      "voice": #{v_voice.fetch(sprite).to_json},
       "hiddenIf": #{gone['hiddenIf'].to_json}, "eventMappings": #{gone['eventMappings'].to_json},
       "behavior": #{v_fight} }
   J
@@ -523,7 +534,7 @@ v_objs = {
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler", "skipIfGlobal": "s_briefing_done" },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Satellite link", "skipIfGlobal": "s_briefing_done" },
           "eventMappings": [
             { "eventPattern": "room_entered:foredeck", "condition": "globalVars.ship_grade !== '' && !globalVars.s_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "foredeck_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.s_debrief_go" } },
 <%# One sign-off reminder, the first time a crew member is dealt with (or all five have been searched). %>
@@ -546,6 +557,7 @@ v_objs = {
           "hiddenIf": "globalVars.s_cap_forward === true",
           "eventMappings": [ { "eventPattern": "global_variable_changed:s_cap_forward", "condition": "value === true", "setVisible": false, "fireOnlyWhenLoaded": true } ],
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
+          "voice": <%= v_voice.fetch('abena_owusu').to_json %>,
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
             { "type": "keycard", "id": "master_card", "name": "Master card", "card_id": <%= v_master_card.to_json %>, "takeable": true,
@@ -573,6 +585,7 @@ v_objs = {
         <%= v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 7, 6) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 5, "y": 7 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
+          "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
             { "type": "key", "id": "cabinet_key", "opens_lock": "cabinet_key", "name": "Key cabinet key", "takeable": true,
@@ -607,7 +620,7 @@ v_shown = ->(cond) { [{ 'eventPattern' => 'room_entered:foredeck', 'condition' =
 v_bow = lambda do |id, name, sprite, story, knot, x, y, cond|
   { 'id' => id, 'displayName' => name, 'npcType' => 'person', 'position' => { 'x' => x, 'y' => y },
     'spriteSheet' => sprite, 'spriteVisemes' => "assets/characters/#{sprite}_visemes.png",
-    'storyPath' => story, 'currentKnot' => knot, 'nonCombatant' => true,
+    'storyPath' => story, 'currentKnot' => knot, 'nonCombatant' => true, 'voice' => v_voice.fetch(sprite),
     'behavior' => { 'initiallyHidden' => true }, 'eventMappings' => v_shown.call(cond) }
 end
 v_sprite = { 'dev' => 'dev_raman', 'joan' => 'joan_kettering', 'conor' => 'conor_devlin', 'luis' => 'luis_ferreira', 'beatrix' => 'beatrix_lund' }
@@ -662,18 +675,17 @@ v_fore << v_cap
         },
         "credits": [
           { "text": "DEAD RECKONING", "style": "title" },
-          { "section": "The five", "memberCredits": true },
-          { "text": "One night crossing.", "style": "entry" }
+          { "section": "The five", "memberCredits": true }
         ]
       }
     ]
   },
 
   "objectives": [
-    { "aimId": "s_watch", "title": "The night watch", "description": "Find out who is changing the course, then sign off the night.", "status": "active", "order": 1,
+    { "aimId": "s_watch", "title": "The night watch", "description": "Decide who is changing the course, then sign off the night.", "status": "active", "order": 1,
       "tasks": [
         { "taskId": "s_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_find_changer" } },
-        { "taskId": "s_find_changer", "title": "Find out who is changing the course", "type": "manual", "status": "locked" },
+        { "taskId": "s_find_changer", "title": "Decide who is changing the course", "type": "manual", "status": "locked" },
         { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active" }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2,
