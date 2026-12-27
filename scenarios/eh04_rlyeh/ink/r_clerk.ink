@@ -5,8 +5,10 @@
 
 VAR clerk_con_won = false
 VAR clerk_code_given = false
+VAR clerk_left = false
 
 === start ===
+{ clerk_left: -> hub }
 { clerk_code_given:
     Radio clerk: You again. You've had your code.
     -> hub
@@ -15,39 +17,51 @@ Radio clerk: Supply ship, radio room. Go ahead.
 -> hub
 
 === hub ===
+{ clerk_left:
+    ~ clerk_left = false
+    Radio clerk: Radio room. Go ahead.
+}
+-> topics
+
+= topics
 + {not clerk_con_won} [Say who's calling.] -> who
 + {clerk_con_won and not clerk_code_given} [What's the code for the key box at the lab hut?] -> code
 + [Over and out.]
+    ~ clerk_left = true
     #exit_conversation
     Radio clerk: Out.
-    -> hub
+    -> hub.topics
 
 === who ===
 + [This is the Patience Orme.]
+    ~ clerk_left = true
     #exit_conversation
     Radio clerk: The Orme? We don't talk to the Orme. Out.
-    -> hub
+    -> hub.topics
 + [This is the Skerry.]
     Radio clerk: Is it. Call sign?
     -> call_sign
 + [This is the charterer.]
+    ~ clerk_left = true
     #exit_conversation
     Radio clerk: We don't talk to the charterer. Out.
-    -> hub
+    -> hub.topics
 
 === call_sign ===
 + [Two Sierra Kilo Yankee.] -> wrong_sign
 + [Two Sierra Romeo Kilo.] -> wrong_sign
 + [Two Sierra Kilo Romeo.] -> con
 + [I don't have it to hand.]
+    ~ clerk_left = true
     #exit_conversation
     Radio clerk: Then you're not the Skerry, are you. Out.
-    -> hub
+    -> hub.topics
 
 === wrong_sign ===
+~ clerk_left = true
 #exit_conversation
 Radio clerk: Sorry, that's not the call sign I have for the Skerry. Check it and call me back. Out.
--> hub
+-> hub.topics
 
 === con ===
 #set_global:clerk_con_won:true

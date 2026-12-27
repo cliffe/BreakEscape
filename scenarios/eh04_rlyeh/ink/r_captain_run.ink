@@ -7,7 +7,7 @@ VAR rlyeh_grade = ""
 - rlyeh_grade == "best":
     Captain Abena Owusu: Thank you. Now help me get this ship off the mud.
 - rlyeh_grade == "middle":
-    Captain Abena Owusu: We'll talk about tonight later. Keep an eye on that figure.
+    Captain Abena Owusu: We'll talk about tonight later. Keep an eye on those two.
 - rlyeh_grade == "full":
     Captain Abena Owusu: There's another one coming up the side. Stay by me.
 - rlyeh_grade == "fed":

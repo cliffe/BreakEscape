@@ -37,6 +37,8 @@ VAR solheim_asked_k = false
 VAR solheim_beaten_seen = false
 VAR solheim_wronged_seen = false
 VAR solheim_found_seen = false
+VAR solheim_left = false
+VAR pq_finale = false
 
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
@@ -61,6 +63,10 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
         Ingrid Solheim: I'm off watch. Find someone else.
     }
 }
+{ solheim_left and not solheim_done():
+    ~ solheim_left = false
+    Ingrid Solheim: Say what you need.
+}
 -> topics
 
 = topics
@@ -73,9 +79,10 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
 + {not solheim_done() and hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah getting on?] -> rumour_brooks
 + {not solheim_done() and hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid?] -> rumour_karimi
 + {not solheim_done() and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
-+ {not solheim_done() and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed} [I've got the recorder.] -> early
-+ {not solheim_done() and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed} [Here's your recorder.] -> give
++ {not solheim_done() and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder.] -> early
++ {not solheim_done() and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder.] -> give
 + [I'll leave you to it.]
+    ~ solheim_left = true
     #exit_conversation
     { solheim_done():
         Ingrid Solheim: Go.
@@ -166,14 +173,26 @@ Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
 -> hub.topics
 
 === early ===
+~ solheim_left = true
 #exit_conversation
-Narrator: You decide to hold on to it until you've finished checking up on Ingrid.
+{
+- not se_intel_solheim_p and not se_intel_solheim_k:
+    Narrator: You decide to hold on to it until you've looked at the recorder dock on the bridge and in Ingrid's kit bag in the brig.
+- not se_intel_solheim_p:
+    Narrator: You decide to hold on to it until you've looked at the recorder dock on the bridge.
+- else:
+    Narrator: You decide to hold on to it until you've looked in Ingrid's kit bag in the brig.
+}
 -> hub.topics
 
 === give ===
 Narrator: You hold out the recorder. #quest:solheim
 { pq_solheim_refused == "kept":
     Ingrid Solheim: Then it stays where it is. I'll manage.
+    -> hub.topics
+}
+{ pq_solheim_refused == "finale":
+    Ingrid Solheim: Too late for that now. The muster's been called.
     -> hub.topics
 }
 { pq_solheim_refused != "":

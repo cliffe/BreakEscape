@@ -38,6 +38,8 @@ VAR karimi_asked_k = false
 VAR karimi_beaten_seen = false
 VAR karimi_wronged_seen = false
 VAR karimi_found_seen = false
+VAR karimi_left = false
+VAR pq_finale = false
 
 === function karimi_done() ===
 ~ return pq_karimi_beaten or pq_karimi_wronged or pq_karimi_revealed
@@ -62,6 +64,10 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
         Hamid Karimi: I've finished here.
     }
 }
+{ karimi_left and not karimi_done():
+    ~ karimi_left = false
+    Hamid Karimi: Yes? I'm listening.
+}
 -> topics
 
 = topics
@@ -75,9 +81,10 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 + {not karimi_done() and hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid?] -> rumour_solheim
 + {not karimi_done() and hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun?] -> rumour_ito
 + {not karimi_done() and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
-+ {not karimi_done() and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed} [I've got the lamp.] -> early
-+ {not karimi_done() and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed} [Here's your lamp.] -> give
++ {not karimi_done() and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp.] -> early
++ {not karimi_done() and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed and not pq_finale} [Here's your lamp.] -> give
 + [I'll leave you to it.]
+    ~ karimi_left = true
     #exit_conversation
     { karimi_done():
         Hamid Karimi: Go on.
@@ -174,14 +181,26 @@ Hamid Karimi: The signal lamp. Distress locker, on the bridge.
 -> hub.topics
 
 === early ===
+~ karimi_left = true
 #exit_conversation
-Narrator: You decide to hold on to it until you've finished checking up on Hamid.
+{
+- not se_intel_karimi_p and not se_intel_karimi_k:
+    Narrator: You decide to hold on to it until you've looked at Hamid's posts on the bridge feed viewer and in Hamid's kit bag.
+- not se_intel_karimi_p:
+    Narrator: You decide to hold on to it until you've looked at Hamid's posts on the bridge feed viewer.
+- else:
+    Narrator: You decide to hold on to it until you've looked in Hamid's kit bag in the brig.
+}
 -> hub.topics
 
 === give ===
 Narrator: You hold out the lamp. #quest:karimi
 { pq_karimi_refused == "kept":
     Hamid Karimi: That's all right. My eyes are good enough.
+    -> hub.topics
+}
+{ pq_karimi_refused == "finale":
+    Hamid Karimi: Too late for that now. The muster's been called.
     -> hub.topics
 }
 { pq_karimi_refused != "":
@@ -202,7 +221,7 @@ Narrator: You hold out the lamp. #quest:karimi
 === errand_done ===
 ~ karimi_found_seen = true
 Hamid Karimi: Thank you. Three flashes from the rail, and they'll know where to climb aboard.
-Hamid Karimi: I'm going up to the square. I want to be standing in it when he wakes.
+Hamid Karimi: I'm going up the Door steps. I want to be in the city when he wakes.
 -> hub.topics
 
 === refused ===

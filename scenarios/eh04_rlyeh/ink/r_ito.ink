@@ -38,6 +38,8 @@ VAR ito_asked_k = false
 VAR ito_beaten_seen = false
 VAR ito_wronged_seen = false
 VAR ito_found_seen = false
+VAR ito_left = false
+VAR pq_finale = false
 
 === function ito_done() ===
 ~ return pq_ito_beaten or pq_ito_wronged or pq_ito_revealed
@@ -62,6 +64,10 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
         Jun Ito: I'm off the air. Find someone else.
     }
 }
+{ ito_left and not ito_done():
+    ~ ito_left = false
+    Jun Ito: Hello again. What's up?
+}
 -> topics
 
 = topics
@@ -75,9 +81,10 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 + {not ito_done() and hearsay_dealt and not se_intel_hs_karimi_p and not pq_karimi_beaten and not pq_karimi_wronged} [Do you know Hamid?] -> rumour_karimi
 + {not ito_done() and hearsay_dealt and not se_intel_hs_bell_k and not pq_bell_beaten and not pq_bell_wronged} [How do you get on with Dr Bell?] -> rumour_bell
 + {not ito_done() and pq_ito_taken and not pq_ito_handed and not pq_ito_ready and not pq_ito_early} [What was it you wanted?] -> reminder
-+ {not ito_done() and pq_ito_taken and pq_ito_early and not pq_ito_handed} [I've got the handset.] -> early
-+ {not ito_done() and pq_ito_taken and pq_ito_ready and not pq_ito_handed} [Here's your handset.] -> give
++ {not ito_done() and pq_ito_taken and pq_ito_early and not pq_ito_handed and not pq_finale} [I've got the handset.] -> early
++ {not ito_done() and pq_ito_taken and pq_ito_ready and not pq_ito_handed and not pq_finale} [Here's your handset.] -> give
 + [I'll leave you to it.]
+    ~ ito_left = true
     #exit_conversation
     { ito_done():
         Jun Ito: Bye.
@@ -93,7 +100,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
     Jun Ito: Oh, that's the spare handset. I'd like that here with me.
     -> hub.topics
 }
-Jun Ito: I can't leave the set for a second while ships are calling. The spare handset in that drawer would let me move about. Could you get it out?
+Jun Ito: I can't leave the set while ships are calling. The spare handset in that drawer would let me move about. Could you fetch it?
 -> hub.topics
 
 === key ===
@@ -177,14 +184,26 @@ Jun Ito: The spare handset. Spares drawer, right there.
 -> hub.topics
 
 === early ===
+~ ito_left = true
 #exit_conversation
-Narrator: You decide to hold on to it until you've finished checking up on Jun.
+{
+- not se_intel_ito_p and not se_intel_ito_k:
+    Narrator: You decide to hold on to it until you've looked at Jun's messages (chart-table locker or camp router) and Jun's kit bag.
+- not se_intel_ito_p:
+    Narrator: You decide to hold on to it until you've looked at Jun's messages, in the chart-table locker or the camp router.
+- else:
+    Narrator: You decide to hold on to it until you've looked in Jun's kit bag in the brig.
+}
 -> hub.topics
 
 === give ===
 Narrator: You hold out the handset. #quest:ito
 { pq_ito_refused == "kept":
     Jun Ito: All right. I'll use the set on the bridge.
+    -> hub.topics
+}
+{ pq_ito_refused == "finale":
+    Jun Ito: Too late for that now. The muster's been called.
     -> hub.topics
 }
 { pq_ito_refused != "":

@@ -38,6 +38,9 @@ VAR brooks_beaten_seen = false
 VAR brooks_wronged_seen = false
 VAR brooks_found_seen = false
 
+VAR brooks_left = false
+VAR pq_finale = false
+
 === function brooks_done() ===
 ~ return pq_brooks_beaten or pq_brooks_wronged or pq_brooks_revealed
 
@@ -61,6 +64,10 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
         Aaliyah Brooks: I'm done here. Ask someone else.
     }
 }
+{ brooks_left and not brooks_done():
+    ~ brooks_left = false
+    Aaliyah Brooks: You again. What is it this time?
+}
 -> topics
 
 = topics
@@ -73,9 +80,10 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 + {not brooks_done() and hearsay_dealt and not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged} [What's Dr Bell like?] -> rumour_bell
 + {not brooks_done() and hearsay_dealt and not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged} [How well do you know Ingrid?] -> rumour_solheim
 + {not brooks_done() and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted?] -> reminder
-+ {not brooks_done() and pq_brooks_taken and pq_brooks_early and not pq_brooks_handed} [I've got the printout.] -> early
-+ {not brooks_done() and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed} [Here's your email.] -> give
++ {not brooks_done() and pq_brooks_taken and pq_brooks_early and not pq_brooks_handed and not pq_finale} [I've got the printout.] -> early
++ {not brooks_done() and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed and not pq_finale} [Here's your email.] -> give
 + [I'll leave you to it.]
+    ~ brooks_left = true
     #exit_conversation
     { brooks_done():
         Aaliyah Brooks: Off you go.
@@ -166,14 +174,26 @@ Aaliyah Brooks: The 08:40 email, printed. The bridge PC's got it.
 -> hub.topics
 
 === early ===
+~ brooks_left = true
 #exit_conversation
-Narrator: You decide to hold on to it until you've finished checking up on Aaliyah.
+{
+- not se_intel_brooks_p and not se_intel_brooks_k:
+    Narrator: You decide to hold on to it until you've looked at the link mail on the bridge PC and in Aaliyah's kit bag.
+- not se_intel_brooks_p:
+    Narrator: You decide to hold on to it until you've looked at the link mail on the bridge PC.
+- else:
+    Narrator: You decide to hold on to it until you've looked in Aaliyah's kit bag in the brig.
+}
 -> hub.topics
 
 === give ===
 Narrator: You hold out the printout. #quest:brooks
 { pq_brooks_refused == "kept":
     Aaliyah Brooks: Fine. It's still in my inbox. I'll live.
+    -> hub.topics
+}
+{ pq_brooks_refused == "finale":
+    Aaliyah Brooks: Too late for that now. The muster's been called.
     -> hub.topics
 }
 { pq_brooks_refused != "":

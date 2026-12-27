@@ -3,7 +3,17 @@
 // (timedConversation): LORE_LINES_EH04 section 1, R-H1, R-H2, R-H3, R-H5x, R-H6, word for word.
 
 VAR cap_rules_told = false
-VAR pq_last_bell = false
+VAR pq_finale = false
+VAR r_in_engine_room = false
+VAR r_recorder_docked = false
+VAR r_on_run_deck = false
+VAR se_intel_solheim_e = false
+VAR se_intel_brooks_e = false
+VAR se_intel_bell_e = false
+VAR se_intel_ito_e = false
+VAR se_intel_karimi_e = false
+VAR se_intel_solheim_p = false
+VAR hx_left = false
 
 VAR hx_logins_n = 0
 VAR hx_locks_n = 0
@@ -11,22 +21,53 @@ VAR hx_hut_n = 0
 VAR hx_errand_n = 0
 VAR hx_calls_n = 0
 
+=== function any_engine_read() ===
+~ return se_intel_solheim_e or se_intel_brooks_e or se_intel_bell_e or se_intel_ito_e or se_intel_karimi_e
+
 === start ===
 Agent HaX: Message me if you're stuck. I'll give you a pointer, and only if you ask.
 -> hub
 
 === hub ===
-+ {not pq_last_bell and not cap_rules_told} [Where do I start?] -> start_hint
-+ {not pq_last_bell and hx_logins_n < 2} [How do I get into the bridge PC?] -> logins_hint
-+ {not pq_last_bell and hx_locks_n < 2} [How do I open the lockers and kit bags?] -> locks_hint
-+ {not pq_last_bell and hx_hut_n < 2} [How do I get into the lab hut?] -> hut_hint
-+ {not pq_last_bell and hx_errand_n < 2} [How do I check what someone is really after?] -> errand_hint
-+ {not pq_last_bell and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
-+ {not pq_last_bell} [How does this end?] -> end_hint
-+ {pq_last_bell} [Where do I go now?] -> deck_hint
+{ hx_left:
+    ~ hx_left = false
+    Agent HaX: What do you need?
+}
+-> topics
+
+= topics
++ {not pq_finale and not cap_rules_told} [Where do I start?] -> start_hint
++ {not pq_finale and hx_logins_n < 2} [How do I get into the bridge PC?] -> logins_hint
++ {not pq_finale and hx_locks_n < 2} [How do I open the lockers and kit bags?] -> locks_hint
++ {not pq_finale and hx_hut_n < 2} [How do I get into the lab hut?] -> hut_hint
++ {not pq_finale and not r_in_engine_room} [How do I get into the engine room?] -> engine_door_hint
++ {not pq_finale and r_in_engine_room and not any_engine_read()} [What about the engine controller?] -> controller_hint
++ {not pq_finale and not r_recorder_docked and not se_intel_solheim_p} [What's the dock on the bridge for?] -> dock_hint
++ {not pq_finale and hx_errand_n < 2} [How do I check what someone is really after?] -> errand_hint
++ {not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
++ {not pq_finale} [How does this end?] -> end_hint
++ {pq_finale and not r_on_run_deck} [Where do I go now?] -> deck_hint
++ {pq_finale and r_on_run_deck} [What do I do up here?] -> run_hint
 + [(Close.)]
+    ~ hx_left = true
     #exit_conversation
-    -> hub
+    -> hub.topics
+
+=== engine_door_hint ===
+Agent HaX: That door wants a card. Ask the captain what happened last night.
+-> hub
+
+=== controller_hint ===
+Agent HaX: It wants the engine login. That went round by email this morning, and the captain may have a note of it.
+-> hub
+
+=== dock_hint ===
+Agent HaX: It reads voyage recorders. Ingrid might know where the Skerry's is.
+-> hub
+
+=== run_hint ===
+Agent HaX: Look for the run controls on the deck.
+-> hub
 
 === start_hint ===
 Agent HaX: The captain. Her cabin's the door on the east side of the bridge.
@@ -68,7 +109,7 @@ Agent HaX: The captain. Her cabin's the door on the east side of the bridge.
 ~ hx_calls_n += 1
 { hx_calls_n:
 - 1: Agent HaX: One mark on its own proves nothing. Two marks out of four, and they're one of them.
-- else: Agent HaX: Check the casebook. Put down only the ones with two marks. Vouch only for the ones who come up clean.
+- else: Agent HaX: Check the casebook. Punch only the ones with two marks, then confirm. Vouch only for the clean ones.
 }
 -> hub
 
@@ -86,7 +127,7 @@ Agent HaX: The city round your ship is R'lyeh. It came up out of the sea last ni
 Agent HaX: Something called Cthulhu sleeps under it. Thousands of people have been typing the same word in their sleep. That's him, dreaming.
 Agent HaX: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
 Agent HaX: In 1925 a steamer met him here. Her log says they turned round, rammed him, and got away. The Orme has an ice bow.
-Agent HaX: Six people walked over the mud from the Skerry at first light. Five are standing your posts. One to three of them want him awake.
+Agent HaX: Six people walked over the mud from the Skerry at first light. Five are standing your posts. Some of them want him awake. Find out who before the muster.
 Agent HaX: Start with the captain, in her cabin off the bridge. I'm on the sat-link if you're stuck.
 #exit_conversation
 -> DONE

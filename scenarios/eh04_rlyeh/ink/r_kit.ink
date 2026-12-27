@@ -1,27 +1,37 @@
-// Kit Barlow, the Orme's deckhand, mending the pump in the mess. Lends the lockpick on a gated
+// Kit Barlow, the Orme's bosun, mending the pump in the mess. Lends the lockpick on a gated
 // choice. Keep the conditions and tags on that choice.
 
 VAR kit_asked_tools = false
 VAR kit_pick_lent = false
+VAR kit_left = false
 
 === start ===
+{ kit_left: -> hub }
 { start > 1:
     Kit Barlow: Still here. This pump's not going anywhere, and nor am I.
     -> hub
 }
-Kit Barlow: Oh, hi. Kit. Deckhand. Sorry, I'd shake hands but they're all pump grease.
+Kit Barlow: Oh, hi. Kit. I'm the bosun. Sorry, I'd shake hands but they're all pump grease.
 -> hub
 
 === hub ===
+{ kit_left:
+    ~ kit_left = false
+    Kit Barlow: Hiya. What do you need?
+}
+-> topics
+
+= topics
 + {not kit_asked_tools} [Have you got any tools I could use?] -> tools
 + {kit_asked_tools and not kit_pick_lent} [Can I borrow your picks?] -> pick
 + [What are you doing?]
     Kit Barlow: The bilge pump packed up when we hit. If the hull's leaking, we'll want it working.
     -> hub
 + [See you later.]
+    ~ kit_left = true
     #exit_conversation
     Kit Barlow: Right you are.
-    -> hub
+    -> hub.topics
 
 === tools ===
 #set_global:kit_asked_tools:true

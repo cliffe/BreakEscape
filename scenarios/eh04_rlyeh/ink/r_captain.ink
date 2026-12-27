@@ -7,8 +7,10 @@ VAR cap_asked_engine = false
 VAR cap_key_given = false
 VAR cap_pin_given = false
 VAR cap_login_given = false
+VAR cap_left = false
 
 === start ===
+{ cap_left: -> hub }
 { cap_rules_told:
     Captain Abena Owusu: Put them down, or vouch for them. Then the muster.
     -> hub
@@ -22,6 +24,13 @@ Captain Abena Owusu: I need five people at their posts to get us off this mud, a
 -> hub
 
 === hub ===
+{ cap_left:
+    ~ cap_left = false
+    Captain Abena Owusu: Yes? Go ahead.
+}
+-> topics
+
+= topics
 + {not cap_rules_told} [What do you need me to do?] -> rules
 + {not cap_asked_night} [What happened last night?] -> night
 + {cap_asked_night and not cap_key_given} [Can I have the lifejacket locker key?] -> key
@@ -29,14 +38,15 @@ Captain Abena Owusu: I need five people at their posts to get us off this mud, a
 + {cap_asked_engine and not cap_pin_given} [Can I see the copy in your safe?] -> pin
 + {cap_asked_engine and not cap_login_given} [Can I get into the bridge PC?] -> login
 + [That's all for now.]
+    ~ cap_left = true
     #exit_conversation
     Captain Abena Owusu: I'll be here.
-    -> hub
+    -> hub.topics
 
 === rules ===
 #set_global:cap_rules_told:true
 ~ cap_rules_told = true
-Captain Abena Owusu: If you're sure someone's one of them, put them down. They'll fight.
+Captain Abena Owusu: If you're sure someone's one of them, punch them, then confirm. They'll fight.
 Captain Abena Owusu: If you trust someone, do what they ask and hand it to them. That's you vouching for them.
 Captain Abena Owusu: When you've done what you can, call the muster from the bridge. That ends it.
 -> hub

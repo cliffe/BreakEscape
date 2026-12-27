@@ -5,8 +5,10 @@ VAR pilar_asked_bags = false
 VAR pilar_asked_locker = false
 VAR pilar_ring_given = false
 VAR pilar_key_given = false
+VAR pilar_left = false
 
 === start ===
+{ pilar_left: -> hub }
 { start > 1:
     Pilar Ocampo: Back again.
     -> hub
@@ -15,6 +17,13 @@ Pilar Ocampo: Brig's empty. Keep it that way if you can.
 -> hub
 
 === hub ===
+{ pilar_left:
+    ~ pilar_left = false
+    Pilar Ocampo: Back again.
+}
+-> topics
+
+= topics
 + {not pilar_asked_bags} [Whose bags are those?] -> bags
 + {pilar_asked_bags and not pilar_ring_given} [Can I have the bag keys?] -> ring
 + {not pilar_asked_locker} [What's in the incident locker?] -> locker
@@ -23,9 +32,10 @@ Pilar Ocampo: Brig's empty. Keep it that way if you can.
     Pilar Ocampo: They're crew. I've eaten with all of them for a week. That's all I can tell you, and it's not much.
     -> hub
 + [Thanks.]
+    ~ pilar_left = true
     #exit_conversation
     Pilar Ocampo: Mm-hm.
-    -> hub
+    -> hub.topics
 
 === bags ===
 #set_global:pilar_asked_bags:true
