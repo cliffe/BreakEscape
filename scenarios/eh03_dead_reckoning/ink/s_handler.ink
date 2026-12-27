@@ -1,4 +1,4 @@
-// Agent HaX on the sat-link. Home knot `start` is the text thread: opt-in hints, a nudge then the method,
+// The handler on the sat-link. Home knot `start` is the text thread: opt-in hints, a nudge then the method,
 // never a code or a clue. Calls:
 //   opening_call  at the start (timedConversation, skipped once s_briefing_done)
 //   foredeck_call on room_entered:foredeck once ship_grade is written; warns before the debrief
@@ -22,7 +22,7 @@ VAR hx_calls_n = 0
 VAR hx_debrief_warned = false
 
 === start ===
-Pointers are here when you want them. Nudge first, then the method.
+Text me if you get stuck. You'll get a nudge first, then the method if you ask again.
 -> hub
 
 === hub ===
@@ -110,10 +110,9 @@ Through the mess and out of the east door, onto the foredeck.
 
 === opening_call ===
 // lint: call-knot
-Agent HaX: You're aboard the Patience Orme, an old cargo ship a long way from land. Her captain, Abena Owusu, asked for you.
-Agent HaX: Someone aboard is changing the ship's course, a little each watch. The captain wants to know who.
-Agent HaX: Her hold is full of bottled water from a town called Innsmouth. Don't drink it.
-Agent HaX: I'm on the satellite link. Ask me if you're stuck.
+Handler: You're aboard the Patience Orme, an old cargo ship a long way from land. Her captain, Abena Owusu, asked for you.
+Handler: Someone aboard is changing the ship's course, a little each watch. The captain wants to know who.
+Handler: Her hold is full of bottled water from Innsmouth. Don't drink it.
 Narrator: Her new course leads to one empty patch of sea, where the chart shows nothing at all. The crew call it the spot.
 // Set last, so a reload part-way through rings the whole call again.
 ~ s_briefing_done = true
@@ -126,20 +125,20 @@ Narrator: Her new course leads to one empty patch of sea, where the chart shows 
     Narrator: The sea floor is coming up under the keel, and it has streets on it.
 }
 { ship_grade:
-- "best": Agent HaX: You got every one of them, and nobody innocent paid for it.
-- "middle": Agent HaX: Not a clean night. Someone innocent paid, or one of them got their way.
-- "full": Agent HaX: Too much went wrong tonight, and the ship will pay for it.
-- "fed": Agent HaX: Every call went their way. She's theirs now. Get to the lifeboat.
-- else: Agent HaX: You're on deck. Stay where I can reach you.
+- "best": Handler: You got every one of them, and nobody innocent paid for it.
+- "middle": Handler: Not a clean night. Someone innocent paid, or one of them got their way.
+- "full": Handler: Too much went wrong tonight, and the ship will pay for it.
+- "fed": Handler: Every call went their way. She's theirs now. Get to the lifeboat.
+- else: Handler: You're on deck. Stay where I can reach you.
 }
 -> debrief_warning
 
 === debrief_warning ===
 ~ hx_debrief_warned = true
-Agent HaX: Next is the debrief: what happened to each of them. It closes the case.
+Handler: The debrief is next. It goes through what became of each of them, and then the case is closed.
 + {not s_debrief_go} [Run the debrief.] -> run_debrief
 + [Give me a minute.]
-    Agent HaX: Take it. Message me when you're ready.
+    Handler: Fine. Text me when you want it.
     #exit_conversation
     -> DONE
 

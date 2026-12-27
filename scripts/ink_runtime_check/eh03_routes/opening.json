@@ -1,13 +1,13 @@
 {
  "steps": [
   {
-   "talk": "hax",
+   "talk": "handler",
    "knot": "opening_call"
   },
   {
    "lines": {
     "Narrator": 1,
-    "Agent HaX": 4
+    "Handler": 3
    }
   },
   {
