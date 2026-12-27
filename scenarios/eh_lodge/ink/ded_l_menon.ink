@@ -50,6 +50,7 @@ VAR ded_l_menon_show_refused = false // Synced scenario global (a failed push cl
 VAR ded_l_menon_gossip_refused = false // Synced scenario global
 VAR menon_push_owed = false
 VAR menon_push_new = 0
+VAR lodge_menon_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_menon_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_menon_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
@@ -160,14 +161,21 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 }
 ~ menon_went_cold = false
 ~ menon_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> menon_push_charge ->
+{ menon_push_owed:
+    ~ menon_push_owed = false
+    -> menon_push_ok_note(menon_push_new) ->
+}
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_menon_ran and not menon_tide_said and not menon_done() and not ded_l_menon_burned:
     ~ menon_tide_said = true
     Ravi Menon: Sorry, I'm a bit rattled. I do the website. I'm not built for monsters.
 }
 // Signature slice 2: the favour's thanks. A multi-line block, so the validator reads its gate (DL8 opening walk):
-// the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route.
-{ lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not menon_done():
+// the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route (a knockout is named
+// here as well as in menon_done(), so DL7 can see the route's closedBy in the gate).
+{ lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not pq_ded_l_menon_beaten and not pq_ded_l_menon_wronged and not menon_done():
     -> menon_qpq_thanks
 }
 {
@@ -343,9 +351,7 @@ Ravi Menon: No. And please don't ask me again. #set_global:ded_l_menon_show_refu
 -> hub.topics
 
 === menon_show_push_ok ===
-~ temp before = ded_l_menon_influence
-~ se_influence(-10, "push_granted")
-~ menon_push_new = before - 10
+~ lodge_menon_push_due = true
 ~ menon_push_owed = true
 Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 -> menon_show_grant
@@ -397,9 +403,7 @@ Ravi Menon: No. And please don't ask me again. #set_global:ded_l_menon_gossip_re
 -> hub.topics
 
 === menon_gossip_push_ok ===
-~ temp before = ded_l_menon_influence
-~ se_influence(-10, "push_granted")
-~ menon_push_new = before - 10
+~ lodge_menon_push_due = true
 ~ menon_push_owed = true
 Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 -> menon_gossip_grant
@@ -408,11 +412,25 @@ Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 // from the value held before se_influence ran (MCI F1 B1).
 === menon_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> menon_push_charge ->
 { menon_push_owed:
     ~ menon_push_owed = false
     -> menon_push_ok_note(menon_push_new) ->
 }
 -> hub.topics
+
+=== menon_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_menon_influence
+{ lodge_menon_push_due:
+    ~ lodge_menon_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ menon_push_new = before - 10
+    ~ menon_push_owed = true
+}
+->->
 
 === menon_push_ok_note(new) ===
 { not lodge_nar_push_ok:

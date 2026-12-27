@@ -55,6 +55,7 @@ VAR ded_l_hargreaves_gossip_refused = false // Synced scenario global
 VAR hargreaves_push_owed = false
 VAR lodge_rapport_hargreaves = false // Synced scenario global: shown after a friendly question, no push
 VAR hargreaves_push_new = 0
+VAR lodge_hargreaves_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_hargreaves_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_hargreaves_gossip = 0 // Synced scenario global
 VAR lodge_push_hargreaves_trick = 0 // Synced scenario global (push roll for the loan-register pretext)
@@ -165,6 +166,12 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 }
 ~ hargreaves_went_cold = false
 ~ hargreaves_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> hargreaves_push_charge ->
+{ hargreaves_push_owed:
+    ~ hargreaves_push_owed = false
+    -> hargreaves_push_ok_note(hargreaves_push_new) ->
+}
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_hargreaves_ran and not hargreaves_tide_said and not hargreaves_done() and not ded_l_hargreaves_burned:
     ~ hargreaves_tide_said = true
@@ -330,9 +337,7 @@ Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_harg
 -> hub.topics
 
 === hargreaves_show_push_ok ===
-~ temp before = ded_l_hargreaves_influence
-~ se_influence(-10, "push_granted")
-~ hargreaves_push_new = before - 10
+~ lodge_hargreaves_push_due = true
 ~ hargreaves_push_owed = true
 Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_show_grant
@@ -366,9 +371,7 @@ Narrator: She closes her notebook and puts it in her tote.
 -> hub.topics
 
 === hargreaves_trick_push_ok ===
-~ temp before = ded_l_hargreaves_influence
-~ se_influence(-10, "push_granted")
-~ hargreaves_push_new = before - 10
+~ lodge_hargreaves_push_due = true
 ~ hargreaves_push_owed = true
 Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_trick_grant
@@ -409,9 +412,7 @@ Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_harg
 -> hub.topics
 
 === hargreaves_gossip_push_ok ===
-~ temp before = ded_l_hargreaves_influence
-~ se_influence(-10, "push_granted")
-~ hargreaves_push_new = before - 10
+~ lodge_hargreaves_push_due = true
 ~ hargreaves_push_owed = true
 Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_gossip_grant
@@ -420,11 +421,25 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 // from the value held before se_influence ran (MCI F1 B1).
 === hargreaves_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> hargreaves_push_charge ->
 { hargreaves_push_owed:
     ~ hargreaves_push_owed = false
     -> hargreaves_push_ok_note(hargreaves_push_new) ->
 }
 -> hub.topics
+
+=== hargreaves_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_hargreaves_influence
+{ lodge_hargreaves_push_due:
+    ~ lodge_hargreaves_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ hargreaves_push_new = before - 10
+    ~ hargreaves_push_owed = true
+}
+->->
 
 === hargreaves_push_ok_note(new) ===
 { not lodge_nar_push_ok:

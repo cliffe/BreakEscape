@@ -2390,8 +2390,21 @@ module ValidateSocial
         routes = Array(cell['routes']).grep(Hash)
         issues.concat(dl7_fade(d, f, routes)) if d.fadable.include?(f)
         routes.each { |r| closed_by_list(r).each { |g| issues.concat(dl7_gate(d, f, r, g)) } }
+        routes.each { |r| issues.concat(dl7_closed_text(d, f, r)) }
       end
       issues
+    end
+
+    # A route's closedText shows only once the route has closed: on a route that can never close it is dead text.
+    def self.dl7_closed_text(d, fact, route)
+      return [] unless route.key?('closedText')
+      return [err("DL7: route #{route['via']} '#{route['id']}' of fact '#{fact}' has a closedText that is not a non-empty string")] unless text?(route['closedText'])
+
+      talk = route['via'] == 'npc' && d.hash_at('stakes')['wrongNameClosesTalk'] == true && d.suspects.include?(route['id'])
+      return [] if closed_by_list(route).any? || talk
+
+      [warn_("DL7: route #{route['via']} '#{route['id']}' of fact '#{fact}' has a closedText but can never close " \
+             '(no closedBy, and not an npc route under stakes.wrongNameClosesTalk): the text is never shown')]
     end
 
     def self.dl7_fade(d, fact, routes)

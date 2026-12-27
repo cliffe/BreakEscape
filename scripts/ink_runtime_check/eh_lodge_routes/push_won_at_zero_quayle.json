@@ -1,0 +1,66 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "quayle: a show-me push won at 0 is unchanged: the clue, then -10 and the cost note, no Cool or Cold"
+  },
+  {
+   "set": {
+    "quayle_met": true,
+    "lodge_push_quayle_show": 1,
+    "ded_l_quayle_influence": 0
+   }
+  },
+  {
+   "talk": "quayle",
+   "knot": "hub",
+   "picks": [
+    "cuff pocket",
+    "anyway"
+   ]
+  },
+  {
+   "facts": [
+    "lodge_quayle_b"
+   ]
+  },
+  {
+   "factWith": {
+    "lodge_quayle_b": {
+     "ded_l_quayle_influence": 0
+    }
+   }
+  },
+  {
+   "expect": {
+    "ded_l_quayle_influence": -10,
+    "lodge_quayle_push_due": false,
+    "quayle_show_won": true,
+    "lodge_rapport_quayle": false
+   }
+  },
+  {
+   "said": [
+    "Oh, very well",
+    "turns out her cuff pocket",
+    "It worked, but it cost you"
+   ],
+   "notSaid": [
+    "stopped helping",
+    "You'd pushed too hard"
+   ]
+  },
+  {
+   "talk": "quayle",
+   "reload": "wipe"
+  },
+  {
+   "expect": {
+    "ded_l_quayle_influence": -10
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

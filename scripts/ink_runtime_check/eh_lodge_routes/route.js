@@ -23,6 +23,11 @@
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
 //   {"said": [...]} / {"notSaid": [...]}     substrings of lines and choices since the last check
 //   {"facts": [...]} / {"noFacts": [...]}     #grant_fact:<id> tags seen since the last facts check
+//   {"factWith": {"<fact>": {"global": value, ...}}}
+//                                            the globals as they stood when that fact's #grant_fact tag was seen (the
+//                                            client claims the fact then; the server refuses it once a closedBy global
+//                                            such as ded_l_<x>_cold has synced, so a cost that brings Cold must come after)
+// A talk may carry "closeOn": "substr": the player closes the chat right after the first line containing it.
 // "reload": true restarts the story keeping every ink variable; "page" keeps synced globals and ink
 // locals but resets visit counts; "wipe" keeps synced globals only.
 // A talk ends when an #exit_conversation tag has been seen and the story waits at choices, when
@@ -50,7 +55,7 @@ function out(t) { console.log(t); heard.push(t); }
 function fail() { stats.fails++; }
 
 const IMPORTED = new Set();
-let answers = {}; let facts = [];
+let answers = {}; let facts = []; const factAt = {};
 
 function setGlobal(k, v) {
   if (IMPORTED.has(k)) { out(`   [FAIL: write to imported read-only global ${k}=${JSON.stringify(v)}]`); fail(); return; }
@@ -79,6 +84,14 @@ for (const step of route.steps) {
   if (step.note) { console.log(`\n## ${step.note}`); continue; }
   if (step.answer) { answers = step.answer; continue; }
   if (step.facts || step.noFacts) { for (const x of step.facts || []) { const ok = facts.includes(x); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] fact granted: ${x}`); } for (const x of step.noFacts || []) { const ok = !facts.includes(x); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] fact not granted: ${x}`); } facts = []; continue; }
+  if (step.factWith) {
+    for (const [id, want] of Object.entries(step.factWith)) {
+      const at = factAt[id];
+      if (!at) { fail(); console.log(`   [FAIL] fact never granted: ${id}`); continue; }
+      for (const [k, v] of Object.entries(want)) { const ok = at[k] === v; if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] at ${id}: ${k} = ${JSON.stringify(at[k])} (expected ${JSON.stringify(v)})`); }
+    }
+    continue;
+  }
   if (step.set) { out(`   {set ${JSON.stringify(step.set)}}`); for (const [k, v] of Object.entries(step.set)) setGlobal(k, v); continue; }
   if (step.said || step.notSaid) {
     const text = heard.join('\n').toLowerCase();
@@ -102,15 +115,15 @@ for (const step of route.steps) {
     stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start');
   } else if (!s) { s = load(f); stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); }
   else { syncIn(s); const k = step.knot || (s.currentChoices.length ? knotOfChoices(s) : 'start'); if (k) s.ChoosePathString(k); }
-  const picks = (step.picks || []).slice(); let exited = false; stats.run = 0;
-  while (true) {
+  const picks = (step.picks || []).slice(); let exited = false; let closed = false; stats.run = 0;
+  while (!closed) {
     while (s.canContinue) {
       const t = s.Continue().trim(); const tags = s.currentTags;
       syncOut(s);
       for (const tg of tags) {
         if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); const val = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); out(`      [set_global ${k}=${v}]`); setGlobal(k, val); syncIn(s); }
         if (tg === 'exit_conversation') exited = true;
-        if (tg.startsWith('grant_fact:')) { facts.push(tg.slice(11)); out(`      [grant_fact ${tg.slice(11)}]`); }
+        if (tg.startsWith('grant_fact:')) { facts.push(tg.slice(11)); factAt[tg.slice(11)] = Object.assign({}, G); out(`      [grant_fact ${tg.slice(11)}]`); }
         if (tg.startsWith('helpdesk_request:')) {
           const id = tg.slice(17); const r = answers.helpdesk;
           if (r === undefined) { out(`   [FAIL: ${tg} with no answer.helpdesk]`); fail(); } else { out(`      [browser writes helpdesk_${id}_result=${JSON.stringify(r)}]`); setGlobal(`helpdesk_${id}_result`, r); syncIn(s); }
@@ -129,7 +142,9 @@ for (const step of route.steps) {
         }
       }
       if (t) { out('  ' + t); stats.lines++; stats.run++; }
+      if (step.closeOn && t.toLowerCase().includes(step.closeOn.toLowerCase())) { closed = true; out('  [player closes the chat]'); break; }
     }
+    if (closed) break;
     syncOut(s);
     if (stats.run > stats.maxRun) { stats.maxRun = stats.run; stats.maxAt = name; }
     if (stats.run >= 6) stats.runs.push(`${name}:${stats.run}`);

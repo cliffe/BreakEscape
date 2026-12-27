@@ -2613,6 +2613,7 @@
               "id": {"type": "string"},
               "place": {"type": "string"},
               "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}]},
+              "closedText": {"type": "string", "minLength": 1, "maxLength": 120, "description": "Optional. One plain short sentence the casebook tile shows once this route has closed and the cell can still be found another way, e.g. \"You can't get this from Gwen now.\" It must be true for EVERY cause that closes the route (each closedBy global, a won talk and a knock-out included), so say what the player can no longer get, not why: never \"won't talk\" or \"won't help\"; never name a place, object or route they may not have found, nor who is guilty. The same in every deal. The server sends it (case view quietText) only while this route is closed; every served intel fact loses it. Only on a route that can close (closedBy, or an npc route under stakes.wrongNameClosesTalk); DL7 warns otherwise. Not voiced."},
               "room": {"type": "string", "x-ref": "room"},
               "remotePc": {"type": "string", "x-ref": "object", "description": "trigger and object routes only: a login PC. A live session there counts as having reached the route's room, so a clue on that PC can be earned over the network."}
             },
@@ -2976,6 +2977,7 @@
             "cardOutOfReach": {"type": "string", "minLength": 1, "description": "Appended to a card progress line; <k> cells out of reach"},
             "quietShort": {"type": "string", "minLength": 1, "description": "The tile cap for a cell that has lost a route"},
             "tileQuiet": {"type": "string", "minLength": 1, "description": "Tile caption for a gone-quiet cell; <slot label>"},
+            "tileQuietText": {"type": "string", "minLength": 1, "description": "Tile caption for a gone-quiet cell whose closed route has a closedText; <slot label>, <why> (the closedText)"},
             "cellQuiet": {"type": "string", "minLength": 1, "description": "Text board cell line for a gone-quiet cell"},
             "cardQuiet": {"type": "string", "minLength": 1, "description": "Appended to a card progress line when a cell has gone quiet (no number)"},
             "searchLabel": {"type": "string", "minLength": 1, "description": "accusation.searchBody: the label on a knocked-out member's search spot; <name>"},

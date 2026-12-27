@@ -71,7 +71,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [], quiet: [], closedCells: [] };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [], quiet: [], closedCells: [], quietText: {} };
 }
 
 /**
@@ -2040,6 +2040,9 @@ export function installDeductionRuntime({
                     kase.quiet = a.quiet.filter(known);
                     // `closed` (every route shut, the NPC claim closure included) is left out when empty: absent clears it
                     kase.closedCells = Array.isArray(a.closed) ? a.closed.filter(known) : [];
+                    // the closed routes' words for a quiet cell (case view `quietText`): strings on known cells only; absent clears it
+                    const qt = isObj(a.case) && isObj(a.case.quietText) ? a.case.quietText : {};
+                    kase.quietText = Object.fromEntries(Object.entries(qt).filter(([f, t]) => known(f) && typeof t === 'string'));
                 }
             } catch (e) { /* keep the last list */ }
             clearTimeout(timer);
