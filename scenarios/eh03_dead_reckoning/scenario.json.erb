@@ -24,10 +24,19 @@ v_foredeck      = SecureRandom.hex(8)
 
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
 v_ink = ->(n) { "scenarios/eh03_dead_reckoning/ink/s_#{n}.json" }
+# Nobody is in two places: whoever the foredeck shows is gone from their own room, unless they fell there.
+# hiddenIf covers a room loaded later, the mapping one already loaded (both take && only).
+v_gone = lambda do |flag, cond|
+  { 'hiddenIf' => cond, 'eventMappings' => [{ 'eventPattern' => "global_variable_changed:#{flag}", 'condition' => cond, 'setVisible' => false }] }
+end
 v_crew = lambda do |s, name, sprite, x, y|
+  # Beatrix is on the foredeck however the night went, short of a fight; the others only if helped.
+  away = s == 'beatrix' ? "globalVars.pq_beatrix_beaten !== true && globalVars.pq_beatrix_wronged !== true" : "globalVars.pq_#{s}_helped === true"
+  gone = v_gone.call('s_on_foredeck', "globalVars.s_on_foredeck === true && #{away}")
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
+      "hiddenIf": #{gone['hiddenIf'].to_json}, "eventMappings": #{gone['eventMappings'].to_json},
       "behavior": #{v_fight} }
   J
 end
@@ -66,6 +75,7 @@ v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_
     "rite_call": 0,
     "pq_finale": false,
     "s_on_foredeck": false,
+    "s_cap_forward": false,
     "s_briefing_done": false,
     "s_debrief_go": false,
     "s_signoff_told": false,
@@ -523,6 +533,8 @@ v_objs = {
       "connections": { "east": "bridge" },
       "npcs": [
         { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 4 },
+          "hiddenIf": "globalVars.s_cap_forward === true",
+          "eventMappings": [ { "eventPattern": "global_variable_changed:s_cap_forward", "condition": "value === true", "setVisible": false } ],
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
@@ -675,7 +687,10 @@ v_fore << v_cap
     { "id": "t_s_debrief", "on": "global_variable_changed:s_debrief_go", "where": { "value": true }, "once": true,
       "actions": [ { "type": "complete_task", "taskId": "s_take_debrief" } ] },
     { "id": "t_s_foredeck", "on": "room_entered:foredeck", "once": true,
-      "actions": [ { "type": "set_global", "key": "s_on_foredeck", "value": true } ] },
+      "actions": [ { "type": "set_global", "key": "s_on_foredeck", "value": true },
+<%# The captain goes forward in Beatrix's place (captain_bow), so she leaves her cabin. %>
+        { "type": "set_global", "key": "s_cap_forward", "value": true,
+          "condition": <%= %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === true" }.join(' || ').to_json %> } ] },
 <%# set_global emits on every call, so the night log reopens the rite screen each time it is used. %>
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
