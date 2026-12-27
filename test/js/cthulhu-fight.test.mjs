@@ -16,7 +16,7 @@ console.warn = () => {};
 const ROOM = 'run_deck';
 const WHEEL = { x: 256, y: 244 };
 
-function world({ globals = {}, story = false, reduced = false, onScreen = true, raw = {} } = {}) {
+function world({ globals = {}, story = false, reduced = false, onScreen = true, raw = {}, respawned = false } = {}) {
     let cover = null;
     let byKey = false;
     let here = ROOM;
@@ -31,7 +31,8 @@ function world({ globals = {}, story = false, reduced = false, onScreen = true, 
         room: ROOM,
         callouts: {
             miss: { speaker: 'Captain', text: 'Too high! Bring her round!' }, sonar: { speaker: 'Bell', text: "He's going down!" },
-            lookout_port: 'Port rail!', lookout_starboard: 'Starboard rail!', foghorn: 'Horn!', hit1: 'One!', hit2: 'Two!', hit3: 'Three!'
+            lookout_port: 'Port rail!', lookout_starboard: 'Starboard rail!', foghorn: 'Horn!', hit1: 'One!', hit2: 'Two!', hit3: 'Three!',
+            respawn: 'Wheel again!'
         },
         ...raw
     });
@@ -55,6 +56,7 @@ function world({ globals = {}, story = false, reduced = false, onScreen = true, 
         hold: (on) => calls.hold.push(on),
         story: () => story,
         reducedMotion: () => reduced,
+        respawned: () => respawned,
         playSound: () => {},
         shake: (s, ms) => calls.shake.push([s, ms]),
         setCameraOffset: (x, y) => calls.cam.push(y),
@@ -305,6 +307,30 @@ test('rams are kept over a knock-out and a reload; no rise again; long first hig
     assert.ok(r.calls.view.some(([k, n]) => k === 'damage' && n === 1), 'damage shows after reload');
 });
 
+test('respawn callout: after a knock-out in the page, and once on a Respawn load; not on a plain load or the first start', () => {
+    const w = onDeck();
+    assert.ok(!w.calls.callout.includes('Wheel again!'), 'not at the first start');
+    w.setHP(0);
+    w.fight.tick();
+    assert.ok(!w.calls.callout.includes('Wheel again!'), 'not while knocked out');
+    w.revive();
+    w.fight.tick();
+    assert.equal(w.calls.callout.filter((t) => t === 'Wheel again!').length, 1);
+    const r = world({ globals: { ...w.g }, respawned: true });
+    r.fight.tick();
+    assert.equal(r.fight.state(), S.FLAT);
+    assert.equal(r.calls.callout.filter((t) => t === 'Wheel again!').length, 1, 'said on the Respawn load');
+    r.room('open_deck'); r.fight.tick(); r.room(ROOM); r.fight.tick();
+    assert.equal(r.calls.callout.filter((t) => t === 'Wheel again!').length, 1, 'once per load, not on coming back');
+    const p = world({ globals: { ...w.g } });
+    p.fight.tick();
+    assert.ok(!p.calls.callout.includes('Wheel again!'), 'a plain reload says nothing');
+    const e = world({ globals: { ...w.g, v_rams: 3 }, respawned: true });
+    e.fight.tick();
+    assert.equal(e.fight.state(), S.ENDING);
+    assert.ok(!e.calls.callout.includes('Wheel again!'), 'all rams in: the ending, no order');
+});
+
 test('a run-up cut short by a knock-out counts no ram', () => {
     const w = onDeck();
     w.until(S.SINKING);
@@ -460,6 +486,62 @@ test('sonar call comes 1 s early', () => {
     assert.ok(calledAt !== null);
     assert.ok(Math.abs((w.now - calledAt) - 1000) <= 100);
     assert.ok(calledAt > start);
+});
+
+/** A fight waiting for this cycle's sonar call (the first high), then `after` ms past it. */
+function atSonarCall(globals, after) {
+    const w = onDeck({ globals: { v_lamp_sonar: 'green', ...globals } });
+    const said = () => w.calls.callout.filter((t) => t === "He's going down!").length;
+    while (said() === 0) w.run(50);
+    w.run(after);
+    return w;
+}
+
+test('obeying the sonar call always hits: 0, 500 and 999 ms after it, both run-ups', () => {
+    for (const engine of [false, true]) {
+        for (const after of [0, 500, 999]) {
+            const w = atSonarCall(engine ? { v_lamp_engine: 'green' } : {}, after);
+            assert.equal(w.fight.state(), S.HIGH, `still high ${after} ms after the call`);
+            assert.equal(w.fight.onFullAhead(), true);
+            w.run(engine ? 1550 : 2050);
+            assert.equal(w.fight.rams(), 0, 'not low yet: the impact waits');
+            assert.equal(w.calls.hold.at(-1), true, 'held through the wait');
+            w.until(S.LOW, 5000);
+            w.run(50);
+            assert.equal(w.fight.rams(), 1, `hit (engine ${engine}, ${after} ms)`);
+            assert.ok(!w.fight.log().some((e) => e.what === 'miss'));
+            assert.ok(!w.fight.log().some((e) => e.what === 'warn'), 'no slam warned while the ram waits');
+        }
+    }
+});
+
+test('a ram before the sonar call still misses; with no sonar help a ram from high misses', () => {
+    const w = onDeck({ globals: { v_lamp_sonar: 'green' } });
+    w.run(5000);   // 10 s first high: well before the call
+    assert.equal(w.calls.callout.filter((t) => t === "He's going down!").length, 0);
+    assert.equal(w.fight.onFullAhead(), true);
+    w.run(2050);
+    assert.equal(w.fight.rams(), 0);
+    assert.ok(w.fight.log().some((e) => e.what === 'miss'));
+    // No sonar help: the same moment (under a second before the sinking) is judged as before, a miss.
+    const d = onDeck();
+    const highAt = d.fight.log().filter((e) => e.what === 'state' && e.state === S.HIGH).at(-1).t;
+    while (d.fight.now() - highAt < FIGHT_DEFAULTS.ms.highFirst - 500) d.run(50);
+    assert.equal(d.fight.state(), S.HIGH);
+    assert.equal(d.fight.onFullAhead(), true);
+    d.run(2050);
+    assert.equal(d.fight.rams(), 0);
+    assert.ok(d.fight.log().some((e) => e.what === 'miss'), 'no call, no cue: a miss');
+});
+
+test('the sonar cue is per cycle: a ram in the next high before its call misses', () => {
+    const w = onDeck({ globals: { v_lamp_sonar: 'green' } });
+    w.until(S.SINKING);
+    w.until(S.HIGH);   // second cycle: last cycle's call must not count
+    assert.equal(w.fight.onFullAhead(), true);
+    w.run(2050);
+    assert.ok(w.fight.log().some((e) => e.what === 'miss'));
+    assert.equal(w.fight.rams(), 0);
 });
 
 test('engine green: 1.5 s run-up', () => {
