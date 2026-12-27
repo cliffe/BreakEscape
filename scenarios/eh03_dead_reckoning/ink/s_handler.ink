@@ -122,7 +122,7 @@ Through the mess and out of the east door, onto the foredeck.
 // lint: call-knot
 Handler: SAFETYNET calling. You're aboard the Patience Orme, an old cargo ship a long way from land. Her captain, Abena Owusu, asked for you.
 Handler: Someone aboard is changing the ship's course, a little each watch. The captain wants to know who.
-Handler: Her hold is full of bottled water from Innsmouth. Don't drink it.
+Handler: Her hold is full of bottled water from Innsmouth. Don't drink it, because nothing from Innsmouth is safe.
 Narrator: Her new course leads to one empty patch of sea, where the chart shows nothing at all. The crew call it the spot. At the time I found that reassuring.
 Handler: A gang called ENTROPY stole a seabed survey of that patch and sold it on. They never asked what the buyers wanted it for.
 // Set last, so a reload part-way through rings the whole call again.
@@ -136,17 +136,17 @@ Handler: A gang called ENTROPY stole a seabed survey of that patch and sold it o
     Narrator: The sea floor is coming up under the keel, and it has streets on it.
 }
 { ship_grade:
-- "best": Handler: You got every one of them, and nobody innocent paid for it.
-- "middle": Handler: Not a clean night. You were right about most of them, just not all.
-- "full": Handler: Too much went wrong tonight, and the ship will pay for it.
-- "fed": Handler: Every call went their way. She's theirs now. Get to the lifeboat.
+- "best": Handler: You stopped every cultist aboard, and nobody innocent paid for it.
+- "middle": Handler: Not a clean night. One or two of those calls were wrong, or never made.
+- "full": Handler: Three or four of those calls were wrong, or never made. The ship will pay for it.
+- "fed": Handler: All five calls went the cultists' way. The ship is theirs now. Get to the lifeboat.
 - else: Handler: You're on deck. Stay where I can reach you.
 }
 -> debrief_warning
 
 === debrief_warning ===
 ~ hx_debrief_warned = true
-Handler: The debrief is next. It goes through what became of each of them, and then the case is closed.
+Handler: The debrief is next, and then the case is closed.
 + {not s_debrief_go} [Run the debrief.] -> run_debrief
 + [Give me a minute.]
     Handler: Fine. Text me when you want it.

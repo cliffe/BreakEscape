@@ -268,7 +268,7 @@ v_credit = {
     'wronged' => 'Dev Raman was relieved of the bridge for something he never did. He still checks his sums every night.',
     'handed_cultist' => 'Dev Raman got his workbook back and kept the ship on his course, a degree or two every watch.',
     'helped_innocent' => 'Dev Raman took his star sights from his own workbook, and the crew trusted them.',
-    'standing' => 'Dev Raman kept the bridge until the end. Nobody checked his course.',
+    'standing' => 'Dev Raman was a cultist, and nobody caught him. He kept laying the course to the spot.',
     'untouched' => 'Dev Raman stood his watches and trusted the stars over the screens.',
     'errand_open' => "Dev Raman never got his workbook back. He worked his sights out by hand."
   },
@@ -277,7 +277,7 @@ v_credit = {
     'wronged' => 'Joan Kettering was taken off her engine for something she never did. Nobody else knows its noises.',
     'handed_cultist' => 'Joan Kettering got her logbook back and kept the engine at full speed to the spot.',
     'helped_innocent' => 'Joan Kettering kept the engine running off the books, and her logbook in the drawer.',
-    'standing' => 'Joan Kettering stayed at her panel to the end. Nobody asked what she had set.',
+    'standing' => 'Joan Kettering was a cultist, and she was never found out. She kept the engine at full speed for the spot.',
     'untouched' => 'Joan Kettering kept the engine turning and the lights on, as she has for twenty years.',
     'errand_open' => "Joan Kettering never got her logbook back, and kept her notes on scrap paper."
   },
@@ -286,7 +286,7 @@ v_credit = {
     'wronged' => 'Conor Devlin lost his job over a crime he never did. His real one was the Wi-Fi prices.',
     'handed_cultist' => 'Conor Devlin got his price list back, and the autopilot kept taking orders from his network.',
     'helped_innocent' => 'Conor Devlin halved his Wi-Fi prices. The crew still moaned about them.',
-    'standing' => 'Conor Devlin kept the radio room to himself. Nobody looked at his wiring.',
+    'standing' => 'Conor Devlin was a cultist, and nobody stopped him. The autopilot kept taking orders from his network.',
     'untouched' => 'Conor Devlin kept the radios working and charged far too much for the Wi-Fi.',
     'errand_open' => "Conor Devlin never got his price list back. He made the prices up as he went."
   },
@@ -295,7 +295,7 @@ v_credit = {
     'wronged' => 'Luis Ferreira was blamed for something he never did. The crew ate tinned soup for the rest of the trip.',
     'handed_cultist' => 'Luis Ferreira got his ninth tray, and the hold stayed open every night.',
     'helped_innocent' => 'Luis Ferreira kept feeding the stowaway in the paint locker. Nobody on his ship went hungry.',
-    'standing' => 'Luis Ferreira kept cooking to the end. Nobody counted his trays.',
+    'standing' => 'Luis Ferreira was a cultist, and he got away with it. He left the hold open every night for what came up from the sea.',
     'untouched' => 'Luis Ferreira baked bread every morning and made soup when the sea got up.',
     'errand_open' => 'Luis Ferreira never got his ninth tray back. He cooked another.'
   },
@@ -304,7 +304,7 @@ v_credit = {
     'wronged' => 'Beatrix Lund was confined for something she never did. She kept her promise to the families anyway.',
     'handed_cultist' => "Beatrix Lund got her camera back and sent the ship's position ashore after every watch.",
     'helped_innocent' => 'Beatrix Lund told the families when the ship passed the spot, as she promised.',
-    'standing' => 'Beatrix Lund stood at the bow to the end. Nobody asked who she was writing to.',
+    'standing' => "Beatrix Lund was a cultist, and nobody found her out. She sent the ship's position ashore after every watch.",
     'untouched' => 'Beatrix Lund posted her sunsets and kept her promise to the families.',
     'errand_open' => "Beatrix Lund never got her camera back. She described the sunsets instead."
   }
@@ -673,16 +673,16 @@ v_fore << v_cap
         "closingCard": {
           "lines": [
             { "text": "Morning at sea. The ship is back on her course. Far up at the bow, one figure still stands where it stood all night.", "condition": "globalVars.ship_grade === 'best'" },
-            { "text": "Morning at sea. Two things came up over the bow in the night, and they are still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
-            { "text": "Morning at sea. Nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
+            { "text": "Morning at sea. The ship is still afloat. Two things came up over the bow in the night, and they are still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
+            { "text": "Morning at sea. The ship is still afloat, and nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
             { "text": "Morning at sea. The ship has stopped over the spot. No bottom found.", "condition": "globalVars.ship_grade === 'fed'" },
             { "text": "You hurt one innocent person.", "condition": "globalVars.s_wronged_n === 1" },
             { "text": "You hurt two innocent people.", "condition": "globalVars.s_wronged_n === 2" },
             { "text": "You hurt three or more innocent people.", "condition": "globalVars.s_wronged_n >= 3" },
-            { "text": "You left one of them free.", "condition": "globalVars.s_standing_n === 1" },
-            { "text": "You left at least two of them free.", "condition": "globalVars.s_standing_n >= 2" },
-            { "text": "You did one of them a favour.", "condition": "globalVars.s_altar_n === 1" },
-            { "text": "You did two or more of them a favour.", "condition": "globalVars.s_altar_n >= 2" },
+            { "text": "One cultist is still free aboard.", "condition": "globalVars.s_standing_n === 1" },
+            { "text": "At least two cultists are still free aboard.", "condition": "globalVars.s_standing_n >= 2" },
+            { "text": "You did a favour for one cultist.", "condition": "globalVars.s_altar_n === 1" },
+            { "text": "You did favours for two or more cultists.", "condition": "globalVars.s_altar_n >= 2" },
             { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." }
           ]
         },
