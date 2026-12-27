@@ -4969,12 +4969,12 @@ An opt-in `tutorial.casebook` adds steps **before** the controls tutorial, each 
 }
 ```
 
-`"casebook": true` takes every default. All settings are optional:
+`clueFacts` is required; every other setting is optional:
 
 | Setting | Meaning | Default |
 |---|---|---|
 | `enabled` | `false` turns the steps off | on |
-| `clueFacts` | `social.intelFacts` ids; holding any one (`se_intel_<id>`) finishes the clue step | every fact with a deduction route `via: "osint"` |
+| `clueFacts` | **Required.** `social.intelFacts` ids with a deduction route `via: "osint"`; holding any one (`se_intel_<id>`) finishes the clue step. The page never sees an unearned fact, so it cannot pick one itself | |
 | `culprit` | fills `{culprit}` in any line; "a {culprit}" becomes "an" before a vowel | `cultist` |
 | `prompt` | `title`, `text`, `yes`, `no` of the prompt for players who settled the controls tutorial earlier | |
 | `steps.<id>` | `title`, `text`, `objective`, `objectiveTouch`, `objectiveCompact` for `open`, `key`, `laptop`, `osint`, `lookup`, `review`, `hearsay` | `DEFAULT_WORDS` in `systems/tutorial-casebook.js` |

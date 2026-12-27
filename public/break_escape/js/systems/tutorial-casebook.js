@@ -104,16 +104,6 @@ function mergeWords(base, over, keys) {
     return out;
 }
 
-/** Intel facts with a deduction route via OSINT: the counted clues when the scenario names none. */
-function osintFacts(scenario) {
-    const facts = scenario?.social?.intelFacts;
-    if (!facts || typeof facts !== 'object') return [];
-    return Object.keys(facts).filter((id) => {
-        const routes = facts[id]?.deduction?.routes;
-        return Array.isArray(routes) && routes.some((r) => r && r.via === 'osint');
-    });
-}
-
 /**
  * The scenario's casebook tutorial, filled with defaults, or null when it has none (or turns it off).
  * `tutorial.casebook` is `true` or `{ clueFacts?, culprit?, prompt?, steps?: { <id>: { title?, text?, objective?,
@@ -138,7 +128,9 @@ export function casebookConfig(scenario) {
     const words = {};
     for (const id of STEP_IDS) words[id] = fill(mergeWords(DEFAULT_WORDS[id], cfg.steps?.[id], WORD_KEYS));
     return {
-        clueFacts: named.length ? named : osintFacts(scenario),
+        // Only the named ones: the page never holds an unearned fact, so it cannot pick one itself
+        // (the validator makes an empty list an error)
+        clueFacts: named,
         culprit,
         prompt: fill(mergeWords(DEFAULT_WORDS.prompt, cfg.prompt, PROMPT_KEYS)),
         words

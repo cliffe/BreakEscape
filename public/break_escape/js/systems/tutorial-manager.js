@@ -205,6 +205,10 @@ export class TutorialManager {
         this.overMinigame = false;
         this.hasCasebookSteps = false;
         this.autoAdvanceTimer = null;
+        // A run in a scenario with the casebook setting (start sets it); other missions run main's code
+        this.casebookRun = false;
+        // The steps this run counts (start sets it; showStep falls back to the steps)
+        this.counted = null;
 
         // Track player actions for tutorial progression
         this.playerMoved = false;
@@ -576,6 +580,7 @@ export class TutorialManager {
         this.hasCasebookSteps = cbSteps.length > 0;
         // In such a run a step already done is left out, and the count with it
         this.skipDone = !!cbCfg;
+        this.casebookRun = !!cbCfg;
         // The steps this run counts, fixed now so the total never moves; one done later leaves a gap
         this.counted = this.skipDone ? this.steps.filter((s) => !this.stepAlreadyDone(s)) : this.steps;
 
@@ -808,8 +813,9 @@ export class TutorialManager {
      * Show a specific tutorial step
      */
     showStep(stepIndex) {
+        const counted = this.counted || this.steps;
         if (this.skipDone) {
-            while (stepIndex < this.steps.length && (!this.counted.includes(this.steps[stepIndex])
+            while (stepIndex < this.steps.length && (!counted.includes(this.steps[stepIndex])
                 || this.stepAlreadyDone(this.steps[stepIndex]))) stepIndex++;
         }
         if (stepIndex >= this.steps.length) {
@@ -832,14 +838,14 @@ export class TutorialManager {
 
         // Update UI
         const overlay = this.tutorialOverlay;
-        overlay.querySelector('.tutorial-progress').textContent = `Step ${this.counted.indexOf(step) + 1} of ${this.counted.length}`;
+        overlay.querySelector('.tutorial-progress').textContent = `Step ${counted.indexOf(step) + 1} of ${counted.length}`;
         overlay.querySelector('.tutorial-title').textContent = step.title;
         overlay.querySelector('.tutorial-instruction').textContent = step.instruction;
         overlay.querySelector('.tutorial-objective-text').textContent = step.objective;
         const shortLine = overlay.querySelector('.tutorial-short');
         if (shortLine) shortLine.textContent = step.short || step.objective;
         if (overlay.dataset) overlay.dataset.place = step.place || 'top';
-        this.updateCasebookLayer(step);
+        if (this.casebookRun) this.updateCasebookLayer(step);
 
         // Remove completed class from objective
         const objectiveElement = overlay.querySelector('.tutorial-objective');
@@ -872,12 +878,14 @@ export class TutorialManager {
                 clearInterval(interval);
                 return;
             }
-            // Every step keeps its layer up to date (the strip goes while a screen is open);
-            // casebook steps their highlight too. Once done, no highlight: during the "Done" pause
-            // it would ask for the action again
-            this.updateCasebookLayer(step, { done });
-            if (step.casebookStep && !done) this.updateHighlight(step);
-            if (done) return;
+            // In a casebook run every step keeps its layer up to date (the strip goes while a screen
+            // is open); casebook steps their highlight too. Once done, no highlight: during the "Done"
+            // pause it would ask for the action again
+            if (this.casebookRun) {
+                this.updateCasebookLayer(step, { done });
+                if (step.casebookStep && !done) this.updateHighlight(step);
+                if (done) return;
+            }
 
             let complete = false;
             try { complete = !step.manual && !!step.checkComplete(); } catch (e) { complete = false; }
@@ -892,6 +900,8 @@ export class TutorialManager {
                 nextButton.style.display = 'inline-block';
                 nextButton.textContent = 'Continue →';
                 this.setStepReady(nextButton);
+                // Other missions: main's code, the check ends here
+                if (!this.casebookRun) clearInterval(interval);
 
                 // The player presses Continue, except for casebook steps done by doing them: a
                 // Continue inside the casebook is out of reach of Enter, so they move on by themselves

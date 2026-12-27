@@ -179,7 +179,7 @@
                 "clueFacts": {
                   "type": "array",
                   "items": { "type": "string" },
-                  "description": "social.intelFacts ids whose find completes the clue step (held as se_intel_<id>). Left out: every fact with a deduction route via osint."
+                  "description": "social.intelFacts ids whose find completes the clue step (held as se_intel_<id>). Required (the validator gives an error without it): the page cannot see facts the player has not earned, so it cannot pick one."
                 },
                 "culprit": { "type": "string", "description": "The word put in place of {culprit} in the step lines. Default 'cultist'." },
                 "prompt": {

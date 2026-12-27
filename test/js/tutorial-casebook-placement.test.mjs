@@ -135,7 +135,7 @@ for (const m of MEASURED) {
             { title: 'Movement', instruction: '', objective: '', checkComplete: () => false },
             { title: 'Running', instruction: '', objective: '', checkComplete: () => false }
         ];
-        t.counted = t.steps;
+        t.casebookRun = true;   // a run in a scenario with the casebook setting (start sets it)
         const tick = () => new Promise((r) => setTimeout(r, 250));
         const shown = () => overlay.style.visibility !== 'hidden';
         try {

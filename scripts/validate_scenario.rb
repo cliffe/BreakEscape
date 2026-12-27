@@ -1054,8 +1054,8 @@ def check_retired_keys(json_data)
 end
 
 # tutorial.casebook (systems/tutorial-casebook.js) asks the player to open their laptop, look someone up
-# in OSINT and find a counted clue. Each of those must be possible: the listed clueFacts (or, left out,
-# at least one intel fact with an osint route) and a laptop with the OSINT app, held from the start.
+# in OSINT and find a counted clue. Each of those must be possible: the clueFacts it names (required: the
+# server withholds unearned facts, so the page cannot pick one) and a laptop with the OSINT app, held from the start.
 def check_casebook_tutorial(json_data)
   cfg = json_data.dig('tutorial', 'casebook')
   return [] unless cfg == true || (cfg.is_a?(Hash) && cfg['enabled'] != false)
@@ -1073,8 +1073,8 @@ def check_casebook_tutorial(json_data)
   (named & facts.keys).reject { |id| osint.call(facts[id]) }.each do |id|
     issues << "❌ ERROR: '#/tutorial/casebook/clueFacts': '#{id}' has no deduction route with via 'osint', so the OSINT lookup step cannot find it"
   end
-  if named.empty? && facts.values.none?(&osint)
-    issues << "❌ ERROR: '#/tutorial/casebook': no clue to find (no clueFacts, and no social.intelFacts entry has a deduction route with via 'osint')"
+  if named.empty?
+    issues << "❌ ERROR: '#/tutorial/casebook': name the clue to find in tutorial.casebook.clueFacts (a social.intelFacts id with a deduction route via 'osint'); the page cannot see facts the player has not earned yet, so without it the laptop and clue steps never appear"
   end
   casebook = Array(json_data['startItemsInInventory']).any? do |item|
     item.is_a?(Hash) && item['type'] == 'case-file' && item.dig('minigameData', 'mode') == 'deduction'

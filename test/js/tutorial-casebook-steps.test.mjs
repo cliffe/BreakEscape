@@ -39,15 +39,10 @@ const SCENARIO = {
     social: { deduction: { boardView: 'icons' }, intelFacts: {} },
     tutorial: { casebook: { clueFacts: ['fact_a'] } }
 };
-// The scenario as authored, which the page never holds at the start of a game
-const AUTHORED = {
-    social: {
-        deduction: { boardView: 'icons' },
-        intelFacts: {
-            fact_a: { deduction: { routes: [{ via: 'osint' }] } },
-            fact_b: { deduction: { routes: [{ via: 'chat' }] } }
-        }
-    },
+// `casebook: true` as the page gets it: the server has stripped the unearned OSINT fact, so no clue is named
+// (the validator makes this an error: test/scripts/casebook_tutorial_validator_test.rb)
+const UNNAMED = {
+    social: { deduction: { boardView: 'icons' }, intelFacts: {} },
     tutorial: { casebook: true }
 };
 
@@ -86,9 +81,11 @@ test('no tutorial.casebook (or enabled false) is no config: the old tutorial is 
     assert.equal(cb.casebookConfig({ tutorial: { casebook: { enabled: false } } }), null);
 });
 
-test('true gives the default words, cultist as the culprit, and the osint-route facts as clues', () => {
-    const cfg = cb.casebookConfig(AUTHORED);
-    assert.deepEqual(cfg.clueFacts, ['fact_a']);
+test('true gives the default words and cultist as the culprit, and no clue: only named facts count', () => {
+    const cfg = cb.casebookConfig(UNNAMED);
+    assert.deepEqual(cfg.clueFacts, []);
+    const authored = { ...UNNAMED, social: { intelFacts: { fact_a: { deduction: { routes: [{ via: 'osint' }] } } } } };
+    assert.deepEqual(cb.casebookConfig(authored).clueFacts, [], 'no guessing from facts, even when the page holds one');
     assert.equal(cfg.culprit, 'cultist');
     assert.equal(cfg.words.key.text, 'The key shows the signs that give a cultist away.');
     assert.equal(cfg.words.open.title, 'Your casebook');
@@ -436,7 +433,6 @@ test('the first prompt says it covers the casebook and laptop, only when they ar
     };
     const basics = 'Would you like to go through a quick tutorial to learn the basic controls?';
     assert.match(text(), /basic controls, your casebook and your laptop\?$/);
-    assert.match(text({ tutorial: { casebook: true } }), /basic controls, your casebook\?$/, 'no clue counted');
     assert.equal(text({}), basics);
     assert.equal(text(undefined, () => cb.markDone(win)), basics, 'casebook part already done');
 });
