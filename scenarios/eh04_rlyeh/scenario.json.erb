@@ -1070,7 +1070,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "tasks": [
         { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "r_find_cultists" } },
         { "taskId": "r_find_cultists", "title": "Knock out the ones you're sure are cultists", "type": "manual", "status": "locked" },
-        { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active" }
+        { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active" },
+        { "taskId": "r_go_below", "title": "Go below when you're ready (ask the handler)", "type": "manual", "status": "locked" }
       ] },
     { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go up to the run deck.", "status": "locked", "order": 2,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
@@ -1085,7 +1086,14 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "id": "t_r_captain_told", "on": "global_variable_changed:cap_rules_told", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }] },
     { "id": "t_r_muster_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
-      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_find_cultists" },{ "type": "complete_task", "taskId": "r_call_muster" }] },
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_find_cultists" },{ "type": "complete_task", "taskId": "r_call_muster" },
+                  { "type": "unlock_task", "taskId": "r_go_below" }, { "type": "complete_task", "taskId": "r_go_below" }] },
+<%# The alarm sounded (pq_last_bell): fights are held from here (r_fight_hold stays true), so knocking out and calling the
+    muster are over even if the rite screen is closed with nothing stamped. The go-below task unlocks first, so the aim
+    stays open and the list says what is left: the handler's "Go below." reopens the rite. %>
+    { "id": "t_r_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "unlock_task", "taskId": "r_go_below" }, { "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" },
+                  { "type": "complete_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_call_muster" }] },
     { "id": "t_r_run_done", "on": "global_variable_changed:r_closing", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_use_run" }] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
