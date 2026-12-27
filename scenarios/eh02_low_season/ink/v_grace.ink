@@ -114,7 +114,7 @@ Grace Adeyemi: Not now. I'll need it in a little while.
 -> hub
 
 === quest_thanks ===
-Grace Adeyemi: I'll tell you why I wanted it. The label says spring water from inland. The salt in the ones I've opened says otherwise.
+Grace Adeyemi: I'll tell you why I wanted it. The label says spring water from inland. The same brand from the shop in town tastes of the sea, and the salt readings agree.
 Grace Adeyemi: Something is wrong with this water, and I'd rather know what before anyone else drinks it. #delivery: quiet, serious
 -> hub
 
