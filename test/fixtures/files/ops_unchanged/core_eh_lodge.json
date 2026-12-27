@@ -5204,7 +5204,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "wizard1"
+              "password": "rainbow9"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -8491,7 +8491,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "velvetmeadow"
+              "password": "saltmeadow"
             },
             "captureProof": [
               {
@@ -8851,7 +8851,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "velvetmeadow",
+            "requires": "saltmeadow",
             "contents": [
               {
                 "type": "keycard",
@@ -8975,7 +8975,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: velvetmeadow"
+                "text": "PC: saltmeadow"
               },
               {
                 "type": "notes",
@@ -9042,7 +9042,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: velvetmeadow"
+            "text": "S. Doyle. PC: saltmeadow"
           },
           {
             "type": "ops_log_terminal",
@@ -11068,6 +11068,7 @@
     "creditsTheme": "cyber",
     "creditsOverlay": {
       "operation": "MEMBERS' NIGHT",
+      "name": "Eldritch Hacker: Cthulhu Below",
       "ticker": [
         "ATHENAEUM INCIDENT REVIEW",
         "TIDE TABLES UNDER REVIEW",
@@ -23051,7 +23052,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetmeadow",
+        "password": "saltmeadow",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23070,7 +23071,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetmeadow",
+        "password": "saltmeadow",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23141,7 +23142,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetmeadow",
+        "password": "saltmeadow",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -23160,7 +23161,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetmeadow",
+        "password": "saltmeadow",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -32361,6 +32362,7 @@
             "y": 6
           },
           "creditsOverlay": {
+            "name": "Eldritch Hacker: Cthulhu Below",
             "ticker": [
               "ATHENAEUM INCIDENT REVIEW",
               "TIDE TABLES UNDER REVIEW",
@@ -40611,7 +40613,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: velvetmeadow",
+                    "text": "PC: saltmeadow",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -40675,7 +40677,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: velvetmeadow",
+                "text": "S. Doyle. PC: saltmeadow",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -52230,6 +52232,7 @@
             "y": 6
           },
           "creditsOverlay": {
+            "name": "Eldritch Hacker: Cthulhu Below",
             "ticker": [
               "ATHENAEUM INCIDENT REVIEW",
               "TIDE TABLES UNDER REVIEW",
