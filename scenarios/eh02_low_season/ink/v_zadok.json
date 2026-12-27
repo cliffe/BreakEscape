@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":[["^Cold one in off the water today.","\n","ev","str","^Goodbye.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["\n","^Aye. Mind how you go.","\n","#","^exit_conversation","/#",{"->":"start"},null]}],null]}],"listDefs":{}}
