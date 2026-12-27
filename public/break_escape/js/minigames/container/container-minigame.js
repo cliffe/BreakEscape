@@ -1306,7 +1306,7 @@ export class ContainerMinigame extends MinigameScene {
     /** The header's observations, with observationVariants resolved (m08 E5). */
     headerObservations() {
         const text = resolveObjectField(this.containerItem?.scenarioData, 'observations', '') || '';
-        return this.isFiledOrLinkedSession() ? openSessionObservations(text) : text;
+        return this.isFiledOrLinkedSession?.() ? openSessionObservations(text) : text;
     }
 
     /** A remote session filed in the capture log (storeIn) or reached through a link (34). */
