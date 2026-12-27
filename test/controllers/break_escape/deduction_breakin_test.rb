@@ -1,0 +1,209 @@
+require 'test_helper'
+require_relative '../../lib/break_escape/topic_clues_test'
+
+# POST deduction/breakin (ENGINE_PLAN_B.md 3.3, BE0's rulings of 27 Dec): one search per suspect, the lowest unheld
+# cell of the topic, earned as certain with origin breakin; refusals are 200 with a reason and write nothing; 422 is
+# malformed input; the cost is charged once. Every reply is checked for leaks.
+module BreakEscape
+  class DeductionBreakinTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    SECRET_KEYS = %w[dealt guilty undealt seed lie lies solution readers].freeze
+
+    setup do
+      @player = break_escape_demo_users(:test_user)
+      PlayerPreference.find_or_create_by!(player: @player) do |pref|
+        pref.selected_sprite = 'female_hacker_hood_v2'
+        pref.in_game_name    = 'TestAgent'
+      end
+    end
+
+    def scenario
+      s = TopicCluesTest.config.deep_dup
+      tc = s['social']['deduction']['topicClues']
+      tc['breakIns'] = { 's1' => { 'object' => 's1_bag', 'name' => 'Her bag' },
+                         's2' => { 'object' => 's2_locker', 'name' => 'His locker' },
+                         's3' => { 'object' => 's3_locker', 'name' => 'Her locker' },
+                         's4' => { 'object' => 's4_pc', 'name' => 'Their PC' } }
+      tc['breakInCost'] = { 'doomSource' => 'breakin' }
+      s['startRoom'] = 'lobby'
+      s['rooms'] = {
+        'lobby' => { 'type' => 'room_office', 'connections' => { 'north' => 'office' },
+                     'objects' => [{ 'id' => 's1_bag', 'type' => 'bag', 'name' => 'Bag', 'locked' => false, 'contents' => [] },
+                                   { 'id' => 's2_locker', 'type' => 'safe', 'name' => 'Locker', 'locked' => true,
+                                     'lockType' => 'pin', 'contents' => [] }],
+                     'npcs' => [{ 'id' => 's4', 'displayName' => 'Four', 'npcType' => 'person' }] },
+        'office' => { 'type' => 'room_office', 'connections' => { 'south' => 'lobby' }, 'locked' => true, 'lockType' => 'key',
+                      'objects' => [{ 'id' => 's3_locker', 'type' => 'safe', 'name' => 'Locker', 'locked' => false, 'contents' => [] },
+                                    { 'id' => 's4_pc', 'type' => 'pc', 'name' => 'PC', 'lockType' => 'login', 'locked' => true }] }
+      }
+      s['doom'] = { 'label' => 'Tide', 'max' => 100, 'start' => 0, 'style' => 'tide',
+                    'sources' => { 'breakin' => { 'amount' => 10, 'reason' => 'You searched a bag', 'repeat' => 5 } }, 'thresholds' => [] }
+      s['globalVariables'] = { 'doom_level' => 0 }
+      s
+    end
+
+    def make_game(state = nil, data: scenario, **fields)
+      state ||= fields.transform_keys(&:to_s)
+      ps = { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'], 'unlockedObjects' => [], 'inventory' => [],
+             'encounteredNPCs' => [], 'globalVariables' => {}, 'notes' => [], 'health' => 100,
+             'objectivesState' => { 'tasks' => {}, 'aims' => {} } }.merge(state)
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: @player, scenario_data: data, player_state: ps)
+      game.deal_topic_clues!(seed: 7)
+      game.player_state['deduction'] = { 'v' => 1, 'earned' => [] } # the opening clue aside: start from nothing held
+      game.save!
+      game
+    end
+
+    def keys_in(obj, out = [])
+      case obj
+      when Hash then obj.each { |k, v| out << k.to_s; keys_in(v, out) }
+      when Array then obj.each { |v| keys_in(v, out) }
+      end
+      out
+    end
+
+    def breakin(game, body = nil, status: :success, **fields)
+      body ||= fields
+      post deduction_breakin_game_url(game), params: body, as: :json
+      assert_response status
+      reply = response.parsed_body
+      assert_no_leak(game, reply)
+      reply
+    end
+
+    # No secret key, and no cell id the player does not hold.
+    def assert_no_leak(game, reply)
+      assert_empty keys_in(reply) & SECRET_KEYS, reply.inspect
+      held = Array(game.reload.player_state.dig('deduction', 'earned'))
+      ids = JSON.generate(reply).scan(/tc_s\d_[a-z]+_\d/).uniq
+      assert_empty ids - held, "unheld cell in reply: #{ids - held}"
+    end
+
+    def earned(game)
+      Array(game.reload.player_state.dig('deduction', 'earned'))
+    end
+
+    def doom_added(game)
+      game.reload.player_state.dig('doom', 'added').to_i
+    end
+
+    test 'a bag in a reached room: the lowest unheld cell, certain, origin breakin, cost once, then a free replay' do
+      game = make_game
+      body = breakin(game, suspect: 's1', topic: 'interests')
+      assert body['found']
+      assert_equal ['tc_s1_interests_0'], body['facts'].keys
+      assert_equal ['tc_s1_interests_0'], earned(game)
+      assert_equal({ 's1' => 'tc_s1_interests_0' }, game.player_state.dig('deduction', 'breakIns'))
+      assert_equal 'breakin', game.deduction_origin('tc_s1_interests_0')&.dig('how')
+      assert_equal 'Her bag', game.deduction_origin('tc_s1_interests_0')&.dig('place')
+      assert_equal 1, game.player_state.dig('globalVariables', 'tc_breakins'), 'ink value counts the stored break-in'
+      assert_equal 10, doom_added(game)
+
+      again = breakin(game, suspect: 's1', topic: 'belongings')
+      assert again['found']
+      assert again['repeat']
+      assert_equal ['tc_s1_interests_0'], again['facts'].keys, 'any topic replays the stored cell'
+      assert_equal ['tc_s1_interests_0'], earned(game)
+      assert_equal 10, doom_added(game), 'a replay costs nothing'
+    end
+
+    test 'the pick skips a held cell' do
+      game = make_game
+      game.player_state['deduction']['earned'] = ['tc_s1_interests_0']
+      game.save!
+      assert_equal ['tc_s1_interests_1'], breakin(game, suspect: 's1', topic: 'interests')['facts'].keys
+    end
+
+    test 'malformed input is 422 and writes nothing' do
+      game = make_game
+      [{ suspect: 'nobody', topic: 'interests' }, { suspect: 's1', topic: 'motive' }, { suspect: 's5', topic: 'interests' },
+       { suspect: %w[s1], topic: 'interests' }, { suspect: 's1' }, { topic: 'interests' }, { suspect: 's1' * 100, topic: 'interests' }].each do |b|
+        body = breakin(game, b, status: :unprocessable_entity)
+        assert_equal 'bad request', body['error'], b.inspect
+      end
+      assert_empty earned(game)
+      assert_equal 0, doom_added(game)
+    end
+
+    test 'not open: a locked locker, an unreached room, a sign-in PC without a session; nothing written' do
+      game = make_game
+      %w[s2 s3 s4].each do |s|
+        body = breakin(game, suspect: s, topic: 'interests')
+        assert_equal({ 'found' => false, 'reason' => 'not_open' }, body.slice('found', 'reason'), s)
+      end
+      assert_empty earned(game)
+      assert_nil game.player_state.dig('deduction', 'breakIns')
+      assert_equal 0, doom_added(game)
+    end
+
+    test 'open once unlocked or reached' do
+      game = make_game('unlockedObjects' => ['s2_locker'], 'unlockedRooms' => %w[lobby office])
+      assert breakin(game, suspect: 's2', topic: 'location')['found']
+      assert breakin(game, suspect: 's3', topic: 'belongings')['found']
+      assert_equal 20, doom_added(game)
+    end
+
+    test 'a sign-in PC with a live session works from another room' do
+      game = make_game('sessions' => { 's4_pc' => { 'id' => 's4', 'via' => 'claim' } })
+      body = breakin(game, suspect: 's4', topic: 'location')
+      assert body['found'], body.inspect
+      assert_equal ['tc_s4_location_0'], earned(game)
+    end
+
+    test 'a full topic is nothing_new and costs nothing' do
+      game = make_game
+      game.player_state['deduction']['earned'] = ['tc_s1_location_0']
+      game.save!
+      body = breakin(game, suspect: 's1', topic: 'location')
+      assert_equal({ 'found' => false, 'reason' => 'nothing_new' }, body.slice('found', 'reason'))
+      assert_nil game.reload.player_state.dig('deduction', 'breakIns')
+      assert_equal 0, doom_added(game)
+    end
+
+    test 'after the case is closed: refused, nothing written' do
+      game = make_game
+      game.player_state['deduction']['closed'] = true
+      game.save!
+      assert_equal 'closed', breakin(game, suspect: 's1', topic: 'interests')['reason']
+      assert_empty earned(game)
+      assert_equal 0, doom_added(game)
+    end
+
+    test 'not dealt is 409' do
+      data = scenario
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: @player, scenario_data: data,
+                          player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] })
+      post deduction_breakin_game_url(game), params: { suspect: 's1', topic: 'interests' }, as: :json
+      assert_response :conflict
+    end
+
+    test 'without topicClues: 404' do
+      data = scenario
+      data['social']['deduction'].delete('topicClues')
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: @player, scenario_data: data,
+                          player_state: { 'currentRoom' => 'lobby' })
+      post deduction_breakin_game_url(game), params: { suspect: 's1', topic: 'interests' }, as: :json
+      assert_response :not_found
+    end
+
+    test 'a race of two calls for one suspect: one earn, one cost' do
+      game = make_game
+      first = game.do_topic_breakin!('suspect' => 's1', 'topic' => 'interests')
+      # with_game_lock serialises the two requests, so the second reads the row the first saved
+      second = Game.find(game.id).do_topic_breakin!('suspect' => 's1', 'topic' => 'belongings')
+      assert first[:body][:found]
+      assert second[:body][:repeat]
+      assert_equal ['tc_s1_interests_0'], earned(game)
+      assert_equal 10, doom_added(game)
+    end
+
+    test 'two posts in a row: the second replays' do
+      game = make_game
+      breakin(game, suspect: 's1', topic: 'interests')
+      body = breakin(game, suspect: 's1', topic: 'interests')
+      assert body['repeat']
+      assert_equal 10, doom_added(game)
+    end
+  end
+end

@@ -41,7 +41,7 @@ module BreakEscape
                                         :log_rows, :log_read, :log_row, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
-                                        :deduction_fact, :deduction_ask, # P10-S1; ask: clue rules plan B 3.2
+                                        :deduction_fact, :deduction_ask, :deduction_breakin, # P10-S1; ask, breakin: clue rules plan B 3.2, 3.3
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
@@ -131,7 +131,7 @@ module BreakEscape
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
-                                          :deduction_fact, :deduction_ask, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
+                                          :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
                                           :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read,
                                           :deduction_shot,
                                           :choose_role]
@@ -2441,6 +2441,12 @@ module BreakEscape
     # another on a topic, stored and replayed (TopicAsk). Refusals are 200 with a reason; 422 is malformed input.
     def deduction_ask
       deduction_answer(:do_topic_ask!, %w[speaker about topic channel])
+    end
+
+    # POST /games/:id/deduction/breakin { suspect, topic } (clue rules, plan B 3.3): one search of a suspect's break-in
+    # object, earning the lowest unheld cell of the topic (TopicBreakin). Refusals are 200 with a reason; 422 is malformed.
+    def deduction_breakin
+      deduction_answer(:do_topic_breakin!, %w[suspect topic])
     end
 
     # POST /games/:id/deduction/quest { suspect } (personal quests S4): the hand-in of a `quests` case
