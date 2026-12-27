@@ -24,6 +24,8 @@ v_bell_password     = v_word.call
 v_chart_locker_code = v_code.call
 v_hut_box_code      = v_code.call
 v_master_card       = 'RLYEH-MASTER-01'
+# Kits: Kit's own card, engine room only. The con artist copies it in conversation (r_kit.ink tags the same id).
+v_kit_card          = 'RLYEH-BOSUN-03'
 # run_deck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
 v_run_deck          = SecureRandom.hex(8)
 v_lifejacket_pins = v_pins.call # lifejacket_locker, captain_key
@@ -34,7 +36,9 @@ v_distress_pins   = v_pins.call # distress_locker, distress_key (Karimi)
 v_hut_pins        = v_pins.call # lab_hut door, hut_key (C2 places it)
 v_comms_box_pins  = v_pins.call # C2
 
-v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
+# Kits: r_fight_hold keeps every suspect calm during the opening call and again from the last bell (KITS_PATTERN s3).
+v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100,
+                           'wakeHoldGlobal' => 'r_fight_hold' } }.to_json
 v_ink = ->(n) { "scenarios/eh04_rlyeh/ink/r_#{n}.json" }
 # Cast voices, shared by every record a character speaks from. The Handler and narrator (both Charon) are written
 # on their own records.
@@ -114,6 +118,34 @@ end
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
+<%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
+    never the incident locker (pickable false). No keylogger use here (plan Q2): the bridge login needs the captain or
+    Pilar for every role, so the technician's loggers ride along. %>
+<%
+v_pick = { 'type' => 'lockpick', 'name' => 'Lockpick set', 'sprite' => 'lockpick_set', 'takeable' => true,
+           'observations' => 'Your own pick set. It opens small key locks.',
+           'puzzle_graph_unlocks' => %w[spares_drawer distress_locker lifejacket_locker comms_box] + %w[solheim brooks bell ito karimi].map { |s| "kit_bag_#{s}" } }
+v_prints = { 'type' => 'fingerprint_kit', 'name' => 'Fingerprint kit', 'sprite' => 'fingerprint_kit', 'takeable' => true,
+             'observations' => 'A fingerprint kit. Dust a keypad and it shows which keys have been pressed.' }
+v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => true,
+             'observations' => 'A keylogger. Plugged into a keyboard lead, it records what is typed.' }
+v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'sprite' => 'revolver', 'takeable' => true,
+          'observations' => 'A six-shot revolver.' }
+v_roles = [
+  ['examiner', 'Forensic examiner', 'A pick set for small locks, and a print kit that shows which keys on a keypad have been pressed.',
+   [v_pick.merge('id' => 'r_role_pick'), v_prints.merge('id' => 'r_role_prints')]],
+  ['technician', 'Technician', 'Two keyloggers. Clip one onto a keyboard lead and it records the next password typed there.',
+   [v_logger.merge('id' => 'r_role_logger_a'), v_logger.merge('id' => 'r_role_logger_b')]],
+  ['con_artist', 'Con artist', 'A way of getting people to hand things over, and a copier for key cards.',
+   [{ 'type' => 'rfid_cloner', 'id' => 'r_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
+      'saved_cards' => [], 'observations' => 'A card copier. Hold it near a key card and it saves a copy.' }]],
+  ['private_eye', 'Private eye', 'A six-shot revolver that drops someone from across a room, and a print kit.',
+   [v_gun.merge('id' => 'r_role_revolver'), v_prints.merge('id' => 'r_role_prints_pe')]]
+]
+%>
+  "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
+    { 'id' => id, 'name' => name, 'summary' => summary, 'items' => items,
+      'startGlobals' => { "r_role_#{id}" => true }.merge(id == 'con_artist' ? { 'r_has_copier' => true } : {}) } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["handler"], "observations": "My number's on speed dial." },
@@ -151,6 +183,18 @@ end
     "karimi_key_given": false,
     "clerk_con_won": false,
     "clerk_code_given": false,
+    "player_role": "",
+    "r_role_examiner": false,
+    "r_role_technician": false,
+    "r_role_con_artist": false,
+    "r_role_private_eye": false,
+    "r_has_copier": false,
+    "kit_card_copied": false,
+    "r_rounds": 6,
+    "r_gun_warned": false,
+    "r_fight_hold": true,
+    "r_call_answered": false,
+    "r_handler_first_wrong": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "v_turned": false,
@@ -379,6 +423,8 @@ v_case = {
     ],
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
+    # Kits: six rounds, none to be had on the island; a shot accuses only the person it hits. calmTargets unset.
+    'shot' => { 'roundsGlobal' => 'r_rounds', 'rounds' => 6, 'warnGlobal' => 'r_gun_warned', 'accuses' => 'target' },
     'solution' => v_s.to_h { |s| [s, s == 'solheim' ? 'cultist' : nil] },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the ones who answer to the island. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => 'Put down anyone you are sure of. When you are done, sound the muster call on the bridge.',
