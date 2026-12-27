@@ -540,6 +540,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     const step = () => {
         const wait = waiting();
+        env.ui.tick?.();
         const t0 = now();
         const inRoom = env.room() === cfg.room;
         if (!inRoom) { if (state !== S.IDLE && state !== S.DOWN) suspend(); else if (camY !== null) { env.setCameraOffset(0, 0); camY = null; } return; }
@@ -690,7 +691,7 @@ export async function installCthulhuFight(scene) {
     let fight = null;
     let keyAt = -Infinity;   // the last fresh E press (a tap on the wheel must not count as one)
     const onKey = (e) => { if (e.key === 'e' || e.key === 'E') keyAt = e.repeat ? -Infinity : performance.now(); };
-    const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap() });
+    const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap(), now: () => fight?.now() ?? 0 });
     const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0 });
     fight = createCthulhuFight(cfg, {
         writeGlobal: (n, v) => gw.writeGlobal(n, v),

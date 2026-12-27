@@ -30,8 +30,8 @@ body.has-doom-top #cthulhu-callout { top: calc(var(--doom-top-clear, 46px) + 4px
 #cthulhu-rise-skip { position: fixed; inset: 0; z-index: 1150; background: transparent; }
 `;
 
-export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 'undefined' ? document : null), calloutMs = 2800 } = {}) {
-    let button = null, callout = null, skip = null, calloutTimer = null, lastBtn = '';
+export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 'undefined' ? document : null), calloutMs = 2800, now = () => 0 } = {}) {
+    let button = null, callout = null, skip = null, calloutUntil = 0, lastBtn = '';
 
     const ensureStyle = () => {
         if (!doc || doc.getElementById(STYLE_ID)) return;
@@ -80,9 +80,10 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         if (speaker) { const s = doc.createElement('span'); s.className = 'speaker'; s.textContent = speaker; callout.appendChild(s); }
         callout.appendChild(doc.createTextNode(text));
         callout.style.display = '';
-        if (calloutTimer) clearTimeout(calloutTimer);
-        calloutTimer = setTimeout(() => { if (callout) callout.style.display = 'none'; }, calloutMs);
+        calloutUntil = now() + calloutMs;   // fight time, so a line stays up while a menu covers it
     };
+
+    const tick = () => { if (callout && now() >= calloutUntil) callout.style.display = 'none'; };
 
     const riseOverlay = (on) => {
         if (!doc) return;
@@ -128,11 +129,10 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
     };
 
     const destroy = () => {
-        if (calloutTimer) clearTimeout(calloutTimer);
         button?.remove(); callout?.remove(); skip?.remove();
         button = callout = skip = null;
         hideCombatButtons(false);
     };
 
-    return { showButton, hideButton, callout: showCallout, riseOverlay, hideCombatButtons, viewMetrics, onScreen, destroy };
+    return { showButton, hideButton, callout: showCallout, tick, riseOverlay, hideCombatButtons, viewMetrics, onScreen, destroy };
 }

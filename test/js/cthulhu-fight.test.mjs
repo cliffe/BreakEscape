@@ -680,3 +680,17 @@ test('one bottom offset per layout for the button: the portrait one and the comb
     const css = byId('cthulhu-fight-style').textContent;
     assert.equal(css.match(/bottom:/g).length, 2);
 });
+
+test('a call-out expires on fight time, not real time', () => {
+    const { doc, byId } = stubDoc();
+    let t = 0;
+    const ui = createFightUi({ doc, now: () => t, calloutMs: 100 });
+    ui.callout({ text: 'Round!' });
+    const line = byId('cthulhu-callout');
+    ui.tick();   // the clock is frozen under a menu, however long it stays open
+    assert.equal(line.style.display, '');
+    t = 99; ui.tick();
+    assert.equal(line.style.display, '');
+    t = 100; ui.tick();
+    assert.equal(line.style.display, 'none');
+});
