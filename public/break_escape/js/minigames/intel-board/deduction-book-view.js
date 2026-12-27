@@ -18,7 +18,7 @@
 
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
-import { pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, stopWatch } from './deduction-icon-view.js';
+import { pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
 import { bookRows, clueText } from './casebook-entries.js';
 
 const UI = '/break_escape/assets/ui/';
@@ -34,10 +34,26 @@ export function topicType(id) {
     if (/belong|carry|item|own|thing|appear|wear/.test(s)) return 'belongings';
     return null;
 }
-function typeIcon(tp, cls = 'ded-book-type') {
+/**
+ * The topic picture. A slot's own `icon` wins when it names a topic picture: topic-location, topic-interest(s) and
+ * topic-belongings draw the book's type art, any other topic-* icon its file in the deduction icon folder. Otherwise (no
+ * icon, or the icon board's slot-* column icons) today's choice: the type read from the topic's id, else the slot icon.
+ */
+export function topicArt(tp) {
+    const own = typeof tp.icon === 'string' && /^topic-[a-z0-9-]+$/.test(tp.icon) ? tp.icon : null;
+    if (own) {
+        const m = /^topic-(location|interests?|belongings)$/.exec(own);
+        if (m) { const t = m[1] === 'interests' ? 'interest' : m[1]; return { type: t, src: `${UI}casebook_type_${t}.png` }; }
+        return { type: null, src: `${DIR}${own}.png` };
+    }
     const t = topicType(tp.id);
-    if (t) return h('img', { class: cls, src: `${UI}casebook_type_${t}.png`, alt: '', 'aria-hidden': 'true', 'data-type': t });
-    return okIcon(tp.icon) ? pic(tp.icon, cls) : null;
+    if (t) return { type: t, src: `${UI}casebook_type_${t}.png` };
+    return okIcon(tp.icon) ? { type: null, src: `${DIR}${String(tp.icon).split('/')[0]}.png` } : null;
+}
+function typeIcon(tp, cls = 'ded-book-type') {
+    const a = topicArt(tp);
+    if (!a) return null;
+    return h('img', { class: cls, src: a.src, alt: '', 'aria-hidden': 'true', ...(a.type ? { 'data-type': a.type } : {}) });
 }
 
 /** The book's view state, added to the icon state on first use. */
@@ -132,15 +148,30 @@ function tileEl(t, i, s, tp, ctx) {
     return b;
 }
 
-function hearsayEl(x, k, s, ctx) {
-    const b = h('button', { type: 'button', class: `ded-hs ded-book-hs ded-hs-${x.state}`, 'data-fact': x.fact, 'data-state': x.state, 'data-suspect': s, 'aria-label': x.aria },
+function hearsayEl(x, k, s, ctx, inPlace = null) {
+    const b = h('button', { type: 'button', class: `ded-hs ded-book-hs ded-hs-${x.state}`, 'data-fact': x.fact, 'data-state': x.state, 'data-suspect': s, 'data-slot': x.slot, 'aria-label': x.aria,
+        ...(inPlace === null ? {} : { 'data-tile': inPlace, 'data-control': `tile-${inPlace}` }) },
         okIcon(x.icon) ? pic(x.icon, 'ded-hs-icon') : h('span', { class: 'ded-hs-short', text: x.short || x.label }),
         h('img', { class: 'ded-book-pencil', src: `${UI}casebook_pencil.png`, alt: '', 'aria-hidden': 'true' }));
     return clueAnchor(b, `${s}:h${k}`, clueText(x, ctx.S), ctx);
 }
 
+/** The ledger's verdict: read-only, the mark's icon and word (the buttons are on the person page). */
+function markTag(model, s, sx) {
+    const L = model.labels;
+    if (sx.locked) return h('span', { class: 'ded-book-verdict is-locked', 'data-control': `verdict-${s}`, 'data-mark': sx.mark || 'undecided' }, h('span', { class: 'ded-book-vword', text: sx.lockedText || '' }));
+    const mark = sx.mark === 'guilty' || sx.mark === 'clear' ? sx.mark : 'undecided';
+    const prof = mark === 'guilty' && sx.profile ? (model.profiles || []).find((p) => p.id === sx.profile) : null;
+    const word = mark === 'guilty' ? `${L.markGuilty}${prof && prof.label ? ` ${prof.label}` : ''}` : mark === 'clear' ? L.markClear : L.markUndecided;
+    const src = mark === 'guilty' ? `${DIR}suspect-guilty.png` : mark === 'clear' ? `${DIR}suspect-clear.png` : `${BASE}mark-question.png`;
+    return h('span', { class: `ded-book-verdict is-${mark}`, 'data-control': `verdict-${s}`, 'data-mark': mark, role: 'img', 'aria-label': `${sx.name}: ${word}` },
+        h('img', { class: 'ded-book-vicon', src, alt: '', 'aria-hidden': 'true' }), h('span', { class: 'ded-book-vword', 'aria-hidden': 'true', text: word }));
+}
+
 function verdictEl(model, s, sx, row, handlers, pop, st, msgs, ctx) {
-    const mc = markCell(model, s, sx, row, handlers, pop, st);
+    // a quest case keeps markCell in the row (it shows only the stamps there); otherwise the row shows the mark, read-only
+    const quests = !!model.iconBoard.quests;
+    const mc = quests || row.result ? markCell(model, s, sx, row, handlers, pop, st) : h('div', { class: 'ded-markcell ded-book-vcell' }, model.closed ? null : markTag(model, s, sx));
     if (row.result) {
         const word = handlers.S[OUTCOME_KEY[row.result.outcome]] || '';
         mc.appendChild(h('span', { class: `ded-outcome ded-stamp ${GOOD.has(row.result.outcome) ? 'ded-good' : 'ded-bad'}`, 'data-suspect': s },
@@ -154,6 +185,23 @@ function verdictEl(model, s, sx, row, handlers, pop, st, msgs, ctx) {
         if (row.result.live && !st.announced.has(s)) { st.announced.add(s); msgs.push(`${sx.name}. ${word}`); }
     }
     return mc;
+}
+
+/**
+ * Where the ledger draws hearsay: a pencil item takes the place of an empty (not found, not lost) tile of its topic, in
+ * the order heard, so a row keeps one box per clue. Inked and struck hearsay show only on the person page (the clue in
+ * ink, or the proof, is already in the row). Returns tile index -> hearsay index.
+ */
+export function ledgerPlaces(br) {
+    const out = new Map();
+    br.hearsay.forEach((x, k) => {
+        if (x.state !== 'pencil') return;
+        const free = (ok) => br.tiles.findIndex((t, j) => t.slot === x.slot && ok(t.state) && !out.has(j));
+        let i = free((v) => v === 'unknown');
+        if (i < 0) i = free((v) => v !== 'found' && v !== 'destroyed');
+        if (i >= 0) out.set(i, k);
+    });
+    return out;
 }
 
 function ledger(book, ctx, msgs) {
@@ -172,17 +220,21 @@ function ledger(book, ctx, msgs) {
         who.addEventListener('click', () => { ctx.bs.person = s; ctx.bs.page = 'person'; ctx.bs.phone = 'person'; st.keyOpen = false; st.clueTip = null; ctx.rerender(); });
         card.appendChild(who);
         const tiles = h('div', { class: 'ded-book-tiles' });
+        const placed = ledgerPlaces(br);
         for (const tp of book.topics) {
             const box = h('div', { class: 'ded-tilegroup', role: 'group', 'aria-label': tp.label, 'data-slot': tp.id });
-            br.tiles.forEach((t, i) => { if (t.slot === tp.id) box.appendChild(tileEl(t, i, s, tp, ctx)); });
-            br.hearsay.forEach((x, k) => { if (x.slot === tp.id) box.appendChild(hearsayEl(x, k, s, ctx)); });
+            br.tiles.forEach((t, i) => {
+                if (t.slot !== tp.id) return;
+                const k = placed.get(i);
+                box.appendChild(k === undefined ? tileEl(t, i, s, tp, ctx) : hearsayEl(br.hearsay[k], k, s, ctx, i));
+            });
             tiles.appendChild(box);
         }
         card.appendChild(tiles);
         const mc = verdictEl(model, s, sx, r, handlers, pop, st, msgs, ctx);
         card.appendChild(mc);
         if (mc.dataset.pop) { card.classList.add('ded-card-pop'); if (mc.popoverEl) card.appendChild(mc.popoverEl); }
-        if (r.result && ctx.bs.person === s) card.appendChild(stripEl(r, r.result, ib, handlers.S, sx.name));
+        if (r.result) card.appendChild(stripEl(r, r.result, ib, handlers.S, sx.name));
         list.appendChild(card);
     }
     return list;
@@ -240,6 +292,13 @@ function personPage(book, ctx, msgs) {
         h('div', { class: 'ded-card-who' }, h('h3', { class: 'ded-h ded-name', text: sx.name }), sx.role ? h('p', { class: 'ded-role', text: sx.role }) : null,
             h('p', { class: 'ded-book-count', text: fillString(S.bookCluesOf, { found, total: br.tiles.length }) })));
     const sec = h('section', { class: 'ded-book-person', 'data-page': 'person', 'data-suspect': s }, head);
+    // the verdict buttons (markCell, as the icon board's) sit in the header; the guilty or clear popover goes under it
+    if (!ib.quests && !br.row.result) {
+        const mc = markCell(model, s, sx, br.row, handlers, ctx.pop, st);
+        mc.classList.add('ded-book-marks');
+        head.appendChild(mc);
+        if (mc.popoverEl) sec.appendChild(mc.popoverEl);
+    } else if (br.row.result) sec.appendChild(stripEl(br.row, br.row.result, ib, S, sx.name));
     const list = h('ul', { class: 'ded-book-clues' });
     for (const tp of book.topics) {
         const items = [];
@@ -309,6 +368,24 @@ function footEl(model, handlers) {
     return foot.childNodes.length ? foot : null;
 }
 
+// ---------------------------------------------------------------- the threat (a doom bar: tide or storm), only when the case has one
+
+function threatEl(ib, st, msgs) {
+    const tc = ib.tideChip;
+    if (!tc || !tc.shown) return null;
+    const lbl = tc.labels && typeof tc.labels === 'object' ? tc.labels : {};
+    const marks = Array.isArray(lbl.marks) ? lbl.marks : [];
+    const next = marks.find((m) => !m.passed);
+    const crossed = st.passed ? marks.filter((m) => m.passed && !st.passed.includes(m.id)) : [];
+    if (crossed.length) msgs.push(crossed.map((m) => m.label).join(', '));
+    st.passed = marks.filter((m) => m.passed).map((m) => m.id);
+    st.tideLevel = tc.level;
+    const read = `${lbl.name ? `${lbl.name}: ` : ''}${tc.readout === null || tc.readout === undefined ? '' : tc.readout}`;
+    return h('p', { class: `ded-book-threat${crossed.length ? ' is-crossed' : ''}`, 'data-control': 'tide-chip' },
+        pic('tide', 'ded-book-threat-ic'), h('span', { class: 'ded-book-threat-read', text: read }),
+        next && next.label ? h('span', { class: 'ded-book-threat-next', text: next.label }) : null);
+}
+
 // ---------------------------------------------------------------- the book
 
 function tabEl(word, on, attrs, onClick) {
@@ -354,14 +431,19 @@ export function renderBookBoard(root, model, handlers, st) {
     const phonePage = st.keyOpen ? 'key' : bs.phone;
     const wrap = h('div', { class: `ded-icons ded-book${narrow ? ' ded-narrow' : ''}`, 'data-view': 'icons', 'data-page': narrow ? phonePage : bs.page });
     const left = h('section', { class: 'ded-book-page ded-book-left' });
-    const top = h('header', { class: 'ded-book-top' }, h('h2', { class: 'ded-h ded-book-title', text: model.title || ib.keyHeading }));
+    const foundN = book.rows.reduce((n, r) => n + r.tiles.filter((t) => t.entry).length, 0);
+    const totalN = book.rows.reduce((n, r) => n + r.tiles.length, 0);
+    const top = h('header', { class: 'ded-book-top' }, h('h2', { class: 'ded-h ded-book-title', text: model.title || ib.keyHeading }),
+        h('p', { class: 'ded-book-total', 'data-control': 'book-total', text: fillString(S.bookCluesOf, { found: foundN, total: totalN }) }));
     left.appendChild(top);
+    const threat = threatEl(ib, st, msgs);
+    if (threat) left.appendChild(threat);
     if (!narrow || phonePage === 'all') {
         // the topic heads, one type icon over each tile column (the widest row's count per topic)
         const heads = h('div', { class: 'ded-book-heads', 'aria-hidden': 'true' });
         const headTiles = h('div', { class: 'ded-book-headtiles' });
         for (const tp of book.topics) {
-            const n = Math.max(1, ...book.rows.map((r) => r.tiles.filter((t) => t.slot === tp.id).length + r.hearsay.filter((x) => x.slot === tp.id).length));
+            const n = Math.max(1, ...book.rows.map((r) => r.tiles.filter((t) => t.slot === tp.id).length));
             headTiles.appendChild(h('span', { class: 'ded-book-head', 'data-slot': tp.id },
                 ...Array.from({ length: n }, () => h('span', { class: 'ded-book-headcell' }, typeIcon(tp))), h('span', { class: 'ded-slot-short', text: tp.short })));
         }
