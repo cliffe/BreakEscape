@@ -1,12 +1,179 @@
-// Stub. A4 writes the real dialogue.
+// eh02 Low Season: Samira Haddad, tour leader. Lounge, by the window; room 15.
+// Her lines are the same whoever is dealt, except where a dealt or server global says otherwise.
+// Rumours (fixed subjects, dealt text): Rhys's errand (hs_rhys_p), Grace's room (hs_grace_r).
+
+// Quest and fight state, written by the server and deduction-runtime.js
+VAR pq_v_samira_taken = false
+VAR pq_v_samira_ready = false
+VAR pq_v_samira_early = false
+VAR pq_v_samira_handed = false
+VAR pq_v_samira_revealed = false
+VAR pq_v_samira_seen = false
+VAR pq_v_samira_beaten = false
+VAR pq_v_samira_wronged = false
+VAR pq_v_samira_refused = ""
+
+// Hearsay stances: set by GET /ink once she is met, from each card's saysGlobal (never a scenario global)
+VAR hearsay_dealt = false
+VAR v_hs_mark_rhys_p = false
+VAR v_hs_mark_grace_r = false
+VAR se_intel_hs_rhys_p = false
+VAR se_intel_hs_grace_r = false
+
+// Her own story state
+VAR samira_met = false
+VAR samira_job_heard = false
+VAR samira_night_heard = false
+VAR samira_speech_done = false
+VAR samira_caught_done = false
+
 === start ===
-Evening. Not much to do here out of season, is there?
-+ [Anything I can help with?]
-    // Quest offer stub: A4 writes it.
-    Maybe later.
-    #set_global:pq_v_samira_taken:true
-    -> start
-+ [Goodbye.]
-    Right you are.
+{pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
+{pq_v_samira_revealed: -> found_out}
+{not samira_met: -> first_meeting}
+{pq_v_samira_handed:
+    Samira Haddad: Hello again. Everyone's where they should be, thanks to you.
+- else:
+    {pq_v_samira_taken:
+        Samira Haddad: Any luck with that room list?
+    - else:
+        Samira Haddad: Still no manager. Still no list.
+    }
+}
+-> hub
+
+=== first_meeting ===
+~ samira_met = true
+Samira Haddad: You're not staff, are you? No. Shame.
+Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobody can tell me which rooms they're in. #delivery: tired, half laughing at herself
+-> hub
+
+=== hub ===
++ {not samira_job_heard} [You run a tour? Here, this time of year?]
+    -> job
++ {not samira_night_heard} [Did you get any sleep last night?]
+    -> last_night
++ {not pq_v_samira_taken and not pq_v_samira_handed} [I could find out the room numbers for you.]
+    -> quest_offer
++ {pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_early} [What was it you needed again?]
+    -> quest_reminder
++ {pq_v_samira_early and not pq_v_samira_ready and not pq_v_samira_handed} [I've got your room list.]
+    -> quest_early
++ {pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms.]
+    -> quest_confirm
++ {hearsay_dealt and not se_intel_hs_rhys_p} [What do you make of Rhys, the photographer?]
+    -> rumour_rhys
++ {hearsay_dealt and not se_intel_hs_grace_r} [Have you spoken to Grace at all?]
+    -> rumour_grace
++ [I'll leave you to it.]
     #exit_conversation
-    -> start
+    Samira Haddad: Night.
+    -> hub
+
+=== job ===
+~ samira_job_heard = true
+Samira Haddad: Coach tours. Mostly retired folk who like a sea view and a set lunch.
+Samira Haddad: The hotel was half price out of season, and they don't mind the weather. They mind the stairs. #delivery: dry
+-> hub
+
+=== last_night ===
+~ samira_night_heard = true
+Samira Haddad: Some. Dinner with the group, then cards in here until they started nodding off in their chairs.
+Samira Haddad: I saw them all up the stairs and went to bed. That's my evening, every evening.
+-> hub
+
+=== quest_offer ===
+Samira Haddad: Would you? Lorna said she'd print me a list off the booking system when she had a minute. That was before dinner.
+Samira Haddad: The computer's in the back office. If you can get hold of that list, I'd be very grateful. #set_global:pq_v_samira_taken:true
+-> hub
+
+=== quest_reminder ===
+Samira Haddad: The list of which rooms my party are in. It comes off the booking system in the back office.
+-> hub
+
+=== quest_early ===
+Samira Haddad: Oh, good. Give me a little while to sort this lot out, then come and find me.
+-> hub
+
+=== quest_confirm ===
+Narrator: Once you hand it over, you can't take it back.
++ [Here you are.]
+    -> quest_give
++ [Actually, I'll hang on to it for now.]
+    Samira Haddad: Fine. I'm not going anywhere.
+    -> hub
+
+=== quest_give ===
+Samira Haddad: Let's have a look. #quest:v_samira
+{pq_v_samira_refused != "": -> quest_refused}
+{pq_v_samira_revealed: -> quest_revealed}
+-> quest_thanks
+
+=== quest_refused ===
+Samira Haddad: Hang on to it a minute. I can't think straight just now.
+-> hub
+
+=== quest_thanks ===
+Samira Haddad: Oh, thank goodness. I had the sheet with their rooms on it this morning. I left it on the coach.
+Samira Haddad: I couldn't ring the office and tell them I'd lost fifteen pensioners in a hotel. I'd never have heard the end of it. #delivery: relieved, a little embarrassed
+-> hub
+
+=== quest_revealed ===
+{not samira_speech_done:
+    ~ samira_speech_done = true
+    -> quest_speech ->
+}
+-> found_out_lines
+
+=== found_out ===
+{pq_v_samira_seen:
+    Samira Haddad: I've nothing more to say to you. #exit_conversation
+    -> END
+}
+-> found_out_lines
+
+=== found_out_lines ===
+Samira Haddad: Fifteen rooms. I never lost them. I know where every one of them is sleeping tonight.
+Samira Haddad: That's all I was here to find out. Goodnight. #delivery: calm, pleasant #exit_conversation
+-> END
+
+=== after_fight ===
+{pq_v_samira_beaten:
+    {not samira_caught_done:
+        ~ samira_caught_done = true
+        -> caught_speech ->
+    }
+    Samira Haddad: You're too late to change anything. They're all upstairs, asleep. #delivery: winded, smiling #exit_conversation
+    -> END
+}
+Samira Haddad: What was that for? I'm a tour guide. I hand out lunch vouchers. #delivery: shaken, angry
+Samira Haddad: Stay away from me and my party. #exit_conversation
+-> END
+
+=== rumour_rhys ===
+~ se_intel_hs_rhys_p = true
+Samira Haddad: Keeps himself to himself. I did notice one thing.
+{v_hs_mark_rhys_p:
+    Samira Haddad: I saw Rhys photographing the fire exits and the room list on the desk. Not once the ballroom. #grant_fact:hs_rhys_p
+- else:
+    Samira Haddad: Rhys spent the afternoon photographing the ballroom. He kept on about the light. #grant_fact:hs_rhys_p
+}
+-> hub
+
+=== rumour_grace ===
+~ se_intel_hs_grace_r = true
+Samira Haddad: Only to say hello. She's two doors down from me.
+{v_hs_mark_grace_r:
+    Samira Haddad: I passed Grace's open door. A tide table on her desk, high water ringed in pen. #grant_fact:hs_grace_r
+- else:
+    Samira Haddad: I passed Grace's open door. Sample bags on the desk, that's all. #grant_fact:hs_grace_r
+}
+-> hub
+
+// ROUGH_EH02 11.5: her speech once she is put down as a cultist. Words come from the lore plan; empty and skipped for now.
+=== caught_speech ===
+->->
+
+// Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with. Words come from the lore plan; empty and skipped for now.
+=== quest_speech ===
+->->
