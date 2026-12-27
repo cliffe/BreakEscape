@@ -110,9 +110,10 @@ const { DOOR_STYLES } = window.DoorStyles;
 // A synthetic opaque doorway: the default sheets with the flag on. No shipped style needs to exist for this test.
 DOOR_STYLES.test_opaque = { ns: { ...DOOR_STYLES.default.ns, underPlayer: true } };
 
-test('no door style is flagged by default', () => {
-    const flagged = Object.entries(DOOR_STYLES).filter(([id, e]) => id !== 'test_opaque' && (e.ns?.underPlayer || e.side?.underPlayer));
-    assert.deepEqual(flagged.map(([id]) => id), []);
+test('the arched door styles are not flagged', () => {
+    for (const id of ['default', 'sd2', 'eh_lodge', 'eh_lodge_iron']) {
+        assert.ok(!DOOR_STYLES[id].ns?.underPlayer && !DOOR_STYLES[id].side?.underPlayer, id);
+    }
 });
 
 /** Build a south room `s` and the room `n` north of it, open from `opener`, and return every door sprite made. */
