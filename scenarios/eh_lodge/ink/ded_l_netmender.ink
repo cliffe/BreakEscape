@@ -32,3 +32,9 @@ Net-mender: That Athenaeum took it over. Professors and collectors. Quiet lot. P
 === leave ===
 Net-mender: Mind the kerb. It's a long way down in the dark. #exit_conversation
 -> hub.topics
+
+// Opening step 5: the narrator's one line after the first handler call, opened by the net-mender's last event
+// mapping (waitUntilIdle). He only hosts it: Narrator[none] shows no portrait, and his next talk starts as before.
+=== narrator_entropy ===
+Narrator[none]: Little did I know that ENTROPY had almost nothing to do with the horrors we were about to uncover. #exit_conversation
+-> END

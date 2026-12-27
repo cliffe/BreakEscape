@@ -6196,6 +6196,16 @@ def check_common_issues(json_data, valid_item_types = nil)
                   issues << "⚠️ WARNING: '#{mapping_path}' has recheckAtOpen, which only a person NPC's conversationMode 'person-chat' mapping reads. It does nothing here; remove it."
                 end
 
+                # waitUntilIdle / maxWaitMs on the mapping itself: read only on a person NPC's person-chat mapping
+                # (npc-manager.js _idleChatHold). sendTimedMessage has its own waitUntilIdle, inside that object.
+                if mapping.key?('waitUntilIdle') && mapping['waitUntilIdle'] != false &&
+                   (mapping['conversationMode'] != 'person-chat' || npc['npcType'] != 'person')
+                  issues << "⚠️ WARNING: '#{mapping_path}' has waitUntilIdle, which on a mapping only a person NPC's conversationMode 'person-chat' mapping reads (a text's goes inside sendTimedMessage). It does nothing here; remove it."
+                end
+                if mapping.key?('maxWaitMs') && mapping['waitUntilIdle'] != true
+                  issues << "⚠️ WARNING: '#{mapping_path}' has maxWaitMs without waitUntilIdle: true. It does nothing; remove it."
+                end
+
                 # Check for incorrect property name (knot vs targetKnot)
                 if mapping['knot'] && !mapping['targetKnot']
                   issues << "❌ ERROR: '#{mapping_path}' uses 'knot' property - should use 'targetKnot' instead. Change 'knot' to 'targetKnot'"

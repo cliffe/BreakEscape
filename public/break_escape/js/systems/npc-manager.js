@@ -6,6 +6,10 @@ import { playerIsTalking, playerIsBusy, phoneThreadAtRest, screenOverPlayer } fr
 import { timedTextHold, loadOverlayUp, missionBriefUpcoming, TIMED_TEXT_SETTLE_MS } from './timed-text-hold.js';
 import { classifyPhoneLine, phoneStepLines, contactShownName, contactNameHidden, contactShownNameGlobal } from '../minigames/phone-chat/phone-chat-speaker.js';
 import { parseLiteral } from '../utils/parse-literal.js';
+// player-idle.js playerBusy, loaded lazily so the many test harnesses that copy this file by list need no new entry.
+// Only a waitUntilIdle person-chat mapping reads it (_idleChatBusy), with a minigame/knock-out fallback until it loads.
+let playerBusyFn = null;
+import('./player-idle.js').then((m) => { playerBusyFn = m.playerBusy; }).catch(() => { /* fallback in _idleChatBusy */ });
 
 // The InkEngine class, once imported: with it and the story cached, a knot bark builds the
 // NPC's engine with no await, so it can mark a gate refusal answered in time (R3 n4)
@@ -167,6 +171,8 @@ export default class NPCManager {
   static DEFAULT_WAIT_IDLE_MAX_MS = 120000;
   /** maxWaitMs as stored: a positive whole number of ms, else null (the default cap applies). */
   static normaliseMaxWaitMs(x) { const n = Math.round(Number(x)); return n > 0 ? n : null; }
+  // A person-chat mapping with waitUntilIdle is dropped (not opened) after waiting this long for an idle player (maxWaitMs overrides)
+  static DEFAULT_IDLE_CHAT_MAX_MS = 60000;
   // Room preload (plan 15): how _holdForDormancy sorts an eventMapping's keys while its NPC's room sleeps. The S4
   // validator reads the same lists, so the two cannot drift.
   //  agency: what the player could see or hear; held until wake.
@@ -2443,6 +2449,59 @@ export default class NPCManager {
   }
 
   /**
+   * Is the player too busy for a waitUntilIdle person-chat? Any minigame or chat (an idle phone too),
+   * the BondVisualiser, a confirm, a fight, a knock-out (player-idle.js playerBusy), a modal or the VM,
+   * the Resume overlay, the Mission Brief on its way, a call ringing or connected, a scripted
+   * conversation starting, open or queued, the tutorial prompt or the end-of-episode question.
+   */
+  _idleChatBusy() {
+    const fw = window.MinigameFramework;
+    const busy = playerBusyFn
+      ? playerBusyFn({ minigame: fw?.currentMinigame || null, confirms: true, fights: true, combat: true, ignoreDelayed: true })
+      : (!!fw?.currentMinigame || this._koHold());
+    return busy
+      || playerIsBusy() || loadOverlayUp() || missionBriefUpcoming()
+      || !!window.phoneRinger?.ringHoldsTexts?.() || this._scriptedCallBusy() || this._scriptedCallQueue.length > 0
+      || this._tutorialPromptHold() || this._endingModalOpen();
+  }
+
+  /** waitUntilIdle at open: true (drop, logged) when the mapping no longer holds. The trigger stays spent. */
+  _idleChatStale(npcId, eventPattern, heldCtx) {
+    let valid = true;
+    try { valid = heldCtx.recheck() !== false; } catch (e) { valid = true; }
+    if (!valid) console.log(`📵 person-chat for ${npcId} (${eventPattern}) dropped: waitUntilIdle and the mapping no longer holds`);
+    return !valid;
+  }
+
+  /**
+   * waitUntilIdle on a person-chat mapping: a one-off scene (a narrator line) that waits for the player.
+   * The NPC's own next talk is left as it was (the knot goes in as the chat's startKnot only). While the
+   * player is busy (_idleChatBusy) it waits, looking again every SCRIPTED_CALL_RETRY_MS; once they are
+   * idle the mapping is re-checked (drop if it no longer holds), then it goes down the normal path. Past
+   * maxWaitMs (DEFAULT_IDLE_CHAT_MAX_MS) of waiting it is dropped. A drop is silent and keeps the trigger
+   * spent, so an onceOnly line never comes back. The wait is not saved: a reload while waiting loses it.
+   * @returns {boolean} true: held or dropped (the caller stops); false: open it now
+   */
+  _idleChatHold(npcId, npc, eventPattern, config, eventData, ctx, heldCtx) {
+    const km = ctx.knotMove;
+    if (km && npc.currentKnot === km.set) npc.currentKnot = km.from;
+    const from = ctx._idleFrom ?? Date.now();
+    const capMs = NPCManager.normaliseMaxWaitMs(config.maxWaitMs) || NPCManager.DEFAULT_IDLE_CHAT_MAX_MS;
+    if (!this._idleChatBusy()) return this._idleChatStale(npcId, eventPattern, heldCtx);
+    if (Date.now() - from >= capMs) {
+      console.log(`📵 person-chat for ${npcId} (${eventPattern}) dropped: the player was busy for ${capMs}ms (waitUntilIdle)`);
+      return true;
+    }
+    if (ctx._idleFrom === undefined) console.log(`⏳ person-chat for ${npcId} (${eventPattern}) waits for an idle player (waitUntilIdle)`);
+    setTimeout(() => {
+      // Gone, hidden or knocked out meanwhile, or the condition stopped holding: drop now
+      if (this._idleChatStale(npcId, eventPattern, heldCtx)) return;
+      this._openMappingConversation(npcId, npc, eventPattern, config, eventData, { ...ctx, _idleFrom: from });
+    }, NPCManager.SCRIPTED_CALL_RETRY_MS);
+    return true;
+  }
+
+  /**
    * recheckAtOpen, a mapping's person-chat read again at the moment it would open (after the 500 ms
    * start delay, after a wait in the queue, and at every retry). It is dropped when a room_entered
    * mapping's player has left that room, or when the mapping's re-check fails (_heldMappingStillValid:
@@ -2666,6 +2725,8 @@ export default class NPCManager {
         skipIfGlobal:  mapping.skipIfGlobal  || null,   // video-call: no call if this global is set at the event or when the call opens
         interrupt:     mapping.interrupt === true,      // video-call: close a minigame opened during the start delay and open anyway
         recheckAtOpen: mapping.recheckAtOpen === true,  // person-chat: read room and condition again when the chat would open (_recheckAtOpenDrops)
+        waitUntilIdle: mapping.waitUntilIdle === true,  // person-chat: wait for an idle player, re-check at open, drop past maxWaitMs (_idleChatHold)
+        maxWaitMs:     NPCManager.normaliseMaxWaitMs(mapping.maxWaitMs),   // with waitUntilIdle: null means DEFAULT_IDLE_CHAT_MAX_MS
         voiced:        mapping.voiced === true,         // phone-chat: speak the NPC's lines through TTS (F17)
         callLabel:     mapping.callLabel     || null,   // phone-chat voiced call: caption under the caller's name
         onHangUp:      mapping.onHangUp,                // phone-chat ring: "none" = no Call back when ended early (ring.onHangUp wins)
@@ -4460,6 +4521,8 @@ export default class NPCManager {
     // instead of just a bark (indicated by conversationMode: 'person-chat')
     if (config.conversationMode === 'person-chat' && npc.npcType === 'person') {
       console.log(`👤 Handling person-chat for event on NPC ${npcId}`);
+      // waitUntilIdle (opt-in): held while the player is busy, never closing or jumping what they have open
+      if (config.waitUntilIdle && this._idleChatHold(npcId, npc, eventPattern, config, eventData, ctx, heldCtx)) return true;
       
       // CHECK: Is a conversation already active with this NPC?
       const currentConvNPCId = window.currentConversationNPCId;
@@ -4559,10 +4622,11 @@ export default class NPCManager {
           onDrop,
           sceneResume: ctx.sceneResume === true,   // read by the duplicate drop (_queueScriptedConversation)
           ...heldCtx,
-          // recheckAtOpen (opt-in): read again when the chat would open, at every start and retry
+          // recheckAtOpen (opt-in): read again when the chat would open, at every start and retry.
+          // waitUntilIdle: the same re-check, but a drop keeps the trigger spent (onceOnly stays once)
           dropIf: config.recheckAtOpen === true
             ? () => this._recheckAtOpenDrops(npcId, eventPattern, eventData, heldCtx, onDrop)
-            : null,
+            : (config.waitUntilIdle ? () => this._idleChatStale(npcId, eventPattern, heldCtx) : null),
           startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
           beforeOpen: () => {
             console.log(`✅ Starting person-chat minigame for ${npcId}`);

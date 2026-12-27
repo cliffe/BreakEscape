@@ -933,6 +933,18 @@
               "eventPattern": "npc_shrugged_off:ded_l_netmender",
               "onceOnly": true,
               "bark": "I mend nets, mate. I'm not one of your lodge lot."
+            },
+            {
+              "_comment": "Opening step 5: the narrator's one line, a few seconds after the first handler call (the ENTROPY brief) closes. waitUntilIdle: it never closes, jumps or covers what the player has open; dropped past maxWaitMs, or once the player is inside or has heard the turn call. The net-mender only hosts it (Narrator[none], no portrait); his own talk is unchanged. Appended last.",
+              "eventPattern": "global_variable_changed:eh_briefing_done",
+              "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true",
+              "onceOnly": true,
+              "fireOnlyWhenLoaded": true,
+              "delayMs": 3500,
+              "conversationMode": "person-chat",
+              "targetKnot": "narrator_entropy",
+              "waitUntilIdle": true,
+              "maxWaitMs": 60000
             }
           ],
           "behavior": {
