@@ -566,6 +566,8 @@ export class MailComposer {
         if (plan && plan.ok) { ink.index = index; ink.plan = plan; ink.error = ''; }
         else { ink.index = null; ink.plan = null; ink.error = plan && plan.reason === 'forward-missing' ? L.forwardMissing : L.unavailable; }
         this.render();
+        // Show the filled message from the top, To and From first (67).
+        if (this.root) this.root.scrollTop = 0;
     }
 
     /** Back from a filled message to the list of suggestions. */
@@ -605,7 +607,9 @@ export class MailComposer {
         wrap.appendChild(fromRow);
         const plan = ink.plan;
         if (plan) {
-            if (plan.subject !== undefined) {
+            // An empty subject draws no row: an empty "Subject" over the chosen line read as if the
+            // line were the subject (fix audit 3, 67). The line is labelled as the message instead.
+            if (isStr(plan.subject)) {
                 const row = el('div', 'mail-compose-row');
                 row.append(el('span', 'mail-compose-label', L.subject), el('span', 'mail-compose-value mail-ink-subject', plan.subject || ''));
                 wrap.appendChild(row);
@@ -618,7 +622,9 @@ export class MailComposer {
                 row.appendChild(chips);
                 wrap.appendChild(row);
             }
-            wrap.appendChild(el('div', 'mail-ink-body', plan.body || ''));
+            const msgRow = el('div', 'mail-compose-row mail-ink-message-row');
+            msgRow.append(el('span', 'mail-compose-label', L.message || 'Message'), el('div', 'mail-ink-body', plan.body || ''));
+            wrap.appendChild(msgRow);
         } else if (ink.state === 'loading') {
             wrap.appendChild(el('p', 'mail-compose-note', L.loading));
         } else if (ink.state === 'waiting') {
