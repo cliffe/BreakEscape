@@ -25,10 +25,7 @@
    "talk": "oduya",
    "picks": [
     "Yes, I'll trace them",
-    "I traced those notices",
-    "Give her the trace",
-    "I traced those notices",
-    "Not yet"
+    "I traced those notices"
    ]
   },
   {
@@ -36,6 +33,37 @@
     "Dagon",
     "circle has waited"
    ]
+  },
+  {
+   "note": "Keep it on the questConfirm popup: oduya answers the same in every deal, and the errand stays open"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_oduya_refused": "kept"
+    }
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": [
+    "I traced those notices"
+   ]
+  },
+  {
+   "said": [
+    "You'd rather hold on to it"
+   ],
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_oduya_handed": false,
+    "pq_ded_l_oduya_refused": "kept"
+   }
   },
   {
    "answer": {
@@ -47,8 +75,7 @@
   {
    "talk": "oduya",
    "picks": [
-    "I traced those notices",
-    "Give her the trace"
+    "I traced those notices"
    ]
   },
   {
@@ -77,7 +104,7 @@
   },
   {
    "notSaid": [
-    "Give her the trace"
+    "I traced those notices"
    ]
   },
   {
