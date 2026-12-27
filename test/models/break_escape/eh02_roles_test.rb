@@ -209,6 +209,34 @@ module BreakEscape
       assert_ink(/=== opening_call ===\n(?:\s*\/\/[^\n]*\n)*~ v_call_answered = true/, ink('v_handler'))
     end
 
+    test 'going below is its own task, unlocked by going to bed, and out of the score' do
+      tasks = data['objectives'].flat_map { |aim| aim['tasks'] }.to_h { |t| [t['taskId'], t] }
+      assert_equal 'v_go_below', tasks.dig('v_go_to_bed', 'onComplete', 'unlockTask')
+      assert_equal 'locked', tasks.dig('v_go_below', 'status')
+      assert_equal false, tasks.dig('v_go_below', 'scored')
+      completes = ->(id) { trigger(id)['actions'].select { |a| a['type'] == 'complete_task' }.map { |a| a['taskId'] } }
+      assert_equal %w[v_go_to_bed], completes.call('t_pq_last_bell')
+      %w[t_v_bed_done t_v_promenade].each { |id| assert_includes completes.call(id), 'v_go_below', id }
+    end
+
+    test 'the guest doors refuse a pick in their own words, and each found tool is one per player' do
+      GUEST_ROOMS.each do |id|
+        assert_match(/every room/, data['rooms'][id]['wardedMessage'].to_s, id)
+      end
+      %w[v_found_prints v_found_revolver hk_lockpick].each { |id| assert_equal true, object(id)['onePerType'], id }
+    end
+
+    test 'the revolver warning comes early: on picking one up, or after the Private Eye opening call' do
+      pickup = handler_maps.find { |m| m['eventPattern'] == 'item_picked_up:revolver' }
+      assert_includes pickup['condition'], 'v_found_revolver'
+      assert_equal({ 'v_gun_warned' => true }, pickup['setGlobal'])
+      call = trigger('t_v_pe_gun_warn')
+      assert_equal 'conversation_closed:v_handler', call['on']
+      assert_includes call['condition'], 'v_role_private_eye'
+      assert_includes call['condition'], 'v_call_answered'
+      assert_equal [{ 'type' => 'set_global', 'key' => 'v_gun_warned', 'value' => true }], call['actions']
+    end
+
     test 'a shot at any suspect gets a reaction: a bark from another guest, or the handler for Lorna' do
       shot_at = npcs.flat_map { |n| (n['eventMappings'] || []).map { |m| m['eventPattern'] } }
                     .grep(/\Anpc_shot:/).map { |p| p.delete_prefix('npc_shot:') }

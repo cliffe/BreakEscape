@@ -42,14 +42,14 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 + {pq_last_bell and not pq_finale} [Go below.] -> go_below_now
 + {v_on_promenade and not v_debrief_go and not hx_debrief_warned} [I'm ready for the debrief.] -> debrief_warning
 + {v_on_promenade and not v_debrief_go and hx_debrief_warned} [Run the debrief.] -> run_debrief
-+ {not pq_finale and hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
-+ {not pq_finale and hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
-+ {not pq_finale and hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
-+ {not pq_finale and hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
-+ {not pq_finale and hx_favour_n < 2} [Should I do the guests any favours?] -> favour_hint
-+ {not pq_finale and pq_v_colin_taken and not hx_safe_heard} [How do I open the kitchen key safe?] -> safe_hint
-+ {not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
-+ {not pq_finale} [What happens when I go to bed?] -> bed_hint
++ {not pq_last_bell and not pq_finale and hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
++ {not pq_last_bell and not pq_finale and hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
++ {not pq_last_bell and not pq_finale and hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
++ {not pq_last_bell and not pq_finale and hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
++ {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I do the guests any favours?] -> favour_hint
++ {not pq_last_bell and not pq_finale and pq_v_colin_taken and not hx_safe_heard} [How do I open the kitchen key safe?] -> safe_hint
++ {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
++ {not pq_last_bell and not pq_finale} [What happens when I go to bed?] -> bed_hint
 + {pq_finale and not v_on_promenade} [Where do I go now?] -> night_hint
 + [(Close.)]
     #exit_conversation
@@ -81,7 +81,7 @@ All right. Lights out. This is where the evening ends.
 ~ hx_rooms_n += 1
 { hx_rooms_n:
 - 1: Housekeeping gets into every room. So can you, if you borrow what they use.
-- else: Two ways. Housekeeping keeps a pick set on the trolley. Or ask the housekeeper for her master key, with a reason that matches something she already knows to be true.
+- else: Ask the housekeeper for her master key, with a reason that matches something she already knows to be true.
 }
 -> hub
 

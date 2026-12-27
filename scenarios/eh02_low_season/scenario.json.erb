@@ -79,6 +79,7 @@ v_door = lambda do |sign, south_of|
   <<~J.strip
     "type": "hall_1x2gu", "door_sign": #{sign.to_json}, "locked": true, "lockType": "key",
     "requires": "master_key", "keyPins": #{v_master_pins.to_json}, "pickable": false, "lighting": #{v_lit.call},
+    "wardedMessage": "This lock is too fine to pick. It takes the room's own key, or one that opens every room.",
     "connections": { #{south_of} }
   J
 end
@@ -508,8 +509,8 @@ v_case = {
     'shot' => { 'roundsGlobal' => 'v_rounds', 'rounds' => 6, 'warnGlobal' => 'v_gun_warned', 'accuses' => 'target' },
     'solution' => v_g.to_h { |g| ["v_#{g}", g == 'samira' ? 'cultist' : nil] },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
-    'closeHint' => 'Knock out anyone you are sure of. When you are done, go to bed in room 12.',
-    'closeRoute' => 'Go to bed in room 12 when you are ready. Anyone you have not knocked out is left alone.',
+    'closeHint' => 'Knock out anyone you are sure of, then go to bed in room 12 and go below from your phone.',
+    'closeRoute' => 'Go to bed in room 12 when you are ready, then go below from your phone. Anyone you have not knocked out is left alone.',
     'boardView' => 'icons',
     'nudge' => true,
     'cultists' => { 'min' => 1, 'max' => 3 },
@@ -667,7 +668,10 @@ v_objs = {
                [{ 'type' => 'notes', 'id' => 'recorder_sticky', 'name' => 'Sticky note', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Stuck inside the drawer.', 'text' => "Camera recorder: #{v_stills_pc}" }]),
     v_box.call('safe', 'filing_tray', 'Filing tray', 'm01_paper_tray1', 4.8, 4.2, 'Post waiting to be filed.',
-               [v_quest_item.call('ho_letter', 'Head office letter', 'found_note_paper', 'From head office to L. Petrie. The switchboard number is printed under the crest.', 'Head office post, still sealed.')])
+               [v_quest_item.call('ho_letter', 'Head office letter', 'found_note_paper', 'From head office to L. Petrie. The switchboard number is printed under the crest.', 'Head office post, still sealed.')]),
+    # The padlocked cabinet painted in the room map: "as-type:" claims that map slot, so it can be tapped where it is drawn.
+    { 'type' => 'notes', 'id' => 'locked_cabinet', 'name' => 'Grey filing cabinet', 'takeable' => false, 'sprite' => 'filing_cabinet_locked1',
+      'position' => 'as-type:filing_cabinet_locked', 'observations' => 'A grey steel cabinet, padlocked. Old staff files, nothing recent.' }
   ],
   'lounge' => [
     v_box.call('pc', 'samira_mail', 'Guest PC', 'pc6', 4.2, 3.1, "The guest PC. Samira's tour inbox is on it, behind her password.",
@@ -780,6 +784,8 @@ v_objs = {
             { "eventPattern": "game_loaded", "condition": "globalVars.v_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } },
             { "eventPattern": "global_variable_changed:v_gun_warned", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "About that revolver. Six rounds, and nobody in Innsmouth sells more. A shot accuses the person you aim at and nobody else, same as a punch. So be sure first." } },
+            <%# The revolver warning also comes early: on picking up the one in lost property (the Private Eye: trigger t_v_pe_gun_warn). %>
+            { "eventPattern": "item_picked_up:revolver", "condition": "data.itemId === 'v_found_revolver' && globalVars.v_gun_warned !== true", "setGlobal": { "v_gun_warned": true } },
             { "eventPattern": "npc_shot:v_lorna", "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "You've shot the receptionist. I hope you were sure." } },
             { "eventPattern": "global_variable_changed:v_samira_mail_captured", "condition": "value === true", "onceOnly": true,
@@ -960,7 +966,8 @@ v_objs = {
   "objectives": [
     { "aimId": "v_stay", "title": "A night at the hotel", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1,
       "tasks": [
-        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12)", "type": "manual", "status": "active" }
+        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "v_go_below" } },
+        { "taskId": "v_go_below", "title": "Go below (your handler's messages)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "v_night", "title": "Get out to the promenade", "description": "Something is at your door. Leave by the back stairs.", "status": "locked", "order": 2,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
@@ -976,18 +983,22 @@ v_objs = {
       "actions": [ { "type": "complete_task", "taskId": "v_take_debrief" } ] },
 <%# set_global emits on every call, so the bed reopens the rite screen each time it is used. %>
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
-      "actions": [ { "type": "set_global", "key": "v_fight_hold", "value": true }, { "type": "open_rite", "trigger": "auto" } ] },
+      "actions": [ { "type": "set_global", "key": "v_fight_hold", "value": true }, { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "open_rite", "trigger": "auto" } ] },
 <%# Kits: the hold on fights lifts when the handler's call closes (any exit, Esc or X), never after the last bell. %>
 <%# Only once the opening call has been answered: a handler text read while the call still rings keeps the hold. %>
     { "id": "t_v_hold_on_close", "on": "conversation_closed:v_handler", "once": false,
       "condition": "globalVars.v_call_answered === true && globalVars.pq_last_bell !== true || globalVars.v_briefing_done === true && globalVars.pq_last_bell !== true",
       "actions": [ { "type": "set_global", "key": "v_fight_hold", "value": false } ] },
+<%# The Private Eye brings their own revolver, so their warning follows the opening call. %>
+    { "id": "t_v_pe_gun_warn", "on": "conversation_closed:v_handler", "once": true,
+      "condition": "globalVars.v_role_private_eye === true && globalVars.v_call_answered === true && globalVars.v_gun_warned !== true",
+      "actions": [ { "type": "set_global", "key": "v_gun_warned", "value": true } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
     { "id": "t_v_bed_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
-      "actions": [ { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "hint", "title": "2 a.m.", "message": "The handle of your door turns." } ] },
+      "actions": [ { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "complete_task", "taskId": "v_go_below" }, { "type": "hint", "title": "2 a.m.", "message": "The handle of your door turns." } ] },
     { "id": "t_v_promenade", "on": "room_entered:promenade", "once": true,
-      "actions": [ { "type": "set_global", "key": "v_on_promenade", "value": true }, { "type": "complete_task", "taskId": "v_go_to_bed" } ] }
+      "actions": [ { "type": "set_global", "key": "v_on_promenade", "value": true }, { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "complete_task", "taskId": "v_go_below" } ] }
 
 <%# ===== Route triggers: each fires when the slip is read (non-takeable slips send item_picked_up with onRead). ===== %>
 <%

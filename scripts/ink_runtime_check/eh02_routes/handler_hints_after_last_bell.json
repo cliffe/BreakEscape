@@ -1,0 +1,13 @@
+{ "steps": [
+  {"note":"the handler's hints are offered before the last bell"},
+  {"set":{"pq_v_colin_taken":true}},
+  {"talk":"handler"},
+  {"offered":["used which door","went out last night","guest rooms","really here for","any favours","key safe","before I act","go to bed"]},
+  {"notOffered":["Go below"]},
+  {"note":"after the last bell only Go below and Close are left"},
+  {"set":{"pq_last_bell":true}},
+  {"talk":"handler"},
+  {"offered":["Go below","Close"]},
+  {"notOffered":["used which door","went out last night","guest rooms","really here for","any favours","key safe","before I act","go to bed"]},
+  {"choiceCount":2}
+] }
