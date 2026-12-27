@@ -337,6 +337,32 @@ export const ART_SETS = {
             image('camp_n_jacket_hooks', 'art_holding/camp_k/objects/camp_n_jacket_hooks.png'),
         ],
     },
+    eh04k_run_deck: {
+        note: 'eh04 run deck (the sea run and the Cthulhu fight); gallery scenarios/test_cthulhu_fight',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04k_run_deck', 'rooms/room_eh04k_run_deck.json'),
+            image('eh04k_run_deck', 'art_holding/eh04k/room_eh04k_run_deck.png'),
+            image('eh04k_lookout', 'art_holding/eh04k/objects/eh04k_lookout.png'),
+            image('eh04k_sonar', 'art_holding/eh04k/objects/eh04k_sonar.png'),
+            image('eh04k_radio', 'art_holding/eh04k/objects/eh04k_radio.png'),
+            image('eh04k_engine', 'art_holding/eh04k/objects/eh04k_engine.png'),
+            image('eh04k_wheel', 'art_holding/eh04k/objects/eh04k_wheel.png'),
+        ],
+    },
+    // ART1's close picture of him (688x384, five layers), drawn by systems/cthulhu-view.js; any cthulhuFight block loads it
+    eh04_cthulhu_close: {
+        note: 'eh04 finale: Cthulhu close, behind the bow; gallery scenarios/test_cthulhu_fight',
+        sprites: [],
+        when: (s) => Boolean(s?.cthulhuFight),
+        files: [
+            image('eh04_cthulhu_base', 'art_holding/eh04_cthulhu_close/layers/base.png'),
+            image('eh04_cthulhu_tentacle_left', 'art_holding/eh04_cthulhu_close/layers/tentacle_left.png'),
+            image('eh04_cthulhu_tentacle_right', 'art_holding/eh04_cthulhu_close/layers/tentacle_right.png'),
+            image('eh04_cthulhu_eye_left', 'art_holding/eh04_cthulhu_close/layers/eye_left.png'),
+            image('eh04_cthulhu_eye_right', 'art_holding/eh04_cthulhu_close/layers/eye_right.png'),
+        ],
+    },
 };
 
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
