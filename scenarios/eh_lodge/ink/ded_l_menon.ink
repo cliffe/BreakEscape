@@ -146,18 +146,15 @@ VAR menon_mark_heard = false // NPC-local, saved with his variables: the story m
     ~ menon_tide_said = true
 }
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
-// Topic mode: the old quest's favour is skipped. Its choices stay in this knot (a reopen at them comes back to start).
-{ not lodge_topic_mode:
-    ~ pq_ded_l_menon_taken = true
-    Ravi Menon: Can I grab you a sec? The laptop's locked me out, and my slides are on a stick in the bag. I've lost the bag key.
-    Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
-    * [Yes, I'll get it. #kind:help]
-        Ravi Menon: Brilliant, thank you.
-        -> favour_done
-    * [I'll see what I can do. #kind:help]
-        Ravi Menon: No rush. Whenever you get a minute.
-        -> favour_done
-}
+// Topic mode: the greeting only. The stick favour and its choices are the old quest's.
+{ lodge_topic_mode: -> favour_done }
+~ pq_ded_l_menon_taken = true
+Ravi Menon: Can I grab you a sec? The laptop's locked me out, and my slides are on a stick in the bag. I've lost the bag key.
+Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
+* [Yes, I'll get it. #kind:help]
+    Ravi Menon: Brilliant, thank you.
+* [I'll see what I can do. #kind:help]
+    Ravi Menon: No rush. Whenever you get a minute.
 - (favour_done)
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
@@ -641,11 +638,11 @@ Ravi Menon: Who are you thinking of?
 - pq_ded_l_menon_wants == "int_diving":
     Ravi Menon: I'm after a brass faceplate off an old diving helmet. It'd look great on the projector between talks. Keep an eye out?
 - pq_ded_l_menon_wants == "int_songs":
-    Ravi Menon: We've got an old concertina somewhere. I'd love to record it for the forum before it falls apart.
+    Ravi Menon: We've got an old concertina somewhere. I'd love a video of someone playing it before it falls apart.
 - pq_ded_l_menon_wants == "int_finds":
     Ravi Menon: Have a look for a clay jar handle with a museum tag. The website says we own one, and I've never seen it.
 - pq_ded_l_menon_wants == "int_bottles":
-    Ravi Menon: There's a three-master in a green bottle knocking about the building. I promised the forum a photo of it.
+    Ravi Menon: There's a three-master in a green bottle knocking about the building. I promised the newsletter a photo of it.
 - pq_ded_l_menon_wants == "int_lighthouses":
     Ravi Menon: There's an album of lighthouse photographs somewhere in this building. I want it scanned before someone loses it.
 - pq_ded_l_menon_wants == "int_charts":
@@ -675,11 +672,11 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 - pq_ded_l_menon_wants == "int_diving":
     Ravi Menon: That's the faceplate! Cheers. That's going on the big screen.
 - pq_ded_l_menon_wants == "int_songs":
-    Ravi Menon: You found the concertina. Thank you. I'll record it before anyone asks me to play it.
+    Ravi Menon: You found the concertina. Thank you. Now I just need someone who can play it.
 - pq_ded_l_menon_wants == "int_finds":
     Ravi Menon: So it does exist. Thanks! The website was right for once.
 - pq_ded_l_menon_wants == "int_bottles":
-    Ravi Menon: Oh, that's lovely. Thank you. The forum gets its photo at last.
+    Ravi Menon: Oh, that's lovely. Thank you. The newsletter gets its photo at last.
 - pq_ded_l_menon_wants == "int_lighthouses":
     Ravi Menon: The album. Brilliant, thanks, I'll get it scanned tonight.
 - pq_ded_l_menon_wants == "int_charts":
@@ -712,7 +709,7 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 === menon_mark ===
 ~ menon_mark_heard = true
 Ravi Menon: Oh no. I clicked the renewal link and typed it straight in. Never even looked at the address.
-Ravi Menon: From now on, if anything asks for my password, I'll go to the site myself. And I'll change it once the talks are done.
+Ravi Menon: From now on, if an email wants my password, I'll type the address in myself. I'll change it once the talks are done.
 -> hub.topics
 
 === caught_bag ===

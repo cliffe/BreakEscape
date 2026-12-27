@@ -6,7 +6,7 @@
  {"said":["[choice] About something you found"],"notSaid":["[choice] That renewal page","change it after the show"]},
  {"set":{"tc_mark_ded_l_menon":true}},
  {"talk":"menon","knot":"hub","picks":["renewal page"]},
- {"said":["typed it straight in","go to the site myself"]},
+ {"said":["typed it straight in","type the address in myself"]},
  {"talk":"menon","knot":"hub","reload":"page","picks":[]},
  {"notSaid":["[choice] That renewal page","[choice] About something you found"]},
  {"maxRun":9}
