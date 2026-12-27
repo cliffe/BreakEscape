@@ -46,12 +46,13 @@ for (const pick of [0, 1]) {
     assert.equal(exits.length, 1, 'one exit');
   });
 
-  test(`route ${pick}: 8 to 10 spoken lines, the casebook opens once`, () => {
+  test(`route ${pick}: 8 to 10 spoken lines, the last hands over to the key`, () => {
     const said = spoken(play(pick).lines);
     assert.ok(said.length >= 8 && said.length <= 10, `spoken lines: ${said.length}`);
-    const opens = said.filter((l) => l.tags.some((t) => /^trigger_minigame:case-file\b/.test(t)));
-    assert.equal(opens.length, 1, 'the key line opens the casebook');
-    assert.ok(opens[0].tags.some((t) => /\bmode=deduction\b/.test(t)), 'in deduction mode');
+    // The casebook opens when the chat closes (a scenario mapping): a trigger tag here
+    // would bring the player back into the chat afterwards.
+    assert.ok(!said.some((l) => l.tags.some((t) => /^trigger_minigame\b/.test(t))), 'no casebook tag in the ink');
+    assert.match(said[said.length - 1].text, /key/i, 'the last line hands over to the key');
   });
 }
 

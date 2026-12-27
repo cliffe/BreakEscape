@@ -1,8 +1,9 @@
 // The lodge's in-person opening (owner, 27 Dec; plan: tmp/handover/eh1/inperson/PLAN.md).
 // One conversation, played once at the start by a timedConversation. The handler tells it:
 // first as the narrator, afterwards, over two pictures; then in person, in the room.
-// Nine spoken lines and one choice. The key is never put into words here: the real board
-// opens on the key line, so the player sees this game's own key, whatever its rule.
+// Nine spoken lines and one choice. The key is never put into words here: when this chat
+// closes, a mapping on conversation_closed opens the real casebook with the key showing
+// (openKey), so the player sees this game's own key, whatever its rule.
 //
 // Wording held for the scenario file (see PLAN.md, WAITING):
 //   Version B of the first and third narrator lines, if SAFETYNET's file said ENTROPY:
@@ -25,7 +26,7 @@ We need to work out who's in it before the water comes up.
     I don't know, and I'd rather we never found out.
 * [How do I spot them?]
     They look like everyone else, so looking won't help.
-- Our research turned up the signs that give them away. They're in the key. Check what you find on each member against it. # trigger_minigame:case-file mode=deduction
+- Our research turned up the signs that give them away. They're in the key. Check what you find on each member against it.
 Open your casebook any time to see what clues you've found.
-Now go and be charming. # set_global:ded_l_opening_done:true # exit_conversation
+Here's the key. Read it, then go and be charming. # set_global:ded_l_opening_done:true # exit_conversation
 -> END
