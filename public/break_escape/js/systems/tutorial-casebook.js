@@ -337,8 +337,9 @@ export function targetFor(id, w = win()) {
  * @param {Object} opts
  * @param {boolean} opts.tap touch-first wording
  * @param {boolean} opts.compact the phone layout (the key is a sheet)
+ * @param {boolean} opts.followed other steps come after these, so the last of them does not finish the run
  */
-export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}) {
+export function buildSteps(cfg, { tap = false, compact = false, followed = false, w = win() } = {}) {
     if (!cfg) return [];
     const tracker = () => w?.__tutorialCasebookTracker || startTracker(w, cfg);
     const poll = () => tracker()?.poll?.() || openNow(w);
@@ -359,6 +360,7 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
         let objective = words.objective;
         if (tap && words.objectiveTouch) objective = words.objectiveTouch;
         if (compact && words.objectiveCompact) objective = words.objectiveCompact;
+        if (followed) objective = objective.replace(' Continue to finish.', ' Continue.');
         return {
             casebookStep: id,
             title: words.title,

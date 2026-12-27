@@ -399,6 +399,31 @@ test('the casebook prompt uses its own words as text and "No" leaves the basics 
     assert.equal(t.hasDeclinedTutorial(), false);
 });
 
+test('the step total holds for the whole run, and only the last step says "to finish"', async () => {
+    reset();
+    const t = new TutorialManager();
+    t.start(() => {});
+    const total = runList(t).length;
+    assert.equal(progress(), `Step 1 of ${total}`);
+    g().se_intel_fact_a = true;   // the clue arrives early: three steps are now done
+    t.showStep(1);
+    assert.equal(progress(), `Step 2 of ${total}`);
+    t.showStep(2);
+    assert.equal(t.steps[t.currentStep].casebookStep, 'review');
+    assert.equal(progress(), `Step 6 of ${total}`);
+    const hearsay = t.steps.find((s) => s.casebookStep === 'hearsay');
+    assert.equal(hearsay.objective, 'Press Continue.');
+    assert.ok(!t.steps.some((s) => s !== t.steps.at(-1) && /to finish/.test(s.short)));
+    t.showStep(t.steps.length - 1);
+    assert.equal(progress(), `Step ${total} of ${total}`);
+    t.skip();
+    reset();
+    const u = new TutorialManager();
+    u.start(() => {}, { casebookOnly: true });
+    assert.equal(u.steps.at(-1).objective, 'Press Continue to finish.');
+    u.skip();
+});
+
 test('the first prompt says it covers the casebook and laptop, only when they are to come', () => {
     const text = (scenario, prepare = () => {}) => {
         reset(scenario);

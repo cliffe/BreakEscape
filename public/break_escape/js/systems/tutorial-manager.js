@@ -431,7 +431,6 @@ export class TutorialManager {
         this.onComplete = onComplete;
         this.currentStep = 0;
         this.casebookOnly = casebookOnly;
-        this.shownSteps = 0;
 
         // Decide the step set and the ready wording together, once per run, so a
         // relaunch after the pointer or window changed still agrees with itself
@@ -571,12 +570,14 @@ export class TutorialManager {
         const cb = casebook();
         const cbCfg = cb?.casebookConfig?.(window.gameScenario) || null;
         const cbSteps = cbCfg && !cb.isSettled?.(window)
-            ? (cb.buildSteps(cbCfg, { tap, compact: isCompactHud(), w: window }) || []) : [];
+            ? (cb.buildSteps(cbCfg, { tap, compact: isCompactHud(), followed: !casebookOnly, w: window }) || []) : [];
         if (casebookOnly) this.steps = cbSteps;
         else this.steps = cbSteps.concat(this.steps);
         this.hasCasebookSteps = cbSteps.length > 0;
         // In such a run a step already done is left out, and the count with it
         this.skipDone = !!cbCfg;
+        // The steps this run counts, fixed now so the total never moves; one done later leaves a gap
+        this.counted = this.skipDone ? this.steps.filter((s) => !this.stepAlreadyDone(s)) : this.steps;
 
         // Collapse objectives panel on a compact phone so it doesn't obscure the tutorial.
         // setCollapsed keeps this out of the player's own toggle record and the Objectives step
@@ -807,7 +808,8 @@ export class TutorialManager {
      */
     showStep(stepIndex) {
         if (this.skipDone) {
-            while (stepIndex < this.steps.length && this.stepAlreadyDone(this.steps[stepIndex])) stepIndex++;
+            while (stepIndex < this.steps.length && (!this.counted.includes(this.steps[stepIndex])
+                || this.stepAlreadyDone(this.steps[stepIndex]))) stepIndex++;
         }
         if (stepIndex >= this.steps.length) {
             this.complete();
@@ -829,13 +831,7 @@ export class TutorialManager {
 
         // Update UI
         const overlay = this.tutorialOverlay;
-        let number = stepIndex + 1;
-        let total = this.steps.length;
-        if (this.skipDone) {
-            number = ++this.shownSteps;
-            total = number + this.steps.slice(stepIndex + 1).filter((s) => !this.stepAlreadyDone(s)).length;
-        }
-        overlay.querySelector('.tutorial-progress').textContent = `Step ${number} of ${total}`;
+        overlay.querySelector('.tutorial-progress').textContent = `Step ${this.counted.indexOf(step) + 1} of ${this.counted.length}`;
         overlay.querySelector('.tutorial-title').textContent = step.title;
         overlay.querySelector('.tutorial-instruction').textContent = step.instruction;
         overlay.querySelector('.tutorial-objective-text').textContent = step.objective;
