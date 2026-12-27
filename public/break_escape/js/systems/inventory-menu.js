@@ -40,6 +40,9 @@
 import { isDroppableInventoryItem, dropInventoryItem, putInventoryItem, isMagnet } from './item-drop.js';
 import { showInteractionMenu, menuIconsBase, openHandIcon } from '../ui/interaction-menu.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
+// Namespace import: harness stubs of conditional-text.js export resolveObjectField only, and
+// hasTriggerOnInteract then reads triggerOnInteractWhen as always true (the old behaviour).
+import * as conditionalText from '../utils/conditional-text.js';
 import { consumableHealAmount, consumableKind } from './consumables.js';
 import { receptaclesInRange, receptacleAvoidBox, cameraFactsOf } from './receptacle-drop.js';
 import { isGone } from '../utils/phaser-alive.js';
@@ -50,9 +53,21 @@ export { isDroppableInventoryItem, dropInventoryItem, putInventoryItem };
 
 const TILE = 32;
 
-/** The interaction chain's first test: the object fires scenario actions on a click. */
+/**
+ * The interaction chain's first test: the object fires scenario actions on a click.
+ * triggerOnInteractWhen (optional, a globals condition read by evaluateGlobalCondition) limits
+ * that to the moments it holds; while it is false the object is treated as having no
+ * triggerOnInteract, so the click does what it always did (a desk phone opens its own phone,
+ * and only a ringing one fires the actions). Every caller of this test agrees: the trigger
+ * branch, the pending-read hand-off and the tray's "Use" entry.
+ */
 export function hasTriggerOnInteract(data) {
-    return Array.isArray(data?.triggerOnInteract);
+    if (!Array.isArray(data?.triggerOnInteract)) return false;
+    const when = data.triggerOnInteractWhen;
+    if (when === undefined || when === null) return true;
+    const evaluate = conditionalText.evaluateGlobalCondition;
+    if (typeof evaluate !== 'function') return true;
+    return evaluate(when, globalThis.window?.gameState?.globalVariables || {}) === true;
 }
 
 /**

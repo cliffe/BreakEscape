@@ -213,3 +213,21 @@ test('the departed line: only for a member handed in and not beaten, once the re
     assert.equal(line({ [`pq_${v}_handed`]: true, [`pq_${v}_seen`]: true }, { quests: [v] }), null, 'helped');
     assert.equal(line({ [`pq_${v}_seen`]: true }), null, 'no stamp');
 });
+
+test('a knock-out settles an open errand: no ticks, step names or reminders, only the stamp', () => {
+    const v = `${A}venn`;
+    const { social } = questsCase();
+    social.deduction.quests[v].stepLabels = ['Look in the box', 'Look in the room'];
+    const row = (g) => M.buildDeductionModel(social, { [`pq_${v}_taken`]: true, ...g }, {},
+        { questSteps: { [v]: [true, true] }, itemsHeld: [] }).iconBoard.quests.rows[0];
+    assert.deepEqual(row({}).ticks, [true, true]);
+    assert.equal(row({}).readyLine, Q.bring);
+    for (const g of [{ [`pq_${v}_beaten`]: true, [`pq_${v}_revealed`]: true }, { [`pq_${v}_wronged`]: true }]) {
+        const r = row(g);
+        assert.deepEqual([r.ticks, r.stepLabels, r.progress, r.readyLine], [null, null, '', null]);
+        assert.equal(r.state, 'closed');
+        assert.ok(r.stamps.length > 0);
+    }
+    // handed in first: the record of the errand stays
+    assert.deepEqual(row({ [`pq_${v}_handed`]: true, [`pq_${v}_beaten`]: true }).ticks, [true, true]);
+});

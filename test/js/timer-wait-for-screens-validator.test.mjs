@@ -113,4 +113,7 @@ test('holdWhileGlobal: a declared global passes; an undeclared one or a non-stri
     assert.deepEqual(t('deep_clear'), []);
     assert.ok(t('nope').some((s) => s.startsWith('❌') && s.includes("holdWhileGlobal names 'nope'")));
     for (const bad of [true, '']) assert.ok(t(bad).some((s) => s.startsWith('❌') && s.includes("holdWhileGlobal must be a global's name")), String(bad));
+    assert.deepEqual(t(['deep_clear', 'deep_in']), []);
+    assert.ok(t(['deep_clear', 'nope']).some((s) => s.startsWith('❌') && s.includes("holdWhileGlobal names 'nope'")));
+    for (const bad of [[], [''], [true]]) assert.ok(t(bad).some((s) => s.startsWith('❌') && s.includes("holdWhileGlobal must be a global's name")), JSON.stringify(bad));
 });

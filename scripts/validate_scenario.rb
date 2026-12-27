@@ -9365,10 +9365,13 @@ def check_engine_limits(json_data)
     next unless t.is_a?(Hash) && t.key?('holdWhileGlobal')
 
     hg = t['holdWhileGlobal']
-    if !hg.is_a?(String) || hg.empty?
-      issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal must be a global's name."
-    elsif !(json_data['globalVariables'] || {}).key?(hg)
-      issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal names '#{hg}', which is not in globalVariables."
+    names = hg.is_a?(Array) ? hg : [hg]
+    if names.empty? || names.any? { |n| !n.is_a?(String) || n.empty? }
+      issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal must be a global's name or a list of names."
+    else
+      names.reject { |n| (json_data['globalVariables'] || {}).key?(n) }.each do |n|
+        issues << "❌ ERROR: 'timers[#{i}]' holdWhileGlobal names '#{n}', which is not in globalVariables."
+      end
     end
   end
 
@@ -9489,6 +9492,24 @@ def check_engine_limits(json_data)
         end
       elsif cond_hint_fields.any? { |f| node.key?(f) && !(node[f].respond_to?(:empty?) && node[f].empty?) }
         issues << "⚠️ WARNING: '#{path}' has requiresItemConditionHint(Variants) but no requiresItemCondition, so those hints are never shown."
+      end
+
+      # triggerOnInteractWhen (inventory-menu.js hasTriggerOnInteract): while false the object
+      # acts as if it had no triggerOnInteract. Same condition syntax as requiresItemCondition.
+      if node.key?('triggerOnInteractWhen')
+        if (problem = item_condition_problem(node['triggerOnInteractWhen']))
+          issues << "❌ ERROR: '#{path}/triggerOnInteractWhen' #{problem}. conditional-text.js evaluateGlobalCondition " \
+                    "supports only '&&'-joined terms; anything else is mis-read, so the actions could fire at the wrong time or never."
+        else
+          node['triggerOnInteractWhen'].scan(/globalVars\.(\w+)/).flatten.uniq.each do |gv|
+            next if globals.include?(gv)
+            issues << "⚠️ WARNING: '#{path}/triggerOnInteractWhen' uses globalVars.#{gv}, which is not in globalVariables. " \
+                      "Declare it, or the condition reads a name nothing is known to set."
+          end
+        end
+        if !node['triggerOnInteract'].is_a?(Array) || node['triggerOnInteract'].empty?
+          issues << "⚠️ WARNING: '#{path}' has triggerOnInteractWhen but no triggerOnInteract, so the condition is never read."
+        end
       end
 
       %w[observationVariants spriteVariants textVariants requiresItemHintVariants requiresItemConditionHintVariants postitNoteVariants].each do |vk|

@@ -1855,8 +1855,11 @@
             "description": "When due, the timer also holds while the player is in a fight (player-damage-interrupt.js playerInFight: a hostile within its attack range, a chaser closing in or a hit taken a moment ago), and fires on the first frame out of it. Opt-in; a knockout holds every timer anyway."
           },
           "holdWhileGlobal": {
-            "type": "string",
-            "description": "When due, the timer also holds (it is not dropped) while this global is true, and fires on the first frame it is not. Tide creatures use it so two are never up together: each entry timer holds on the other's _up global. The global must be declared."
+            "oneOf": [
+              { "type": "string" },
+              { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            ],
+            "description": "When due, the timer also holds (it is not dropped) while this global is true (or, given an array, while any of them is), and fires on the first frame it is not. Tide creatures use it so two are never up together: each entry timer holds on the other's _up global. Each global must be declared."
           },
           "waitForScreens": {
             "type": "boolean",
@@ -2948,6 +2951,7 @@
             "fightConfirmFight": {"type": "string", "minLength": 1},
             "fightConfirmNotYet": {"type": "string", "minLength": 1},
             "accuseConfirm": {"type": "string", "minLength": 1},
+            "accuseConfirmNoErrand": {"type": "string", "minLength": 1},
             "accuseConfirmYes": {"type": "string", "minLength": 1},
             "shotConfirm": {"type": "string", "minLength": 1},
             "shotConfirmYes": {"type": "string", "minLength": 1},
@@ -8436,6 +8440,7 @@
           "description": "Actions fired when player interacts with this object",
           "items": { "$ref": "#/definitions/action" }
         },
+        "triggerOnInteractWhen": { "type": "string", "description": "With triggerOnInteract: WHEN a click fires those actions, as a globals condition (the observationVariants syntax: '&&'-joined terms of globalVars.x, !globalVars.x, or globalVars.x with ===, !==, >, <, >=, <= and a literal; no '||' or parentheses). While it is false the object acts as if it had no triggerOnInteract, so the click does what it always did (a desk phone opens its phone; a ringing one fires the actions). Read by inventory-menu.js hasTriggerOnInteract." },
         "requiresItem": {
           "description": "triggerOnInteract only fires if the player carries a matching inventory item (matched by its type, id or name). A string, or an array of any of those. Models deploying carried kit on a target (e.g. clip a keylogger onto a PC).",
           "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ]

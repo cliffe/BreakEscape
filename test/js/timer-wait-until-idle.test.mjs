@@ -511,3 +511,23 @@ test('holdWhileGlobal: holds while the global is true and fires once it is not; 
     quiet(() => m.update(m.startTime + 1000));
     assert.deepEqual(m.fired, ['c'], 'a missing global never holds');
 });
+
+test('holdWhileGlobal array: holds while ANY is true, releases when the last clears, survives a reload', () => {
+    idle();
+    const cfg = [{ id: 'a', delayMs: 1000, holdWhileGlobal: ['deep_up', 'beast_up'], setGlobal: { a: true } }];
+    const d = make(cfg);
+    const G = window.gameState.globalVariables;
+    Object.assign(G, { deep_up: true, beast_up: true });
+    quiet(() => d.update(d.startTime + 2000));
+    G.deep_up = false;
+    quiet(() => d.update(d.startTime + 3000));
+    assert.deepEqual(d.fired, [], 'the second still holds');
+    const again = quiet(() => new ScenarioTimerDispatcher({ timers: cfg }, { saved: d.exportState() }));
+    const fired = [];
+    again._executeSetGlobal = (u) => fired.push(Object.keys(u)[0]);
+    quiet(() => again.update(Date.now() + 5000));
+    assert.deepEqual(fired, [], 'held after a reload');
+    G.beast_up = false;
+    quiet(() => again.update(Date.now() + 6000));
+    assert.deepEqual(fired, ['a']);
+});

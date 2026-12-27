@@ -10,8 +10,9 @@ import { expandCredits } from '../../public/break_escape/js/music/closing-sequen
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const raw = fs.readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
-const blocks = [...raw.matchAll(/\{ "section": "WHAT YOU USED"[\s\S]*?"globalVars\.pq_ded_l_steward_handed" \}/g)]
-    .map((m) => JSON.parse(`[${m[0]}]`));
+const blocks = [...raw.matchAll(/\{ "section": "WHAT YOU USED", "lines": \[[^\]]*\] \}/g)].map((m) => [JSON.parse(m[0])]);
+// Gwen's own line sits outside the section, in the winning end only: the lost end already names her once
+const gwen = [...raw.matchAll(/\{ "text": "Gwen's desk PC[^\n]*?"globalVars\.pq_ded_l_steward_handed" \}/g)].map((m) => JSON.parse(m[0]));
 
 const run = (credits, globalVars) => expandCredits(credits,
     // eslint-disable-next-line no-new-func
@@ -25,8 +26,8 @@ test('both ending events carry the same block', () => {
 test('nothing earned: no header and no lines', () => {
     const unset = { lodge_se_bag: false, lodge_se_pin: false, lodge_vestry_print: '', lodge_siobhan_clone_done: false,
         pq_ded_l_steward_handed: false };
-    assert.deepEqual(run(blocks[0], unset), []);
-    assert.deepEqual(run(blocks[0], {}), []);
+    assert.deepEqual(run([...blocks[0], ...gwen], unset), []);
+    assert.deepEqual(run([...blocks[0], ...gwen], {}), []);
 });
 
 test('only the earned lines, in order', () => {
@@ -39,9 +40,10 @@ test('only the earned lines, in order', () => {
 });
 
 test('Gwen shows without the section when only the errand was done', () => {
-    const got = run(blocks[0], { pq_ded_l_steward_handed: true });
+    assert.equal(gwen.length, 1);
+    const got = run([...blocks[0], ...gwen], { pq_ded_l_steward_handed: true });
     assert.equal(got.length, 1);
-    assert.match(got[0], /^Gwen Pryce:/);
+    assert.match(got[0], /^Gwen's desk PC is still signed in/);
 });
 
 // The task "Accuse every cultist, and no innocent" completes only when nothing counts as a mistake; the grade is read
