@@ -1072,14 +1072,23 @@ function rawTrayImageKey(sprite, data) {
     return data?.type || sprite?.name;
 }
 
-// A missing picture falls back once to the item type's own, so a wrong "sprite"
-// name cannot leave a broken image with its alt text spilling over the next slot.
+// A missing picture falls back to the item type's own, so a wrong "sprite" name cannot leave
+// a broken image with its alt text spilling over the next slot. A type with no picture file
+// of its own (there is no usb.png: a drop box with no "sprite") takes the stand-in below.
+const TYPE_STAND_IN = { usb: 'usb1' };
 export function fallbackInventoryImage(itemImg, type) {
-    if (!type || itemImg._triedTypeImage) return false;
-    const typeSrc = `/break_escape/assets/objects/${type}.png`;
-    if (String(itemImg.src || '').endsWith(typeSrc)) return false;
-    itemImg._triedTypeImage = true;
-    itemImg.src = typeSrc;
+    if (!type) return false;
+    const url = (file) => `/break_escape/assets/objects/${file}.png`;
+    const src = String(itemImg.src || '');
+    if (!itemImg._triedTypeImage && !src.endsWith(url(type))) {
+        itemImg._triedTypeImage = true;
+        itemImg.src = url(type);
+        return true;
+    }
+    const standIn = TYPE_STAND_IN[type];
+    if (!standIn || itemImg._triedStandIn) return false;
+    itemImg._triedStandIn = true;
+    itemImg.src = url(standIn);
     return true;
 }
 

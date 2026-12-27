@@ -143,9 +143,24 @@ test('picked up while its picture loads: the tray shows the item\'s own picture'
 });
 
 test('no fallback when the missing picture is already the type image', () => {
+    const img = { src: 'http://x/break_escape/assets/objects/phone.png' };
+    assert.equal(fallbackInventoryImage(img, 'phone'), false);
+    assert.equal(img.src, 'http://x/break_escape/assets/objects/phone.png');
+});
+
+test('there is no usb.png: a usb item with no picture of its own takes usb1.png, once', () => {
     const img = { src: 'http://x/break_escape/assets/objects/usb.png' };
+    assert.equal(fallbackInventoryImage(img, 'usb'), true);
+    assert.equal(img.src, '/break_escape/assets/objects/usb1.png');
     assert.equal(fallbackInventoryImage(img, 'usb'), false);
-    assert.equal(img.src, 'http://x/break_escape/assets/objects/usb.png');
+    assert.ok(readFileSync(join(js, '../assets/objects/usb1.png')).length > 0);
+});
+
+test('a wrong sprite name on a usb item tries usb.png, then usb1.png', () => {
+    const img = { src: 'http://x/break_escape/assets/objects/nope.png' };
+    assert.equal(fallbackInventoryImage(img, 'usb'), true);
+    assert.equal(fallbackInventoryImage(img, 'usb'), true);
+    assert.equal(img.src, '/break_escape/assets/objects/usb1.png');
 });
 
 // ── Items taken out of a container, and the container's own header picture ──
