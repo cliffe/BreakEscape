@@ -39,7 +39,7 @@ VAR bell_asked_k = false
 VAR bell_beaten_seen = false
 VAR bell_wronged_seen = false
 VAR bell_found_seen = false
-VAR bell_left = false
+VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR bell_lost_seen = false
 VAR bell_errand_heard = false
 VAR pq_finale = false
@@ -58,7 +58,10 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 { pq_bell_beaten and not bell_beaten_seen: -> after_beaten }
 { pq_bell_wronged and not bell_wronged_seen: -> after_wronged }
 { pq_bell_helped and not bell_found_seen: -> errand_done }
-{ bell_done():
+// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+{
+- bell_done():
+    ~ back = 0
     {
     - pq_bell_beaten:
         Dr Marcus Bell: I've nothing to add. Read your own soundings.
@@ -67,47 +70,65 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
     - else:
         Dr Marcus Bell: My work here is finished.
     }
-}
-{ not bell_done():
-    {
-    - pq_bell_lost and not bell_lost_seen:
-        ~ bell_lost_seen = true
-        ~ bell_left = false
-        Narrator: After that fight, Marcus won't take anything from you.
-    - pq_bell_lost:
-        ~ bell_left = false
-        Dr Marcus Bell: What do you want?
-    - bell_left:
-        ~ bell_left = false
-        Dr Marcus Bell: Ah, yes. How can I help?
-    }
+- pq_bell_lost and not bell_lost_seen:
+    ~ back = 0
+    ~ bell_lost_seen = true
+    Narrator: After that fight, Marcus won't take anything from you.
+- pq_bell_lost:
+    ~ back = 0
+    Dr Marcus Bell: What do you want?
+- back == 2:
+    ~ back = 0
+    Dr Marcus Bell: {&Ah, yes. How can I help?|Hello again. Between soundings, if you're quick.|Ah, it's you. What can I do?}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
+// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the laptop, the job, the
+// marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// The laptop request keeps its condition and stays as it was (+): it goes once the password is given.
 = topics
 + {not pq_bell_taken and not pq_bell_lost and not bell_errand_heard} [Is there anything you need?] -> errand
 + {not pq_bell_taken and not pq_bell_lost and bell_errand_heard} [About your survey stick.] -> errand
-+ {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop?] -> password
-+ {not bell_done() and not bell_job_heard} [What are you surveying?] -> job
-+ {not bell_done() and se_intel_bell_e and not bell_asked_e} [About the engine room.] -> ask_e
-+ {not bell_done() and se_intel_bell_c and not bell_asked_c} [About the camp ashore.] -> ask_c
-+ {not bell_done() and se_intel_bell_p and not bell_asked_p} [About the chart on your laptop.] -> ask_p
-+ {not bell_done() and se_intel_bell_k and not bell_asked_k} [About your kit bag.] -> ask_k
-+ {not bell_done() and hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
-+ {not bell_done() and hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's the engineer, Aaliyah, like?] -> rumour_brooks
-+ {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick.] -> early
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_ready and not pq_bell_handed and not pq_finale} [Here's your survey stick.] -> give
++ {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
++ {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop?] -> password
+* {not bell_done() and not bell_job_heard} [What are you surveying?] -> job
++ {not bell_done() and marks_open()} [Ask about what I've found.] -> marks
++ {not bell_done() and rumours_open()} [Ask about the others.] -> rumours
 + [I'll leave you to it.]
-    ~ bell_left = true
-    #exit_conversation
     {
     - bell_done():
-        Dr Marcus Bell: Goodbye.
-    - not pq_bell_lost:
-        Dr Marcus Bell: Thank you. Mind the cables.
+        Dr Marcus Bell: Goodbye. #exit_conversation
+        -> hub.topics
+    - pq_bell_lost:
+        #exit_conversation
+        -> hub.topics
+    - else:
+        ~ back = 2
+        Dr Marcus Bell: Thank you. Mind the cables. #exit_conversation
+        -> hub
     }
-    -> hub.topics
+
+= marks
+* {se_intel_bell_e and not bell_asked_e} [About the engine room.] -> ask_e
+* {se_intel_bell_c and not bell_asked_c} [About the camp ashore.] -> ask_c
+* {se_intel_bell_p and not bell_asked_p} [About the chart on your laptop.] -> ask_p
+* {se_intel_bell_k and not bell_asked_k} [About your kit bag.] -> ask_k
++ [Something else.] -> topics
+
+= rumours
+* {hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
+* {hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's the engineer, Aaliyah, like?] -> rumour_brooks
++ [Something else.] -> topics
+
+=== function marks_open() ===
+~ return (se_intel_bell_e and not bell_asked_e) or (se_intel_bell_c and not bell_asked_c) or (se_intel_bell_p and not bell_asked_p) or (se_intel_bell_k and not bell_asked_k)
+
+=== function rumours_open() ===
+~ return hearsay_dealt and ((not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged) or (not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged))
 
 // Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the stick.
 === errand ===
@@ -214,7 +235,7 @@ Dr Marcus Bell: The USB stick with my ranges. It's by the laptop.
 -> hub.topics
 
 === early ===
-~ bell_left = true
+~ back = 2
 #exit_conversation
 {
 - not se_intel_bell_p and not se_intel_bell_k:
@@ -224,7 +245,7 @@ Dr Marcus Bell: The USB stick with my ranges. It's by the laptop.
 - else:
     Narrator: You decide to hold on to it until you've looked in Marcus's kit bag in the brig.
 }
--> hub.topics
+-> hub
 
 === give ===
 Narrator: You hold out the survey stick. #quest:bell
@@ -282,7 +303,7 @@ Dr Marcus Bell: I hope your soundings are better than your judgement.
 ->->
 
 // Opened 3 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
-// closes silently if the fight has not settled either way.
+// otherwise (fight not settled, or the scene already seen) one neutral narrator line, then closes.
 === ko_scene ===
 {
 - pq_bell_beaten and not bell_beaten_seen:
@@ -290,6 +311,9 @@ Dr Marcus Bell: I hope your soundings are better than your judgement.
     -> caught_speech ->
 - pq_bell_wronged and not bell_wronged_seen:
     -> wronged_speech ->
+- else:
+    Narrator: Marcus is out cold. #exit_conversation
+    -> END
 }
 #exit_conversation
 -> END
