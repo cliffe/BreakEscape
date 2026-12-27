@@ -1555,6 +1555,11 @@
                 "type": "string",
                 "minLength": 1
               },
+              "lostTo": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Client-writable (ink): while true the event is already lost, so the cost lands at once. Declare it false."
+              },
               "fixedTask": {
                 "type": "string",
                 "minLength": 1,
