@@ -162,6 +162,116 @@
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."
     },
+    "tutorial": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Extra tutorial steps for this scenario (systems/tutorial-casebook.js). Left out, the tutorial is the usual controls only.",
+      "properties": {
+        "casebook": {
+          "description": "Six steps after the controls, each done by doing it: open the casebook, read the key, open the laptop's OSINT, find a clue, see it on the person's row, and a closing line on found clues versus hearsay. true for the default words, or an object. Steps done early (an opening chat that shows the casebook and its key) count. Players who settled the controls tutorial before are asked about these steps alone, once a game. README_scenario_design.md, Tutorial casebook steps.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean", "description": "false turns the steps off." },
+                "clueFacts": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "social.intelFacts ids whose find completes the clue step (held as se_intel_<id>). Left out: every fact with a deduction route via osint."
+                },
+                "culprit": { "type": "string", "description": "The word put in place of {culprit} in the step lines. Default 'cultist'." },
+                "prompt": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The prompt shown to a player who settled the controls tutorial before.",
+                  "properties": {
+                    "title": { "type": "string" },
+                    "text": { "type": "string" },
+                    "yes": { "type": "string" },
+                    "no": { "type": "string" }
+                  }
+                },
+                "steps": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "Words per step: title, text (the point), objective (desktop), objectiveTouch, objectiveCompact (the phone layout). Each left out keeps its default.",
+                  "properties": {
+                    "open": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" }
+                }
+              },
+                    "key": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" }
+                }
+              },
+                    "laptop": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" }
+                }
+              },
+                    "lookup": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" }
+                }
+              },
+                    "review": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" }
+                }
+              },
+                    "hearsay": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" }
+                }
+              }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
     "creditsTheme": {
       "type": "string",
       "enum": ["safetynet", "cyber"],
