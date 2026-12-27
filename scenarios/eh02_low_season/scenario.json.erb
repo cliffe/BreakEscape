@@ -817,7 +817,7 @@ v_objs = {
           "nonCombatant": true,
           "behavior": { "initiallyHidden": true },
           <%# skipIfGlobal, never setGlobalOnStart: a reload part-way plays the whole opening again. %>
-          "timedConversation": { "delay": 0, "waitForEvent": "game_loaded", "targetKnot": "opening","skipIfGlobal": "v_briefing_done" },
+          "timedConversation": { "delay": 0, "waitForEvent": "game_loaded", "targetKnot": "opening","skipIfGlobal": "v_briefing_done", "background": "assets/backgrounds/rooms/eh_lodge_foyer.png" },
           "eventMappings": [
             <%# Kits: a reload with the opening already started lifts the hold on fights (a trigger would miss game_loaded). %>
             <%# v_briefing_done covers a save from before v_call_answered existed: its opening never plays again. %>

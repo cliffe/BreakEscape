@@ -225,6 +225,9 @@ module BreakEscape
       assert_equal 'opening', timed['targetKnot']
       assert_equal 'v_briefing_done', timed['skipIfGlobal']
       assert_nil timed['setGlobalOnStart']
+      # A reload part-way resumes past the Background tags, so the picture behind the chat comes from here.
+      assert_equal 'assets/backgrounds/rooms/eh_lodge_foyer.png', timed['background']
+      assert BreakEscape::Engine.root.join('public/break_escape', timed['background']).file?
       assert_nil phone['timedConversation']
       assert_not_includes SUSPECTS, here['id']
       src = ink('v_handler_here')

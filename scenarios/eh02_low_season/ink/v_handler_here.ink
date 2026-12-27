@@ -17,7 +17,7 @@ Narrator[none]: SAFETYNET sent us to Innsmouth, where visitors kept going missin
 Narrator[none]: What we didn't know was that nobody in town was looking for them.
 Narrator[none]: That night was the Homecoming, when the whole town went down to the harbour to sing. I remember thinking it sounded charming.
 Background[assets/backgrounds/rooms/eh_lodge_foyer.png]
-Handler: I met you in the hotel lobby.
+Narrator[none]: I met you in the hotel lobby.
 Handler: You made it. Good. Nobody else wanted this one.
 Handler: Five people are staying or working here. At least one of them is a cultist.
 Handler: Work out who before the town goes down to the harbour. Tonight, you're the visitor.
