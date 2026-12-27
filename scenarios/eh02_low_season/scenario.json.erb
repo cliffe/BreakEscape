@@ -50,7 +50,7 @@ v_guest = lambda do |g, name, sprite, x, y|
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
       "behavior": #{v_fight},
       "eventMappings": [
-        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 5000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }
+        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }
       ] }
   J
 end
@@ -333,7 +333,7 @@ v_credit = {
   },
   'rhys' => {
     'beaten' => 'Rhys Morgan was stopped before he could open the fire door to the things from the reef.',
-    'wronged' => 'Rhys Morgan was a hotel inspector. His report on this place was not kind to you.',
+    'wronged' => 'Rhys Morgan was a hotel inspector. His report has a whole page about you, and none of it is kind.',
     'handed_cultist' => 'Rhys Morgan took his memory card down to the harbour the same night.',
     'helped_innocent' => "Rhys Morgan's report closed the hotel before the next season.",
     'standing' => 'Rhys Morgan held the fire door open at two in the morning.',
@@ -613,7 +613,7 @@ v_objs = {
             <%= v_ko_names.flat_map { |g, name|
               [["beaten", 'value === true', "#{name} was one of them. You were right.", {}],
                ["wronged", 'value === true && globalVars.v_handler_first_wrong === true',
-                "#{name} wasn't one of them either. That's more than one innocent person you've hurt. Stop, and go through the casebook.", {}],
+                "#{name} wasn't one of them. That's more than one innocent person you've hurt. Stop, and go through the casebook.", {}],
                ["wronged", 'value === true && globalVars.v_handler_first_wrong !== true',
                 "#{name} wasn't one of them. You've hurt someone innocent. Check the casebook before you do that again.",
                 { 'setGlobal' => { 'v_handler_first_wrong' => true } }]].map { |k, condition, text, extra|

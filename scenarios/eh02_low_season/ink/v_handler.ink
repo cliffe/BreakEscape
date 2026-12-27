@@ -180,7 +180,7 @@ Handler: Along the landing to the back stairs, then down to the promenade.
 { village_grade:
 - "best": Handler: You got every call right. I didn't expect that.
 - "middle": Handler: You got most of them right, but not all of them. That's why you have company.
-- "full": Handler: You got most of them wrong, so two Deep Ones have come ashore.
+- "full": Handler: You got three or four of the five wrong, or never decided, so two Deep Ones have come ashore.
 - "fed": Handler: You got all five wrong. Get to the bus stop, and don't look at the water.
 - else: Handler: You're out. Keep walking.
 }
