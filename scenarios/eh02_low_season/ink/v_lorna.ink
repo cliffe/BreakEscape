@@ -1,5 +1,5 @@
-// Lorna Petrie: hotel manager, on the lobby desk; lives in, room behind the laundry (staff_room).
-// Same words whoever is dealt. The only dealt text is the two rumours (hs_mark_* stances, set by the engine).
+// Lorna Petrie: hotel manager, on the lobby desk; lives in (staff_room).
+// Same words whoever is dealt. The only dealt text is the two rumours (v_hs_mark_* stances, set by the engine).
 // Quest: the head office letter with the real switchboard (item ho_letter, back-office filing tray; steps lorna_p, lorna_r).
 // Her first meeting tells the player that room 12's bolt sticks and the housekeeper has the master key:
 // v_lorna_bolt_told, which the housekeeper's good pretext needs.
@@ -14,8 +14,8 @@ VAR pq_v_lorna_ready = false
 VAR pq_v_lorna_early = false
 VAR pq_v_lorna_refused = ""
 VAR hearsay_dealt = false
-VAR hs_mark_samira_p = false
-VAR hs_mark_rhys_r = false
+VAR v_hs_mark_samira_p = false
+VAR v_hs_mark_rhys_r = false
 VAR se_intel_hs_samira_p = false
 VAR se_intel_hs_rhys_r = false
 VAR v_lorna_bolt_told = false
@@ -97,7 +97,7 @@ Lorna Petrie: In the low season it's me, the housekeeper and the boiler. The boi
 
 === night ===
 ~ lorna_night_heard = true
-Lorna Petrie: On the desk till eleven, then my rounds: front door, office, lounge. Then bed, in my room behind the laundry.
+Lorna Petrie: On the desk till eleven, then my rounds: front door, office, lounge. Then bed, in my own room.
 Lorna Petrie: Same as every night. Nothing in this town happens after eleven that I want to see.
 -> hub.topics
 
@@ -110,7 +110,7 @@ Lorna Petrie: Guests won't drink from the tap here. I can't say I blame them.
 === rumour_samira ===
 ~ se_intel_hs_samira_p = true
 Lorna Petrie: A coach tour. In November, to Innsmouth. I didn't ask.
-{ hs_mark_samira_p:
+{ v_hs_mark_samira_p:
     Lorna Petrie: Samira got an email from this hotel offering her party free rooms. She said yes that hour. #grant_fact:hs_samira_p
 - else:
     Lorna Petrie: Samira's emails are bookings and menus. She showed me the driver's rota. #grant_fact:hs_samira_p
@@ -120,7 +120,7 @@ Lorna Petrie: A coach tour. In November, to Innsmouth. I didn't ask.
 === rumour_rhys ===
 ~ se_intel_hs_rhys_r = true
 Lorna Petrie: Polite. Takes a lot of pictures of things nobody photographs.
-{ hs_mark_rhys_r:
+{ v_hs_mark_rhys_r:
     Lorna Petrie: I did Rhys's room this morning. Tide table on the desk, high water ringed in pencil. #grant_fact:hs_rhys_r
 - else:
     Lorna Petrie: I did Rhys's room this morning. A checklist on the desk, nothing else. #grant_fact:hs_rhys_r

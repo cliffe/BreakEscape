@@ -1,5 +1,5 @@
 // Colin Thwaite: angler, a regular. Lounge, by the bar; room 18.
-// Same words whoever is dealt. The only dealt text is the two rumours (hs_mark_* stances, set by the engine).
+// Same words whoever is dealt. The only dealt text is the two rumours (v_hs_mark_* stances, set by the engine).
 // Quest: his key ring from the kitchen key safe (item brass_key_ring; steps colin_p, colin_r).
 
 // Server and engine globals
@@ -12,8 +12,8 @@ VAR pq_v_colin_ready = false
 VAR pq_v_colin_early = false
 VAR pq_v_colin_refused = ""
 VAR hearsay_dealt = false
-VAR hs_mark_lorna_p = false
-VAR hs_mark_samira_r = false
+VAR v_hs_mark_lorna_p = false
+VAR v_hs_mark_samira_r = false
 VAR se_intel_hs_lorna_p = false
 VAR se_intel_hs_samira_r = false
 
@@ -93,7 +93,7 @@ Colin Thwaite: Padlocked. I lost a good reel in this hotel once.
 === rumour_lorna ===
 ~ se_intel_hs_lorna_p = true
 Colin Thwaite: Lorna works hard, I'll give her that.
-{ hs_mark_lorna_p:
+{ v_hs_mark_lorna_p:
     Colin Thwaite: The water man asked Lorna for cash, no order number. She signed anyway. #grant_fact:hs_lorna_p
 - else:
     Colin Thwaite: The water man had an order number from head office. Lorna checked it. #grant_fact:hs_lorna_p
@@ -103,7 +103,7 @@ Colin Thwaite: Lorna works hard, I'll give her that.
 === rumour_samira ===
 ~ se_intel_hs_samira_r = true
 Colin Thwaite: To nod to. She runs that coach party like a sergeant.
-{ hs_mark_samira_r:
+{ v_hs_mark_samira_r:
     Colin Thwaite: The maid had Samira's room open. I saw a tide table on her desk, high water ringed. #grant_fact:hs_samira_r
 - else:
     Colin Thwaite: The maid had Samira's room open. Her tour itinerary on the desk, nothing else. #grant_fact:hs_samira_r

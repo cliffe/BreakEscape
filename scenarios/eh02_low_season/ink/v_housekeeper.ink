@@ -40,7 +40,7 @@ Housekeeper: Which one?
     Housekeeper: Eighteen's Mr Thwaite. Same room for twenty years. Smells of bait, and he folds his own towels.
     -> rooms_done
 + [The staff room.]
-    Housekeeper: Lorna's room, behind the laundry. Kettle, sofa, and a desk I'm not allowed to tidy.
+    Housekeeper: Lorna's own room. Kettle, sofa, and a desk I'm not allowed to tidy.
     -> rooms_done
 + [Never mind.] -> hub
 
