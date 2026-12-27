@@ -439,3 +439,21 @@ test('frame: nothing opened from the world is framed', () => {
     assert.equal(bar(frame('network-view', {})), null);
     home.markAppClosed();
 });
+
+test('an overlay is framed though it sets disableClose: its own way out is used', () => {
+    const PAGES = { id: 'app_pages', name: 'Page maker', laptopApp: { kind: 'page-builder' } };
+    for (const pick of ['.laptop-frame-back', '.laptop-frame-bar .minigame-close-button']) {
+        const w = { pendingContainerReturn: { laptopApp: true } };
+        home.markAppOpen(w, PAGES);
+        const scene = frameScene('landing-page-builder', { disableClose: true });
+        let left = 0;
+        scene.requestClose = () => { left += 1; scene.container.remove(); };
+        home.frameApp(scene, 'landing-page-builder', w);
+        assert.ok(bar(scene), pick);
+        scene.container.querySelector(pick).click();
+        assert.equal(left, 1, pick);
+        assert.equal(scene.closed, 0, pick);
+        assert.equal(w.pendingContainerReturn === null, pick !== '.laptop-frame-back', pick);
+        home.markAppClosed();
+    }
+});
