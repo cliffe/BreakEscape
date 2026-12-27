@@ -2323,8 +2323,10 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
         countText(message, 1);
         document.body.appendChild(overlay);
         try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
-        // Focus the safe choice, so a stray Enter or Space never says yes.
-        try { cancelBtn.focus(); } catch (e) { /* best effort */ }
+        // Focus the safe choice, so a stray Enter or Space never says yes. preventScroll: on a short screen the
+        // whole card scrolls (notifications.css), and focusing a button below the fold would open it scrolled
+        // past the start of the message.
+        try { cancelBtn.focus({ preventScroll: true }); } catch (e) { /* best effort */ }
     });
 }
 

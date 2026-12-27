@@ -437,6 +437,23 @@ body.hud-compact .notification.placed-over-panel {
         line-height: 1.35;
         margin-bottom: 12px;
     }
+    /* A short screen is a phone on its side: the card takes the width it has (fewer lines), and the whole card
+       scrolls, so a body too long for the screen is read in full before the buttons instead of being cut off
+       behind them (A2 item 1). Border-box, so the frame stays inside the max-width hud.css sets. The text size
+       is unchanged. */
+    .game-confirm-dialog.game-confirm-scroll {
+        --be-dialog-max: 680px;
+        box-sizing: border-box;
+        width: 96%;
+        padding: 16px 24px;
+        max-height: calc(100vh / var(--hud-zoom, 1) - 16px);
+        max-height: calc(100dvh / var(--hud-zoom, 1) - 16px);
+        overflow-y: auto;
+    }
+    .game-confirm-scroll > .game-confirm-message {
+        flex-shrink: 0;
+        overflow-y: visible;
+    }
 }
 
 /* At phone width a wrapped pair is two full-width rows of the same size, confirm on top */
