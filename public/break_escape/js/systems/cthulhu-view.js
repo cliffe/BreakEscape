@@ -14,8 +14,8 @@
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
-import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, clipBelow, drawFoam, drawSky, drawSeaSpecks,
-    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, replayMist, dustAt, drawGateway, drawFoamRing } from './cthulhu-scenery.js';
+import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
+    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, worldEdges } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
@@ -90,11 +90,18 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     // Sky and sea to every edge, under him and over the room's own top band and the rooms round it (hidden, so
     // everything shows again, as soon as the fight is not on screen). Redrawn only when the room moves.
     const world = scene.add.graphics().setDepth(d0 - 0.004).setVisible(false);
-    const vault = scene.add.graphics().setDepth(d0 - 0.001).setVisible(false);   // the ending's black gateway and water, under him
+    // The ending's black gateway and water, under him (made when first drawn).
+    const vault = createGateway((layer) => scene.add.graphics().setDepth(d0 - (layer ? 0.0009 : 0.001)));
     const g = scene.add.graphics().setDepth(d0 + 0.0001);
     const bits = scene.add.graphics().setDepth(d0 + 0.00018);   // over the floating chunk: its wet rim and torn end     // ichor, eyes (flat), foam, torrent, spray, mist
-    const stone = scene.add.graphics().setDepth(d0 + 0.0002); // the pillars, over the picture's cut wing edges
+    // The pillars, over the picture's cut wing edges: a Graphics a half, moved as the gate closes and sinks.
+    const stone = [-1, 1].map((side) => ({ side, g: scene.add.graphics().setDepth(d0 + 0.0002), inner: null, reach: 0 }));
+    // Cuts the sinking gate off at the waterline.
+    const sinkShape = scene.make?.graphics?.({ add: false }) ?? null;
+    const sinkMask = sinkShape?.createGeometryMask?.() ?? null;
+    let sunk = false, turn = 0;
     const deck = scene.add.graphics().setDepth(d0 + 0.0003);  // shadows and tips on the deck (under people)
+    const fog = scene.add.graphics().setDepth(d0 + 0.00029);  // the ending's fog, under them; kept between updates
 
     const now = () => (typeof opts.now === 'function' ? opts.now() : scene.time?.now ?? Date.now());
     const touch = opts.touch ?? touchNow();
@@ -157,30 +164,60 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     /** The gate pillars' inner edges (world px): they cover his picture's cut edges. */
     const gate = (cx) => { const left = cx - PICTURE.w / 2; return [left + SCENERY.pillar.inner, left + PICTURE.w - SCENERY.pillar.inner]; };
     let worldKey = '', stoneKey = '';
+    /** The camera's view in game px (all of it has to be painted). */
+    const viewSize = () => {
+        const c = cam(), zoom = c?.zoom > 0 ? c.zoom : 1;
+        return { viewW: c?.worldView?.width || (c?.width ?? 844) / zoom, viewH: c?.worldView?.height || (c?.height ?? 390) / zoom };
+    };
+    /** One half of the gate, drawn at rest height with its inner edge at `inner`: pillar and lintel stub. */
+    const drawHalf = (h, inner, reach, cx, lineY) => {
+        const [gL, gR] = gate(cx), left = h.side < 0;
+        h.inner = inner; h.reach = reach;
+        h.g.clear();
+        drawPillar(h.g, { innerX: inner, baseY: lineY, side: h.side, width: SCENERY.pillar.width + (left ? inner - gL : gR - inner), seed: left ? 0 : 17 });
+        drawLintel(h.g, { innerX: inner, baseY: lineY, side: h.side, seed: left ? 3 : 29, reachMax: reach });
+    };
     /**
-     * Sky and sea (redrawn only when the room moves), and the gate: pillars and lintel stubs with inner edges at
-     * iL/iR (they close in beat 3), sunk by `sink` px and cut off at the waterline, or nothing once the gate is gone.
+     * Sky and sea (redrawn only when the room moves or the view outgrows them), and the gate: pillars and lintel stubs
+     * with inner edges at iL/iR (they close in beat 3), sunk by `sink` px and cut off at the waterline, or nothing once
+     * the gate is gone. While the gate closes one half a frame is redrawn (its blocks change at the outer end); the
+     * other is moved to its inner edge and redrawn the next frame.
      */
     const drawScenery = (o, cx, lineY, { iL, iR, sink = 0, gone = false }) => {
-        world.setVisible(visible); stone.setVisible(visible && !gone);
+        world.setVisible(visible);
+        for (const h of stone) h.g.setVisible(visible && !gone);
         if (!visible) return;
-        const wk = `${o.x},${o.y},${cx},${lineY}`;
+        const m = room()?.map, rw = m?.widthInPixels ?? 512, rh = m?.heightInPixels ?? 320;
+        const { viewW, viewH } = viewSize();
+        const edges = worldEdges({ lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH });
+        const wk = `${o.x},${o.y},${cx},${lineY},${edges.L},${edges.R},${edges.T},${edges.B}`;
         if (wk !== worldKey) {
             worldKey = wk; world.clear();
-            const m = room()?.map;
-            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw: m?.widthInPixels ?? 512, rh: m?.heightInPixels ?? 320 });
+            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH });
         }
         if (gone) return;
-        const [gL, gR] = gate(cx);
-        const sk = `${wk},${iL},${iR},${sink}`;
-        if (sk === stoneKey) return;
-        stoneKey = sk; stone.clear();
-        const sg = sink > 0 ? clipBelow(stone, lineY) : stone;
-        const base = lineY + sink, gap = iR - iL;
-        drawPillar(sg, { innerX: iL, baseY: base, side: -1, width: SCENERY.pillar.width + (iL - gL), seed: 0 });
-        drawPillar(sg, { innerX: iR, baseY: base, side: 1, width: SCENERY.pillar.width + (gR - iR), seed: 17 });
-        drawLintel(sg, { innerX: iL, baseY: base, side: -1, seed: 3, reachMax: gap / 2 });
-        drawLintel(sg, { innerX: iR, baseY: base, side: 1, seed: 29, reachMax: gap / 2 });
+        const sk = `${cx},${lineY}`;
+        if (sk !== stoneKey) {
+            stoneKey = sk;
+            for (const h of stone) h.inner = null;
+            if (sinkShape) { sinkShape.clear(); sinkShape.fillStyle(0xffffff, 1); sinkShape.fillRect(cx - 4000, lineY - 4000, 8000, 4000); }
+        }
+        const reach = Math.min(200, (iR - iL) / 2);   // 200: past the longest course, so it only matters near shut
+        let spent = false;
+        for (let j = 0; j < 2; j++) {
+            const i = (turn + j) % 2, h = stone[i], inner = i ? iR : iL;
+            // A half never drawn, or far from where it was drawn (a cut, or the ending starting over), can't wait.
+            const must = h.inner === null || Math.abs(inner - h.inner) > 96;   // 96: past two frames of closing, even at 20 fps
+            if ((h.inner !== inner || h.reach !== reach) && (must || !spent)) {
+                drawHalf(h, inner, reach, cx, lineY);
+                if (!must) { spent = true; turn = 1 - i; }
+            }
+            h.g.setPosition(inner - h.inner, sink);
+        }
+        if (sinkMask && (sink > 0) !== sunk) {
+            sunk = sink > 0;
+            for (const h of stone) { if (sunk) h.g.setMask(sinkMask); else h.g.clearMask(); }
+        }
     };
     /** A thin stream of ichor from (x, y0) to y1 that wanders a pixel pair, breaks up near its end, with a lit drop crawling down. */
     const drip = (x, y0, y1, t, i) => {
@@ -266,17 +303,20 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         });
     };
     const fogClumps = [];
-    let mistCalls = 0, mistTick = 0, mistAt0 = null;
-    // The fog is worked out every other frame and replayed between (it creeps slowly); a new beat or a moved view
-    // works it out at once.
+    let mistTick = 0, mistAt0 = null;
+    // The fog is worked out every other frame and left as it is between (it creeps slowly); a new beat or a moved view
+    // works it out at once. True when this frame drew it.
     const puffs = (n, k, cx, lineY, rows, count = M.count) => {
         const key = `${n}:${cx}:${lineY}`;
-        if ((mistTick++ & 1) && key === mistAt0) { mistCalls = replayMist(deck); return; }
+        if ((mistTick++ & 1) && key === mistAt0) return false;
         mistAt0 = key;
         fogClumps.length = 0;
         for (let i = 0; i < count; i++) { const p = mistAt(i, n, k, rows); if (p) fogClumps.push(p); }
-        mistCalls = drawMist(deck, cx, lineY, fogClumps, { phase: reduced ? 0 : Math.floor(now() / 140) });
+        fog.clear();
+        drawMist(fog, cx, lineY, fogClumps, { phase: reduced ? 0 : Math.floor(now() / 140) });
+        return true;
     };
+    const clearFog = () => { if (mistAt0 !== null) { mistAt0 = null; fog.clear(); } };
     const chips = (k, gL, gR, lineY) => {
         const S = SCENERY.stone;
         for (let i = 0; i < M.dust; i++) {
@@ -354,10 +394,12 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     };
     /** Beat 2: the gateway goes black from the water up and the mist is dragged off the deck into it; dust falls. */
     const drawBeat2 = (k, cx, lineY, sr, t) => {
+        if (!visible) { vault.hide(); return; }
         const [gL, gR] = gate(cx);
-        drawGateway(vault, gL, gR, lineY, smooth(k / 0.45), { glow: 0.15 + 0.6 * smooth((k - 0.3) / 0.6) });   // brighter as the mist goes in
+        const busy = puffs(2, k, cx, lineY, sr);
+        vault.gate(gL, gR, lineY, smooth(k / 0.45), { glow: 0.15 + 0.6 * smooth((k - 0.3) / 0.6), hold: busy });   // brighter as the mist goes in
+        vault.pool(gL, gR, lineY, 0);
         drawFoam(g, gL, gR, lineY, t, { reduced, alpha: 0.6 });
-        puffs(2, k, cx, lineY, sr);
         chips(k, gL, gR, lineY);
     };
     /**
@@ -382,9 +424,10 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             img.setPosition(left, top); img.setCrop(0, 0, PICTURE.w, E.reform);
             img.setAlpha(key === 'eye_right' ? aEye : aBody);
         }
-        if (!visible) return { iL, iR, sink, gone };
-        if (!shut) {
-            drawGateway(vault, gL, gR, lineY, 1, { glow: 0.75 * (1 - smooth(k / 0.3)) });
+        if (!visible) { vault.hide(); return { iL, iR, sink, gone }; }
+        if (shut) vault.gate(gL, gR, lineY, 0, { level: 0 });
+        else {
+            vault.gate(gL, gR, lineY, 1, { glow: 0.75 * (1 - smooth(k / 0.3)) });
             if (aEye > 0) {   // his own eye (the eye_right layer) shows first in the black, with a small dim glow round it
                 const e = PICTURE.eyeRight, x0 = left + e.x - 4, y0 = top + e.y - 4, x1 = left + e.x + e.w + 4, y1 = top + e.y + e.h + 4;
                 g.fillStyle(C.eye, 0.16 * aEye * (1 - 0.5 * aBody));
@@ -398,7 +441,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         // Black water where the stone goes down, clearing once it is under.
         const W = SCENERY.pillar.width;
         const water = k < 0.62 ? 0 : gone ? Math.max(0, 1 - (k - 0.86) / 0.12) : 1;
-        if (water > 0) drawGateway(vault, gL - W, gR + W, lineY, 0, { water });
+        vault.pool(gL - W, gR + W, lineY, water);
         if (sink > 0 && !gone) {   // spray thrown up along the line while it sinks
             for (let i = 0; i < 40; i++) {
                 const x = Math.round((gL - W + hash(i, 96) * (gR - gL + 2 * W)) / 2) * 2;
@@ -423,8 +466,9 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const e = ending(), n = e?.n ?? 0;
         const k = n >= 1 && n <= 3 ? (reduced ? stillK(n, e.k) : e.k) : 0;
         cues(n, k);
-        g.clear(); deck.clear(); vault.clear();
-        vault.setVisible(visible);
+        g.clear(); deck.clear();
+        if (n !== 2 && n !== 3) vault.hide();
+        if (!visible || n < 1 || n > 3) clearFog();
         const [gL, gR] = gate(cx);
         // His height when the ship hit him (a reload into the ending has none: the high pose).
         const sr = cropRows(rows >= 200 ? rows : cfg.heights?.high ?? 310);
@@ -546,13 +590,14 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             if (p === null) { closeRise(); return; }
             const cam = scene.cameras?.main;
             const vw = cam?.width ?? 844, vh = cam?.height ?? 390;
+            if (riseLayer && (riseLayer.vw !== vw || riseLayer.vh !== vh)) closeRise();   // the game was resized or turned
             if (!riseLayer) {
                 riseLayer = scene.add.container(0, 0).setScrollFactor(0).setDepth(100000);
                 // The same place full screen: sky, sea, and the gate pillars over his cut edges, at his whole-number scale.
                 const sc = wholeScale(vw, vh * 0.8);
                 const line = Math.round(Math.min(vh * 0.78, vh - (metrics().hudPx ?? 0) - 12) / 2) * 2;
                 const left = Math.round(vw / 2 - PICTURE.w * sc / 2);
-                Object.assign(riseLayer, { sc, line, left, imgs: [] });
+                Object.assign(riseLayer, { sc, line, left, vw, vh, imgs: [] });
                 const bg = scene.add.graphics();
                 drawSky(bg, 0, vw, 0, line, sc);
                 bg.fillStyle(SCENERY.sea.base, 1); bg.fillRect(0, line, vw, vh - line);
@@ -586,7 +631,9 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             closeRise();
             for (const img of Object.values(layers)) img.destroy();
             chunk?.destroy();
-            world.destroy(); vault.destroy(); if (strips) for (const st of strips) st.img.destroy(); bits.destroy(); g.destroy(); stone.destroy(); deck.destroy();
+            world.destroy(); vault.destroy(); if (strips) for (const st of strips) st.img.destroy(); bits.destroy(); g.destroy(); deck.destroy(); fog.destroy();
+            for (const h of stone) h.g.destroy();
+            sinkMask?.destroy(); sinkShape?.destroy();
         }
     };
 }

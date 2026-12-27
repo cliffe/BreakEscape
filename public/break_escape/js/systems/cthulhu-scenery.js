@@ -38,7 +38,7 @@ export const SCENERY = Object.freeze({
     // 506-641) at every fight height (low 250 to recoil 330): rows above the waterline, reach from the inner edge.
     // They stop at picture x 188 / 500; his head is never left of x 212 or right of 474.
     lintel: Object.freeze({ top: 372, full: 220, bottom: 204, reach: 124, taper: 80 }),
-    world: Object.freeze({ left: 700, right: 700, up: 760, down: 560 }),   // px drawn round the room
+    world: Object.freeze({ left: 700, right: 700, up: 760, down: 560, margin: 64 }),   // least px drawn round the room
     mist: Object.freeze({ count: 56, ichor: 24, dust: 18, colour: 0x5fae6a, lit: 0x9be08e, dim: 0x2f6a3c,   // 80 clumps and drops at most
         fogDim: 0x2a4640, fog: 0x3a5c50, fogCore: 0x56806a, fogA: Object.freeze([0.75, 0.6, 0.6]) }),   // fog tones near the sea's green
     // The ending. Beat 1: the picture is cut into strips (strip rows each) along a jagged cut (jag px either way) and
@@ -157,12 +157,23 @@ export function drawSeaSpecks(g, L, R, y0, B, outside = () => true, s = 1) {
 }
 
 /**
- * Night sky above the waterline and dark sea below it, round the room picture (rx, ry, rw, rh) and over its pale top
- * band, continuing the wake where it meets the picture's edges. Drawn once per framing; Graphics `g`.
+ * How far the painted world reaches for a camera view viewW x viewH (game px): SCENERY.world, or further where the
+ * view (the player anywhere in the room) could see past that. Sizes it already covers give the same edges.
  */
-export function drawWorld(g, { cx, lineY, rx, ry, rw, rh }) {
-    const W = SCENERY.world, S = SCENERY.sea;
-    const L = even(rx - W.left), R = even(rx + rw + W.right), T = even(lineY - W.up), B = even(ry + rh + W.down);
+export function worldEdges({ lineY, rx, ry, rw, rh, viewW = 0, viewH = 0 }) {
+    const W = SCENERY.world, m = W.margin;
+    const side = viewW / 2 + m;
+    return { L: even(rx - Math.max(W.left, side)), R: even(rx + rw + Math.max(W.right, side)),
+        T: even(lineY - Math.max(W.up, viewH / 2 + m)), B: even(ry + rh + Math.max(W.down, viewH - SCENERY.framing.deckBelowPx + m)) };
+}
+
+/**
+ * Night sky above the waterline and dark sea below it, round the room picture (rx, ry, rw, rh) and over its pale top
+ * band, continuing the wake where it meets the picture's edges. Drawn once per framing and view size; Graphics `g`.
+ */
+export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH }) {
+    const S = SCENERY.sea;
+    const { L, R, T, B } = worldEdges({ lineY, rx, ry, rw, rh, viewW, viewH });
     drawSky(g, L, R, T, lineY);
     // Sea outside the picture: left, right, below.
     g.fillStyle(S.base, 1);
@@ -377,15 +388,6 @@ export function drawPuff(g, x, y, r, colour, alpha) {
         }
         if (inner > 0) for (let dx = -span; dx < -inner; dx += 2) if (((dx + dy) >> 1) & 1) g.fillRect(xc + dx, yc + dy, 2, 2);
     }
-}
-
-/** A Graphics stand-in that drops every cell at or below yMax (the gate sinking under the water). */
-export function clipBelow(g, yMax) {
-    const c = {
-        fillStyle(col, a) { g.fillStyle(col, a); return c; },
-        fillRect(x, y, w, h) { const hh = Math.min(h, yMax - y); if (hh > 0) g.fillRect(x, y, w, hh); return c; }
-    };
-    return c;
 }
 
 /** Bayer 4x4 order of 2 px cells: a cell at (x, y) is on at fill level p (0..1) when p beats its rank. */
@@ -628,29 +630,179 @@ export function dustAt(i, k, E = SCENERY.ending) {
 
 /**
  * The black gateway between the pillars' inner edges x0..x1: black from the waterline up to the lintel ends and an arch
- * between them, filling in from the bottom (p 0..1, dithered), with black water a few rows deep below the line.
+ * between them, filling in from the bottom (p 0..1, dithered), lit green from inside (glow), with black water a few
+ * rows deep below the line. The picture is kept on several Graphics and only what changes is drawn again:
+ *  - body: the solid black as large rects; the fill front, the arch edge and any glow in rows still filling as runs.
+ *  - glow lattices: in a filled row the glow repeats every 4 cells, so each (row, cell of 4, tone) is one dotted line,
+ *    drawn the first time it shows and then only shown or hidden.
+ *  - water: one Graphics a row, for the water inside the gate and for the wider pool (the gate sinking).
+ * make(layer) returns a new Graphics: layer 0 body and water, 1 glow (over the body).
  */
-export function drawGateway(g, x0, x1, lineY, p, { E = SCENERY.ending, L = SCENERY.lintel, water = p, glow = 0 } = {}) {
-    if (p <= 0 && water <= 0) return;
-    const reach = L.reach, mid = (x0 + x1) / 2, half = Math.max(1, (x1 - x0) / 2 - reach);
-    const M = SCENERY.mist;
-    for (let x = even(x0); x < x1; x += 2) {
-        const d = Math.abs(x + 1 - mid);
-        const arch = d < half ? E.archRows * Math.sqrt(1 - (d / half) ** 2) : 0;
-        const H = even(E.top + arch);
-        const reachRows = p * (H + 8);                                   // how far up it has filled
-        for (let dy = 2; p > 0 && dy <= H; dy += 2) {
-            const y = lineY - dy;
-            const q = (reachRows - dy) / 24 + (dy > H - 6 ? -0.4 : 0);   // a dithered edge at the fill front and the arch
-            if (!(q >= 1 || (q > 0 && dither(x, y, q)))) continue;
-            // The deep below is lit green from inside (glow 0..1, strongest at the water), so the hole reads as a hole.
-            const lit = glow * (1 - dy / 110);
-            g.fillStyle(lit > 0 && dither(x + 2, y, lit) ? (dither(x, y + 2, lit * 0.6) ? M.fog : M.fogDim) : E.dark, 1);
-            g.fillRect(x, y, 2, 2);
+export function createGateway(make, { E = SCENERY.ending, L = SCENERY.lintel, M = SCENERY.mist } = {}) {
+    const GLOW_TOP = 110, ROWS = GLOW_TOP / 2 - 1, WATER_ROWS = 5, MAX = 1024;
+    const heights = new Int16Array(MAX), solid = new Int16Array(MAX);
+    const runs = [new Int32Array(24000), new Int32Array(24000), new Int32Array(24000)], count = [0, 0, 0];   // dark, dim, fog
+    const tones = [E.dark, M.fogDim, M.fog];
+    let body = null, bx0 = 0, bx1 = 0, bLine = 0, bp = -1, bGlow = -1, bodyOn = false, cols = 0, filled = 0, held = false;
+    const lattice = new Array(ROWS * 4 * 2).fill(null), shown = new Uint8Array(ROWS * 4);   // shown: 0 none, 1 dim, 2 fog
+    const want = new Uint8Array(ROWS * 4);
+    const pool = () => ({ rows: new Array(WATER_ROWS).fill(null), key: new Int32Array(WATER_ROWS).fill(-1), on: false, x0: 0, x1: 0, line: 0 });
+    const inner = pool(), wide = pool();
+
+    const push = (c, x, y, w) => { const r = runs[c], n = count[c]; if (n + 3 > r.length) return; r[n] = x; r[n + 1] = y; r[n + 2] = w; count[c] = n + 3; };
+
+    const measure = (x0, x1) => {
+        const mid = (x0 + x1) / 2, half = Math.max(1, (x1 - x0) / 2 - L.reach);
+        cols = 0;
+        for (let x = even(x0); x < x1 && cols < MAX; x += 2) {
+            const d = Math.abs(x + 1 - mid);
+            heights[cols++] = even(E.top + (d < half ? E.archRows * Math.sqrt(1 - (d / half) ** 2) : 0));
         }
-        // No rim between the lintel stubs: a thin stone curve there floated in the sky. The dark fades out at its top.
-        for (let dy = 0; dy < 10; dy += 2) if (dither(x, dy, water * (1 - dy / 12))) { g.fillStyle(E.water, 1); g.fillRect(x, lineY + dy, 2, 2); }
+    };
+
+    const drawBody = (x0, lineY, p, glow) => {
+        body.clear();
+        count[0] = count[1] = count[2] = 0;
+        const left = even(x0);
+        let least = 1e9, most = 0;
+        for (let i = 0; i < cols; i++) {
+            const H = heights[i], reach = p * (H + 8);
+            const s = p > 0 ? Math.max(0, Math.floor(Math.min(H - 6, reach - 24) / 2) * 2) : 0;   // solid up to here
+            solid[i] = s; least = Math.min(least, s); most = Math.max(most, Math.min(H, Math.ceil(reach)));
+        }
+        filled = cols ? least : 0;
+        body.fillStyle(E.dark, 1);
+        if (filled > 0) body.fillRect(left, lineY - filled, cols * 2, filled);
+        for (let i = 0; i < cols;) {
+            const s = solid[i];
+            let j = i + 1;
+            while (j < cols && solid[j] === s) j++;
+            if (s > filled) body.fillRect(left + i * 2, lineY - s, (j - i) * 2, s - filled);
+            i = j;
+        }
+        // Above the rows filled everywhere: the dithered front and arch edge, and the glow of rows not yet full.
+        for (let dy = filled + 2; p > 0 && dy <= most; dy += 2) {
+            const y = lineY - dy, lit = glow * (1 - dy / GLOW_TOP);
+            let c = -1, from = 0;
+            for (let i = 0; i <= cols; i++) {
+                let now = -1;
+                if (i < cols && dy <= heights[i]) {
+                    const x = left + i * 2, H = heights[i];
+                    const q = (p * (H + 8) - dy) / 24 + (dy > H - 6 ? -0.4 : 0);
+                    if (q >= 1 || (q > 0 && dither(x, y, q))) {
+                        if (lit > 0 && dither(x + 2, y, lit)) now = dither(x, y + 2, lit * 0.6) ? 2 : 1;
+                        else if (dy > solid[i]) now = 0;
+                    }
+                }
+                if (now !== c) {
+                    if (c >= 0) push(c, left + from * 2, y, (i - from) * 2);
+                    c = now; from = i;
+                }
+            }
+        }
+        for (let c = 0; c < 3; c++) {
+            if (!count[c]) continue;
+            body.fillStyle(tones[c], 1);
+            const r = runs[c];
+            for (let i = 0; i < count[c]; i += 3) body.fillRect(r[i], r[i + 1], r[i + 2], 2);
+        }
+    };
+
+    const dropLattice = () => {
+        for (let i = 0; i < lattice.length; i++) if (lattice[i]) { lattice[i].destroy(); lattice[i] = null; }
+        shown.fill(0);
+    };
+
+    const glowRows = (glow) => {
+        want.fill(0);
+        if (glow <= 0 || !bodyOn) { for (let i = 0; i < shown.length; i++) if (shown[i]) show(i, 0); return; }
+        const left = even(bx0);
+        for (let r = 0; r < ROWS; r++) {
+            const dy = 2 + r * 2;
+            if (dy > filled) continue;                  // still filling: the body draws it
+            const lit = glow * (1 - dy / GLOW_TOP), y = bLine - dy;
+            for (let c = 0; c < 4 && c < cols; c++) {
+                const x = left + c * 2;
+                if (dither(x + 2, y, lit)) want[r * 4 + c] = dither(x, y + 2, lit * 0.6) ? 2 : 1;
+            }
+        }
+        for (let i = 0; i < shown.length; i++) if (want[i] !== shown[i]) show(i, want[i]);
+    };
+    function show(i, tone) {
+        if (shown[i]) lattice[i * 2 + shown[i] - 1].setVisible(false);
+        shown[i] = tone;
+        if (!tone) return;
+        let g = lattice[i * 2 + tone - 1];
+        if (!g) {
+            g = lattice[i * 2 + tone - 1] = make(1);
+            const c = i % 4, y = bLine - 2 - ((i - c) / 4) * 2, left = even(bx0);
+            g.fillStyle(tones[tone], 1);
+            for (let col = c; col < cols; col += 4) g.fillRect(left + col * 2, y, 2, 2);
+        }
+        g.setVisible(true);
     }
+
+    const water = (P, x0, x1, lineY, level) => {
+        const moved = x0 !== P.x0 || x1 !== P.x1 || lineY !== P.line;
+        P.x0 = x0; P.x1 = x1; P.line = lineY;
+        const on = level > 0;
+        for (let r = 0; r < WATER_ROWS; r++) {
+            if (moved) P.key[r] = -1;
+            if (!on) { if (P.on) P.rows[r]?.setVisible(false); continue; }
+            const dy = r * 2, lv = level * (1 - dy / 12);
+            const rank = Math.max(0, Math.min(16, Math.ceil(lv * 16 - 0.5)));   // how many of the 16 Bayer ranks are on
+            let g = P.rows[r];
+            if (!g) g = P.rows[r] = make(0);
+            g.setVisible(true);
+            if (P.key[r] === rank) continue;
+            P.key[r] = rank; g.clear(); g.fillStyle(E.water, 1);
+            let from = null;
+            for (let x = even(x0); x < x1; x += 2) {
+                if (dither(x, dy, lv)) { if (from === null) from = x; }
+                else if (from !== null) { g.fillRect(from, lineY + dy, x - from, 2); from = null; }
+                if (from !== null && x + 2 >= x1) { g.fillRect(from, lineY + dy, x + 2 - from, 2); from = null; }
+            }
+        }
+        P.on = on;
+    };
+
+    return {
+        /**
+         * The black between x0 and x1 at fill p with its glow and the water under it; p <= 0 and water 0 hides it.
+         * hold: this frame is already busy, so the moving fill front may wait for the next (never two frames running).
+         */
+        gate(x0, x1, lineY, p, { glow = 0, level = p, hold = false } = {}) {
+            const on = p > 0;
+            if (on) {
+                const g6 = glow > 0 ? glow : 0;
+                if (!body) body = make(0);
+                if (x0 !== bx0 || x1 !== bx1 || lineY !== bLine) { bx0 = x0; bx1 = x1; bLine = lineY; bp = -1; measure(x0, x1); dropLattice(); }
+                // The body depends on the glow only in the rows still filling.
+                if (p !== bp || (g6 !== bGlow && filled < GLOW_TOP - 2)) {
+                    if (hold && !held && bp >= 0) held = true;
+                    else { held = false; bp = p; bGlow = g6; drawBody(x0, lineY, p, g6); }
+                }
+            }
+            if (body && on !== bodyOn) body.setVisible(on);
+            bodyOn = on;
+            glowRows(on ? glow : 0);
+            water(inner, x0, x1, lineY, level);
+        },
+        /** The wider black pool along the line (no gateway), at level 0..1. */
+        pool(x0, x1, lineY, level) { water(wide, x0, x1, lineY, level); },
+        hide() {
+            if (body && bodyOn) body.setVisible(false);
+            bodyOn = false;
+            glowRows(0);
+            water(inner, inner.x0, inner.x1, inner.line, 0);
+            water(wide, wide.x0, wide.x1, wide.line, 0);
+        },
+        destroy() {
+            body?.destroy(); body = null;
+            dropLattice();
+            for (const P of [inner, wide]) for (const g of P.rows) g?.destroy();
+        }
+    };
 }
 
 /**
