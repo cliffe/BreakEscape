@@ -1275,7 +1275,7 @@ export default class PhoneChatConversation {
         });
         if (tags.length > 0) this.processTags(tags);
 
-        const choices = (story.currentChoices || []).map((c, i) => ({ text: c.text, index: i }));
+        const choices = PhoneChatConversation.uiChoices(story);
         const hasEnded = !story.canContinue && choices.length === 0;
         if (hasEnded) this.storyEnded = true;
         this.recordChoiceGlobals();     // the re-run's choices were evaluated under today's globals
@@ -1289,6 +1289,12 @@ export default class PhoneChatConversation {
             replayedSteps: replayed,
             result: { text: '', choices, tags, canContinue: false, hasEnded }
         };
+    }
+
+    /** The story's resting choices as the UI takes them; tags carry `#kind:` and the like. */
+    static uiChoices(story) {
+        return (story.currentChoices || []).map((c, i) =>
+            ({ text: c.text, index: i, tags: Array.isArray(c.tags) ? c.tags.slice() : [] }));
     }
 
     /**
@@ -1349,7 +1355,7 @@ export default class PhoneChatConversation {
      *    put back, so the re-entry counts as nothing.
      * Observer detached throughout, so nothing is written or emitted.
      * @param {Function} syncGlobals - (story) => void, writes the current globals in
-     * @returns {{status: 'none'|'unchanged'|'refreshed', choices?: {text: string, index: number}[]}}
+     * @returns {{status: 'none'|'unchanged'|'refreshed', choices?: {text: string, index: number, tags: string[]}[]}}
      */
     reevaluateChoicesLive(syncGlobals) {
         const story = this.engine?.story;
@@ -1426,7 +1432,7 @@ export default class PhoneChatConversation {
                 return { status: 'none' };
             }
             syncedState = null;     // applied: keep it
-            return { status: 'refreshed', choices: landed.map((text, index) => ({ text, index })) };
+            return { status: 'refreshed', choices: PhoneChatConversation.uiChoices(story) };
         } catch (e) {
             console.warn('⚠️ Live choice re-evaluation failed:', e.message);
             return { status: 'none' };
