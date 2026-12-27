@@ -373,6 +373,17 @@ test('early Deep One up: the creature waits; it comes once the early one is down
     assert.deepEqual([g.globals.tide_sleeper_beast_up, g.log.together, g.boatman()], [true, [], 0]);
 });
 
+test('early Deep One up: the walker\'s warning waits, so it does not come onto the terrace during that fight', () => {
+    const g = game();
+    g.set('tide_sleeper_deep_a_up', true);
+    g.set('tide_sleeper_due', true);
+    g.wait(60000);
+    assert.equal(g.globals.tide_sleeper_warned, false, 'held');
+    g.set('tide_sleeper_deep_a_up', false);
+    g.wait(3000);
+    assert.equal(g.globals.tide_sleeper_warned, true, 'warned once it is down');
+});
+
 test('early Deep One never beaten: past its 4-minute limit the creature never comes; the boatman once', () => {
     const g = cost();
     g.set('lodge_deep_a_entry', true);
