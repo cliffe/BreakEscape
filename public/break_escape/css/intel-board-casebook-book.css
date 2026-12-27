@@ -311,6 +311,9 @@
 /* the marked star is 32px art, drawn at 32px on the tile's lower corner (the "new" square has the upper one) */
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-tile .ded-badge[src$="/star.png"] { width: 32px; height: 32px; top: auto; bottom: -8px; right: -8px; image-rendering: pixelated; }
 
+/* the ledger's role takes up to two lines (phones hide it) */
+:root .ded-root[data-casebook="book"] .ded-book-row .ded-role { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+
 /* a laptop (1001px to 1400px wide): the ledger page gets more of the spread, so names keep their room */
 @media (min-width: 1001px) and (max-width: 1400px) and (min-height: 561px) {
     :root .ded-root[data-casebook="book"] .ded-book-spread { grid-template-columns: minmax(0, 1.35fr) 16px minmax(0, 1fr); }
