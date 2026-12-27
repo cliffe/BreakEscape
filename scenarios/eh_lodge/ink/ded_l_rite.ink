@@ -10,20 +10,20 @@ VAR pq_ded_l_hargreaves_revealed = false
 -> END
 
 === quayle_unmask ===
-Narrator: A figure lowers its hood. Professor Harriet Quayle, chair of the Society.
+Narrator: A figure lowers its hood. It's Professor Harriet Quayle.
 { pq_ded_l_quayle_revealed:
-    Prof. Harriet Quayle: You already knew. You put the slides in my hand yourself. #exit_conversation
+    Prof. Harriet Quayle: You put the slides in my hand yourself. Now be quiet and hear me read them. #exit_conversation
 - else:
-    Prof. Harriet Quayle: You never saw it, did you? Few did. #exit_conversation
+    Prof. Harriet Quayle: Eleven years in the chair, and nobody asked what I read down here. Tonight I read Father Dagon awake. #exit_conversation
 }
 -> END
 
 === menon_unmask ===
 Narrator: A figure lowers its hood. Ravi Menon, from the AV desk.
 { pq_ded_l_menon_revealed:
-    Ravi Menon: You already knew. You took the names from my hand. #exit_conversation
+    Ravi Menon: You got the names out of my bag for me. I know them by heart now. Listen. #exit_conversation
 - else:
-    Ravi Menon: You never saw it, did you? Few did. #exit_conversation
+    Ravi Menon: Everyone thought I just fixed the projector. I'm the one calling the names, and each one wakes Father Dagon a little more. #exit_conversation
 }
 -> END
 
@@ -32,16 +32,16 @@ Narrator: A figure lowers its hood. Delphine Oduya, the book dealer.
 { pq_ded_l_oduya_revealed:
     Delphine Oduya: You already knew. You traced it to my own hand. #exit_conversation
 - else:
-    Delphine Oduya: You never saw it, did you? I keep my provenance clean. #exit_conversation
+    Delphine Oduya: Every sale notice in my name was a summons. Every one went out, and Father Dagon has answered. #exit_conversation
 }
 -> END
 
 === wrona_unmask ===
 Narrator: A figure lowers its hood. Tomasz Wrona, the harbour pilot.
 { pq_ded_l_wrona_revealed:
-    Tomasz Wrona: You already knew. You read the water for me yourself. #exit_conversation
+    Tomasz Wrona: You copied the tide off my tablet yourself. Now watch it come in. #exit_conversation
 - else:
-    Tomasz Wrona: You never read it, did you? The sea hides its own. #exit_conversation
+    Tomasz Wrona: Thirty years I brought the big ships in. Tonight I bring Father Dagon in on the high tide. #exit_conversation
 }
 -> END
 
@@ -50,7 +50,7 @@ Narrator: A figure lowers its hood. Mei Lin Hargreaves, the new folklore student
 { pq_ded_l_hargreaves_revealed:
     Mei Lin Hargreaves: You already knew. You handed me the phone yourself. #exit_conversation
 - else:
-    Mei Lin Hargreaves: The quiet new girl. Nobody ever suspects the quiet new girl. #exit_conversation
+    Mei Lin Hargreaves: Nobody watches the new student. I copied the Codex page by page under your noses, and tonight it wakes him. #exit_conversation
 }
 -> END
 

@@ -337,6 +337,575 @@ export const ART_SETS = {
             image('camp_n_jacket_hooks', 'art_holding/camp_k/objects/camp_n_jacket_hooks.png'),
         ],
     },
+    // ---------------------------------------------------------------------------------------------------------------
+    // Eldritch Hacker 3 (eh03), the ship: one set per room type, `sprites: []` as above, and the ship's doors.
+    // ---------------------------------------------------------------------------------------------------------------
+    eh03_ship_doors: {
+        note: 'eh03 ship door style eh_ship (selected by naming the style)',
+        files: [],
+        doorStyles: ['eh_ship'],
+    },
+    eh03_foredeck: {
+        note: 'eh03 ship foredeck (outdoor); gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03d_foredeck', 'rooms/room_eh03d_foredeck.json'),
+            image('eh03_rope', 'art_holding/eh03/objects/eh03_rope.png'),
+            image('eh03d_bitts', 'art_holding/eh03d/objects/eh03d_bitts.png'),
+            image('eh03d_container', 'art_holding/eh03d/objects/eh03d_container.png'),
+            image('eh03d_container_b', 'art_holding/eh03d/objects/eh03d_container_b.png'),
+            image('eh03d_mast', 'art_holding/eh03d/objects/eh03d_mast.png'),
+            image('eh03d_mast_m', 'art_holding/eh03d/objects/eh03d_mast_m.png'),
+            image('eh03d_vent', 'art_holding/eh03d/objects/eh03d_vent.png'),
+            image('eh03d_vent_m', 'art_holding/eh03d/objects/eh03d_vent_m.png'),
+            image('eh03d_windlass', 'art_holding/eh03d/objects/eh03d_windlass.png'),
+            image('eh03d_windlass_m', 'art_holding/eh03d/objects/eh03d_windlass_m.png'),
+            image('room_eh03d_foredeck', 'art_holding/eh03d/room_eh03d_foredeck.png'),
+        ],
+    },
+    eh03_bridge: {
+        note: 'eh03 ship bridge; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03_bridge', 'rooms/room_eh03_bridge.json'),
+            image('eh03_helm', 'art_holding/eh03/objects/eh03_helm.png'),
+            image('eh03_radar', 'art_holding/eh03/objects/eh03_radar.png'),
+            image('eh03_red_bulkhead', 'art_holding/eh03/objects/eh03_red_bulkhead.png'),
+            image('eh03_rope', 'art_holding/eh03/objects/eh03_rope.png'),
+            image('eh03h_boots', 'art_holding/eh03h/objects/eh03h_boots.png'),
+            image('eh03h_bucket', 'art_holding/eh03h/objects/eh03h_bucket.png'),
+            image('eh03h_chart_bin', 'art_holding/eh03h/objects/eh03h_chart_bin.png'),
+            image('eh03h_chart_flat', 'art_holding/eh03h/objects/eh03h_chart_flat.png'),
+            image('eh03h_chart_table', 'art_holding/eh03h/objects/eh03h_chart_table.png'),
+            image('eh03h_clock', 'art_holding/eh03h/objects/eh03h_clock.png'),
+            image('eh03h_console', 'art_holding/eh03h/objects/eh03h_console.png'),
+            image('eh03h_crate', 'art_holding/eh03h/objects/eh03h_crate.png'),
+            image('eh03h_extinguisher', 'art_holding/eh03h/objects/eh03h_extinguisher.png'),
+            image('eh03h_kitbag', 'art_holding/eh03h/objects/eh03h_kitbag.png'),
+            image('eh03h_lantern', 'art_holding/eh03h/objects/eh03h_lantern.png'),
+            image('eh03h_lifejackets', 'art_holding/eh03h/objects/eh03h_lifejackets.png'),
+            image('eh03h_locker', 'art_holding/eh03h/objects/eh03h_locker.png'),
+            image('eh03h_logs', 'art_holding/eh03h/objects/eh03h_logs.png'),
+            image('eh03h_parka_chair', 'art_holding/eh03h/objects/eh03h_parka_chair.png'),
+            image('room_eh03_bridge', 'art_holding/eh03/room_eh03_bridge.png'),
+        ],
+    },
+    eh03_captain_cabin: {
+        note: 'eh03 ship captain\'s cabin; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03a_captain_cabin', 'rooms/room_eh03a_captain_cabin.json'),
+            image('eh03a_captain_armchair', 'art_holding/eh03a/objects/eh03a_captain_armchair.png'),
+            image('eh03a_captain_basin', 'art_holding/eh03a/objects/eh03a_captain_basin.png'),
+            image('eh03a_captain_books', 'art_holding/eh03a/objects/eh03a_captain_books.png'),
+            image('eh03a_captain_bucket', 'art_holding/eh03a/objects/eh03a_captain_bucket.png'),
+            image('eh03a_captain_bunk', 'art_holding/eh03a/objects/eh03a_captain_bunk.png'),
+            image('eh03a_captain_chair', 'art_holding/eh03a/objects/eh03a_captain_chair.png'),
+            image('eh03a_captain_charts', 'art_holding/eh03a/objects/eh03a_captain_charts.png'),
+            image('eh03a_captain_clock', 'art_holding/eh03a/objects/eh03a_captain_clock.png'),
+            image('eh03a_captain_crate', 'art_holding/eh03a/objects/eh03a_captain_crate.png'),
+            image('eh03a_captain_desk', 'art_holding/eh03a/objects/eh03a_captain_desk.png'),
+            image('eh03a_captain_duffel', 'art_holding/eh03a/objects/eh03a_captain_duffel.png'),
+            image('eh03a_captain_floorbooks', 'art_holding/eh03a/objects/eh03a_captain_floorbooks.png'),
+            image('eh03a_captain_greatcoat', 'art_holding/eh03a/objects/eh03a_captain_greatcoat.png'),
+            image('eh03a_captain_lifejacket', 'art_holding/eh03a/objects/eh03a_captain_lifejacket.png'),
+            image('eh03a_captain_locker', 'art_holding/eh03a/objects/eh03a_captain_locker.png'),
+            image('eh03a_captain_newspaper', 'art_holding/eh03a/objects/eh03a_captain_newspaper.png'),
+            image('eh03a_captain_oilskin', 'art_holding/eh03a/objects/eh03a_captain_oilskin.png'),
+            image('eh03a_captain_seaboots', 'art_holding/eh03a/objects/eh03a_captain_seaboots.png'),
+            image('eh03a_captain_seachest', 'art_holding/eh03a/objects/eh03a_captain_seachest.png'),
+            image('eh03a_captain_sickstool', 'art_holding/eh03a/objects/eh03a_captain_sickstool.png'),
+            image('eh03a_captain_slippers', 'art_holding/eh03a/objects/eh03a_captain_slippers.png'),
+            image('room_eh03a_captain_cabin', 'art_holding/eh03a/room_eh03a_captain_cabin.png'),
+        ],
+    },
+    eh03_radio_room: {
+        note: 'eh03 ship radio room; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03a_radio_room', 'rooms/room_eh03a_radio_room.json'),
+            image('eh03a_radio_bench', 'art_holding/eh03a/objects/eh03a_radio_bench.png'),
+            image('eh03a_radio_boxbig', 'art_holding/eh03a/objects/eh03a_radio_boxbig.png'),
+            image('eh03a_radio_boxsmall', 'art_holding/eh03a/objects/eh03a_radio_boxsmall.png'),
+            image('eh03a_radio_bucket', 'art_holding/eh03a/objects/eh03a_radio_bucket.png'),
+            image('eh03a_radio_chair', 'art_holding/eh03a/objects/eh03a_radio_chair.png'),
+            image('eh03a_radio_clock', 'art_holding/eh03a/objects/eh03a_radio_clock.png'),
+            image('eh03a_radio_crate', 'art_holding/eh03a/objects/eh03a_radio_crate.png'),
+            image('eh03a_radio_desk', 'art_holding/eh03a/objects/eh03a_radio_desk.png'),
+            image('eh03a_radio_floorcoil', 'art_holding/eh03a/objects/eh03a_radio_floorcoil.png'),
+            image('eh03a_radio_headset', 'art_holding/eh03a/objects/eh03a_radio_headset.png'),
+            image('eh03a_radio_manuals', 'art_holding/eh03a/objects/eh03a_radio_manuals.png'),
+            image('eh03a_radio_papers', 'art_holding/eh03a/objects/eh03a_radio_papers.png'),
+            image('eh03a_radio_parts', 'art_holding/eh03a/objects/eh03a_radio_parts.png'),
+            image('eh03a_radio_rack', 'art_holding/eh03a/objects/eh03a_radio_rack.png'),
+            image('eh03a_radio_roster', 'art_holding/eh03a/objects/eh03a_radio_roster.png'),
+            image('eh03a_radio_sparecoil', 'art_holding/eh03a/objects/eh03a_radio_sparecoil.png'),
+            image('eh03a_radio_spares', 'art_holding/eh03a/objects/eh03a_radio_spares.png'),
+            image('eh03a_radio_spool', 'art_holding/eh03a/objects/eh03a_radio_spool.png'),
+            image('eh03a_radio_toolbox', 'art_holding/eh03a/objects/eh03a_radio_toolbox.png'),
+            image('room_eh03a_radio_room', 'art_holding/eh03a/room_eh03a_radio_room.png'),
+        ],
+    },
+    eh03_mess: {
+        note: 'eh03 ship mess; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03e_mess', 'rooms/room_eh03e_mess.json'),
+            image('eh03e_mess_bench_an', 'art_holding/eh03e/objects/eh03e_mess_bench_an.png'),
+            image('eh03e_mess_bench_as', 'art_holding/eh03e/objects/eh03e_mess_bench_as.png'),
+            image('eh03e_mess_bench_bn', 'art_holding/eh03e/objects/eh03e_mess_bench_bn.png'),
+            image('eh03e_mess_bench_bs', 'art_holding/eh03e/objects/eh03e_mess_bench_bs.png'),
+            image('eh03e_mess_boots', 'art_holding/eh03e/objects/eh03e_mess_boots.png'),
+            image('eh03e_mess_boxes', 'art_holding/eh03e/objects/eh03e_mess_boxes.png'),
+            image('eh03e_mess_bucket', 'art_holding/eh03e/objects/eh03e_mess_bucket.png'),
+            image('eh03e_mess_calendar', 'art_holding/eh03e/objects/eh03e_mess_calendar.png'),
+            image('eh03e_mess_clock', 'art_holding/eh03e/objects/eh03e_mess_clock.png'),
+            image('eh03e_mess_coat_a', 'art_holding/eh03e/objects/eh03e_mess_coat_a.png'),
+            image('eh03e_mess_coat_b', 'art_holding/eh03e/objects/eh03e_mess_coat_b.png'),
+            image('eh03e_mess_coat_c', 'art_holding/eh03e/objects/eh03e_mess_coat_c.png'),
+            image('eh03e_mess_cot', 'art_holding/eh03e/objects/eh03e_mess_cot.png'),
+            image('eh03e_mess_cotbottle', 'art_holding/eh03e/objects/eh03e_mess_cotbottle.png'),
+            image('eh03e_mess_counter', 'art_holding/eh03e/objects/eh03e_mess_counter.png'),
+            image('eh03e_mess_counter2', 'art_holding/eh03e/objects/eh03e_mess_counter2.png'),
+            image('eh03e_mess_extinguisher', 'art_holding/eh03e/objects/eh03e_mess_extinguisher.png'),
+            image('eh03e_mess_fridge', 'art_holding/eh03e/objects/eh03e_mess_fridge.png'),
+            image('eh03e_mess_lifebuoy', 'art_holding/eh03e/objects/eh03e_mess_lifebuoy.png'),
+            image('eh03e_mess_newspaper', 'art_holding/eh03e/objects/eh03e_mess_newspaper.png'),
+            image('eh03e_mess_noticeboard', 'art_holding/eh03e/objects/eh03e_mess_noticeboard.png'),
+            image('eh03e_mess_potatoes', 'art_holding/eh03e/objects/eh03e_mess_potatoes.png'),
+            image('eh03e_mess_shelving', 'art_holding/eh03e/objects/eh03e_mess_shelving.png'),
+            image('eh03e_mess_slippers', 'art_holding/eh03e/objects/eh03e_mess_slippers.png'),
+            image('eh03e_mess_stool', 'art_holding/eh03e/objects/eh03e_mess_stool.png'),
+            image('eh03e_mess_table_a', 'art_holding/eh03e/objects/eh03e_mess_table_a.png'),
+            image('eh03e_mess_table_b', 'art_holding/eh03e/objects/eh03e_mess_table_b.png'),
+            image('room_eh03e_mess', 'art_holding/eh03e/room_eh03e_mess.png'),
+        ],
+    },
+    eh03_crew_corridor: {
+        note: 'eh03 ship crew corridor; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03c_corridor', 'rooms/room_eh03c_corridor.json'),
+            image('eh03c_corridor_boots', 'art_holding/eh03c/objects/eh03c_corridor_boots.png'),
+            image('eh03c_corridor_breaker', 'art_holding/eh03c/objects/eh03c_corridor_breaker.png'),
+            image('eh03c_corridor_cabledrum', 'art_holding/eh03c/objects/eh03c_corridor_cabledrum.png'),
+            image('eh03c_corridor_coat_a', 'art_holding/eh03c/objects/eh03c_corridor_coat_a.png'),
+            image('eh03c_corridor_coat_b', 'art_holding/eh03c/objects/eh03c_corridor_coat_b.png'),
+            image('eh03c_corridor_crate', 'art_holding/eh03c/objects/eh03c_corridor_crate.png'),
+            image('eh03c_corridor_extinguisher', 'art_holding/eh03c/objects/eh03c_corridor_extinguisher.png'),
+            image('eh03c_corridor_firebuckets', 'art_holding/eh03c/objects/eh03c_corridor_firebuckets.png'),
+            image('eh03c_corridor_hose', 'art_holding/eh03c/objects/eh03c_corridor_hose.png'),
+            image('eh03c_corridor_hosereel', 'art_holding/eh03c/objects/eh03c_corridor_hosereel.png'),
+            image('eh03c_corridor_kitbag', 'art_holding/eh03c/objects/eh03c_corridor_kitbag.png'),
+            image('eh03c_corridor_lamp0', 'art_holding/eh03c/objects/eh03c_corridor_lamp0.png'),
+            image('eh03c_corridor_lamp1', 'art_holding/eh03c/objects/eh03c_corridor_lamp1.png'),
+            image('eh03c_corridor_lamp2', 'art_holding/eh03c/objects/eh03c_corridor_lamp2.png'),
+            image('eh03c_corridor_lamp3', 'art_holding/eh03c/objects/eh03c_corridor_lamp3.png'),
+            image('eh03c_corridor_lantern', 'art_holding/eh03c/objects/eh03c_corridor_lantern.png'),
+            image('eh03c_corridor_lifejacket', 'art_holding/eh03c/objects/eh03c_corridor_lifejacket.png'),
+            image('eh03c_corridor_lockers', 'art_holding/eh03c/objects/eh03c_corridor_lockers.png'),
+            image('eh03c_corridor_mop', 'art_holding/eh03c/objects/eh03c_corridor_mop.png'),
+            image('eh03c_corridor_mopbucket', 'art_holding/eh03c/objects/eh03c_corridor_mopbucket.png'),
+            image('eh03c_corridor_rucksack', 'art_holding/eh03c/objects/eh03c_corridor_rucksack.png'),
+            image('eh03c_corridor_souwester', 'art_holding/eh03c/objects/eh03c_corridor_souwester.png'),
+            image('eh03c_corridor_thermometer', 'art_holding/eh03c/objects/eh03c_corridor_thermometer.png'),
+            image('eh03c_corridor_ventfan', 'art_holding/eh03c/objects/eh03c_corridor_ventfan.png'),
+            image('room_eh03c_corridor', 'art_holding/eh03c/room_eh03c_corridor.png'),
+        ],
+    },
+    eh03_cabin_dev: {
+        note: 'eh03 ship Dev cabin; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03f_dev', 'rooms/room_eh03f_dev.json'),
+            image('eh03f_dev_amp', 'art_holding/eh03f/objects/eh03f_dev_amp.png'),
+            image('eh03f_dev_bedroll', 'art_holding/eh03f/objects/eh03f_dev_bedroll.png'),
+            image('eh03f_dev_book', 'art_holding/eh03f/objects/eh03f_dev_book.png'),
+            image('eh03f_dev_bunk', 'art_holding/eh03f/objects/eh03f_dev_bunk.png'),
+            image('eh03f_dev_chest', 'art_holding/eh03f/objects/eh03f_dev_chest.png'),
+            image('eh03f_dev_locker', 'art_holding/eh03f/objects/eh03f_dev_locker.png'),
+            image('eh03f_dev_socks', 'art_holding/eh03f/objects/eh03f_dev_socks.png'),
+            image('eh03f_dev_trainers', 'art_holding/eh03f/objects/eh03f_dev_trainers.png'),
+            image('room_eh03f_dev', 'art_holding/eh03f/room_eh03f_dev.png'),
+        ],
+    },
+    eh03_cabin_joan: {
+        note: 'eh03 ship Joan cabin; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03f_joan', 'rooms/room_eh03f_joan.json'),
+            image('eh03f_joan_bunk', 'art_holding/eh03f/objects/eh03f_joan_bunk.png'),
+            image('eh03f_joan_chest', 'art_holding/eh03f/objects/eh03f_joan_chest.png'),
+            image('eh03f_joan_locker', 'art_holding/eh03f/objects/eh03f_joan_locker.png'),
+            image('eh03f_joan_slippers', 'art_holding/eh03f/objects/eh03f_joan_slippers.png'),
+            image('eh03f_joan_stool', 'art_holding/eh03f/objects/eh03f_joan_stool.png'),
+            image('eh03f_joan_wool', 'art_holding/eh03f/objects/eh03f_joan_wool.png'),
+            image('room_eh03f_joan', 'art_holding/eh03f/room_eh03f_joan.png'),
+        ],
+    },
+    eh03_cabin_conor: {
+        note: 'eh03 ship Conor cabin; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03f_conor', 'rooms/room_eh03f_conor.json'),
+            image('eh03f_conor_bottle', 'art_holding/eh03f/objects/eh03f_conor_bottle.png'),
+            image('eh03f_conor_bunk', 'art_holding/eh03f/objects/eh03f_conor_bunk.png'),
+            image('eh03f_conor_chest', 'art_holding/eh03f/objects/eh03f_conor_chest.png'),
+            image('eh03f_conor_dumbbell_a', 'art_holding/eh03f/objects/eh03f_conor_dumbbell_a.png'),
+            image('eh03f_conor_dumbbell_b', 'art_holding/eh03f/objects/eh03f_conor_dumbbell_b.png'),
+            image('eh03f_conor_locker', 'art_holding/eh03f/objects/eh03f_conor_locker.png'),
+            image('eh03f_conor_rucksack', 'art_holding/eh03f/objects/eh03f_conor_rucksack.png'),
+            image('eh03f_conor_socks', 'art_holding/eh03f/objects/eh03f_conor_socks.png'),
+            image('eh03f_conor_trainers', 'art_holding/eh03f/objects/eh03f_conor_trainers.png'),
+            image('room_eh03f_conor', 'art_holding/eh03f/room_eh03f_conor.png'),
+        ],
+    },
+    eh03_cabin_luis: {
+        note: 'eh03 ship Luis cabin; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03f_luis', 'rooms/room_eh03f_luis.json'),
+            image('eh03f_luis_boots', 'art_holding/eh03f/objects/eh03f_luis_boots.png'),
+            image('eh03f_luis_bunk', 'art_holding/eh03f/objects/eh03f_luis_bunk.png'),
+            image('eh03f_luis_desk', 'art_holding/eh03f/objects/eh03f_luis_desk.png'),
+            image('eh03f_luis_kitbag', 'art_holding/eh03f/objects/eh03f_luis_kitbag.png'),
+            image('eh03f_luis_locker', 'art_holding/eh03f/objects/eh03f_luis_locker.png'),
+            image('eh03f_luis_plate', 'art_holding/eh03f/objects/eh03f_luis_plate.png'),
+            image('eh03f_luis_souwester', 'art_holding/eh03f/objects/eh03f_luis_souwester.png'),
+            image('room_eh03f_luis', 'art_holding/eh03f/room_eh03f_luis.png'),
+        ],
+    },
+    eh03_cabin_beatrix: {
+        note: 'eh03 ship Beatrix cabin; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03f_beatrix', 'rooms/room_eh03f_beatrix.json'),
+            image('eh03f_beatrix_book_floor', 'art_holding/eh03f/objects/eh03f_beatrix_book_floor.png'),
+            image('eh03f_beatrix_books_floor', 'art_holding/eh03f/objects/eh03f_beatrix_books_floor.png'),
+            image('eh03f_beatrix_boots', 'art_holding/eh03f/objects/eh03f_beatrix_boots.png'),
+            image('eh03f_beatrix_bunk', 'art_holding/eh03f/objects/eh03f_beatrix_bunk.png'),
+            image('eh03f_beatrix_desk', 'art_holding/eh03f/objects/eh03f_beatrix_desk.png'),
+            image('eh03f_beatrix_kettle', 'art_holding/eh03f/objects/eh03f_beatrix_kettle.png'),
+            image('eh03f_beatrix_locker', 'art_holding/eh03f/objects/eh03f_beatrix_locker.png'),
+            image('room_eh03f_beatrix', 'art_holding/eh03f/room_eh03f_beatrix.png'),
+        ],
+    },
+    eh03_engine_control: {
+        note: 'eh03 ship engine control; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03c_engine', 'rooms/room_eh03c_engine.json'),
+            image('eh03c_engine_bench', 'art_holding/eh03c/objects/eh03c_engine_bench.png'),
+            image('eh03c_engine_bucket', 'art_holding/eh03c/objects/eh03c_engine_bucket.png'),
+            image('eh03c_engine_console', 'art_holding/eh03c/objects/eh03c_engine_console.png'),
+            image('eh03c_engine_diesel_a', 'art_holding/eh03c/objects/eh03c_engine_diesel_a.png'),
+            image('eh03c_engine_diesel_b', 'art_holding/eh03c/objects/eh03c_engine_diesel_b.png'),
+            image('eh03c_engine_drums', 'art_holding/eh03c/objects/eh03c_engine_drums.png'),
+            image('eh03c_engine_extinguisher', 'art_holding/eh03c/objects/eh03c_engine_extinguisher.png'),
+            image('eh03c_engine_filters', 'art_holding/eh03c/objects/eh03c_engine_filters.png'),
+            image('eh03c_engine_generator', 'art_holding/eh03c/objects/eh03c_engine_generator.png'),
+            image('eh03c_engine_gloves', 'art_holding/eh03c/objects/eh03c_engine_gloves.png'),
+            image('eh03c_engine_hardhat', 'art_holding/eh03c/objects/eh03c_engine_hardhat.png'),
+            image('eh03c_engine_hosecoil', 'art_holding/eh03c/objects/eh03c_engine_hosecoil.png'),
+            image('eh03c_engine_manifold', 'art_holding/eh03c/objects/eh03c_engine_manifold.png'),
+            image('eh03c_engine_pump', 'art_holding/eh03c/objects/eh03c_engine_pump.png'),
+            image('eh03c_engine_rags', 'art_holding/eh03c/objects/eh03c_engine_rags.png'),
+            image('eh03c_engine_receiver', 'art_holding/eh03c/objects/eh03c_engine_receiver.png'),
+            image('eh03c_engine_spares', 'art_holding/eh03c/objects/eh03c_engine_spares.png'),
+            image('eh03c_engine_switchgear', 'art_holding/eh03c/objects/eh03c_engine_switchgear.png'),
+            image('eh03c_engine_thermos', 'art_holding/eh03c/objects/eh03c_engine_thermos.png'),
+            image('eh03c_engine_toolbench', 'art_holding/eh03c/objects/eh03c_engine_toolbench.png'),
+            image('eh03c_engine_toolbox', 'art_holding/eh03c/objects/eh03c_engine_toolbox.png'),
+            image('room_eh03c_engine', 'art_holding/eh03c/room_eh03c_engine.png'),
+        ],
+    },
+    eh03_cargo_hold: {
+        note: 'eh03 ship cargo hold; gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03g_cargo', 'rooms/room_eh03g_cargo.json'),
+            image('eh03b_chain_heap', 'art_holding/eh03b/objects/eh03b_chain_heap.png'),
+            image('eh03b_crates', 'art_holding/eh03b/objects/eh03b_crates.png'),
+            image('eh03b_drums', 'art_holding/eh03b/objects/eh03b_drums.png'),
+            image('eh03b_paint_tin', 'art_holding/eh03b/objects/eh03b_paint_tin.png'),
+            image('eh03c_bucket_water', 'art_holding/eh03c/objects/eh03c_bucket_water.png'),
+            image('eh03c_chest_green', 'art_holding/eh03c/objects/eh03c_chest_green.png'),
+            image('eh03c_chest_wood', 'art_holding/eh03c/objects/eh03c_chest_wood.png'),
+            image('eh03c_engine_hardhat', 'art_holding/eh03c/objects/eh03c_engine_hardhat.png'),
+            image('eh03c_lantern', 'art_holding/eh03c/objects/eh03c_lantern.png'),
+            image('eh03d_container', 'art_holding/eh03d/objects/eh03d_container.png'),
+            image('eh03d_container_b', 'art_holding/eh03d/objects/eh03d_container_b.png'),
+            image('eh03g_bulkhead', 'art_holding/eh03g/objects/eh03g_bulkhead.png'),
+            image('eh03g_chain', 'art_holding/eh03g/objects/eh03g_chain.png'),
+            image('eh03g_fenders', 'art_holding/eh03g/objects/eh03g_fenders.png'),
+            image('eh03g_hoist', 'art_holding/eh03g/objects/eh03g_hoist.png'),
+            image('eh03g_netted', 'art_holding/eh03g/objects/eh03g_netted.png'),
+            image('eh03g_sheeted', 'art_holding/eh03g/objects/eh03g_sheeted.png'),
+            image('room_eh03g_cargo', 'art_holding/eh03g/room_eh03g_cargo.png'),
+        ],
+    },
+    eh03_open_deck: {
+        note: 'eh03 ship open deck (outdoor); gallery scenarios/test_art_ship',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh03_open_deck', 'rooms/room_eh03_open_deck.json'),
+            image('eh03b_beacon', 'art_holding/eh03b/objects/eh03b_beacon.png'),
+            image('eh03b_bitts', 'art_holding/eh03b/objects/eh03b_bitts.png'),
+            image('eh03b_chain_heap', 'art_holding/eh03b/objects/eh03b_chain_heap.png'),
+            image('eh03b_crates', 'art_holding/eh03b/objects/eh03b_crates.png'),
+            image('eh03b_drums', 'art_holding/eh03b/objects/eh03b_drums.png'),
+            image('eh03b_lifeboat', 'art_holding/eh03b/objects/eh03b_lifeboat.png'),
+            image('eh03b_lifebuoy_post', 'art_holding/eh03b/objects/eh03b_lifebuoy_post.png'),
+            image('eh03b_lifejackets', 'art_holding/eh03b/objects/eh03b_lifejackets.png'),
+            image('eh03b_mooring_coil', 'art_holding/eh03b/objects/eh03b_mooring_coil.png'),
+            image('eh03b_vent_cowl', 'art_holding/eh03b/objects/eh03b_vent_cowl.png'),
+            image('eh03b_vent_mushroom', 'art_holding/eh03b/objects/eh03b_vent_mushroom.png'),
+            image('eh03b_winch_angled', 'art_holding/eh03b/objects/eh03b_winch_angled.png'),
+            image('room_eh03_open_deck', 'art_holding/eh03b/room_eh03_open_deck.png'),
+        ],
+    },
+    // ---------------------------------------------------------------------------------------------------------------
+    // Eldritch Hacker 4 (eh04), R'lyeh: one set per room type, `sprites: []` as above, and the doorways with no door.
+    // ---------------------------------------------------------------------------------------------------------------
+    eh04_rlyeh_doors: {
+        note: 'eh04 doorway styles eh_gap* (the wall is cut, no door drawn; selected by naming the style)',
+        files: [],
+        doorStyles: ['eh_gap', 'eh_gap_basin', 'eh_gap_deck', 'eh_gap_j'],
+    },
+    eh04_bridge: {
+        note: 'eh04 wrecked bridge; gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04j_bridge', 'rooms/room_eh04j_bridge.json'),
+            image('eh03_helm', 'art_holding/eh03/objects/eh03_helm.png'),
+            image('eh03_radar', 'art_holding/eh03/objects/eh03_radar.png'),
+            image('eh03_rope', 'art_holding/eh03/objects/eh03_rope.png'),
+            image('eh03a_radio_clock', 'art_holding/eh03a/objects/eh03a_radio_clock.png'),
+            image('eh03b_lifejackets', 'art_holding/eh03b/objects/eh03b_lifejackets.png'),
+            image('eh03c_corridor_boots', 'art_holding/eh03c/objects/eh03c_corridor_boots.png'),
+            image('eh03c_corridor_kitbag', 'art_holding/eh03c/objects/eh03c_corridor_kitbag.png'),
+            image('eh03h_chart_bin', 'art_holding/eh03h/objects/eh03h_chart_bin.png'),
+            image('eh03h_chart_table', 'art_holding/eh03h/objects/eh03h_chart_table.png'),
+            image('eh03h_console', 'art_holding/eh03h/objects/eh03h_console.png'),
+            image('eh03h_crate', 'art_holding/eh03h/objects/eh03h_crate.png'),
+            image('eh03h_locker', 'art_holding/eh03h/objects/eh03h_locker.png'),
+            image('eh04_chair_down', 'art_holding/eh04/redress/objects/eh04_chair_down.png'),
+            image('eh04_dead_bulkhead', 'art_holding/eh04/redress/objects/eh04_dead_bulkhead.png'),
+            image('eh04h_barrel', 'art_holding/eh04h/objects/eh04h_barrel.png'),
+            image('eh04h_binnacle', 'art_holding/eh04h/objects/eh04h_binnacle.png'),
+            image('eh04h_chair', 'art_holding/eh04h/objects/eh04h_chair.png'),
+            image('eh04h_drawer', 'art_holding/eh04h/objects/eh04h_drawer.png'),
+            image('eh04h_extinguisher', 'art_holding/eh04h/objects/eh04h_extinguisher.png'),
+            image('eh04h_fitting', 'art_holding/eh04h/objects/eh04h_fitting.png'),
+            image('eh04h_handlight', 'art_holding/eh04h/objects/eh04h_handlight.png'),
+            image('eh04h_radio', 'art_holding/eh04h/objects/eh04h_radio.png'),
+            image('eh04h_telegraph', 'art_holding/eh04h/objects/eh04h_telegraph.png'),
+            image('room_eh04j_bridge', 'art_holding/eh04j/room_eh04j_bridge.png'),
+        ],
+    },
+    eh04_captain_cabin: {
+        note: 'eh04 captain\'s cabin aground; gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04g_captain_cabin', 'rooms/room_eh04g_captain_cabin.json'),
+            image('eh03a_captain_charts', 'art_holding/eh03a/objects/eh03a_captain_charts.png'),
+            image('eh03a_captain_clock', 'art_holding/eh03a/objects/eh03a_captain_clock.png'),
+            image('eh04g_captain_armchair', 'art_holding/eh04g/objects/eh04g_captain_armchair.png'),
+            image('eh04g_captain_basin', 'art_holding/eh04g/objects/eh04g_captain_basin.png'),
+            image('eh04g_captain_books', 'art_holding/eh04g/objects/eh04g_captain_books.png'),
+            image('eh04g_captain_books_over', 'art_holding/eh04g/objects/eh04g_captain_books_over.png'),
+            image('eh04g_captain_broken_glass', 'art_holding/eh04g/objects/eh04g_captain_broken_glass.png'),
+            image('eh04g_captain_bucket_over', 'art_holding/eh04g/objects/eh04g_captain_bucket_over.png'),
+            image('eh04g_captain_bunk', 'art_holding/eh04g/objects/eh04g_captain_bunk.png'),
+            image('eh04g_captain_chair_over', 'art_holding/eh04g/objects/eh04g_captain_chair_over.png'),
+            image('eh04g_captain_crate', 'art_holding/eh04g/objects/eh04g_captain_crate.png'),
+            image('eh04g_captain_desk', 'art_holding/eh04g/objects/eh04g_captain_desk.png'),
+            image('eh04g_captain_drawer', 'art_holding/eh04g/objects/eh04g_captain_drawer.png'),
+            image('eh04g_captain_duffel', 'art_holding/eh04g/objects/eh04g_captain_duffel.png'),
+            image('eh04g_captain_floorbooks', 'art_holding/eh04g/objects/eh04g_captain_floorbooks.png'),
+            image('eh04g_captain_greatcoat', 'art_holding/eh04g/objects/eh04g_captain_greatcoat.png'),
+            image('eh04g_captain_lifejacket', 'art_holding/eh04g/objects/eh04g_captain_lifejacket.png'),
+            image('eh04g_captain_locker', 'art_holding/eh04g/objects/eh04g_captain_locker.png'),
+            image('eh04g_captain_oilskin', 'art_holding/eh04g/objects/eh04g_captain_oilskin.png'),
+            image('eh04g_captain_seaboot', 'art_holding/eh04g/objects/eh04g_captain_seaboot.png'),
+            image('eh04g_captain_seachest', 'art_holding/eh04g/objects/eh04g_captain_seachest.png'),
+            image('eh04g_captain_slippers', 'art_holding/eh04g/objects/eh04g_captain_slippers.png'),
+            image('eh04g_captain_stool_over', 'art_holding/eh04g/objects/eh04g_captain_stool_over.png'),
+            image('eh04h_walllamp', 'art_holding/eh04h/objects/eh04h_walllamp.png'),
+            image('room_eh04g_captain_cabin', 'art_holding/eh04g/room_eh04g_captain_cabin.png'),
+        ],
+    },
+    eh04_mess: {
+        note: 'eh04 mess aground; gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04g_mess', 'rooms/room_eh04g_mess.json'),
+            image('eh03a_captain_greatcoat', 'art_holding/eh03a/objects/eh03a_captain_greatcoat.png'),
+            image('eh03a_radio_clock', 'art_holding/eh03a/objects/eh03a_radio_clock.png'),
+            image('eh03a_radio_roster', 'art_holding/eh03a/objects/eh03a_radio_roster.png'),
+            image('eh03a_radio_spares', 'art_holding/eh03a/objects/eh03a_radio_spares.png'),
+            image('eh03e_mess_bench_an', 'art_holding/eh03e/objects/eh03e_mess_bench_an.png'),
+            image('eh03e_mess_bench_as', 'art_holding/eh03e/objects/eh03e_mess_bench_as.png'),
+            image('eh03e_mess_boots', 'art_holding/eh03e/objects/eh03e_mess_boots.png'),
+            image('eh03e_mess_fridge', 'art_holding/eh03e/objects/eh03e_mess_fridge.png'),
+            image('eh03e_mess_lifebuoy', 'art_holding/eh03e/objects/eh03e_mess_lifebuoy.png'),
+            image('eh03e_mess_noticeboard', 'art_holding/eh03e/objects/eh03e_mess_noticeboard.png'),
+            image('eh03e_mess_potatoes', 'art_holding/eh03e/objects/eh03e_mess_potatoes.png'),
+            image('eh03e_mess_slippers', 'art_holding/eh03e/objects/eh03e_mess_slippers.png'),
+            image('eh04d_mess_barrel_broken', 'art_holding/eh04d/objects/eh04d_mess_barrel_broken.png'),
+            image('eh04d_mess_bottle', 'art_holding/eh04d/objects/eh04d_mess_bottle.png'),
+            image('eh04d_mess_bucket_over', 'art_holding/eh04d/objects/eh04d_mess_bucket_over.png'),
+            image('eh04d_mess_coat_fallen', 'art_holding/eh04d/objects/eh04d_mess_coat_fallen.png'),
+            image('eh04d_mess_cot', 'art_holding/eh04d/objects/eh04d_mess_cot.png'),
+            image('eh04d_mess_counter', 'art_holding/eh04d/objects/eh04d_mess_counter.png'),
+            image('eh04d_mess_counter2', 'art_holding/eh04d/objects/eh04d_mess_counter2.png'),
+            image('eh04d_mess_crate_broken', 'art_holding/eh04d/objects/eh04d_mess_crate_broken.png'),
+            image('eh04d_mess_drawer', 'art_holding/eh04d/objects/eh04d_mess_drawer.png'),
+            image('eh04d_mess_drawer_up', 'art_holding/eh04d/objects/eh04d_mess_drawer_up.png'),
+            image('eh04d_mess_extinguisher_over', 'art_holding/eh04d/objects/eh04d_mess_extinguisher_over.png'),
+            image('eh04d_mess_stool_over', 'art_holding/eh04d/objects/eh04d_mess_stool_over.png'),
+            image('eh04d_mess_table_a', 'art_holding/eh04d/objects/eh04d_mess_table_a.png'),
+            image('eh04d_mess_table_b', 'art_holding/eh04d/objects/eh04d_mess_table_b.png'),
+            image('eh04h_walllamp', 'art_holding/eh04h/objects/eh04h_walllamp.png'),
+            image('room_eh04g_mess', 'art_holding/eh04d/room_eh04g_mess.png'),
+        ],
+    },
+    eh04_engine: {
+        note: 'eh04 engine room aground; gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04g_engine', 'rooms/room_eh04g_engine.json'),
+            image('eh03c_corridor_hose', 'art_holding/eh03c/objects/eh03c_corridor_hose.png'),
+            image('eh03c_engine_console', 'art_holding/eh03c/objects/eh03c_engine_console.png'),
+            image('eh03c_engine_diesel_a', 'art_holding/eh03c/objects/eh03c_engine_diesel_a.png'),
+            image('eh03c_engine_diesel_b', 'art_holding/eh03c/objects/eh03c_engine_diesel_b.png'),
+            image('eh03c_engine_drums', 'art_holding/eh03c/objects/eh03c_engine_drums.png'),
+            image('eh03c_engine_filters', 'art_holding/eh03c/objects/eh03c_engine_filters.png'),
+            image('eh03c_engine_generator', 'art_holding/eh03c/objects/eh03c_engine_generator.png'),
+            image('eh03c_engine_gloves', 'art_holding/eh03c/objects/eh03c_engine_gloves.png'),
+            image('eh03c_engine_hardhat', 'art_holding/eh03c/objects/eh03c_engine_hardhat.png'),
+            image('eh03c_engine_manifold', 'art_holding/eh03c/objects/eh03c_engine_manifold.png'),
+            image('eh03c_engine_pump', 'art_holding/eh03c/objects/eh03c_engine_pump.png'),
+            image('eh03c_engine_rags', 'art_holding/eh03c/objects/eh03c_engine_rags.png'),
+            image('eh03c_engine_receiver', 'art_holding/eh03c/objects/eh03c_engine_receiver.png'),
+            image('eh03c_engine_spares', 'art_holding/eh03c/objects/eh03c_engine_spares.png'),
+            image('eh03c_engine_switchgear', 'art_holding/eh03c/objects/eh03c_engine_switchgear.png'),
+            image('eh03c_engine_toolbench', 'art_holding/eh03c/objects/eh03c_engine_toolbench.png'),
+            image('eh04d_engine_barrel_broken', 'art_holding/eh04d/objects/eh04d_engine_barrel_broken.png'),
+            image('eh04d_engine_bench', 'art_holding/eh04d/objects/eh04d_engine_bench.png'),
+            image('eh04d_engine_bucket_over', 'art_holding/eh04d/objects/eh04d_engine_bucket_over.png'),
+            image('eh04d_engine_drawer', 'art_holding/eh04d/objects/eh04d_engine_drawer.png'),
+            image('eh04d_engine_extinguisher_over', 'art_holding/eh04d/objects/eh04d_engine_extinguisher_over.png'),
+            image('eh04d_engine_oilcan_over', 'art_holding/eh04d/objects/eh04d_engine_oilcan_over.png'),
+            image('eh04d_engine_thermos', 'art_holding/eh04d/objects/eh04d_engine_thermos.png'),
+            image('eh04d_engine_toolbox_over', 'art_holding/eh04d/objects/eh04d_engine_toolbox_over.png'),
+            image('eh04h_walllamp', 'art_holding/eh04h/objects/eh04h_walllamp.png'),
+            image('room_eh04g_engine', 'art_holding/eh04g/room_eh04g_engine.png'),
+        ],
+    },
+    eh04_brig: {
+        note: 'eh04 brig; gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04_brig', 'rooms/room_eh04_brig.json'),
+            image('eh03e_mess_lifebuoy', 'art_holding/eh03e/objects/eh03e_mess_lifebuoy.png'),
+            image('eh04b_bag_b', 'art_holding/eh04/objects/eh04b_bag_b.png'),
+            image('eh04b_cage_a', 'art_holding/eh04/objects/eh04b_cage_a.png'),
+            image('eh04b_cage_b', 'art_holding/eh04/objects/eh04b_cage_b.png'),
+            image('eh04b_cage_c', 'art_holding/eh04/objects/eh04b_cage_c.png'),
+            image('eh04b_cage_d', 'art_holding/eh04/objects/eh04b_cage_d.png'),
+            image('eh04b_cage_e', 'art_holding/eh04/objects/eh04b_cage_e.png'),
+            image('eh04b_lamp', 'art_holding/eh04/objects/eh04b_lamp.png'),
+            image('eh04b_watch_crate', 'art_holding/eh04/objects/eh04b_watch_crate.png'),
+            image('room_eh04_brig', 'art_holding/eh04/rooms/room_eh04_brig.png'),
+        ],
+    },
+    eh04_open_deck: {
+        note: 'eh04 open deck by day (outdoor); gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04g_open_deck', 'rooms/room_eh04g_open_deck.json'),
+            image('eh03a_captain_seaboots', 'art_holding/eh03a/objects/eh03a_captain_seaboots.png'),
+            image('eh03b_bitts', 'art_holding/eh03b/objects/eh03b_bitts.png'),
+            image('eh03b_chain_heap', 'art_holding/eh03b/objects/eh03b_chain_heap.png'),
+            image('eh03b_crates', 'art_holding/eh03b/objects/eh03b_crates.png'),
+            image('eh03b_drums', 'art_holding/eh03b/objects/eh03b_drums.png'),
+            image('eh03b_mooring_coil', 'art_holding/eh03b/objects/eh03b_mooring_coil.png'),
+            image('eh03b_vent_cowl', 'art_holding/eh03b/objects/eh03b_vent_cowl.png'),
+            image('eh03b_vent_mushroom', 'art_holding/eh03b/objects/eh03b_vent_mushroom.png'),
+            image('eh03b_winch_angled', 'art_holding/eh03b/objects/eh03b_winch_angled.png'),
+            image('eh03e_mess_lifebuoy', 'art_holding/eh03e/objects/eh03e_mess_lifebuoy.png'),
+            image('eh04b_cans', 'art_holding/eh04/objects/eh04b_cans.png'),
+            image('eh04c_bucket_over', 'art_holding/eh04c/objects/eh04c_bucket_over.png'),
+            image('eh04c_buoy_post', 'art_holding/eh04c/objects/eh04c_buoy_post.png'),
+            image('eh04c_davits', 'art_holding/eh04c/objects/eh04c_davits.png'),
+            image('eh04c_drum_over', 'art_holding/eh04c/objects/eh04c_drum_over.png'),
+            image('eh04c_lifejackets', 'art_holding/eh04c/objects/eh04c_lifejackets.png'),
+            image('eh04c_stool_over', 'art_holding/eh04c/objects/eh04c_stool_over.png'),
+            image('room_eh04g_open_deck', 'art_holding/eh04c/room_eh04g_open_deck.png'),
+        ],
+    },
+    eh04_basin: {
+        note: 'eh04 basin (outdoor); gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04g_basin', 'rooms/room_eh04g_basin.json'),
+            image('eh04_basin_bent', 'art_holding/eh04/objects/eh04_basin_bent.png'),
+            image('eh04_basin_bent_m', 'art_holding/eh04/objects/eh04_basin_bent_m.png'),
+            image('eh04_basin_blade', 'art_holding/eh04/objects/eh04_basin_blade.png'),
+            image('eh04_basin_blade_m', 'art_holding/eh04/objects/eh04_basin_blade_m.png'),
+            image('eh04_basin_faces', 'art_holding/eh04/objects/eh04_basin_faces.png'),
+            image('eh04_basin_needle', 'art_holding/eh04/objects/eh04_basin_needle.png'),
+            image('eh04_basin_vee', 'art_holding/eh04/objects/eh04_basin_vee.png'),
+            image('eh04h_carved', 'art_holding/eh04h/objects/eh04h_carved.png'),
+            image('eh04h_column', 'art_holding/eh04h/objects/eh04h_column.png'),
+            image('eh04h_spiral', 'art_holding/eh04h/objects/eh04h_spiral.png'),
+            image('eh04h_stumps', 'art_holding/eh04h/objects/eh04h_stumps.png'),
+            image('room_eh04g_basin', 'art_holding/eh04g/room_eh04g_basin.png'),
+        ],
+    },
+    eh04_door_steps: {
+        note: 'eh04 steps to the great door (outdoor); gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04g_door_steps', 'rooms/room_eh04g_door_steps.json'),
+            image('room_eh04g_door_steps', 'art_holding/eh04e/rooms/room_eh04g_door_steps.png'),
+        ],
+    },
+    eh04_square: {
+        note: 'eh04 square (outdoor); gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04j_square', 'rooms/room_eh04j_square.json'),
+            image('eh03a_captain_bucket', 'art_holding/eh03a/objects/eh03a_captain_bucket.png'),
+            image('eh03a_captain_seaboots', 'art_holding/eh03a/objects/eh03a_captain_seaboots.png'),
+            image('eh04a_camptable', 'art_holding/eh04/objects/eh04a_camptable.png'),
+            image('eh04a_comms', 'art_holding/eh04/objects/eh04a_comms.png'),
+            image('eh04a_crates', 'art_holding/eh04/objects/eh04a_crates.png'),
+            image('eh04a_labhut', 'art_holding/eh04/objects/eh04a_labhut.png'),
+            image('eh04a_lantern', 'art_holding/eh04/objects/eh04a_lantern.png'),
+            image('eh04a_shack', 'art_holding/eh04/objects/eh04a_shack.png'),
+            image('eh04a_washing', 'art_holding/eh04/objects/eh04a_washing.png'),
+            image('room_eh04j_square', 'art_holding/eh04j/room_eh04j_square.png'),
+        ],
+    },
+    eh04_lab_hut: {
+        note: 'eh04 lab hut; gallery scenarios/test_art_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04_lab_hut', 'rooms/room_eh04_lab_hut.json'),
+            image('eh04b_bench_glass', 'art_holding/eh04/objects/eh04b_bench_glass.png'),
+            image('eh04b_camp_stool', 'art_holding/eh04/objects/eh04b_camp_stool.png'),
+            image('eh04b_case', 'art_holding/eh04/objects/eh04b_case.png'),
+            image('eh04b_jars', 'art_holding/eh04/objects/eh04b_jars.png'),
+            image('eh04b_lantern', 'art_holding/eh04/objects/eh04b_lantern.png'),
+            image('eh04b_microscope', 'art_holding/eh04/objects/eh04b_microscope.png'),
+            image('eh04b_reader_table', 'art_holding/eh04/objects/eh04b_reader_table.png'),
+            image('eh04b_sensor', 'art_holding/eh04/objects/eh04b_sensor.png'),
+            image('eh04b_strips', 'art_holding/eh04/objects/eh04b_strips.png'),
+            image('room_eh04_lab_hut', 'art_holding/eh04/rooms/room_eh04_lab_hut.png'),
+        ],
+    },
 };
 
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
@@ -436,18 +1005,24 @@ export function artSetsForRoom(roomData, registry = ART_SETS) {
     return matchSets(collectRoom(roomData, emptyAsks()), registry, null);
 }
 
-/** The files of the sets, door style sheets included, once per key: [{ set, kind, key, url, ... }]. */
+/**
+ * A tilemap and a texture live in different Phaser caches, so they may share a key: a room's own sheet
+ * picture is keyed like its map (the room type), which wall tops and door caps rely on.
+ */
+const fileId = (kind, key) => `${String(kind).startsWith('tilemap') ? 'map' : 'tex'}:${key}`;
+
+/** The files of the sets, door style sheets included, once per key and cache: [{ set, kind, key, url, ... }]. */
 export function filesForSets(ids, registry = ART_SETS) {
     const seen = new Map();
     for (const id of ids) {
         const set = registry[id];
         if (!set) continue;
-        for (const f of set.files || []) if (!seen.has(f.key)) seen.set(f.key, { set: id, ...f });
+        for (const f of set.files || []) if (!seen.has(fileId(f.kind, f.key))) seen.set(fileId(f.kind, f.key), { set: id, ...f });
         for (const styleId of set.doorStyles || []) {
             for (const t of styleTextures(styleId)) {
-                if (seen.has(t.key)) continue;
+                if (seen.has(fileId(t.kind, t.key))) continue;
                 const url = `tiles/${t.key}.png`;
-                seen.set(t.key, t.kind === 'sheet'
+                seen.set(fileId(t.kind, t.key), t.kind === 'sheet'
                     ? { set: id, kind: 'spritesheet', key: t.key, url, frameConfig: { frameWidth: 32, frameHeight: t.height } }
                     : { set: id, kind: 'image', key: t.key, url });
             }
@@ -457,7 +1032,8 @@ export function filesForSets(ids, registry = ART_SETS) {
 }
 
 export const failures = [];
-const tracked = new WeakMap();   // scene -> Map key -> file entry (for loaderror messages)
+const tracked = new WeakMap();   // scene -> Map fileId -> file entry (for loaderror messages)
+const failedIds = new Set();
 
 function present(scene, f) {
     if (f.kind === 'tilemap') return scene.cache?.tilemap?.exists?.(f.key) === true;
@@ -470,10 +1046,11 @@ function watchErrors(scene) {
     map = new Map();
     tracked.set(scene, map);
     scene.load.on?.('loaderror', (file) => {
-        const f = file && map.get(file.key);
+        const f = file && map.get(fileId(file.type, file.key));
         if (!f) return;
         const entry = { set: f.set, key: f.key, url: f.url };
         failures.push(entry);
+        failedIds.add(fileId(f.kind, f.key));
         console.error(`[ArtSets] set '${f.set}' failed to load '${f.key}' from ${f.url}`);
     });
     return map;
@@ -486,11 +1063,12 @@ function watchErrors(scene) {
 export function queueArtSets(scene, ids, registry = ART_SETS) {
     if (!scene?.load) return [];
     const map = watchErrors(scene);
-    const pending = new Set((scene.load.list?.entries || []).map(f => f.key));
+    const pending = new Set((scene.load.list?.entries || []).map(f => fileId(f.type, f.key)));
     const queued = [];
     for (const f of filesForSets(withRequires(ids, registry), registry)) {
-        if (map.has(f.key) || pending.has(f.key) || present(scene, f)) continue;
-        map.set(f.key, f);
+        const id = fileId(f.kind, f.key);
+        if (map.has(id) || pending.has(id) || present(scene, f)) continue;
+        map.set(id, f);
         if (f.kind === 'tilemap') scene.load.tilemapTiledJSON(f.key, f.url);
         else if (f.kind === 'image') scene.load.image(f.key, f.url);
         else if (f.kind === 'spritesheet') scene.load.spritesheet(f.key, f.url, f.frameConfig);
@@ -515,9 +1093,8 @@ export function preloadRoom(roomData, { scene = activeSceneOf(), registry = ART_
     if (!ids.length || !scene?.load) return Promise.resolve([]);
     const queued = queueArtSets(scene, ids, registry);
     // Wait for every file of these sets still missing, also those an earlier call queued, but not one that failed
-    const failed = new Set(failures.map(f => f.key));
     const need = filesForSets(withRequires(ids, registry), registry)
-        .filter(f => !present(scene, f) && !failed.has(f.key)).map(f => f.key);
+        .filter(f => !present(scene, f) && !failedIds.has(fileId(f.kind, f.key))).map(f => fileId(f.kind, f.key));
     if (!need.length) return Promise.resolve(queued);
     return new Promise((resolve) => {
         const left = new Set(need);
@@ -530,8 +1107,8 @@ export function preloadRoom(roomData, { scene = activeSceneOf(), registry = ART_
             resolve(queued);
         };
         const settle = (key) => { if (left.delete(key) && !left.size) done(); };
-        const onDone = (key) => settle(key);
-        const onErr = (file) => settle(file?.key);
+        const onDone = (key, type) => settle(fileId(type, key));
+        const onErr = (file) => settle(fileId(file?.type, file?.key));
         scene.load.on('filecomplete', onDone);
         scene.load.on('loaderror', onErr);
         timer = setTimeout(done, timeoutMs);

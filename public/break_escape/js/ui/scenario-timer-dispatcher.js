@@ -329,6 +329,15 @@ class ScenarioTimerDispatcher {
       }
     }
 
+    // `resumeNote` timers restored counting by a reload (see _deliverResumeNotes). A new game has no saved block.
+    this._resumeNotes = new Set();
+    if (saved) {
+      for (const timer of this.timers) {
+        if (!timer?.resumeNote || typeof timer.resumeNote !== 'object' || this.isDone(timer.id)) continue;
+        if (typeof this.getTimerStartTime(timer) === 'number') this._resumeNotes.add(timer.id);
+      }
+    }
+
     this._replayTints(savedFired);
 
     // A landed player hit on a bar's NPC pauses that bar (player-combat.js applyDamage emits it)
@@ -689,9 +698,42 @@ class ScenarioTimerDispatcher {
         if (Number(timer.quietMs) > 0 && this._lastFiredOk === timer.id) this._beginQuiet(timer);
       }
     }
+    // After the timers: a beat restored overdue fires above on this same frame, and its note is then dropped
+    if (this._resumeNotes.size) this._deliverResumeNotes(currentTimeMs);
     // Bars last: a cancel global set by another timer on this frame beats a bar filling on it, whatever the order
     for (const timer of this.timers) {
       if (timer.progressBar && !this.isDone(timer.id) && !this._inFlight.has(timer.id)) this._updateBar(timer, currentTimeMs);
+    }
+  }
+
+  /**
+   * `resumeNote` (a timer key): {"actions": [...], "condition": "...", "minRemainingMs": n}. After a reload that
+   * restored the timer still counting, its actions run once, to say what is still pending (eh_lodge: "The lights are
+   * still out." while the town's fix is on its way). Sent on the first frame a held beat could fire (the Mission Brief
+   * closed, the player up and not busy), after the timers, and only if the timer has not fired or been cancelled, its
+   * own condition and the note's hold, and at least minRemainingMs (default 0) is left. So a beat restored overdue,
+   * or one that came due under the brief, is announced by itself and never next to a note saying it has not happened.
+   * Checked once per page, whatever the outcome. Memory only. @private
+   */
+  _deliverResumeNotes(now) {
+    if (window.missionBriefPending === true || this._playerDown() || this._playerBusy()) return;
+    const ids = [...this._resumeNotes];
+    this._resumeNotes.clear();
+    const globals = window.gameState?.globalVariables || {};
+    const holds = (cond) => {
+      if (!cond) return true;
+      try { return !!this._evaluateCondition(cond, globals); } catch (error) { return false; }
+    };
+    for (const id of ids) {
+      const timer = this.timers.find(t => t.id === id);
+      const note = timer?.resumeNote;
+      if (!note || this.isDone(id) || this._inFlight.has(id)) continue;
+      const startedAt = this.getTimerStartTime(timer);
+      if (typeof startedAt !== 'number') continue;
+      const left = timer.delayMs - (now - startedAt);
+      if (left < Math.max(0, Number(note.minRemainingMs) || 0)) continue;
+      if (!holds(timer.condition) || !holds(note.condition)) continue;
+      if (Array.isArray(note.actions) && note.actions.length) applyActions(note.actions, { source: `timer_resume:${id}` });
     }
   }
 

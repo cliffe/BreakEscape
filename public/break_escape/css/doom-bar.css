@@ -219,9 +219,13 @@
   box-sizing: border-box; top: 0; left: 0; margin: 0; padding: 0 0 0 calc(var(--ui-square-px) + 4px);
   height: var(--doom-thick); line-height: var(--doom-thick); min-width: 44px; max-width: calc(55% + var(--ui-square-px) + 4px);
 }
-/* no label (narrow, pill, collapsed): the reading takes the tap instead */
-#doom-bar.doom-bar--nolabel .doom-readout {
+/* horizontal forms: the reading takes the tap too, with or without the label beside it (20 px wider to its left) */
+#doom-bar.doom-bar--h .doom-readout {
   pointer-events: auto; padding: 6px 0 6px 20px; margin: -6px 0 -6px -20px;
+}
+/* the strip: the reading's cap sits one frame below the track's top, so the same padding covers the track's height */
+#doom-bar.doom-bar--strip .doom-readout {
+  padding: var(--ui-square-px) 0 var(--ui-square-px) 20px; margin: calc(-1 * var(--ui-square-px)) 0 calc(-1 * var(--ui-square-px)) -20px;
 }
 #doom-bar.doom-bar--h.doom-bar--pill .doom-readout,
 #doom-bar.doom-bar--h.doom-bar--collapsed .doom-readout {

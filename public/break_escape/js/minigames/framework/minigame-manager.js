@@ -361,6 +361,9 @@ export const MinigameFramework = {
             container = document.createElement('div');
             container.className = 'minigame-container';
             document.body.appendChild(container);
+            // When the panel opened, for the toast lanes (ui/hud-lanes.js stampPopupOpen): stamped here, before
+            // the minigame's init, so a toast from its own init never counts as up before it and waits for the close
+            container._hudOpenedAt = Date.now();
         }
         // Lets the UI themes (css/ui-themes.css) frame the generic tool windows
         container.dataset.minigame = sceneType;

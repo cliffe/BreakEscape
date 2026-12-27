@@ -84,11 +84,15 @@ test('(d) her O cell never says "the name she trades under", so the grant uses t
     assert.ok(/She opens the forum on her phone and shows you her profile\./.test(ink('ded_l_oduya.ink')));
 });
 
-test('(f) the influence cost: the failure knot takes 20, the granted push takes 10', () => {
+// PUSH-COLD: the granted push marks the -10 due; oduya_push_charge takes it after the clue line.
+test('(f) the influence cost: the failure knot takes 20, the granted push takes 10 after the clue', () => {
     const o = ink('ded_l_oduya.ink');
     const knot = (n) => (o.match(new RegExp(`^=== ${n} ===\\n([\\s\\S]*?)(?=^===)`, 'm')) || [])[1] || '';
     assert.ok(knot('oduya_trick_push').includes('~ se_influence(-20, "push_failed")'));
-    assert.ok(knot('oduya_trick_push_ok').includes('~ se_influence(-10, "push_granted")'));
+    assert.ok(knot('oduya_trick_push_ok').includes('~ lodge_oduya_push_due = true'));
+    assert.ok(!knot('oduya_trick_push_ok').includes('se_influence('), 'no charge before the clue line');
+    assert.ok(knot('oduya_push_charge').includes('~ se_influence(-10, "push_granted")'));
+    assert.ok(knot('oduya_push_close').startsWith('// After a granted push') && knot('oduya_push_close').includes('-> oduya_push_charge ->'));
 });
 
 test('(e) the route fixtures named in the slice exist', () => {

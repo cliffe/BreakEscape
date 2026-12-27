@@ -369,6 +369,29 @@ test('DL14: stakes.wrongNameClosesTalk must be a boolean, and warns when no cell
   assert.ok(r[3].some((s) => s.includes('wrongNameClosesTalk is set but no cell has a via npc route naming a suspect')), r[3].join('\n'));
 });
 
+test('DL7: closedText must be a non-empty string, and warns on a route that can never close', { skip }, () => {
+  const npc = (j) => j.social.intelFacts.b_okoro_device.deduction.routes.find((x) => x.via === 'npc');
+  const suspectRoute = (talk) => (j) => {
+    if (talk) ded(j).stakes.wrongNameClosesTalk = true;
+    j.social.intelFacts.b_okoro_device.deduction.routes.push({ via: 'npc', id: ded(j).suspects[0], closedText: 'They will not talk now.' });
+  };
+  const r = lintAll([
+    { json: mut((j) => { npc(j).closedText = 'They will not talk now.'; }) },
+    { json: mut((j) => { npc(j).closedText = '  '; }) },
+    { json: mut((j) => { npc(j).closedText = 7; }) },
+    { json: mut((j) => { j.globalVariables.b_okoro_cold = false; npc(j).closedBy = 'b_okoro_cold'; npc(j).closedText = 'They will not talk now.'; }) },
+    { json: mut(suspectRoute(true)) },
+    { json: mut(suspectRoute(false)) },
+  ]);
+  const about = (i) => r[i].filter((s) => s.includes('closedText'));
+  assert.equal(about(0).length, 1, r[0].join('\n'));
+  assert.ok(about(0)[0].startsWith('⚠') && about(0)[0].includes('can never close'), about(0)[0]);
+  for (const i of [1, 2]) assert.ok(about(i).length === 1 && about(i)[0].startsWith('❌') && about(i)[0].includes('not a non-empty string'), r[i].join('\n'));
+  assert.deepEqual(about(3), [], r[3].join('\n'));
+  assert.deepEqual(about(4), [], r[4].join('\n'));
+  assert.equal(about(5).length, 1, r[5].join('\n'));
+});
+
 test('DL12: onClose opens a room whose object starts the call that writes the ending', { skip }, () => {
   const lantern = (name) => mut((j) => {
     ded(j).stakes.onClose = [{ type: 'unlock_door', room_id: 'b_server' }];

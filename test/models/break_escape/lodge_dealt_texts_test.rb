@@ -35,6 +35,37 @@ module BreakEscape
       assert_includes DeductionDealer.find_by_id(data, 'lodge_item_61', skip: skip)['text'], 'see the record'
     end
 
+    # The society is the Athenaeum now: no old name is left in anything the lodge can show, in either deal kind.
+    # Lower-case "society" describing the Athenaeum is right. Failures list ids only, never the text.
+    OLD_NAMES = Regexp.union(/\bSociety\b|\bSOCIETY\b/, /r'?lyeh[ -]?(society|forum)|forum\.rlyeh|harbour[ -]trust/i)
+
+    def old_name_paths(node, path = [], out = [])
+      case node
+      when Hash then node.each { |k, v| old_name_paths(v, path + [k], out) unless k.to_s.start_with?('_') }
+      when Array then node.each_with_index { |v, i| old_name_paths(v, path + [(v.is_a?(Hash) && v['id']) || i], out) }
+      when String then out << path.join('/') if node.match?(OLD_NAMES)
+      end
+      out
+    end
+
+    test 'no old society name is left in the dealt lodge, with one cultist or two' do
+      [1, 2].each do |count|
+        (1..10).each do |seed|
+          game = Game.new(scenario_data: authored)
+          game.deal_deduction_case!(seed: seed, range: [count, count])
+          data = game.scenario_data
+          assert_equal({ 'min' => count, 'max' => count }, data.dig('social', 'deduction', 'cultists'))
+          assert_equal [], old_name_paths(data), "#{count} cultist(s), seed #{seed}"
+        end
+      end
+    end
+
+    test 'no old society name is left in the lodge ink' do
+      files = Dir[Engine.root.join('scenarios/eh_lodge/ink/*.json').to_s]
+      assert_operator files.size, :>, 10
+      files.each { |f| assert_equal [], old_name_paths(JSON.parse(File.read(f, encoding: 'bom|utf-8')), [File.basename(f)]) }
+    end
+
     test 'a text whose target is missing fails closed' do
       data = authored
       data.dig('social', 'deduction', 'roleSets', 'texts') << { 'id' => 'no_such_object', 'field' => 'text', 'member' => 'ded_l_quayle', 'slot' => 'O', 'mark' => 'x', 'clean' => { 'own_name' => 'y' } }

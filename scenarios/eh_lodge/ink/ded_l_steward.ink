@@ -34,6 +34,7 @@ VAR ded_l_secretary_burned = false // Synced scenario global (ditto)
 VAR ded_l_steward_witness_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR gwen_push_owed = false
 VAR gwen_push_new = 0
+VAR lodge_gwen_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_steward_witness = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_steward_trick = 0 // Synced scenario global (the claim-ticket push roll 1..100, rendered once per game)
 VAR lodge_cloak_ticket_found = false // Synced scenario global (the player has picked up the cloakroom ticket)
@@ -108,6 +109,8 @@ VAR pq_ded_l_wrona_wronged = false // Synced scenario global, server-written: th
 VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR lodge_turn_on = false // Scenario global, true in every game made since the handler's turn call
+VAR lodge_turn_heard = false // Synced scenario global: the turn call ran to its end (Father Dagon has been told)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -139,6 +142,16 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 }
 ~ gwen_went_cold = false
 ~ gwen_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> gwen_push_charge ->
+{ gwen_push_owed:
+    ~ gwen_push_owed = false
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not ded_l_steward_burned:
+        -> gwen_push_ok_note(gwen_push_new) ->
+    }
+}
 ~ gwen_aside_now = false
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not gwen_tide_said and not ded_l_steward_burned:
@@ -290,7 +303,13 @@ Gwen Pryce: What was that noise in the cloakroom?
 }
 Gwen Pryce: Busy! Full house, one speaker, and a cloak hatch that sticks if you look at it wrong.
 Gwen Pryce: No ticket, no coat. Show me a ticket and I'll fetch whatever's on it.
-Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
+// Father Dagon is the handler's turn call to tell: before it (a game made since the call), her nan's saying stays vague
+{
+- lodge_turn_heard or not lodge_turn_on:
+    Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
+- else:
+    Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan always said it meant trouble. Gives me the shivers. #delivery: cheerful, a little spooked
+}
 -> gwen_favours
 
 // The talk technique options: after her news, and from the same hub question while one is usable.
@@ -386,9 +405,7 @@ Gwen Pryce: No, love. I won't say more on that. #set_global:ded_l_steward_witnes
 -> hub.topics
 
 === gwen_witness_push_ok ===
-~ temp before = ded_l_steward_influence
-~ se_influence(-10, "push_granted")
-~ gwen_push_new = before - 10
+~ lodge_gwen_push_due = true
 ~ gwen_push_owed = true
 Gwen Pryce: Go on, then, love. #delivery: reluctant
 -> gwen_witness_grant
@@ -421,11 +438,9 @@ Narrator: Gwen takes the ticket and pins it to the board behind her desk.
 -> hub.topics
 
 === gwen_trick_push_ok ===
-~ temp before = ded_l_steward_influence
 { not gwen_trick_push_counted:
     ~ gwen_trick_push_counted = true
-    ~ se_influence(-10, "push_granted")
-    ~ gwen_push_new = before - 10
+    ~ lodge_gwen_push_due = true
     ~ gwen_push_owed = true
 }
 Gwen Pryce: Oh, all right, love. A ticket's a ticket. #delivery: reluctant
@@ -435,18 +450,32 @@ Gwen Pryce: Oh, all right, love. A ticket's a ticket. #delivery: reluctant
 // The page in the bag is dealt (roleSets.texts): the scene shows the fact, she does not say it. The give is gated on the ticket being held.
 ~ steward_trick_won = true
 Gwen Pryce: Number twenty-seven. One carrier bag, coming up.
-Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Society forum. You copy it down and pass the bag back for Delphine to collect. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
+Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Athenaeum forum. You copy it down and pass the bag back for Delphine to collect. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
 -> gwen_push_close
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
 // from the value held before se_influence ran (MCI F1 B1).
 === gwen_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> gwen_push_charge ->
 { gwen_push_owed:
     ~ gwen_push_owed = false
     -> gwen_push_ok_note(gwen_push_new) ->
 }
 -> hub.topics
+
+=== gwen_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_steward_influence
+{ lodge_gwen_push_due:
+    ~ lodge_gwen_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ gwen_push_new = before - 10
+    ~ gwen_push_owed = true
+}
+->->
 
 === gwen_push_ok_note(new) ===
 { not lodge_nar_push_ok:

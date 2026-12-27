@@ -1,5 +1,5 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
-// Prof. Harriet Quayle, Society chair. A suspect. Every suspect's ink has the same shape (§2.2 parity):
+// Prof. Harriet Quayle, Athenaeum chair. A suspect. Every suspect's ink has the same shape (§2.2 parity):
 // an opener; three small-talk topics (free, none grants, each counts one <id>_questions); one "show me"
 // (grants one true thing seen); one gossip topic about another member (hearsay only, shown from the first line,
 // priced at +10 influence; named still closes nothing here, Cold closes it); one refusal ("What's in the bag?"); a favour ask and
@@ -61,6 +61,7 @@ VAR ded_l_quayle_gossip_refused = false // Synced scenario global
 VAR quayle_push_owed = false
 VAR lodge_rapport_quayle = false // Synced scenario global: shown after a friendly question, no push
 VAR quayle_push_new = 0
+VAR lodge_quayle_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_quayle_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_quayle_gossip = 0 // Synced scenario global
 VAR lodge_push_quayle_trick = 0 // Synced scenario global (push roll for the book praise)
@@ -153,7 +154,7 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 { tide_deep_clear:
     ~ quayle_tide_said = true
 }
-Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
+Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'll be our prospective member. Do sit, if the chairs allow it.
 Prof. Harriet Quayle: While you're here, a favour? My slides are on the lectern laptop. Could you fetch them? #set_global:pq_ded_l_quayle_taken:true
 Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the phone, once I give her my staff number and line manager. I never remember either.
 { ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned: -> hub }
@@ -171,6 +172,16 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 }
 ~ quayle_went_cold = false
 ~ quayle_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> quayle_push_charge ->
+{ quayle_push_owed:
+    ~ quayle_push_owed = false
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not quayle_done() and not ded_l_quayle_burned:
+        -> quayle_push_ok_note(quayle_push_new) ->
+    }
+}
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not quayle_tide_said and not quayle_done() and not ded_l_quayle_burned:
     ~ quayle_tide_said = true
@@ -179,12 +190,13 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 {
 - quayle_done():
     {
-    - pq_ded_l_quayle_revealed:
-        Prof. Harriet Quayle: You have seen what I am. There is nothing more to say. #delivery: cold, final
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_quayle_beaten:
-        Prof. Harriet Quayle: You struck me in my own Society. We are finished talking. #delivery: cold, even
+        -> quayle_beaten_line
+    - pq_ded_l_quayle_revealed:
+        Prof. Harriet Quayle: The reading starts soon. Go home, or stay and watch. You're too late either way. #delivery: cold, final
     - else:
-        Prof. Harriet Quayle: You struck me, and you were wrong. Leave me be. #delivery: cold, wounded
+        -> quayle_wronged_line
     }
 - ded_l_quayle_burned:
     { not quayle_burned_noted:
@@ -271,6 +283,16 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 + {pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_early
 + [I'll let you get back to your book.] -> quayle_leave
 
+// The settle lines (the hub's quayle_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== quayle_beaten_line ===
+Prof. Harriet Quayle: You've cost us our reader tonight. Father Dagon will hear whose fault that was. #delivery: cold, even
+-> hub.topics
+
+=== quayle_wronged_line ===
+Prof. Harriet Quayle: You struck me, and you were wrong. Leave me be. #delivery: cold, wounded
+-> hub.topics
+
 === quayle_talk_lecture ===
 ~ quayle_lecture_heard = true
 ~ ded_l_quayle_questions += 1
@@ -335,9 +357,7 @@ Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l
 -> hub.topics
 
 === quayle_show_push_ok ===
-~ temp before = ded_l_quayle_influence
-~ se_influence(-10, "push_granted")
-~ quayle_push_new = before - 10
+~ lodge_quayle_push_due = true
 ~ quayle_push_owed = true
 Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_show_grant
@@ -370,9 +390,7 @@ Prof. Harriet Quayle: Flattery is cheap. Read it first. #set_global:quayle_trick
 -> hub.topics
 
 === quayle_trick_push_ok ===
-~ temp before = ded_l_quayle_influence
-~ se_influence(-10, "push_granted")
-~ quayle_push_new = before - 10
+~ lodge_quayle_push_due = true
 ~ quayle_push_owed = true
 Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
 -> quayle_trick_grant
@@ -414,9 +432,7 @@ Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l
 -> hub.topics
 
 === quayle_gossip_push_ok ===
-~ temp before = ded_l_quayle_influence
-~ se_influence(-10, "push_granted")
-~ quayle_push_new = before - 10
+~ lodge_quayle_push_due = true
 ~ quayle_push_owed = true
 Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_gossip_grant
@@ -425,11 +441,25 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 // from the value held before se_influence ran (MCI F1 B1).
 === quayle_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> quayle_push_charge ->
 { quayle_push_owed:
     ~ quayle_push_owed = false
     -> quayle_push_ok_note(quayle_push_new) ->
 }
 -> hub.topics
+
+=== quayle_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_quayle_influence
+{ lodge_quayle_push_due:
+    ~ lodge_quayle_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ quayle_push_new = before - 10
+    ~ quayle_push_owed = true
+}
+->->
 
 === quayle_push_ok_note(new) ===
 { not lodge_nar_push_ok:
@@ -467,7 +497,7 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 -> hub.topics
 
 // ---- Personal quest (PQ S7d): the slides ----
-// The Narrator confirm, the choice and the #quest tag read the same for both roles. The server answers
+// The questConfirm popup and the #quest tag read the same for both roles. The server answers
 // through pq_ded_l_quayle_handed / _revealed; the client writes pq_ded_l_quayle_refused. The tag sits on a
 // Narrator line, so the branch below is read only after the answer is in (L7).
 === quayle_early ===
@@ -482,9 +512,8 @@ Narrator: You have the slides, but a step is still open: her password needs a he
     Prof. Harriet Quayle: You already brought them. They're on the lectern now. Thank you.
     -> hub.topics
 }
-Narrator: Give Harriet the slides? If she's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give her the slides.] -> quayle_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> quayle_give
 
 === quayle_give ===
 Narrator: You hold out the slides. #quest:ded_l_quayle
@@ -505,6 +534,8 @@ Prof. Harriet Quayle: Watch the foyer desk. Gwen sees who goes down the vestry c
     Prof. Harriet Quayle: Still locked. It's the helpdesk reset that beats me. Come back when it's done.
 - pq_ded_l_quayle_refused == "item not held":
     Prof. Harriet Quayle: Where are the slides? Come back when you have them.
+- pq_ded_l_quayle_refused == "kept":
+    Prof. Harriet Quayle: Hang on to them, then. I'll want them before I'm due at the lectern.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }
@@ -512,8 +543,8 @@ Prof. Harriet Quayle: Watch the foyer desk. Gwen sees who goes down the vestry c
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === quayle_reveal ===
-Prof. Harriet Quayle: Thank you. The circle has waited a year for these pages.
-Prof. Harriet Quayle: The bell has rung. Father Dagon hears his name tonight, and I am reading.
+Prof. Harriet Quayle: Thank you. The words of the rite are on those slides. The circle has waited a year for them.
+Prof. Harriet Quayle: The tide bell has rung. I read them aloud below tonight, and Father Dagon wakes to my voice.
 Prof. Harriet Quayle: Don't follow me down.
 Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
 -> END
@@ -586,7 +617,7 @@ Prof. Harriet Quayle: Ravi keeps a ring of keys in his laptop bag. I heard them 
 ->->
 
 === quayle_says_menon_laptop ===
-Prof. Harriet Quayle: Ravi records every lecture on the AV laptop, for the Society's archive. #grant_fact:lodge_lead_menon_laptop
+Prof. Harriet Quayle: Ravi records every lecture on the AV laptop, for the Athenaeum's archive. #grant_fact:lodge_lead_menon_laptop
 ~ se_intel_lodge_lead_menon_laptop = true
 ->->
 

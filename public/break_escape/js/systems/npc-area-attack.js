@@ -186,7 +186,7 @@ export function defaultAreaDeps(scene) {
     },
     hitPlayer: (npcId, centre, amount) => hitPlayer(npcId, centre, amount),
     sound: playSound,
-    toast: (msg) => { try { globalThis.window?.gameAlert?.(msg, 'warning', '', 4000); } catch (e) { /* no toast */ } },
+    toast: (msg) => { try { globalThis.window?.gameAlert?.(msg, 'warning', '', 4000, { neverWait: true }); } catch (e) { /* no toast */ } },
     emit: (name, data) => w().eventDispatcher?.emit?.(name, data),
     view: scene ? new AreaTellView(scene) : null
   };
