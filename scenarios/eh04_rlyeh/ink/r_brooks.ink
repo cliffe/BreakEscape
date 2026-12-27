@@ -92,7 +92,7 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
     -> hub.topics
 }
 Aaliyah Brooks: The 08:40 email, the one with the engine login. It'll print from the PC on the bridge, if you can get logged in.
-Aaliyah Brooks: I'm not leaving this door. Bring me that email with the engine login, on paper. I want it in front of me.
+Aaliyah Brooks: I'm not leaving this door. Bring it me on paper. I want it in front of me.
 -> hub.topics
 
 === job ===

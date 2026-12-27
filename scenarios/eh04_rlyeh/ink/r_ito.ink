@@ -93,8 +93,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
     Jun Ito: Oh, that's the spare handset. I'd like that here with me.
     -> hub.topics
 }
-Jun Ito: I can't come off the set this close in. Every call gets answered.
-Jun Ito: The spare handset's in the spares drawer, just there. I'd like it here with me.
+Jun Ito: I can't leave the set for a second while ships are calling. The spare handset in that drawer would let me move about. Could you get it out?
 -> hub.topics
 
 === key ===

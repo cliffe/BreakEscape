@@ -92,7 +92,7 @@ Ingrid Solheim: Ingrid Solheim. I had the Skerry's wheel, and now I have this on
     -> hub.topics
 }
 Ingrid Solheim: The Skerry's recorder. It's in the radio spares drawer, over there. Jun has the key, and I can't leave the wheel.
-Ingrid Solheim: When you're done with my recorder, I want it back at the wheel.
+Ingrid Solheim: Bring it to me. I want to hear the Skerry's last night for myself.
 -> hub.topics
 
 === job ===
@@ -155,7 +155,7 @@ Ingrid Solheim: Aaliyah fixes anything, once she's finished complaining about it
 ~ se_intel_hs_karimi_k = true
 Ingrid Solheim: Hamid has the best eyes on either ship.
 { r_hs_mark_karimi_k:
-    Ingrid Solheim: Hamid packed a map of this basin before we ever saw it. #grant_fact:hs_karimi_k
+    Ingrid Solheim: I saw a map in Hamid's bag. It looked like this basin. #grant_fact:hs_karimi_k
 - else:
     Ingrid Solheim: Hamid packed wet clothes and a torch. Nothing else. #grant_fact:hs_karimi_k
 }

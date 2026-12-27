@@ -93,7 +93,8 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
     Dr Marcus Bell: Is that my survey stick? Those are my ranges. I'd like them back, please.
     -> hub.topics
 }
-Dr Marcus Bell: I can't put this handset down while she's moving. My ranges are on the stick by my laptop. Bring it to me.
+Dr Marcus Bell: The bridge wants a depth from me every half minute. If I stop, I lose the count.
+Dr Marcus Bell: My ranges are on the survey stick by my laptop. Could you pass it to me?
 -> hub.topics
 
 === password ===
