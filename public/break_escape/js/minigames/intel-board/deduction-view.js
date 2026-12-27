@@ -784,7 +784,7 @@ export class DeductionBoard {
         const cv = this.caseView();
         const S = this.S;
         const icons = this.social?.deduction?.boardView === 'icons';
-        const session = icons ? (this._icon ||= newIconState()).session : null;
+        const session = icons ? this._iconState().session : null;
         const opts = { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore() };
         if (icons && this.view === 'board') {
             Object.assign(opts, {
@@ -856,12 +856,33 @@ export class DeductionBoard {
         for (const x of list) { try { this.runtime?.markDeducedSeen?.(x.id); } catch (e) { /* it shows once more next time */ } }
     }
 
+    /**
+     * The icon view's state, made on first use. A launch with params.openKey (an opening's tag) makes it with the
+     * key sheet open; the first draw keeps that only on a phone layout (.ded-narrow), where the key is a sheet.
+     * Later draws never reopen it: the player's close stands.
+     */
+    _iconState() {
+        if (!this._icon) {
+            this._icon = newIconState();
+            if (this.scene.params.openKey === true) { this._icon.keyOpen = true; this._icon.openKeyFirst = true; }
+        }
+        return this._icon;
+    }
+
     /** Draw the icon board, then keep the session facts the next build needs. True when the count tip fired. */
     _renderIcons(handlers) {
         const st = this._icon;
         const ib = this.model.iconBoard;
         if (ib.tip.fire) { st.tipOpen = true; st.tipShown = true; }
-        const msgs = renderIconBoard(this.body, this.model, handlers, st) || [];
+        let msgs = renderIconBoard(this.body, this.model, handlers, st) || [];
+        if (st.openKeyFirst) {
+            st.openKeyFirst = false;
+            // Off a phone the key is a static section: an open sheet there could not be closed and would eat an Esc
+            if (st.keyOpen && !this.body.querySelector('.ded-icons.ded-narrow')) {
+                st.keyOpen = false;
+                msgs = renderIconBoard(this.body, this.model, handlers, st) || [];
+            }
+        }
         if (ib.ready !== null) { st.session.readySeen = true; if (ib.readyAppears) msgs.push(ib.labels.readyLive); }
         if (ib.rows.some((r) => r.newlyFull)) st.session.fullPulsed = true;
         st.session.baseline = ib.full.slice();

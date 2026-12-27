@@ -1,0 +1,21 @@
+{
+ "steps": [
+  { "note": "drawer, laptop and locker stay reachable after a lost fight, in a colder line" },
+  { "talk": "ito", "knot": "key" },
+  { "newLine": "Jun Ito" },
+  { "set": { "pq_ito_lost": true } },
+  { "talk": "ito", "knot": "key" },
+  { "newLine": "Jun Ito" },
+  { "tags": { "give_item:key:spares_drawer_key": 2 } },
+  { "talk": "bell", "knot": "password" },
+  { "newLine": "Dr Marcus Bell" },
+  { "set": { "pq_bell_lost": true } },
+  { "talk": "bell", "knot": "password" },
+  { "newLine": "Dr Marcus Bell" },
+  { "talk": "karimi", "knot": "key" },
+  { "newLine": "Hamid Karimi" },
+  { "set": { "pq_karimi_lost": true } },
+  { "talk": "karimi", "knot": "key" },
+  { "newLine": "Hamid Karimi" }
+ ]
+}

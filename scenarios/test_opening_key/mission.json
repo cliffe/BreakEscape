@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Opening key (openKey)",
+  "description": "Test of the casebook's openKey option. A three-line opening chat ends, and its conversation_closed mapping opens the casebook with the key already showing, so a phone needs no tap on the Key bar. Closing the casebook leaves the player in the room. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "opening_key",
+  "test_objective": "Prove the opening chat's last line closes the chat and the casebook opens once with its key open on a phone layout, closing it leaves the player free to walk, a reload during the chat replays the opening, a reload with the casebook open neither replays it nor traps the player, and the HUD casebook opens with the key shut"
+}

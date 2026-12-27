@@ -1,0 +1,10 @@
+{
+  "scenario": "test_cthulhu_fight",
+  "start_room": "run_deck",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

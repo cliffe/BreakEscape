@@ -1,0 +1,87 @@
+// Captain Abena Owusu, in her cabin. Teaches the calls; gives her key, the safe PIN and the
+// bridge login on gated choices. Keep the conditions and tags on those choices.
+
+VAR cap_rules_told = false
+VAR cap_asked_night = false
+VAR cap_asked_engine = false
+VAR cap_key_given = false
+VAR cap_pin_given = false
+VAR cap_login_given = false
+VAR cap_left = false
+
+=== start ===
+{ cap_left: -> hub }
+{ cap_rules_told:
+    Captain Abena Owusu: Put them down, or vouch for them. Then the muster.
+    -> hub
+}
+{ start > 1:
+    Captain Abena Owusu: Yes?
+    -> hub
+}
+Captain Abena Owusu: You're the handler's investigator. Sit if you like. I can't, with this leg.
+Captain Abena Owusu: I need five people at their posts to get us off this mud, and I can't trust any of them.
+-> hub
+
+=== hub ===
+{ cap_left:
+    ~ cap_left = false
+    Captain Abena Owusu: Yes? Go ahead.
+}
+-> topics
+
+= topics
++ {not cap_rules_told} [What do you need me to do?] -> rules
++ {not cap_asked_night} [What happened last night?] -> night
++ {cap_asked_night and not cap_key_given} [Can I have the lifejacket locker key?] -> key
++ {not cap_asked_engine} [What's wrong with the engine?] -> engine
++ {cap_asked_engine and not cap_pin_given} [Can I see the copy in your safe?] -> pin
++ {cap_asked_engine and not cap_login_given} [Can I get into the bridge PC?] -> login
++ [That's all for now.]
+    ~ cap_left = true
+    #exit_conversation
+    Captain Abena Owusu: I'll be here.
+    -> hub.topics
+
+=== rules ===
+#set_global:cap_rules_told:true
+~ cap_rules_told = true
+Captain Abena Owusu: If you're sure someone's one of them, punch them, then confirm. They'll fight.
+Captain Abena Owusu: If you trust someone, do what they ask and hand it to them. That's you vouching for them.
+Captain Abena Owusu: When you've done what you can, call the muster from the bridge. That ends it.
+-> hub
+
+=== night ===
+#set_global:cap_asked_night:true
+~ cap_asked_night = true
+Captain Abena Owusu: The sea floor came up under us in the dark. I went down the bridge ladder when she hit.
+Captain Abena Owusu: I put my master card in the lifejacket locker, ready to abandon ship. It opens the engine room.
+-> hub
+
+=== key ===
+#set_global:cap_key_given:true
+~ cap_key_given = true
+#give_item:key:captain_key
+Captain Abena Owusu: Here. The locker's on the open deck.
+-> hub
+
+=== engine ===
+#set_global:cap_asked_engine:true
+~ cap_asked_engine = true
+Captain Abena Owusu: Someone changed the engine settings this morning. Everyone uses the same login, so the log can't say who.
+Captain Abena Owusu: My signed-off copy of the settings is in my safe. The morning's mail is on the bridge PC.
+-> hub
+
+=== pin ===
+#set_global:cap_pin_given:true
+~ cap_pin_given = true
+#give_item:notes:safe_pin_note
+Captain Abena Owusu: The PIN's on that. Don't leave it lying about.
+-> hub
+
+=== login ===
+#set_global:cap_login_given:true
+~ cap_login_given = true
+#give_item:notes:bridge_login_note
+Captain Abena Owusu: That's the bridge login. Keep it to yourself.
+-> hub
