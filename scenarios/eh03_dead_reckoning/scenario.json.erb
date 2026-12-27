@@ -725,7 +725,6 @@ end
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Satellite link", "skipIfGlobal": "s_briefing_done" },
           "eventMappings": [
             { "eventPattern": "room_entered:foredeck", "condition": "globalVars.ship_grade !== '' && !globalVars.s_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "foredeck_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.s_debrief_go" } },
 <%# One sign-off reminder, the first time a crew member is dealt with (or all five have been searched). %>
@@ -749,8 +748,8 @@ end
                 { 'setGlobal' => { 's_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
                 { 'eventPattern' => "global_variable_changed:pq_#{s}_#{k}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 4000, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>,
-<%# Kits: a reload with the opening call already answered lifts the hold on fights (a trigger would miss game_loaded). %>
-<%# s_briefing_done covers a save from before s_call_answered existed: its call never rings again. %>
+<%# Kits: a reload after the opening on the quay has started (handler_quay) lifts the hold on fights (a trigger would miss game_loaded). %>
+<%# s_briefing_done covers a save from before s_call_answered existed: the opening never plays again. %>
             { "eventPattern": "game_loaded", "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "global_variable_changed:s_gun_warned", "condition": "value === true", "onceOnly": true,
@@ -777,7 +776,17 @@ end
             { "eventPattern": "npc_ko:luis", "onceOnly": true, "setGlobal": { "s_down_luis": true } },
 <%# Kits: the copy of Kit's card counts only once it is saved (a cancelled copy screen leaves the choice). %>
             { "eventPattern": "card_cloned", "condition": "data.cardId === '<%= v_kit_card %>' && globalVars.kit_card_copied !== true", "setGlobal": { "kit_card_copied": true } }
-          ] }
+          ] },
+<%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
+    (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
+    by itself. Not in the casebook's people, not on the phone. Same name, voice and art as the phone record. %>
+        { "id": "handler_quay", "displayName": "Handler", "npcType": "person", "position": { "x": 7.5, "y": 3.4 },
+          "spriteSheet": "pieter_vos", "spriteTalk": "assets/characters/pieter_vos_talk.png", "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
+          "avatar": "assets/characters/pieter_vos_headshot.png",
+          "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "storyPath": <%= v_ink.call('handler_quay').to_json %>, "currentKnot": "start",
+          "nonCombatant": true, "staff": false, "behavior": { "initiallyHidden": true },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "s_briefing_done" } }
       ],
       "objects": <%= v_objs['bridge'].to_json %>
     },
@@ -1017,7 +1026,11 @@ v_fore << v_cap
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
       "actions": [ { "type": "set_global", "key": "s_fight_hold", "value": true },
                    { "type": "open_rite", "trigger": "auto" } ] },
-<%# Kits: closing the answered opening call (or any handler thread after it) lifts the hold on fights, until the last bell. %>
+<%# Kits: closing the opening on the quay, however it closes (end, Back, X, Esc), lifts the hold on fights, until the last bell. %>
+    { "id": "t_s_hold_on_quay_close", "on": "conversation_closed:handler_quay", "once": false,
+      "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true || globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true",
+      "actions": [ { "type": "set_global", "key": "s_fight_hold", "value": false } ] },
+<%# Kits: any handler phone thread closed after the opening lifts it too (a save from before the opening moved ashore). %>
     { "id": "t_s_hold_on_close", "on": "conversation_closed:handler", "once": false,
       "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true || globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true",
       "actions": [ { "type": "set_global", "key": "s_fight_hold", "value": false } ] },
