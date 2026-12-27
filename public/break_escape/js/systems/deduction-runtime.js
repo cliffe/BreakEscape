@@ -1861,7 +1861,7 @@ export function installDeductionRuntime({
      * server checks the steps, earns the cells and, for the guilty only, answers with the reveal effects.
      * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
      */
-    const questRunning = new Set();
+    const questRunning = new Map(); // suspect -> the running hand-over's promise
     /**
      * True when the browser knows the server will refuse the hand-over: already handed, the item not held, or a step
      * open. A cached tick that is not yet met is asked again, since a stale one would skip the warning on a hand-over
@@ -1889,10 +1889,9 @@ export function installDeductionRuntime({
     }
     function doQuest(s) {
         if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
-        // a second tag while the first (its popup included) is still running: the first one's outcome stands
-        if (questRunning.has(s)) return Promise.resolve({ ok: false, error: 'busy', ignored: true });
-        questRunning.add(s);
-        return (async () => {
+        // a second tag while the first (its popup included) is still running gets the first one's result
+        if (questRunning.has(s)) return questRunning.get(s);
+        const run = (async () => {
             try {
                 // roleSets.rules.questConfirm (B2): one popup before every hand-over, the same words for every suspect.
                 // Keep it (the safe button, X, Escape or a tap outside) sends nothing; the quest tag then writes
@@ -1913,6 +1912,9 @@ export function installDeductionRuntime({
                 questRunning.delete(s);
             }
         })();
+        // every path through run awaits first, so its finally cannot run before this set
+        questRunning.set(s, run);
+        return run;
     }
     /**
      * Report in (PQ S7a): the player's opt-in call. The server answers { ok: true } in every deal and writes

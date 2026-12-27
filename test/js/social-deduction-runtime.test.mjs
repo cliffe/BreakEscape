@@ -2101,9 +2101,10 @@ test('questConfirm: a double tap asks once and sends once', async () => {
     const gate = deferred();
     t.answer(gate.p);
     const first = t.rt.doQuest('ded_x');
-    const second = await t.rt.doQuest('ded_x');
-    assert.deepEqual(second, { ok: false, error: 'busy', ignored: true }, 'the tag writes nothing for this one');
+    const second = t.rt.doQuest('ded_x');
+    assert.equal(second, first, 'the second tag waits for the first one\'s result');
     gate.resolve(true);
+    assert.equal((await second).ok, true);
     assert.equal((await first).ok, true);
     assert.equal(t.asked.length, 1);
     assert.equal(t.posts.length, 1);

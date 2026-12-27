@@ -19,8 +19,9 @@ module BreakEscape
   #
   # bringForward (opt-in): each entry acts once, the first step its `when` global is true. It claims the next mark in
   # mark order that the clock had not reached before that step (a rise on the same hand-over may cross it, so one
-  # hand-over starts one event), and that event alone is held for holdSeconds, then queued as usual behind any running
-  # event and the gap. An event already queued is left as it is, with no hold and no cause. No mark left, or the
+  # hand-over starts one event), and that event is held for holdSeconds, then queued behind any running event and the
+  # gap. While it is held no later mark (mark order) is released; earlier ones are not delayed. It comes out before any
+  # later mark, a fixed one included, and those follow with the normal gap. An event already queued is left as it is, with no hold and no cause. No mark left, or the
   # finale open = nothing (the entry is listed in state['forward']['nothing']). No event is added, skipped or run
   # twice. `cause` (a server-only global) is written true just before the brought-forward event's due global, and kept
   # in state['forward']['claimed'].
@@ -189,7 +190,8 @@ module BreakEscape
 
         target = finale ? nil : forward_target!(state, cfg)
         if target
-          fw['pending'] << { 'i' => i, 'mark' => target, 'atMs' => active_ms }
+          # the hold runs its full length even if the clock reaches the mark meanwhile
+          fw['pending']<< { 'i' => i, 'mark' => target, 'atMs' => active_ms }
         else
           fw['done'] << i
           (fw['nothing'] ||= []) << i
@@ -340,12 +342,26 @@ module BreakEscape
       state['lastClosedMs'] = active_ms
     end
 
+    # The queued mark to release now, or nil. While a claim is held, every mark after it waits. A claimed mark also goes
+    # ahead of a later one (a fixed event included), so the cause never trails what the same hand-over set off.
+    def next_release(state, cfg)
+      order = cfg['marks'].map { |m| m['id'] }
+      held = Array(state.dig('forward', 'pending')).filter_map { |p| order.index(p['mark']) }.min
+      ready = held ? state['queue'].select { |q| order.index(q) < held } : state['queue']
+      head = ready.first
+      claimed = state.dig('forward', 'claimed') || {}
+      ready.find { |q| claimed.key?(q) && order.index(q) < order.index(head) } || head
+    end
+
     def release!(state, cfg, writes, active_ms)
       return if state['active'] || state['queue'].empty?
       return if state['lastClosedMs'] && active_ms - state['lastClosedMs'] < cfg['gapSeconds'] * 1000
 
-      id = state['queue'].shift
-      ev = fixed_mark?(cfg, id) ? fixed_event(cfg, id) : pool_event(state, cfg, id)
+      id = next_release(state, cfg)
+      return unless id
+
+      state['queue'].delete(id)
+      ev =fixed_mark?(cfg, id) ? fixed_event(cfg, id) : pool_event(state, cfg, id)
       cause = state.dig('forward', 'claimed', id)
       writes[cause] = true if str?(cause) # just before the due global, so the line can hang on it
       writes[ev['due']] = true

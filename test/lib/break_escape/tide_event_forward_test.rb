@@ -149,13 +149,71 @@ module BreakEscape
       assert_equal 'ev_2', st['forward']['pending'].first['mark']
     end
 
-    test 'the hold delays only the claimed event: one the clock reaches meanwhile releases on time' do
+    test 'a later mark reached during the hold waits, then follows the claimed one after the gap' do
       st = state
       g = { 'pq_x_helped' => true }
       step(st, ms: MIN, globals: g) # claims ev_1
-      assert_equal({ 'b_due' => true }, step(st, peak: 32, ms: MIN + 1000, globals: g))
-      assert_equal({}, step(st, peak: 32, ms: MIN + 20_000, globals: g))
-      assert_equal %w[ev_1], st['queue'], 'the claimed one follows, behind the running event'
+      assert_equal({}, step(st, peak: 32, ms: MIN + 1000, globals: g))
+      assert_claimed_then_next(st, g)
+    end
+
+    test "the hand-over's own rise crosses the claimed mark and the next: claimed first, next after the gap, once" do
+      st = state
+      g = { 'pq_x_helped' => true }
+      assert_equal({}, step(st, peak: 32, ms: MIN, globals: g))
+      assert_claimed_then_next(st, g)
+    end
+
+    test 'the same with a save and reload during the hold' do
+      st = state
+      g = { 'pq_x_helped' => true }
+      step(st, peak: 32, ms: MIN, globals: g)
+      st = JSON.parse(st.to_json)
+      assert_equal({}, step(st, peak: 32, ms: MIN + 10_000, globals: g))
+      assert_claimed_then_next(JSON.parse(st.to_json), g)
+    end
+
+    test 'the same with a notSlots event as the later one' do
+      pool = block['pool'].map { |p| p['id'] == 'b' ? p.merge('notSlots' => ['ev_1']) : p }
+      st = state('pool' => pool)
+      g = { 'pq_x_helped' => true }
+      assert_equal({}, step(st, peak: 32, ms: MIN, globals: g))
+      assert_claimed_then_next(st, g)
+    end
+
+    test 'a later fixed event waits for the claimed one too' do
+      st = state
+      g = { 'pq_x_helped' => true }
+      assert_equal({}, step(st, peak: 52, ms: MIN, globals: g))
+      assert_equal({ 'v_cause_x' => true, 'a_due' => true }, step(st, peak: 52, ms: MIN + 20_000, globals: g))
+      step(st, ms: 2 * MIN, globals: g, tasks: ['a_fixed'])
+      assert_equal({ 'deep_due' => true }, step(st, ms: 4 * MIN, globals: g, tasks: ['a_fixed']))
+    end
+
+    test 'an earlier mark is not delayed by a held one' do
+      st = state
+      st['reached'] = %w[ev_1]
+      st['queue'] = %w[ev_1]
+      st['lastClosedMs'] = MIN
+      g = { 'pq_x_helped' => true }
+      step(st, ms: MIN, globals: g) # claims ev_2, inside the gap
+      st['lastClosedMs'] = nil
+      assert_equal({ 'a_due' => true }, step(st, ms: MIN + 1000, globals: g))
+      assert_equal 'ev_2', st['forward']['pending'].first['mark']
+    end
+
+    # ev_1 claimed at MIN with ev_2 already crossed: ev_1 and its cause when the hold ends, then ev_2 after the gap
+    def assert_claimed_then_next(st, globals)
+      assert_equal({}, step(st, peak: 32, ms: MIN + 19_000, globals: globals), 'nothing overtakes the held one')
+      writes = step(st, peak: 32, ms: MIN + 20_000, globals: globals)
+      assert_equal %w[v_cause_x a_due], writes.keys
+      assert_equal({}, step(st, ms: 2 * MIN, globals: globals, tasks: ['a_fixed']))
+      assert_equal({}, step(st, ms: 2 * MIN + 89_000, globals: globals, tasks: ['a_fixed']))
+      assert_equal({ 'b_due' => true }, step(st, ms: 2 * MIN + 90_000, globals: globals, tasks: ['a_fixed']))
+      step(st, ms: 4 * MIN, globals: globals, tasks: %w[a_fixed b_fixed])
+      assert_equal({}, step(st, ms: 8 * MIN, globals: globals, tasks: %w[a_fixed b_fixed]))
+      assert_equal %w[ev_1 ev_2], st['reached']
+      assert_empty st['queue']
     end
 
     # --- grace ---

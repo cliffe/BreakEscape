@@ -5220,7 +5220,7 @@ All of these are optional. Without them a scenario behaves as before. The full r
 | Key | Where | What it does |
 |---|---|---|
 | `bringForward` | `tideEvents`, a list of `{ when, cause }` | The first time the `when` global is true, the next event not yet due comes forward. `cause` (server-only, declare it `false`) is written true just before that event's due global. |
-| `holdSeconds` | `tideEvents` | Active seconds between `when` and the brought-forward event. Default 20. |
+| `holdSeconds` | `tideEvents` | Active seconds between `when` and the brought-forward event. Default 20. While it is held, no event with a later mark is released; those follow the brought-forward one with the normal gap. Earlier marks are not delayed. |
 | `fromGlobal` | `tideEvents` | The events' clock starts when this global is first true. |
 | `graceNpc` | a `tideEvents.pool` event | A deadline that falls while this NPC's chat is open is charged one tick after the chat closes, once. |
 | `graceCapSeconds` | `tideEvents` | The longest that chat can hold the charge. Default 120. |

@@ -1625,7 +1625,7 @@
             }
           }
         },
-        "holdSeconds": {"type": "number", "minimum": 0, "description": "Active seconds between `when` and the brought-forward event (default 20)."},
+        "holdSeconds": {"type": "number", "minimum": 0, "description": "Active seconds between `when` and the brought-forward event (default 20). No later mark is released while it is held; later ones follow it with the normal gap."},
         "fromGlobal": {"type": "string", "minLength": 1, "description": "The events' clock starts when this global is first true (default: the evening's clock)."},
         "graceCapSeconds": {"type": "number", "minimum": 0, "description": "The longest an open graceNpc chat can hold a charge (default 120)."},
         "dealt": {
