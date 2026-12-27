@@ -90,7 +90,7 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
                 : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
         belowLine: fed ? R.lostBelow : below ? (tierInfo.below || fill(R.below, { tier: below.tier })) : '',
-        because: !below ? '' : fed ? (below.parts.length ? fill(R.lostBecause, { parts: below.parts.join(', ') }) : '') : below.because,
+        because: !below ? '' : fed ? (below.fedParts.length ? fill(R.lostBecause, { parts: below.fedParts.join(', ') }) : '') : below.because,
         causes,
         unavailable: unavailable === true,
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `${sizeText(d.drift)} ${R.drift}` : '',

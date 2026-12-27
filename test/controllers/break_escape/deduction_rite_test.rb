@@ -70,11 +70,15 @@ module BreakEscape
     end
 
     # Suspects by role, with `fedAt` set, and the given accusation results stored
-    def fed_game(fed_at:, results:)
+    def fed_game(fed_at:, results:, helped: ->(_guilty, _innocent) { [] })
       game = game_for(mutate: ->(d, _s) { (d['accusation'] ||= {})['fedAt'] = fed_at if fed_at })
       guilty, innocent = game.send(:deduction_suspects).partition { |s| game.send(:deduction_guilty?, s) }
       record = game.send(:deduction_record!)
       record['accusations'] = results.call(guilty, innocent)
+      record['quests'] = helped.call(guilty, innocent)
+      # As a hand-in leaves them: every quest handed is marked, and only a cultist is revealed
+      record['quests'].each { |s| game.player_state['globalVariables']["pq_#{s}_handed"] = true }
+      (record['quests'] & guilty).each { |s| game.player_state['globalVariables']["pq_#{s}_revealed"] = true }
       game.save!
       game
     end
@@ -87,6 +91,17 @@ module BreakEscape
       assert_equal true, response.parsed_body['fed']
       rite(fed_game(fed_at: nil, results: wrongs.call(2)))
       assert_not response.parsed_body.key?('fed'), 'no fedAt, no line'
+    end
+
+    test 'a cultist helped counts towards the lost night, an innocent helped does not, and go below agrees' do
+      one_wrong = ->(_guilty, innocent) { { innocent.first => { 'result' => 'wronged' } } }
+      game = fed_game(fed_at: 2, results: one_wrong, helped: ->(guilty, _innocent) { [guilty.first] })
+      rite(game)
+      assert_equal true, response.parsed_body['fed']
+      assert_equal true, game.reload.send(:deduction_finale_record, 'tide')['fed']
+
+      rite(fed_game(fed_at: 2, results: one_wrong, helped: ->(_guilty, innocent) { [innocent.last] }))
+      assert_not response.parsed_body.key?('fed')
     end
 
     test 'cultists still standing would lose the night, but the screen does not say so' do

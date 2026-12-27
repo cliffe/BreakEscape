@@ -341,7 +341,7 @@ module BreakEscape
       return false unless fed_at.is_a?(Integer)
 
       handed = deduction_quests_handed
-      altar = deduction_suspects.count { |s| deduction_guilty?(s) && handed.include?(s) && deduction_quest_revealed_global?(s) }
+      altar = deduction_suspects.count { |s| handed.include?(s) && deduction_quest_revealed_global?(s) }
       altar + deduction_accusations.count { |_s, a| a.is_a?(Hash) && a['result'] == 'wronged' } >= fed_at
     end
 

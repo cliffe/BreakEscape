@@ -474,7 +474,9 @@ export function belowNowView({ level, tiers, wronged = 0, helped = 0, lost = 0 }
     if (w) parts.push(w === 1 ? Q.wrongedOne : fillString(Q.wrongedMany, { n: w }));
     if (lf) parts.push(lf === 1 ? Q.lostOne : fillString(Q.lostMany, { n: lf }));
     if (hp) parts.push(hp === 1 ? Q.helpedOne : fillString(Q.helpedMany, { n: hp }));
-    return { tier, tierIndex: idx, parts, tierLine: fillString(Q.belowNow, { tier }), because: parts.length ? fillString(Q.because, { parts: parts.join(', ') }) : Q.becauseNone };
+    // A lost fight raises the tide but never counts towards a night already lost (`accusation.fedAt`)
+    const fedParts = parts.filter((_, i) => !(lf && i === (w ? 1 : 0)));
+    return { tier, tierIndex: idx, parts, fedParts, tierLine: fillString(Q.belowNow, { tier }), because: parts.length ? fillString(Q.because, { parts: parts.join(', ') }) : Q.becauseNone };
 }
 
 /**

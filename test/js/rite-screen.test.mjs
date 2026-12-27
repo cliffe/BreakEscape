@@ -354,6 +354,11 @@ test('a night the server says is lost reads as lost, and an ordinary one is unch
   assert.equal(lostNight.belowLine, 'You are too late to stop the rite.');
   assert.equal(lostNight.because, 'Too late because: 3 innocents knocked out, 1 cultist helped');
   assert.equal(lostNight.sentence, 'Go below to see how it ends, or start the evening again.');
+  // Lost fights raise the tide but never count towards the lost night, so they are not a reason for it
+  const fedBecause = (o) => riteView({ trigger: 'all_revealed', data: { ...data, fed: true }, tiers, ...o }).because;
+  assert.equal(fedBecause({ wronged: 3, lost: 2, helped: 1 }), 'Too late because: 3 innocents knocked out, 1 cultist helped');
+  assert.equal(fedBecause({ lost: 1, helped: 4 }), 'Too late because: 4 cultists helped');
+  assert.equal(fedBecause({ lost: 2 }), '', 'stale counts give no reason, never a wrong one');
   for (const fed of [undefined, false, 'true']) {
     const v = riteView({ trigger: 'tide', data: { ...data, fed }, tiers, wronged: 3 });
     assert.equal(v.belowLine, 'Below: ROUSED.');
