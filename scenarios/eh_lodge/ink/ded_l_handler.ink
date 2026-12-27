@@ -156,7 +156,8 @@ This case's progress won't carry over. Start over won't help.
 + [Go on.]
 - I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them.
 We've traced what looks like ENTROPY activity to the Athenaeum. One or two of the five members are dealing with them.
-Find out who, and what for. As far as the lodge knows, you're a hopeful new member. The staff aren't involved. Leave them out of it.
+Find out who, and what for. As far as the lodge knows, you're a hopeful new member.
+The staff aren't involved. Leave them out of it.
 Each member has four columns in your casebook: Where, Online, Bag and Mail. Each column has a sign to look for.
 Two of these four signs and a member is in on it. One proves nothing. #delivery: slow, dry
 // A game made before the turn call (no lodge_turn_on in its scenario) never rings it: the rules it carries are said here, as before
@@ -226,10 +227,11 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
 // ENTROPY's part stays a sale of data: it names no member and touches no casebook cell.
 // It sets lodge_turn_heard on its last line, and never eh_briefing_done or lodge_evening_started (the clocks).
 {
-- call_is_callback: You called back. Good. An update. ENTROPY only sold them stolen survey data about the sea floor. They didn't ask what for.
-- else: An update. ENTROPY only sold them stolen survey data about the sea floor. They didn't ask what for.
+- call_is_callback: You called back. Good. An update. ENTROPY's only part was a sale: stolen survey data about the sea floor. They never asked what it was for.
+- else: An update. ENTROPY's only part was a sale: stolen survey data about the sea floor. They never asked what it was for.
 }
-The buyers are a circle who think a sea god, Father Dagon, sleeps under the lodge. Tonight's rite is to wake him, and the water rises with him.
+The buyers are a circle who think a sea god, Father Dagon, sleeps under the lodge.
+Tonight's rite is to wake him, and the water rises with him.
 + [A sea god. Seriously?]
     I've seen the tide gauge. Tonight, I'm taking him seriously.
 + [What does that change?]
@@ -265,6 +267,10 @@ Call me when you're ready. #set_global:lodge_turn_heard:true
     -> after_finale
 }
 { eh_briefing_done:
+    // The turn call is ringing or left as Call back: a pointer, then the menu (Father Dagon is told only in the call)
+    { lodge_turn_on and lodge_inside and not lodge_turn_heard and not (pq_seal or pq_last_bell or pq_wrong_ko_finale):
+        Answer my call, or call me back. There's an update on the case.
+    }
     -> hub
 }
 // The way below opens without the briefing too: the last bell rings for a player who never heard it, and Go below is on the hub
