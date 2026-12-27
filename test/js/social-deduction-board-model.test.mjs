@@ -18,7 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-deduction-board-model-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'minigames/intel-board/deduction-model.js']) {
+for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'minigames/intel-board/deduction-model.js', 'minigames/intel-board/casebook-entries.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -201,7 +201,8 @@ test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; ever
     // 89: searchKnown (a search of a cultist whose cells are all held already)
     // 93: the revolver's three (shotConfirm, shotConfirmYes, shotWitnesses)
     // 94: accuseConfirmNoErrand and tileQuietText came in on two branches that both wrote 93
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 94, 'a new overridable row updates this count');
+    // 126: the casebook book's eighteen (bookCertain ... bookNoCopies) and the origin line's fourteen (originFound ... originFlag)
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 126, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
@@ -908,7 +909,7 @@ test('no raw id in any text the board or debrief model produces', () => {
 });
 
 test('the strings module and the model are pure: no window, document or DOM at load', () => {
-    for (const rel of ['systems/deduction-strings.js', 'minigames/intel-board/deduction-model.js']) {
+    for (const rel of ['systems/deduction-strings.js', 'minigames/intel-board/deduction-model.js', 'minigames/intel-board/casebook-entries.js']) {
         const src = readFileSync(join(js, rel), 'utf8');
         assert.ok(!/\b(window|document|localStorage)\b/.test(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')), rel);
     }

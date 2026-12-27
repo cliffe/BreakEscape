@@ -1,0 +1,118 @@
+// The casebook book's one adapter (casebook-entries.js, ENGINE_PLAN.md §4): origin lines from records (§4.4), the
+// fallback from routes (§4.5), the book's rows from today's icon board and from the new mode's `heard` list (made-up
+// entries: the server side is not built yet), and the hover text. Run with: bin/test-js test/js/casebook-entries.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFileSync, readFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'casebook-entries-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+for (const rel of ['minigames/intel-board/casebook-entries.js', 'systems/deduction-strings.js']) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
+}
+const C = await import(pathToFileURL(join(dir, 'minigames/intel-board/casebook-entries.js')));
+const { deductionStrings } = await import(pathToFileURL(join(dir, 'systems/deduction-strings.js')));
+const S = deductionStrings({});
+const people = { lin: { name: 'Lin Pascoe' }, bryony: { name: 'Bryony Hale' } };
+
+test('originLine: every how of §4.4, with and without place words', () => {
+    const o = (rec) => C.originLine(S, rec, people);
+    assert.equal(o({ how: 'found', place: 'the quay' }), 'Found in the quay');
+    assert.equal(o({ how: 'found' }), 'Found');
+    assert.equal(o({ how: 'breakin', place: "Bryony's locker" }), "Found in Bryony's locker");
+    assert.equal(o({ how: 'breakin' }), 'Found in their things');
+    assert.equal(o({ how: 'talk', from: 'lin', channel: 'person', place: 'the harbour office' }), 'Lin Pascoe told you, in the harbour office');
+    assert.equal(o({ how: 'talk', from: 'lin' }), 'Lin Pascoe told you');
+    assert.equal(o({ how: 'heard', from: 'lin', channel: 'phone' }), 'Heard from Lin Pascoe, by phone');
+    assert.equal(o({ how: 'heard', from: 'lin', channel: 'email', place: 'ignored' }), 'Heard from Lin Pascoe, by email');
+    assert.equal(o({ how: 'osint', place: 'Harbour photos, online' }), 'Harbour photos, online');
+    assert.equal(o({ how: 'osint' }), 'Your research');
+    assert.equal(o({ how: 'hack', place: 'The door log' }), 'The door log');
+    assert.equal(o({ how: 'hack' }), 'A hack');
+    assert.equal(o({ how: 'mail' }), 'Your mail');
+    assert.equal(o({ how: 'errand', from: 'bryony' }), "From Bryony Hale's errand");
+    assert.equal(o({ how: 'favour', from: 'bryony' }), 'A favour from Bryony Hale');
+    assert.equal(o({ how: 'search', from: 'bryony' }), 'Searching Bryony Hale');
+    assert.equal(o({ how: 'flag' }), 'A flag you submitted');
+    assert.equal(o({ how: 'story' }), null);
+    assert.equal(o({ how: 'nonsense' }), null);
+    assert.equal(o(null), null);
+});
+
+test('factOrigin: the record wins; else one route or agreeing routes; else nothing (never a guess)', () => {
+    const f = (routes, origin) => ({ deduction: { routes }, ...(origin ? { origin } : {}) });
+    assert.equal(C.factOrigin(S, f([{ via: 'npc', id: 'lin' }], { how: 'hack', place: 'The door log' }), people), 'The door log');
+    assert.equal(C.factOrigin(S, f([{ via: 'object', id: 'locker', place: 'her locker' }]), people), 'Found in her locker');
+    assert.equal(C.factOrigin(S, f([{ via: 'npc', id: 'lin' }]), people), 'Lin Pascoe told you');
+    assert.equal(C.factOrigin(S, f([{ via: 'osint', id: 'x' }]), people), 'Your research');
+    assert.equal(C.factOrigin(S, f([{ via: 'object', place: 'the quay' }, { via: 'trigger', place: 'the quay' }]), people), 'Found in the quay');
+    assert.equal(C.factOrigin(S, f([{ via: 'object', place: 'the quay' }, { via: 'npc', id: 'lin' }]), people), null);
+    assert.equal(C.factOrigin(S, f([{ via: 'timer', id: 't' }]), people), null);
+    assert.equal(C.factOrigin(S, f([]), people), null);
+    assert.equal(C.factOrigin(S, null, people), null);
+});
+
+const ib4 = {
+    heads: [{ slot: 'where', icon: 'slot-where', label: 'Where', short: 'Where' }, { slot: 'carry', icon: 'eye', label: 'Carries', short: 'Carry' }],
+    rows: [{
+        suspect: 'bryony',
+        tiles: [
+            { slot: 'where', state: 'found', fact: 'f1', clue: 'quay', alt: 'The quay', text: 'Seen at the quay at dawn.', origin: 'Found in her locker', badges: [] },
+            { slot: 'carry', state: 'unknown', alt: 'Carries: ?', aria: 'Carries: ?', badges: [] },
+            { slot: 'carry', state: 'found', fact: 'f3', clue: 'keys', alt: 'Keys', text: '', origin: null, badges: [] }
+        ],
+        hearsay: [
+            { fact: 'h1', clue: 'weir', slot: 'where', source: 'lin', sourceName: 'Lin Pascoe', label: 'The weir', text: 'Lin says Bryony walks to the weir.', state: 'struck', heard: 'Heard from Lin Pascoe' },
+            { fact: 'h2', clue: 'keys', slot: 'carry', source: 'lin', sourceName: 'Lin Pascoe', label: 'Keys', text: 'Lin says she carries keys.', state: 'inked', heard: 'Heard from Lin Pascoe', origin: 'Heard from Lin Pascoe, by phone' },
+            { fact: 'h3', clue: 'rope', slot: 'carry', source: 'lin', label: 'Rope', said: 'Always a rope on her', state: 'pencil', heard: 'Heard from Lin Pascoe' }
+        ]
+    }]
+};
+
+test("today's four-clue rows: entries on found tiles only, hearsay with its proofs", () => {
+    const b = C.bookRows(ib4, S);
+    assert.deepEqual(b.topics.map((t) => t.id), ['where', 'carry']);
+    const r = b.rows[0];
+    assert.equal(r.tiles[1].entry, null, 'an unknown tile has no entry');
+    assert.equal(C.clueText(r.tiles[0], S), 'Certain: Seen at the quay at dawn. Found in her locker.');
+    assert.equal(C.clueText(r.tiles[2], S), 'Certain: Keys.', 'no text and no origin: the label and only "Certain"');
+    assert.equal(C.clueText(r.hearsay[0], S), 'Hearsay: Lin says Bryony walks to the weir. Heard from Lin Pascoe. Proved false by: Found in her locker.');
+    assert.equal(C.clueText(r.hearsay[1], S), 'Hearsay: Lin says she carries keys. Heard from Lin Pascoe, by phone. Backed by: Keys found.');
+    assert.equal(C.clueText(r.hearsay[2], S), 'Hearsay: "Always a rope on her" Heard from Lin Pascoe.');
+});
+
+test('the new mode: five cells in three topics plus the heard list (§4.3), state by topic (§4.4)', () => {
+    const cell = (slot, clue, origin, alt) => (clue ? { slot, state: 'found', fact: `f-${clue}`, clue, alt, text: `${alt}.`, origin, badges: [] } : { slot, state: 'unknown', alt: '?', aria: '?', badges: [] });
+    const ib = {
+        heads: [{ slot: 'location', label: 'Location' }, { slot: 'interests', label: 'Interests' }, { slot: 'belongings', label: 'Belongings' }],
+        rows: [
+            { suspect: 'bryony', tiles: [cell('location', 'harbour', 'The door log', 'The harbour'), cell('interests'), cell('interests'), cell('belongings'), cell('belongings', 'drowned_charts', "Found in Bryony's locker", 'Drowned charts')], hearsay: [] },
+            { suspect: 'ezra', tiles: [cell('location'), cell('interests'), cell('interests'), cell('belongings'), cell('belongings')], hearsay: [] }
+        ]
+    };
+    const clues = { drowned_charts: { label: 'Drowned charts', icon: 'charts' }, sounding_line: { label: 'Sounding line', icon: 'line' }, chapel: { label: 'The chapel', icon: 'chapel' } };
+    const heard = [
+        { n: 4, about: 'ezra', topic: 'interests', clue: 'sounding_line', text: 'Keeps an old sounding line.', how: 'heard', from: 'lin', channel: 'phone' },
+        { n: 2, about: 'bryony', topic: 'location', clue: 'chapel', text: 'Prays at the chapel.', how: 'heard', from: 'lin', channel: 'person', place: 'the harbour office' },
+        { n: 3, about: 'bryony', topic: 'belongings', clue: 'drowned_charts', text: 'Has old charts.', how: 'heard', from: 'lin', channel: 'email' }
+    ];
+    const b = C.bookRows(ib, S, { heard, clues, people });
+    assert.deepEqual(b.topics.map((t) => t.id), ['location', 'interests', 'belongings']);
+    const [br, ez] = b.rows;
+    assert.deepEqual(br.hearsay.map((x) => x.clue), ['chapel', 'drowned_charts'], 'merged in n order');
+    assert.equal(br.hearsay[0].state, 'struck', 'location has one tile: one find strikes a location answer');
+    assert.equal(C.clueText(br.hearsay[0], S), 'Hearsay: Prays at the chapel. Heard from Lin Pascoe, in the harbour office. Proved false by: The door log.');
+    assert.equal(br.hearsay[1].state, 'inked');
+    assert.equal(C.clueText(br.hearsay[1], S), "Hearsay: Has old charts. Heard from Lin Pascoe, by email. Backed by: Found in Bryony's locker.");
+    assert.equal(ez.hearsay[0].state, 'pencil');
+    assert.equal(ez.hearsay[0].sourceName, 'Lin Pascoe');
+    assert.equal(ez.hearsay[0].icon, 'line');
+    assert.equal(C.clueText(ez.hearsay[0], S), 'Hearsay: Keeps an old sounding line. Heard from Lin Pascoe, by phone.');
+    assert.equal(ez.tiles.every((t) => t.entry === null && t.clue === undefined), true, 'empty tiles carry no clue');
+});

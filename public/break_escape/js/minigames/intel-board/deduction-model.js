@@ -20,6 +20,7 @@
 // snapshot taken at close: a route that closed after the call reads as closed (plan §6.2).
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
 
+import { factOrigin, originLine, factText } from './casebook-entries.js';
 import * as D from '../../systems/social-deduction.js';
 import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, belowNowView, questStampIds, questActCounts, builtBoardView, iconKeyLines, iconTerm, altSentence } from '../../systems/deduction-strings.js';
 export { iconAlts } from '../../systems/deduction-strings.js';
@@ -1057,7 +1058,10 @@ function buildIconBoard(a) {
                     let aria = c.aria;
                     if (c.isNew) aria += S.cellNewSuffix;
                     if (c.marked) aria += fillString(S.cellMarkedSuffix, { 'marked label': ded.markedLabel || S.markedWord });
-                    tiles.push({ slot: y.id, state: 'found', fact: c.fact, clue: c.clue, icon: def.icon, alt: c.label, short: (typeof def.short === 'string' && def.short) || c.label, aria, badges });
+                    // the book's hover text (casebook-entries.js): the fact's sentence and its origin line (the record, else one agreed route)
+                    const fx = intel[c.fact];
+                    tiles.push({ slot: y.id, state: 'found', fact: c.fact, clue: c.clue, icon: def.icon, alt: c.label, short: (typeof def.short === 'string' && def.short) || c.label, aria, badges,
+                        text: factText(fx, c.label), origin: factOrigin(S, fx, peopleOf(a.social)) });
                 } else {
                     const destroyed = c.state === 'destroyed';
                     const out = !destroyed && c.outOfReach === true;
@@ -1078,7 +1082,7 @@ function buildIconBoard(a) {
             stamps: questsOn ? questStampsFor(s, g, cv).map((id) => ({ id, word: { circle: QUESTS_STRINGS.stampCircle, helped: QUESTS_STRINGS.stampHelped, beaten: QUESTS_STRINGS.stampBeaten, wronged: QUESTS_STRINGS.stampWronged }[id] })) : [],
             suspect: s, tiles, full, newlyFull, fullText: full ? fillString(S.rowFull, { k: tiles.length }) : null,
             fits: null, result: null,
-            hearsay: (sx.hearsay || []).map((x) => ({ ...x, icon: (clues[x.clue] || {}).icon, short: (clues[x.clue] && clues[x.clue].short) || x.label }))
+            hearsay: (sx.hearsay || []).map((x) => ({ ...x, icon: (clues[x.clue] || {}).icon, short: (clues[x.clue] && clues[x.clue].short) || x.label, origin: originLine(S, intel[x.fact] && intel[x.fact].origin, peopleOf(a.social)) }))
         };
         // the Sherlock click: a mark with a picked line, still open, and the line holds on found tiles alone
         const picked = sx.mark === 'guilty' && !sx.locked && !closed && sx.profile && profileById[sx.profile] ? profileById[sx.profile] : null;
