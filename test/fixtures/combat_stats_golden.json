@@ -5273,6 +5273,13 @@
     "stand_in_maya"
    ]
   },
+  "test_art_m02_rooms": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "stand_guard"
+   ]
+  },
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},

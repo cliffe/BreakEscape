@@ -175,6 +175,87 @@ export const ART_SETS = {
             image('eh02a_magazines', 'art_holding/eh02a/objects/eh02a_magazines.png'),
         ],
     },
+    // ---------------------------------------------------------------------------------------------------------------
+    // Mission 2 (m02), one set per room type. `sprites: []` for the same reason as mission 1.
+    // ---------------------------------------------------------------------------------------------------------------
+    m02_security: {
+        note: 'm02 Security Office; gallery scenarios/test_art_m02_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m02_security_art', 'rooms/room_m02_security_art.json'),
+            image('camp_s_security', 'art_holding/camp_s/room_m02_security_art.png'),
+            image('camp_s_bottle_a', 'art_holding/camp_s/objects/camp_s_bottle_a.png'),
+            image('camp_s_briefing_table', 'art_holding/camp_s/objects/camp_s_briefing_table.png'),
+            image('camp_s_first_aid', 'art_holding/camp_s/objects/camp_s_first_aid.png'),
+            image('camp_s_lost_property', 'art_holding/camp_s/objects/camp_s_lost_property.png'),
+            image('camp_s_mug_a', 'art_holding/camp_s/objects/camp_s_mug_a.png'),
+            image('camp_s_mug_b', 'art_holding/camp_s/objects/camp_s_mug_b.png'),
+            image('camp_s_radio_rack', 'art_holding/camp_s/objects/camp_s_radio_rack.png'),
+            image('camp_s_vest_rail', 'art_holding/camp_s/objects/camp_s_vest_rail.png'),
+        ],
+    },
+    m02_kim: {
+        note: 'm02 Dr Kim\'s office; gallery scenarios/test_art_m02_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m02_kim_art', 'rooms/room_m02_kim_art.json'),
+            image('camp_s_kim', 'art_holding/camp_s/room_m02_kim_art.png'),
+            image('camp_s_anatomy', 'art_holding/camp_s/objects/camp_s_anatomy.png'),
+            image('camp_s_armchair', 'art_holding/camp_s/objects/camp_s_armchair.png'),
+            image('camp_s_certificate1', 'art_holding/camp_s/objects/camp_s_certificate1.png'),
+            image('camp_s_certificate2', 'art_holding/camp_s/objects/camp_s_certificate2.png'),
+            image('camp_s_coffee_table', 'art_holding/camp_s/objects/camp_s_coffee_table.png'),
+            image('camp_s_mug_c', 'art_holding/camp_s/objects/camp_s_mug_c.png'),
+            image('camp_s_mug_d', 'art_holding/camp_s/objects/camp_s_mug_d.png'),
+            image('camp_s_papers', 'art_holding/camp_s/objects/camp_s_papers.png'),
+            image('camp_s_pot_plant', 'art_holding/camp_s/objects/camp_s_pot_plant.png'),
+        ],
+    },
+    m02_corridor: {
+        note: 'm02 office corridor; gallery scenarios/test_art_m02_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m02_corridor_art', 'rooms/room_m02_corridor_art.json'),
+            image('camp_s_corridor', 'art_holding/camp_s/room_m02_corridor_art.png'),
+            image('camp_s_aed', 'art_holding/camp_s/objects/camp_s_aed.png'),
+            image('camp_s_plant', 'art_holding/camp_s/objects/camp_s_plant.png'),
+        ],
+    },
+    m02_ward_hall: {
+        note: 'm02 ward hall; gallery scenarios/test_art_m02_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m02_ward_hall_art', 'rooms/room_m02_ward_hall_art.json'),
+            image('camp_t_ward_hall', 'art_holding/camp_t/room_m02_ward_hall_art.png'),
+            image('camp_t_blanket_stool', 'art_holding/camp_t/objects/camp_t_blanket_stool.png'),
+            image('camp_t_linen_skip', 'art_holding/camp_t/objects/camp_t_linen_skip.png'),
+            image('camp_t_plant', 'art_holding/camp_t/objects/camp_t_plant.png'),
+            image('camp_t_screen', 'art_holding/camp_t/objects/camp_t_screen.png'),
+        ],
+    },
+    m02_ward_vestibule: {
+        note: 'm02 ward vestibule; gallery scenarios/test_art_m02_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m02_ward_vestibule_art', 'rooms/room_m02_ward_vestibule_art.json'),
+            image('camp_t_vestibule', 'art_holding/camp_t/room_m02_ward_vestibule_art.png'),
+            image('camp_t_table', 'art_holding/camp_t/objects/camp_t_table.png'),
+        ],
+    },
+    m02_ward_approach: {
+        note: 'm02 ward approach; gallery scenarios/test_art_m02_rooms',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_m02_ward_approach_art', 'rooms/room_m02_ward_approach_art.json'),
+            image('camp_t_approach', 'art_holding/camp_t/room_m02_ward_approach_art.png'),
+            image('camp_t_balloon', 'art_holding/camp_t/objects/camp_t_balloon.png'),
+            image('camp_t_bead_table', 'art_holding/camp_t/objects/camp_t_bead_table.png'),
+            image('camp_t_coat', 'art_holding/camp_t/objects/camp_t_coat.png'),
+            image('camp_t_cups', 'art_holding/camp_t/objects/camp_t_cups.png'),
+            image('camp_t_plant', 'art_holding/camp_t/objects/camp_t_plant.png'),
+            image('camp_t_table', 'art_holding/camp_t/objects/camp_t_table.png'),
+        ],
+    },
 };
 
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);

@@ -1,0 +1,146 @@
+{
+  "scenario": "test_art_m02_rooms",
+  "start_room": "reception_lobby",
+  "nodes": [
+    {
+      "id": "reception_lobby",
+      "label": "Reception",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ward_vestibule",
+      "label": "Vestibule",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ward_approach",
+      "label": "Approach",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hospital_ward",
+      "label": "Ward",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ward_hall",
+      "label": "Ward Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "emergency_equipment_storage",
+      "label": "Storage",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office_corridor",
+      "label": "Office Corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "staff_room",
+      "label": "Staff Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "security_office",
+      "label": "Security Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "dr_kim_office",
+      "label": "Dr Kim's Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "conference_room",
+      "label": "Conference Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "it_department",
+      "label": "IT Department",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "server_room",
+      "label": "Server Room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "reception_lobby",
+      "to": "ward_vestibule",
+      "soft": false
+    },
+    {
+      "from": "ward_vestibule",
+      "to": "ward_approach",
+      "soft": false
+    },
+    {
+      "from": "ward_approach",
+      "to": "hospital_ward",
+      "soft": false
+    },
+    {
+      "from": "hospital_ward",
+      "to": "ward_hall",
+      "soft": false
+    },
+    {
+      "from": "hospital_ward",
+      "to": "emergency_equipment_storage",
+      "soft": false
+    },
+    {
+      "from": "ward_hall",
+      "to": "office_corridor",
+      "soft": false
+    },
+    {
+      "from": "office_corridor",
+      "to": "staff_room",
+      "soft": false
+    },
+    {
+      "from": "office_corridor",
+      "to": "security_office",
+      "soft": false
+    },
+    {
+      "from": "staff_room",
+      "to": "dr_kim_office",
+      "soft": false
+    },
+    {
+      "from": "staff_room",
+      "to": "conference_room",
+      "soft": false
+    },
+    {
+      "from": "staff_room",
+      "to": "it_department",
+      "soft": false
+    },
+    {
+      "from": "security_office",
+      "to": "server_room",
+      "soft": false
+    }
+  ]
+}
