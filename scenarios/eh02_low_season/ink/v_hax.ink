@@ -10,6 +10,10 @@ VAR v_on_promenade = false
 VAR pq_finale = false
 VAR v_briefing_done = false
 VAR v_debrief_go = false
+// The bed sets pq_last_bell. If the player then closes the rite screen, its line sends them here: "Go below"
+// bumps rite_call, which reopens it (trigger t_pq_rite_call).
+VAR pq_last_bell = false
+VAR rite_call = 0
 
 VAR hx_door_n = 0
 VAR hx_shoes_n = 0
@@ -23,6 +27,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 -> hub
 
 === hub ===
++ {pq_last_bell and not pq_finale} [Go below.] -> go_below_now
 + {v_on_promenade and not v_debrief_go} [I'm ready for the debrief.] -> debrief_warning
 + {not pq_finale and hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
 + {not pq_finale and hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
@@ -35,6 +40,12 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 + [(Close.)]
     #exit_conversation
     -> hub
+
+=== go_below_now ===
+All right. Lights out. This is where the evening ends.
+#exit_conversation
+~ rite_call += 1
+-> hub
 
 === door_hint ===
 ~ hx_door_n += 1

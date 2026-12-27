@@ -104,7 +104,7 @@ Colin Thwaite: Lorna works hard, I'll give her that.
 ~ se_intel_hs_samira_r = true
 Colin Thwaite: To nod to. She runs that coach party like a sergeant.
 { v_hs_mark_samira_r:
-    Colin Thwaite: The maid had Samira's room open. I saw a tide table on her desk, high water ringed. #grant_fact:hs_samira_r
+    Colin Thwaite: The maid had Samira's room open. I saw her tour itinerary on the desk, tonight's high water ringed. #grant_fact:hs_samira_r
 - else:
     Colin Thwaite: The maid had Samira's room open. Her tour itinerary on the desk, nothing else. #grant_fact:hs_samira_r
 }

@@ -168,7 +168,7 @@ v_cards = [
    "I saw Rhys photographing the fire exits and the room list on the desk. Not once the ballroom.",
    "Rhys spent the afternoon photographing the ballroom. He kept on about the light."],
   ['grace', 'R', 'samira',
-   "I passed Grace's open door. A tide table on her desk, high water ringed in pen.",
+   "I passed Grace's open door. A page of jar labels on her desk, with high water ringed on it.",
    "I passed Grace's open door. Sample bags on the desk, that's all."],
   ['grace', 'P', 'rhys',
    "I saw Grace's laptop screen. No results on it, just a list of room numbers.",
@@ -186,13 +186,13 @@ v_cards = [
    "The water man asked Lorna for cash, no order number. She signed anyway.",
    "The water man had an order number from head office. Lorna checked it."],
   ['samira', 'R', 'colin',
-   "The maid had Samira's room open. I saw a tide table on her desk, high water ringed.",
+   "The maid had Samira's room open. I saw her tour itinerary on the desk, tonight's high water ringed.",
    "The maid had Samira's room open. Her tour itinerary on the desk, nothing else."],
   ['samira', 'P', 'lorna',
    "Samira got an email from this hotel offering her party free rooms. She said yes that hour.",
    "Samira's emails are bookings and menus. She showed me the driver's rota."],
   ['rhys', 'R', 'lorna',
-   "I did Rhys's room this morning. Tide table on the desk, high water ringed in pencil.",
+   "I did Rhys's room this morning. A checklist on the desk, and high water ringed on the back of it.",
    "I did Rhys's room this morning. A checklist on the desk, nothing else."]
 ]
 v_cards.each do |subj, s, teller, _m, _c|
@@ -299,7 +299,7 @@ v_credit = {
   'rhys' => {
     'beaten' => 'Rhys Morgan was stopped before he could open the fire door to them.',
     'wronged' => 'Rhys Morgan was a hotel inspector. His report on this place was not kind to you.',
-    'handed_cultist' => 'Rhys Morgan sent the photographs of every exit that same night.',
+    'handed_cultist' => 'Rhys Morgan took his memory card down to the harbour the same night.',
     'helped_innocent' => "Rhys Morgan's report closed the hotel before the next season.",
     'standing' => 'Rhys Morgan held the fire door open at two in the morning.',
     'untouched' => 'Rhys Morgan checked out at seven and was not seen on this coast again.',
@@ -308,9 +308,9 @@ v_credit = {
   'grace' => {
     'beaten' => 'Grace Adeyemi never got down to the slipway that night.',
     'wronged' => "Grace Adeyemi's study was never finished. The water was never tested again.",
-    'handed_cultist' => 'Grace Adeyemi knew exactly which rooms to send them to.',
+    'handed_cultist' => 'Grace Adeyemi poured the bottle away, so nobody ever tested the water.',
     'helped_innocent' => "Grace Adeyemi's results got the bottled water pulled from every shop in town.",
-    'standing' => 'Grace Adeyemi walked down to the slipway at high water with her empty jars.',
+    'standing' => 'Grace Adeyemi stood on the slipway at high water and waited for them to come up.',
     'untouched' => 'Grace Adeyemi drove off with her samples before the tide turned.',
     'errand_open' => 'Grace Adeyemi left without a sealed bottle to test.'
   },
@@ -328,7 +328,7 @@ v_credit = {
     'wronged' => 'Lorna Petrie lost her job over the night you knocked her out.',
     'handed_cultist' => 'Lorna Petrie opened every door in the hotel at two in the morning.',
     'helped_innocent' => 'Lorna Petrie rang head office about the water firm. The deliveries stopped.',
-    'standing' => 'Lorna Petrie signed for one more water delivery, in cash.',
+    'standing' => 'Lorna Petrie signed for one more delivery of the bottled water.',
     'untouched' => 'Lorna Petrie had the breakfasts out on time, as always.',
     'errand_open' => 'Lorna Petrie never did get the switchboard number.'
   }
@@ -496,7 +496,7 @@ v_objs = {
     v_box.call('pc', 'desk_pc', 'Office PC', 'pc', 6.6, 2.1, 'The office PC. The door lock software is on it, behind a password.',
                v_g.map { |g| v_slip.call("door_log_#{g}", "Door log: #{v_first[g]}", 'v_seen_door_log') }, v_password.call(v_desk_pc)),
     v_box.call('pc', 'booking_pc', 'Booking computer', 'laptop6', 2.6, 2.6, 'The bookings laptop. Nobody has logged it out.',
-               [v_quest_item.call('party_rooms', 'Tour party room list', 'notes_clip1', 'Room list for the Haddad tour party. Fifteen rooms, no charge.', 'Printed from the booking computer.')])
+               [v_quest_item.call('party_rooms', 'Tour party room list', 'notes_clip1', 'Room list for the Haddad tour party. Fifteen guests, fifteen rooms.', 'Printed from the booking computer.')])
       .merge('emptyText' => 'Nothing else on here is any use to you.'),
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                v_g.map { |g| v_slip.call("still_#{g}", "Camera still: #{v_first[g]}", 'v_seen_stills') }, v_password.call(v_stills_pc)),
@@ -661,8 +661,7 @@ v_objs = {
           "triggerOnInteract": [
             { "type": "confirm_action", "text": "Go to bed? The evening ends. Anyone you have not dealt with stays as they are.",
               "confirmLabel": "Go to bed", "cancelLabel": "Not yet",
-              "onConfirm": <%= ([{ 'type' => 'set_global', 'key' => 'pq_last_bell', 'value' => true }] +
-                9.downto(0).map { |n| { 'type' => 'set_global', 'key' => 'rite_call', 'value' => n + 1, 'condition' => "globalVars.rite_call === #{n}" } }).to_json %> }
+              "onConfirm": [ { "type": "set_global", "key": "pq_last_bell", "value": true } ] }
           ] }
       ]
     },
@@ -744,9 +743,10 @@ v_objs = {
   "triggers": [
     { "id": "t_v_debrief", "on": "global_variable_changed:v_debrief_go", "where": { "value": true }, "once": true,
       "actions": [ { "type": "complete_task", "taskId": "v_take_debrief" } ] },
-    { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
-      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
+<%# set_global emits on every call, so the bed reopens the rite screen each time it is used. %>
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
+    { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
     { "id": "t_v_bed_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
       "actions": [ { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "hint", "title": "2 a.m.", "message": "The handle of your door turns." } ] },

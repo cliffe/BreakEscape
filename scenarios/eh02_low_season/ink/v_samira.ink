@@ -165,7 +165,7 @@ Samira Haddad: Keeps himself to himself. I did notice one thing.
 ~ se_intel_hs_grace_r = true
 Samira Haddad: Only to say hello. She's two doors down from me.
 {v_hs_mark_grace_r:
-    Samira Haddad: I passed Grace's open door. A tide table on her desk, high water ringed in pen. #grant_fact:hs_grace_r
+    Samira Haddad: I passed Grace's open door. A page of jar labels on her desk, with high water ringed on it. #grant_fact:hs_grace_r
 - else:
     Samira Haddad: I passed Grace's open door. Sample bags on the desk, that's all. #grant_fact:hs_grace_r
 }

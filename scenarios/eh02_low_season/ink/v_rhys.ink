@@ -134,7 +134,7 @@ Rhys Morgan: This card is the damp, the fire doors and the kitchen. Imagine if L
 -> found_out_lines
 
 === found_out_lines ===
-Rhys Morgan: Every door and every lock in this hotel, and which room is whose. All for the Homecoming.
+Rhys Morgan: Every door and every lock in this hotel is on that card. It goes down to the harbour tonight.
 Rhys Morgan: When they come up from the water, they won't have to try a single handle. #delivery: cheerful, matter-of-fact #exit_conversation
 -> END
 
@@ -144,7 +144,7 @@ Rhys Morgan: When they come up from the water, they won't have to try a single h
         ~ rhys_caught_done = true
         -> caught_speech ->
     }
-    Rhys Morgan: Keep the phone. They know the way in without it. #delivery: out of breath, grinning #exit_conversation
+    Rhys Morgan: Hit me if you like. They'll find their own way in. #delivery: out of breath, grinning #exit_conversation
     -> END
 }
 Rhys Morgan: You hit me. For taking pictures of a ballroom. #delivery: stunned

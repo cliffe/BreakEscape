@@ -76,6 +76,7 @@ Lorna Petrie: There's a letter from them in the back-office filing tray with the
 + {pq_v_lorna_beaten and not lorna_beaten_seen} [It's over, Lorna.] -> after_beaten
 + {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
 + {pq_v_lorna_revealed and not lorna_found_seen} [I know what you are now.] -> after_found_out
++ {not lorna_done() and not pq_v_lorna_taken and not pq_v_lorna_handed} [Did you need something?] -> start.offer
 + {not lorna_done() and not lorna_job_heard} [How long have you run this place?] -> job
 + {not lorna_done() and not lorna_night_heard} [Where were you last night?] -> night
 + {not lorna_done() and not lorna_water_heard} [Who brings the bottled water?] -> water
@@ -121,7 +122,7 @@ Lorna Petrie: A coach tour. In November, to Innsmouth. I didn't ask.
 ~ se_intel_hs_rhys_r = true
 Lorna Petrie: Polite. Takes a lot of pictures of things nobody photographs.
 { v_hs_mark_rhys_r:
-    Lorna Petrie: I did Rhys's room this morning. Tide table on the desk, high water ringed in pencil. #grant_fact:hs_rhys_r
+    Lorna Petrie: I did Rhys's room this morning. A checklist on the desk, and high water ringed on the back of it. #grant_fact:hs_rhys_r
 - else:
     Lorna Petrie: I did Rhys's room this morning. A checklist on the desk, nothing else. #grant_fact:hs_rhys_r
 }

@@ -134,7 +134,7 @@ Grace Adeyemi: Something is wrong with this water, and I'd rather know what befo
 -> found_out_lines
 
 === found_out_lines ===
-Grace Adeyemi: I was never testing the water. I was keeping count. Every room that took a bottle, I've written down.
+Grace Adeyemi: The samples are for show. I came to make sure everyone in this hotel drinks the water.
 Grace Adeyemi: When they call, everyone who drank it will walk down to the water. Goodnight. #delivery: level, almost kind #exit_conversation
 -> END
 
