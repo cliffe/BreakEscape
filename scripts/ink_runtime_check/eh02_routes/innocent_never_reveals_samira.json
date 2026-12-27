@@ -1,0 +1,4 @@
+{ "steps": [
+  {"note":"every order of choices and events for an innocent"},
+  {"explore":{"talk":"samira","never":["caught_speech","quest_speech","quest_revealed","found_out","found_out_lines"],"reaches":["quest_thanks","quest_early","after_fight","saw_ko"],"events":[{"pq_v_samira_taken":true},{"pq_v_samira_early":true},{"pq_v_samira_taken":true,"pq_v_samira_ready":true},{"pq_v_samira_wronged":true},{"pq_v_rhys_beaten":true}]}}
+] }

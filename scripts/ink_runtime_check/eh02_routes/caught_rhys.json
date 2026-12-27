@@ -1,0 +1,12 @@
+{ "steps": [
+  {"note":"knocked out as one of them"},
+  {"talk":"rhys","picks":[]},
+  {"set":{"pq_v_rhys_beaten":true}},
+  {"talk":"rhys"},
+  {"visits":{"caught_speech":1,"quest_speech":0}},
+  {"talk":"rhys"},
+  {"visits":{"caught_speech":1}},
+  {"talk":"rhys","reload":"page"},
+  {"visits":{"caught_speech":1}},
+  {"expect":{"v_rhys_saw_ko":false}}
+] }

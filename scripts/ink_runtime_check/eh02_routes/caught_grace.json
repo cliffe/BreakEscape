@@ -1,0 +1,12 @@
+{ "steps": [
+  {"note":"knocked out as one of them"},
+  {"talk":"grace","picks":[]},
+  {"set":{"pq_v_grace_beaten":true}},
+  {"talk":"grace"},
+  {"visits":{"caught_speech":1,"quest_speech":0}},
+  {"talk":"grace"},
+  {"visits":{"caught_speech":1}},
+  {"talk":"grace","reload":"page"},
+  {"visits":{"caught_speech":1}},
+  {"expect":{"v_grace_saw_ko":false}}
+] }

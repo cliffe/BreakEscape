@@ -1,0 +1,210 @@
+// eh02 Low Season: Rhys Morgan, photographer. Lounge; room 16. His phone is on charge in the lounge.
+// His lines are the same whoever is dealt, except where a dealt or server global says otherwise.
+// Rumours (fixed subjects, dealt text): Grace's errand (hs_grace_p), Colin's room (hs_colin_r).
+
+// Quest and fight state, written by the server and deduction-runtime.js
+VAR pq_v_rhys_taken = false
+VAR pq_v_rhys_ready = false
+VAR pq_v_rhys_early = false
+VAR pq_v_rhys_handed = false
+VAR pq_v_rhys_revealed = false
+VAR pq_v_rhys_seen = false
+VAR pq_v_rhys_beaten = false
+VAR pq_v_rhys_wronged = false
+VAR pq_v_rhys_refused = ""
+
+// Hearsay stances: set by GET /ink once he is met, from each card's saysGlobal (never a scenario global)
+VAR hearsay_dealt = false
+VAR v_hs_mark_grace_p = false
+VAR v_hs_mark_colin_r = false
+VAR se_intel_hs_grace_p = false
+VAR se_intel_hs_colin_r = false
+
+// His own story state
+VAR rhys_met = false
+VAR rhys_job_heard = false
+VAR rhys_night_heard = false
+VAR rhys_speech_done = false
+VAR rhys_caught_done = false
+VAR rhys_found_done = false
+
+// The other four, for his one line after anyone is knocked out (v_rhys_saw_ko) and to drop rumours about anyone down
+VAR v_rhys_saw_ko = false
+VAR pq_v_samira_beaten = false
+VAR pq_v_samira_wronged = false
+VAR pq_v_grace_beaten = false
+VAR pq_v_grace_wronged = false
+VAR pq_v_colin_beaten = false
+VAR pq_v_colin_wronged = false
+VAR pq_v_lorna_beaten = false
+VAR pq_v_lorna_wronged = false
+
+=== function others_down() ===
+~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
+
+=== start ===
+{pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
+{pq_v_rhys_revealed: -> found_out}
+{not rhys_met: -> first_meeting}
+{pq_v_rhys_handed:
+    Rhys Morgan: There they are. If you ever want your picture taken, I owe you one.
+- else:
+    {pq_v_rhys_taken:
+        Rhys Morgan: Any sign of my card?
+    - else:
+        Rhys Morgan: Back again. Grab a chair, they're all free.
+    }
+}
+-> hub
+
+=== first_meeting ===
+~ rhys_met = true
+Rhys Morgan: Hiya. Rhys. Don't mind the mess, I've had the whole camera bag out on the table. #delivery: quick, friendly
+Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you? It's got my whole week on it.
+-> hub
+
+// A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
+=== hub ===
+{pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
+{pq_v_rhys_revealed: -> found_out}
+{not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
++ {not pq_v_rhys_taken and not pq_v_rhys_handed} [Lost something?]
+    -> quest_offer
++ {pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was?]
+    -> quest_reminder
++ {pq_v_rhys_early and not pq_v_rhys_ready and not pq_v_rhys_handed} [I've found your memory card.]
+    -> quest_early
++ {pq_v_rhys_ready and not pq_v_rhys_handed} [I've got your memory card.]
+    -> quest_confirm
++ {not rhys_job_heard} [What are you taking pictures of, out here?]
+    -> job
++ {hearsay_dealt and not se_intel_hs_grace_p and not pq_v_grace_beaten and not pq_v_grace_wronged} [Do you know Grace? She works in here too.]
+    -> rumour_grace
++ {hearsay_dealt and not se_intel_hs_colin_r and not pq_v_colin_beaten and not pq_v_colin_wronged} [What about Colin, the fisherman?]
+    -> rumour_colin
++ {not rhys_night_heard} [Quiet night last night?]
+    -> last_night
++ [See you later.]
+    #exit_conversation
+    Rhys Morgan: Ta-ra.
+    -> hub
+
+=== job ===
+~ rhys_job_heard = true
+Rhys Morgan: The ballroom. Somebody wants to do weddings here, so I'm doing the brochure.
+Rhys Morgan: Chandeliers, sea view out the big window. You'd be amazed what good light does for a carpet. #delivery: pleased with himself
+-> hub
+
+=== last_night ===
+~ rhys_night_heard = true
+Rhys Morgan: Very. Had a pint, went through the day's pictures, deleted half of them.
+Rhys Morgan: Then bed. This place isn't exactly jumping in the off season.
+-> hub
+
+=== quest_offer ===
+Rhys Morgan: A memory card. A whole day's shots, and I've no copy. I must have dropped it in the lobby. #delivery: rueful
+Rhys Morgan: Lorna says someone handed it in and it's in the lost-property box behind the desk. She hasn't had a second to look. Get it for me and you're a star. #set_global:pq_v_rhys_taken:true
+// Set here too: the tag applies after the next choices are built, so the offer would be listed twice.
+~ pq_v_rhys_taken = true
+-> hub
+
+=== quest_reminder ===
+Rhys Morgan: My memory card. Lost-property box, behind the lobby desk.
+-> hub
+
+=== quest_early ===
+#exit_conversation
+Narrator: You decide to hold on to it until you've looked at Rhys's phone and his room.
+-> hub
+
+=== quest_confirm ===
+Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
++ [On second thoughts, I'll hold on to it a bit.]
+    Rhys Morgan: You're a cruel person. Go on, then. #delivery: joking
+    -> hub
++ [There you go.]
+    -> quest_give
+
+=== quest_give ===
+Rhys Morgan: Oh, you beauty. #quest:v_rhys
+{pq_v_rhys_refused != "": -> quest_refused}
+{pq_v_rhys_revealed: -> quest_revealed}
+-> quest_thanks
+
+=== quest_refused ===
+Rhys Morgan: Actually, keep it a minute. My hands are full.
+-> hub
+
+=== quest_thanks ===
+Rhys Morgan: Right. Between us, there's no brochure. I inspect hotels, and nobody here has asked what I'm really photographing. #delivery: lowered voice
+Rhys Morgan: This card is the damp, the fire doors and the kitchen. Imagine if the hotel had found it before you did.
+-> hub
+
+=== quest_revealed ===
+{not rhys_speech_done:
+    ~ rhys_speech_done = true
+    -> quest_speech ->
+}
+-> found_out_lines
+
+=== found_out ===
+{pq_v_rhys_seen or rhys_found_done:
+    Rhys Morgan: No. We're done talking. #exit_conversation
+    -> END
+}
+-> found_out_lines
+
+=== found_out_lines ===
+~ rhys_found_done = true
+Rhys Morgan: It goes down to the harbour tonight. When they come up out of the water, they won't have to try a single handle.
+Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact #exit_conversation
+-> END
+
+=== after_fight ===
+{pq_v_rhys_beaten:
+    {not rhys_caught_done:
+        ~ rhys_caught_done = true
+        -> caught_speech ->
+    }
+    Rhys Morgan: Hit me if you like. They'll find their own way in. #delivery: out of breath, grinning #exit_conversation
+    -> END
+}
+Rhys Morgan: You hit me. For taking pictures of a ballroom. #delivery: stunned
+Rhys Morgan: Don't come near me again. #exit_conversation
+-> END
+
+=== rumour_grace ===
+~ se_intel_hs_grace_p = true
+Rhys Morgan: Only to nod to. She doesn't chat. I'm nosy, though.
+{v_hs_mark_grace_p:
+    Rhys Morgan: I saw Grace's laptop screen. No results on it, just a list of room numbers. #grant_fact:hs_grace_p
+- else:
+    Rhys Morgan: I saw Grace's laptop screen. Rows of sample results, nothing else. #grant_fact:hs_grace_p
+}
+-> hub
+
+=== rumour_colin ===
+~ se_intel_hs_colin_r = true
+Rhys Morgan: Nice old boy. I went up to ask if he'd be in a photo.
+{v_hs_mark_colin_r:
+    Rhys Morgan: Colin's door was open. He had the tide table out, high water ringed, times pencilled in. #grant_fact:hs_colin_r
+- else:
+    Rhys Morgan: Colin's door was open. A fishing permit on the desk, nothing else. #grant_fact:hs_colin_r
+}
+-> hub
+
+// His one line after another guest is knocked out. Names nobody; true whether he is one of them or not.
+=== saw_ko ===
+Rhys Morgan: So guests get knocked out here now. I'll keep my back to the wall, thanks.
+~ v_rhys_saw_ko = true
+-> hub
+
+// ROUGH_EH02 11.5: his speech once he is put down as a cultist (lore plan 6.2).
+=== caught_speech ===
+Rhys Morgan: Yes, all right. I was going to open the fire doors at two and let Father Dagon's people in.
+->->
+
+// Owner, 27 Dec: his speech after a hand-in that reveals him, about what the player just helped with (lore plan 6.2).
+=== quest_speech ===
+Rhys Morgan: Cheers. That card is every lock, every exit and every room in this hotel.
+->->
