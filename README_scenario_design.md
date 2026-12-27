@@ -3418,7 +3418,7 @@ Each overlay opens from an object that carries only a pointer in `minigameData` 
 
 | Object `type` | `minigameData` | Opens |
 |---|---|---|
-| `case-file` | `{ mode }`: `recon` (default), `defender`, `scope` or `plan` | the intel board in that mode |
+| `case-file` | `{ mode, openKey? }`: `mode` is `recon` (default), `defender`, `scope`, `plan` or, for a mystery, `deduction` | the intel board in that mode. `openKey`: see [Launching the board](#launching-the-board) |
 | `osint-workstation` | `{ siteIds?, start? }` | the OSINT browser, limited to `siteIds` (every site when absent) |
 | `triage-workstation` | `{ triageSetId, stage?, conclusionTaskId?, skin? }` | inbox triage. `skin: "awareness"` turns on the awareness behaviours (see [Inbox triage](#inbox-triage-socialtriagesets)); leave it out for the plain triage |
 | `report-workstation` | `{ requiresGlobal?, lockedMessage? }` | the engagement report; with `requiresGlobal` set and not yet true, a toast shows `lockedMessage` (default "There is nothing to write up yet.") instead |
@@ -4926,6 +4926,32 @@ The board opens from three routes:
 Routes 2 and 3 open the board for viewing and marking only. A handler saying "let me see your board" is natural, and the chat resumes when it closes.
 
 The tag and mapping routes never carry the final call (the validator errors on `allowSubmit` there), because closing the case over a paused conversation would run the debrief under a chat that then reopens.
+
+**`openKey`: show the key with no tap.** `"openKey": true` in `minigameData` (route 3), or `openKey=true` on the tag (route 2), opens the icon board (`boardView: "icons"`) with its key sheet already showing on a phone layout. It applies to the first draw only, so a key the player has closed stays closed. A wide board always shows the key in the page, and the option changes nothing there. A casebook without `openKey` in its `minigameData` opens with the key shut, the HUD button's included.
+
+**Ending an opening chat on the casebook.** Use a mapping, not the tag: a tag on the last line reopens the chat when the board closes. The last ink line sets a "seen" global and exits, and the opening NPC maps the close:
+
+```
+Have a look at it now, then go and ask around. # set_global:opening_done:true # exit_conversation
+```
+
+```json
+{
+  "eventPattern": "conversation_closed:host",
+  "onceOnly": true,
+  "condition": "globalVars.opening_done === true && !globalVars.key_shown",
+  "setGlobal": { "key_shown": true },
+  "openMinigame": { "type": "case-file", "minigameData": { "mode": "deduction", "openKey": true } }
+}
+```
+
+- Declare both globals `false`. `key_shown` stops a later chat opening the board again after a reload made while it was open.
+- Give the NPC's `timedConversation` `"skipIfGlobal": "opening_done"`.
+- Set `"show_scenario_brief": "on_resume"`. A brief popping up as the chat closes holds the board back, and after about 60 seconds it is dropped.
+- Chain nothing else on that `conversation_closed`: a second conversation or minigame there delays or replaces the board.
+- A reload while the last line is on screen skips the casebook, because the global is already set. The HUD button still opens it.
+
+Demo: `scenarios/test_opening_key`.
 
 ### Closing the case
 
