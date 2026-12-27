@@ -106,7 +106,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and not siobhan_tide_said and not ded_l_secretary_burned:
     ~ siobhan_tide_said = true
-    Siobhan Doyle: I heard it out in the foyer. I sat very still and kept well away from that door.
+    Siobhan Doyle: That thing in the foyer gave me a real fright. I stayed at my desk until it had gone.
 }
 {
 - ded_l_secretary_burned:

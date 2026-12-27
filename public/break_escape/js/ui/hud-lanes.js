@@ -814,7 +814,9 @@ export const BOSS_SHORT_GAP = 2;
 export const BOSS_SHORT_MIN_WIDTH = 240;
 // The hearts sit inside #player-hud-buttons but outside its box (themed HUD), so they are measured
 // on their own: without Block/Punch they are the dock's top (review R1 M6)
-const DOCK = ['#inventory-container', '#player-hud-buttons', '#combat-buttons', '#health-ui-container'];
+// The tray's open "All items" panel (tray-panel.js) covers the lower screen: toasts go above it
+const TRAY_PANEL = '#tray-panel';
+const DOCK = ['#inventory-container', '#player-hud-buttons', '#combat-buttons', '#health-ui-container', TRAY_PANEL];
 // The open phone (a wide screen): the notify lane keeps clear of its right edge (m06 F3, R1 M5)
 const PHONE_FRAME = '[data-minigame="phone-chat"] .phone-messages-container';
 
@@ -840,7 +842,8 @@ function dockTopOf(doc, vh) {
     // Hearts fixed above the strip, on a screen under 320px high (568x260, a browser's bars showing):
     // speech and captions pass over them, or the lane is too short to show a word (P131)
     if (sel === '#health-ui-container' && vh < 320) continue;
-    if (r && r.top > vh / 2) dockTop = Math.min(dockTop, r.top);
+    // The panel rises from the tray and may reach above half height: it counts wherever its top is
+    if (r && (r.top > vh / 2 || sel === TRAY_PANEL)) dockTop = Math.min(dockTop, r.top);
   }
   return dockTop;
 }

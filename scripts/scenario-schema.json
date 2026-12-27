@@ -1608,7 +1608,26 @@
         },
         "dealt": {
           "type": "object",
-          "description": "Written by the server at game creation; never authored."
+          "description": "Written by the server at game creation; never authored.",
+          "required": ["seed", "slots"],
+          "patternProperties": {
+            "^_": {}
+          },
+          "additionalProperties": false,
+          "properties": {
+            "seed": {
+              "type": "integer"
+            },
+            "slots": {
+              "type": "object",
+              "x-id-map": true,
+              "description": "Mark id to the pool event dealt into it.",
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
       }
     },
@@ -6705,7 +6724,8 @@
                   "y": { "type": "number", "description": "Tile y within the room" },
                   "color": { "type": "string" },
                   "radius": { "type": "number" },
-                  "intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+                  "intensity": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "switched": { "type": "boolean", "description": "Goes off with the room lights. Without it the light stays at 60% when the room is dark." }
                 },
                 "required": ["x", "y"],
                 "additionalProperties": false
@@ -6747,7 +6767,8 @@
                         "y": { "type": "number" },
                         "color": { "type": "string" },
                         "radius": { "type": "number" },
-                        "intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+                        "intensity": { "type": "number", "minimum": 0, "maximum": 1 },
+                        "switched": { "type": "boolean" }
                       },
                       "required": ["x", "y"],
                       "additionalProperties": false
@@ -7847,9 +7868,9 @@
           }
         },
         "needs": {
-          "description": "NPC needs system: \"suspend\" stops the needs loop without moving, \"resume\" walks the NPC home and re-enables it, { set: { need: level } } sets levels, { print: producer } or { print: { producer, fetchAfterSeconds, forget } } prints as this NPC at once (slice 17: owned, with its habits.print; the command's fields win, forget true makes a print nobody fetches). Runs after patrolOverride in the same mapping.",
+          "description": "NPC needs system: \"suspend\" stops the needs loop without moving, \"suspend_at_post\" stops it at the NPC's post (away: walks home starting nothing on the way, then stops; saved at once, so a reload holds it where it spawns), \"resume\" walks the NPC home and re-enables it, { set: { need: level } } sets levels, { print: producer } or { print: { producer, fetchAfterSeconds, forget } } prints as this NPC at once (slice 17: owned, with its habits.print; the command's fields win, forget true makes a print nobody fetches). Runs after patrolOverride in the same mapping.",
           "oneOf": [
-            { "type": "string", "enum": ["suspend", "resume"] },
+            { "type": "string", "enum": ["suspend", "suspend_at_post", "resume"] },
             {
               "type": "object",
               "required": ["print"],
