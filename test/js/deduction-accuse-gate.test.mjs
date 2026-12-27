@@ -92,7 +92,7 @@ test('the confirm names the errand only when one was taken and not handed over',
         const { rt } = setup();
         Object.assign(window.gameState.globalVariables, globals);
         const asked = confirmWith([false]);
-        await rt.startAccusation('ded_x', window.gameConfirm);
+        await rt.startFight('ded_x');
         assert.equal(/their errand is off either way/.test(asked[0][0]), mentions, JSON.stringify(globals));
         assert.match(asked[0][0], /They'll fight.*honest person\.$/);
     }
