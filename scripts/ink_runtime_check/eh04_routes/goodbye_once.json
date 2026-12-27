@@ -101,6 +101,7 @@
   {"talk":"bell"},
   {"lines":{"*":1,"Dr Marcus Bell":1}},
   {"newLine":"Dr Marcus Bell"},
+  {"says":["Ah, yes. How can I help?"]},
   {"talk":"bell"},
   {"lines":{"*":0}},
   {"offered":["I'll leave you to it."]},

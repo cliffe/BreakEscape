@@ -1,20 +1,20 @@
 {
  "steps": [
-  { "note": "before the muster there is no Go below" },
+  { "note": "before the muster there is no going below" },
   { "talk": "handler", "knot": "start" },
-  { "notOffered": ["Go below."] },
+  { "notOffered": ["I'm going below."] },
 
-  { "note": "muster sounded: Go below is first and reopens the rite" },
+  { "note": "muster sounded: going below is first and reopens the rite" },
   { "set": { "pq_last_bell": true, "rite_call": 1 } },
   { "talk": "handler", "knot": "start" },
-  { "offered": ["Go below."] },
+  { "offered": ["I'm going below."] },
   { "notOffered": ["Where do I start?"] },
-  { "talk": "handler", "picks": ["Go below."] },
+  { "talk": "handler", "picks": ["I'm going below."] },
   { "expect": { "rite_call": 2 } },
 
   { "note": "gone once the night is decided" },
   { "set": { "pq_finale": true } },
   { "talk": "handler", "knot": "start" },
-  { "notOffered": ["Go below."] }
+  { "notOffered": ["I'm going below."] }
  ]
 }
