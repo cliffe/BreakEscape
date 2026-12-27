@@ -1,4 +1,4 @@
-// eh_lodge, the missing guest (Mrs Penrose): warned, handled, pushed, let go, ignored, hurt and carried in, the finale,
+// eh_lodge, the missing guest (Mrs Tregear): warned, handled, pushed, let go, ignored, hurt and carried in, the finale,
 // and a reload in each state. The lodge is rendered in memory; its mappings that read the guest are replayed here
 // (setGlobal, setVisible, walkIn, walkOut, lose_ally, delayed rows), its two guest timers run on the real
 // ScenarioTimerDispatcher, and her ink is played with the game's ink runtime. The server's writes (due, cost) are made
@@ -39,9 +39,9 @@ const { ScenarioTimerDispatcher } = await import(dataUrl(read('ui/scenario-timer
     .split("'../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() { return []; }')}'`)
     .split("'../utils/parse-literal.js'").join(`'${dataUrl(read('utils/parse-literal.js'))}'`)));
 
-const TERRACE = 'tide_guest_penrose';
-const IN = 'tide_guest_penrose_in';
-const HURT = 'tide_guest_penrose_hurt';
+const TERRACE = 'tide_guest_tregear';
+const IN = 'tide_guest_tregear_in';
+const HURT = 'tide_guest_tregear_hurt';
 const BAR = [IN, HURT, 'tide_guest_townsman_a', 'tide_guest_townsman_b'];
 const FINALE = sc.tideEvents.finaleGlobals;
 const npcs = new Map();
@@ -181,7 +181,7 @@ function talk(g) {
 }
 const ask = (t) => { t.pick('Why would a boatman'); t.pick("If her boat's"); };
 const talkDown = (t) => { ask(t); return t.pick('Alone, in a rush'); };
-const REFUSAL = /^Mrs Penrose: I can't stop\./;
+const REFUSAL = /^Mrs Tregear: I can't stop\./;
 
 /** Server charges (or she is let go and it charges at once), then the carry delay passes with the bar loaded. */
 function carried(g) {
@@ -361,6 +361,34 @@ test('finale after: whoever is in the bar stays, one of her, across a reload', (
         g.enter('lodge_terrace');
         g.closeTalk();
         assert.deepEqual(g.seen(), handled ? [IN] : BAR.slice(1), `handled ${handled}`);
+    }
+});
+
+test('finale while she is only warned: she is hidden on the next terrace entry and nobody else appears', () => {
+    for (const f of FINALE) {
+        for (const reload of [false, true]) {
+            const g = warned();
+            g.set(f, true);
+            if (reload) g.reload();
+            g.enter('lodge_terrace');
+            g.closeTalk();
+            g.wait(400000);
+            g.enter('lodge_bar');
+            assert.deepEqual([g.seen(), g.walking()], [[], false], `${f}, reload ${reload}`);
+        }
+    }
+});
+
+test('her name: Mrs Tregear appears, and no line of the event says Penrose', () => {
+    const records = [...npcs.values()].flatMap(({ npc, maps }) => [npc.id.startsWith('tide_guest_') ? npc : null, ...maps.map(({ m }) => m)]);
+    const credits = sc.music.events.flatMap((e) => e.credits || []).filter((c) => c.condition?.includes('tide_guest_'));
+    const barmanInk = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_barman.ink'), 'utf8')
+        .split('\n').filter((l) => /You found Mrs|still isn't back/.test(l));
+    assert.equal(barmanInk.length, 2, 'ded_l_barman hub lines');
+    for (const [label, text] of [['records', JSON.stringify(records)], ['credits', JSON.stringify(credits)],
+        ['tide_guest.ink', compiled], ['ded_l_barman', barmanInk.join('\n')]]) {
+        assert.ok(text.includes('Mrs Tregear'), `${label}: the new name`);
+        assert.ok(!/penrose/i.test(text), `${label}: the old name`);
     }
 });
 
