@@ -44,7 +44,7 @@ function rig(framed) {
         + '<button class="minigame-close-button">x</button></div>';
     document.body.appendChild(container);
     window.pendingContainerReturn = null;
-    window.MinigameFramework = { currentMinigame: { container } };
+    window.MinigameFramework = { currentMinigame: { container, isTestVisible: () => true } };
     for (const b of container.querySelectorAll('button')) {
         b.addEventListener('click', () => {
             pressed.push(b.className);
