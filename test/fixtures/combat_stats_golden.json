@@ -6958,6 +6958,14 @@
     "reed"
    ]
   },
+  "test_exit_last_line": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "abena_asante",
+    "colin_thwaite"
+   ]
+  },
   "test_far_tap_npc_line": {
    "fightDifficulty": "story",
    "hostile": {},
