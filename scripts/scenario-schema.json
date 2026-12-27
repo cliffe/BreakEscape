@@ -742,6 +742,23 @@
       "pattern": "\\S",
       "description": "Opt-in (systems/lockpick-catch.js): the first time in a page load that a watcher would catch a lockpick, the pick is stopped and this text is shown instead, with {name} replaced by the watcher's displayName. lockpick_used_in_view is not emitted, so nothing is charged; every later catch is as usual. Plain text."
     },
+    "catchConfirm": {
+      "description": "Opt-in (systems/lockpick-catch.js): when a watcher's catch of a pick would cost influence now (a lockpick_used_in_view trigger for them whose influence action would take something off), the pick is stopped and a confirm asks first. Its first button runs the normal pick start again: a watcher who still sees catches it as usual (and is charged), nobody seeing lets the pick open free, another costly watcher is asked about. The second, the X, Esc or a tap outside do nothing, and the next try asks again. No question when the catch costs nothing, nor for the same lock and watcher within 30 s after the first button. true: \"{name} can see you. They'll stop you and trust you less. Try anyway?\" with Try it / Leave it. A string replaces the text; an object sets any of text, confirm, cancel. {name} is the watcher's displayName. Plain text.",
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "string", "minLength": 1, "pattern": "\\S" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": { "^_": {} },
+          "properties": {
+            "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+            "confirm": { "type": "string", "minLength": 1, "pattern": "\\S" },
+            "cancel": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          }
+        }
+      ]
+    },
     "talkClosed": {
       "type": "object",
       "additionalProperties": false,
@@ -2848,7 +2865,7 @@
         "quests": {
           "type": "object",
           "x-id-map": true,
-          "description": "Personal quests (personal-quests plan 1.2-1.4, slice 4): member or staff id -> the quest the person asks. Replaces `favours` for a dealt case. Only title, want, unlockFact, room, item, closedBy and closedText reach the browser (PUBLIC_QUEST_KEYS); steps, cells, reward, onReveal and countsToGate stay on the server.",
+          "description": "Personal quests (personal-quests plan 1.2-1.4, slice 4): member or staff id -> the quest the person asks. Replaces `favours` for a dealt case. Only title, want, unlockFact, room, item, closedBy, closedText and handOver reach the browser (PUBLIC_QUEST_KEYS); steps, cells, reward, onReveal and countsToGate stay on the server.",
           "additionalProperties": {
             "type": "object",
             "properties": {
@@ -2857,6 +2874,7 @@
               "unlockFact": {"type": "string"},
               "room": {"type": "string"},
               "item": {"type": "string"},
+              "handOver": {"type": "string", "minLength": 1, "maxLength": 80, "description": "Optional, only with item. The hand-over popup's question in natural words, e.g. \"Give Mei Lin her phone back?\" or \"Give Tomasz the tide table?\": the name the player uses for them and the item with its article. It fills <give> in roleSets.rules.questConfirm (the vouch heading is <give>); without it <give> reads \"Give <item> to <name>?\". Plain popup text, not voiced. Public."},
               "steps": {
                 "type": "array",
                 "minItems": 2,

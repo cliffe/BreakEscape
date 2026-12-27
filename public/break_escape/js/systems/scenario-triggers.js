@@ -172,6 +172,22 @@ export function installScenarioTriggers({ scenario, dispatcher, applyActions } =
             subscriptions.length = 0;
             if (win && win.scenarioTriggers === handleObj) delete win.scenarioTriggers;
         },
+        /**
+         * The triggers an `eventName` emit with this payload would run now, run by none: the same
+         * once, where and condition tests as handle(), for an armed runner only. Exact `on` match.
+         * The lockpick confirm (lockpick-catch.js) asks it whether a catch would cost anything.
+         */
+        wouldFire(eventName, data) {
+            if (gone || !armed) return [];
+            return scenario.triggers.filter((trigger) => {
+                if (!trigger || trigger.on !== eventName || !Array.isArray(trigger.actions)) return false;
+                if (typeof trigger.id !== 'string' || !trigger.id || running.has(trigger.id)) return false;
+                if (trigger.once !== false && globals()[firedKey(trigger.id)] === true) return false;
+                if (!matchesWhere(trigger.where, data)) return false;
+                return trigger.condition === undefined || trigger.condition === null
+                    || evaluateActionCondition(trigger.condition, globals());
+            });
+        },
         getState() {
             return {
                 armed,
