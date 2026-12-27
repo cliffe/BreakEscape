@@ -971,3 +971,22 @@
 @media (max-width: 767px) and (max-height: 500px) {
     .mail-client:not(.mail-client--phone):has(.mail-reader.has-selection) .mail-toolbar > :not(.mail-account):not(.se-overlay-close) { display: none; }
 }
+
+/* 54: the picker covers the visible part of the composer (mail-composer.js _placePicker sets
+   top and height) and its list opens beside the tapped blank. */
+.mail-client .mail-composer.mail-picker-open { overflow: hidden; }
+.mail-picker-list.mail-picker-list--anchored { position: absolute; max-width: calc(100% - 8px); box-sizing: border-box; }
+
+/* 67: the ink composer's chosen line sits beside its "Message" label, as the To and From values do,
+   with the label on the first line of the message (the long line used to wrap under the label). */
+.mail-client .mail-composer .mail-ink-message-row { flex-wrap: nowrap; align-items: baseline; }
+.mail-client .mail-composer .mail-ink-message-row > .mail-ink-body { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 767px) {
+    .mail-client .mail-composer .mail-ink-message-row { flex-wrap: wrap; }
+}
+.mail-client--phone .mail-composer .mail-ink-message-row { flex-wrap: wrap; }
+
+/* 58: the Contacts list scrolls between its title and Back; the strip sits flush in the list. */
+.mail-client .mail-contacts-panel { overflow: hidden; }
+.mail-client .mail-contacts-list { overflow-y: auto; min-height: 0; }
+.mail-client .mail-contacts-list > .mail-more { bottom: 0; margin: 4px 0 0; }

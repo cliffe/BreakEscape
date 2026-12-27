@@ -1860,10 +1860,49 @@ export class MailComposer {
         });
         panel.appendChild(list);
         this.root.appendChild(panel);
+        this._placePicker(panel, list, anchor);
         this._picker = { panel, slot, anchor };
         this._popPicker = this.opts.pushLayer?.(() => this._closePicker(true), 'blank-picker') || null;
         setActive(active);
         list.focus?.();
+    }
+
+    /**
+     * Fix audit 3, 54: the composer scrolls, so a panel at inset 0 sat at the top of the content,
+     * out of sight. The tapped blank is brought into view, the panel covers just the visible part
+     * (the composer holds still while it is open), and the list opens under the blank, or over it
+     * when there is more room above. The bottom sheet of narrow screens (CSS align-items: flex-end)
+     * keeps its place.
+     */
+    _placePicker(panel, list, anchor) {
+        const root = this.root;
+        if (!root || typeof root.getBoundingClientRect !== 'function') return;
+        anchor?.scrollIntoView?.({ block: 'nearest' });
+        root.classList.add('mail-picker-open');
+        panel.style.top = `${root.scrollTop}px`;
+        panel.style.bottom = 'auto';
+        panel.style.height = `${root.clientHeight}px`;
+        const win = root.ownerDocument?.defaultView;
+        const sheet = win?.getComputedStyle?.(panel).alignItems === 'flex-end';
+        if (sheet || !anchor?.getBoundingClientRect) return;
+        const box = panel.getBoundingClientRect();
+        const at = anchor.getBoundingClientRect();
+        if (!box.height || !at.height) return;
+        const gap = 4;
+        const below = box.bottom - at.bottom - gap * 2;
+        const above = at.top - box.top - gap * 2;
+        const natural = list.scrollHeight ? list.scrollHeight + 4 : 0; // + its 2px border, top and bottom
+        const under = below >= natural || below >= above;
+        // The whole list stays in view: as tall as it needs, up to the visible height, beside the
+        // blank where it fits and slid up or down just enough where it does not.
+        const h = Math.max(0, Math.min(natural || box.height, box.height - gap * 2));
+        const want = under ? at.bottom - box.top + gap : at.top - box.top - gap - h;
+        const top = Math.max(gap, Math.min(want, box.height - h - gap));
+        list.classList.add('mail-picker-list--anchored');
+        list.style.maxHeight = `${Math.floor(box.height - gap * 2)}px`;
+        list.style.top = `${Math.round(top)}px`;
+        list.style.left = `${Math.max(gap, Math.min(at.left - box.left, box.width - Math.max(240, at.width) - gap))}px`;
+        list.style.minWidth = `${Math.max(240, Math.round(at.width))}px`;
     }
 
     /** A choice made in the picker: close it, set the blank, and return focus to that blank's button. */
@@ -1878,6 +1917,7 @@ export class MailComposer {
         if (this._picker) {
             const anchor = this._picker.anchor;
             this._picker.panel.remove?.();
+            this.root?.classList?.remove('mail-picker-open');
             this._picker = null;
             if (focusAnchor) anchor?.focus?.();
         }

@@ -132,3 +132,52 @@ test('59: with nobody noted, To is one plain line naming the Browser; Send carri
     const neutral = make({ over: { contacts: [] } });
     assert.equal(neutral.host.querySelector('.mail-compose-to').textContent, 'Nobody to write to yet: find who to send it to first.');
 });
+
+test('53/65: the mail "More below" strip uses the desktop strip\'s own words', async () => {
+    const { MAIL_MORE_BELOW_TEXT } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-reader.js')));
+    const { MORE_BELOW_TEXT } = await import(pathToFileURL(join(js, 'utils/more-below.js')));
+    assert.equal(MAIL_MORE_BELOW_TEXT, MORE_BELOW_TEXT);
+});
+
+test('53/65: attachMoreBelow shows the strip only while the pane runs on, and puts it back after the pane is cleared', async () => {
+    const { attachMoreBelow } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-reader.js')));
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const size = { scrollHeight: 600, clientHeight: 200 };
+    Object.defineProperty(box, 'scrollHeight', { get: () => size.scrollHeight });
+    Object.defineProperty(box, 'clientHeight', { get: () => size.clientHeight });
+    box.appendChild(document.createElement('p'));
+    const more = attachMoreBelow(box);
+    assert.equal(box.lastChild, more.cue, 'the strip is the pane\'s last child');
+    assert.equal(more.cue.hidden, false, 'shown while there is more below');
+    assert.equal(more.cue.dataset.text, 'More below');
+    Object.defineProperty(box, 'scrollTop', { value: 400, writable: true });
+    more.update();
+    assert.equal(more.cue.hidden, true, 'hidden at the foot of the pane');
+    // The reader clears its pane with textContent = '' on every render: the strip comes back.
+    box.textContent = '';
+    box.appendChild(document.createElement('p'));
+    box.scrollTop = 0;
+    more.update();
+    assert.equal(box.lastChild, more.cue, 'the strip is put back, last');
+    assert.equal(more.cue.hidden, false);
+    size.scrollHeight = 200;
+    more.update();
+    assert.equal(more.cue.hidden, true, 'a pane that fits shows no strip');
+    more.destroy();
+    box.remove();
+});
+
+test('58: an empty Contacts list says how a person gets there, naming no puzzle', () => {
+    const host = document.getElementById('host');
+    host.textContent = '';
+    const fx = fixture();
+    fx.mailClient.contacts = [];
+    const mg = new MailClientMinigame(host, { social: fx, mailClient: fx.mailClient, globals: {} });
+    mg.init();
+    mg.openContacts();
+    const empty = host.querySelector('.mail-contacts-panel .mail-empty');
+    assert.equal(empty.textContent, 'No contacts yet. A person is added here once you learn their address.');
+    mg.closeContacts();
+    mg.cleanup();
+});
