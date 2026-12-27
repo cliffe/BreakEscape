@@ -85,21 +85,30 @@ test('camera: eases to the framing on the fight clock, adds the recoil look-up, 
     v.setVisible(false);
     assert.deepEqual(offs.at(-1), [3, -7], 'leaving the room');
     v.setVisible(true); t += 500; sc.handlers.update();
-    v.setState('ending'); v.beat(1);
+    // The ending's own framing (waterline 180 on a phone: offset 180 + 168 - 195 = 153), eased over endEaseMs.
+    const END = 153;
+    v.setState('ending'); v.beat(1); sc.handlers.update();   // the ease starts on the first frame of the ending
+    let el = 0;
     for (const [n, ms] of [[1, 2500], [2, 3000], [3, 4900]]) {
         if (n > 1) v.beat(n);
-        for (let e = 0; e < ms; e += 500) { t += Math.min(500, ms - e); sc.handlers.update(); assert.deepEqual(offs.at(-1), [3, 105], `held in beat ${n}`); }
+        for (let e = 0; e < ms; e += 500) {
+            const step = Math.min(500, ms - e); t += step; el += step; sc.handlers.update();
+            if (el >= 1200) assert.deepEqual(offs.at(-1), [3, END], `held in beat ${n}`);
+            else assert.ok(offs.at(-1)[1] > 105 && offs.at(-1)[1] < END, `easing to the ending framing (${offs.at(-1)[1]} at ${el} ms)`);
+        }
     }
     t += 100; v.setState('down'); v.beat(3); sc.handlers.update();
-    assert.deepEqual(offs.at(-1), [3, 105], 'held as the down state takes over');
-    t += 200; sc.handlers.update(); t += 450; sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, END], 'held as the down state takes over');
+    t += 600; sc.handlers.update();
+    assert.ok(offs.at(-1)[1] > -7 && offs.at(-1)[1] < END, 'easing back');
+    t += 650; sc.handlers.update();
     assert.deepEqual(offs.at(-1), [3, -7], 'eased back once the ending is over');
     v.setState('high'); t += 500; sc.handlers.update();
     v.destroy();
     assert.deepEqual(offs.at(-1), [3, -7], 'destroy');
 });
 
-test('camera walk rule: never higher than at the wheel; follows down only once the feet near the HUD; never under it', () => {
+test('camera walk rule: never higher than at the wheel; follows down only once the feet near the HUD (short views: 40 px from the bottom); never past it', () => {
     for (const [name, viewH, hudPx, touch] of [['844x390', 390, 58, true], ['1920x1080 (zoom 2)', 540, 45, false], ['1920x1080 (zoom 1)', 1080, 90, false]]) {
         globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
         const sc = fakeScene(true);
@@ -114,7 +123,7 @@ test('camera walk rule: never higher than at the wheel; follows down only once t
         const at = (y) => { p.y = y; p.body.bottom = y + 36; t += 50; sc.handlers.update(); return { scroll: y - off - viewH / 2, feet: viewH / 2 + off + 36 }; };
         at(192); t += 1000;
         const wheel = at(192);
-        const limit = viewH - hudPx - 12;
+        const limit = viewH < 500 ? viewH - 40 : viewH - hudPx - 12;   // short views: the tray is out of the player's column
         assert.ok(wheel.feet <= limit, `${name}: at the wheel the feet are clear of the HUD (${wheel.feet} <= ${limit})`);
         let moved = null;
         for (let y = 40; y <= 304; y += 4) {
@@ -163,8 +172,12 @@ test('ending on load: beat(4) is the calm sea at once (camera stays put); beat(1
     const b = mk(), vb = createCthulhuView(b.sc, cfg, opts);
     vb.setVisible(true); t += 500; b.sc.handlers.update();
     vb.setState('ending'); vb.beat(1); t += 2500; vb.beat(2); t += 2000;
-    vb.beat(1); vb.setState('down');
-    for (let e = 0; e < 8800; e += 400) { t += 400; b.sc.handlers.update(); assert.deepEqual(b.offs.at(-1), [3, 105], 'held: the ending runs again'); }
+    vb.beat(1); vb.setState('down'); b.sc.handlers.update();
+    for (let e = 400; e <= 8800; e += 400) {
+        t += 400; b.sc.handlers.update();
+        if (e >= 1200) assert.deepEqual(b.offs.at(-1), [3, 153], 'held at the ending framing: the ending runs again');
+        else assert.ok(b.offs.at(-1)[1] > 105 && b.offs.at(-1)[1] < 153, 'easing from the fight framing to the ending one');
+    }
     vb.destroy();
 });
 
@@ -348,7 +361,7 @@ test('beat 3 on a phone: the crown of the sinking gate comes into view and goes 
     const stone = sc.nodes.filter((n) => n.kind === 'graphics' && Math.abs(n.depth - (d0 + 0.0002)) < 1e-9);
     v.setVisible(true); v.damage(2); v.setState('ending');
     v.beat(1); step(BEATS[0]); v.beat(2); step(BEATS[1]); v.beat(3);
-    const line = 24, rowsOnScreen = 132;   // a phone shows 132 rows above the waterline
+    const line = 24, rowsOnScreen = 180;   // in the ending a phone shows 180 rows above the waterline
     const topNow = () => Math.min(...stone.map((s) => Math.min(...s.rects) + s.y));
     step(2400);
     assert.ok(topNow() < line - rowsOnScreen, 'shut and standing: the stone fills the view above the line');
@@ -357,5 +370,31 @@ test('beat 3 on a phone: the crown of the sinking gate comes into view and goes 
     assert.ok(mid > line - rowsOnScreen && mid < line - 20, `half sunk: its crown is on screen (${mid})`);
     step(800);    // 4200 ms
     assert.ok(stone.every((s) => s.visible === false), 'gone under');
+    v.destroy();
+});
+
+test('ending to calm with the player walked away: the view eases from where it is, no jump on any frame', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    const offs = [];
+    sc.cameras.main.followOffset = { x: 0, y: 0 };
+    sc.cameras.main.setFollowOffset = (x, y) => offs.push(y);
+    let t = 1000;
+    const p = { y: 192, body: { bottom: 228 } };
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch: true, now: () => t,
+        viewMetrics: () => ({ viewH: 390, hudPx: 108 }), player: () => p });
+    const run = (ms) => { for (let e = 0; e < ms; e += 16) { t += 16; sc.handlers.update(); } };
+    v.setVisible(true); v.setState('high'); run(600);
+    v.setState('ending'); v.beat(1); run(400);
+    p.y = 192 + 68; p.body.bottom = p.y + 36;   // walks down the deck while the gate opens
+    run(2100); v.beat(2); run(3000); v.beat(3); run(5000);
+    const held = offs.at(-1);
+    assert.ok(held > 153, `the walk offset is in the view (${held})`);
+    const from = offs.length;
+    v.setState('down'); run(1600);
+    assert.equal(offs.at(-1), 0, 'calm: the old offset');
+    const seq = [held, ...offs.slice(from)];
+    const jump = Math.max(...seq.slice(1).map((y, i) => Math.abs(y - seq[i])));
+    assert.ok(jump <= 8, `largest step between frames ${jump} px`);
     v.destroy();
 });
