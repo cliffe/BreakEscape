@@ -62,12 +62,25 @@ test('phone sideways: the open sheet\'s X stays in the top right corner and neve
   } finally { await p.close(); }
 });
 
+// Upright: sideways the bar shares the toolbar's line and scrolls away with it (deduction-short-landscape.test.mjs)
 test('phone: the stuck key bar sits flush with the top of the board, no slice of a row above it', { skip }, async () => {
-  const p = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
     await p.setContent(longSheet(false).replaceAll('700px', '326px'));
     const gap = await p.evaluate(() => { const b = document.querySelector('.ded-body'); b.scrollTop = 400; return document.querySelector('.ded-keybar').getBoundingClientRect().top - b.getBoundingClientRect().top; });
     assert.equal(gap, 0);
+  } finally { await p.close(); }
+});
+test('phone sideways: scrolled, the key bar has gone up with the toolbar and lies over no line (join_proof M)', { skip }, async () => {
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  try {
+    await p.setContent(longSheet(false).replaceAll('700px', '326px'));
+    const r = await p.evaluate(() => {
+      const b = document.querySelector('.ded-body'); b.scrollTop = 400;
+      const bar = document.querySelector('.ded-keybar').getBoundingClientRect(); const s = b.getBoundingClientRect();
+      return { below: bar.bottom - s.top };
+    });
+    assert.ok(r.below <= 0, `the bar is scrolled out of view (${r.below})`);
   } finally { await p.close(); }
 });
 
