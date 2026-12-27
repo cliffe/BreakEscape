@@ -45,11 +45,14 @@ let catchWarningShown = false;
 // Opt-in top-level scenario field `catchConfirm` (lodge follow-up 3): when a watcher's catch would cost
 // influence right now (a lockpick_used_in_view scenario trigger for them with an influence action that
 // would take something off: socialInfluence.previewAction), the pick is stopped and a small confirm asks
-// first, saying what happens: the watcher stops the pick and trusts the player less. "Try it" goes on to the catch exactly as without the question; "Leave it", the X, Esc or a tap
-// outside start nothing and cost nothing. A watcher whose catch costs nothing (staff, the catch window or
-// cap) gets no question. The same lock and watcher are asked at most once in CATCH_CONFIRM_REPEAT_MS: the
-// next try inside it goes straight to the catch. The words are the same for everyone ({name} is the
-// watcher's display name), so they say nothing about guilt.
+// first, saying what happens: the watcher stops the pick and trusts the player less. "Try it" goes through
+// the caller's normal start again (its `retry`; without one, this gate again): if the watcher still sees,
+// that is the catch exactly as without the question; if nobody sees by then the pick opens at no cost; if
+// another watcher whose catch would cost sees, they are asked about. "Leave it", the X, Esc or a tap
+// outside start nothing and cost nothing. A watcher whose catch costs nothing
+// (staff, the catch window or cap) gets no question. The same lock and watcher are asked at most once in
+// CATCH_CONFIRM_REPEAT_MS: a try inside it goes straight to the catch. The words are the same for
+// everyone ({name} is the watcher's display name), so they say nothing about guilt.
 // true: these defaults; a non-empty string: its own text; { text?, confirm?, cancel? }: any of the three.
 export const CATCH_CONFIRM_TEXT = "{name} can see you. They'll stop you and trust you less. Try anyway?";
 export const CATCH_CONFIRM_YES = 'Try it';
@@ -97,12 +100,6 @@ function markAsked(lockable, npcId, now) {
 function firstWarningDue() {
     const warning = window.gameScenario?.catchFirstWarning;
     return !catchWarningShown && typeof warning === 'string' && !!warning.trim() && typeof window.gameAlert === 'function';
-}
-/** Still there to see it: the same NPC object, not knocked out, its room not dormant. */
-function watcherStillThere(npcManager, npc) {
-    if (window.npcManager !== npcManager || npcManager.npcs?.get?.(npc.id) !== npc) return false;
-    if (window.npcHostileSystem?.isNPCKO?.(npc.id)) return false;
-    return !window.roomDormancy?.isNpcDormant?.(npc.id);
 }
 
 export function resetCatchHint() {
@@ -199,7 +196,7 @@ function showCatchHintOnce() {
     }
 }
 
-export function catchLockpickInView(lockable, { beforeEmit } = {}) {
+export function catchLockpickInView(lockable, { beforeEmit, retry } = {}) {
     const now = Date.now();
     const npcManager = window.npcManager;
     const roomIds = lockpickWatchRooms(lockable);
@@ -232,7 +229,11 @@ export function catchLockpickInView(lockable, { beforeEmit } = {}) {
             Promise.resolve(window.gameConfirm(text, confirm.confirm, confirm.cancel, { dismissable: true, armMs: 500 }))
                 .then((yes) => {
                     catchConfirmOpen = false;
-                    if (yes === true && watcherStillThere(npcManager, npc)) emitCatch(npcManager, npc, lockable, beforeEmit);
+                    // "Leave it": nothing. Another game loaded: nothing.
+                    if (yes !== true || window.npcManager !== npcManager) return;
+                    // "Try it": the normal start runs again, so only a watcher who still sees is charged
+                    if (typeof retry === 'function') retry();
+                    else catchLockpickInView(lockable, { beforeEmit });
                 }, () => { catchConfirmOpen = false; });
             return npc;
         }

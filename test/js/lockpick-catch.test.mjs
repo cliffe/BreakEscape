@@ -588,7 +588,7 @@ function confirmTeardown(resetCatchHint) {
 }
 const flush = () => new Promise((r) => setImmediate(r));
 
-test('catchConfirm: a costly catch asks first in the plain words; "Try it" goes on to the catch as before', async () => {
+test('catchConfirm: a costly catch asks first in plain words that say the pick is stopped; "Try it" with the watcher still looking is the catch as before', async () => {
     const { dispatcher, asks, resetCatchHint } = await confirmSetup();
     try {
         let closed = 0;
@@ -599,8 +599,31 @@ test('catchConfirm: a costly catch asks first in the plain words; "Try it" goes 
         assert.equal(closed, 0);
         asks[0].resolve(true);
         await flush();
+        assert.equal(asks.length, 1, 'the same watcher is not asked twice');
         assert.equal(closed, 1);
         assert.deepEqual(dispatcher.emitted.map((e) => [e.name, e.data.npcId, e.data.lockable]), [['lockpick_used_in_view', 'guard', door]]);
+    } finally { confirmTeardown(resetCatchHint); }
+});
+
+test('catchConfirm: "Try it" runs the caller\'s normal start again (retry); it charges only a watcher who still sees, else the pick opens free', async () => {
+    const { dispatcher, asks, resetCatchHint } = await confirmSetup();
+    try {
+        const lock = { ...door };
+        let opened = 0;
+        const start = () => { if (!catchLockpickInView(lock, { retry: start })) opened++; };
+        start();
+        assert.equal(opened, 0);
+        const guard = window.npcManager.npcs.get('guard');
+        window.npcManager.npcs.delete('guard');   // walked off while the question was up
+        asks[0].resolve(true);
+        await flush();
+        assert.equal(opened, 1, 'nobody sees now: the pick opens');
+        assert.equal(dispatcher.emitted.length, 0, 'and nobody is charged');
+        window.npcManager.npcs.set('guard', guard);
+        start();
+        assert.equal(asks.length, 1, 'inside 30 s of "Try it" the same watcher is not asked: the try is the catch');
+        assert.equal(opened, 1);
+        assert.deepEqual(dispatcher.emitted.map((e) => e.data.npcId), ['guard']);
     } finally { confirmTeardown(resetCatchHint); }
 });
 
