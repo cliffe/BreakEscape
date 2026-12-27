@@ -107,7 +107,7 @@ Agent HaX: Five people are staying or working there. Between one and three of th
     -> opening_end
 
 = opening_end
-Agent HaX: When you're sure someone is one of them, knock them out. Do it before you go to bed in room twelve.
+Agent HaX: Your casebook lists four signs. Anyone who shows two of them is who you're after. Knock them out before you go to bed in room twelve.
 Agent HaX: Going to bed ends the evening. Message me if you need a pointer.
 #exit_conversation
 -> DONE
@@ -123,8 +123,8 @@ Agent HaX: Along the landing to the back stairs, then down to the promenade.
 // lint: call-knot
 { village_grade:
 - "best": Agent HaX: You got every call right. Look at the beach. Nothing came out of the water for this hotel.
-- "middle": Agent HaX: You got one or two of them wrong, or left them alone. That's why there's one of them on the shingle.
-- "full": Agent HaX: You got three or four of them wrong, or left them alone. That's why there are two of them down there.
+- "middle": Agent HaX: You got one or two of them wrong, or left them alone. That's why something came out of the water. It's on the shingle now.
+- "full": Agent HaX: You got three or four of them wrong, or left them alone. That's why two things came out of the water. They're on the shingle now.
 - "fed": Agent HaX: You got all five wrong. Get to the bus stop, and don't look at the water.
 - else: Agent HaX: You're out. Keep walking.
 }

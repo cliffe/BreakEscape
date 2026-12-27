@@ -92,16 +92,17 @@ Rhys Morgan: My memory card. Lost-property box, behind the lobby desk.
 -> hub
 
 === quest_early ===
-Narrator: Not yet. Once it's handed over you can't take it back. Look at his phone and his room first.
+#exit_conversation
+Narrator: You decide to hold on to it until you've looked at Rhys's phone and his room.
 -> hub
 
 === quest_confirm ===
 Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
-+ [There you go.]
-    -> quest_give
 + [On second thoughts, I'll hold on to it a bit.]
     Rhys Morgan: You're a cruel person. Go on, then. #delivery: joking
     -> hub
++ [There you go.]
+    -> quest_give
 
 === quest_give ===
 Rhys Morgan: Oh, you beauty. #quest:v_rhys

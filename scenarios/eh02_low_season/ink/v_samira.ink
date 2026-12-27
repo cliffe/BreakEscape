@@ -92,16 +92,17 @@ Samira Haddad: The list of which rooms my party are in. It comes off the booking
 -> hub
 
 === quest_early ===
-Narrator: Not yet. Once it's handed over you can't take it back. Look at her mail and her room first.
+#exit_conversation
+Narrator: You decide to hold on to it until you've looked at Samira's mail and her room.
 -> hub
 
 === quest_confirm ===
 Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
-+ [Here you are.]
-    -> quest_give
 + [Actually, I'll hang on to it for now.]
     Samira Haddad: Fine. I'm not going anywhere.
     -> hub
++ [Here you are.]
+    -> quest_give
 
 === quest_give ===
 Samira Haddad: Let's have a look. #quest:v_samira

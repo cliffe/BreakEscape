@@ -92,16 +92,17 @@ Grace Adeyemi: One sealed bottle of the delivered water, from the crates in the 
 -> hub
 
 === quest_early ===
-Narrator: Not yet. Once it's handed over you can't take it back. Look at her laptop and her room first.
+#exit_conversation
+Narrator: You decide to hold on to it until you've looked at Grace's laptop and her room.
 -> hub
 
 === quest_confirm ===
 Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
-+ [It's yours.]
-    -> quest_give
 + [I'll keep it a little longer.]
     Grace Adeyemi: It won't go off. I can wait.
     -> hub
++ [It's yours.]
+    -> quest_give
 
 === quest_give ===
 Grace Adeyemi: Seal's intact. Good. #quest:v_grace

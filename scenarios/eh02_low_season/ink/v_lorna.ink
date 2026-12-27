@@ -132,7 +132,8 @@ Lorna Petrie: A head office letter with the switchboard number. Filing tray, bac
 -> hub.topics
 
 === early ===
-Narrator: Before you hand it over, take a look at the kitchen hatch and Lorna's room.
+#exit_conversation
+Narrator: You decide to hold on to it until you've looked at the kitchen hatch and Lorna's room.
 -> hub.topics
 
 === hand_over ===

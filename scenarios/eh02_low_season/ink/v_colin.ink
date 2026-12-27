@@ -115,7 +115,8 @@ Colin Thwaite: My key ring. It's in the key safe in the kitchen. Van and boat sh
 -> hub.topics
 
 === early ===
-Narrator: Before you hand it over, take a look at Colin's tackle box and his room.
+#exit_conversation
+Narrator: You decide to hold on to it until you've looked at Colin's tackle box and his room.
 -> hub.topics
 
 === hand_over ===
