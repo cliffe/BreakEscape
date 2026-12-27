@@ -103,6 +103,7 @@ function setup({ searchBody = true, fighting = ['ded_a', 'ded_b'], koAtLoad = []
         async post(endpoint, body) {
             const route = endpoint.split('/').pop();
             if (route === 'go_below') { posts.push({ route }); return goBelow || { ok: true, finale: true, effects: [] }; }
+            if (route === 'accuse') { posts.push({ route, suspect: body.suspect }); return { ok: true }; }
             if (route !== 'settle') return {};
             posts.push(body);
             // the server with searchBody on: a plain settle on a downed member is refused (deduction_accusation.rb)
@@ -555,4 +556,15 @@ test('on: after a reload a downed tide creature gets no spot in its room and no 
     await polls();
     assert.deepEqual(away.posts, [{ suspect: 'ded_a', search: true, auto: true }]);
     away.rt.uninstall();
+});
+
+test('on: accusing the next member first settles the beaten one not yet searched, so the verdicts stay in order', async () => {
+    const t = setup({ fighting: ['ded_a'] });
+    await load(t);
+    await knockOut(t, 'ded_a');
+    window.gameConfirm = async () => true;
+    assert.deepEqual(await t.rt.startFight('ded_b'), { started: true });
+    assert.deepEqual(t.posts, [{ suspect: 'ded_a', search: true, auto: true }, { route: 'accuse', suspect: 'ded_b' }]);
+    assert.equal(spotOf(t, 'ded_a'), undefined);
+    t.rt.uninstall();
 });

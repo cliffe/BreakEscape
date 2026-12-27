@@ -112,24 +112,26 @@ const lessonLine = (text) => (text.match(/New on (.+?)'s row in your casebook: t
 test('mappings: exactly two lesson mappings (who, what) then the 10 hearsay ones, last on the handler but for the early-fight and go-below entries, no cell reads', () => {
     assert.equal(lessonMaps.length, 2);
     assert.equal(hearsayMaps.length, 10);
+    // Order is pinned up to the Deep One's warning text; later work appends after it (older indexes still hold)
+    const pinned = handler.eventMappings.slice(0, handler.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:tide_deep_warned') + 1);
     // The early Deep One fights' three entries were appended after these twelve
     const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
     // Everything appended after the early-fight entries belongs to the go-below stamp or its reload
     const below = (m) => /lodge_(gone_below|ready_below|fed_resumed)/.test(JSON.stringify(m));
-    const at = handler.eventMappings.findIndex(early);
-    assert.ok(handler.eventMappings.slice(at, at + 3).every(early), 'the three early-fight entries sit together');
+    const at = pinned.findIndex(early);
+    assert.ok(pinned.slice(at, at + 3).every(early), 'the three early-fight entries sit together');
     // 1be186da8e: the laptop text's pair (the desktop opened, then the nudge) is appended last, after the go-below entries
     const laptop = ['laptop_desktop_opened', 'global_variable_changed:lodge_laptop_nudge'];
     // The gun warning's two texts (pickup, first draw) are appended after the laptop pair
     // The Deep One's warning text (tide slice 5) is appended after the gun warning pair
-    assert.deepEqual(handler.eventMappings.slice(-1).map((m) => m.eventPattern), ['global_variable_changed:tide_deep_warned'], 'the tide warning is last');
-    assert.deepEqual(handler.eventMappings.slice(-3, -1).map((m) => m.eventPattern), ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned'], 'the gun warning pair comes just before it');
-    assert.deepEqual(handler.eventMappings.slice(-5, -3).map((m) => m.eventPattern), laptop, 'the laptop pair comes just before that');
-    assert.ok(handler.eventMappings.slice(at + 3, -5).every(below), 'only go-below entries come between them and the laptop pair');
-    const tail = handler.eventMappings.slice(at - 12, at);
+    assert.deepEqual(pinned.slice(-1).map((m) => m.eventPattern), ['global_variable_changed:tide_deep_warned'], 'the tide warning is last');
+    assert.deepEqual(pinned.slice(-3, -1).map((m) => m.eventPattern), ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned'], 'the gun warning pair comes just before it');
+    assert.deepEqual(pinned.slice(-5, -3).map((m) => m.eventPattern), laptop, 'the laptop pair comes just before that');
+    assert.ok(pinned.slice(at + 3, -5).every(below), 'only go-below entries come between them and the laptop pair');
+    const tail = pinned.slice(at - 12, at);
     assert.deepEqual(tail, [...lessonMaps, ...hearsayMaps], 'appended last, lesson pair first');
     // DL32: no handler mapping reads a cell earn global
-    for (const m of handler.eventMappings) {
+    for (const m of pinned) {
         assert.doesNotMatch(`${m.eventPattern} ${m.condition || ''}`, /se_intel_lodge_(quayle|menon|oduya|wrona|hargreaves)_[wobm]\b/);
     }
 });

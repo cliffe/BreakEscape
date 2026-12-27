@@ -403,6 +403,26 @@ test('the card: label, readout, description, marks with passed state, last three
   assert.ok(!card.classList.contains('doom-card--on'));
 });
 
+test('the card takes the game\'s "MORE BELOW" cue: last child on every rebuild, shown only while it overflows, any screen size', async () => {
+  const { attachMoreBelowCue } = await imp('utils/scroll-cue.js');
+  const r = rig(); await r.ui.ready;
+  r.win.attachMoreBelowCue = attachMoreBelowCue;
+  const bar = r.doc.getElementById('doom-bar'); const card = r.doc.getElementById('doom-card');
+  let height = 400;
+  Object.defineProperty(card, 'scrollHeight', { get: () => height, configurable: true });
+  Object.defineProperty(card, 'clientHeight', { get: () => 273, configurable: true });
+  r.ui.redraw(); bar.click();
+  const cue = card.querySelector('.scroll-cue-below');
+  assert.equal(cue.textContent, 'MORE BELOW');
+  assert.equal(card.lastElementChild, cue);
+  assert.equal(cue.style.display, 'block');
+  assert.equal(cue.style.borderRadius, '');
+  bar.click(); height = 200; bar.click();
+  assert.equal(card.querySelectorAll('.scroll-cue-below').length, 1);
+  assert.equal(card.lastElementChild, cue);
+  assert.equal(cue.style.display, 'none');
+});
+
 test('the card adds the personal-quests "Below now" lines only when the deduction runtime offers them (escaped), and nothing otherwise', async () => {
   const r = rig(); await r.ui.ready;
   r.set({ level: 40, crossed: [], recent: [] });

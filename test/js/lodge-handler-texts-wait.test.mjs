@@ -31,7 +31,9 @@ for (const fed of [true, false]) {
             const t = m.sendTimedMessage;
             const label = `${m.eventPattern}: ${t.message}`;
             assert.equal(t.waitUntilIdle, true, `waitUntilIdle on ${label}`);
-            assert.ok(t.maxWaitMs >= 5 * 60 * 1000, `maxWaitMs of five minutes or more on ${label}`);
+            // The one exception: the news of the missing guest's loss reaches the player within a minute of it.
+            if (m.setGlobal?.lodge_guest_loss_told) assert.ok(t.delay + t.maxWaitMs <= 60 * 1000, `inside a minute on ${label}`);
+            else assert.ok(t.maxWaitMs >= 5 * 60 * 1000, `maxWaitMs of five minutes or more on ${label}`);
             assert.notEqual(t.urgent, true, `no urgent on ${label}`);
             assert.notEqual(t.deliverWhileTalking, true, `no deliverWhileTalking on ${label}`);
             assert.equal(typeof t.skipIfGlobal, 'string', `skipIfGlobal on ${label}`);
@@ -64,9 +66,11 @@ for (const fed of [true, false]) {
         }
         assert.deepEqual(t.setGlobal, { lodge_laptop_nudge: true });
         const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
+    // Order is pinned up to the Deep One's warning text; later work appends after it (older indexes still hold)
+    const pinned = handler.eventMappings.slice(0, handler.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:tide_deep_warned') + 1);
         // The gun warning pair follows it, then the Deep One's warning text (tide slice 5).
-        const [opened, nudge] = handler.eventMappings.slice(-5, -3);
-        assert.deepEqual(handler.eventMappings.slice(-3).map((m) => m.eventPattern),
+        const [opened, nudge] = pinned.slice(-5, -3);
+        assert.deepEqual(pinned.slice(-3).map((m) => m.eventPattern),
             ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned', 'global_variable_changed:tide_deep_warned']);
         assert.equal(opened.eventPattern, 'laptop_desktop_opened');
         assert.deepEqual(opened.setGlobal, { lodge_laptop_opened: true });
