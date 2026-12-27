@@ -294,6 +294,28 @@ function copiesOf(ib) {
     return out;
 }
 
+/**
+ * The copies in play beside each clue of a key line. A has / not term holds one icon; an "any 3 of these" term
+ * (.ded-term-atleast, be0/clue-engine) holds one .ded-keyframe per listed clue with data-clue-icon, and each gets its own.
+ */
+export function addCopies(el, copies, S) {
+    const tag = (n) => h('span', { class: `ded-copies${n ? '' : ' is-none'}`, 'data-copies': String(n), 'aria-label': n ? fillString(S.bookCopies, { n }) : S.bookNoCopies,
+        text: n ? fillString(S.bookCopies, { n }) : '-' });
+    const baseOfImg = (img) => (img ? (img.getAttribute('src') || '').split('/').pop().replace(/\.png$/, '') : null);
+    for (const term of el.querySelectorAll('.ded-term-has, .ded-term-not, .ded-term-atleast')) {
+        if (term.classList.contains('ded-term-atleast')) {
+            for (const fr of term.querySelectorAll('.ded-keyframe')) {
+                const base = fr.dataset.clueIcon || baseOfImg(fr.querySelector('.ded-glyph-img'));
+                if (base && base in copies) fr.appendChild(tag(copies[base]));
+            }
+            continue;
+        }
+        const base = baseOfImg(term.querySelector('.ded-glyph-img'));
+        if (base && base in copies) term.appendChild(tag(copies[base]));
+    }
+    return el;
+}
+
 function keyPage(ctx) {
     const { ib, S } = ctx;
     const copies = copiesOf(ib);
@@ -304,17 +326,7 @@ function keyPage(ctx) {
     if (count) sec.appendChild(h('p', { class: 'ded-line ded-book-keyintro', 'data-control': 'guilty-count', text: count }));
     const lines = h('div', { class: 'ded-book-keylines' });
     for (const l of ib.quests ? [] : ib.keyLines) {
-        const el = keyLineEl(l, S, 'ded-book-keyline');
-        for (const term of el.querySelectorAll('.ded-term-has, .ded-term-not')) {
-            const img = term.querySelector('.ded-glyph-img');
-            const base = img ? (img.getAttribute('src') || '').split('/').pop().replace(/\.png$/, '') : null;
-            if (base && base in copies) {
-                const n = copies[base];
-                term.appendChild(h('span', { class: `ded-copies${n ? '' : ' is-none'}`, 'data-copies': String(n), 'aria-label': n ? fillString(S.bookCopies, { n }) : S.bookNoCopies,
-                    text: n ? fillString(S.bookCopies, { n }) : '-' }));
-            }
-        }
-        lines.appendChild(el);
+        lines.appendChild(addCopies(keyLineEl(l, S, 'ded-book-keyline'), copies, S));
     }
     if (ib.quests) for (const t of ib.quests.keyLines) lines.appendChild(h('p', { class: 'ded-line ded-qkey-line', text: t }));
     sec.appendChild(lines);

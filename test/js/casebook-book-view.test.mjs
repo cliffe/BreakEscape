@@ -40,7 +40,7 @@ window.MinigameFramework = { currentMinigame: null, endMinigame() {} };
 const { IntelBoardMinigame } = await import(pathToFileURL(join(dir, 'minigames/intel-board/intel-board-minigame.js')));
 const { deductionStrings } = await import(pathToFileURL(join(dir, 'systems/deduction-strings.js')));
 const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')));
-const { ledgerPlaces } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-book-view.js')));
+const { ledgerPlaces, addCopies } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-book-view.js')));
 const S0 = deductionStrings({});
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -343,4 +343,14 @@ test('an empty clue on the person page hints at a search only when the case has 
     const { scene: s2 } = await open({ social, globals, caseView: { searchBody: true } });
     const h2 = s2.container.querySelector('.ded-book-person .ded-book-clue.is-empty .ded-book-cluehow');
     assert.equal(h2.textContent, S0.bookNotYetHow);
+});
+
+test('key copies: an "any 3 of these" line (the clue-engine shape) gets a count on each listed clue', () => {
+    const line = document.createElement('div');
+    line.innerHTML = '<span class="ded-term ded-term-has"><span class="ded-keyframe"><img class="ded-glyph-img" src="/x/ic-a.png"></span></span>'
+        + '<span class="ded-term ded-term-atleast" data-kind="atLeast"><span class="ded-keyframe" data-clue-icon="ic-b"><img class="ded-glyph-img" src="/x/ic-b.png"></span>'
+        + '<span class="ded-keyframe" data-clue-icon="ic-c"><img class="ded-glyph-img" src="/x/ic-c.png"></span></span>';
+    addCopies(line, { 'ic-a': 2, 'ic-b': 3, 'ic-c': 0 }, S0);
+    assert.deepEqual([...line.querySelectorAll('.ded-copies')].map((x) => x.dataset.copies), ['2', '3', '0']);
+    assert.equal(line.querySelectorAll('.ded-term-atleast .ded-keyframe > .ded-copies').length, 2, 'one count inside each listed frame');
 });
