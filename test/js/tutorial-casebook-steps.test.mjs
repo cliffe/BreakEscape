@@ -244,6 +244,9 @@ test('targetFor: the HUD casebook button, the laptop slot, the OSINT icon, the s
     assert.equal(cb.targetFor('key', win)?.dataset.control, 'key-sheet');
     narrowBoard(true);
     assert.equal(cb.targetFor('key', win), null);
+    g().engine_tutorial_cb_key = true;
+    narrowBoard(false);   // read and shut again
+    assert.equal(cb.targetFor('key', win), null, 'no highlight once read');
 });
 
 test('the laptop desktop marks each app icon with data-laptop-app (the stable hook)', () => {

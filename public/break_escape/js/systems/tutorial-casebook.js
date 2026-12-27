@@ -320,7 +320,9 @@ export function targetFor(id, w = win()) {
     const laptopRoute = () => (o.laptop ? byQuery(w, '[data-laptop-app="osint-browser"]') : (o.any ? null : laptopSlot(w)));
     switch (id) {
         case 'open': return casebookButton();
-        case 'key': return o.casebook ? byQuery(w, '.ded-icons.ded-narrow [data-control="key-sheet"][aria-expanded="false"]') : casebookButton();
+        // Once read, only closing the casebook is left: nothing in it to point at
+        case 'key': if (!o.casebook) return casebookButton();
+            return flag(w, FLAGS.key) ? null : byQuery(w, '.ded-icons.ded-narrow [data-control="key-sheet"][aria-expanded="false"]');
         case 'laptop': return o.any ? null : laptopSlot(w);
         case 'osint': return laptopRoute();
         case 'lookup': return o.osint ? null : laptopRoute();
