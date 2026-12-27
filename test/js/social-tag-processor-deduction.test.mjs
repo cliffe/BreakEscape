@@ -307,6 +307,15 @@ test('a #quest the player kept writes pq_<s>_refused = kept, and the next landed
     assert.equal(window.gameState.globalVariables.pq_s3_refused, '');
 });
 
+test('a second #quest while the hand-over is still running is ignored: no refusal is written', async () => {
+    setup();
+    window.gameState.globalVariables.pq_s3_refused = '';
+    window.deductionRuntime.questAnswer = { ok: false, error: 'busy', ignored: true };
+    const results = await run(['quest:s3']);
+    assert.notEqual(results[0].success, true);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, '');
+});
+
 test('a #quest with no board to run it writes pq_<s>_refused = ignored, so the ink never plays the success line', async () => {
     setup({ runtime: false });
     const results = await run(['quest:s3']);

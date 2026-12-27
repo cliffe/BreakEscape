@@ -2102,7 +2102,7 @@ test('questConfirm: a double tap asks once and sends once', async () => {
     t.answer(gate.p);
     const first = t.rt.doQuest('ded_x');
     const second = await t.rt.doQuest('ded_x');
-    assert.deepEqual(second, { ok: false, error: 'busy' });
+    assert.deepEqual(second, { ok: false, error: 'busy', ignored: true }, 'the tag writes nothing for this one');
     gate.resolve(true);
     assert.equal((await first).ok, true);
     assert.equal(t.asked.length, 1);

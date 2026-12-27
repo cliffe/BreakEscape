@@ -1888,7 +1888,9 @@ export function installDeductionRuntime({
         return (await window.gameConfirm(prompt.message, prompt.confirm, prompt.cancel, { safeFirst: true, dismissable: true })) === true;
     }
     function doQuest(s) {
-        if (!installed || !s || questRunning.has(s)) return Promise.resolve({ ok: false, error: 'busy' });
+        if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
+        // a second tag while the first (its popup included) is still running: the first one's outcome stands
+        if (questRunning.has(s)) return Promise.resolve({ ok: false, error: 'busy', ignored: true });
         questRunning.add(s);
         return (async () => {
             try {

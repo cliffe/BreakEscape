@@ -1067,7 +1067,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         // applyServerWrites (declared globals). pushDeductionGlobalsToStory carries all of them
                         // into the story before the next line is read.
                         const g = window.gameState?.globalVariables;
-                        if (g) g[`pq_${questNpcId}_refused`] = r?.ok ? '' : String(r?.error || 'request');
+                        // r.ignored: this hand-over was already running, so nothing is written for the second tag
+                        if (g && !r?.ignored) g[`pq_${questNpcId}_refused`] = r?.ok ? '' : String(r?.error || 'request');
                         result.success = !!r?.ok;
                         result.message = r?.ok ? `📜 Quest handed in for ${questNpcId}` : `📜 Quest not handed in (${r?.error || 'refused'})`;
                     }
