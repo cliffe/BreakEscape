@@ -869,3 +869,45 @@ test('R1-C15: a hash record has its own Hashes section, not the Sign-ins one', a
     assert.ok(headings().indexOf('Hashes') > headings().indexOf('Sign-ins'));
     while (MF.currentMinigame) MF.endMinigame(false, null);
 });
+
+test('fix3 32/31: a finding row carries New inside its card button; the log has a More below strip', async () => {
+    reset();
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    const li = device().root.querySelector('[data-key="item:cable_capture"]');
+    assert.ok(li.classList.contains('capture-log-new'));
+    assert.ok(li.querySelector(':scope > .capture-log-open > .capture-log-new-mark'), 'New is inside the card');
+    assert.equal(li.querySelector(':scope > .capture-log-new-mark'), null, 'not beside it');
+    const more = device().gameContainer.querySelector('.capture-log-more');
+    assert.ok(more, 'the strip is there');
+    assert.equal(more.textContent, 'More below');
+    assert.equal(more.hidden, true, 'hidden when nothing runs past the foot');
+});
+
+test('fix3 33: a text reader opened from a finding gets "< Capture log" and its X in one bar; Back returns to the log', async () => {
+    reset();
+    class TextReader extends MinigameScene {
+        init() { super.init(); this.textFileData = { fileName: 'f' };
+            this.gameContainer.innerHTML = '<div class="text-file-container"><div class="text-file-window-header"><div class="window-title">f</div><div></div></div></div>'; }
+    }
+    MF.registerScene('text-reader', TextReader);
+    window.handleObjectInteraction = () => MF.startMinigame('text-reader', null, {});
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    click('item:cable_capture');
+    const reader = MF.currentMinigame;
+    assert.ok(reader instanceof TextReader);
+    assert.ok(reader.container.classList.contains(log.FINDING_CLASS));
+    const head = reader.container.querySelector('.text-file-window-header');
+    const back = head.querySelector('.capture-log-back');
+    assert.equal(back?.textContent, log.FINDING_BACK_TEXT);
+    assert.ok(head.querySelector('#minigame-close'), 'the X is in the bar');
+    back.click();
+    await settle();
+    assert.ok(device(), 'back on the log');
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+});
+
+test('fix3 33: a reader with no text file data is left alone', () => {
+    assert.equal(log.dressFinding({ container: document.createElement('div') }), false);
+});

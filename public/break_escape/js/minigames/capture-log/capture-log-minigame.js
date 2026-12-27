@@ -30,6 +30,8 @@ import {
 } from './capture-log-model.js';
 import { captureBannerText, capturesReveal, loadCaptureSecrets } from './capture-rows.js';
 import { buildSignInRow } from './signin-rows.js';
+import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import {
     SIGNINS_HEADING, CAPTURES_HEADING, HASHES_HEADING, HASHES_BANNER_TEXT, SIGNINS_BANNER_TEXT, CAPTURES_ROWS_BANNER_TEXT
 } from '../../utils/remote-host-text.js';
@@ -289,7 +291,28 @@ export class CaptureLogMinigame extends MinigameScene {
         this.gameContainer.classList?.add('capture-log-frame');
         this.root = el('div', 'capture-log pixel-scroll');
         this.gameContainer.appendChild(this.root);
+        // "More below" under the list while rows run past its foot, the laptop home's strip
+        this.more = el('div', 'capture-log-more');
+        this.more.hidden = true;
+        this.more.setAttribute('aria-hidden', 'true');
+        this.more.appendChild(el('span', 'capture-log-more-arrow'));
+        this.more.appendChild(el('span', 'capture-log-more-text', MORE_BELOW_TEXT));
+        this.gameContainer.appendChild(this.more);
+        this._stopMoreTaps = scrollOnWhenTapped(this.root, this.more, { root: this.gameContainer });
+        this.addEventListener(this.root, 'scroll', () => this.updateMoreCue());
+        if (typeof window !== 'undefined') this.addEventListener(window, 'resize', () => this.updateMoreCue());
+        if (typeof document !== 'undefined') document.fonts?.ready?.then?.(() => this.updateMoreCue());
         this.redraw();
+    }
+
+    /** Show "More below" while the rows run past the list's bottom edge. */
+    updateMoreCue() {
+        const root = this.root;
+        const more = this.more;
+        if (!root || !more) return false;
+        const below = (root.scrollHeight - root.clientHeight - root.scrollTop) > 2;
+        more.hidden = !below;
+        return below;
     }
 
     start() {
@@ -322,6 +345,8 @@ export class CaptureLogMinigame extends MinigameScene {
     cleanup() {
         if (this.tokenTimer) { clearInterval(this.tokenTimer); this.tokenTimer = null; }
         if (openScene === this) openScene = null;
+        this._stopMoreTaps?.();
+        this._stopMoreTaps = null;
         super.cleanup();
     }
 
@@ -387,7 +412,10 @@ export class CaptureLogMinigame extends MinigameScene {
                 node.dataset.key = row.key;
                 if (fresh.has(row.key)) {
                     node.classList.add('capture-log-new');
-                    node.appendChild(el('span', 'capture-log-new-mark', 'New'));
+                    // Inside the card, top right, for every kind of row (a sign-in card is the
+                    // node itself; an item row's card is its button)
+                    const card = node.querySelector?.(':scope > .capture-log-open') || node;
+                    card.appendChild(el('span', 'capture-log-new-mark', 'New'));
                 }
                 list.appendChild(node);
             }
@@ -408,6 +436,9 @@ export class CaptureLogMinigame extends MinigameScene {
             this.root.appendChild(el('p', 'capture-log-empty', 'Nothing recorded yet.'));
             this.root.appendChild(el('p', 'capture-log-empty', 'Put a device or a page to work, then look here again.'));
         }
+
+        this.updateMoreCue?.();
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this.updateMoreCue());
 
         // A row is new until the device has been opened with it listed. Only the rows that read
         // as new are written: an account row seen under an old capture key writes nothing.
@@ -471,6 +502,10 @@ export class CaptureLogMinigame extends MinigameScene {
         if (typeof handle !== 'function' || !item) return;
         handle(item);
         armReturn(this.holderId);
+        // A finding's reader opens straight away, or a tick later after a server check
+        if (!dressFinding(MinigameFramework.currentMinigame, this)) {
+            setTimeout(() => dressFinding(MinigameFramework.currentMinigame, this), 0);
+        }
     }
 
     getTestState() {
@@ -493,6 +528,37 @@ export class CaptureLogMinigame extends MinigameScene {
             }
         };
     }
+}
+
+export const FINDING_CLASS = 'capture-log-finding';
+export const FINDING_BACK_TEXT = '< Capture log';
+
+/**
+ * A finding opened from the log reads in the log's own look (capture-log-minigame.css): the text
+ * reader gets a class and a "< Capture log" button that closes it, so the return listener brings
+ * the log back. Copy, Select All and Add to Notepad stay as they are. Only a plain text reader
+ * (textFileData, no PC monitor) is dressed; anything else opened from a row is left alone.
+ * Returns true once the reader is dressed.
+ */
+export function dressFinding(scene, log = null) {
+    if (!scene || scene === log || scene instanceof CaptureLogMinigame) return false;
+    if (!scene.textFileData || scene.pcMonitor || !scene.container?.classList) return false;
+    if (scene.container.classList.contains(FINDING_CLASS)) return true;
+    scene.container.classList.add(FINDING_CLASS);
+    const head = scene.container.querySelector('.text-file-window-header');
+    if (!head) return true;
+    const back = el('button', 'capture-log-back', FINDING_BACK_TEXT);
+    back.type = 'button';
+    back.setAttribute('aria-label', 'Back to the capture log');
+    back.addEventListener('click', (e) => {
+        e.preventDefault?.(); e.stopPropagation?.();
+        scene.closeByPlayer?.();
+    });
+    head.insertBefore(back, head.firstChild);
+    // The reader's own X joins the bar (its id and listener kept), so the bar holds every way out
+    const x = scene.container.querySelector(':scope > #minigame-close');
+    if (x) head.appendChild(x);
+    return true;
 }
 
 /** Open the device for a held holder (the registry's start, the reopen path). */
