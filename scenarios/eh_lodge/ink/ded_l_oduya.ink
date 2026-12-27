@@ -182,11 +182,11 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
     {
     // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_oduya_beaten:
-        Delphine Oduya: You struck me. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
+        -> oduya_beaten_line
     - pq_ded_l_oduya_revealed:
         Delphine Oduya: The summons is out and answered. Nothing you trace now will call it back. #delivery: cool, final
     - else:
-        Delphine Oduya: You struck me, and you were wrong. Keep away from me. #delivery: cold, wounded
+        -> oduya_wronged_line
     }
 - ded_l_oduya_burned:
     { not oduya_burned_noted:
@@ -270,6 +270,16 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 + {pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_hand_over
 + {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_early
 + [I'll leave you to your drink.] -> oduya_leave
+
+// The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== oduya_beaten_line ===
+Delphine Oduya: You struck me. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
+-> hub.topics
+
+=== oduya_wronged_line ===
+Delphine Oduya: You struck me, and you were wrong. Keep away from me. #delivery: cold, wounded
+-> hub.topics
 
 === oduya_talk_trade ===
 ~ oduya_trade_heard = true

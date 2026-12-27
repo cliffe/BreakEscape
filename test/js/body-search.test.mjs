@@ -270,6 +270,49 @@ test('on: leaving another room posts nothing', async () => {
     t.rt.uninstall();
 });
 
+// The settle line (eh_lodge lodge_settle_*): the answer's effects run with searchTapped only for a tap, so an
+// emit_event in onBeaten/onWronged is marked then, and never on a leave or on the load replay of unrun effects.
+const lineEffect = (s) => ({ token: `s:${s}`, actions: [{ type: 'emit_event', event_name: `lodge_settle_beaten:${s}` }] });
+const captureActions = () => {
+    const ran = [];
+    window.applyActions = async (actions, opts) => { ran.push({ types: actions.map((a) => a.type), opts: { ...opts } }); };
+    return ran;
+};
+
+test('on: a tapped search runs the answer\'s effects with searchTapped', async () => {
+    const t = setup({ answers: { ded_a: [{ ok: true, settled: true, facts: {}, effects: [lineEffect('ded_a')] }] } });
+    await load(t);
+    const ran = captureActions();
+    await knockOut(t, 'ded_a');
+    window.bodySearch.tap(spotOf(t, 'ded_a'));
+    await until(() => ran.length === 1, 'the effect to run');
+    assert.deepEqual(ran[0].types, ['emit_event']);
+    assert.equal(ran[0].opts.searchTapped, true);
+    assert.equal(ran[0].opts.source, 'deduction_server');
+    t.rt.uninstall();
+});
+
+test('on: a leave\'s auto search runs the same effects without searchTapped', async () => {
+    const t = setup({ answers: { ded_a: [{ ok: true, settled: true, facts: {}, effects: [lineEffect('ded_a')] }] } });
+    await load(t);
+    const ran = captureActions();
+    await knockOut(t, 'ded_a');
+    t.dispatcher.emit('room_exited', { roomId: 'hall' });
+    await until(() => ran.length === 1, 'the effect to run');
+    assert.equal('searchTapped' in ran[0].opts, false);
+    t.rt.uninstall();
+});
+
+test('on: effects replayed at game_loaded carry no searchTapped', async () => {
+    const t = setup();
+    window.gameScenario.deductionEffects = [lineEffect('ded_a')];
+    const ran = captureActions();
+    await load(t);
+    await until(() => ran.length === 1, 'the replay to run');
+    assert.equal('searchTapped' in ran[0].opts, false);
+    t.rt.uninstall();
+});
+
 test('on: a reload with two members down in the player\'s room brings back both spots; each settles alone', async () => {
     const t = setup({ koAtLoad: ['ded_a', 'ded_b'] });
     await load(t);

@@ -187,11 +187,11 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
     {
     // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_menon_beaten:
-        Ravi Menon: You hit me. Nobody else knows all those names. He's going to be furious, and not only with me. #delivery: flat, bitter
+        -> menon_beaten_line
     - pq_ded_l_menon_revealed:
         Ravi Menon: I've got a lot of names to learn by heart before we start. Off you go. #delivery: flat
     - else:
-        Ravi Menon: You hit me, and you were wrong. Stay away from me. #delivery: hurt, cold
+        -> menon_wronged_line
     }
 - ded_l_menon_burned:
     { not menon_burned_noted:
@@ -283,6 +283,16 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 + {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_hand_over
 + {pq_ded_l_menon_early and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_early
 + [I'll let you get on.] -> menon_leave
+
+// The settle lines (the hub's menon_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== menon_beaten_line ===
+Ravi Menon: You hit me. Nobody else knows all those names. He's going to be furious, and not only with me. #delivery: flat, bitter
+-> hub.topics
+
+=== menon_wronged_line ===
+Ravi Menon: You hit me, and you were wrong. Stay away from me. #delivery: hurt, cold
+-> hub.topics
 
 === menon_talk_lecture ===
 ~ menon_lecture_heard = true

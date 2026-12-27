@@ -182,11 +182,11 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
     {
     // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_wrona_beaten:
-        Tomasz Wrona: You struck me. With nobody on the steps he comes in slower. He still comes in. #delivery: flat, bitter
+        -> wrona_beaten_line
     - pq_ded_l_wrona_revealed:
         Tomasz Wrona: The sea comes in at the time on my tide table. Go home before it does. #delivery: slow, hard
     - else:
-        Tomasz Wrona: You struck me, and you were wrong. Keep away from me. #delivery: hurt, hard
+        -> wrona_wronged_line
     }
 - ded_l_wrona_burned:
     { not wrona_burned_noted:
@@ -270,6 +270,16 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 + {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_hand_over
 + {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
 + [I'll let you get back to your drink.] -> wrona_leave
+
+// The settle lines (the hub's wrona_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== wrona_beaten_line ===
+Tomasz Wrona: You struck me. With nobody on the steps he comes in slower. He still comes in. #delivery: flat, bitter
+-> hub.topics
+
+=== wrona_wronged_line ===
+Tomasz Wrona: You struck me, and you were wrong. Keep away from me. #delivery: hurt, hard
+-> hub.topics
 
 === wrona_talk_job ===
 ~ wrona_job_heard = true

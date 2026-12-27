@@ -192,11 +192,11 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
     {
     // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_quayle_beaten:
-        Prof. Harriet Quayle: You've cost us our reader tonight. Father Dagon will hear whose fault that was. #delivery: cold, even
+        -> quayle_beaten_line
     - pq_ded_l_quayle_revealed:
         Prof. Harriet Quayle: The reading starts soon. Go home, or stay and watch. You're too late either way. #delivery: cold, final
     - else:
-        Prof. Harriet Quayle: You struck me, and you were wrong. Leave me be. #delivery: cold, wounded
+        -> quayle_wronged_line
     }
 - ded_l_quayle_burned:
     { not quayle_burned_noted:
@@ -282,6 +282,16 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 + {pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
 + {pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_early
 + [I'll let you get back to your book.] -> quayle_leave
+
+// The settle lines (the hub's quayle_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== quayle_beaten_line ===
+Prof. Harriet Quayle: You've cost us our reader tonight. Father Dagon will hear whose fault that was. #delivery: cold, even
+-> hub.topics
+
+=== quayle_wronged_line ===
+Prof. Harriet Quayle: You struck me, and you were wrong. Leave me be. #delivery: cold, wounded
+-> hub.topics
 
 === quayle_talk_lecture ===
 ~ quayle_lecture_heard = true
