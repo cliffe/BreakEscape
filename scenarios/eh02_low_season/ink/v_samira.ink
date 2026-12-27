@@ -224,9 +224,8 @@ Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fo
 === ko_scene ===
 ~ back = 0
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
-~ back = 1
 #exit_conversation
--> hub
+-> END
 
 === after_fight ===
 {pq_v_samira_beaten:

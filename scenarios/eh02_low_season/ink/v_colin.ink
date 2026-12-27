@@ -254,25 +254,22 @@ Colin Thwaite: So you know. The boat's fuelled and the gate's open. Go and sit d
 ~ back = 0
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
-~ back = 1
 #exit_conversation
--> hub
+-> END
 
 === after_beaten ===
 ~ back = 0
 ~ colin_beaten_seen = true
 -> caught_speech ->
-~ back = 2
 Colin Thwaite: They've all heard the tune tonight. They'll sing their own way down. #exit_conversation
--> hub
+-> END
 
 === after_wronged ===
 ~ back = 0
 ~ colin_wronged_seen = true
 Colin Thwaite: Twenty years I've come here. I don't know what you thought I'd done.
-~ back = 2
 Colin Thwaite: Leave me be. #exit_conversation
--> hub
+-> END
 
 // His one line after another guest is knocked out. Names nobody; true whether he is one of them or not.
 === saw_ko ===

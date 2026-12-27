@@ -216,9 +216,8 @@ Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to
 === ko_scene ===
 ~ back = 0
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
-~ back = 1
 #exit_conversation
--> hub
+-> END
 
 === after_fight ===
 {pq_v_grace_beaten:

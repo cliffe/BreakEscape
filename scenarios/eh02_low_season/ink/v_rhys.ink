@@ -230,9 +230,8 @@ Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel
 === ko_scene ===
 ~ back = 0
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
-~ back = 1
 #exit_conversation
--> hub
+-> END
 
 === after_fight ===
 {pq_v_rhys_beaten:

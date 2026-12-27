@@ -273,25 +273,22 @@ Lorna Petrie: You've seen enough, then. Your room's still twelve. I'd go to bed 
 ~ back = 0
 { pq_v_lorna_beaten and not lorna_beaten_seen: -> after_beaten }
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
-~ back = 1
 #exit_conversation
--> hub
+-> END
 
 === after_beaten ===
 ~ back = 0
 ~ lorna_beaten_seen = true
 -> caught_speech ->
-~ back = 2
 Lorna Petrie: You can have the desk. It won't stop anything now. #exit_conversation
--> hub
+-> END
 
 === after_wronged ===
 ~ back = 0
 ~ lorna_wronged_seen = true
 Lorna Petrie: I run a hotel. That's all I do.
-~ back = 2
 Lorna Petrie: Get away from my desk. #exit_conversation
--> hub
+-> END
 
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===
