@@ -107,6 +107,16 @@ class ValidateTideEventsTest < ActiveSupport::TestCase
     end
   end
 
+  test 'pool events warn when the drift does not pause in conversations' do
+    [['vm'], nil].each do |value|
+      d = demo
+      value ? d['doom']['drift']['pauseIn'] = value : d['doom']['drift'].delete('pauseIn')
+      assert check_tide_events(d).any? { |e| e.include?('WARNING') && e.include?('mid-talk') }, value.inspect
+      d['tideEvents']['pool'] = []
+      assert check_tide_events(d).none? { |e| e.include?('mid-talk') }
+    end
+  end
+
   test 'tide events need a doom drift' do
     d = demo
     d['doom'].delete('drift')
