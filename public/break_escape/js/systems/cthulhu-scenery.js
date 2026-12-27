@@ -23,6 +23,8 @@ export const SCENERY = Object.freeze({
         headMarginPx: 8,      // desktop: room above the dome when it fits
         hudClearPx: 24,       // desktop: the player stays this far above the bottom HUD (wins over eyesTopPx)
         wheelPlayerY: 192,    // room-local y of the player standing at the wheel (scenario wheel at y 4.0625 tiles)
+        feetClearPx: 12,      // walking: the player's feet stay this far above the bottom HUD (the view follows then)
+        feetBelowPx: 36,      // the feet below the player's y when it has no body (80x80 sprite, body bottom at 76)
         easeMs: 400
     }),
     sea: Object.freeze({

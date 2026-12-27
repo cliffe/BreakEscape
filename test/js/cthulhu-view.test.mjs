@@ -99,6 +99,36 @@ test('camera: eases to the framing on the fight clock, adds the recoil look-up, 
     assert.deepEqual(offs.at(-1), [3, -7], 'destroy');
 });
 
+test('camera walk rule: never higher than at the wheel; follows down only once the feet near the HUD; never under it', () => {
+    for (const [name, viewH, hudPx, touch] of [['844x390', 390, 58, true], ['1920x1080 (zoom 2)', 540, 45, false], ['1920x1080 (zoom 1)', 1080, 90, false]]) {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+        const sc = fakeScene(true);
+        let off = 0;
+        sc.cameras.main.followOffset = { x: 0, y: 0 };
+        sc.cameras.main.setFollowOffset = (x, y) => { off = y; };
+        let t = 0;
+        const p = { y: 192, body: { bottom: 228 } };
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch, now: () => t,
+            viewMetrics: () => ({ viewH, hudPx }), player: () => p });
+        v.setVisible(true); v.setState('high'); v.setHeight(310);
+        const at = (y) => { p.y = y; p.body.bottom = y + 36; t += 50; sc.handlers.update(); return { scroll: y - off - viewH / 2, feet: viewH / 2 + off + 36 }; };
+        at(192); t += 1000;
+        const wheel = at(192);
+        const limit = viewH - hudPx - 12;
+        assert.ok(wheel.feet <= limit, `${name}: at the wheel the feet are clear of the HUD (${wheel.feet} <= ${limit})`);
+        let moved = null;
+        for (let y = 40; y <= 304; y += 4) {
+            const r = at(y);
+            assert.ok(r.feet <= limit, `${name}: y ${y} feet ${r.feet} over the HUD line ${limit}`);
+            assert.ok(r.scroll >= wheel.scroll, `${name}: y ${y} scrolled higher than at the wheel`);
+            if (y <= 192) assert.equal(r.scroll, wheel.scroll, `${name}: y ${y} toward the bow the view stays`);
+            if (r.scroll > wheel.scroll && moved === null) { moved = y; assert.ok(r.feet >= limit - 4, `${name}: follows only at the HUD line`); }
+            if (moved !== null) assert.equal(r.feet, limit, `${name}: y ${y} following, feet on the line`);
+        }
+        v.destroy();
+    }
+});
+
 test('camera: reduced motion has no recoil look-up', () => {
     globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
     const sc = fakeScene(true);

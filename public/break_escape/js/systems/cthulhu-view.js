@@ -140,14 +140,34 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     const lift = () => (state === 'recoil' && !reduced
         ? recoilLift(now() - recoilAt, cfg.ms?.recoil ?? 3000, cfg.camera?.recoilLookUpPx ?? 60, cfg.camera?.recoilEaseMs ?? 600) : 0);
     const setOffset = (x, y) => { try { cam()?.setFollowOffset?.(x, y); } catch (e) { /* none */ } };
-    /** Called every frame while shown: eases to a new resting offset, adds the recoil's look-up (eased already). */
+    /** The player (opts.player): y from the wheel and feet below y (world px), or null (no player: no clamp). */
+    const walker = () => {
+        let p = null;
+        try { p = opts.player?.(); } catch (e) { /* none */ }
+        if (!p || !Number.isFinite(p.y)) return null;
+        const feet = Number.isFinite(p.body?.bottom) ? p.body.bottom - p.y : F.feetBelowPx;
+        return { dy: p.y - (origin().y + F.wheelPlayerY), feet };
+    };
+    /**
+     * Called every frame while shown: eases to a new resting offset (the framing at the wheel), adds the recoil's
+     * look-up (eased already). Then the walk rule: the view never scrolls higher than it does at the wheel (walking
+     * toward the bow moves the player up the screen, the view stays), and walking down it stays put until the
+     * player's feet would come within feetClearPx of the bottom HUD, then follows; the player is never under the HUD
+     * (that also caps the look-up). Phaser's follow: player's screen y = viewH / 2 + offset y.
+     */
     const frame = () => {
         if (!saved) return;
         const base = baseTarget();
         if (base !== camTo) { camFrom = camBase ?? saved.y; camAt = now(); camTo = base; }
         const k = F.easeMs > 0 ? smooth((now() - camAt) / F.easeMs) : 1;
         camBase = Math.round(camFrom + (camTo - camFrom) * k);
-        const y = camBase + lift();
+        let y = camBase + lift();
+        const w = endingOver() ? null : walker();
+        if (w) {
+            const m = metrics();
+            const cap = Math.floor(m.viewH / 2 - m.hudPx - F.feetClearPx - w.feet);
+            y = Math.min(Math.min(camBase, cap) + w.dy + lift(), cap);   // + dy: the view itself stays put
+        }
         if (y !== camLast) { camLast = y; setOffset(saved.x, y); }
     };
     const frameOn = () => {

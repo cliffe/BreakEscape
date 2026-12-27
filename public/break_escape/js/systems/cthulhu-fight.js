@@ -692,7 +692,7 @@ export async function installCthulhuFight(scene) {
     let keyAt = -Infinity;   // the last fresh E press (a tap on the wheel must not count as one)
     const onKey = (e) => { if (e.key === 'e' || e.key === 'E') keyAt = e.repeat ? -Infinity : performance.now(); };
     const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap(), now: () => fight?.now() ?? 0 });
-    const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0, viewMetrics: () => ui.viewMetrics(scene) });
+    const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0, viewMetrics: () => ui.viewMetrics(scene), player: () => window.player });
     fight = createCthulhuFight(cfg, {
         writeGlobal: (n, v) => gw.writeGlobal(n, v),
         readGlobal: (n) => gw.readGlobal(n),
