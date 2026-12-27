@@ -301,6 +301,37 @@
     outline-offset: 2px;
 }
 
+/* Choice kinds (js/minigames/helpers/choice-kinds.js): a 16px icon at 2x left of the text when the
+   menu has any `#kind:` choice; an untagged choice in that menu keeps the empty slot so the text
+   lines up. The icon sits in the padding (negative block margin), so a one-line choice keeps its height. */
+.person-chat-choice-button.choice-kind-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.person-chat-choice-button .choice-kind-slot {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    margin: -5px 0;
+}
+
+.person-chat-choice-button .choice-kind-icon {
+    display: block;
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+}
+
+.person-chat-choice-button .choice-kind-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    align-self: center;
+}
+
 /* Continue button */
 .person-chat-continue-button {
     background-color: rgba(42, 74, 42, 0.9);

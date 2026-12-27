@@ -1,0 +1,72 @@
+{
+  "scenario_brief": "TEST: Choice kinds\n\nTalk to the Clerk, then open the phone and open Dispatch. Each menu has eight choices: seven carry a kind icon (Ask, Trick, Help, Show, Accuse, Tech, Leave) left of the text, and 'Nice weather.' / 'How's your day?' carry none, with their text lined up with the rest. Hover an icon for its one-word name. Number keys 1-8 still pick the choices, and no tag text shows in the choice, the reply bubble or the chat history.",
+  "endGoal": "Nothing to solve.",
+  "startRoom": "test_room",
+
+  "objectives": [
+    {
+      "aimId": "try_menus",
+      "title": "Look at both menus",
+      "description": "The Clerk's face-to-face menu and Dispatch's phone menu.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_phone", "title": "Open the phone", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["dispatch"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "dispatch",
+          "displayName": "Dispatch",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_choice_kinds/ink/dispatch.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "start",
+          "eventMappings": []
+        },
+        {
+          "id": "clerk",
+          "displayName": "Clerk",
+          "npcType": "person",
+          "position": { "x": 4, "y": 3 },
+          "spriteSheet": "male_nerd_v2",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+          "storyPath": "scenarios/test_choice_kinds/ink/clerk.json",
+          "currentKnot": "start",
+          "eventMappings": []
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: talk to the Clerk, then phone Dispatch. Both menus show a kind icon left of seven choices and an empty slot on the eighth.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}
