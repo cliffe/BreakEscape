@@ -282,7 +282,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         for (let i = 0; i < M.dust; i++) {
             const d = dustAt(i, k);
             if (!d || lineY + d.y >= lineY) continue;
-            deck.fillStyle(d.dust ? S.litDim : S.top, d.dust ? 0.7 : 1);
+            deck.fillStyle(d.dust ? S.wet : S.lit, d.dust ? 0.8 : 1);   // light against the dark stone and the black
             deck.fillRect((d.side < 0 ? gL : gR) + d.x, lineY + d.y, d.size, d.size);
         }
     };

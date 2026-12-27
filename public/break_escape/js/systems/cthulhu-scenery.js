@@ -616,7 +616,8 @@ export function dustAt(i, k, E = SCENERY.ending) {
     const fromStub = h1 > 0.45;                                         // off a lintel end, or down a pillar's face
     const x0 = fromStub ? side * -(60 + 70 * h2) : side * -(2 + 6 * h2);
     const y0 = fromStub ? -(E.top + 4) : -(80 + 220 * h2);
-    return { side, x: even(x0 + side * -8 * t), y: even(y0 + 260 * t * t), size: h1 > 0.8 ? 4 : 2, dust: h2 > 0.5 };
+    const dust = h2 > 0.5;                                              // chips 4-6 px, dust 2-4 px: big enough to see fall
+    return { side, x: even(x0 + side * -8 * t), y: even(y0 + 260 * t * t), size: dust ? (h1 > 0.7 ? 4 : 2) : (h1 > 0.8 ? 6 : 4), dust };
 }
 
 // ---- beats 2 and 3: the gateway, the ring --------------------------------------------------------------------------
@@ -648,16 +649,29 @@ export function drawGateway(g, x0, x1, lineY, p, { E = SCENERY.ending, L = SCENE
     }
 }
 
-/** One broken ring of foam spreading on the water from x, k 0..1 (only its near half: the far half is past the horizon). */
+/**
+ * Foam closing over him where he went down, k 0..1: churned cells over the spot that thin out, and a small broken ring
+ * spreading from it (only its near half: the far half is past the horizon). It stays close to the gate's foot, short
+ * of the bow, and is gone by k 1.
+ */
 export function drawFoamRing(g, x, lineY, k, { reduced = false } = {}) {
     if (k <= 0 || k >= 1) return;
-    const S = SCENERY.sea, rx = 16 + 320 * smooth(k), ry = Math.max(4, rx * 0.07), a = 0.95 * (1 - k * k);
-    const n = Math.round(rx / 3);
+    const S = SCENERY.sea, rx = 14 + 100 * smooth(k), ry = Math.max(2, Math.min(8, rx * 0.06)), a = 0.95 * (1 - k) ** 1.5;
+    const ph = reduced ? 0 : Math.floor(k * 6);
+    // The churn: foam over the spot, closing in as it settles.
+    const m = Math.round(28 * (1 - k));
+    for (let i = 0; i < m; i++) {
+        const f = 0.75 * hash(i, 64 + ph), th = Math.PI * hash(i, 65);
+        const px = even(x + Math.cos(th) * rx * f), py = even(lineY - 2 + Math.sin(th) * ry * f);
+        g.fillStyle(hash(i, 66) > 0.4 ? S.foam : S.foamDim, a);
+        g.fillRect(px, py, 2 + 2 * Math.floor(hash(i, 67) * 3), 2);
+    }
+    const n = Math.round(rx / 4);
     for (let i = 0; i <= n; i++) {
-        if (hash(i, 61 + (reduced ? 0 : Math.floor(k * 6))) < 0.3) continue;
+        if (hash(i, 61 + ph) < 0.35) continue;
         const th = Math.PI * i / n;
         const px = even(x + Math.cos(th) * rx), py = even(lineY + Math.sin(th) * ry);
-        g.fillStyle(hash(i, 62) > 0.5 ? S.foam : S.foamDim, a);
-        g.fillRect(px, py, hash(i, 63) > 0.6 ? 4 : 2, 2);
+        g.fillStyle(hash(i, 62) > 0.5 ? S.foam : S.foamDim, a * 0.85);
+        g.fillRect(px, py, hash(i, 63) > 0.5 ? 4 : 2, 2);
     }
 }
