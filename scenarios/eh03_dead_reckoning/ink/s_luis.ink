@@ -267,3 +267,10 @@ Luis Ferreira: They've eaten well on this ship. They'll be strong when they come
 + [Leave him.]
     #exit_conversation
     -> won_speech
+
+// Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
+=== helped_bow ===
+Luis Ferreira: Thanks for the tray. There's coffee in the mess for anyone still up.
++ [Leave him.]
+    #exit_conversation
+    -> helped_bow

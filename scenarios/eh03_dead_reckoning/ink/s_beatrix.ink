@@ -274,3 +274,10 @@ Beatrix Lund: It came over the bow, dear. I can hear more of them in the water.
 + [Leave her.]
     #exit_conversation
     -> twist
+
+// Foredeck, after sign-off, when the player brought her errand and she was not one of them (A1).
+=== helped_bow ===
+Beatrix Lund: Thanks for my camera, dear. I'll stay out here with you till it's light.
++ [Leave her.]
+    #exit_conversation
+    -> helped_bow

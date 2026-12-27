@@ -269,3 +269,10 @@ Dev Raman: I wanted to be on the bridge when it wakes. Now I'll feel it from in 
 + [Leave him.]
     #exit_conversation
     -> won_speech
+
+// Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
+=== helped_bow ===
+Dev Raman: Thanks for the workbook. I'll have our true position by first light.
++ [Leave him.]
+    #exit_conversation
+    -> helped_bow

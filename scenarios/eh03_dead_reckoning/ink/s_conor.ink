@@ -267,3 +267,10 @@ Conor Devlin: She gets there on time with or without me.
 + [Leave him.]
     #exit_conversation
     -> won_speech
+
+// Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
+=== helped_bow ===
+Conor Devlin: Cheers for the price list. I'll keep the radio going till we're clear.
++ [Leave him.]
+    #exit_conversation
+    -> helped_bow

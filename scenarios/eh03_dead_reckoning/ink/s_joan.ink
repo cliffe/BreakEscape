@@ -270,3 +270,10 @@ Joan Kettering: The engine doesn't need me any more. It's set for the spot.
 + [Leave her.]
     #exit_conversation
     -> won_speech
+
+// Foredeck, after sign-off, when the player brought her errand and she was not one of them (A1).
+=== helped_bow ===
+Joan Kettering: Thanks for the logbook. My engine's in steady hands till morning.
++ [Leave her.]
+    #exit_conversation
+    -> helped_bow

@@ -41,8 +41,8 @@ v_voice = {
   'kit_barlow' => ['Puck', "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace."]
 }.transform_values { |name, style| { 'name' => name, 'language' => 'en-GB', 'style' => style } }
 v_crew = lambda do |s, name, sprite, x, y|
-  # Beatrix is on the foredeck however the night went, short of a fight; the others only if helped. t_s_foredeck decides,
-  # and only then: a member's record may not read how their story went (DL51), hence one relay global each.
+  # A member's bow figure sets s_<s>_forward when it shows (foredeck v_bow), and only then: a member's record may not
+  # read how their story went (DL51), hence one relay global each.
   gone = v_gone.call("s_#{s}_forward", "globalVars.s_#{s}_forward === true")
   <<~J.strip
     { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
@@ -668,12 +668,15 @@ end
       "connections": { "west": "open_deck" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
-v_shown = ->(cond) { [{ 'eventPattern' => 'room_entered:foredeck', 'condition' => cond, 'setVisible' => true }] }
-v_bow = lambda do |id, name, sprite, story, knot, x, y, cond|
+# relay: the s_<s>_forward global that takes the member out of their own room once their bow figure shows (v_crew).
+v_shown = lambda do |cond, relay = nil|
+  [{ 'eventPattern' => 'room_entered:foredeck', 'condition' => cond, 'setVisible' => true }.merge(relay ? { 'setGlobal' => { relay => true } } : {})]
+end
+v_bow = lambda do |id, name, sprite, story, knot, x, y, cond, relay = nil|
   { 'id' => id, 'displayName' => name, 'npcType' => 'person', 'position' => { 'x' => x, 'y' => y },
     'spriteSheet' => sprite, 'spriteVisemes' => "assets/characters/#{sprite}_visemes.png",
     'storyPath' => story, 'currentKnot' => knot, 'nonCombatant' => true, 'voice' => v_voice.fetch(sprite),
-    'behavior' => { 'initiallyHidden' => true }, 'eventMappings' => v_shown.call(cond) }
+    'behavior' => { 'initiallyHidden' => true }, 'eventMappings' => v_shown.call(cond, relay) }
 end
 v_sprite = { 'dev' => 'dev_raman', 'joan' => 'joan_kettering', 'conor' => 'conor_devlin', 'luis' => 'luis_ferreira', 'beatrix' => 'beatrix_lund' }
 v_b_gone = %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === true" }
@@ -688,14 +691,23 @@ v_fore = [1, 2].map do |n|
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:ship_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
+# pq_<s>_helped is a hand-in to a cultist only (deduction_quests.rb): those stand out at the bow with their won speech.
 v_fore += v_s.each_with_index.map do |s, i|
-  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 14.0, 5.0 + 1.5 * i, "globalVars.pq_#{s}_helped === true")
+  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 14.0, 5.0 + 1.5 * i, "globalVars.pq_#{s}_helped === true", "s_#{s}_forward")
 end
+# A1: an innocent the player helped (handed in, never revealed) stands back by the door, away from the bow, with a thank-you.
+v_fore += v_s.each_with_index.map do |s, i|
+  v_bow.call("#{s}_bow_helped", v_full[s], v_sprite[s], v_ink.call(s), 'helped_bow', 6.5, 6.0 + 1.4 * i,
+             "globalVars.pq_#{s}_handed === true && globalVars.pq_#{s}_revealed !== true", "s_#{s}_forward")
+end
+# A1: the twist figure is Beatrix only when she is one of them and still free (in ship_lost_ids, neither wronged nor handed in);
+# an innocent Beatrix is never shown as something else. Otherwise the captain says the line.
+v_b_free = "globalVars.ship_lost_ids.includes('beatrix')"
 v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 12.0, 4.4,
-                     v_b_gone.map { |c| c.sub('=== true', '!== true') }.join(' && '))
+                     ([v_b_free] + v_b_gone.map { |c| c.sub('=== true', '!== true') }).join(' && '), 's_beatrix_forward')
 v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 12.0, 4.4, v_b_gone[0])
-# One row per way Beatrix can have left (mapping conditions take && only).
-v_cap['eventMappings'] = v_b_gone.flat_map { |c| v_shown.call(c) }
+# One row per way Beatrix can be away from the bow (mapping conditions take && only).
+v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call(c) }
 v_fore << v_cap
 %>
       "npcs": <%= JSON.pretty_generate(v_fore) %>,
