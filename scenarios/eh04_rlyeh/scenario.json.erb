@@ -442,7 +442,7 @@ v_objs = {
                v_password.call(v_bridge_login)),
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 5.5, 2.5, "The crew's feed viewer. It runs on the bridge login.",
                v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)),
-    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 8.5, 4.5, 'A locker under the chart table, with a four-digit code lock.',
+    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 8.25, 7.8, 'A locker under the chart table, with a four-digit code lock.',
                v_slips_in.call('chart_locker') +
                  [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
                v_pin.call(v_chart_locker_code)),
@@ -456,23 +456,23 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'recorder_dock', 'name' => 'Recorder dock', 'sprite' => 'aes_radio_charger1', 'takeable' => false,
                 'observations' => 'A dock that reads voyage recorders.',
                 'requiresItem' => 'solheim_recorder', 'requiresItemHint' => 'The dock is empty. It reads a voyage recorder.',
-                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 1.5, 4.5)
+                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 2.9, 4.1).tap { |h| h['position']['elevation'] = 27 }
   ],
   'captain_cabin' => [
-    v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 2, 2.5, "The captain's safe, with a four-digit PIN pad.",
+    v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 1.15, 6, "The captain's safe, with a four-digit PIN pad.",
                [v_paper.call('engine_check_print', 'Engine check printout', 'Engine alarm check, signed off by the captain. No faults found.', 'A signed-off printout.'),
                 { 'type' => 'notes', 'id' => 'job_note', 'name' => 'Job note', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Engine controller login: #{v_engine_login}", 'observations' => "The captain's job note." }],
                v_pin.call(v_safe_pin)),
-    v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 8, 2.5, 'The incident locker.',
+    v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 8.3, 6, 'The incident locker.',
                [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}", 'observations' => 'A card from the incident locker.' }],
                v_key_lock.call('incident_key', v_incident_pins))
   ],
   'mess' => [
-    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 2, 2.5, "Bell's survey laptop, password protected.",
-               v_slips_in.call('bell_laptop'), v_password.call(v_bell_password)),
-    v_at.call(v_items['bell_survey_stick'], 3.5, 2.5)
+    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 2.9, 1.65, "Bell's survey laptop, password protected.",
+               v_slips_in.call('bell_laptop'), v_password.call(v_bell_password)).tap { |h| h['position']['elevation'] = 16 },
+    v_at.call(v_items['bell_survey_stick'], 4.2, 2).tap { |h| h['position']['elevation'] = 12 }
   ],
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.5, 2.5, 'The engine controller. It runs on the engine login.',
@@ -482,14 +482,14 @@ v_objs = {
                   .merge('sprite' => 'energy_cans1')])
   ],
   'brig' => v_s.each_with_index.map do |s, i|
-    v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", 1.5 + 1.75 * i, 6.5,
+    v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", 1.5 + 1.75 * i, 7.8,
                "A kit bag with a name tag: #{v_full[s]}. It has a small padlock.",
                v_slips_in.call("kit_bag_#{s}") +
                  (s == 'bell' ? [v_paper.call('luggage_label', 'Luggage label', "Survey laptop: #{v_bell_password}", 'A luggage label tied to the strap.')] : []),
                v_key_lock.call('bag_key_ring', v_bag_pins))
   end,
   'open_deck' => [
-    v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 3, 2.5, 'The lifejacket locker.',
+    v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 1, 3, 'The lifejacket locker.',
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],
                v_key_lock.call('captain_key', v_lifejacket_pins))
@@ -498,7 +498,7 @@ v_objs = {
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
     v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 3, 2.5, "The camp's comms box. The router is inside. It has a small padlock.",
                v_slips_in.call('comms_box'), v_key_lock.call('comms_box_key', v_comms_box_pins)),
-    v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_lockers1', 8.5, 4, 'A small key box by the hut door, with a four-digit code lock.',
+    v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_lockers1', 6.5, 0.15, 'A small key box by the hut door, with a four-digit code lock.',
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')], v_pin.call(v_hut_box_code))
   ],
   'lab_hut' => [
@@ -513,7 +513,7 @@ v_objs = {
       "type": "room_aes_ops", "door_sign": "Bridge",
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
-        <%= v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4, 4) %>,
+        <%= v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3.25, 4) %>,
         <%= v_crew.call('ito', 'Jun Ito', 'jun_ito', 7, 4,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }]) %>,
@@ -547,10 +547,10 @@ v_objs = {
       ]
     },
     "captain_cabin": {
-      "type": "room_hq_director", "door_sign": "Captain",
+      "type": "room_ceo", "door_sign": "Captain",
       "connections": { "west": "bridge" },
       "npcs": [
-        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 4 },
+        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 5.5 },
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
 <%# She goes up to the run deck at the muster: one captain on screen at a time, after a reload too. %>
@@ -578,7 +578,7 @@ v_objs = {
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.',
                  'text' => "Survey laptop: #{v_bell_password}" }]) %>,
-        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 6, "y": 7 },
+        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 7, "y": 7.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
@@ -671,7 +671,7 @@ v_run = [1, 2].map do |n|
   patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
                                      'waypoints' => [{ 'x' => 7, 'y' => 7, 'dwellTime' => 1500 }, { 'x' => 7, 'y' => 5, 'dwellTime' => 6000 }] } } : {}
   { 'id' => "r_deep_#{n}", 'displayName' => 'Figure at the rail', 'npcType' => 'person',
-    'position' => n == 1 ? { 'x' => 8.5, 'y' => 2.5 } : { 'x' => 7, 'y' => 7 },
+    'position' => n == 1 ? { 'x' => 8.2, 'y' => 4.1 } : { 'x' => 7, 'y' => 7 },
     'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
     'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
