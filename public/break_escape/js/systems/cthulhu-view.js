@@ -259,8 +259,9 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (mode === 'calm') return saved.y;
         return framingOffset(framingOpts(metrics(), mode === 'end')).offsetY;
     };
+    const lookUpPx = () => cfg.camera?.recoilLookUpPx ?? 60;
     const lift = () => (state === 'recoil' && !reduced
-        ? recoilLift(now() - recoilAt, cfg.ms?.recoil ?? 3000, cfg.camera?.recoilLookUpPx ?? 60, cfg.camera?.recoilEaseMs ?? 600) : 0);
+        ? recoilLift(now() - recoilAt, cfg.ms?.recoil ?? 3000, lookUpPx(), cfg.camera?.recoilEaseMs ?? 600) : 0);
     const setOffset = (x, y) => { try { cam()?.setFollowOffset?.(x, y); } catch (e) { /* none */ } };
     /** The player (opts.player): x and y from the wheel and feet below y (world px), or null (no player: no clamp). */
     const walker = () => {
@@ -271,8 +272,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const dx = Number.isFinite(p.x) ? p.x - (origin().x + (cfg.pictureX ?? 256)) : 0;   // the wheel is on his centre line
         return { dx, dy: p.y - (origin().y + F.wheelPlayerY), feet };
     };
-    // Lost ram only (wheelFraming): the at-the-wheel view wherever the held player stands, look-up uncapped
-    // (they may sit partly off the bottom). Blended in and out over easeMs; off, the framing is the normal one.
+    // Lost ram only (wheelFraming): the at-the-wheel view wherever the held player stands, look-up uncapped; a short
+    // view holds the hit's whole look-up throughout, to keep the face in view. Blended in and out over easeMs.
     let lockOn = false, lockAt = 0, lockFrom = 0;
     const lockK = () => lockFrom + ((lockOn ? 1 : 0) - lockFrom) * (F.easeMs > 0 ? smooth((now() - lockAt) / F.easeMs) : 1);
     const setLock = (on) => {
@@ -315,7 +316,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const lk = w && mode === 'fight' ? lockK() : 0;
         if (lk > 0) {
             x = Math.round(saved.x + w.dx * lk);
-            y = Math.round(y + (Math.min(camBase, cap) + w.dy + lift() - y) * lk);   // the look-up is not capped here
+            const up = isShortView(m.viewH) ? lookUpPx() : lift();   // lift() never exceeds lookUpPx()
+            y = Math.round(y + (Math.min(camBase, cap) + w.dy + up - y) * lk);   // the look-up is not capped here
         }
         if (y !== camLast || x !== camLastX) { camLast = y; camLastX = x; setOffset(x, y); }
     };
