@@ -3,9 +3,10 @@
 # Lambdas only (no def), v_ prefix, rendered with to_json, never in a spoken line.
 require 'securerandom'
 v_rng = Random.new(SecureRandom.random_number(2**62))
-v_words = %w[bosun hawser davit scupper bilge fender mooring sounding compass gunwale ballast windlass]
+v_words = %w[bosun hawser davit scupper bilge fender mooring sounding compass gunwale ballast windlass].shuffle(random: v_rng)
 v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
-v_word = -> { v_words.sample(random: v_rng) + v_digits.call(2) }
+# Each word is dealt once, so no two logins are ever the same: one password never opens the other's device.
+v_word = -> { v_words.pop + v_digits.call(2) }
 v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
 
 # Ship login: engine_pc, autopilot_pc, mess_pc, satlink_terminal (5.1). Given by the captain, printed on both card sleeves.
