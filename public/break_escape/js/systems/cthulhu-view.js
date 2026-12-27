@@ -687,9 +687,9 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     };
 
     // ---- the slam: a limb's shadow reaching in from the nearer rail, then the limb itself ------------------------
-    // Hit area: the fight's square, slam.size px, centred on the mark. The club (an ellipse along the arm, CLUB.a x
-    // CLUB.b times half) covers all of it at the end of the warning and on impact: (1/1.6)^2 + (1/1.3)^2 < 1. The
-    // arm's shadow from the rail is paler: the arm is high over the deck there and nothing lands under it.
+    // Hit area: the fight's square, slam.size px, centred on the mark. The mark itself is always covered; at the end of
+    // the warning and on impact the limb and its shadow cover about three quarters of the square, its corners stay bare.
+    // The arm's shadow from the rail is paler: the arm is high over the deck there and nothing lands under it.
     const CLUB = { a: 1.6, b: 1.3 };
     const half = () => (cfg.slam?.size ?? 64) / 2;
     const even = (v) => Math.round(v / 2) * 2;
@@ -708,21 +708,6 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         cy = even(cy);
         for (let yy = -Math.ceil(b / 2) * 2; yy < b; yy += 2) { const hw = even(ellHw(a, b, yy + 1)); if (hw > 0) out.push([cy + yy, cx - hw, cx + hw]); }
         return out;
-    };
-
-    /** Translucent rows with dithered 2 px ends (a soft edge) for the club's shadow: [y, x0, x1] spans. */
-    const ditherRows = (gr, spans, colour, a) => {
-        gr.fillStyle(colour, a);
-        for (const [y, x0, x1] of spans) if (x1 > x0) gr.fillRect(x0, y, x1 - x0, 2);
-        gr.fillStyle(colour, a * 0.45);
-        for (const [y, x0, x1] of spans) {
-            if (x1 <= x0) continue;
-            const off = (y / 2) & 1 ? 0 : 2;
-            gr.fillRect(x0 - 2 - off, y, 2, 2); gr.fillRect(x1 + off, y, 2, 2);
-        }
-        if (spans.length) {   // dotted top and bottom rows
-            for (const [y, x0, x1, d] of [[...spans[0], -2], [...spans[spans.length - 1], 2]]) for (let x = x0 + ((y / 2) & 1) * 2; x < x1; x += 4) gr.fillRect(x, y + d, 2, 2);
-        }
     };
 
     /** The rail-to-mark distance along the arm (at least 30: a mark right by the rail still gets an arm). */
