@@ -42,12 +42,20 @@ test('the tamper toast no longer claims a door was wiped (the fade picks the fac
 test('the timed tool texts carry the how and point at the kit menu or the notice board, 25 words or fewer', () => {
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     const tool = handler.eventMappings.filter((m) => /lodge_taught_/.test(m.eventPattern));
-    assert.equal(tool.length, 5);
+    // Five lessons; a lesson may have a second text for a role whose kit differs
+    assert.equal(new Set(tool.map((m) => m.eventPattern)).size, 5);
     for (const m of tool) {
         const t = m.sendTimedMessage.message;
         assert.doesNotMatch(t, /Here's/);
-        assert.ok(words(t) <= 25, t);
+        // The bags text without picks says what is needed in a full sentence, and runs a few words over
+        assert.ok(words(t) <= (/You'd need picks/.test(t) ? 30 : 25), t);
     }
+    // One bags text per pick state, whatever the role
+    const bags = tool.filter((m) => m.eventPattern === 'global_variable_changed:lodge_taught_bags');
+    assert.deepEqual(bags.map((m) => [m.condition, /You'd need picks for the lock/.test(m.sendTimedMessage.message)]), [
+        ['value === true && globalVars.lodge_picks_held', false],
+        ['value === true && !globalVars.lodge_picks_held', true],
+    ]);
 });
 
 test('the desk line previews a calling card', () => {

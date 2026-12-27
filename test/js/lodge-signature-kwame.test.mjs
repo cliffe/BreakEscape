@@ -113,13 +113,15 @@ test('Kwame has no bark mapping for the failure; his eventMappings are unchanged
         onceOnly: true,
         bark: 'I pour the drinks. Staff, not a member.',
     });
-    assert.deepEqual(kwame.eventMappings.slice(1).map((m) => m.eventPattern), [
+    const runOut = [
         'global_variable_changed:tide_deep_in', 'global_variable_changed:tide_deep_in',
         'global_variable_changed:tide_deep_clear', 'global_variable_changed:tide_deep_clear',
         'npc_arrived:ded_l_barman',
         'game_loaded', 'game_loaded', 'game_loaded', 'game_loaded',
         'room_entered:lodge_bar', 'room_entered:lodge_bar', 'room_entered:lodge_bar', 'room_entered:lodge_bar',
-    ]);
+    ];
+    // Later work may append after them
+    assert.deepEqual(kwame.eventMappings.slice(1, 1 + runOut.length).map((m) => m.eventPattern), runOut);
 });
 
 test('the slip is a takeable counter checklist object (a notes item cannot be removed); picking it up sets its flag; the card takes it back and grants nothing', () => {

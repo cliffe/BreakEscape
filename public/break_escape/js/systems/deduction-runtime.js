@@ -1551,6 +1551,8 @@ export function installDeductionRuntime({
             if (hostileNow(s)) return { started: false, reason: 'hostile' };
             if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) { warn(S.fightRefused); return { started: false, reason: 'offline' }; }
             fightPending.add(s);
+            // searchBody: a beaten member not yet searched is settled first, so their verdict is heard before the next accusation
+            if (bodySearch) for (const other of [...openAccusations.keys()]) if (other !== s && koNow(other)) await searchBody(other, { auto: true });
             let answer = null;
             try { answer = await request('accuse', { suspect: s }); } catch (e) { answer = null; } finally { fightPending.delete(s); }
             if (answer && answer.ok === true) { lostUnsearched.delete(s); openAccusations.set(s, Date.now()); return { started: true }; }

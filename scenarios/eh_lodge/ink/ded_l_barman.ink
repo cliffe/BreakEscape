@@ -16,6 +16,15 @@
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR kwame_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
+VAR tide_guest_warned = false // Synced scenario global (T5 missing guest: the barman's warning bark)
+VAR tide_guest_safe = false // Synced scenario global (Mrs Tregear was talked down)
+VAR tide_guest_left = false // Synced scenario global (she was let go)
+VAR tide_guest_cost = false // Synced scenario global (server: let go or too late)
+VAR tide_guest_carried = false // Synced scenario global (the townsmen carried her in)
+VAR kwame_guest_asked = false // NPC-local once-flags for the missing-guest lines
+VAR kwame_guest_safe_said = false
+VAR kwame_guest_hurt_said = false
+VAR kwame_guest_gone_said = false
 VAR ded_l_barman_influence = 0
 VAR ded_l_barman_questions = 0
 VAR kwame_stirs_noted = false
@@ -107,6 +116,21 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 { tide_deep_clear and not kwame_tide_said and not ded_l_barman_reported:
     ~ kwame_tide_said = true
     Kwame Mensah: Right. Kettle's on. Anyone who comes back in here tonight gets tea, not rum.
+}
+// T5 missing guest: one line per state, each said once. The same lines in every deal; no suspect is named.
+{
+- tide_guest_safe and not kwame_guest_safe_said:
+    ~ kwame_guest_safe_said = true
+    Kwame Mensah: You found Mrs Tregear. Good. She's sitting in here with a tea.
+- tide_guest_carried and not tide_guest_safe and not kwame_guest_hurt_said:
+    ~ kwame_guest_hurt_said = true
+    Kwame Mensah: Poor woman. I should have gone out after her myself.
+- tide_guest_cost and not tide_guest_carried and not tide_guest_safe and not kwame_guest_gone_said:
+    ~ kwame_guest_gone_said = true
+    Kwame Mensah: She's gone from the terrace, and nobody's seen her come back. I don't like that.
+- tide_guest_warned and not tide_guest_cost and not tide_guest_left and not tide_guest_safe and not kwame_guest_asked:
+    ~ kwame_guest_asked = true
+    Kwame Mensah: Would you look on the terrace for her? I can't leave the bar.
 }
 {
 - ded_l_barman_reported:
