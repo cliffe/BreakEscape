@@ -39,7 +39,7 @@ VAR karimi_asked_k = false
 VAR karimi_beaten_seen = false
 VAR karimi_wronged_seen = false
 VAR karimi_found_seen = false
-VAR karimi_left = false
+VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR karimi_lost_seen = false
 VAR karimi_errand_heard = false
 VAR pq_finale = false
@@ -58,7 +58,10 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 { pq_karimi_beaten and not karimi_beaten_seen: -> after_beaten }
 { pq_karimi_wronged and not karimi_wronged_seen: -> after_wronged }
 { pq_karimi_helped and not karimi_found_seen: -> errand_done }
-{ karimi_done():
+// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+{
+- karimi_done():
+    ~ back = 0
     {
     - pq_karimi_beaten:
         Hamid Karimi: No more. Keep your own lookout.
@@ -67,47 +70,65 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
     - else:
         Hamid Karimi: I've finished here.
     }
-}
-{ not karimi_done():
-    {
-    - pq_karimi_lost and not karimi_lost_seen:
-        ~ karimi_lost_seen = true
-        ~ karimi_left = false
-        Narrator: After that fight, Hamid won't take anything from you.
-    - pq_karimi_lost:
-        ~ karimi_left = false
-        Hamid Karimi: What do you want?
-    - karimi_left:
-        ~ karimi_left = false
-        Hamid Karimi: Yes? I'm listening.
-    }
+- pq_karimi_lost and not karimi_lost_seen:
+    ~ back = 0
+    ~ karimi_lost_seen = true
+    Narrator: After that fight, Hamid won't take anything from you.
+- pq_karimi_lost:
+    ~ back = 0
+    Hamid Karimi: What do you want?
+- back == 2:
+    ~ back = 0
+    Hamid Karimi: {&Yes? I'm listening.|Mind the rail. What is it?|I've still got my eyes on the water. Ask.}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
+// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the locker key, the job, the
+// marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// The key request keeps its condition and stays as it was (+): it goes once the key is given.
 = topics
 + {not pq_karimi_taken and not pq_karimi_lost and not karimi_errand_heard} [Is there anything you need?] -> errand
 + {not pq_karimi_taken and not pq_karimi_lost and karimi_errand_heard} [About the lamp.] -> errand
-+ {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key?] -> key
-+ {not karimi_done() and not karimi_job_heard} [What brought you out here?] -> job
-+ {not karimi_done() and se_intel_karimi_e and not karimi_asked_e} [About the engine room.] -> ask_e
-+ {not karimi_done() and se_intel_karimi_c and not karimi_asked_c} [About the camp ashore.] -> ask_c
-+ {not karimi_done() and se_intel_karimi_p and not karimi_asked_p} [About your posts online.] -> ask_p
-+ {not karimi_done() and se_intel_karimi_k and not karimi_asked_k} [About your kit bag.] -> ask_k
-+ {not karimi_done() and hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid, at the wheel?] -> rumour_solheim
-+ {not karimi_done() and hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
-+ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp.] -> early
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed and not pq_finale} [Here's your lamp.] -> give
++ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
++ {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key?] -> key
+* {not karimi_done() and not karimi_job_heard} [What brought you out here?] -> job
++ {not karimi_done() and marks_open()} [Ask about what I've found.] -> marks
++ {not karimi_done() and rumours_open()} [Ask about the others.] -> rumours
 + [I'll leave you to it.]
-    ~ karimi_left = true
-    #exit_conversation
     {
     - karimi_done():
-        Hamid Karimi: Go on.
-    - not pq_karimi_lost:
-        Hamid Karimi: I'll call out if I see anything.
+        Hamid Karimi: Go on. #exit_conversation
+        -> hub.topics
+    - pq_karimi_lost:
+        #exit_conversation
+        -> hub.topics
+    - else:
+        ~ back = 2
+        Hamid Karimi: I'll call out if I see anything. #exit_conversation
+        -> hub
     }
-    -> hub.topics
+
+= marks
+* {se_intel_karimi_e and not karimi_asked_e} [About the engine room.] -> ask_e
+* {se_intel_karimi_c and not karimi_asked_c} [About the camp ashore.] -> ask_c
+* {se_intel_karimi_p and not karimi_asked_p} [About your posts online.] -> ask_p
+* {se_intel_karimi_k and not karimi_asked_k} [About your kit bag.] -> ask_k
++ [Something else.] -> topics
+
+= rumours
+* {hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid, at the wheel?] -> rumour_solheim
+* {hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
++ [Something else.] -> topics
+
+=== function marks_open() ===
+~ return (se_intel_karimi_e and not karimi_asked_e) or (se_intel_karimi_c and not karimi_asked_c) or (se_intel_karimi_p and not karimi_asked_p) or (se_intel_karimi_k and not karimi_asked_k)
+
+=== function rumours_open() ===
+~ return hearsay_dealt and ((not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged) or (not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged))
 
 // Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the lamp.
 === errand ===
@@ -213,7 +234,7 @@ Hamid Karimi: The signal lamp. Distress locker, on the bridge.
 -> hub.topics
 
 === early ===
-~ karimi_left = true
+~ back = 2
 #exit_conversation
 {
 - not se_intel_karimi_p and not se_intel_karimi_k:
@@ -223,7 +244,7 @@ Hamid Karimi: The signal lamp. Distress locker, on the bridge.
 - else:
     Narrator: You decide to hold on to it until you've looked in Hamid's kit bag in the brig.
 }
--> hub.topics
+-> hub
 
 === give ===
 Narrator: You hold out the lamp. #quest:karimi
@@ -280,7 +301,7 @@ Hamid Karimi: I hope someone is watching the water.
 ->->
 
 // Opened 3 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
-// closes silently if the fight has not settled either way.
+// otherwise (fight not settled, or the scene already seen) one neutral narrator line, then closes.
 === ko_scene ===
 {
 - pq_karimi_beaten and not karimi_beaten_seen:
@@ -288,6 +309,9 @@ Hamid Karimi: I hope someone is watching the water.
     -> caught_speech ->
 - pq_karimi_wronged and not karimi_wronged_seen:
     -> wronged_speech ->
+- else:
+    Narrator: Hamid is out cold. #exit_conversation
+    -> END
 }
 #exit_conversation
 -> END
