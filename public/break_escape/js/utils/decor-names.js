@@ -3,11 +3,11 @@
 // toast title. Both read the asset key through decorWords, so title and text agree.
 
 // Room-set codes that lead an asset key ("aes_tool_trolley1"): dropped, they are not nouns.
-// lw_/aw_/se_ and m09_/m10_ (any m plus two digits) are mission and set codes. The prefix needs
+// lw_/aw_/se_ and m09_/m10_ (any m plus two digits) are mission and set codes; camp_<letter>_ is a campaign art set. The prefix needs
 // its underscore, so security_monitor1 and server_rack1 are not eaten by se_. "lodge" (lodge_cable1) is a real word, so it is left alone.
 // "office-misc-" (office-misc-fan2, also with underscores) is a set prefix too. "lodge_gb_" is the lodge tileset prefix
 // (lodge_gb_coat_hooks1); plain "lodge_" stays because the lodge is part of the name there.
-export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2})_|lodge_gb_|office[_-]misc[_-])/i;
+export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2}|camp_[a-z])_|lodge_gb_|office[_-]misc[_-])/i;
 
 // Facing words anywhere after the first word ("hospital_chair_north", "aw_chair_north_slate1").
 // Left/right/side mirror one prop ("torch_left", "chair_waiting_right"); one-to-ten and alpha/beta/gamma
@@ -164,6 +164,35 @@ const DECOR_KEY_OVERRIDE = {
     m01_conf_screen: 'pitch screen',             // m01_conf_screen1: a wall screen showing a pitch slide
     m01_conf_whiteboard: 'storyboard',           // m01_conf_whiteboard1: a whiteboard with a storyboard sketched on it
     m01_conf_clock: 'wall clock',                // m01_conf_clock1
+    // campaign art sets (m01, m02 rooms): named for what the sprite shows
+    camp_b_counter_kettle: 'kitchen counter',
+    camp_b_counter_sink: 'kitchen sink',
+    camp_b_lunch: 'packed lunch',
+    camp_c_cable_nest: 'cable tangle',
+    camp_c_chair_jumper: 'chair with a jumper',
+    camp_c_chassis: 'server chassis',
+    camp_c_drive_stool: 'stool holding a drive',
+    camp_c_stickies: 'sticky notes',
+    camp_d_can: 'drinks can',
+    camp_d_noodles: 'noodle pot',
+    camp_e_doughnuts: 'doughnut box',
+    camp_g_photo_string: 'photo bunting',
+    camp_i_bench_coat: 'bench with a coat',
+    camp_i_copier: 'photocopier',
+    camp_i_cover: 'framed magazine cover',       // camp_i_cover1..3
+    camp_q_duck: 'rubber duck',
+    camp_q_phone_rig: 'phone on a tripod',
+    camp_q_print: 'framed print',
+    camp_q_shelf_trophy: 'trophy shelf',
+    camp_s_aed: 'defibrillator',
+    camp_s_anatomy: 'anatomy model',
+    camp_s_first_aid: 'first aid cabinet',       // a wall cabinet, not the bag 'first aid' means elsewhere
+    camp_s_vest_rail: 'hi-vis vest rail',
+    camp_t_bead_table: 'bead maze table',
+    camp_t_blanket_stool: 'folded blankets',
+    camp_t_cups: 'cup dispenser',
+    camp_t_linen_parked: 'linen cart',
+    camp_t_screen: 'privacy screen',
 };
 
 // lodge_gb_* keys: the tileset prefix is dropped, and where the bare word says little the name says what the sprite shows

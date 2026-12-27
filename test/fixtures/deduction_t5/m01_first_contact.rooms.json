@@ -461,7 +461,7 @@
                 "character": "derek_lawson"
               },
               "maxAttempts": 3,
-              "observations": "Derek's personal workstation, password locked. By the keyboard lies an empty envelope marked 'Happy Anniversary'. The card that came in it isn't here.",
+              "observations": "Derek's personal workstation, password locked. By the keyboard lies an empty envelope marked 'Happy Anniversary'. The card that came in it isn't here. A note stuck to it reads: 'Derek, you left this in the break room.'",
               "passwordHint": "Four digits. For a date, the month goes first.",
               "lockoutSeconds": 30,
               "referenced": true
