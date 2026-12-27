@@ -1,0 +1,11 @@
+{ "steps": [
+  {"note":"already holding the item: the offer is hidden and the hand-in shows"},
+  {"set":{"pq_v_grace_ready":true}},
+  {"talk":"grace","picks":["What are you working on"]},
+  {"notOffered":["get you one of those bottles"]},
+  {"offered":["Here's your sealed"]},
+  {"set":{"pq_v_grace_ready":false,"pq_v_grace_early":true}},
+  {"talk":"grace","picks":[]},
+  {"notOffered":["get you one of those bottles"]},
+  {"offered":["got a sealed bottle"]}
+] }

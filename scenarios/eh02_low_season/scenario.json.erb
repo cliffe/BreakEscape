@@ -49,10 +49,12 @@ end
     "voice": { "name": "Charon", "style": "A calm, low narrator. Unhurried and plain.", "language": "en-GB" } },
   "startPosition": { "x": 5, "y": 6 },
   "resumeSpawn": [
-    { "room": "room_12", "x": 5.0, "y": 3.5, "whenGlobal": "pq_finale" }
+    { "room": "room_12", "x": 5.0, "y": 3.5, "whenGlobal": "pq_finale" },
+    { "room": "promenade", "x": 4.0, "y": 6.0, "whenGlobal": "v_on_promenade" }
   ],
   "combat": { "respawnCheckpoint": [
-    { "room": "room_12", "x": 5.0, "y": 3.5, "whenGlobal": "pq_finale" }
+    { "room": "room_12", "x": 5.0, "y": 3.5, "whenGlobal": "pq_finale" },
+    { "room": "promenade", "x": 4.0, "y": 6.0, "whenGlobal": "v_on_promenade" }
   ] },
   "lighting": { "enabled": true, "defaultMode": "on" },
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
@@ -271,7 +273,7 @@ v_desk_text = {
   'grace' => ["Grace's desk: a page of jar labels; the last has high water ringed and the walk to the slipway timed.",
               "Grace's desk: sample bags sorted by date; the tide table underneath unmarked."],
   'colin' => ["Colin's desk: tide table, high water ringed; in pencil \"slipway, 6 minutes, leave the rods\".",
-              "Colin's desk: fishing permit, and a tide table with nothing marked on it."],
+              "Colin's desk: fishing permit, with an unmarked tide table tucked underneath."],
   'lorna' => ["Lorna's desk: tide table, high water ringed, the walk to the slipway timed in pencil.",
               "Lorna's desk: the staff rota, the tide table pinned behind it unmarked."]
 }
@@ -527,7 +529,7 @@ v_objs = {
                [v_slip.call('p_grace', "Grace's lab account", 'v_seen_grace_p')], v_password.call(v_grace_laptop))
   ],
   'kitchen' => [
-    v_box.call('safe', 'key_safe', 'Key safe', 'key_cabinet1', 8, 2, 'A small wall safe for keys. It wants a four-digit PIN.',
+    v_box.call('safe', 'key_safe', 'Key safe', 'key_cabinet1', 8, 2, 'A small wall safe for keys. Housekeeping use it. It wants a four-digit PIN.',
                [v_quest_item.call('brass_key_ring', 'Van and boat shed keys', 'key-ring', 'A key ring with a card tag: C.T., van and boat shed. The big key is for the boat shed.', "Colin Thwaite's van and boat shed keys.")],
                { 'lockType' => 'pin', 'requires' => v_key_safe }),
     v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch, with a small lock on the door.',
@@ -552,7 +554,7 @@ v_objs = {
   ],
   'room_15' => [
     v_desk.call('samira', 2.4, 2.4),
-    v_note.call('luggage_tag', "Samira's spare luggage tag", "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: #{v_samira_mail}", 'Something is written on the back.', 6.6, 3)
+    v_note.call('luggage_tag', "Samira's spare luggage tag", "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: #{v_samira_mail}", "A spare luggage tag with Samira's name on it.", 6.6, 3)
   ],
   'room_16' => [
     v_desk.call('rhys', 2.4, 2.4),
