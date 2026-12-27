@@ -472,7 +472,7 @@ html .game-display-dialog {
     text-overflow: ellipsis;
 }
 
-#tray-panel .tray-panel-close {
+#tray-panel .tray-panel-x {
     flex: none;
     width: max(44px, calc(44px * var(--hud-zoom, 1)));
     height: max(44px, calc(44px * var(--hud-zoom, 1)));
@@ -524,12 +524,12 @@ html .game-display-dialog {
 }
 
 #tray-panel .tray-panel-item:hover,
-#tray-panel .tray-panel-close:hover {
+#tray-panel .tray-panel-x:hover {
     border-color: #fff;
 }
 
 #tray-panel .tray-panel-item:focus-visible,
-#tray-panel .tray-panel-close:focus-visible {
+#tray-panel .tray-panel-x:focus-visible {
     border-color: #fff;
     outline: 2px solid #fff;
     outline-offset: -6px;

@@ -132,7 +132,7 @@ export function createTrayPanel(doc = document, win = window) {
         title.textContent = heading();
         const x = doc.createElement('button');
         x.type = 'button';
-        x.className = 'tray-panel-close';
+        x.className = 'tray-panel-x';
         x.setAttribute('aria-label', 'Close');
         x.textContent = 'X';
         x.addEventListener('click', (e) => { e.stopPropagation(); close(); });
@@ -191,7 +191,7 @@ export function createTrayPanel(doc = document, win = window) {
             cell.addEventListener('click', (e) => { e.stopPropagation(); pick(slot, e); });
             grid.appendChild(cell);
         });
-        if (focusedAt >= 0) (grid.children[Math.min(focusedAt, grid.children.length - 1)] || panel.querySelector('.tray-panel-close'))?.focus?.();
+        if (focusedAt >= 0) (grid.children[Math.min(focusedAt, grid.children.length - 1)] || panel.querySelector('.tray-panel-x'))?.focus?.();
         // The grid changed size under an open panel: place it and the lanes again
         if (open) {
             place();
@@ -290,7 +290,7 @@ export function createTrayPanel(doc = document, win = window) {
         }
         poll = setInterval(tick, POLL_MS);
         poll?.unref?.();
-        if (keyboard) (grid.querySelector('button') || panel.querySelector('.tray-panel-close'))?.focus?.();
+        if (keyboard) (grid.querySelector('button') || panel.querySelector('.tray-panel-x'))?.focus?.();
         win.hudLanesRelayout?.();
         return true;
     }
