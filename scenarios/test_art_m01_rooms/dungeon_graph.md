@@ -13,8 +13,8 @@ Art gallery: the ten new rooms for mission 1, with a few stand-in rooms so that 
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 15 |
-| Puzzle graph nodes / edges | 15 / 14 |
+| Rooms | 14 |
+| Puzzle graph nodes / edges | 14 / 13 |
 | Story graph nodes / edges | 0 / 0 |
 
 ## Critical Path
@@ -80,7 +80,6 @@ flowchart TD
   studio_east("Studio East")
   maya("Maya")
   stores_lobby("Stores Lobby")
-  it_lobby("It Lobby")
   it_room("It Room")
   stores("Stores")
   server_room("Server Room")
@@ -95,12 +94,11 @@ flowchart TD
   hall_two --> studio_east
   hall_two --> maya
   hall_two --> stores_lobby
-  hall_two --> it_lobby
-  it_lobby --> it_room
+  hall_two --> it_room
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_lobby,it_room,stores,server_room room
+  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
   class node_start start
 ```
 
@@ -166,7 +164,6 @@ flowchart TD
   studio_east("Studio East")
   maya("Maya")
   stores_lobby("Stores Lobby")
-  it_lobby("It Lobby")
   it_room("It Room")
   stores("Stores")
   server_room("Server Room")
@@ -181,12 +178,11 @@ flowchart TD
   hall_two --> studio_east
   hall_two --> maya
   hall_two --> stores_lobby
-  hall_two --> it_lobby
-  it_lobby --> it_room
+  hall_two --> it_room
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_lobby,it_room,stores,server_room room
+  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
   class node_start start
 ```
 
@@ -225,7 +221,6 @@ flowchart TD
   hall_two("Hall Two")
   studio_east("Studio East")
   maya("Maya")
-  it_lobby("It Lobby")
   stores_lobby("Stores Lobby")
   stores("Stores")
   it_room("It Room")
@@ -241,12 +236,11 @@ flowchart TD
   hall_two --> studio_east
   hall_two --> maya
   hall_two --> stores_lobby
-  hall_two --> it_lobby
-  it_lobby --> it_room
+  hall_two --> it_room
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,it_lobby,stores_lobby,stores,it_room,server_room room
+  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
   class node_start start
 ```
 
@@ -285,7 +279,6 @@ flowchart TD
   hall_two("Hall Two")
   studio_east("Studio East")
   maya("Maya")
-  it_lobby("It Lobby")
   stores_lobby("Stores Lobby")
   stores("Stores")
   it_room("It Room")
@@ -308,8 +301,7 @@ flowchart TD
   hall_two --> studio_east
   hall_two --> maya
   hall_two --> stores_lobby
-  hall_two --> it_lobby
-  it_lobby --> it_room
+  hall_two --> it_room
   stores_lobby --> stores
   it_room --> server_room
   kevin --> rc_obj1_1
@@ -320,7 +312,7 @@ flowchart TD
   maya --> rc_npc_stand_in_6
   it_room --> rc_npc_stand_in_7
 
-  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,it_lobby,stores_lobby,stores,it_room,server_room room
+  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
   class rc_obj1_1,rc_obj3_3,rc_obj5_5 item
   class rc_npc_stand_in_2,rc_npc_stand_in_4,rc_npc_stand_in_6,rc_npc_stand_in_7 npc
   class node_start start

@@ -55,7 +55,7 @@
     "hall_two": {
       "type": "room_m01_hall2_art",
       "lighting": { "mode": "on" },
-      "connections": { "south": "studio_east", "north": ["maya", "stores_lobby"], "west": "hall_one", "east": "it_lobby" }
+      "connections": { "south": "studio_east", "north": ["maya", "stores_lobby"], "west": "hall_one", "east": "it_room" }
     },
     "studio_east": { "type": "room_office", "lighting": { "mode": "on" }, "connections": { "north": "hall_two" } },
     "maya": {
@@ -64,11 +64,6 @@
       "connections": { "south": "hall_two" },
       "npcs": [{ "id": "stand_in_maya", "displayName": "Stand-in", "npcType": "person", "position": { "x": 1.4, "y": 3 }, "spriteSheet": "female_nurse1_v2" }],
       "objects": [{ "type": "notes", "name": "Desk note", "takeable": true, "readable": true, "text": "Gallery note." }]
-    },
-    "it_lobby": {
-      "type": "small_office_room1_1x1gu",
-      "lighting": { "mode": "on" },
-      "connections": { "west": "hall_two", "east": "it_room" }
     },
     "stores_lobby": {
       "type": "small_office_room1_1x1gu",
@@ -79,7 +74,7 @@
     "it_room": {
       "type": "room_m01_it_art",
       "lighting": { "mode": "on" },
-      "connections": { "west": "it_lobby", "south": "server_room" },
+      "connections": { "west": "hall_two", "south": "server_room" },
       "npcs": [{ "id": "stand_in_it", "displayName": "Stand-in", "npcType": "person", "position": { "x": 5.2, "y": 5.1 }, "spriteSheet": "female_nurse1_v2" }]
     },
     "server_room": { "type": "room_m01_server_art", "lighting": { "mode": "on" }, "connections": { "north": "it_room" } }
