@@ -1,0 +1,13 @@
+{
+  "key": "bdcd1a00576860000200cd525694e813",
+  "npc": "conor",
+  "text": "I overcharge for Wi-Fi. That's it. That's all I ever did.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:09:43Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "b906a0bfcfd5570ebf1f386295859023",
+  "npc": "beatrix",
+  "text": "A cargo ship takes a few passengers if you ask nicely and don't mind the food.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:13:36Z"
+}

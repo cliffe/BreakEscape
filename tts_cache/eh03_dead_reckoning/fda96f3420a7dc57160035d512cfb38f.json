@@ -1,0 +1,13 @@
+{
+  "key": "fda96f3420a7dc57160035d512cfb38f",
+  "npc": "beatrix",
+  "text": "Dev's a dear. He taught me to find north by the stars.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:14:31Z"
+}

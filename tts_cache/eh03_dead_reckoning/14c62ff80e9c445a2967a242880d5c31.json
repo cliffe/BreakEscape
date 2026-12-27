@@ -1,0 +1,13 @@
+{
+  "key": "14c62ff80e9c445a2967a242880d5c31",
+  "npc": "luis",
+  "text": "Galley's shut. I'm waiting for my guests.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:10:27Z"
+}

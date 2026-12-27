@@ -1,0 +1,13 @@
+{
+  "key": "d0097849a8a28fb7a6cb784929caf670",
+  "npc": "captain",
+  "text": "If you trust someone, do what they ask and hand it to them. That's you vouching for them.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:07:04Z"
+}
