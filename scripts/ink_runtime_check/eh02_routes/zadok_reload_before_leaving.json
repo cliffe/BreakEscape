@@ -1,0 +1,9 @@
+{ "steps": [
+  {"note":"third turn heard, reload before the leaving lines end"},
+  {"talk":"zadok","picks":["Lived","town pay","keeps it going"],"cutAfter":4},
+  {"expect":{"lore_z_3":true,"lore_z_stop":false}},
+  {"talk":"zadok","reload":"wipe"},
+  {"expect":{"lore_z_stop":true}},
+  {"visits":{"z_stop":2}},
+  {"choiceCount":1}
+] }

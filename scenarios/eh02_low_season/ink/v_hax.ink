@@ -14,7 +14,8 @@ VAR v_debrief_go = false
 // bumps rite_call, which reopens it (trigger t_pq_rite_call).
 VAR pq_last_bell = false
 VAR rite_call = 0
-// Lore: Zadok's second turn (the narrator skips what he already told), and whether the Deep Ones were named.
+// Lore: Zadok's first two turns (the narrator skips what he already told), and whether the Deep Ones were named.
+VAR lore_z_1 = false
 VAR lore_z_2 = false
 VAR lore_f_deep_ones = false
 
@@ -93,7 +94,7 @@ All right. Lights out. This is where the evening ends.
 === calls_hint ===
 ~ hx_calls_n += 1
 { hx_calls_n:
-- 1: One odd thing is a bad night. Two of the four is someone who answers to the sea.
+- 1: One sign on its own doesn't prove anything. Two of the four means a cultist.
 - else: Check the casebook. Knock out only the ones with two marks. Leave the rest alone.
 }
 -> hub
@@ -109,7 +110,7 @@ Along the landing to the back stairs, then down to the promenade.
 === opening_call ===
 // lint: call-knot
 Agent HaX: You've arrived. Good. Innsmouth, the hotel on the front, one night.
-Agent HaX: Five people are staying or working there. Between one and three of them answer to something in the sea.
+Agent HaX: Five people are staying or working there. Between one and three of them are cultists, and they worship something in the sea.
 + [How do I tell which?]
     Agent HaX: Evidence first. Door logs, shoes, what they're really here for, what's on their desks.
     Agent HaX: Doing someone a favour shows you who they are. It helps them too, so be sure first.
@@ -131,8 +132,12 @@ Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the
 
 === bed_call ===
 // lint: call-knot
-{ lore_z_2:
+{
+- lore_z_2:
     Narrator: Drink the water here for long enough and it changes you. Nobody in Innsmouth calls what comes next drowning. They call it going home.
+- lore_z_1:
+    Narrator: The town paid for those full nets in people.
+    Narrator: The water the reef sends up changes whoever drinks it for long enough. Nobody here calls what comes next drowning. They call it going home.
 - else:
     Narrator: Long ago the fish ran out, and this town made a deal with something under the reef. Full nets and odd gold, paid for in people.
     Narrator: The water it sends up changes whoever drinks it for long enough. Nobody here calls what comes next drowning. They call it going home.
@@ -144,10 +149,17 @@ Agent HaX: Along the landing to the back stairs, then down to the promenade.
 
 === promenade_call ===
 // lint: call-knot
-Narrator: The huge shape past the end of the pier is Mother Hydra. She has come for the people this town promised her.
-{ village_grade == "middle" or village_grade == "full" or village_grade == "fed":
+Narrator: The huge shape past the end of the pier is Mother Hydra. The town worships her and her mate, Father Dagon. She has come for the people it promised her.
+{ village_grade:
+- "middle":
     ~ lore_f_deep_ones = true
-    Narrator: The figures on the shingle are Deep Ones, a people of the sea much older than ours. They have been under the reef the whole time.
+    Narrator: The figure on the shingle is a Deep One. They are a people of the sea, much older than ours, and they live under the reef.
+- "full":
+    ~ lore_f_deep_ones = true
+    Narrator: The figures on the shingle are Deep Ones. They are a people of the sea, much older than ours, and they live under the reef.
+- "fed":
+    ~ lore_f_deep_ones = true
+    Narrator: The figures on the shingle are Deep Ones. They are a people of the sea, much older than ours, and they live under the reef.
 }
 { village_grade:
 - "best": Agent HaX: You got every call right. Look at the beach. Nothing came out of the water for this hotel.
@@ -164,7 +176,7 @@ Agent HaX: Next is the debrief: what happened to each of them. It closes the cas
     { village_grade == "best":
         Narrator: Innsmouth will be quiet for a while. But the town still owes the sea, and somebody here will try again.
     - else:
-        Narrator: Mother Hydra is very old, and still not the oldest thing in the sea. Even she answers to someone.
+        Narrator: Mother Hydra is very old, but she serves something older, further out to sea.
     }
     #ending_check
     ~ v_debrief_go = true

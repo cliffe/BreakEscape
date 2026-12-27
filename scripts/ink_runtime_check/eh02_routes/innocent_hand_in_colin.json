@@ -1,0 +1,16 @@
+{ "steps": [
+  {"note":"innocent: thanked, no reveal"},
+  {"talk":"colin","picks":["eye out"]},
+  {"set":{"pq_v_colin_taken":true,"pq_v_colin_ready":true}},
+  {"answer":{"pq_v_colin_handed":true}},
+  {"talk":"colin","picks":["got your key ring","Here you are"]},
+  {"tags":{"quest:v_colin":1}},
+  {"expect":{"pq_v_colin_handed":true,"pq_v_colin_revealed":false}},
+  {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0,"after_beaten":0,"give":1}},
+  {"talk":"colin"},
+  {"notOffered":["got your key ring"]},
+  {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0,"after_beaten":0}},
+  {"set":{"pq_v_colin_wronged":true}},
+  {"talk":"colin"},
+  {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0,"after_beaten":0,"after_wronged":1}}
+] }

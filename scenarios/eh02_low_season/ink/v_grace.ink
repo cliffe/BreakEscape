@@ -26,6 +26,7 @@ VAR grace_job_heard = false
 VAR grace_night_heard = false
 VAR grace_speech_done = false
 VAR grace_caught_done = false
+VAR grace_found_done = false
 
 // The other four, for her one line after anyone is knocked out (v_grace_saw_ko) and to drop rumours about anyone down
 VAR v_grace_saw_ko = false
@@ -62,7 +63,10 @@ Grace Adeyemi: That chair's free. This one isn't, and nor is the laptop. #delive
 Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 -> hub
 
+// A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
 === hub ===
+{pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
+{pq_v_grace_revealed: -> found_out}
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 + {not grace_job_heard} [What are you working on?]
     -> job
@@ -130,7 +134,7 @@ Grace Adeyemi: Not now. I'll need it in a little while.
 -> hub
 
 === quest_thanks ===
-Grace Adeyemi: Thank you. The label says inland spring water, but it tastes of the sea, and my salt readings agree.
+Grace Adeyemi: Thank you. It's sold as spring water, but it tastes of the sea, and my salt readings agree.
 Grace Adeyemi: Something is wrong with this water, and I'd rather know what before anyone else drinks it. #delivery: quiet, serious
 -> hub
 
@@ -142,13 +146,14 @@ Grace Adeyemi: Something is wrong with this water, and I'd rather know what befo
 -> found_out_lines
 
 === found_out ===
-{pq_v_grace_seen:
-    Grace Adeyemi: I've said all I'm going to. #exit_conversation
+{pq_v_grace_seen or grace_found_done:
+    Grace Adeyemi: You have your answer. I have work to do. #exit_conversation
     -> END
 }
 -> found_out_lines
 
 === found_out_lines ===
+~ grace_found_done = true
 Grace Adeyemi: The samples are for show. I came to make sure everyone in this hotel drinks the water.
 Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind #exit_conversation
 -> END

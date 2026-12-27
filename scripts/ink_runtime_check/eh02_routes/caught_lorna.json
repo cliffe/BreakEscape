@@ -1,0 +1,12 @@
+{ "steps": [
+  {"note":"knocked out as one of them"},
+  {"talk":"lorna","picks":["Quiet tonight","have a look"]},
+  {"set":{"pq_v_lorna_beaten":true}},
+  {"talk":"lorna"},
+  {"visits":{"after_beaten":1,"caught_speech":1,"quest_speech":0}},
+  {"talk":"lorna"},
+  {"visits":{"caught_speech":1}},
+  {"talk":"lorna","reload":"page"},
+  {"visits":{"caught_speech":1}},
+  {"expect":{"v_lorna_saw_ko":false}}
+] }

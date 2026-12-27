@@ -26,6 +26,7 @@ VAR rhys_job_heard = false
 VAR rhys_night_heard = false
 VAR rhys_speech_done = false
 VAR rhys_caught_done = false
+VAR rhys_found_done = false
 
 // The other four, for his one line after anyone is knocked out (v_rhys_saw_ko) and to drop rumours about anyone down
 VAR v_rhys_saw_ko = false
@@ -62,7 +63,10 @@ Rhys Morgan: Hiya. Rhys. Don't mind the mess, I've had the whole camera bag out 
 Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you? It's got my whole week on it.
 -> hub
 
+// A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
 === hub ===
+{pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
+{pq_v_rhys_revealed: -> found_out}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
 + {not pq_v_rhys_taken and not pq_v_rhys_handed} [Lost something?]
     -> quest_offer
@@ -142,13 +146,14 @@ Rhys Morgan: This card is the damp, the fire doors and the kitchen. Imagine if t
 -> found_out_lines
 
 === found_out ===
-{pq_v_rhys_seen:
+{pq_v_rhys_seen or rhys_found_done:
     Rhys Morgan: No. We're done talking. #exit_conversation
     -> END
 }
 -> found_out_lines
 
 === found_out_lines ===
+~ rhys_found_done = true
 Rhys Morgan: It goes down to the harbour tonight. When they come up out of the water, they won't have to try a single handle.
 Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact #exit_conversation
 -> END
@@ -194,8 +199,7 @@ Rhys Morgan: So guests get knocked out here now. I'll keep my back to the wall, 
 
 // ROUGH_EH02 11.5: his speech once he is put down as a cultist (lore plan 6.2).
 === caught_speech ===
-Rhys Morgan: Yes, all right. I was going to open the fire doors at two and let them in.
-Rhys Morgan: Father Dagon will have this town, whatever you do to me.
+Rhys Morgan: Yes, all right. I was going to open the fire doors at two and let Father Dagon's people in.
 ->->
 
 // Owner, 27 Dec: his speech after a hand-in that reveals him, about what the player just helped with (lore plan 6.2).

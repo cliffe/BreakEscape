@@ -26,6 +26,7 @@ VAR samira_job_heard = false
 VAR samira_night_heard = false
 VAR samira_speech_done = false
 VAR samira_caught_done = false
+VAR samira_found_done = false
 
 // The other four, for her one line after anyone is knocked out (v_samira_saw_ko) and to drop rumours about anyone down
 VAR v_samira_saw_ko = false
@@ -62,7 +63,10 @@ Samira Haddad: You're not staff, are you? No. Shame.
 Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobody can tell me which rooms they're in. #delivery: tired, half laughing at herself
 -> hub
 
+// A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
 === hub ===
+{pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
+{pq_v_samira_revealed: -> found_out}
 {not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
 + {not samira_job_heard} [You run a tour? Here, this time of year?]
     -> job
@@ -142,15 +146,16 @@ Samira Haddad: I couldn't ring the office and tell them I'd lost fifteen pension
 -> found_out_lines
 
 === found_out ===
-{pq_v_samira_seen:
+{pq_v_samira_seen or samira_found_done:
     Samira Haddad: I've nothing more to say to you. #exit_conversation
     -> END
 }
 -> found_out_lines
 
 === found_out_lines ===
+~ samira_found_done = true
 Samira Haddad: At two o'clock I knock on every door, and they follow me down to the water.
-Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fourteen. Goodnight. #delivery: calm, pleasant #exit_conversation
+Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fourteen.#delivery: calm, pleasant #exit_conversation
 -> END
 
 === after_fight ===
@@ -194,7 +199,7 @@ Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but
 
 // ROUGH_EH02 11.5: her speech once she is put down as a cultist (lore plan 6.1).
 === caught_speech ===
-Samira Haddad: Fine. I brought fifteen guests here, and nobody at home will come looking for them.
+Samira Haddad: Fine. I brought a whole coachload here, and nobody at home will come looking for them.
 Samira Haddad: They've drunk the water at every meal since Tuesday.
 ->->
 

@@ -12,7 +12,7 @@ VAR zadok_met = false
 
 === start ===
 {not zadok_met and not lore_z_stop:
-    Zadok Allen: Zadok Allen. Sit down if you like. Don't drink the bottled water. Have some of this.
+    Zadok Allen: Zadok Allen. Sit yourself down. Don't drink the bottled water. Have some of this.
     ~ zadok_met = true
 }
 -> hub
@@ -22,7 +22,7 @@ VAR zadok_met = false
 === hub ===
 {lore_z_3 and not lore_z_stop: -> z_stop}
 {lore_z_stop:
-    Zadok Allen: I've said all I'm going to say.
+    Zadok Allen: You've had the whole story. Get some sleep, if you can.
 }
 -> choices
 
@@ -67,7 +67,7 @@ Zadok Allen: Stay away from the harbour, and bolt your door if it has a bolt.
 -> hub.choices
 
 === z_stop ===
-Zadok Allen: Out past the end of the pier. Did you see that?
-Zadok Allen: I'm going home before the last bell, and I'm bolting my door. I don't open it on Homecoming night.
+Zadok Allen: I've seen what comes up off the end of that pier.
+Zadok Allen: I'm going home before the last bell, and I'm locking my door. I don't open it on Homecoming night.
 ~ lore_z_stop = true
 -> hub.choices

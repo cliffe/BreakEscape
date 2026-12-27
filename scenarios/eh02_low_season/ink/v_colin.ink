@@ -45,7 +45,7 @@ VAR pq_v_lorna_wronged = false
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
 === start ===
-{ colin_met: -> hub }
+{ colin_met or colin_done(): -> hub }
 ~ colin_met = true
 Colin Thwaite: Evening. Colin. Room eighteen, same week every November for twenty years.
 Colin Thwaite: You couldn't do me a favour? I left my key ring at the desk and Lorna's put it in the kitchen key safe. She keeps meaning to fetch it. #set_global:pq_v_colin_taken:true
@@ -65,15 +65,18 @@ Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before
 === hub ===
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
-{ pq_v_colin_revealed and not colin_found_seen: -> after_found_out }
-{ pq_v_colin_handed and not pq_v_colin_revealed and not colin_cleared_seen: -> after_cleared }
+{ pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen: -> after_found_out }
+{ pq_v_colin_handed and not colin_done() and not colin_cleared_seen: -> after_cleared }
 { not v_colin_saw_ko and others_down() and not colin_done(): -> saw_ko }
+{ colin_done():
+    Colin Thwaite: I'm not talking to you.
+}
 -> topics
 
 = topics
 + {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin.] -> after_beaten
 + {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
-+ {pq_v_colin_revealed and not colin_found_seen} [I know what you are now.] -> after_found_out
++ {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now.] -> after_found_out
 + {not colin_done() and not colin_job_heard} [Why Innsmouth, of all places?] -> job
 + {not colin_done() and not colin_night_heard} [Where were you last night?] -> night
 + {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear?] -> box
@@ -84,8 +87,12 @@ Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before
 + {not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring.] -> hand_over
 + [I'll let you get on.]
     #exit_conversation
-    Colin Thwaite: Tight lines.
-    -> hub
+    { colin_done():
+        Colin Thwaite: Go on, then.
+    - else:
+        Colin Thwaite: Tight lines.
+    }
+    -> hub.topics
 
 === job ===
 ~ colin_job_heard = true
@@ -149,12 +156,10 @@ Narrator: You give Colin the key ring. #quest:v_colin
 }
 { pq_v_colin_revealed:
     -> quest_speech ->
-    ~ colin_found_seen = true
     Colin Thwaite: I'll be singing all the way. Father Dagon likes to hear them coming.
     -> hub.topics
 }
-~ colin_cleared_seen = true
-Colin Thwaite: Thank you. The boat shed key's the big one. If the weather turns tonight, at least I can get her out.
+Colin Thwaite: Thank you. The square one's the van. I'll be on the wall at six.
 Colin Thwaite: Twenty years, and nobody here has ever fetched me so much as a towel.
 -> hub.topics
 
@@ -164,7 +169,7 @@ Narrator: That didn't go through. Try again in a moment.
 
 === after_cleared ===
 ~ colin_cleared_seen = true
-Colin Thwaite: Keys back on my belt, and the van starts first time. I'll be off home in the morning.
+Colin Thwaite: The keys are back on my belt, and that's where they're staying. If I catch anything tomorrow, you're having one.
 -> hub.topics
 
 === after_found_out ===

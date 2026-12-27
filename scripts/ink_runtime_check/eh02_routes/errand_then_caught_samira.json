@@ -1,0 +1,13 @@
+{ "steps": [
+  {"note":"hand-in reveal, then knocked out: each speech once"},
+  {"talk":"samira","picks":[]},
+  {"set":{"pq_v_samira_taken":true,"pq_v_samira_ready":true}},
+  {"answer":{"pq_v_samira_handed":true,"pq_v_samira_revealed":true}},
+  {"talk":"samira","picks":["list of your party","Here you are"]},
+  {"visits":{"quest_speech":1,"caught_speech":0}},
+  {"set":{"pq_v_samira_beaten":true}},
+  {"talk":"samira"},
+  {"visits":{"quest_speech":1,"caught_speech":1}},
+  {"talk":"samira"},
+  {"visits":{"quest_speech":1,"caught_speech":1}}
+] }

@@ -48,7 +48,7 @@ VAR pq_v_colin_wronged = false
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged
 
 === start ===
-{ lorna_met: -> hub }
+{ lorna_met or lorna_done(): -> hub }
 ~ lorna_met = true
 Lorna Petrie: Evening. You're in twelve, up the stairs and first on the right. The door's open.
 Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeeper has the master key. #set_global:v_lorna_bolt_told:true
@@ -82,15 +82,18 @@ Lorna Petrie: There's a letter from them in the back-office filing tray with the
 === hub ===
 { pq_v_lorna_beaten and not lorna_beaten_seen: -> after_beaten }
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
-{ pq_v_lorna_revealed and not lorna_found_seen: -> after_found_out }
-{ pq_v_lorna_handed and not pq_v_lorna_revealed and not lorna_cleared_seen: -> after_cleared }
+{ pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen: -> after_found_out }
+{ pq_v_lorna_handed and not lorna_done() and not lorna_cleared_seen: -> after_cleared }
 { not v_lorna_saw_ko and others_down() and not lorna_done(): -> saw_ko }
+{ lorna_done():
+    Lorna Petrie: What now?
+}
 -> topics
 
 = topics
 + {pq_v_lorna_beaten and not lorna_beaten_seen} [It's over, Lorna.] -> after_beaten
 + {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry.] -> after_wronged
-+ {pq_v_lorna_revealed and not lorna_found_seen} [I know what you are now.] -> after_found_out
++ {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now.] -> after_found_out
 + {not lorna_done() and not pq_v_lorna_taken and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_early} [Did you need something?] -> start.offer
 + {not lorna_done() and not lorna_job_heard} [How long have you run this place?] -> job
 + {not lorna_done() and not lorna_night_heard} [Where were you last night?] -> night
@@ -102,8 +105,12 @@ Lorna Petrie: There's a letter from them in the back-office filing tray with the
 + {not lorna_done() and pq_v_lorna_ready and not pq_v_lorna_handed} [I've got the head office letter.] -> hand_over
 + [I'll let you get on.]
     #exit_conversation
-    Lorna Petrie: Desk's here if you need it.
-    -> hub
+    { lorna_done():
+        Lorna Petrie: Yes. Off you go.
+    - else:
+        Lorna Petrie: Desk's here if you need it.
+    }
+    -> hub.topics
 
 === job ===
 ~ lorna_job_heard = true
@@ -167,11 +174,9 @@ Narrator: You give Lorna the letter. #quest:v_lorna
 }
 { pq_v_lorna_revealed:
     -> quest_speech ->
-    ~ lorna_found_seen = true
     Lorna Petrie: The town has owed the reef for years. Tonight this hotel pays.
     -> hub.topics
 }
-~ lorna_cleared_seen = true
 Lorna Petrie: That's the switchboard. Head office told me not to ask about the water firm. Now I can ask someone who'll pick up.
 Lorna Petrie: I'll ring first thing. You've done more for this hotel tonight than they have all year.
 -> hub.topics
@@ -182,7 +187,7 @@ Narrator: That didn't go through. Try again in a moment.
 
 === after_cleared ===
 ~ lorna_cleared_seen = true
-Lorna Petrie: I got through to a real person. Someone's coming out on Monday. Monday.
+Lorna Petrie: I've taped that number to the phone. Somebody at head office is going to have a long morning.
 -> hub.topics
 
 === after_found_out ===
@@ -193,7 +198,7 @@ Lorna Petrie: You've seen enough, then. Your room's still twelve. I'd go to bed 
 === after_beaten ===
 ~ lorna_beaten_seen = true
 -> caught_speech ->
-Lorna Petrie: You can have the desk. The doors open at two whether I'm at it or not.
+Lorna Petrie: You can have the desk. It won't stop anything now.
 -> hub.topics
 
 === after_wronged ===
