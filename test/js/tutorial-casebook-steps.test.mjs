@@ -492,3 +492,17 @@ test('the timer stops once everything it records is recorded, even with no answe
     openOsint(); t.poll();
     assert.equal(t.timer, null);
 });
+
+test('a relaunch syncs the cleared flags and watches again', async () => {
+    reset();
+    cb.markDone(win);
+    const t = cb.startTracker(win, cb.casebookConfig(SCENARIO), { pollMs: 10 });
+    assert.equal(t.timer, null);
+    const before = syncs;
+    cb.resetProgress(win);
+    assert.ok(syncs > before);
+    openOsint();
+    await sleep(60);
+    assert.equal(g().engine_tutorial_cb_osint, true, 'seen with no step polling');
+    t.stop();
+});

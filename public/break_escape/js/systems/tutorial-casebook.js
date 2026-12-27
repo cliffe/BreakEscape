@@ -254,11 +254,14 @@ export function startTracker(w = win(), cfg = casebookConfig(w?.gameScenario), {
             if (nothingLeft(w)) tracker.stop();
             return o;
         },
+        start() {
+            if (tracker.timer === null && !nothingLeft(w)) tracker.timer = setInterval(() => tracker.poll(), pollMs);
+        },
         stop() {
             if (tracker.timer !== null) { clearInterval(tracker.timer); tracker.timer = null; }
         }
     };
-    if (!nothingLeft(w)) tracker.timer = setInterval(() => tracker.poll(), pollMs);
+    tracker.start();
     w.__tutorialCasebookTracker = tracker;
     return tracker;
 }
@@ -289,8 +292,10 @@ export function markDeclined(w = win()) { setFlag(w, FLAGS.declined); w?.__tutor
 /** A relaunch from the preferences starts the steps again; a clue already found still counts. */
 export function resetProgress(w = win()) {
     for (const k of [FLAGS.opened, FLAGS.key, FLAGS.laptop, FLAGS.osint, FLAGS.started, FLAGS.done, FLAGS.declined]) clearFlag(w, k);
+    try { w?.stateSync?.sync?.(); } catch (e) { /* the next sync carries it */ }
+    // Watch again: what the player does during the relaunched basics counts, as it did the first time
     const t = w?.__tutorialCasebookTracker;
-    if (t) t.reviewed = false;
+    if (t) { t.reviewed = false; t.start(); } else startTracker(w);
 }
 
 // ---------------------------------------------------------------- highlights
