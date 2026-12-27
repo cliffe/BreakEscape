@@ -37,7 +37,7 @@ VAR tl_said = 0
 { lights_state() != tl_said:
     ~ tl_said = lights_state()
     { tl_said:
-    - 1: Steward: I can't leave the desk, and that fuse won't last much longer.
+    - 1: Steward: The main fuse is on its way out, and I can't leave the desk.
     - 2: Steward: That's the fuse gone. The town will send someone, but it could be a while.
     - 3: Steward: There we are. Back on at last.
     - 4: Steward: The lights are holding now.

@@ -60,6 +60,17 @@ function useBoard(g) {
     }
     return { said, tasks };
 }
+// The server's confirmation of the fix task: the scenario trigger on it, which a refused task never reaches.
+function confirmFix(g) {
+    const said = [];
+    for (const t of SC.triggers.filter((x) => x.on === 'objective_task_completed:tide_lights_fixed')) {
+        for (const a of t.actions) {
+            if (a.type === 'hint') said.push(a.message);
+            else if (a.type === 'set_global') g[a.key] = a.value;
+        }
+    }
+    return said;
+}
 // The back timer as the dispatcher fires it (also on a reload, where it re-arms on the saved cost): its
 // condition, then setGlobal, and the scenario trigger that announces tide_lights_back.
 function townFix(g) {
@@ -90,10 +101,25 @@ test('every room has the dim variant, and the blackout darkens all three', () =>
 test('before the blackout: the board completes the silent fix task and says the lights steady', () => {
     const g = fresh({ tide_lights_due: true, tide_lights_warned: true });
     const { said, tasks } = useBoard(g);
-    assert.deepEqual(said, ['You reset the main fuse. The lights steady.']);
+    assert.deepEqual(said, []);
     assert.deepEqual(tasks, ['tide_lights_fixed']);
+    assert.notEqual(g.tide_lights_reset, true, 'not reset until the server confirms');
+    assert.deepEqual(confirmFix(g), ['You reset the main fuse. The lights steady.']);
     assert.equal(g.tide_lights_reset, true);
     assert.deepEqual(useBoard(g).said, ['The fuses look fine.'], 'a second use has nothing to do');
+});
+
+test('a refused fix at the deadline: the blackout still happens, and the board still works in the dark', () => {
+    const g = fresh({ tide_lights_due: true, tide_lights_warned: true });
+    useBoard(g); // no confirmFix: the server refused
+    g.tide_lights_cost = true;
+    assert.equal(darkRooms(g), 3);
+    const cost = SC.triggers.find((t) => t.id === 't_tide_lights_cost');
+    assert.equal(evaluateActionCondition(cost.condition, g), true, 'the blackout is announced');
+    assert.equal(evaluateActionCondition(cost.condition, { ...g, tide_lights_reset: true }), false, 'not while lit');
+    assert.deepEqual(townFix(reload(g)), [TOWN_LINE], 'the back timer still runs');
+    assert.deepEqual(useBoard(g).said, ['You reset the main fuse. The lights come back on.']);
+    assert.equal(darkRooms(g), 0);
 });
 
 test('player fixes in the dark, then the town timer fires: lights back at once, one announcement, after a reload too', () => {
@@ -179,7 +205,7 @@ async function chat(ink, gs, savedJson = null) {
     c.heard = () => { const t = c.said.join('\n'); c.said = []; return t; };
     return c;
 }
-const GOING = /that fuse won't last/;
+const GOING = /main fuse is on its way out/;
 const GONE = /That's the fuse gone/;
 const TOWN = /Back on at last/;
 const HOLDING = /The lights are holding now/;
