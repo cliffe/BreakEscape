@@ -32,10 +32,11 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const settle = async (n = 10) => { for (let i = 0; i < n; i++) await tick(); };
 
-function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'], settleAnswers = [], finale = false, knockouts } = {}) {
+function setup({ accuseAnswer = { ok: true }, quests = ['ded_x'], settleAnswers = [], finale = false, knockouts, strings } = {}) {
     const scenario = clone({ social: FIX.social, deductionCase: { quests, accused: [], finale } });
     Object.assign(scenario.social.deduction, { slots: [{ id: 'access', label: 'Access' }] });
     if (knockouts !== undefined) scenario.social.deduction.verdicts = { ...(scenario.social.deduction.verdicts || {}), knockouts };
+    if (strings) scenario.social.deduction.strings = strings;
     const toasts = [];
     const log = [];
     const hostile = new Set(); const ko = new Set(); const calmed = [];
@@ -96,6 +97,15 @@ test('the confirm names the errand only when one was taken and not handed over',
         assert.equal(/their errand is off either way/.test(asked[0][0]), mentions, JSON.stringify(globals));
         assert.match(asked[0][0], /They'll fight.*honest person\.$/);
     }
+});
+
+test('a blank accuseConfirm override counts as unset', async () => {
+    const { rt } = setup({ strings: { accuseConfirm: '   ' } });
+    const asked = confirmWith([false]);
+    await rt.startFight('ded_x');
+    assert.match(asked[0][0], /They'll fight/);
+    assert.doesNotMatch(asked[0][0], /errand/);
+    rt.uninstall();
 });
 
 test('"Not yet" posts nothing; a refused accusation starts no fight and says so', async () => {

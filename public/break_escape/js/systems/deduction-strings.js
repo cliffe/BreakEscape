@@ -365,9 +365,92 @@ export function possessive(name) {
     return /s$/i.test(name) ? `${name}'` : `${name}'s`;
 }
 
+// ---- which board gets drawn: the icon board falls back to words when a rule or clue cannot be drawn ----
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const keyOf = (rule) => Object.keys(rule)[0];
+const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+/** One Term of §9 for a leaf rule, or null when it cannot be drawn. */
+export function iconTerm(S, ded, leaf) {
+    const clues = ded.clues || {};
+    if (!isObj(leaf)) return null;
+    const k = keyOf(leaf);
+    if (k === 'has' || (k === 'not' && isObj(leaf.not) && keyOf(leaf.not) === 'has')) {
+        const c = k === 'has' ? leaf.has : leaf.not.has;
+        const def = hasKey(clues, c) ? clues[c] : null;
+        if (!def || typeof def.icon !== 'string' || !def.icon) return null;
+        if (k === 'has') return { kind: 'has', clue: c, icon: def.icon, alt: def.label || '', clause: def.clause || def.label || '' };
+        const none = fillString(S.whyNoClue, { label: def.label || '' });
+        return { kind: 'not', clue: c, icon: def.icon, alt: none, clause: def.notClause || none };
+    }
+    if (k === 'markedAtLeast' && Number.isInteger(leaf.markedAtLeast)) {
+        const alt = fillString(S.markedAtLeastAlt, { n: leaf.markedAtLeast, 'marked label': ded.markedLabel || S.markedWord });
+        return { kind: 'marked', icon: 'star', alt, n: leaf.markedAtLeast, clause: alt };
+    }
+    return null;
+}
+
+/** §2.2 grammar: the rule as alternative lines of terms ([[Term]]), or null when it cannot be drawn. */
+export function iconAlts(S, ded, rule) {
+    if (!isObj(rule)) return null;
+    const k = keyOf(rule);
+    const allOf = (r) => { // AllOfTerms or a Term, as one line of terms
+        if (isObj(r) && keyOf(r) === 'all' && Array.isArray(r.all) && r.all.length) {
+            const ts = r.all.map((x) => iconTerm(S, ded, x));
+            return ts.every(Boolean) ? ts : null;
+        }
+        const t = iconTerm(S, ded, r);
+        return t ? [t] : null;
+    };
+    if (k === 'any') {
+        if (!Array.isArray(rule.any) || !rule.any.length) return null;
+        const alts = rule.any.map(allOf);
+        return alts.every(Boolean) ? alts : null;
+    }
+    if (k === 'all') {
+        if (!Array.isArray(rule.all) || !rule.all.length) return null;
+        const line = [];
+        for (const item of rule.all) {
+            if (isObj(item) && keyOf(item) === 'any') {
+                if (!Array.isArray(item.any) || !item.any.length) return null;
+                const of = item.any.map(allOf);
+                if (!of.every(Boolean)) return null;
+                line.push({ kind: 'anyOf', of });
+            } else {
+                const t = iconTerm(S, ded, item);
+                if (!t) return null;
+                line.push(t);
+            }
+        }
+        return [line];
+    }
+    const t = iconTerm(S, ded, rule);
+    return t ? [[t]] : null;
+}
+
+const termSentence = (S, t) => (t.kind === 'anyOf' ? t.of.map((alt) => altSentence(S, alt)).join(` ${S.partsOr} `) : t.clause);
+export const altSentence = (S, alt) => alt.map((t) => termSentence(S, t)).join(` ${S.partsAnd} `);
+
+/** The key lines, or null when any profile's rule cannot be drawn (the board then falls back to the text view). */
+export function iconKeyLines(S, ded) {
+    const out = [];
+    for (const p of ded.profiles || []) {
+        const alts = iconAlts(S, ded, p.rule);
+        if (!alts) return null;
+        out.push({ profile: p.id, label: p.label, icon: (typeof p.icon === 'string' && p.icon) || 'suspect-guilty', aria: `${p.label}: ${alts.map((a) => altSentence(S, a)).join(` ${S.partsOr} `)}`, alts });
+    }
+    return out;
+}
+
+/** The view the board is really built in, 'icons' or 'text', whatever `boardView` asks for. */
+export function builtBoardView(S, ded) {
+    if (ded.boardView !== 'icons' || !iconKeyLines(S, ded)) return 'text';
+    return Object.values(ded.clues || {}).some((c) => !c || typeof c.icon !== 'string' || !c.icon) ? 'text' : 'icons';
+}
+
 /**
  * The nudge's "how" line (R1-F3), from an evaluation's `decidedBy` and `byCount`: a count says to check the counts (never a clue, PM2-1), a guilty-count decision says to check how many there are, a card says to check it against the
- * list on the board (by its heading there, `boardView` picks which). It names only an unmarked clue counted out (`how: 'count'`, every copy held), never a marked
+ * list on the board (by its heading there; `boardView` is the built view, from builtBoardView). It names only an unmarked clue counted out (`how: 'count'`, every copy held), never a marked
  * (guilt-bearing) one or a pigeonhole/markedForced one, which may be unfound and would lean to guilt (PM-1). `clues` is `deduction.clues`.
  */
 export function nudgeHowLine(S, ev, clues, boardView) {

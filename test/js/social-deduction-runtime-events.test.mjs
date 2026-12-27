@@ -472,6 +472,13 @@ test('nudge: one toast when a suspect first becomes decidable, with the card how
     t.rt.uninstall();
 });
 
+test('nudge: an icon board that falls back to words names the list the board shows', () => {
+    const t = setup({ deduction: { nudge: true, boardView: 'icons' }, globals: { se_intel_x_badge: true } });
+    earn(t, 'x_debt'); // the fixture's clues have no icons, so the board is drawn in words
+    assert.match(t.toasts[0][0], /against ‘What to look for’\.$/);
+    t.rt.uninstall();
+});
+
 test('nudge: the count how line, and no marked line when the suspect is already marked (R3-1.4)', () => {
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true, 'ded_mark:ded_y': { mark: 'clear', because: [] } } });
     earn(t, 'x_debt');

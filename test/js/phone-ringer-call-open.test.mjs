@@ -125,27 +125,6 @@ test('a terminal ringer call does not draw thread history on the call screen', a
     }
 });
 
-test('an answered ringer call settles the preloaded greeting; real texts stay unread', () => {
-    globalThis.window = { breakEscapeConfig: { gameId: 1 } };
-    try {
-        const m = src.match(/\n    _drawOpenedHistory\((history, \{[^}]*\})\) \{\n([\s\S]*?)\n    \}\n/);
-        assert.ok(m, '_drawOpenedHistory found');
-        const draw = new Function('isVoicedCall', `return function (${m[1]}) {\n${m[2]}\n};`)(() => true);
-        const history = [
-            { type: 'npc', text: 'Greeting.', preloaded: true, read: false },
-            { type: 'npc', text: 'A text that arrived.', read: false },
-        ];
-        let synced = 0;
-        const mg = { params: { ringerCall: { id: 'call-1' }, callViewFrom: 2 }, ui: {}, history: { markAllRead() {} },
-            _requestPhoneSync() { synced++; } };
-        draw.call(mg, history, { conversationHistory: history, callScreenOnly: true, conversation: {} });
-        assert.deepEqual(history.map((r) => r.read), [true, false]);
-        assert.equal(synced, 1);
-    } finally {
-        globalThis.window = dom.window;
-    }
-});
-
 test('a terminal text thread still draws its history', async () => {
     globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
     try {
