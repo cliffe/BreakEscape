@@ -241,13 +241,14 @@ Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
 === early ===
 ~ back = 2
 #exit_conversation
+Narrator: You keep hold of it for now. You haven't finished checking up on Ingrid.
 {
 - not se_intel_solheim_p and not se_intel_solheim_k:
-    Narrator: You decide to hold on to it until you've looked at the recorder dock on the bridge and in Ingrid's kit bag in the brig.
+    Narrator: Still to look at: the recorder dock on the bridge, and Ingrid's kit bag in the brig.
 - not se_intel_solheim_p:
-    Narrator: You decide to hold on to it until you've looked at the recorder dock on the bridge.
+    Narrator: Still to look at: the recorder dock on the bridge.
 - else:
-    Narrator: You decide to hold on to it until you've looked in Ingrid's kit bag in the brig.
+    Narrator: Still to look at: Ingrid's kit bag in the brig.
 }
 -> hub
 

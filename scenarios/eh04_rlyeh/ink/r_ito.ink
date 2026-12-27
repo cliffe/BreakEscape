@@ -251,13 +251,14 @@ Jun Ito: The spare handset. Spares drawer, right there.
 === early ===
 ~ back = 2
 #exit_conversation
+Narrator: You keep hold of it for now. You haven't finished checking up on Jun.
 {
 - not se_intel_ito_p and not se_intel_ito_k:
-    Narrator: You decide to hold on to it until you've looked at Jun's messages (chart-table locker or camp router) and Jun's kit bag.
+    Narrator: Still to look at: Jun's messages (chart-table locker or camp router), and Jun's kit bag in the brig.
 - not se_intel_ito_p:
-    Narrator: You decide to hold on to it until you've looked at Jun's messages, in the chart-table locker or the camp router.
+    Narrator: Still to look at: Jun's messages, in the chart-table locker or the camp router.
 - else:
-    Narrator: You decide to hold on to it until you've looked in Jun's kit bag in the brig.
+    Narrator: Still to look at: Jun's kit bag in the brig.
 }
 -> hub
 

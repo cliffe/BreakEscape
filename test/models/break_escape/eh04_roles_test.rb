@@ -221,7 +221,7 @@ module BreakEscape
 
     test "Kit's picks wait for the captain and are not offered to the examiner" do
       kit = ink('r_kit')
-      found = kit.scan(/^([*+]) \{([^}]*)\} \[Can I borrow your picks\?\]/)
+      found = kit.scan(/^([*+]) \{([^}]*)\} \[Can I borrow your picks\?(?: #[^\]]*)?\]/)
       choices = found.map { |marker, c| [marker, c.split(' and ')] }
       assert_equal 2, choices.size
       choices.each { |_, terms| assert_includes terms, 'not r_role_examiner' }
@@ -265,11 +265,21 @@ module BreakEscape
       assert_equal true, here.dig('behavior', 'initiallyHidden')
       assert_equal true, here['nonCombatant']
       assert_equal npc('handler')['voice'], here['voice']
-      assert_equal({ 'delay' => 1500, 'waitForEvent' => 'game_loaded', 'targetKnot' => 'opening', 'skipIfGlobal' => 'r_briefing_done' },
+      # The background is the opening's first picture, so a reload part-way through keeps one behind the chat.
+      picture = ink('r_handler_here')[/^Background\[(assets\/[^\]]+)\]:/, 1].to_s
+      assert_equal({ 'delay' => 1500, 'waitForEvent' => 'game_loaded', 'targetKnot' => 'opening', 'skipIfGlobal' => 'r_briefing_done',
+                     'background' => picture },
                    here['timedConversation'])
+      assert File.file?(File.expand_path("../../../public/break_escape/#{picture}", __dir__)), picture
       assert_nil npc('handler')['timedConversation']
       assert_equal false, data['globalVariables']['r_briefing_done']
       assert_includes data['rooms']['bridge']['npcs'].map { |n| n['id'] }, 'handler_here'
+    end
+
+    # Trigger actions have no unlock_task, so the alarm's complete_task on the muster is what opens the next step.
+    test 'completing the muster task unlocks going below' do
+      muster = data['objectives'].flat_map { |aim| aim['tasks'] }.find { |t| t['taskId'] == 'r_call_muster' }
+      assert_equal({ 'unlockTask' => 'r_go_below' }, muster&.dig('onComplete'))
     end
 
     test 'the opening ends on the casebook: the close mapping is the only chat or minigame on that close' do

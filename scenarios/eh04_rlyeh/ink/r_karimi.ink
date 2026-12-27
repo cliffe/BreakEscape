@@ -241,13 +241,14 @@ Hamid Karimi: The signal lamp. Distress locker, on the bridge.
 === early ===
 ~ back = 2
 #exit_conversation
+Narrator: You keep hold of it for now. You haven't finished checking up on Hamid.
 {
 - not se_intel_karimi_p and not se_intel_karimi_k:
-    Narrator: You decide to hold on to it until you've looked at Hamid's posts on the bridge feed viewer and in Hamid's kit bag.
+    Narrator: Still to look at: Hamid's posts on the bridge feed viewer, and Hamid's kit bag in the brig.
 - not se_intel_karimi_p:
-    Narrator: You decide to hold on to it until you've looked at Hamid's posts on the bridge feed viewer.
+    Narrator: Still to look at: Hamid's posts on the bridge feed viewer.
 - else:
-    Narrator: You decide to hold on to it until you've looked in Hamid's kit bag in the brig.
+    Narrator: Still to look at: Hamid's kit bag in the brig.
 }
 -> hub
 

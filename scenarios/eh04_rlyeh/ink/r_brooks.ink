@@ -229,13 +229,14 @@ Aaliyah Brooks: The 08:40 email, printed. The bridge PC's got it.
 === early ===
 ~ back = 2
 #exit_conversation
+Narrator: You keep hold of it for now. You haven't finished checking up on Aaliyah.
 {
 - not se_intel_brooks_p and not se_intel_brooks_k:
-    Narrator: You decide to hold on to it until you've looked at the link mail on the bridge PC and in Aaliyah's kit bag.
+    Narrator: Still to look at: the link mail on the bridge PC, and Aaliyah's kit bag in the brig.
 - not se_intel_brooks_p:
-    Narrator: You decide to hold on to it until you've looked at the link mail on the bridge PC.
+    Narrator: Still to look at: the link mail on the bridge PC.
 - else:
-    Narrator: You decide to hold on to it until you've looked in Aaliyah's kit bag in the brig.
+    Narrator: Still to look at: Aaliyah's kit bag in the brig.
 }
 -> hub
 

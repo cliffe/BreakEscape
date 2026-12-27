@@ -75,7 +75,7 @@ v_steps = lambda do |s, name, sprite, x, y|
 end
 %>
 {
-  "scenario_brief": "Your ship has stopped off a drowned island. At least one of the five crew is a cultist. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Knock out the cultists. Leave the rest alone. When you are done, sound the muster call on the bridge.",
+  "scenario_brief": "Your ship has run aground off a drowned island. At least one of the five crew is a cultist. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Knock out the cultists. Leave the rest alone. When you are done, sound the muster call on the bridge.",
   "endGoal": "Find out which of the five answer to the island, then sound the muster.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -791,7 +791,7 @@ end
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "storyPath": <%= v_ink.call('handler_here').to_json %>, "currentKnot": "start", "nonCombatant": true, "staff": false,
           "behavior": { "initiallyHidden": true },
-          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "r_briefing_done" },
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening", "skipIfGlobal": "r_briefing_done", "background": "assets/art_holding/eh04c/room_eh04g_open_deck.png" },
           "eventMappings": [
             { "eventPattern": "conversation_closed:handler_here", "onceOnly": true,
               "condition": "globalVars.r_briefing_done === true && !globalVars.r_key_shown",
@@ -1086,7 +1086,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "tasks": [
         { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "r_find_cultists" } },
         { "taskId": "r_find_cultists", "title": "Knock out the ones you're sure are cultists", "type": "manual", "status": "locked" },
-        { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active" },
+        { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "r_go_below" } },
         { "taskId": "r_go_below", "title": "Go below when you're ready (ask the handler)", "type": "manual", "status": "locked" }
       ] },
     { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go up to the run deck.", "status": "locked", "order": 2,
@@ -1106,7 +1106,9 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
                   { "type": "unlock_task", "taskId": "r_go_below" }, { "type": "complete_task", "taskId": "r_go_below" }] },
 <%# The alarm sounded (pq_last_bell): fights are held from here (r_fight_hold stays true), so knocking out and calling the
     muster are over even if the rite screen is closed with nothing stamped. The go-below task unlocks first, so the aim
-    stays open and the list says what is left: the handler's "Go below." reopens the rite. %>
+    stays open and the list says what is left: the handler's "Go below." reopens the rite.
+    Trigger actions have no unlock_task (apply-actions.js ignores it), so the unlock is r_call_muster's onComplete, which the
+    server also records, so it holds after a reload. %>
     { "id": "t_r_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": true,
       "actions": [{ "type": "unlock_task", "taskId": "r_go_below" }, { "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" },
                   { "type": "complete_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_call_muster" }] },
