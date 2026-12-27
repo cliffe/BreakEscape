@@ -236,3 +236,50 @@ test('an item owner naming an account-only account is an error', { skip }, () =>
     ok.rooms.office.objects.push({ id: 'lee_phone', type: 'phone', name: 'Spare phone', takeable: true, owner: 'lee' });
     assert.ok(!has(issues(ok), 'owns no items'));
 });
+
+// ---- T1: sharedTile (the opt-in tile for one account-only account) ----
+test('sharedTile naming an admitted account-only account gets no line', { skip }, () => {
+    const sc = clean();
+    obj(sc, 'lab_pc').sharedTile = 'svc';
+    npc(sc, 'svc').displayName = 'Service crew';
+    assert.ok(!has(issues(sc), 'sharedTile'));
+});
+
+test('sharedTile naming an unknown id, a person or an account the PC refuses is an error', { skip }, () => {
+    const sc = clean();
+    obj(sc, 'lab_pc').sharedTile = 'nobody';
+    assertHas(errors(issues(sc)), "sharedTile names 'nobody', which is no account in this scenario");
+    obj(sc, 'lab_pc').sharedTile = 'bo';
+    assertHas(errors(issues(sc)), "sharedTile names 'bo', which is a person's account (not accountOnly)");
+    obj(sc, 'lab_pc').sharedTile = 'svc';
+    obj(sc, 'lab_pc').access = { roles: ['it'] };
+    assertHas(errors(issues(sc)), "sharedTile names 'svc', but this PC refuses that account");
+});
+
+test('sharedTile off a sign-in PC, or not a string, is an error', { skip }, () => {
+    const sc = clean();
+    obj(sc, 'notes').sharedTile = 'svc';
+    assertHas(errors(issues(sc)), 'sharedTile is only for a sign-in PC');
+    const bad = clean();
+    obj(bad, 'lab_pc').sharedTile = ['svc'];
+    assertHas(errors(issues(bad)), 'sharedTile must be the id of an account-only NPC');
+});
+
+test('sharedTile needs a displayName, and warns where its tile can never show', { skip }, () => {
+    for (const bad of [undefined, '', '  ', 7, ['x']]) {
+        const sc = clean();
+        obj(sc, 'lab_pc').sharedTile = 'svc';
+        npc(sc, 'svc').displayName = bad;
+        assertHas(errors(issues(sc)), 'needs a non-blank string displayName');
+    }
+    const off = clean();
+    obj(off, 'lab_pc').sharedTile = 'svc';
+    npc(off, 'svc').displayName = 'Service crew';
+    obj(off, 'lab_pc').loginPicker = false;
+    assertHas(warnings(issues(off)), 'no effect with loginPicker false');
+    const headless = clean();
+    obj(headless, 'lab_pc').sharedTile = 'svc';
+    npc(headless, 'svc').displayName = 'Service crew';
+    obj(headless, 'lab_pc').headless = true;
+    assertHas(warnings(issues(headless)), 'no effect on a PC with no screen');
+});

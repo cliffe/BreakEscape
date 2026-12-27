@@ -398,7 +398,8 @@ module BreakEscape
     # account's tile to anyone at its sign-in screen (its `loginPicker` lists everyone, the PC admits the account, it is not
     # headless and its remote screen is "tiles"); at a PC whose picker is "known" or false, a headless one, one whose remote
     # screen is "typed", or a row that names no PC, the kind word, so the cell never gives a name the game has not shown
-    # there. nil when the profile does not exist.
+    # there. nil when the profile does not exist. An account-only account has a tile only at a PC whose `sharedTile` names
+    # it (and admits it), under any picker but false, as "known" shows it too; its name shows at that PC only.
     def profile_shown_name(game, id, where)
       named = profile_named(game, id)
       return named if named.nil? || named == id.to_s
@@ -407,9 +408,13 @@ module BreakEscape
       owner = pc && profile_owner(game, game.scenario_data['accountProfiles'][id.to_s])
       picker = pc.key?('loginPicker') ? pc['loginPicker'] : 'accounts' if pc
       shown = pc && !BreakEscape::NetworkModel.headless?(pc) && game.remote_screen(pc) == 'tiles'
-      # An account-only account has no tile at any sign-in screen (S5c), so its name is never shown.
-      owner && !BreakEscape::AccessIdentities.account_only?(owner) && shown && picker == 'accounts' &&
-        BreakEscape::CredentialModel.pc_admits_account?(pc, owner) ? named : id.to_s
+      return id.to_s unless owner && shown
+
+      if BreakEscape::AccessIdentities.account_only?(owner)
+        shared = BreakEscape::Game.shared_tile_account(game.scenario_data, pc)
+        return picker != false && shared && shared['id'] == owner['id'] ? named : id.to_s
+      end
+      picker == 'accounts' && BreakEscape::CredentialModel.pc_admits_account?(pc, owner) ? named : id.to_s
     end
 
     def foothold_name(game, id)
