@@ -73,7 +73,8 @@ module BreakEscape
                 'cracked' => ['crackedAccounts', ['x1']], 'log_read' => ['logsRead', ['x1']],
                 'helpdesk_reset' => ['accountResets', { 'x1' => { 'password' => true } }],
                 'capture' => ['seCaptures', { 'x1' => { 'targetId' => 'x1', 'proven' => true } }],
-                'held' => ['inventory', [ITEM.call('x1')]] }
+                'held' => ['inventory', [ITEM.call('x1')]],
+                'cell' => ['deduction', { 'earned' => ['x1'] }] }
       kinds.each do |kind, (key, value)|
         step = { 'kind' => kind, 'id' => 'x1' }
         assert_not game.deduction_quest_step_ticked?(step), "#{kind} before"
@@ -159,13 +160,14 @@ module BreakEscape
     test 'deduction_quest_step_ticked? and quest_evidence_met? agree for every kind in every state' do
       ids = { 'signed_in' => 'pq_laptop', 'helpdesk_reset' => ROSS, 'capture' => 'cap_x', 'cracked' => 'acct_x',
               'unlocked' => 'pq_case', 'held' => 'pq_ross_key', 'log_read' => 'pq_door_log',
-              'feed_fact' => 'pq_feed_x', 'talked' => 'pq_ross_talked' }
+              'feed_fact' => 'pq_feed_x', 'talked' => 'pq_ross_talked',
+              'cell' => 'pq_vale_w' }
       assert_equal QuestEvidence::EVIDENCE_KINDS.sort, ids.keys.sort
       assert_equal QuestEvidence::EVIDENCE_KINDS, DeductionQuests::STEP_KINDS
       states = [
         {},
         { 'signedInPcs' => ['pq_laptop'], 'unlockedObjects' => ['pq_case'], 'crackedAccounts' => ['acct_x'],
-          'logsRead' => ['pq_door_log'] },
+          'logsRead' => ['pq_door_log'], 'deduction' => { 'v' => 1, 'earned' => ['pq_vale_w'] } },
         { 'inventory' => [ITEM.call('pq_ross_key')], 'globalVariables' => { 'pq_ross_talked' => true, 'se_feed_read_pq_feed_x' => true },
           'accountResets' => { ROSS => { 'password' => true } }, 'seCaptures' => { 'cap_x' => { 'proven' => true } } },
         { 'inventory' => [ITEM.call('pq_ross_key').merge('clientAdded' => true)], 'accountResets' => { ROSS => { 'typed' => true } },
@@ -179,6 +181,71 @@ module BreakEscape
                        "#{kind} in #{state.keys}"
         end
       end
+    end
+
+    # `cell` steps: pq_vale_w is given two talk routes, from Nkem and from Ross.
+    def cell_game
+      mutate = lambda do |deduction, s|
+        s['social']['intelFacts']['pq_vale_w']['deduction']['routes'] =
+          [{ 'via' => 'npc', 'id' => NKEM }, { 'via' => 'npc', 'id' => ROSS }]
+        deduction['quests'][ROSS]['steps'][0] = { 'kind' => 'cell', 'id' => 'pq_vale_w', 'label' => 'x' }
+      end
+      game_for(mutate: mutate)
+    end
+
+    def claim_cell(game, fact, npc)
+      post deduction_fact_game_url(game), params: { fact: fact, via: 'npc', id: npc }, as: :json
+      assert_response :success
+      game.reload
+      response.parsed_body['granted']
+    end
+
+    test 'a cell step is unticked until the cell is earned, and ticks when it is earned by either of two routes' do
+      [NKEM, ROSS].each do |npc|
+        game = cell_game
+        assert_not game.quest_evidence_met?('cell', 'pq_vale_w')
+        assert_not game.deduction_quest_steps(ROSS).first
+        assert claim_cell(game, 'pq_vale_w', npc), npc
+        assert game.quest_evidence_met?('cell', 'pq_vale_w'), npc
+        assert game.deduction_quest_steps(ROSS).first, npc
+      end
+    end
+
+    test 'a refused claim, a hearsay claim and an unknown id tick no cell step' do
+      game = cell_game
+      assert_not claim_cell(game, 'pq_vale_w', VALE), 'no route from Vale'
+      assert_not game.quest_evidence_met?('cell', 'pq_vale_w')
+
+      assert claim_cell(game, 'pq_hs_vale_w', NKEM)
+      assert_includes game.player_state['earnedFacts'], 'pq_hs_vale_w'
+      assert_not game.quest_evidence_met?('cell', 'pq_hs_vale_w'), 'hearsay goes to earnedFacts only'
+
+      game.player_state['earnedFacts'] += %w[pq_vale_w nope]
+      assert_not game.quest_evidence_met?('cell', 'pq_vale_w'), 'earnedFacts is not the case record'
+      assert_not game.quest_evidence_met?('cell', 'nope')
+    end
+
+    test 'a cell step in a game with no deduction case is false and does not raise' do
+      game = Game.new(scenario_data: { 'rooms' => {} }, player_state: { 'deduction' => { 'earned' => ['x1'] } })
+      assert_not game.quest_evidence_met?('cell', 'x1')
+      assert_not game.deduction_quest_step_ticked?('kind' => 'cell', 'id' => 'x1')
+    end
+
+    test 'a cell step works as either side of `or`' do
+      game = cell_game
+      steps = [{ 'kind' => 'cell', 'id' => 'pq_vale_w', 'or' => { 'kind' => 'unlocked', 'id' => 'pq_case' } },
+               { 'kind' => 'unlocked', 'id' => 'none', 'or' => { 'kind' => 'cell', 'id' => 'pq_vale_w' } }]
+      steps.each { |step| assert_not game.deduction_quest_step_ticked?(step), step.inspect }
+      assert claim_cell(game, 'pq_vale_w', NKEM)
+      steps.each { |step| assert game.deduction_quest_step_ticked?(step), step.inspect }
+    end
+
+    test 'the client quest view and the step reads never name a cell step' do
+      game = cell_game
+      assert_not_includes JSON.generate(game.deduction_public_view(game.deduction_config)['quests']), 'pq_vale_w'
+      post deduction_quest_steps_game_url(game), as: :json
+      assert_response :success
+      assert_not_includes response.body, 'pq_vale_w'
     end
 
     test 'a client-forged item no longer ticks a held step, and a start item matches by id only' do

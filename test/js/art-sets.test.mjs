@@ -50,7 +50,7 @@ function fakeScene({ textures = [], tilemaps = [] } = {}) {
         // finish the queued files: each loads, except the keys in `fail`
         finish(fail = []) {
             for (const [kind, key, url] of calls.splice(0)) {
-                if (fail.includes(key)) { for (const fn of handlers.loaderror || []) fn({ key, url }); continue; }
+                if (fail.includes(key)) { for (const fn of handlers.loaderror || []) fn({ key, url, type: kind }); continue; }
                 (kind === 'tilemap' ? maps : tex).add(key);
                 for (const fn of handlers.filecomplete || []) fn(key, kind);
             }
@@ -75,9 +75,10 @@ test('a key shared by two sets has the same file in both', () => {
     const seen = new Map();
     for (const [id, set] of Object.entries(ART_SETS)) {
         for (const f of set.files) {
-            const prev = seen.get(f.key);
+            const space = `${f.kind === 'tilemap' ? 'map' : 'tex'}:${f.key}`;
+            const prev = seen.get(space);
             if (prev) assert.equal(f.url, prev.url, `${f.key}: ${id} and ${prev.id} load different files`);
-            else seen.set(f.key, { id, url: f.url });
+            else seen.set(space, { id, url: f.url });
         }
     }
 });
@@ -85,7 +86,7 @@ test('a key shared by two sets has the same file in both', () => {
 test('every art_holding picture a set\'s maps use is loaded by that set or its requires, under the key the engine asks for', () => {
     for (const [id, set] of Object.entries(ART_SETS)) {
         const files = art.filesForSets(art.withRequires([id]));
-        const byKey = new Map(files.map(f => [f.key, f.url]));
+        const byKey = new Map(files.filter(f => f.kind !== 'tilemap').map(f => [f.key, f.url]));
         for (const m of set.files.filter(f => f.kind === 'tilemap')) {
             const map = JSON.parse(readFileSync(join(assets, m.url), 'utf8'));
             for (const ts of map.tilesets) {
@@ -205,6 +206,41 @@ test('a set is also chosen by a sprite in a room\'s objects, nested contents and
     assert.deepEqual(art.artSetsForRoom({ objects: [{ type: 'lamp', spriteVariants: [{ sprite: 'zz_lamp', condition: 'x' }] }] }, reg), ['props']);
     assert.deepEqual(art.artSetsForRoom({ objects: [{ type: 'zz_lamp' }] }, reg), ['props']);
     assert.deepEqual(art.artSetsForRoom({ objects: [{ type: 'notes' }] }, reg), []);
+});
+
+// core/rooms.js only treats a tileset image as an object picture when its path has objects/ or tables/ in it;
+// anything else is taken for a room sheet, so the prop is not drawn ("Invalid Tileset Image").
+test('every art_holding object picture a set\'s map places is under objects/ or tables/', () => {
+    const bad = [];
+    for (const [id, set] of Object.entries(ART_SETS)) {
+        for (const m of set.files.filter(f => f.kind === 'tilemap')) {
+            const map = JSON.parse(readFileSync(join(assets, m.url), 'utf8'));
+            const placed = new Set(map.layers.flatMap(l => l.objects || []).filter(o => o.gid).map(o => o.gid & 0x1fffffff));
+            for (const ts of map.tilesets) {
+                for (const tile of ts.tiles || []) {
+                    if (!tile.image || !placed.has(ts.firstgid + tile.id) || !tile.image.includes('art_holding/')) continue;
+                    if (!/\/(objects|tables)\//.test(tile.image)) bad.push(`${id}: ${m.key} places ${tile.image}`);
+                }
+            }
+        }
+    }
+    assert.deepEqual(bad, []);
+});
+
+test('a room sheet keyed like its tilemap is loaded as well as the map, and preloadRoom waits for both', async () => {
+    const reg = { zz: { files: [art.tilemapTiledJSON('zz_room', 'zz/room.json'), art.image('zz_room', 'zz/room.png')], sprites: ['zz_prop'] } };
+    const scene = fakeScene();
+    let done = false;
+    const waiting = art.preloadRoom({ objects: [{ type: 'zz_prop' }] }, { scene, registry: reg }).then(() => { done = true; });
+    assert.deepEqual(scene.calls.map(c => c[0]).sort(), ['image', 'tilemap']);
+    const image = scene.calls.splice(scene.calls.findIndex(c => c[0] === 'image'), 1);
+    scene.finish();                       // the map arrives first
+    await new Promise(r => setImmediate(r));
+    assert.equal(done, false, 'resolved before the sheet picture loaded');
+    scene.calls.push(...image);
+    scene.finish();
+    await waiting;
+    assert.ok(scene.textures.exists('zz_room') && scene.cache.tilemap.exists('zz_room'));
 });
 
 // ---- preloadRoom: waits, makes door animations, logs failures --------------------------------------------------

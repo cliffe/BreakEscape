@@ -1,0 +1,22 @@
+{ "steps": [
+  {"note":"close at the hand-over warning, reopen: the warning shows again, then the same choices"},
+  {"talk":"lorna","picks":["Quiet tonight","have a look"]},
+  {"set":{"pq_v_lorna_taken":true,"pq_v_lorna_ready":true}},
+  {"talk":"lorna","picks":["got the head office"]},
+  {"lines":{"Narrator":1,"Lorna Petrie":1}},
+  {"newLine":"Narrator"},
+  {"expect":{"lorna_confirm_open":true}},
+  {"talk":"lorna"},
+  {"visits":{"hand_over":2}},
+  {"lines":{"Narrator":1,"Lorna Petrie":0}},
+  {"newLine":"Narrator"},
+  {"offered":["Here it is","Not just yet"]},
+  {"talk":"lorna","picks":["Not just yet"]},
+  {"expect":{"lorna_confirm_open":false,"pq_v_lorna_handed":false}},
+  {"tags":{"quest:v_lorna":0}},
+  {"note":"asking again starts the warning afresh, and handing over works"},
+  {"answer":{"pq_v_lorna_handed":true}},
+  {"talk":"lorna","picks":["got the head office","Here it is"]},
+  {"tags":{"quest:v_lorna":1}},
+  {"expect":{"lorna_confirm_open":false}}
+] }

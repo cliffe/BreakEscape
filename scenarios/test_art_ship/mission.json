@@ -1,0 +1,9 @@
+{
+  "display_name": "Art test: the eh03 ship rooms",
+  "description": "Art gallery for the eh03 ship rooms, joined as in the mission layout.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "art_holding",
+  "test_objective": "Walk all fourteen rooms and check art, doors and lighting."
+}
