@@ -468,3 +468,20 @@ for (const reduced of [false, true]) for (const side of ['port', 'starboard']) {
         v.destroy();
     });
 }
+
+test('beat 3: his eye is open while the stone starts to close and its lid is down just before the gate shuts', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    for (const reduced of [false]) {
+        const sc = recordingScene();
+        let t = 1000;
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: reduced, now: () => t });
+        v.setVisible(true); v.damage(2); v.setState('ending');
+        v.beat(1); t += 2500; v.beat(2); t += 3000; v.beat(3);
+        const lidRows = () => sc.gs.reduce((a, g) => a + g.ops.filter((o) => o[0] === 'r' && o[1] === 0x232b29).length, 0);
+        t += 1200; sc.handlers.update();
+        assert.equal(lidRows(), 0, 'open at 1.2 s');
+        t += 2050 - 1200; sc.handlers.update();
+        assert.ok(lidRows() >= 5, 'lid down at 2.05 s (the gate shuts at 2.1 s)');
+        v.destroy();
+    }
+});

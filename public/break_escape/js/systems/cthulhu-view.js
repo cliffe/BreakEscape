@@ -511,6 +511,19 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                     if (edge && ((x + y) >> 1) & 1 && y < lineY - 2) g.fillRect(x, y, 2, 2);
                 }
             }
+            // He goes to sleep: the lid comes down over his eye as the stone closes, shut just before the gate is.
+            const lid = smooth((ck - 0.7) / 0.28);
+            if (lid > 0 && aEye > 0) {
+                const e = PICTURE.eyeRight, ecx = left + e.x + e.w / 2, ey = top + e.y - 2, eh = e.h + 4, rx = e.w / 2 + 2;
+                const hwAt = (y) => { const v = (y + 1 - eh / 2) / (eh / 2); return Math.round(rx * Math.sqrt(Math.max(0, 1 - v * v)) / 2) * 2 + 2; };
+                const rowsDown = Math.round(eh * lid / 2) * 2;
+                for (let y = 0; y < rowsDown && ey + y < lineY - 2; y += 2) {
+                    const hw = hwAt(y);
+                    g.fillStyle(y < 4 ? 0x323e39 : 0x232b29, aEye); g.fillRect(Math.round(ecx - hw), ey + y, hw * 2, 2);
+                }
+                if (rowsDown > 0 && rowsDown < eh && ey + rowsDown < lineY - 2) { const hw = hwAt(rowsDown); g.fillStyle(0x13110f, aEye); g.fillRect(Math.round(ecx - hw), ey + rowsDown, hw * 2, 2); }   // the lid's edge
+                else if (rowsDown >= eh) { g.fillStyle(0x13110f, aEye); g.fillRect(Math.round(ecx - rx), ey + Math.round(eh / 2 / 2) * 2, rx * 2, 2); }   // shut: a dark line where it closed
+            }
             drawFoam(g, iL, iR, lineY, t, { reduced, alpha: 0.8 });
         }
         // Near-black water wells up over the stone as it sinks, and lies on the sea as a slick that shrinks to where he
