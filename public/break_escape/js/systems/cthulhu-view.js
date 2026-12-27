@@ -22,9 +22,14 @@ export const PICTURE = Object.freeze({
     texturePrefix: 'eh04_cthulhu_',
     eyeLeft: { x: 278, y: 227, w: 15, h: 11 },
     eyeRight: { x: 390, y: 226, w: 16, h: 13 },
-    ichor: { x0: 280, x1: 291, y0: 238, y1: 300 },
-    colours: { silhouette: 0x0d1a16, eye: 0xd8f070, stone: 0x15181b, stoneLine: 0x22272b, foam: 0xcfe3ea, water: 0x0b1e26,
-        shadow: 0x050708, tentacle: 0x1c2d22, ichor: 0x2f6b2a, mist: 0x5fae6a, flash: 0xffffff }
+    // Hit 2: tears of ichor from the dark left eye (picture x, first row, length in rows).
+    tears: [[281, 237, 20], [285, 238, 52], [289, 237, 30]],
+    // Hit 1: the torn tentacle's stump in the base picture (its pink cut), and the piece of tentacle_left that floats.
+    stump: { x0: 279, x1: 306, y: 303 },
+    chunk: { x: 266, y: 282, w: 46, h: 22, at: -142, below: 14,
+        rim: [[294, 283, 8], [292, 284, 2], [290, 286, 2], [288, 288, 2], [286, 290, 2], [284, 292, 2], [302, 284, 4], [306, 286, 2]] },   // its lit top edge: picture x, y, w   // crop of tentacle_left; at: left edge from the centre; below: its waterline under the horizon (nearer, on open sea)
+    colours: { silhouette: 0x0d1a16, eye: 0xd8f070, foam: 0xcfe3ea, water: 0x0b1e26,
+        shadow: 0x050708, tentacle: 0x1c2d22, wet: 0x9fb4ac, flesh: 0xc0707a, fleshDark: 0x7a3a48, ichor: 0x3f8a2a, ichorLit: 0x9ad84e, ichorDark: 0x1f4a1c, mist: 0x5fae6a, flash: 0xffffff }
 });
 
 /** The rows of the picture drawn above the water: never one below it, never more than it has. */
@@ -76,10 +81,14 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         layers[k] = scene.add.image(0, 0, PICTURE.texturePrefix + k).setOrigin(0, 0).setDepth(d0).setVisible(false);
     }
     const flat = Object.keys(layers).length === 0;           // no art: flat shapes
+    // Hit 1's torn-off piece, floating at the waterline in front of him (a crop of the tentacle layer).
+    const chunk = tex('tentacle_left')
+        ? scene.add.image(0, 0, PICTURE.texturePrefix + 'tentacle_left').setOrigin(0, 0).setDepth(d0 + 0.00015).setVisible(false) : null;   // over its slick (g)
     // Sky and sea to every edge, under him and over the room's own top band and the rooms round it (hidden, so
     // everything shows again, as soon as the fight is not on screen). Redrawn only when the room moves.
     const world = scene.add.graphics().setDepth(d0 - 0.004).setVisible(false);
-    const g = scene.add.graphics().setDepth(d0 + 0.0001);     // ichor, eyes (flat), foam, torrent, spray, mist
+    const g = scene.add.graphics().setDepth(d0 + 0.0001);
+    const bits = scene.add.graphics().setDepth(d0 + 0.00018);   // over the floating chunk: its wet rim and torn end     // ichor, eyes (flat), foam, torrent, spray, mist
     const stone = scene.add.graphics().setDepth(d0 + 0.0002); // the pillars, over the picture's cut wing edges
     const deck = scene.add.graphics().setDepth(d0 + 0.0003);  // shadows and tips on the deck (under people)
 
@@ -154,6 +163,55 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         drawPillar(stone, { innerX: iR - shut, baseY: lineY, side: 1, width: w, seed: 17 });
     };
 
+    /** A thin stream of ichor from (x, y0) to y1 that wanders a pixel pair, breaks up near its end, with a lit drop crawling down. */
+    const drip = (x, y0, y1, t, i) => {
+        const h = Math.round((y1 - y0) / 2) * 2;
+        if (h <= 0) return;
+        let xx = x;
+        for (let y = 0; y < h; y += 2) {
+            if (y % 8 === 0 && y > 0) xx = x + 2 * (hash(i, y) > 0.72 ? 1 : 0);
+            if (y > h * 0.7 && hash(i * 7 + y, 72) > 0.5) continue;    // breaks up into drops near the end
+            g.fillStyle(y < 4 ? C.ichorLit : C.ichor, 1); g.fillRect(xx, y0 + y, 2, 2);
+        }
+        if (!reduced) { const k = (t / 1300 + hash(i, 71)) % 1; g.fillStyle(C.ichorLit, 1); g.fillRect(x, y0 + Math.round(k * h / 2) * 2, 2, 2); }
+    };
+    /** Hit 1: ichor runs from the stump's cut while it is above the water. */
+    const drawStump = (left, top, lineY, t) => {
+        const st = PICTURE.stump, y = top + st.y;
+        if (y >= lineY - 2) return;
+        g.fillStyle(C.ichorLit, 1); g.fillRect(left + st.x0 + 8, y - 2, 6, 2); g.fillRect(left + st.x0 + 18, y - 2, 2, 2);
+        drip(left + st.x0 + 10, y, lineY - 2, t, 10);
+        g.fillStyle(C.ichor, 1);   // spatter beside the stream
+        for (let i = 0; i < 6; i++) { const yy = y + 4 + 2 * Math.floor(hash(i, 74) * (lineY - y - 6) / 2); if (yy < lineY - 2) g.fillRect(left + st.x0 + 4 + 2 * Math.floor(hash(i, 75) * 8), yy, 2, 2); }
+    };
+    /** Hit 1, from then on: the torn piece bobs at the waterline left of the bow in a slick of ichor. */
+    const drawChunk = (cx, lineY, t) => {
+        const on = visible && dmg >= 1 && beatN === 0 && state !== 'idle';
+        chunk?.setVisible(on);
+        bits.clear();
+        if (!on) return;
+        const P = PICTURE.chunk, x = cx + P.at, wl = lineY + P.below;   // its own waterline, on the open sea
+        const bob = reduced ? 0 : Math.round(Math.sin(t / 260) + 1);   // 0..2 px
+        const above = Math.max(0, Math.min(P.h, 14 + bob));
+        // The slick first: dithered ichor spreading behind it on the water.
+        for (let i = 0; i < 24; i++) {
+            const dx = Math.round(((hash(i, 81) - 0.75) * 70) / 2) * 2, dy = 2 * Math.floor(hash(i, 82) * 5) - 4;
+            g.fillStyle(hash(i, 83) > 0.75 ? C.ichorLit : C.ichor, 0.85);
+            g.fillRect(x + 24 + dx, wl + dy, 2 + 2 * Math.floor(hash(i, 84) * 3), 2);
+        }
+        if (chunk) { chunk.setPosition(x - P.x, wl - above - P.y); chunk.setCrop(P.x, P.y, P.w, above); }
+        else { g.fillStyle(C.tentacle, 1); g.fillRect(x + 18, wl - above, 26, above); }
+        // Wet light along its top, the torn end red and weeping at the water, broken foam round it.
+        const ox = x - P.x, oy = wl - above - P.y;
+        bits.fillStyle(C.wet, 1);
+        for (const [rx, ry, w] of P.rim) if (ry < P.y + above - 2) bits.fillRect(ox + rx, oy + ry, w, 2);
+        bits.fillStyle(C.flesh, 1); bits.fillRect(x + 14, wl - 6, 4, 4); bits.fillRect(x + 16, wl - 8, 4, 2);
+        bits.fillStyle(C.fleshDark, 1); bits.fillRect(x + 18, wl - 4, 2, 2);
+        bits.fillStyle(C.ichorLit, 1); bits.fillRect(x + 12, wl - 2, 8, 2);
+        g.fillStyle(C.foam, 0.8);
+        for (let k = 0; k < 7; k++) if (hash(k, 85 + (reduced ? 0 : Math.floor(t / 400) % 3)) > 0.35) g.fillRect(x + 18 + k * 4, wl, 2, 2);
+    };
+
     const draw = () => {
         if (destroyed) return;
         if (visible) frame();
@@ -188,10 +246,10 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                 eye(PICTURE.eyeLeft, dmg < 2);
                 eye(PICTURE.eyeRight, true);
             }
-            if (dmg >= 2) {   // ichor from the dark eye, so hit 2 reads at a glance
-                const i = PICTURE.ichor, y0 = top + i.y0, y1 = clipY(top + i.y1);
-                if (y1 > y0) { g.fillStyle(C.ichor, 0.9); g.fillRect(left + i.x0, y0, i.x1 - i.x0, y1 - y0); g.fillRect(left + i.x0 + 3, y0, 4, Math.min(y1 - y0 + 6, lineY - y0)); }
-                if (t - recoilAt < 900) { const e = PICTURE.eyeRight; g.fillStyle(C.eye, 0.6); g.fillRect(left + e.x - 3, top + e.y - 3, e.w + 6, e.h + 6); }   // the other eye flares
+            if (dmg >= 1) drawStump(left, top, lineY, t);
+            if (dmg >= 2) {   // the left eye is dark (the base picture's socket) and weeps ichor; the right one flares
+                for (const [i, [x, y0, len]] of PICTURE.tears.entries()) drip(left + x, top + y0, Math.min(top + y0 + len, lineY - 2), t, i);
+                if (t - recoilAt < 900) { const e = PICTURE.eyeRight; g.fillStyle(C.eye, 0.6); g.fillRect(left + e.x - 3, top + e.y - 3, e.w + 6, e.h + 6); }
             }
             // In the recoil, water runs off him in drops that fall back to the sea.
             if (!reduced && state === 'recoil' && t - recoilAt < 2500) {
@@ -208,6 +266,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         }
         // Broken foam along the water between the pillars, never more than 4 px tall (the low eyes sit 8 px above it).
         if (visible) { const [fL, fR] = gate(cx); drawFoam(g, fL, fR, lineY, t, { reduced }); }
+        drawChunk(cx, lineY, t);
         if (runningUp && !reduced) {   // spray at the bow
             g.fillStyle(C.foam, 0.9);
             const bx = o.x + 256, by = o.y + 38;
@@ -309,7 +368,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             scene.events?.off?.('update', onUpdate);
             closeRise();
             for (const img of Object.values(layers)) img.destroy();
-            world.destroy(); g.destroy(); stone.destroy(); deck.destroy();
+            chunk?.destroy();
+            world.destroy(); bits.destroy(); g.destroy(); stone.destroy(); deck.destroy();
         }
     };
 }
