@@ -881,10 +881,11 @@ function findKindToasts(entry) {
     return entry.source !== 'capture' && entry.source !== 'helpdesk' && entry.source !== 'cracked' && FIND_KINDS.includes(entry.kind);
 }
 
-/** The held capture log that lists captures (type capture_log, holds.captures), or null. */
+/** The held item that lists captures (a capture_log, or a laptop desktop, with holds.captures), or null. */
 export function heldCaptureLog() {
     const items = typeof window !== 'undefined' && Array.isArray(window.inventory?.items) ? window.inventory.items : [];
-    return items.find(it => it?.scenarioData?.type === 'capture_log' && it.scenarioData.holds?.captures === true) || null;
+    return items.find(it => (it?.scenarioData?.type === 'capture_log' || it?.scenarioData?.laptopDesktop === true)
+        && it.scenarioData.holds?.captures === true) || null;
 }
 
 /** Tell the page the no-screen keyring answer changed (K3d): the capture log listens. */

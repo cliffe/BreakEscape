@@ -13,6 +13,8 @@
 // call's cost, §10.1; DL9 reads this gate). The keys and the lost-property items live in her itemsHeld
 // (lost property from L5, lodge_lv_<owner>_2); the keys' give sits in a has_key branch. Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR gwen_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR eh_circle_warned = false
 VAR ded_l_steward_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_steward_wary = false
@@ -54,6 +56,14 @@ VAR gwen_harbour_noted = false
 VAR gwen_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR has_key = false
 VAR gwen_keys_given = false
+VAR tech_urgency_held = false // Server-written global (the Urgency card is held)
+VAR tech_authority_held = false // Server-written global (the Borrowed authority card is held)
+VAR gwen_urgency_used = false
+VAR gwen_authority_used = false
+VAR gwen_favours_seen = false
+VAR gwen_favour_done = false
+VAR gwen_favour_refused = false
+VAR gwen_visitors_heard = false
 VAR gwen_lp_quayle = false
 VAR gwen_lp_menon = false
 VAR gwen_lp_oduya = false
@@ -101,6 +111,10 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { gwen_met: -> hub }
 ~ gwen_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ gwen_tide_said = true
+}
 Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
 Gwen Pryce: Kwame's fridge is full tonight, if you're peckish.
 Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
@@ -120,6 +134,11 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 ~ gwen_went_cold = false
 ~ gwen_push_owed = false
 ~ gwen_aside_now = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not gwen_tide_said and not ded_l_steward_burned:
+    ~ gwen_tide_said = true
+    Gwen Pryce: Oh, love, my heart's still pounding. And I'll be mopping sea water off that foyer floor till midnight.
+}
 {
 - ded_l_steward_burned:
     { not gwen_burned_noted:
@@ -206,6 +225,9 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 
 = topics
 + {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
++ {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [Could you do me a favour?] -> gwen_favours
++ {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned} [Do you get many visitors you don't know?] -> gwen_visitors
++ {not ded_l_steward_burned} [Have you got a raffle card going?] -> gwen_raffle
 + {hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
 + {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket.] -> gwen_trick
 + [Anything in lost property?] -> gwen_lost_property
@@ -246,7 +268,61 @@ Gwen Pryce: What was that noise in the cloakroom?
 Gwen Pryce: Busy! Full house, one speaker, and a cloak hatch that sticks if you look at it wrong.
 Gwen Pryce: No ticket, no coat. Show me a ticket and I'll fetch whatever's on it.
 Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
+-> gwen_favours
+
+// The talk technique options: after her news, and from the same hub question while one is usable.
+=== gwen_favours ===
+{ not gwen_tech_usable():
+    -> hub.topics
+}
+{ gwen_favours_seen:
+    Gwen Pryce: Depends what it is, love. It's still just me on the coats and the door.
+- else:
+    ~ gwen_favours_seen = true
+    Gwen Pryce: Siobhan's working in the office, so the coats and the door are down to me.
+}
++ {tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)}[(Urgency) Coats are piling up on the porch and it's starting to rain.] -> gwen_urgency
++ {tech_authority_held and not gwen_authority_used} [(Borrowed authority) Siobhan asked me to fetch the spare office card.] -> gwen_authority
++ [Never mind.] -> hub.topics
+
+// Talk techniques (EH1): each works once, one favour per person; a second try costs her goodwill.
+=== gwen_urgency ===
+~ gwen_urgency_used = true
+{ gwen_favour_done: -> gwen_two_favours }
+~ gwen_favour_done = true
+Gwen Pryce: Oh, heavens. There, it's open. Hang them up quick. #unlock_door:lodge_cloakroom
 -> hub.topics
+
+=== gwen_authority ===
+~ gwen_authority_used = true
+{ gwen_favour_done: -> gwen_two_favours }
+~ gwen_favour_done = true
+Gwen Pryce: Did she, love? Right you are. #give_item:keycard:lodge_spare_card_gwen
+-> hub.topics
+
+=== gwen_two_favours ===
+~ gwen_favour_refused = true
+~ se_influence(-10, "push_failed")
+Gwen Pryce: Two favours in one night? I don't think so, love.
+-> hub.topics
+
+=== gwen_visitors ===
+~ gwen_visitors_heard = true
+Gwen Pryce: Not many. Last year a man in a hi-vis vest came about the gutters, so I showed him where we keep the ladder.
+Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card:card_cover_story
+-> hub.topics
+
+// The card window lists the members and says so if the player still holds one of hers.
+=== gwen_raffle ===
+{ ded_l_steward_cold or gwen_went_cold:
+    Gwen Pryce: Selling raffle cards is my job, so fine. Whose name? #trigger_minigame:blank_card mode=give
+- else:
+    Gwen Pryce: Course, love, one at a time. Whose name am I putting on it? #trigger_minigame:blank_card mode=give
+}
+-> hub.topics
+
+=== function gwen_tech_usable() ===
+~ return not gwen_favour_refused and ((tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)) or (tech_authority_held and not gwen_authority_used))
 
 === gwen_witness ===
 // Hearsay H3: dealt per game (stance mark or clean, true or false). Priced at +5 influence; below it is a push (Not yet / Ask anyway).

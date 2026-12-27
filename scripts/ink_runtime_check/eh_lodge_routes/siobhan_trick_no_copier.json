@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "siobhan: a player with no card copier is offered no copy, still hears what opens the door log, and can ask about passwords"
+  },
+  {
+   "set": {
+    "lodge_door_log_tried": true,
+    "lodge_card_copier_held": false,
+    "ded_l_secretary_influence": 10
+   }
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [
+    "Busy night for the office"
+   ]
+  },
+  {
+   "said": [
+    "badge stays on its lanyard",
+    "[choice] Do people here reuse passwords?"
+   ]
+  },
+  {
+   "notSaid": [
+    "[choice] The office reader says"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

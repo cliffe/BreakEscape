@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: player roles",
+  "description": "Engine test for choosing a role (EH1 playerRoles): three roles with different kits, one key door the examiner's lockpick opens, and a porter who names the role picked.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

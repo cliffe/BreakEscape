@@ -44,11 +44,11 @@ module BreakEscape
       # Ops core S3: a technique card used on a finding, refused or granted (section 13).
       'technique_refused' => { label: 'TECHNIQUE', places: %w[host pc], results: %w[refused],
                                detail: { 'finding' => { alias: 'finding' }, 'technique' => { id: 'technique' },
-                                         'reason' => %w[not_responding not_confirmed false_positive no_grant fixed wrong_class wrong_product wrong_version need_unmet] },
+                                         'reason' => %w[not_responding not_confirmed false_positive no_grant fixed wrong_class wrong_family wrong_product wrong_version need_unmet] },
                                save_limit: { 'refused' => 10 } },
       'technique_used' => { label: 'TECHNIQUE', places: %w[host pc], results: %w[ok],
                             detail: { 'finding' => { alias: 'finding' }, 'technique' => { id: 'technique' },
-                                      'grant' => %w[session credential], 'access' => %w[user admin] },
+                                      'grant' => %w[session credential record], 'access' => %w[user admin] },
                             save_limit: { 'ok' => 10 } },
       # Privilege (S5a): an admin session reads an owner's profile; an admin session overrides the USB policy.
       'admin_profile_read' => { label: 'ADMIN_READ', places: %w[pc], results: %w[ok], detail: { 'profile' => { id: 'profile' } } },

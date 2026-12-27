@@ -16,7 +16,7 @@ module ValidateSocial
     SCENES = %w[sort-drill concern-form privacy-panel assistant-chat password-guesser].freeze
     # The types systems/minigame-registry.js opens. Keep in step with BUILT_IN there.
     REGISTRY_TYPES = %w[case-file osint-workstation triage-workstation authenticator-device kiosk page-builder
-                        report-workstation mail_terminal exercise-station].freeze
+                        report-workstation mail_terminal exercise-station blank_card].freeze
 
     def self.check(ctx)
       issues = []

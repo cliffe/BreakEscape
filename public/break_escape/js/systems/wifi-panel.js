@@ -122,8 +122,8 @@ export const wifiPanel = {
     },
 
     /** An extra row: write its one global, post nothing. */
-    pickExtra(extraId) {
-        const x = (this._config?.extraRows || []).find((r) => r?.id === extraId);
+    pickExtra(extraId, config = this._config) {
+        const x = (config?.extraRows || []).find((r) => r?.id === extraId);
         if (!x) return { action: 'none' };
         current = { extraId };
         // emitAlways: choosing the hotspot again still tells the scenario the player moved onto it

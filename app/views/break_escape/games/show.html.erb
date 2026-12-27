@@ -80,6 +80,7 @@
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/lock-step-push.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/rogue-ap.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/wifi-panel.css') %>">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/laptop-networks.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/patch-panel-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/npc-barks.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/phone-ring.css') %>">
@@ -97,6 +98,7 @@
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/pretext-prep-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/landing-page-builder-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/capture-log-minigame.css') %>">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/laptop-notebook.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/sort-drill-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/sheet-marker-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/shared-desk-minigame.css') %>">
@@ -108,6 +110,7 @@
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/authenticator-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/code-device-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/helpdesk-request-minigame.css') %>">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/blank-card-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/influence-bar.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/network-segmentation-map-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/network-view-minigame.css') %>">
@@ -253,6 +256,8 @@
       playerSprite: '<%= @game.player_sprite_for(@player_preference) || 'male_hacker_hood_v2' %>',
       hasProgress: <%= @game.has_progress? ? 'true' : 'false' %>,
       hasSiblings: <%= @save_list.total > 1 ? 'true' : 'false' %>,
+      // true when Start over may deal a new case (Game#new_case_offered?: a deduction case); the confirm then offers Same mystery or New mystery
+      newCaseOffered: <%= !BreakEscape::Mission.hacktivity_mode? && @game.new_case_offered? ? 'true' : 'false' %>,
       // Plain string: none | live | released. A released set gets no panel, widget or activate URL.
       vmSetState: '<%= _vm_set_state %>',
       vmPanelUrl: '<%= BreakEscape::Mission.hacktivity_mode? && _vm_set_state != 'released' ? vm_panel_game_path(@game) : '' %>',
@@ -523,7 +528,8 @@
         ? window.BreakEscapeSessionRestartConfirm.installRestartConfirm({
             apiBasePath: window.breakEscapeConfig.apiBasePath,
             csrfToken: window.breakEscapeConfig.csrfToken,
-            concluded: !!window.breakEscapeConfig.missionConcludedAt
+            concluded: !!window.breakEscapeConfig.missionConcludedAt,
+            newCaseOffered: window.breakEscapeConfig.newCaseOffered === true
           })
         : null;
 

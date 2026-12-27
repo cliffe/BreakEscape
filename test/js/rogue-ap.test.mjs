@@ -352,6 +352,23 @@ test('each apCaptureLog line shows only once its global is true, with the headsh
     }
 });
 
+test('a catch landing on another tab marks the Log tab; opening the Log clears it', () => {
+    reset({ ...BASE_GLOBALS(), ap_twin_staff: true });
+    open();
+    const tab = () => q('.rogue-ap-tab[data-tab="log"]').textContent;
+    MF.currentMinigame.showTab('clone');
+    window.eventDispatcher.emit('global_variable_changed:ap_twin_staff', { value: true });
+    assert.equal(tab(), 'Log', 'a clone global is no catch');
+    G().kp_twin_captured = true;
+    window.eventDispatcher.emit('global_variable_changed:kp_twin_captured', { value: true });
+    assert.equal(tab(), ap.LOG_NEW_TEXT);
+    MF.currentMinigame.showTab('log');
+    assert.equal(tab(), 'Log');
+    MF.currentMinigame.showTab('recon');
+    window.eventDispatcher.emit('global_variable_changed:kp_twin_captured', { value: true });
+    assert.equal(tab(), 'Log', 'the same catch does not mark it again');
+});
+
 test('closing drops the global listeners', () => {
     reset();
     open();

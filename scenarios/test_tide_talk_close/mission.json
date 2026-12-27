@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: tide talk close",
+  "description": "Engine check for talkClosed (systems/talk-closed.js) and the timer hold waitOutCombat: a switch closes talk, people refuse with one line, a listed phone thread refuses while the handler and calls stay open, and a timer waits out a fight.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

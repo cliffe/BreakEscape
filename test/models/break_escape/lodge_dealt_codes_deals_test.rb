@@ -505,6 +505,7 @@ module BreakEscape
     # ["answer id: served path"] for everything the browser can be sent before anything is earned
     def leaks(seed)
       game = build(seed)
+      assert_equal :ok, game.choose_player_role!('technician')[:status] # the kit with the keyloggers
       answers = inv.answers_in(game.scenario_data).first
       patterns = patterns_of(answers)
       allowed = exempt(game.scenario_data)
@@ -527,10 +528,10 @@ module BreakEscape
       end
 
       bootstrap = get_and_scan.call('scenario', 'bootstrap')
-      # The hash log and the keyloggers are start items: their data goes out here and in capture_secrets
+      # The laptop and the technician's keyloggers are start items: their data goes out here and in capture_secrets
       held = []
       inv.each_hash(bootstrap) { |_path, hash| held << hash['id'] if hash['type'] }
-      missing = %w[lodge_hash_log lodge_keylogger_a lodge_keylogger_b] - held
+      missing = %w[lodge_attack_laptop lodge_keylogger_a lodge_keylogger_b] - held
       assert missing.empty?, "seed #{seed}: item not served in the bootstrap: #{missing.join(', ')}"
       get_and_scan.call('capture_secrets')
       get_and_scan.call('keyring')
@@ -570,7 +571,7 @@ module BreakEscape
         scan.call("log source #{source}:", rows.deep_stringify_keys)
       end
 
-      locked = %w[lodge_hash_log lodge_keylogger_a lodge_keylogger_b]
+      locked = %w[lodge_attack_laptop lodge_keylogger_a lodge_keylogger_b]
       inv.each_hash(game.reload.scenario_data['rooms']) do |_path, hash|
         locked << hash['id'] if hash['id'] && hash['type'] && (hash['locked'] || hash['lockType'])
       end

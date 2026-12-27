@@ -146,6 +146,8 @@ function vmContextActive(deps) {
 export function confirmHoldsAttacks(deps = {}) {
   if (typeof deps.confirmHold === 'boolean') return deps.confirmHold;
   if (typeof window === 'undefined') return false;
+  // The revolver's room confirm (player-gun.js, T4 4.3) always holds the attackers
+  try { if (window.playerGun?.holdsAttacks?.() === true) return true; } catch (e) { /* no gun */ }
   if (window.gameScenario?.combat?.holdWhileConfirm !== true) return false;
   try { return window.gameConfirmOpen?.() === true; } catch (e) { return false; }
 }

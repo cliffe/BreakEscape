@@ -9,6 +9,8 @@
 // (set by the band on crossing -20, never by a mapping); a Cool thaw clears it.
 // Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR siobhan_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR ded_l_secretary_wary = false
 VAR ded_l_secretary_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_secretary_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
@@ -76,6 +78,10 @@ VAR lodge_reset_burned = false // Synced scenario global: set on the desk line w
 Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
 // A first meeting that follows a cascade goes straight to the greeting; otherwise straight to the topics.
 ~ siobhan_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ siobhan_tide_said = true
+}
 { ded_l_secretary_cascade_heard and not siobhan_cascade_noted and not ded_l_secretary_burned:
     -> hub
 }
@@ -97,6 +103,11 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 }
 ~ siobhan_went_cold = false
 ~ siobhan_push_owed = false
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not siobhan_tide_said and not ded_l_secretary_burned:
+    ~ siobhan_tide_said = true
+    Siobhan Doyle: That thing in the foyer gave me a real fright. I stayed at my desk until it had gone.
+}
 {
 - ded_l_secretary_burned:
     { not siobhan_burned_noted:

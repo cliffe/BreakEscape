@@ -24,7 +24,7 @@ module BreakEscape
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
                      tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip witnesses cluePopup skin
-                     cultists gate gates tiers holdDebriefUntil].freeze
+                     cultists gate gates tiers holdDebriefUntil shot].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
     PUBLIC_QUEST_KEYS = %w[title want unlockFact room item stepLabels closedBy closedText].freeze # personal quests (S4): the rest stays on the server
@@ -158,8 +158,10 @@ module BreakEscape
           lost = deduction_lost_fight_tide_count
           view['lostFights'] = lost if lost.positive?
           # PQ S7a: the open accusations (a reload mid-fight settles after the KO) and, once stamped, the credits
-          view['fighting'] = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['state'] == 'open' }.keys.sort
-          view['credits'] = Array(rec.dig('finale', 'credits')).map(&:deep_dup) if deduction_finale?
+          view['fighting'] = deduction_fighting_members
+          view['credits'] = deduction_served_credits if deduction_finale?
+          # KO rule: the browser lays a search spot on a knocked-out member (the same for either role)
+          view['searchBody'] = true if deduction_search_body?
         end
       end
     end
@@ -621,6 +623,9 @@ module BreakEscape
           config['quests'].each_key { |s| names.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
         end
         deduction_actions_of_type(config, 'set_global').each { |a| names << a['key'].to_s if a['key'].present? }
+        # EH1 revolver: the rounds count, written only by the shot route and the run's seed
+        rounds = BreakEscape::DeductionAccusation.shot_rounds_global(config['shot'])
+        names << rounds if rounds
         names.uniq.sort
       end
 
@@ -1474,11 +1479,20 @@ module BreakEscape
       when 'npc' then npc_encountered?(id) && !npc_claim_closed?(id)
       when 'object', 'trigger'
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
-        room.is_a?(String) && player_reached_room?(room) && route_source_reachable?(via, id)
+        return false unless room.is_a?(String) && (player_reached_room?(room) || route_pc_session?(route))
+
+        route_source_reachable?(via, id)
       when 'mail' then found_mail_claim_ok?(fact)
       when 'ops' then technique_finding_used?(route['id'])
       else true
       end
+    end
+
+    # A route whose clue is on a PC can also be read over the network. Its `remotePc` names that PC, and a session held
+    # there now stands in for having been in the room. The PC comes from the scenario, never from the claim.
+    def route_pc_session?(route)
+      pc_id = route['remotePc']
+      pc_id.is_a?(String) && !pc_id.empty? && !session_access(pc_id).nil?
     end
 
     # Review routeheld major P: a reached room is not enough for an object or trigger claim, or a forged claim would earn

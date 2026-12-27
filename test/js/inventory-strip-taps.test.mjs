@@ -228,6 +228,25 @@ test('the "more" cue\'s gutter is covered on a full tray, from the band\'s top t
     assert.equal(g.hidden, true, 'a tray that fits has no gutter');
 });
 
+test('the "more" cue counts the slots out of view ("+5"), and shows no count once the tray fits', () => {
+    const c = layStrip({ slots: 9 });
+    define(c, { offsetWidth: 624, clientWidth: 556 });
+    c.getBoundingClientRect = () => ({ left: 0, right: 624, top: 282, bottom: 390, width: 624, height: 108 });
+    inv.updateTrayOverflow();
+    const more = document.getElementById('inventory-more');
+    // 9 slots, 4 fit beside the portrait group (trayLayoutSnap): 5 out of view, whatever the scroll
+    assert.equal(more.dataset.count, '5');
+    assert.equal(more.querySelector('.tray-more-count').textContent, '+5');
+    assert.equal(more.getAttribute('aria-label'), 'All items, 5 more', 'the name includes the visible count');
+    c.scrollLeft = 72 * 5;
+    inv.updateTrayOverflow();
+    assert.equal(more.dataset.count, '5', 'the count does not change with the scroll');
+    const fits = layStrip({ slots: 3 });
+    define(fits, { offsetWidth: 624, clientWidth: 624 });
+    inv.updateTrayOverflow();
+    assert.equal(more.hidden, true, 'a tray that fits shows no cue');
+});
+
 test('watchTrayOverflow: the bar hover drops when the mouse leaves the window or a finger or pen presses', () => {
     const c = layStrip({ slots: 9 });
     inv.watchTrayOverflow(c);

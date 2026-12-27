@@ -41,7 +41,15 @@ export const USE_TEXT = 'Use';
 export const USING_TEXT = 'Using...';
 export const PICK_HINT_TEXT = 'Pick a finding, then a card.';
 export const CREDENTIAL_GRANT_TEXT = 'That gave you a saved sign-in. It is in your keyring.';
+export const RECORD_GRANT_TEXT = 'That worked on this machine.';
 export const sessionGrantText = (host, who) => `You now hold a session on ${host || 'that host'}${who ? ` as ${who}` : ''}.`;
+// In the finding, where the machine's row offers its Open button: the names are the row's own
+export const signedInText = (host, who, button) => `You're now signed in to ${host}${who ? ` as ${who}` : ''}. Press ${button} (${who || 'session'}) on its row.`;
+// In the finding a technique has just worked on (the Terminal keeps RECORD_GRANT_TEXT)
+export const WORKED_TAG_TEXT = 'WORKED';
+export const RECORD_GAINED_TEXT = "You're into this machine's settings.";
+export const PRINT_CARDS_TEXT = 'You can print blank cards at it.';
+export const workedText = (name) => (name ? `${name} worked.` : 'That worked.');
 export const pickedText = (alias, name) => `Finding ${alias} with ${name}`;
 export const COMPROMISED_TEXT = 'Compromised';
 export const NEEDS_HEADING = 'Needs';
@@ -52,3 +60,24 @@ export const SHARE_LOCKED_TEXT = "Needs an account with access. It opens from th
 export const SCAN_BAR_TEXT = 'Scanning';
 export const REQUEST_FAILED_TEXT = 'No reply came back. Nothing finished.';
 export const SKIN_LABELS = Object.freeze({ gui: 'Panels', cli: 'Terminal' });
+
+export const TRY_TECHNIQUE_TEXT = 'Try a technique';
+export const HINT_BUTTON_TEXT = 'Need a hint?';
+export const HINT_MARK_TEXT = '\u2713 Fits';
+export const HINT_NONE_TEXT = 'None of the techniques you hold fits this one.';
+export const FITS_THIS_TEXT = 'Fits this';
+export const HINT_MISSING_TEXT = 'There\u2019s a technique for this that you don\u2019t have yet.';
+
+/** A finding the knack settled, naming the card when the server did. */
+export function glanceText(name) {
+    return name ? `Checked by your knack: ${name}` : 'Checked by your knack.';
+}
+
+/**
+ * The line a check leaves on its service tile, or '' when the findings it has just listed are the
+ * answer. `again` is a repeat on the same service; `before` is what the last one found.
+ */
+export function checkedText(found, again = false, before = null) {
+    if (!found) return again ? `Checked again. ${NO_FINDINGS_TEXT}` : NO_FINDINGS_TEXT;
+    return again && found === before ? 'Checked again: nothing new.' : '';
+}

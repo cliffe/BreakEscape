@@ -18,7 +18,13 @@ module BreakEscape
                        'encounteredNPCs' => met ? ['ded_l_secretary'] : [] }
       player_state['inventory'] = inventory if inventory
       @game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
-                                 scenario: data, player_state: player_state)
+                                 scenario: data, player_state: inventory ? player_state : {})
+      return if inventory
+
+      # The copier is in the con artist's kit. A role is picked before play.
+      assert_equal :ok, @game.choose_player_role!('con_artist')[:status]
+      @game.player_state.merge!(player_state)
+      @game.save!
     end
 
     def clone_badge

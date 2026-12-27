@@ -43,3 +43,20 @@ test('Gwen shows without the section when only the errand was done', () => {
     assert.equal(got.length, 1);
     assert.match(got[0], /^Gwen Pryce:/);
 });
+
+// The task "Accuse every cultist, and no innocent" completes only when nothing counts as a mistake; the grade is read
+// off the scenario's own table so the two cannot drift apart.
+const missed = [...raw.matchAll(/\{ "text": "Missed: accuse every cultist[^\n]*?\}/g)].map((m) => JSON.parse(m[0]));
+const grades = JSON.parse(raw.match(/"grades": (\[[^\]]*\])/)[1]);
+const fedAt = Number(raw.match(/"fedAt": (\d+)/)[1]);
+const gradeFor = (mistakes) => (mistakes >= fedAt ? 'fed' : grades.find((g) => g.max >= mistakes).id);
+const MISSED = 'Missed: accuse every cultist, and no innocent.';
+
+test('both endings say the accusation task was missed, and only when it was', () => {
+    assert.equal(missed.length, 2);
+    const shown = (mistakes) => missed.map((l) => run([l], { lodge_grade: gradeFor(mistakes) }));
+    assert.deepEqual(shown(3), [[MISSED], [MISSED]], 'accused nobody: three cultists still standing');
+    assert.deepEqual(shown(1), [[MISSED], [MISSED]], 'every cultist and one innocent');
+    assert.deepEqual(shown(fedAt), [[MISSED], [MISSED]], 'the lost ending');
+    assert.deepEqual(shown(0), [[], []], 'every cultist and no innocent');
+});

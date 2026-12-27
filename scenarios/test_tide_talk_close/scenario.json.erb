@@ -1,0 +1,132 @@
+<%# T5 tide events, slice 1 demo. talkClosed: while tide_deep_in is true and tide_deep_clear is not, nobody talks.
+    Two switches in the hall set the globals by plain scenario means, so a tester needs no server marks. The yard holds
+    a hostile for the waitOutCombat timer hold. %>
+{
+  "scenario_id": "test_tide_talk_close",
+  "scenario_name": "Test: tide talk close",
+  "scenario_brief": "TEST: talk closed by a scene.\n\nA probe, not a mission. Talk to Ann or Ben first: they talk. Read the 'Let it in' sign: now a tap on anyone gets one line, 'Not now. That thing is in the building.', and no talk icon shows. On the phone Ann's thread refuses the same way; the handler's thread still opens. Read 'All clear' and talk opens again.\n\nTimer hold: read 'Start the clock', then walk north into the yard and stand by the foe. The 'Timer fired' line waits until you are out of the fight.",
+  "endGoal": "Demo only: talk closes and opens on two globals.",
+  "startRoom": "tc_hall",
+  "startPosition": { "x": 5, "y": 6 },
+  "player": { "id": "player", "displayName": "Agent", "spriteSheet": "female_hacker_hood_v2" },
+  "disableAttacks": false,
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "id": "player_phone",
+      "phoneId": "player_phone",
+      "npcIds": ["tc_ann_phone", "tc_handler"],
+      "observations": "Your work phone."
+    }
+  ],
+  "globalVariables": {
+    "tide_deep_in": false,
+    "tide_deep_clear": false,
+    "tc_armed": false,
+    "tc_fired": false
+  },
+  "talkClosed": {
+    "whenGlobal": "tide_deep_in",
+    "untilGlobal": "tide_deep_clear",
+    "line": "Not now. That thing is in the building.",
+    "phoneMembers": ["tc_ann_phone"]
+  },
+  "rooms": {
+    "tc_hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "connections": { "north": "tc_yard" },
+      "npcs": [
+        {
+          "id": "tc_ann",
+          "displayName": "Ann Okafor",
+          "npcType": "person",
+          "position": { "x": 3, "y": 3 },
+          "spriteSheet": "abena_asante",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "tc_ben",
+          "displayName": "Ben Hale",
+          "npcType": "person",
+          "position": { "x": 7, "y": 3 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "tc_ann_phone",
+          "displayName": "Ann Okafor",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "tc_handler",
+          "displayName": "Handler",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "avatar": "assets/characters/priya_raghavan_headshot.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes", "id": "tc_switch_in", "name": "Let it in",
+          "position": { "x": 2, "y": 7 }, "takeable": false, "interactable": true, "active": true,
+          "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "A test switch.",
+          "text": "Talk is now closed: tide_deep_in is set.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "tide_deep_in", "value": true } ]
+        },
+        {
+          "type": "notes", "id": "tc_switch_clear", "name": "All clear",
+          "position": { "x": 8, "y": 7 }, "takeable": false, "interactable": true, "active": true,
+          "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "A test switch.",
+          "text": "Talk is open again: tide_deep_clear is set.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "tide_deep_clear", "value": true } ]
+        },
+        {
+          "type": "notes", "id": "tc_switch_clock", "name": "Start the clock",
+          "position": { "x": 5, "y": 8 }, "takeable": false, "interactable": true, "active": true,
+          "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "A test switch.",
+          "text": "A timer starts: in 4 seconds a line shows, but not while you are in a fight. Go north into the yard.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "tc_armed", "value": true } ]
+        }
+      ]
+    },
+    "tc_yard": {
+      "type": "room_office",
+      "door_sign": "Yard",
+      "connections": { "south": "tc_hall" },
+      "npcs": [
+        {
+          "id": "tc_foe",
+          "displayName": "Yard Foe",
+          "npcType": "person",
+          "position": { "x": 6, "y": 3 },
+          "spriteSheet": "deep_one",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 300, "aggroDistance": 160, "fightStyle": "slugger", "maxHP": 60, "attackDamage": 2, "attackCooldown": 3000, "chaseSpeed": 60 }
+          }
+        }
+      ],
+      "objects": []
+    }
+  },
+  "timers": [
+    { "id": "tc_clock_t", "startOnGlobal": "tc_armed", "delayMs": 4000,
+      "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true,
+      "setGlobal": { "tc_fired": true },
+      "actions": [ { "type": "hint", "message": "Timer fired: you were out of the fight." } ] }
+  ]
+}

@@ -216,46 +216,31 @@
       "observations": "A folded note about an admin-reset fault in old forum builds."
     },
     {
-      "type": "capture_log", "id": "lodge_hash_log", "name": "Hash log", "sprite": "tablet", "takeable": true, "holds": { "captures": true },
-      "observations": "Your engagement device. It lists each stored password record you collect and opens the cracker."
-    },
-    {
-      "type": "pc", "id": "kit_dropbox", "name": "Network drop box", "sprite": "drop_box1",
-      "takeable": true, "rogueDevice": true,
-      "observations": "A palm-sized box with a network lead and a battery. Plug it into a wall port and it listens."
-    },
-    {
-      "type": "lockpick",
-      "name": "Lockpick",
-      "takeable": true,
-      "puzzle_graph_unlocks": [
-        "lodge_cloakroom",
-        "lodge_menon_bag",
-        "lodge_oduya_briefcase",
-        "lodge_wrona_duffel",
-        "lodge_quayle_handbag",
-        "lodge_hargreaves_tote",
-        "lodge_menon_flightcase",
-        "lodge_library_drawer",
-        "wrona_tablet_case",
-        "lodge_relay_cabinet",
-        "lectern_laptop"
-      ],
-      "observations": "A slim set of picks, tucked into your cuff."
-    },
-    {
-      "type": "rfid_cloner",
-      "id": "card_copier",
-      "name": "Card copier",
-      "takeable": true,
-      "saved_cards": [],
-      "observations": "A palm-sized card reader with a save button. It copies a badge held close to it."
-    },
-    {
-      "type": "fingerprint_kit",
-      "name": "Fingerprint Kit",
-      "takeable": true,
-      "observations": "Powder, brush and lifting tape."
+      "type": "laptop", "id": "lodge_attack_laptop", "name": "Attack laptop", "sprite": "laptop1",
+      "takeable": true, "laptopDesktop": true,
+      "laptopWallpaper": "assets/backgrounds/rooms/eh_lodge_terrace.png",
+      "holds": { "captures": true, "items": true },
+      "observations": "Your own machine. It holds your tools and what you've learned.",
+      "contents": [
+        { "type": "notes", "id": "lodge_app_networks", "name": "Networks", "takeable": false,
+          "observations": "The networks you've joined and can see, and the machines on them.",
+          "laptopApp": { "kind": "networks" } },
+        { "type": "notes", "id": "lodge_app_notebook", "name": "Notebook", "takeable": false,
+          "observations": "The techniques you've learned.",
+          "laptopApp": { "kind": "notebook", "badge": "techniques" } },
+        { "type": "text_file", "id": "lodge_app_catches", "name": "Catches", "takeable": false,
+          "observations": "Sign-ins, password records and footholds you've collected.",
+          "laptopApp": { "kind": "capture-log", "badge": "captures", "target": "lodge_attack_laptop", "showWhen": { "hasContent": true } } },
+        { "type": "osint-workstation", "id": "lodge_app_people", "name": "People", "takeable": false,
+          "observations": "What members have put online.",
+          "laptopApp": { "kind": "osint-browser" } },
+        { "type": "notes", "id": "lodge_app_cracker", "name": "Cracker", "takeable": false,
+          "observations": "Tries guesses against a password record.",
+          "laptopApp": { "kind": "cracker", "showWhen": { "hasContent": true } } },
+        { "type": "page-builder", "id": "lodge_app_pages", "name": "Page maker", "takeable": false,
+          "observations": "Makes the sign-in page behind a raffle card.",
+          "laptopApp": { "kind": "blank-card", "showWhen": { "hasContent": true } } }
+      ]
     },
     {
       "type": "phone",
@@ -278,36 +263,135 @@
       "minigameData": {
         "mode": "deduction"
       }
-    },
-    {
-      "type": "entropy_drive_case1",
-      "id": "lodge_keylogger_a",
-      "name": "Hardware keylogger",
-      "sprite": "keylogger_flat",
-      "takeable": true,
-      "observations": "An inline hardware keylogger. Clip it behind a desk keyboard while the owner is away; it records the password they type when they come back and unlock the screen."
-    },
-    {
-      "type": "entropy_drive_case1",
-      "id": "lodge_keylogger_b",
-      "name": "Hardware keylogger",
-      "sprite": "keylogger_flat",
-      "takeable": true,
-      "observations": "An inline hardware keylogger. Clip it behind a desk keyboard while the owner is away; it records the password they type when they come back and unlock the screen."
-    },
-    {
-      "type": "page-builder",
-      "id": "captures_terminal",
-      "name": "Capture log",
-      "sprite": "tablet",
-      "takeable": true,
-      "observations": "Your capture tablet: the passwords and PINs the night has recorded, each shown in full. Check it after you collect a keylogger.",
-      "minigameData": {
-        "view": "captures",
-        "landingPageId": "lodge_captures"
-      }
     }
   ],
+  "playerRoles": [
+    {
+      "id": "examiner",
+      "name": "Forensic examiner",
+      "summary": "You read what people leave behind. Good at: luggage locks, lifting prints, and using sessions people left open.",
+      "icon": "lockpick",
+      "items": [
+        {
+          "type": "lockpick",
+          "name": "Lock picks",
+          "takeable": true,
+          "puzzle_graph_unlocks": [
+            "lodge_cloakroom",
+            "lodge_menon_bag",
+            "lodge_oduya_briefcase",
+            "lodge_wrona_duffel",
+            "lodge_quayle_handbag",
+            "lodge_hargreaves_tote",
+            "lodge_menon_flightcase",
+            "lodge_library_drawer",
+            "wrona_tablet_case",
+            "lodge_relay_cabinet",
+            "lectern_laptop"
+          ],
+          "observations": "A tension wrench and five picks. Fine for luggage locks."
+        },
+        { "type": "fingerprint_kit", "name": "Fingerprint kit", "takeable": true,
+          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." },
+        { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
+        { "type": "technique_card", "id": "card_cleartext", "name": "Technique: Read in the clear", "technique_card": "read_in_clear", "sprite": "technique_icon_visible", "takeable": true, "observations": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in where the page is protected." },
+        { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." }
+      ]
+    },
+    {
+      "id": "technician",
+      "name": "Technician",
+      "summary": "You let the network do the talking. Good at: catching passwords as they're typed, and getting into badly set-up equipment.",
+      "icon": "keylogger_flat",
+      "items": [
+        { "type": "entropy_drive_case1", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
+          "observations": "Clips between a keyboard and its computer. Catches what's typed." },
+        { "type": "entropy_drive_case1", "id": "lodge_keylogger_b", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
+          "observations": "Clips between a keyboard and its computer. Catches what's typed." },
+        { "type": "pc", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
+          "observations": "Plug it into a network socket and it lets your laptop in." },
+        { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
+        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
+        { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." }
+      ]
+    },
+    {
+      "id": "con_artist",
+      "name": "Con artist",
+      "summary": "You talk your way in. Good at: getting members to sign in for you, and guessing passwords from what people say about themselves.",
+      "icon": "rfid_cloner",
+      "items": [
+        { "type": "rfid_cloner", "id": "card_copier", "name": "Card copier", "onePerType": true, "takeable": true, "saved_cards": [],
+          "observations": "Reads a staff badge held close for a few seconds." },
+        { "type": "blank_card", "id": "lodge_blank_card", "name": "Blank raffle card", "sprite": "qr_card", "takeable": true,
+          "observations": "A raffle card with a code and no name. Write a member's name on it." },
+        { "type": "blank_card", "id": "lodge_blank_card", "name": "Blank raffle card", "sprite": "qr_card", "takeable": true,
+          "observations": "A raffle card with a code and no name. Write a member's name on it." },
+        { "type": "technique_card", "id": "card_guessable", "name": "Technique: Guessable passwords", "technique_card": "guessable_passwords", "sprite": "technique_icon_password", "takeable": true, "observations": "People pick passwords from their own lives. Use words nobody could learn by chatting to you." },
+        { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." },
+        { "type": "technique_card", "id": "card_cover_story", "name": "Technique: Cover story", "technique_card": "cover_story", "sprite": "aes_hivis_hook1", "takeable": true, "observations": "A vest and a reason get you a long way. Ask who sent them, and ring to check." }
+      ]
+    },
+    {
+      "id": "private_eye",
+      "name": "Private Eye",
+      "summary": "Reads the scene. Carries a revolver.",
+      "icon": "private_eye",
+      "items": [
+        { "type": "revolver", "id": "lodge_revolver_kit", "name": "Revolver (6 rounds)", "onePerType": true, "takeable": true,
+          "observations": "A six-shot revolver, loaded." },
+        { "type": "fingerprint_kit", "name": "Fingerprint kit", "takeable": true,
+          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." },
+        { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
+        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
+        { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done unchecked. Check with the manager yourself." }
+      ]
+    }
+  ],
+  "writableCards": {
+    "_comment": "The five raffle cards exist only once written or printed. needsTag: the member takes a dropped card to the drum.",
+    "blankItem": "lodge_blank_card",
+    "noBlankLine": "No blank cards left. You can print more once a technique has worked on the raffle printer.",
+    "printHost": "raffle01",
+    "giver": { "npcId": "ded_l_steward", "requires": "met" },
+    "pageVersions": [
+      { "id": "plain", "label": "Page 1", "address": "innsmouth.example/raffle",
+        "lines": ["Members' Night raffle.", "Sign in with your Society login to enter."] },
+      { "id": "misspelt", "label": "Page 2", "address": "innsrnouth.example/raffle",
+        "lines": ["Members' Night raffle.", "Sign in with your Society login to enter."],
+        "flaw": "The address was misspelt. They noticed." },
+      { "id": "bank", "label": "Page 3", "address": "innsmouth.example/raffle",
+        "lines": ["Members' Night raffle.", "Enter your Society login and your bank card number."],
+        "flaw": "It asked for bank details. A raffle doesn't need those." }
+    ],
+    "cards": [
+      { "member": "ded_l_quayle", "name": "Prof. H. Quayle", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_quayle", "noticeStyle": "paper",
+          "name": "Raffle card: Prof. H. Quayle", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_quayle",
+          "observations": "A raffle card with a code on it, made out to Prof. H. Quayle." } },
+      { "member": "ded_l_menon", "name": "R. Menon", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_menon", "noticeStyle": "paper",
+          "name": "Raffle card: R. Menon", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_menon",
+          "observations": "A raffle card with a code on it, made out to R. Menon." } },
+      { "member": "ded_l_oduya", "name": "D. Oduya", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_oduya", "noticeStyle": "paper",
+          "name": "Raffle card: D. Oduya", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_oduya",
+          "observations": "A raffle card with a code on it, made out to D. Oduya." } },
+      { "member": "ded_l_wrona", "name": "T. Wrona", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_wrona", "noticeStyle": "paper",
+          "name": "Raffle card: T. Wrona", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_wrona",
+          "observations": "A raffle card with a code on it, made out to T. Wrona." } },
+      { "member": "ded_l_hargreaves", "name": "M. L. Hargreaves", "item": {
+          "type": "hq_poster_postit", "id": "lodge_raffle_card_hargreaves", "noticeStyle": "paper",
+          "name": "Raffle card: M. L. Hargreaves", "sprite": "qr_card", "takeable": true, "droppable": true,
+          "needsTag": "lodge_raffle_hargreaves",
+          "observations": "A raffle card with a code on it, made out to M. L. Hargreaves." } }
+    ]
+  },
   "rooms": {
     "lodge_quay": {
       "chatBackground": "assets/backgrounds/rooms/eh_lodge_quay_blended.png",
@@ -349,6 +433,9 @@
           "npcType": "phone",
           "avatar": "assets/characters/pieter_vos_headshot.png",
           "phoneId": "player_phone",
+          "itemsHeld": [
+            { "type": "technique_card", "id": "card_fake_page", "name": "Technique: Fake sign-in page", "technique_card": "fake_page", "sprite": "page-builder", "takeable": true, "observations": "A familiar page can belong to someone else. Read the address before you sign in." }
+          ],
           "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
           "currentKnot": "start",
           "voice": {
@@ -372,7 +459,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "Bags, then. Picks work, but not with the owner watching. Leave a thing of theirs well inside their room. Ask me how the kit works.",
-                "targetKnot": "tool_bags"
+                "targetKnot": "tool_bags", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -382,7 +469,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "Locked screens. People guard phones more closely than souls. A PIN is usually a date, day then month. Ask me how the kit works.",
-                "targetKnot": "tool_devices"
+                "targetKnot": "tool_devices", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -392,7 +479,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask me how the kit works.",
-                "targetKnot": "tool_raffle"
+                "targetKnot": "tool_raffle", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -402,7 +489,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. Ask me how the kit works.",
-                "targetKnot": "tool_vestry"
+                "targetKnot": "tool_vestry", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -412,7 +499,7 @@
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "Siobhan's office is locked to anyone without a card. Ask me how the kit works.",
-                "targetKnot": "tool_office"
+                "targetKnot": "tool_office", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -421,7 +508,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "You're through the vestry door. That new row on the log is you, under someone else's name. It says whose print, not whose hand."
+                "message": "You're through the vestry door. That new row on the log is you, under someone else's name. It says whose print, not whose hand.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -431,7 +518,7 @@
               "sendTimedMessage": {
                 "delay": 8000,
                 "message": "They know someone's asking. I'd tell you not to panic, but I never do.",
-                "targetKnot": "circle_warned"
+                "targetKnot": "circle_warned", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -511,11 +598,11 @@
             {
               "_why": "Playtest fix 6: the clicker lure worked but nothing said so. The first errand item any member carries off tells the player the owner is away. npc_picked_up data carries itemId (npc-needs.js).",
               "eventPattern": "npc_picked_up:*",
-              "condition": "data.itemId.includes('lodge_lv_') && globalVars.eh_briefing_done === true && globalVars.pq_finale !== true",
+              "condition": "data.itemId.includes('lodge_lv_') && globalVars.lodge_evening_started === true && globalVars.pq_finale !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "They've gone to put it away. Their things are on their own until they're back.", "urgent": true
+                "message": "They've gone to put it away. Their things are on their own until they're back.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -525,7 +612,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "One honest member trusts you now. The rite is opening. Finish up here, then go below.", "urgent": true
+                "message": "One honest member trusts you now. The rite is opening. Finish up here, then go below.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -535,39 +622,39 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "The last bell's gone. They're starting without you. Go below when you're ready."
+                "message": "The last bell's gone. They're starting without you. Go below when you're ready.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
               "_why": "Fridge lure: the bar fridge's food goes to the hungry member nearest the drop (lure nearest), so the handler says plainly who took a slice. One mapping per eater (the condition cannot name a dynamic NPC). Each fires only when the serve carries data.lure === 'nearest' (set only on food from a lure fridge), so unlured food never produces the line. Appended last.",
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_quayle'",
-              "sendTimedMessage": { "delay": 800, "message": "Quayle took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Quayle took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_menon'",
-              "sendTimedMessage": { "delay": 800, "message": "Menon took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Menon took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_oduya'",
-              "sendTimedMessage": { "delay": 800, "message": "Oduya took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Oduya took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_wrona'",
-              "sendTimedMessage": { "delay": 800, "message": "Wrona took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Wrona took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_hargreaves'",
-              "sendTimedMessage": { "delay": 800, "message": "Hargreaves took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Hargreaves took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_secretary'",
-              "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice." }
+              "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale" }
             },
             {
               "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. At go below it is ticked only if the player told the handler (rite_call), else skipped, which shows it struck through as \"too late\"; the tide opens the rite with no way to decline, so the tide never unlocks it. Appended last.",
@@ -648,7 +735,7 @@
                   "delay": 1500,
                   "message": "That was the odd-job man. The tide does that to some of the locals. You couldn't have stopped it. Keep working the members.",
                   "targetKnot": "hub",
-                  "waitUntilIdle": true
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
               },
               {
@@ -662,7 +749,7 @@
                   "delay": 9000,
                   "message": "Walter at the spring tide, Eddie tonight. It's the family, and it tells you nothing about the circle. Keep on the members.",
                   "targetKnot": "hub",
-                  "waitUntilIdle": true
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
               },
               {
@@ -676,7 +763,7 @@
                   "delay": 9000,
                   "message": "Walter at the spring tide, Eddie tonight. It's the family, and it tells you nothing about the circle. Keep on the members.",
                   "targetKnot": "hub",
-                  "waitUntilIdle": true
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
                 }
               },
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "skipTask": "lodge_read_profiles"},
@@ -691,13 +778,60 @@
                 "onceOnly": true,
                 "sendTimedMessage": {
                   "delay": 4000,
-                  "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again."
+                  "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_eddie_met"
                 }
               },
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true", "skipTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true", "skipTask": "lodge_ready_below"},
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"}
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"},
+              {
+                "eventPattern": "global_variable_changed:lodge_public_mail",
+                "condition": "data.value === true && globalVars.lodge_public_mail && globalVars.lodge_public_prints && globalVars.lodge_public_coats && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
+                "onceOnly": true,
+                "setGlobal": {
+                  "lodge_public_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 9000,
+                  "message": "You've seen what they leave lying about. Now try what they lock away, and what they carry on them.",
+                  "targetKnot": "hub",
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:lodge_public_prints",
+                "condition": "data.value === true && globalVars.lodge_public_mail && globalVars.lodge_public_prints && globalVars.lodge_public_coats && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
+                "onceOnly": true,
+                "setGlobal": {
+                  "lodge_public_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 9000,
+                  "message": "You've seen what they leave lying about. Now try what they lock away, and what they carry on them.",
+                  "targetKnot": "hub",
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:lodge_public_coats",
+                "condition": "data.value === true && globalVars.lodge_public_mail && globalVars.lodge_public_prints && globalVars.lodge_public_coats && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
+                "onceOnly": true,
+                "setGlobal": {
+                  "lodge_public_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 9000,
+                  "message": "You've seen what they leave lying about. Now try what they lock away, and what they carry on them.",
+                  "targetKnot": "hub",
+                  "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
+                }
+              },
+              {"_why": "Blind play 9D item 2: the player's laptop desktop opened (container-minigame.js laptop_desktop_opened). A browser global nothing scored reads; it stops the laptop text below. Appended last.", "eventPattern": "laptop_desktop_opened", "condition": "globalVars.lodge_laptop_opened !== true", "setGlobal": {"lodge_laptop_opened": true}},
+              {"_why": "Blind play 9D item 2: the one early laptop text (timer lodge_laptop_nudge_t). Says what the laptop does, never where evidence is. Dropped at delivery if the laptop was opened meanwhile. Appended last.", "eventPattern": "global_variable_changed:lodge_laptop_nudge", "condition": "value === true && !globalVars.lodge_laptop_opened && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Your laptop can get into machines you can't walk up to. It needs a network first: open its Networks app and join the guest Wi-Fi.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_laptop_opened"}},
+              {"_why": "Gun warning (T4 2.1), text half 1 of 2: the founder's revolver taken from the library case. lodge_gun_told is the guard both halves share: the investigator's opening call sets it when the warning is spoken, and whichever text fires first sets it, so only one ever sends. Appended last.", "eventPattern": "item_picked_up:revolver", "condition": "data.itemId === 'lodge_revolver_founder' && !globalVars.lodge_gun_told", "onceOnly": true, "setGlobal": {"lodge_gun_told": true}, "sendTimedMessage": {"delay": 1500, "message": "Point that at anyone and the whole room comes at you. Search whoever goes down. One of them? You'll find what they carry. If not, it'll cost you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"_why": "Gun warning (T4 2.1), text half 2 of 2: the first draw (player-gun.js sets shot.warnGlobal lodge_gun_warned). Silent when the call or the pickup text already told the player (lodge_gun_told). Appended last.", "eventPattern": "global_variable_changed:lodge_gun_warned", "condition": "value === true && !globalVars.lodge_gun_told", "onceOnly": true, "setGlobal": {"lodge_gun_told": true}, "sendTimedMessage": {"delay": 1500, "message": "Point that at anyone and the whole room comes at you. Search whoever goes down. One of them? You'll find what they carry. If not, it'll cost you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"_why": "T5 slice 5, the Deep One's warning text (timer tide_deep_warn_t sets tide_deep_warned). The handler lives in the start room, so it registers at game start (game.js, start-room NPCs). No delay: it lands with the thud. Appended last.", "eventPattern": "global_variable_changed:tide_deep_warned", "condition": "value === true && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 0, "message": "Something came up out of the water by the quay steps. It is heading for the lodge. Get clear of it, or knock it down if it comes at you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
           ]
         },
         {
@@ -721,9 +855,9 @@
           "displayName": "Net-mender",
           "npcType": "person",
           "position": { "x": 9.0, "y": 4.8 },
-          "spriteSheet": "hamza_iqbal",
-          "spriteTalk": "assets/characters/hamza_iqbal_talk.png",
-          "spriteVisemes": "assets/characters/hamza_iqbal_visemes.png",
+          "spriteSheet": "net_mender",
+          "spriteTalk": "assets/characters/net_mender_talk.png",
+          "spriteVisemes": "assets/characters/net_mender_visemes.png",
           "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_netmender.json",
           "currentKnot": "start",
@@ -819,6 +953,50 @@
         }
       ]
     },
+<%# T5 slice 5 piece 5: the run-out and come-back when the Deep One is in (copied from test_tide_run_out's tide_maps; TIDE-S5-DECISIONS.md).
+    Every runner gets the same mapping set, appended last in its list, plus "globalVarOnKO": "<id>_down":
+      1 tide_deep_in: set <id>_fled, suspend needs, walk out to the slot's room (one shout per room, the first out, delay 0)
+      2 tide_deep_clear: walk back in from that room while <id>_fled
+      3 npc_arrived:<id>: clear <id>_fled and resume needs (on arrival, so a reload mid-return still finds <id>_fled)
+      4-7 repairs on game_loaded and room_entered:<home>: walk back when clear && fled, walk out when in && !clear.
+    A slot (exit room, delay, shout) is fixed by the room and the order within it, never by the deal, so all five suspects
+    differ only there (test/js/eh-lodge-tide-runners.test.mjs). Suspects also hold once their reveal chat is seen
+    (pq_<id>_seen: the server takes a member away once revealed and seen; DL51 bars pq_*_revealed here). No openDoor: nobody opens a door the player has not (a shut door is a doorway fade).
+    Nobody runs to lodge_vestry. The secretary stays in the office (its one door is the foyer's) and has none of these. %>
+<%
+  require 'json' # to_json below: plain-Ruby renders (JS tests) don't load it
+  tide_shout = "It's inside! Run!"
+  tide_maps = lambda do |id, home, exit_room, delay, shout, suspect|
+    # DL51: a member's record may not read pq_*_revealed or pq_finale. So a member is held by pq_<id>_seen (the server
+    # takes a member away once revealed and seen), and comes back only after a KO (tide_deep_down): a clear at the finale
+    # leaves fled members away, since the server sends standing members to the rite. Staff come back on any clear.
+    ok = "!globalVars.#{id}_down"
+    ok += " && !globalVars.pq_#{id}_seen" if suspect
+    back_if = suspect ? "globalVars.tide_deep_clear && globalVars.tide_deep_down" : "globalVars.tide_deep_clear"
+    # Room preload: a mapping may not mix agency (walk, bark) with a repeating state key (needs), so each step is a
+    # state half (setGlobal, needs) then an agency half, on the same event and condition.
+    slot = delay.positive? ? { "delayMs" => delay, "fireDuringMinigame" => true } : {}
+    base = { "onceOnly" => false, "cooldown" => 0 }
+    leave_if = { "condition" => "globalVars.tide_deep_in && !globalVars.tide_deep_clear && #{ok}" }.merge(base)
+    come_if = { "condition" => "#{back_if} && globalVars.#{id}_fled && #{ok}" }.merge(base)
+    loaded = { "fireOnlyWhenLoaded" => true }
+    # <id>_ran (never reset) lets the person's after-the-scare line say they ran only if they did (R1 m3)
+    leave = [leave_if.merge("setGlobal" => { "#{id}_fled" => true, "#{id}_ran" => true }, "needs" => "suspend"), leave_if.merge("walkOut" => { "to" => exit_room })]
+    come = [come_if.merge("needs" => "suspend"), come_if.merge("walkIn" => { "from" => exit_room, "arriveIfPresent" => true })]
+    on = ->(pattern, halves, extra = {}) { halves.map { |h| { "eventPattern" => pattern }.merge(extra).merge(h) } }
+    first = on.call("global_variable_changed:tide_deep_in", leave, slot)
+    first[1] = first[1].merge("bark" => tide_shout, "barkInRoomOnly" => true) if shout
+    first +
+      on.call("global_variable_changed:tide_deep_clear", come, slot) +
+      [{ "eventPattern" => "npc_arrived:#{id}", "condition" => "#{back_if} && globalVars.#{id}_fled",
+         "setGlobal" => { "#{id}_fled" => false }, "needs" => "resume" }.merge(base)] +
+      on.call("game_loaded", come, loaded) + on.call("game_loaded", leave, loaded) +
+      on.call("room_entered:#{home}", come) + on.call("room_entered:#{home}", leave)
+  end
+  tide_run = lambda do |id, home, exit_room, delay, shout, suspect = true|
+    tide_maps.call(id, home, exit_room, delay, shout, suspect).map(&:to_json).join(",\n            ")
+  end
+%>
     "lodge_foyer": {
       "ambientSound": "eh_house_tone",
       "ambientVolume": 0.5,
@@ -869,7 +1047,9 @@
             "x": 5,
             "y": 3.6
           },
-          "spriteSheet": "female_office_worker_v2",
+          "spriteSheet": "gwen_pryce",
+          "spriteTalk": "assets/characters/gwen_pryce_talk.png",
+          "spriteVisemes": "assets/characters/gwen_pryce_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_steward.json",
           "currentKnot": "start",
           "koImmune": true,
@@ -892,7 +1072,9 @@
             "lodge_hall",
             "lodge_bar"
           ],
+          "unlockable": ["lodge_cloakroom"],
           "itemsHeld": [
+            { "type": "technique_card", "id": "card_cover_story", "name": "Technique: Cover story", "technique_card": "cover_story", "sprite": "aes_hivis_hook1", "takeable": true, "observations": "A vest and a reason get you a long way. Ask who sent them, and ring to check." },
             {
               "type": "notes",
               "id": "lodge_hatch_printout", "noticeStyle": "paper",
@@ -901,6 +1083,15 @@
               "readable": true,
               "giveRequires": { "holding": "lodge_cloak_ticket" },
               "text": "Printed from the forum app. A page tucked among Delphine Oduya's sale catalogues."
+            },
+            {
+              "type": "keycard",
+              "id": "lodge_spare_card_gwen",
+              "name": "Spare staff card",
+              "takeable": true,
+              "card_id": "lodge_office_card",
+              "giveRequires": { "serverGlobal": { "name": "tech_authority_held" } },
+              "observations": "A spare staff card."
             },
             {
               "type": "key",
@@ -1041,7 +1232,37 @@
               "condition": "data.need === \"tea\"",
               "cooldown": 60000,
               "bark": "Kettle on, love. Won't be long."
-            }
+            },
+            <%= tide_run.call('ded_l_steward', 'lodge_foyer', 'lodge_hall', 0, true, false) %>
+          ],
+          "globalVarOnKO": "ded_l_steward_down"
+        },
+        <%# T5 slice 5: the Deep One (tideEvents fixed.deep), copied from test_tide_deep's dd_deep. Its spot is the foyer's lower-right corner, clear of
+            the four doors, Gwen's desk and the objects. Its own mappings show it (tide_deep_in) and clear the event (KO, finale), with repairs on load and
+            on entering the foyer; timers tide_deep_down_clear_t and tide_deep_finale_clear_t back the clears when the foyer is not loaded after a reload. %>
+        {
+          "id": "ded_l_tide_deep", "displayName": "Deep One", "npcType": "person", "position": { "x": 8.8, "y": 7.3 }, "spriteSheet": "deep_one",
+          "unlockableAvatar": false,
+          "storyPath": "scenarios/ink/generic-npc.json", "currentKnot": "start",
+          "_why": "T5 section 5: one creature, nobody's case (tideCreature), 24 HP, damage 4, slugger, leashed to the foyer. Shown by its own mappings on tide_deep_in; hidden again only by a clear without a fight.",
+          "tideCreature": true, "globalVarOnKO": "tide_deep_down", "koLine": "Sea water and weed. Nothing else.",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "keepHostileOnRespawn": true, "leash": true, "chaseRange": 700,
+            "aggroDistance": 192, "fightStyle": "slugger", "maxHP": 24, "attackDamage": 4, "attackCooldown": 2500, "chaseSpeed": 85, "revealGraceMs": 1500 } },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear === true && globalVars.tide_deep_down !== true", "setVisible": false },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_clear === true && globalVars.tide_deep_down !== true", "setVisible": false },
+            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_clear === true && globalVars.tide_deep_down !== true", "setVisible": false },
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true && globalVars.tide_deep_down !== true && globalVars.pq_finale !== true", "setGlobal": { "tide_deep_up": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["ded_l_tide_deep"] } ] },
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_down === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "global_variable_changed:tide_deep_down", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false }, "actions": [ { "type": "hint", "title": "The Deep One", "message": "The lodge is safe again." } ] },
+            { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true && globalVars.tide_deep_down !== true && globalVars.pq_finale !== true", "setGlobal": { "tide_deep_up": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["ded_l_tide_deep"] } ] },
+            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true && globalVars.tide_deep_down !== true && globalVars.pq_finale !== true", "setGlobal": { "tide_deep_up": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["ded_l_tide_deep"] } ] },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_down === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_down === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+            { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.tide_deep_in === true && globalVars.pq_finale === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } }
           ]
         }
       ],
@@ -1154,7 +1375,7 @@
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
                 "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                "flaggedNote": "Flagged. One clue saved in your casebook.",
                 "sortByTime": true,
                 "wrongNotes": {"named": "This row is in a member's own name. It doesn't show which computer they used.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [
@@ -1187,6 +1408,15 @@
           ],
           "contents": [
             {
+              "type": "text_file",
+              "id": "lodge_desk_signins",
+              "name": "Recent sign-ins",
+              "takeable": false,
+              "readable": true,
+              "text": "Desk login. Signed in now: front desk. Last night, float count: front desk. Last night, float count: bar till. Last night: guest PC.",
+              "onRead": { "setVariable": { "lodge_read_signins": true } }
+            },
+            {
               "type": "ops_log_terminal",
               "id": "lodge_proxy_log",
               "name": "Mail link log",
@@ -1201,6 +1431,7 @@
                 "flagCue": true,
                 "burnOnWrongFlag": true,
                 "burnMessage": "Wrong row. The office won't take another flag from you.",
+                "flaggedNote": "Flagged. Three clues saved in your casebook.",
                 "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
               }
             },
@@ -1215,6 +1446,29 @@
                   "lodge_gwen_mail"
                 ]
               }
+            }
+          ]
+        },
+        {
+          "type": "suitcase",
+          "id": "lodge_gwen_drawer",
+          "name": "Gwen's drawer",
+          "sprite": "exec_desk_drawer1",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 4.4,
+            "y": 3.0
+          },
+          "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs.",
+          "contents": [
+            {
+              "type": "lockpick",
+              "id": "lockpick",
+              "name": "Gwen's pick set",
+              "onePerType": true,
+              "takeable": true,
+              "observations": "Gwen's pick set. She'll want it back."
             }
           ]
         },
@@ -1256,6 +1510,25 @@
               "takeable": true,
               "card_id": "lodge_office_card",
               "observations": "A spare staff card."
+            },
+            {
+              "type": "rfid_cloner",
+              "id": "card_copier",
+              "name": "Card copier",
+              "onePerType": true,
+              "takeable": true,
+              "saved_cards": [],
+              "onPickup": { "setVariable": { "lodge_card_copier_held": true } },
+              "observations": "Saltgate's spare card copier, for reissuing badges."
+            },
+            {
+              "type": "key",
+              "id": "lodge_revolver_case_key",
+              "name": "Display case key",
+              "opens_lock": "lodge_revolver_case_lock",
+              "keyPins": [45, 25, 60, 35],
+              "takeable": true,
+              "observations": "A small key tagged for the display case in the library."
             }
           ]
         },
@@ -1279,6 +1552,33 @@
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\nHarbour office: tide notices to Morwenna Treloar, harbourmaster."
+        },
+        {
+          "type": "notes",
+          "id": "lodge_invoice_notice", "noticeStyle": "paper",
+          "name": "Notice: the invoice",
+          "sprite": "lodge_pinned_notice1",
+          "takeable": false,
+          "position": {
+            "x": 7.89,
+            "y": 0.85
+          },
+          "readable": true,
+          "text": "STAFF. An invoice came in last week marked PAY TODAY OR LOSE THE BOOKING. It was nearly paid. It was fake. If anything says pay now, ring the treasurer first, on the number you already have. S. Doyle, Secretary.",
+          "onRead": { "setVariable": { "lodge_read_invoice": true } }
+        },
+        {
+          "type": "notes",
+          "id": "lodge_staff_rota", "noticeStyle": "paper",
+          "name": "Staff rota",
+          "sprite": "rota_board1",
+          "takeable": true,
+          "position": {
+            "x": 1.03,
+            "y": 0.85
+          },
+          "readable": true,
+          "text": "Staff tonight. Gwen: front desk and cloaks. Kwame: bar. Siobhan: office. At close, Gwen and Kwame each count a till float."
         },
         {
           "type": "notes",
@@ -1327,6 +1627,34 @@
               "dy": -0.5
             }
           }
+        },
+        {
+          "type": "pc",
+          "id": "lodge_raffle_printer",
+          "name": "Raffle printer",
+          "host": "raffle01",
+          "network": "guest_wifi",
+          "sprite": "pnw_portable_printer1",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 1.9,
+            "y": 7.4
+          },
+          "observations": "Prints the raffle cards. It's on the guest Wi-Fi, like everything else in here.",
+          "contents": [
+            {
+              "type": "text_file", "id": "lodge_printer_jobs", "name": "Job list", "takeable": false, "readable": true,
+              "text": "Raffle cards x60. Raffle cards x60. Poster: LOST CAT. Answers to Dagon. Does not come when called.",
+              "observations": "What the printer has printed."
+            },
+            {
+              "type": "text_file", "id": "lodge_printer_update", "name": "Update page", "takeable": false, "readable": true,
+              "text": "Last update: installed ten weeks after the fix came out.",
+              "observations": "The printer's update page.",
+              "onRead": { "setVariable": { "lodge_read_update_page": true } }
+            }
+          ]
         },
         {
           "type": "sideboard",
@@ -1413,76 +1741,6 @@
           "droppable": true,
           "needsTag": "lodge_signing",
           "observations": "A copy of the speaker's book, left for Mei Lin Hargreaves to have signed. It goes on the signing table, and stays there once she has put it down. Put it down well inside the library, near her, never in a doorway."
-        },
-        {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_quayle", "noticeStyle": "paper",
-          "name": "Raffle card: Prof. H. Quayle",
-          "sprite": "qr_card",
-          "position": {
-            "x": 1.31,
-            "y": 3.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_quayle",
-          "observations": "A Members' Night raffle card with a QR code, made out to Prof. H. Quayle. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
-        },
-        {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_menon", "noticeStyle": "paper",
-          "name": "Raffle card: R. Menon",
-          "sprite": "qr_card",
-          "position": {
-            "x": 2.31,
-            "y": 3.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_menon",
-          "observations": "A Members' Night raffle card with a QR code, made out to R. Menon. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
-        },
-        {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_oduya", "noticeStyle": "paper",
-          "name": "Raffle card: D. Oduya",
-          "sprite": "qr_card",
-          "position": {
-            "x": 3.31,
-            "y": 3.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_oduya",
-          "observations": "A Members' Night raffle card with a QR code, made out to D. Oduya. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
-        },
-        {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_wrona", "noticeStyle": "paper",
-          "name": "Raffle card: T. Wrona",
-          "sprite": "qr_card",
-          "position": {
-            "x": 1.81,
-            "y": 4.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_wrona",
-          "observations": "A Members' Night raffle card with a QR code, made out to T. Wrona. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
-        },
-        {
-          "type": "hq_poster_postit",
-          "id": "lodge_raffle_card_hargreaves", "noticeStyle": "paper",
-          "name": "Raffle card: M. L. Hargreaves",
-          "sprite": "qr_card",
-          "position": {
-            "x": 2.81,
-            "y": 4.85
-          },
-          "takeable": true,
-          "droppable": true,
-          "needsTag": "lodge_raffle_hargreaves",
-          "observations": "A Members' Night raffle card with a QR code, made out to M. L. Hargreaves. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
         },
         {
           "_comment": "S8 tea: Gwen's only tea source was lodge_bar_kettle, two rooms away, so her tea parked no_source until the bar loaded. A kettle on the front desk loads with her. Between the front-desk PC and the phone; clear floor in front.",
@@ -1573,7 +1831,9 @@
             "x": 7.4,
             "y": 3.4
           },
-          "spriteSheet": "male_nerd_v2",
+          "spriteSheet": "ravi_menon",
+          "spriteTalk": "assets/characters/ravi_menon_talk.png",
+          "spriteVisemes": "assets/characters/ravi_menon_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_menon.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
@@ -1652,6 +1912,10 @@
             {
               "planted": "lodge_keylogger_b",
               "on": "lodge_av_dock"
+            },
+            {
+              "planted": "lodge_kwame_keylogger",
+              "on": "lodge_av_dock"
             }
           ],
           "eventMappings": [
@@ -1660,7 +1924,7 @@
               "eventPattern": "lockpick_used_in_view",
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
-              "condition": "data.lockable.scenarioData.id === 'lodge_menon_bag' && globalVars.pq_ded_l_menon_taken !== true",
+              "condition": "data.lockable.scenarioData.id === 'lodge_menon_bag' && globalVars.pq_ded_l_menon_taken !== true && !globalVars.tide_deep_up",
               "onceOnly": false,
               "cooldown": 250
             },
@@ -1688,7 +1952,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_menon\" && data.tag === \"lodge_raffle_menon\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_menon",
@@ -1696,7 +1959,7 @@
                 "kind": "credential",
                 "address": "r.menon",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens his AV laptop in the hall and his profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned. I'd have preferred a decent HDMI cable."
             },
@@ -1713,7 +1976,7 @@
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
               },
-              "actions": [{ "type": "hint", "title": "Keylogger", "message": "Your keylogger has recorded a sign-in. It is in the Capture log." }]
+              "actions": [{ "type": "hint", "title": "Keylogger", "message": "Your keylogger has recorded Ravi Menon's sign-in. It is in Catches, and the same password opens his AV laptop in the hall." }]
             },
             {
               "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
@@ -1750,8 +2013,17 @@
               "cooldown": 20000,
               "overMinigame": true,
               "bark": "Right. Back to my bag."
-            }
-          ]
+            },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_menon",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Ravi Menon's login is in Catches. It opens his AV laptop in the hall and his profile on the members' portal PC in the foyer." }]
+            },
+            <%= tide_run.call('ded_l_menon', 'lodge_hall', 'lodge_library', 0, true) %>
+          ],
+          "globalVarOnKO": "ded_l_menon_down"
         }
       ],
       "objects": [
@@ -1777,6 +2049,7 @@
           "fingerprintOwner": "lodge_print_b",
           "puzzle_graph_unlocks": "lodge_vestry",
           "fingerprintOwnerName": "R. Menon",
+          "fingerprintNote": "A fingerprint reader may take it for theirs.",
           "fingerprintDifficulty": "easy"
         },
         {
@@ -1865,6 +2138,21 @@
           }
         },
         {
+          "type": "notes",
+          "id": "lodge_av_quickstart", "noticeStyle": "paper",
+          "name": "AV desk quick-start",
+          "sprite": "notes6",
+          "takeable": true,
+          "position": {
+            "x": 5.16,
+            "y": 4.02,
+            "elevation": 17
+          },
+          "readable": true,
+          "text": "Projector and speakers: switch on at the wall first. The mixer's settings page uses the login printed on the sticker underneath. Nobody has changed it since it came out of the box.",
+          "onRead": { "setVariable": { "lodge_read_quickstart": true } }
+        },
+        {
           "type": "laptop",
           "id": "lodge_av_laptop",
           "name": "AV laptop",
@@ -1924,9 +2212,10 @@
           "locked": false,
           "requiresItem": [
             "lodge_keylogger_a",
-            "lodge_keylogger_b"
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
           "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty.",
           "consumesItem": true,
@@ -2175,7 +2464,9 @@
             "x": 2.9,
             "y": 3.9
           },
-          "spriteSheet": "male_office_worker_v2",
+          "spriteSheet": "kwame_mensah",
+          "spriteTalk": "assets/characters/kwame_mensah_talk.png",
+          "spriteVisemes": "assets/characters/kwame_mensah_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
           "creds": { "username": "k.mensah", "password": "<%= dc_barman_pw %>" },
           "currentKnot": "start",
@@ -2186,14 +2477,27 @@
               "eventPattern": "npc_shrugged_off:ded_l_barman",
               "onceOnly": true,
               "bark": "I pour the drinks. Staff, not a member."
-            }
+            },
+            <%= tide_run.call('ded_l_barman', 'lodge_bar', 'lodge_terrace', 0, true, false) %>
           ],
+          "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
             "x": 2.9,
             "y": 3.9,
             "room": "lodge_bar"
           },
           "itemsHeld": [
+            {
+              "type": "usb",
+              "id": "lodge_kwame_keylogger",
+              "name": "Keylogger",
+              "sprite": "keylogger_flat",
+              "takeable": true,
+              "giveRequires": { "anyOf": [ { "serverGlobal": "pq_ded_l_barman_handed" }, { "serverGlobal": "tech_cover_story_held" } ] },
+              "observations": "Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me."
+            },
+            { "type": "technique_card", "id": "card_guessable", "name": "Technique: Guessable passwords", "technique_card": "guessable_passwords", "sprite": "technique_icon_password", "takeable": true, "observations": "People pick passwords from their own lives. Use words nobody could learn by chatting to you." },
+            { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done without question. Find out from them directly before you act." },
             {
               "type": "notes",
               "id": "lodge_kwame_menon_card",
@@ -2273,7 +2577,9 @@
             "x": 3.4,
             "y": 5.6
           },
-          "spriteSheet": "female_blowse_v2",
+          "spriteSheet": "delphine_oduya",
+          "spriteTalk": "assets/characters/delphine_oduya_talk.png",
+          "spriteVisemes": "assets/characters/delphine_oduya_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
@@ -2350,7 +2656,7 @@
               "eventPattern": "lockpick_used_in_view",
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
-              "condition": "data.lockable.scenarioData.id === 'lodge_oduya_briefcase'",
+              "condition": "data.lockable.scenarioData.id === 'lodge_oduya_briefcase' && !globalVars.tide_deep_up",
               "onceOnly": false,
               "cooldown": 250
             },
@@ -2384,7 +2690,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_oduya\" && data.tag === \"lodge_raffle_oduya\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_oduya",
@@ -2392,7 +2697,7 @@
                 "kind": "credential",
                 "address": "d.oduya",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens her profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned. I'll be checking it's a true first edition."
             },
@@ -2408,8 +2713,17 @@
               "eventPattern": "npc_attacked:ded_l_oduya",
               "onceOnly": true,
               "bark": "You think I'm one of them? In my trade, a claim without provenance is worth nothing."
-            }
-          ]
+            },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_oduya",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Delphine Oduya's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
+            },
+            <%= tide_run.call('ded_l_oduya', 'lodge_bar', 'lodge_terrace', 1700, false) %>
+          ],
+          "globalVarOnKO": "ded_l_oduya_down"
         },
         {
           "id": "ded_l_wrona",
@@ -2419,7 +2733,9 @@
             "x": 5.9,
             "y": 5.6
           },
-          "spriteSheet": "male_security_guard_v2",
+          "spriteSheet": "tomasz_wrona",
+          "spriteTalk": "assets/characters/tomasz_wrona_talk.png",
+          "spriteVisemes": "assets/characters/tomasz_wrona_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
@@ -2481,7 +2797,7 @@
               "eventPattern": "lockpick_used_in_view",
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
-              "condition": "data.lockable.scenarioData.id === 'lodge_wrona_duffel'",
+              "condition": "data.lockable.scenarioData.id === 'lodge_wrona_duffel' && !globalVars.tide_deep_up",
               "onceOnly": false,
               "cooldown": 250
             },
@@ -2508,7 +2824,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_wrona\" && data.tag === \"lodge_raffle_wrona\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_wrona",
@@ -2516,7 +2831,7 @@
                 "kind": "credential",
                 "address": "t.wrona",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens his profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned. I never win anything ashore."
             },
@@ -2564,8 +2879,17 @@
             { "_comment": "Held from the moment the terrace fight is set off until it is over, so no errand walks Wrona into it.", "eventPattern": "global_variable_changed:lodge_deep_a_armed", "condition": "value === true", "onceOnly": false, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_ko_deep_a", "condition": "value === true", "onceOnly": false, "needs": "resume" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "needs": "resume" },
-            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "needs": "resume" }
-          ]
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "needs": "resume" },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_wrona",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Tomasz Wrona's login is in Catches. It opens his profile on the members' portal PC in the foyer." }]
+            },
+            <%= tide_run.call('ded_l_wrona', 'lodge_bar', 'lodge_terrace', 600, false) %>
+          ],
+          "globalVarOnKO": "ded_l_wrona_down"
         }
       ],
       "objects": [
@@ -2615,6 +2939,7 @@
           "fingerprintOwner": "lodge_print_a",
           "puzzle_graph_unlocks": "lodge_vestry",
           "fingerprintOwnerName": "H. Quayle",
+          "fingerprintNote": "A fingerprint reader may take it for theirs.",
           "fingerprintDifficulty": "easy"
         },
         {
@@ -3214,7 +3539,9 @@
             "x": 3.6,
             "y": 4.0
           },
-          "spriteSheet": "female_scientist_v2",
+          "spriteSheet": "harriet_quayle",
+          "spriteTalk": "assets/characters/harriet_quayle_talk.png",
+          "spriteVisemes": "assets/characters/harriet_quayle_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
@@ -3276,7 +3603,7 @@
               "eventPattern": "lockpick_used_in_view",
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
-              "condition": "data.lockable.scenarioData.id === 'lodge_quayle_handbag'",
+              "condition": "data.lockable.scenarioData.id === 'lodge_quayle_handbag' && !globalVars.tide_deep_up",
               "onceOnly": false,
               "cooldown": 250
             },
@@ -3303,7 +3630,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_quayle\" && data.tag === \"lodge_raffle_quayle\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_quayle",
@@ -3311,7 +3637,7 @@
                 "kind": "credential",
                 "address": "h.quayle",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens her profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned. The committee will say I fixed it."
             },
@@ -3335,8 +3661,17 @@
               "onceOnly": true,
               "cooldown": 0,
               "bark": "Some people praise a book they haven't read."
-            }
-          ]
+            },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_quayle",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Prof. Quayle's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
+            },
+            <%= tide_run.call('ded_l_quayle', 'lodge_library', 'lodge_hall', 0, true) %>
+          ],
+          "globalVarOnKO": "ded_l_quayle_down"
         },
         {
           "id": "ded_l_hargreaves",
@@ -3346,7 +3681,9 @@
             "x": 6.6,
             "y": 5.4
           },
-          "spriteSheet": "female_telecom_v2",
+          "spriteSheet": "mei_lin_hargreaves",
+          "spriteTalk": "assets/characters/mei_lin_hargreaves_talk.png",
+          "spriteVisemes": "assets/characters/mei_lin_hargreaves_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves.json",
           "currentKnot": "start",
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
@@ -3412,7 +3749,7 @@
               "eventPattern": "lockpick_used_in_view",
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
-              "condition": "data.lockable.scenarioData.id === 'lodge_hargreaves_tote'",
+              "condition": "data.lockable.scenarioData.id === 'lodge_hargreaves_tote' && !globalVars.tide_deep_up",
               "onceOnly": false,
               "cooldown": 250
             },
@@ -3446,7 +3783,6 @@
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_hargreaves\" && data.tag === \"lodge_raffle_hargreaves\"",
-              "onceOnly": true,
               "cooldown": 0,
               "addCapture": {
                 "targetId": "ded_l_hargreaves",
@@ -3454,7 +3790,7 @@
                 "kind": "credential",
                 "address": "m.hargreaves",
                 "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens her profile on the members' portal PC in the foyer."
               },
               "bark": "Scanned! A signed first edition, imagine!"
             },
@@ -3477,8 +3813,17 @@
               "condition": "data.targetId === \"lodge_catalogue_pc\"",
               "cooldown": 60000,
               "bark": "I'll put tonight's photos up on the catalogue PC."
+            },
+            {
+              "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
+              "eventPattern": "capture_confirmed:ded_l_hargreaves",
+              "onceOnly": true,
+              "cooldown": 0,
+              "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Mei Lin Hargreaves's login is in Catches. It opens her profile on the members' portal PC in the foyer." }]
             }
-          ]
+            , <%= tide_run.call('ded_l_hargreaves', 'lodge_library', 'lodge_hall', 1100, false) %>
+          ],
+          "globalVarOnKO": "ded_l_hargreaves_down"
         }
       ],
       "objects": [
@@ -3831,6 +4176,39 @@
           ]
         },
         {
+          "type": "suitcase",
+          "id": "lodge_revolver_case",
+          "name": "Revolver display case",
+          "takeable": false,
+          "position": {
+            "x": 8.9,
+            "y": 2.4
+          },
+          "observations": "A glass display case with a brass label: \"The Founder's Service Revolver\".",
+          "emptyText": "The founder's revolver is gone. Only the brass label is left.",
+          "sprite": "hce_display_case1",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_revolver_case_lock",
+          "keyPins": [
+            45,
+            25,
+            60,
+            35
+          ],
+          "difficulty": "easy",
+          "contents": [
+            {
+              "type": "revolver",
+              "id": "lodge_revolver_founder",
+              "name": "Service revolver",
+              "onePerType": true,
+              "takeable": true,
+              "observations": "An old service revolver, loaded, six rounds."
+            }
+          ]
+        },
+        {
           "type": "notes",
           "id": "lodge_item_35", "noticeStyle": "paper",
           "name": "Printout",
@@ -3886,7 +4264,9 @@
             "x": 4.0,
             "y": 4.4
           },
-          "spriteSheet": "female_nurse1_v2",
+          "spriteSheet": "siobhan_doyle",
+          "spriteTalk": "assets/characters/siobhan_doyle_talk.png",
+          "spriteVisemes": "assets/characters/siobhan_doyle_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary.json",
           "currentKnot": "start",
           "koImmune": true,
@@ -3930,6 +4310,10 @@
             {
               "planted": "lodge_keylogger_b",
               "on": "lodge_siobhan_dock"
+            },
+            {
+              "planted": "lodge_kwame_keylogger",
+              "on": "lodge_siobhan_dock"
             }
           ],
           "eventMappings": [
@@ -3966,7 +4350,7 @@
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
               },
-              "actions": [{ "type": "hint", "title": "Keylogger", "message": "Your keylogger has recorded a sign-in. It is in the Capture log." }]
+              "actions": [{ "type": "hint", "title": "Keylogger", "message": "Your keylogger has recorded Siobhan's sign-in. It is in Catches, and it opens her PC and the Forum admin PC, both in the office." }]
             },
             {
               "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
@@ -3987,14 +4371,37 @@
               "condition": "data.need === \"tea\"",
               "cooldown": 60000,
               "bark": "I'm parched. Back in a minute."
-            }
+            },
+            <%# TIDE R1 M2, S5F: while the Deep One is in, Siobhan stays at her desk (no shout). needs "suspend_at_post"
+                holds her at once at her desk; away, she walks home starting nothing on the way and is held on arrival.
+                The engine saves the hold (needs_hold_<id>) when it is asked for, so a reload holds her where she spawns,
+                her desk. game_loaded and room_entered:lodge_office ask again (her needs state may not exist when
+                tide_deep_in fires). The resume-if-away and npc_returned_post entries are spare, kept with a false
+                condition so no index in her list moves. Appended last. %>
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "npc_returned_post:ded_l_secretary", "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
+            { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "room_entered:lodge_office", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
+            { "eventPattern": "room_entered:lodge_office", "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "resume" }
           ]
         }
       ],
       "objects": [
         {
           "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
-          "takeable": false, "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
+          "takeable": false, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
+          "services": [
+            {
+              "name": "forum_web", "label": "Forum", "port": 443, "product": "Threadmill Forum", "version": "2.1",
+              "weaknesses": [
+                { "id": "old_build", "class": "unpatched", "severity": "high", "summary": "The forum is an old build with a published admin-reset fault.",
+                  "grants": { "session": { "account": "ded_l_secretary", "access": "user" } } }
+              ]
+            }
+          ],
           "observations": "The PC Siobhan runs the members' forum from.",
           "contents": [
             {
@@ -4019,7 +4426,7 @@
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
                 "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Gwen is staff, not a member. Saved as a lead: Oduya posts to Tidings from the Taproom PC. Stay near Oduya, then read Tidings on the catalogue PC.",
+                "flaggedNote": "Flagged. One clue saved in your casebook.",
                 "sortByTime": true,
                 "wrongNotes": {"named": "This row is in a member's own name. It doesn't show which computer they used.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
@@ -4030,12 +4437,32 @@
         {
           "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
           "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
+          "services": [
+            {
+              "name": "door_admin", "label": "Door admin", "port": 8080, "product": "Latchwell Controller", "version": "1.4",
+              "weaknesses": [
+                { "id": "old_firmware", "class": "unpatched", "severity": "medium", "summary": "The controller runs old firmware with a published login bypass.",
+                  "grants": { "session": { "account": "ded_l_secretary", "access": "user" } } }
+              ]
+            }
+          ],
           "observations": "A small box under the desk that runs the door cards. It takes commands only from a signed-in session on the lodge network.",
+          "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "contents": [
             {
               "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "takeable": false,
               "observations": "The door controller's reader log.",
-              "minigameData": { "logSource": "door_controller" }
+              "_comment": "Payoff audit: the same log as the office panel (lodge_door_log), reached over the network. Same row, same done-global, so whichever is flagged first lands menon_w and oduya_w once (t_lodge_02/03 are once) and the other shows it flagged.",
+              "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
+              "minigameData": {
+                "logSource": "door_controller",
+                "anomaly": { "rowId": "s7" },
+                "flagActionLabel": "Flag it",
+                "instructionText": "Hall, terrace, vestry: members' cards. Sea steps: no cards enrolled. Select the row that does not fit, press Flag it, then press CONFIRM.",
+                "flagCue": true,
+                "flaggedNote": "Flagged. Two clues saved in your casebook.",
+                "flagActions": [ { "type": "set_global", "key": "lodge_door_log_done", "value": true } ]
+              }
             }
           ]
         },
@@ -4054,6 +4481,7 @@
           "fingerprintOwner": "lodge_print_c",
           "puzzle_graph_unlocks": "lodge_vestry",
           "fingerprintOwnerName": "S. Doyle",
+          "fingerprintNote": "A fingerprint reader may take it for theirs.",
           "fingerprintDifficulty": "easy"
         },
         {
@@ -4150,9 +4578,10 @@
           "locked": false,
           "requiresItem": [
             "lodge_keylogger_a",
-            "lodge_keylogger_b"
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary",
           "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
           "consumesItem": true,
@@ -4272,6 +4701,7 @@
             "flagActionLabel": "Flag it",
             "instructionText": "Hall, terrace, vestry: members' cards. Sea steps: no cards enrolled. Select the row that does not fit, press Flag it, then press CONFIRM.",
             "flagCue": true,
+            "flaggedNote": "Flagged. Two clues saved in your casebook.",
             "flagActions": [
               {
                 "type": "set_global",
@@ -4311,6 +4741,7 @@
       "locked": true,
       "lockType": "key",
       "requires": "lodge_cloak_lock",
+      "npcUnlockRequires": { "serverGlobal": { "name": "tech_urgency_held" } },
       "keyPins": [
         40,
         30,
@@ -4376,6 +4807,38 @@
             { "type": "notes", "id": "lodge_coat_empty_hooks", "noticeStyle": "panel", "noObservations": true, "name": "Empty hooks", "takeable": false, "readable": true, "addToNotes": false, "text": "Ravi Menon's and Tomasz Wrona's hooks are empty. Their coats are not here." }
           ],
           "sprite": "coat_stand1"
+        },
+        {
+          "type": "suitcase",
+          "id": "lodge_unclaimed_box",
+          "name": "Unclaimed box",
+          "sprite": "office-misc-box1",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 3.1,
+            "y": 4.5
+          },
+          "observations": "Unclaimed since last year's murder-mystery night.",
+          "contents": [
+            {
+              "type": "fingerprint_kit",
+              "id": "fingerprint_kit",
+              "name": "Fingerprint kit",
+              "onePerType": true,
+              "takeable": true,
+              "observations": "A murder-mystery kit. The powder's still good."
+            },
+            {
+              "type": "pc",
+              "id": "lodge_travel_router",
+              "name": "Travel router",
+              "sprite": "rogue_ap_tucked",
+              "takeable": true,
+              "rogueDevice": true,
+              "observations": "Someone's travel router. It'll plug into any socket in the building."
+            }
+          ]
         },
         {
           "type": "notes",
@@ -4455,7 +4918,7 @@
             "anomaly": {"rowId": "s2"},
             "flagActionLabel": "Flag it",
             "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
-            "flaggedNote": "Saved as a lead. Someone tried the vestry door who had no business there.",
+            "flaggedNote": "Flagged. Two clues saved in your casebook.",
             "flagCue": true,
             "flagActions": [
               {
@@ -4757,6 +5220,8 @@
           "unlockableAvatar": false,
           "position": { "x": 17.8, "y": 5.9 },
           "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteTalk": "assets/characters/harriet_quayle_talk.png",
+          "spriteVisemes": "assets/characters/harriet_quayle_visemes.png",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
           "currentKnot": "quayle_unmask"
@@ -4768,6 +5233,8 @@
           "unlockableAvatar": false,
           "position": { "x": 16.3, "y": 4.5 },
           "spriteSheet": "male_hacker_hood_down_v2",
+          "spriteTalk": "assets/characters/ravi_menon_talk.png",
+          "spriteVisemes": "assets/characters/ravi_menon_visemes.png",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
           "currentKnot": "menon_unmask"
@@ -4779,6 +5246,8 @@
           "unlockableAvatar": false,
           "position": { "x": 17.6, "y": 4.5 },
           "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteTalk": "assets/characters/delphine_oduya_talk.png",
+          "spriteVisemes": "assets/characters/delphine_oduya_visemes.png",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
           "currentKnot": "oduya_unmask"
@@ -4790,6 +5259,8 @@
           "unlockableAvatar": false,
           "position": { "x": 17.7, "y": 7.6 },
           "spriteSheet": "male_hacker_hood_down_v2",
+          "spriteTalk": "assets/characters/tomasz_wrona_talk.png",
+          "spriteVisemes": "assets/characters/tomasz_wrona_visemes.png",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
           "currentKnot": "wrona_unmask"
@@ -4801,6 +5272,8 @@
           "unlockableAvatar": false,
           "position": { "x": 16.4, "y": 7.4 },
           "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteTalk": "assets/characters/mei_lin_hargreaves_talk.png",
+          "spriteVisemes": "assets/characters/mei_lin_hargreaves_visemes.png",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
           "currentKnot": "hargreaves_unmask"
@@ -5153,7 +5626,12 @@ CREDITS
     "operation": "MEMBERS' NIGHT",
     "ticker": ["HARBOUR SOCIETY INCIDENT REVIEW", "TIDE TABLES UNDER REVIEW", "NO FURTHER ACTION"]
   },
-  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide", "lodge_grade", "lodge_lost_ids"],
+  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide", "lodge_grade", "lodge_lost_ids",
+    "eh_lodge_t_default_logins", "eh_lodge_t_missing_updates", "eh_lodge_t_guessable_passwords", "eh_lodge_t_shared_accounts", "eh_lodge_t_leftover_accounts",
+    "eh_lodge_t_read_in_clear", "eh_lodge_t_urgency", "eh_lodge_t_cover_story", "eh_lodge_t_borrowed_authority", "eh_lodge_t_fake_page",
+    "eh_lodge_k_default_logins", "eh_lodge_k_missing_updates", "eh_lodge_k_guessable_passwords", "eh_lodge_k_shared_accounts", "eh_lodge_k_leftover_accounts",
+    "eh_lodge_k_read_in_clear", "eh_lodge_k_urgency", "eh_lodge_k_cover_story", "eh_lodge_k_borrowed_authority", "eh_lodge_k_fake_page",
+    "eh_lodge_u_tension_wrench", "eh_lodge_role"],
   "catchHint": false,
   "catchFirstWarning": "{name} can see you. Open it when they look away.",
   "music": {
@@ -5183,9 +5661,10 @@ CREDITS
             { "text": "The tide went out the way it came in." },
             { "text": "Your handler: The circle is beaten, and no innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'clean'" },
             { "text": "Your handler: One innocent member was knocked out tonight. The circle is beaten.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 1" },
-            { "text": "Your handler: One of the circle got away tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
+            { "text": "Your handler: One of the circle was still free when the rite began. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
             { "text": "Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_altar_waves === 1" },
-            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim'" }
+            { "text": "Your handler: You stopped the rite, but two of the circle were still free when it began. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
+            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos !== 0 || globalVars.lodge_grade === 'grim' && globalVars.pq_altar_waves !== 0" }
           ]
         },
         "credits": [
@@ -5210,7 +5689,9 @@ CREDITS
             { "text": "You copied a door card from a pocket you never touched. Cards that answer any reader in range want a shielded wallet.", "condition": "globalVars.lodge_siobhan_clone_done" }
           ] },
           { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" },
-          {"text": "Eddie Tarrant was never in the circle. The tide took him anyway. We'll tell his mother he drowned. It's nearly true.", "style": "entry", "condition": "globalVars.lodge_deep_a_turned === true"}
+          {"text": "Eddie Tarrant was never in the circle. The tide took him anyway. We'll tell his mother he drowned. It's nearly true.", "style": "entry", "condition": "globalVars.lodge_deep_a_turned === true"},
+          <%# Task lodge_case_solved completes only at go-below with no mistakes, which is exactly grade clean %>
+          { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
@@ -5245,7 +5726,8 @@ CREDITS
             { "text": "You copied a door card from a pocket you never touched. Cards that answer any reader in range want a shielded wallet.", "condition": "globalVars.lodge_siobhan_clone_done" }
           ] },
           { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" },
-          {"text": "Eddie Tarrant was never in the circle. The tide took him anyway. We'll tell his mother he drowned. It's nearly true.", "style": "entry", "condition": "globalVars.lodge_deep_a_turned === true"}
+          {"text": "Eddie Tarrant was never in the circle. The tide took him anyway. We'll tell his mother he drowned. It's nearly true.", "style": "entry", "condition": "globalVars.lodge_deep_a_turned === true"},
+          { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
       }<% end %>
     ]
@@ -5781,7 +6263,8 @@ CREDITS
               "via": "trigger",
               "id": "t_lodge_02",
               "place": "the door controller in the secretary's office",
-              "room": "lodge_office"
+              "room": "lodge_office",
+              "remotePc": "lodge_doorctl_pc"
             },
             {
               "via": "trigger",
@@ -5878,7 +6361,8 @@ CREDITS
               "via": "trigger",
               "id": "t_lodge_03",
               "place": "the door controller in the secretary's office",
-              "room": "lodge_office"
+              "room": "lodge_office",
+              "remotePc": "lodge_doorctl_pc"
             },
             {
               "via": "trigger",
@@ -6444,6 +6928,38 @@ CREDITS
           "slot": "W",
           "source": "ded_l_barman"
         }
+      },
+      "lodge_hs_kwame_wrona_terrace": {
+        "text": "Kwame says Tomasz was out on the terrace with his pipe when the tide bell rang.",
+        "label": "Kwame says: Tomasz was on the terrace",
+        "debriefText": "Kwame told you Tomasz was out on the terrace when the tide bell rang. He wasn't: Tomasz was on the vestry reader at the bell.",
+        "subject": "ded_l_wrona",
+        "source": "ded_l_barman",
+        "hearsay": {
+          "suspect": "ded_l_wrona",
+          "clue": "w_mark",
+          "slot": "W",
+          "source": "ded_l_barman",
+          "says": "clean",
+          "markClue": "w_mark",
+          "said": "Out on the terrace at the bell"
+        }
+      },
+      "lodge_hs_oduya_hargreaves_codex": {
+        "text": "Delphine says Mei Lin has been showing people a photocopied leaf of the Codex.",
+        "label": "Delphine says: Mei Lin shows a Codex leaf",
+        "debriefText": "Delphine told you Mei Lin was carrying a photocopied leaf of the Codex. There was no Codex leaf in Mei Lin's bag.",
+        "subject": "ded_l_hargreaves",
+        "source": "ded_l_oduya",
+        "hearsay": {
+          "suspect": "ded_l_hargreaves",
+          "clue": "b_mark",
+          "slot": "B",
+          "source": "ded_l_oduya",
+          "says": "mark",
+          "markClue": "b_mark",
+          "said": "Shows people a photocopied Codex leaf"
+        }
       }
     },
     "deduction": {
@@ -6905,8 +7421,8 @@ CREDITS
           {"id": "lodge_item_46", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app, under a handle.", "clean": {"own_name": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app as Mei Lin Hargreaves.", "not_on_forum": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded to Tidings only. No forum account is signed in."}},
           {"id": "lodge_item_18", "field": "text", "member": "ded_l_hargreaves", "slot": "W", "mark": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the vestry reader.", "clean": {"in_library": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the library."}},
           {"id": "lodge_item_50", "field": "text", "member": "ded_l_quayle", "slot": "W", "mark": "Prof. Quayle's calendar for Friday. 21:13, the vestry, for the tide bell.", "clean": {"in_library": "Prof. Quayle's calendar for Friday. 21:13, the library desk, lecture notes."}},
-          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle.\nSubscription paid to December. Member since 1987.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."}},
-          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle.\nSubscription paid to June. Member since 1998.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."}},
+          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle.\nSubscription paid to December. Member since 1987.\nDevices on file: a laptop for talks, kept in the lectern cupboard in the library.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987.\nDevices on file: a laptop for talks, kept in the lectern cupboard in the library."}},
+          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle.\nSubscription paid to June. Member since 1998.\nDevices on file: a tablet, kept in its case on the terrace.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998.\nDevices on file: a tablet, kept in its case on the terrace."}},
           {"id": "lodge_hatch_printout", "field": "text", "member": "ded_l_oduya", "slot": "O", "mark": "Printed from the forum app: a sale notice by Delphine Oduya, posted under a handle, on the Below board.", "clean": {"own_name": "Printed from the forum app: a sale notice by Delphine Oduya, posted under her own name."}},
           {"id": "lodge_kwame_menon_card", "field": "text", "member": "ded_l_menon", "slot": "B", "mark": "R. Menon. Coffee, black. Seen when he pays: a Codex leaf, folded small, in his laptop bag.", "clean": {"hip_flask": "R. Menon. Coffee, black. Seen when he pays: a hip flask in his laptop bag."}}
         ],
@@ -7574,9 +8090,19 @@ CREDITS
           "countsToGate": false
         }
       },
+      "shot": {
+        "_why": "EH1 revolver: six rounds, server-owned in lodge_rounds; a shot before the finale adds the shot noise.",
+        "roundsGlobal": "lodge_rounds",
+        "rounds": 6,
+        "noiseSource": "shot",
+        "bossFraction": 0.2,
+        "staffCool": -20,
+        "warnGlobal": "lodge_gun_warned"
+      },
       "accusation": {
         "_why": "Slice 7b: server-side only. wrongKoTriggersFinale false is the plan's recommendation (a). 7e fills in the rest of the finale.",
         "wrongKoTriggersFinale": false,
+        "searchBody": true,
         "minFightMs": 4000,
         "fedAt": 4,
         "grades": [{ "max": 0, "id": "clean" }, { "max": 1, "id": "costly" }, { "max": 3, "id": "grim" }],
@@ -7662,6 +8188,7 @@ CREDITS
             "handed_cultist": "Prof. Quayle had your help, and used it for the rite.",
             "helped_innocent": "Prof. Quayle got home safe, with her slides and a password that works.",
             "standing": "Prof. Quayle was still in the circle at the end.",
+            "standing_downed": "Prof. Quayle joined the rite, and you put her down there.",
             "untouched": "Prof. Quayle was left alone.",
             "errand_open": "Prof. Quayle waited all evening for her slides, and went home without them."
           },
@@ -7671,6 +8198,7 @@ CREDITS
             "handed_cultist": "Ravi Menon had your help, and used it for the rite.",
             "helped_innocent": "Ravi Menon got home safe, with the slides you fetched for him.",
             "standing": "Ravi Menon was still in the circle at the end.",
+            "standing_downed": "Ravi Menon joined the rite, and you put him down there.",
             "untouched": "Ravi Menon was left alone.",
             "errand_open": "Ravi Menon went home without the slides he asked you for."
           },
@@ -7680,6 +8208,7 @@ CREDITS
             "handed_cultist": "Delphine Oduya had your help, and used it for the rite.",
             "helped_innocent": "Delphine Oduya got home safe, and she knows who posted the false notices.",
             "standing": "Delphine Oduya was still in the circle at the end.",
+            "standing_downed": "Delphine Oduya joined the rite, and you put her down there.",
             "untouched": "Delphine Oduya was left alone.",
             "errand_open": "Delphine Oduya still has false sale notices going up in her name."
           },
@@ -7689,6 +8218,7 @@ CREDITS
             "handed_cultist": "Tomasz Wrona had your help, and used it for the rite.",
             "helped_innocent": "Tomasz Wrona got home safe, with the right tide for his next ship.",
             "standing": "Tomasz Wrona was still in the circle at the end.",
+            "standing_downed": "Tomasz Wrona joined the rite, and you put him down there.",
             "untouched": "Tomasz Wrona was left alone.",
             "errand_open": "Tomasz Wrona went back to work still locked out of his tablet."
           },
@@ -7698,6 +8228,7 @@ CREDITS
             "handed_cultist": "Mei Lin Hargreaves had your help, and used it for the rite.",
             "helped_innocent": "Mei Lin Hargreaves got home safe, with three years of photos back.",
             "standing": "Mei Lin Hargreaves was still in the circle at the end.",
+            "standing_downed": "Mei Lin Hargreaves joined the rite, and you put her down there.",
             "untouched": "Mei Lin Hargreaves was left alone.",
             "errand_open": "Mei Lin Hargreaves went home without her three years of photos."
           },
@@ -7948,12 +8479,12 @@ CREDITS
         "lodge_menon_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
         "lodge_oduya_w": [ { "type": "set_global", "key": "acct_lodge_oduya", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
         "lodge_oduya_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
-        "lodge_oduya_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "lodge_oduya_b": [ { "type": "set_global", "key": "lodge_public_coats", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
         "lodge_oduya_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
         "lodge_wrona_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
-        "lodge_wrona_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "lodge_wrona_o": [ { "type": "set_global", "key": "lodge_public_prints", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
         "lodge_wrona_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
-        "lodge_wrona_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
+        "lodge_wrona_m": [ { "type": "set_global", "key": "lodge_public_mail", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
         "lodge_hargreaves_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
         "lodge_hargreaves_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
         "lodge_hargreaves_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
@@ -7964,6 +8495,7 @@ CREDITS
       "countTip": true,
       "witnesses": ["ded_l_barman"],
       "strings": {
+        "searchNothing": "Nothing on <name> about the cult.",
         "keyHeading": "The circle's signs",
         "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
         "legendHeading": "What the icons mean",
@@ -8462,9 +8994,30 @@ CREDITS
       }
     ]
   },
+  "tideEvents": {
+    "_why": "T5 tide events (plan sections 4 and 5), EH1 slice 5: only the Deep One for now, every game. The server sets tide_deep_due at the deep mark (peak rise 13 or 18 active minutes from lodge_evening_started); the scenario's timers, mappings and talkClosed do the rest. The dealt pool comes later: empty, no slots. Numbers are provisional until the owner has played it.",
+    "marks": [
+      { "id": "deep", "peakRise": 13, "minutes": 18, "fixed": "deep" }
+    ],
+    "fixed": { "deep": { "due": "tide_deep_due", "closedBy": "tide_deep_clear" } },
+    "pool": [],
+    "dropGlobals": ["doom_threshold_robes"],
+    "finaleGlobals": ["pq_finale", "pq_all_revealed", "doom_threshold_rite", "pq_seal", "pq_last_bell", "pq_wrong_ko_finale"]
+  },
+  <%# T5 slice 5: while the Deep One is in the building nobody talks, on foot or by phone (the five members, the staff and the office desk line;
+      the handler is not listed and still answers). Opened by tide_deep_in (tide_deep_enter_t), closed by tide_deep_clear, which the creature's own
+      mappings and the timers tide_deep_down_clear_t / tide_deep_finale_clear_t set. Chats a person opens by themselves are not held by this. %>
+  "talkClosed": {
+    "whenGlobal": "tide_deep_in",
+    "untilGlobal": "tide_deep_clear",
+    "line": "Not now. That thing is in the building.",
+    "phoneMembers": ["ded_l_quayle", "ded_l_menon", "ded_l_oduya", "ded_l_wrona", "ded_l_hargreaves", "ded_l_steward", "ded_l_barman", "ded_l_secretary", "ded_l_secretary_line"]
+  },
   "combat": { "punchKnockbackPx": 24, "cleaveShare": 0.2, "holdWhileConfirm": true, "respawnCheckpoint": [
     { "room": "lodge_foyer", "x": 5.0, "y": 4.8, "whenGlobal": "lodge_inside" },
-    { "room": "lodge_vestry", "x": 7.6, "y": 3.0, "whenGlobal": "lodge_gone_below" }
+    { "room": "lodge_vestry", "x": 7.6, "y": 3.0, "whenGlobal": "lodge_gone_below" },
+    <%# T5: a fight lost to the tide's Deep One wakes the player in the hall, out of its leash (last match wins). %>
+    { "room": "lodge_hall", "x": 5.0, "y": 4.5, "whenGlobal": "tide_deep_up" }
   ] },
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
@@ -8474,9 +9027,9 @@ CREDITS
     "icon": "wave",
     "max": 100,
     "start": <%= doom_start %>,
-    "showWhen": "eh_briefing_done",
+    "showWhen": "lodge_evening_started",
     "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 1 },
-    "drift": { "perMinute": 0.5, "from": "eh_briefing_done", "until": 35, "pauseIn": ["vm", "conversation", "minigame"] },
+    "drift": { "perMinute": 0.5, "from": "lodge_evening_started", "until": 35, "pauseIn": ["vm", "conversation", "minigame"] },
     "driftBelowMarks": true,
     "expectMinutes": 45,
     "sources": {
@@ -8573,6 +9126,11 @@ CREDITS
         "repeat": 3,
         "reason": "You lost a fight, and the lodge heard it"
       },
+      "shot": {
+        "amount": 4,
+        "repeat": 6,
+        "reason": "A gunshot carries over the water"
+      },
       "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 }
     },
     "thresholds": [
@@ -8603,38 +9161,134 @@ CREDITS
     ["guest_wifi", "members_lan"]
   ],
   "hosts": {
-    "forum01": {
-      "name": "Members' forum",
-      "network": "office_lan",
-      "sprite": "network_rack1",
+    "raffle01": {
+      "name": "Raffle printer",
+      "network": "guest_wifi",
+      "sprite": "pnw_portable_printer1",
       "services": [
         {
-          "name": "forum_web", "label": "Forum", "port": 443, "product": "Threadmill Forum", "version": "2.1",
+          "name": "settings_page", "label": "Settings page", "port": 80, "product": "Cardjet Printer", "version": "1.0",
           "weaknesses": [
-            { "id": "old_build", "class": "unpatched", "severity": "high", "summary": "The forum is an old build with a published admin-reset fault." }
-          ]
-        }
-      ]
-    },
-    "doorctl01": {
-      "name": "Door controller",
-      "network": "office_lan",
-      "sprite": "network_rack1",
-      "services": [
-        {
-          "name": "door_admin", "label": "Door admin", "port": 8080, "product": "Latchwell Controller", "version": "1.4",
-          "weaknesses": [
-            { "id": "old_firmware", "class": "unpatched", "severity": "medium", "summary": "The controller runs old firmware with a published login bypass." }
+            { "id": "maker_account", "class": "default_creds", "family": "default", "severity": "medium",
+              "unconfirmed": "Nobody seems to have set up its settings page. Check: when its account was made.",
+              "summary": "Its only settings account was made months before the Society bought the printer.",
+              "grants": { "record": true } },
+            { "id": "team_account", "class": "weak_auth", "family": "shared", "severity": "medium",
+              "unconfirmed": "Its sign-ins tonight look too busy for one person. Check: where they came from.",
+              "summary": "The name 'raffle' signed in from three machines at the same moment tonight.",
+              "grants": { "record": true } },
+            { "id": "open_session", "class": "misconfig", "family": "leftover", "severity": "medium",
+              "unconfirmed": "Its settings page may open without asking for anything. Check: what it shows first.",
+              "summary": "Its settings page says 'Welcome back' to somebody who went home hours ago.",
+              "grants": { "record": true } }
+          ],
+          "decoys": [
+            { "id": "front_page_number", "class": "unpatched", "family": "fixed", "severity": "medium",
+              "unconfirmed": "Its front page shows an old version number. Check: the version actually installed.",
+              "summary": "The front page shows an old version number.",
+              "falseBecause": "Checked. The newest version is installed; the front page just shows an old number." }
           ]
         }
       ]
     }
   },
+  "techniqueHints": "ask",
+  "knackMachines": 2,
+  "techniqueFamilies": {
+    "default": { "name": "Default logins", "about": "machines still on the maker's login" },
+    "fixed": { "name": "Missing updates", "about": "machines missing a fix" },
+    "guessable": { "name": "Guessable passwords", "about": "passwords made from a person's life" },
+    "shared": { "name": "Shared accounts", "about": "one login, many people" },
+    "leftover": { "name": "Left-behind accounts", "about": "machines still signed in" },
+    "cleartext": { "name": "Read in the clear", "about": "machines that send sign-ins unprotected" },
+    "urgency": { "name": "Urgency", "about": "talk: hurrying them" },
+    "cover_story": { "name": "Cover story", "about": "talk: looking like you belong" },
+    "authority": { "name": "Borrowed authority", "about": "talk: using a bigger name" },
+    "fake_page": { "name": "Fake sign-in page", "about": "pages that copy a real one" }
+  },
+  "techniqueDeductions": [
+    {
+      "id": "lodge_read_clear",
+      "prompt": "Why could you read the raffle sign-in but not the bank page?",
+      "evidence": [ { "kind": "capture", "id": "lodge_traffic_raffle" }, { "kind": "capture", "id": "lodge_traffic_bank" } ],
+      "options": [
+        { "id": "empty", "label": "The bank page sent nothing.", "reply": "It did send something. Compare the two lines in Catches." },
+        { "id": "protected", "label": "The raffle page sent it unprotected. The bank page scrambled it.", "reply": "Yes. Both went over the same Wi-Fi, so the difference is how each page was sent. Anyone listening could read one and not the other." },
+        { "id": "wifi", "label": "The Wi-Fi itself is broken.", "reply": "The Wi-Fi let you in and carried both pages. Only one of them could be read." }
+      ],
+      "answer": "protected",
+      "lookAgain": "Put the two lines in Catches side by side and see what differs between them.",
+      "item": { "type": "technique_card", "id": "card_cleartext", "name": "Technique: Read in the clear", "technique_card": "read_in_clear", "sprite": "technique_icon_visible", "takeable": true, "observations": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection." }
+    },
+    {
+      "id": "lodge_shared_login",
+      "prompt": "Last night's float counts at the bar till and the front desk are both under the desk login. Why?",
+      "evidence": [ { "kind": "held", "id": "lodge_staff_rota" }, { "kind": "held", "id": "card_leftover" } ],
+      "options": [
+        { "id": "stolen", "label": "Someone stole the login.", "reply": "Gwen and Kwame each count a float at close, as the rota says. Nobody needed to steal it." },
+        { "id": "twice", "label": "One person signed in twice by mistake.", "reply": "The rota has two different people counting, Gwen at the front desk and Kwame at the bar." },
+        { "id": "shared", "label": "Several staff use one login.", "reply": "Yes. Two people counting two floats both show up under one name." }
+      ],
+      "answer": "shared",
+      "lookAgain": "Set the sign-in list beside the rota: who was due to count what, and which name did each count go under?",
+      "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
+    }
+  ],
   "techniques": {
     "forum_module": {
       "name": "Forum reset module",
       "summary": "A published module for old forum builds.",
-      "worksOn": { "class": "unpatched" }
+      "worksOn": { "class": "unpatched", "product": "Threadmill Forum" }
+    },
+    "default_logins": {
+      "name": "Default logins",
+      "summary": "Equipment often keeps the login it was sold with. Change it the day it's set up.",
+      "worksOn": { "class": "default_creds", "families": ["default"] }
+    },
+    "missing_updates": {
+      "name": "Missing updates",
+      "summary": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out.",
+      "worksOn": { "class": "unpatched", "families": ["fixed"] }
+    },
+    "guessable_passwords": {
+      "name": "Guessable passwords",
+      "summary": "People pick passwords from their own lives. Use words nobody could learn by chatting to you.",
+      "worksOn": { "class": "weak_auth", "families": ["guessable"] }
+    },
+    "shared_accounts": {
+      "name": "Shared accounts",
+      "summary": "One login for a whole team, so nobody notices one more user. Give each person their own.",
+      "worksOn": { "class": "weak_auth", "families": ["shared"] }
+    },
+    "leftover_accounts": {
+      "name": "Left-behind accounts",
+      "summary": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen.",
+      "worksOn": { "class": "misconfig", "families": ["leftover"] }
+    },
+    "read_in_clear": {
+      "name": "Read in the clear",
+      "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection.",
+      "worksOn": { "class": "cleartext", "families": ["cleartext"] }
+    },
+    "urgency": {
+      "name": "Urgency",
+      "summary": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold.",
+      "worksOn": { "class": "talk", "families": ["urgency"] }
+    },
+    "cover_story": {
+      "name": "Cover story",
+      "summary": "A vest and a reason get you a long way. Ask who sent them, and ring to check.",
+      "worksOn": { "class": "talk", "families": ["cover_story"] }
+    },
+    "borrowed_authority": {
+      "name": "Borrowed authority",
+      "summary": "\"The manager asked me to\" gets things done without question. Find out from them directly before you act.",
+      "worksOn": { "class": "talk", "families": ["authority"] }
+    },
+    "fake_page": {
+      "name": "Fake sign-in page",
+      "summary": "A familiar page can belong to someone else. Read the address before you sign in.",
+      "worksOn": { "class": "talk", "families": ["fake_page"] }
     }
   },
   "resources": {
@@ -8688,11 +9342,51 @@ CREDITS
     "torch-eh_lodge_wall_short": {},
     "eh_lodge_storm_lantern": {}
   },
+  "laptopFirstLine": {
+    "global": "player_role",
+    "lines": {
+      "examiner": "Some machines here are still signed in. Read them before anyone notices.",
+      "technician": "The equipment here was set up in a hurry. Your drop box fits any network socket.",
+      "con_artist": "Members scan raffle cards without thinking. Gwen hands them out, and you have blanks.",
+      "private_eye": "Some equipment here still has the maker's password. Sound official and most people will help."
+    }
+  },
+  "carriedRecord": {
+    "_comment": "EH1 9A: written by the server just before each story snapshot, for the next mission to import. lodge_tension_wrench is Gwen's upgrade, not yet placed in the lodge, so it reads false until it is.",
+    "prefix": "eh_lodge",
+    "techniques": ["default_logins", "missing_updates", "guessable_passwords", "shared_accounts", "leftover_accounts",
+                   "read_in_clear", "urgency", "cover_story", "borrowed_authority", "fake_page"],
+    "upgrades": { "tension_wrench": { "id": "lodge_tension_wrench" } },
+    "role": true
+  },
+  "heldItemGlobals": {
+    "tech_urgency_held": { "id": "card_urgency" },
+    "tech_cover_story_held": { "id": "card_cover_story" },
+    "tech_authority_held": { "id": "card_authority" },
+    "lodge_picks_held": { "type": "lockpick" },
+    "lodge_print_kit_held": { "type": "fingerprint_kit" },
+    "lodge_keylogger_held": { "id": ["lodge_keylogger_a", "lodge_keylogger_b", "lodge_kwame_keylogger"] },
+    "lodge_blank_held": { "id": "lodge_blank_card" }
+  },
   "globalVariables": {
+    "eh_lodge_t_default_logins": false, "eh_lodge_t_missing_updates": false, "eh_lodge_t_guessable_passwords": false,
+    "eh_lodge_t_shared_accounts": false, "eh_lodge_t_leftover_accounts": false, "eh_lodge_t_read_in_clear": false,
+    "eh_lodge_t_urgency": false, "eh_lodge_t_cover_story": false, "eh_lodge_t_borrowed_authority": false, "eh_lodge_t_fake_page": false,
+    "eh_lodge_k_default_logins": 0, "eh_lodge_k_missing_updates": 0, "eh_lodge_k_guessable_passwords": 0,
+    "eh_lodge_k_shared_accounts": 0, "eh_lodge_k_leftover_accounts": 0, "eh_lodge_k_read_in_clear": 0,
+    "eh_lodge_k_urgency": 0, "eh_lodge_k_cover_story": 0, "eh_lodge_k_borrowed_authority": 0, "eh_lodge_k_fake_page": 0,
+    "eh_lodge_u_tension_wrench": false, "eh_lodge_role": "",
+    "lodge_rounds": 6,
+    "lodge_gun_warned": false,
+    "lodge_gun_told": false,
     "rite_call": 0,
     "helpdesk_lodge_desk_result": "",
     "lodge_reset_burned": false,
     "lodge_reset_tries_left": 3,
+    "lodge_read_quickstart": false,
+    "lodge_read_invoice": false,
+    "lodge_read_signins": false,
+    "lodge_read_update_page": false,
     "pq_report_failed": false,
     "pq_all_revealed": false,
     "pq_finale": false,
@@ -8841,6 +9535,8 @@ CREDITS
     "se_intel_lodge_hs_wrona_quayle_own_name": false,
     "se_intel_lodge_hs_hargreaves_menon_codex": false,
     "se_intel_lodge_hs_kwame_quayle_vestry": false,
+    "se_intel_lodge_hs_kwame_wrona_terrace": false,
+    "se_intel_lodge_hs_oduya_hargreaves_codex": false,
     "ded_l_quayle_heard": false,
     "ded_l_menon_heard": false,
     "ded_l_oduya_heard": false,
@@ -8993,6 +9689,17 @@ CREDITS
     "ded_l_barman_questions": 0,
     "ded_l_barman_kind_given": false,
     "eh_briefing_done": false,
+    "lodge_evening_started": false,
+    "tide_deep_due": false,
+    "tide_deep_warned": false,
+    "tide_deep_in": false,
+    "tide_deep_up": false,
+    "tide_deep_down": false,
+    "tide_deep_clear": false,
+<% %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves ded_l_steward ded_l_barman].each do |tide_id| %>    "<%= tide_id %>_fled": false,
+    "<%= tide_id %>_down": false,
+    "<%= tide_id %>_ran": false,
+<% end %>    "lodge_brief_cut": false,
     "lodge_quay_glimpse_done": false,
     "lodge_lesson_on": false,
     "lodge_lesson_off": false,
@@ -9029,7 +9736,15 @@ CREDITS
     "lodge_se_bag": false,
     "lodge_se_pin": false,
      "lodge_siobhan_push_owed": false,
-     "lodge_card_copier_held": true,
+     "lodge_card_copier_held": false,
+     "tech_urgency_held": false,
+     "tech_cover_story_held": false,
+     "tech_authority_held": false,
+     "lodge_picks_held": false,
+     "lodge_print_kit_held": false,
+     "lodge_keylogger_held": false,
+     "lodge_blank_held": false,
+     "player_role": "",
     "siobhan_trick_done": false,
     "lodge_forum_log_done": false,
     "lodge_vestry_log_done": false,
@@ -9080,8 +9795,14 @@ CREDITS
     "lodge_eddie_badge": false,
     "lodge_eddie_badge_read": false,
     "lodge_eddie_family_told": false,
+    "lodge_public_told": false,
+    "lodge_public_mail": false,
+    "lodge_public_prints": false,
+    "lodge_public_coats": false,
     "lodge_deep_b_seen": false,
-    "lodge_ko_deep_b": false
+    "lodge_ko_deep_b": false,
+    "lodge_laptop_opened": false,
+    "lodge_laptop_nudge": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
@@ -9102,7 +9823,7 @@ CREDITS
               "lodge_portal_quayle": true
             }
           },
-          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: see the forum records.\nSubscription paid to December. Member since 1987."
+          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: see the forum records.\nSubscription paid to December. Member since 1987.\nDevices on file: a laptop for talks, kept in the lectern cupboard in the library."
         }
       ]
     },
@@ -9124,7 +9845,7 @@ CREDITS
               "lodge_portal_menon": true
             }
           },
-          "text": "Members' portal. Profile for R. Menon.\n\nForum name: not shown on the profile.\nSubscription waived. Member since 2016."
+          "text": "Members' portal. Profile for R. Menon.\n\nForum name: not shown on the profile.\nSubscription waived. Member since 2016.\nDevices on file: the AV laptop on his desk in the hall."
         }
       ]
     },
@@ -9146,7 +9867,7 @@ CREDITS
               "lodge_portal_oduya": true
             }
           },
-          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: not shown on the profile.\nSubscription paid to March. Member since 2012."
+          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: not shown on the profile.\nSubscription paid to March. Member since 2012.\nMail: sent through the Society's mail relay, in the cabinet here in the foyer."
         }
       ]
     },
@@ -9168,7 +9889,7 @@ CREDITS
               "lodge_portal_wrona": true
             }
           },
-          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: see the forum records.\nSubscription paid to June. Member since 1998."
+          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: see the forum records.\nSubscription paid to June. Member since 1998.\nDevices on file: a tablet, kept in its case on the terrace."
         }
       ]
     },
@@ -9190,7 +9911,7 @@ CREDITS
               "lodge_portal_hargreaves": true
             }
           },
-          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: not shown on the profile.\nSubscription paid to March. Member since this spring."
+          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: not shown on the profile.\nSubscription paid to March. Member since this spring.\nMail links she opens are logged on the front-desk PC, here in the foyer."
         }
       ]
     }
@@ -9253,11 +9974,36 @@ CREDITS
         { "taskId": "lodge_close_gate", "title": "Close the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "refuseWhenServerGlobal": "lodge_fed"<% end %> }<% if cp_fed %>,
         <%# CULT_PENALTY §4 (E-A1): the LOST path. Hidden (locked) unless the rite was fed; completed by t_lodge_fed_lost, which the server allows only
             with the server-written lodge_fed; it skips the gate tasks so the aim concludes with gaps, and neither counts it nor credits the aim. %>
-        { "taskId": "lodge_rite_lost", "title": "Too late: the rite was finished", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
+        { "taskId": "lodge_rite_lost", "title": "Too late: the rite was finished", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "failedWhenGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
       ]
     }
   ],
   "triggers": [
+    {
+      "_comment": "The con artist starts with the copier; a copier picked up later sets the same global (onPickup on the key safe's).",
+      "id": "t_lodge_copier_from_kit",
+      "on": "room_entered:lodge_porch",
+      "condition": "globalVars.player_role === 'con_artist'",
+      "actions": [
+        { "type": "set_global", "key": "lodge_card_copier_held", "value": true }
+      ]
+    },
+    {
+      "id": "t_lodge_printer_first_open",
+      "on": "object_interacted",
+      "where": { "objectId": "lodge_raffle_printer" },
+      "actions": [
+        { "type": "hint", "title": "Raffle printer", "message": "This prints raffle cards. Any member's name will go on one.", "immediate": true }
+      ]
+    },
+    {
+      "id": "t_lodge_guest_traffic",
+      "on": "network_joined:lodge_guest_ap",
+      "actions": [
+        { "type": "add_capture", "capture": { "targetId": "lodge_traffic_raffle", "kind": "traffic", "roleLabel": "A raffle volunteer's device", "note": "Raffle sign-in page, sent as plain text: user raffle-test and its password, readable. (A test account, switched off after setup.)" } },
+        { "type": "add_capture", "capture": { "targetId": "lodge_traffic_bank", "kind": "traffic", "roleLabel": "A raffle volunteer's device", "note": "Bank page: scrambled, nothing readable." } }
+      ]
+    },
     {
       "id": "t_lodge_wrona_warns_gwen",
       "_why": "slice 5: after a failed harbour-office pretext Tomasz walks to Gwen and warns her: -10 with Gwen, one stage at most, once, and nothing if she is already Cold or Burned. The kind check keeps an open_room trip out.",
@@ -9852,8 +10598,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_quayle",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_quayle", "tag": "lodge_raffle_quayle" },
+      "on": "capture_confirmed:ded_l_quayle",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -9861,8 +10607,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_menon",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_menon", "tag": "lodge_raffle_menon" },
+      "on": "capture_confirmed:ded_l_menon",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -9870,8 +10616,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_oduya",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_oduya", "tag": "lodge_raffle_oduya" },
+      "on": "capture_confirmed:ded_l_oduya",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -9879,8 +10625,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_wrona",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_wrona", "tag": "lodge_raffle_wrona" },
+      "on": "capture_confirmed:ded_l_wrona",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -9888,8 +10634,8 @@ CREDITS
     },
     {
       "id": "t_lodge_raffle_toast_hargreaves",
-      "on": "npc_used:lodge_raffle_drum",
-      "where": { "npcId": "ded_l_hargreaves", "tag": "lodge_raffle_hargreaves" },
+      "on": "capture_confirmed:ded_l_hargreaves",
+      "where": { "host": "Members' Night raffle page" },
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
@@ -10559,10 +11305,28 @@ CREDITS
       "actions": [ { "type": "complete_task", "taskId": "lodge_answer_handler" } ]
     },
     {
+      "id": "t_lodge_evening_hung_up",
+      "_why": "The opening call hung up before its end (phone-ringer emits phone_call_hung_up for an answered call or callback cut short by the player): the evening's clocks start now, as they would have at the call's end, and the thread points at Call back. eh_briefing_done stays false, so the call is still owed.",
+      "on": "phone_call_hung_up:ded_l_handler",
+      "once": false,
+      "condition": "!globalVars.eh_briefing_done",
+      "actions": [
+        { "type": "set_global", "key": "lodge_brief_cut", "value": true },
+        { "type": "set_global", "key": "lodge_evening_started", "value": true, "syncSoon": true }
+      ]
+    },
+    {
+      "id": "t_lodge_evening_porch",
+      "_why": "The player walked on without answering the call: the evening starts at the porch. A finished or cut-short call has already set the flag, so this does nothing then.",
+      "on": "room_entered:lodge_porch",
+      "once": true,
+      "condition": "!globalVars.lodge_evening_started",
+      "actions": [ { "type": "set_global", "key": "lodge_evening_started", "value": true, "syncSoon": true } ]
+    },
+    {
       "id": "t_lodge_board_read",
       "on": "object_interacted",
       "where": { "objectType": "case-file" },
-      "condition": "globalVars.eh_briefing_done",
       "once": true,
       "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
     },
@@ -10843,7 +11607,7 @@ CREDITS
     },
     {
       "id": "t_lodge_taught_raffle",
-      "on": "item_picked_up:hq_poster_postit",
+      "on": "item_dropped:lodge_raffle_card_*",
       "once": true,
       "actions": [
         {
@@ -11138,21 +11902,47 @@ CREDITS
   <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
       one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).
       The timers use `actions`, not `setGlobal`, because a timer whose setGlobal keys already hold their target is dropped at init. %>
-  <%# PQ S7e, the last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4; the time is PROVISIONAL): 60 minutes of game time after the briefing,
+  <%# The evening's clocks (the quay glimpse, the last bell, the laptop text, and the tide's showWhen and drift.from) all start on
+      lodge_evening_started, set once by whichever comes first: the opening call heard to its end (the ink tags it with eh_briefing_done, so
+      the finished-call timing is unchanged), the call hung up early (t_lodge_evening_hung_up), the porch (t_lodge_evening_porch), or
+      lodge_evening_fallback_t, 3 minutes of game time with neither (held while the player is busy: a call in progress or the tutorial prompt).
+      eh_briefing_done still means the whole briefing was heard: the call keeps ringing and the handler's hub opens only on it. %>
+  <%# PQ S7e, the last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4; the time is PROVISIONAL): 60 minutes of game time after the evening starts,
       pq_last_bell is set (trigger t_pq_last_bell opens the rite; the handler's text and Go below follow). Nothing happens once the finale has
       started. No penalty. The timers array is always emitted; the fed timers below are added only with cp_fed. %>
   "timers": [
-    { "id": "lodge_quay_glimpse_t", "startOnGlobal": "eh_briefing_done", "delayMs": 700, "waitUntilIdle": true, "cancelOnGlobal": "lodge_inside", "setGlobal": { "lodge_quay_glimpse_done": true }, "actions": [ { "type": "glimpse", "room": "lodge_quay", "texture": "deep_one", "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30, "edgeY": 8.5, "xFromPlayer": 5, "xRange": [2, 19], "fadeMs": 100, "settleMs": 0, "sinkMs": 1050, "ripple": true } ] },
-    { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
+    { "id": "lodge_quay_glimpse_t", "startOnGlobal": "lodge_evening_started", "delayMs": 700, "waitUntilIdle": true, "cancelOnGlobal": "lodge_inside", "setGlobal": { "lodge_quay_glimpse_done": true }, "actions": [ { "type": "glimpse", "room": "lodge_quay", "texture": "deep_one", "frame": "walk_south_frame_000", "tint": "#0b1418", "alpha": 0.85, "showPx": 30, "edgeY": 8.5, "xFromPlayer": 5, "xRange": [2, 19], "fadeMs": 100, "settleMs": 0, "sinkMs": 1050, "ripple": true } ] },
+    <%# T5 slice 5, the Deep One (tideEvents fixed.deep). The server sets tide_deep_due at its mark; the warning waits for an idle moment, then the
+        creature comes in 20 s later. `due` stays true after a finale drop, so both timers are cancelled by pq_finale and check every go-below trigger.
+        No glimpse (the quay is outside; glimpse.js ends it unless the player is in that room): a thud, an impact and a small shake. The handler's
+        text is the handler's own mapping on tide_deep_warned. The enter timer's settleMs 2500 trails the held text's 1500 ms settle
+        (timed-text-hold.js), so after a chat or screen the warning is on screen before the creature is in (R1 M1). %>
+    { "id": "tide_deep_warn_t", "startOnGlobal": "tide_deep_due", "delayMs": 500, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_warned": true }, "actions": [ { "type": "play_sound", "sound": "body_fall" }, { "type": "play_sound", "sound": "hit_impact", "volume": 0.6 }, { "type": "screen_shake", "strength": 2, "durationMs": 400 } ] },
+    { "id": "tide_deep_enter_t", "startOnGlobal": "tide_deep_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 2500, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_in": true, "tide_deep_up": true } },
+    <%# Backstops for the creature's own clears (decision 7): the KO happens in the foyer, but after a reload the foyer's NPCs register only on entry. %>
+    { "id": "tide_deep_down_clear_t", "startOnGlobal": "tide_deep_down", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+    { "id": "tide_deep_finale_clear_t", "startOnGlobal": "pq_finale", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+    { "id": "pq_last_bell_t", "startOnGlobal": "lodge_evening_started", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
+    { "id": "lodge_evening_fallback_t", "delayMs": 180000, "waitUntilIdle": true, "condition": "!globalVars.lodge_evening_started", "setGlobal": { "lodge_evening_started": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     <%# Oduya's trace notes (quest item lodge_q_trace): the player's own read of her trace post sets se_intel_oduya_trace (grantFact); 1 s later the notes reach the inventory and the hint shows. The quest step ticks on the same read. %>
+    <%# Technique cards found by reading: the onRead global starts the timer, which gives the card once. lodge_read_update_page is set by the raffle printer's update page. %>
+    { "id": "lodge_tech_default_t", "startOnGlobal": "lodge_read_quickstart", "delayMs": 400, "waitUntilIdle": true, "actions": [
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." } } ] },
+    { "id": "lodge_tech_urgency_t", "startOnGlobal": "lodge_read_invoice", "delayMs": 400, "waitUntilIdle": true, "actions": [
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_urgency", "name": "Technique: Urgency", "technique_card": "urgency", "sprite": "technique_icon_mark-exclamation", "takeable": true, "observations": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold." } } ] },
+    { "id": "lodge_tech_leftover_t", "startOnGlobal": "lodge_read_signins", "delayMs": 400, "waitUntilIdle": true, "actions": [
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." } } ] },
+    { "id": "lodge_tech_fixed_t", "startOnGlobal": "lodge_read_update_page", "delayMs": 400, "waitUntilIdle": true, "actions": [
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." } } ] },
     { "id": "lodge_trace_print_t", "startOnGlobal": "se_intel_oduya_trace", "delayMs": 1000, "actions": [
         { "type": "give_item", "item": { "type": "text_file", "id": "lodge_q_trace", "name": "Printout of the trace", "takeable": true, "readable": true, "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.", "observations": "Her trace sheet. She wants it back with the sender found." } }
       ,
         { "type": "hint", "title": "The trace", "message": "You print the trace." }
-      ] }<% if cp_fed %>,
+      ] },
+    {"id": "lodge_laptop_nudge_t", "_why": "Blind play 9D item 2: the attack laptop stayed shut for 27 minutes. Six minutes after the briefing, if the laptop has never been opened (laptop_desktop_opened sets lodge_laptop_opened, which the server keeps over a reload) and no scripted fight or the finale has begun, the handler sends one text on what the laptop is for. Held while the player is busy and for 4 s after.", "startOnGlobal": "lodge_evening_started", "delayMs": 360000, "waitUntilIdle": true, "idleForMs": 4000, "idleMaxWaitMs": 120000, "cancelOnGlobal": "lodge_laptop_opened", "condition": "!globalVars.lodge_laptop_opened && !globalVars.lodge_deep_a_line && !globalVars.lodge_deep_b_seen && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_laptop_nudge": true}}<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
         line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open

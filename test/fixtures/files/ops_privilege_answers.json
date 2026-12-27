@@ -197,6 +197,7 @@
     "body": {
       "success": true,
       "status": "cracked",
+      "why": "guessable",
       "accountId": "olu",
       "credentialIds": [
         "olu.cracked"
@@ -455,6 +456,7 @@
     "body": {
       "success": true,
       "status": "cracked",
+      "why": "guessable",
       "accountId": "sam",
       "credentialIds": [
         "sam.cracked"
@@ -823,6 +825,7 @@
     "body": {
       "success": true,
       "status": "cracked",
+      "why": "guessable",
       "accountId": "deskadmin",
       "credentialIds": [
         "deskadmin.cracked"

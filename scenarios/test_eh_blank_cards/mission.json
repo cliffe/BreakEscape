@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: blank cards",
+  "description": "Engine test for blank cards (EH1 writableCards): a blank card, two members to write it for, one flawed and one good page, and a printer host named for printing.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

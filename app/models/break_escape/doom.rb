@@ -40,7 +40,11 @@ module BreakEscape
         config = data.dig('social', 'deduction')
         return [] unless config.is_a?(Hash)
 
-        deduction_actions_of_type(config, 'doom_add').map { |a| a['source'].to_s }.reject(&:empty?).uniq.sort
+        names = deduction_actions_of_type(config, 'doom_add').map { |a| a['source'].to_s }
+        # EH1 revolver: the shot's noise, applied only by the shot route
+        noise = config['shot'].is_a?(Hash) ? config['shot']['noiseSource'] : nil
+        names << noise if noise.is_a?(String)
+        names.reject(&:empty?).uniq.sort
       end
 
       # `player_state['serverDoom']`: start, max, drift config, thresholds, serverOnly ids and each
@@ -222,6 +226,7 @@ module BreakEscape
 
       rec['rev'] = rec['rev'].to_i + 1 # D-m3: the browser orders answers by this, not by when it sent them
       doom_after_change!(config, rec, before, res[:newly_crossed])
+      tide_events_step! # T5: after every doom change (reads player_state afresh after any crossing)
       server_write_record[:doom] = true # an applied entry always reaches the browser, even at the wall (level unchanged)
       { applied: true, reason: nil }
     end
@@ -282,7 +287,10 @@ module BreakEscape
       rec['rev'] = rev_before.to_i + 1
       changed = doom_after_change!(config, rec, before, res[:newly_crossed])
       rec['rev'] = rev_before unless changed # nothing ran, so rec is still the live record
-      changed
+      # T5: every tick, even with the level still (drift at its cap). A tide write alone answers 200 with its
+      # serverGlobals and no doom view, so the browser's rev order (which gates only the doom view) is not involved.
+      tide = tide_events_step!
+      changed || tide
     end
 
     # --- routes ----------------------------------------------------------------------------------

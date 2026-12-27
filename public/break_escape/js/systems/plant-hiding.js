@@ -455,6 +455,7 @@ export class PlantHiding {
         const payload = { action_type: 'hide', item: { id: itemId }, hidden_in: spotId };
         const csrf = win().document?.querySelector?.('meta[name="csrf-token"]')?.content || '';
         let last = { error: true };
+        const clientTs = win().stateSync?.nextClientTs?.();
         for (let attempt = 1; attempt <= 2; attempt++) {
             try {
                 const resp = await fetch(`/break_escape/games/${gid}/inventory`, {
@@ -467,6 +468,10 @@ export class PlantHiding {
                 try { body = await resp.json(); } catch (e) { body = null; }
                 last = { status: resp.status, body };
                 if (resp.status >= 500 && attempt === 1) continue;
+                // EH1: a hidden device leaves the tray, which can change a held-item flag
+                if (body?.serverGlobals || body?.serverCompletedTasks || body?.serverMissionConcluded) {
+                    win().stateSync?.applyServerWrites?.(body, clientTs);
+                }
                 return last;
             } catch (err) {
                 last = { error: true };

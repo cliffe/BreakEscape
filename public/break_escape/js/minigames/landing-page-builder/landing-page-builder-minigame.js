@@ -42,6 +42,7 @@ import { buildSuspectPage } from './landing-page-inspect.js';
 import { captureList, capturesReveal, earnedFootholds } from '../../systems/captures.js';
 import { buildCaptureRow, captureBannerText, applyCaptureSecrets, watchCaptureSecrets, credentialsFirst, attachMoreBelow } from '../capture-log/capture-rows.js';
 import { buildStepItems, applyStepStates } from '../helpers/step-stepper.js';
+import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
 
 export const PAGES_KEY = 'se_landing_pages';
 export const DRAFTS_KEY = 'se_landing_drafts';
@@ -399,6 +400,8 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
                 this.choices[row] = v;
             }
         }
+        // What the page looked like when opened: closing it untouched saves no draft
+        this._openedSig = this._sig();
 
         // A reload after a real Score restores the panel: the record's choices match ours and it
         // carries a credibility (a stale change writes credibility 0, so it never restores).
@@ -575,6 +578,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
 
     _renderPanel() {
         const keep = this._focusKey();
+        this._dropMoreCue();
         this.panel.textContent = '';
         if (this._inspecting) {
             this._renderInspectPanel();
@@ -602,7 +606,9 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         }
         if (this.pageDef.tellCounter === true) this.panel.appendChild(this._tellCounter());
         this.panel.appendChild(this._scorePanel());
-        this.panel.appendChild(this._actionBar());
+        const bar = this._actionBar();
+        this.panel.appendChild(bar);
+        this._addMoreCue(bar);
         this._restoreFocus(keep);
         if (this._revealScoreNext) {
             this._revealScoreNext = false;
@@ -908,6 +914,20 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
     }
 
     // ── step 4: send / attach ────────────────────────────────────────────────
+    /**
+     * Opened from the attack laptop on a phone: "More below" on the button row's top edge
+     * while choices lie under it. Elsewhere the panel is as it was.
+     */
+    _addMoreCue(bar) {
+        if (!globalThis.document?.body?.classList?.contains('laptop-app-open')) return;
+        this._moreCue = attachMoreBelowCue(this.panel, { footer: bar });
+    }
+
+    _dropMoreCue() {
+        this._moreCue?.destroy();
+        this._moreCue = null;
+    }
+
     _actionBar() {
         const bar = h('div', { class: 'lpb-actions' });
         const scoreBtn = h('button', { type: 'button', class: 'lpb-score-btn minigame-button', 'data-focus': 'score',
@@ -1296,6 +1316,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
 
     saveDraft() {
         if (this._invalid || this._capturesView) return;
+        if (!this._drafts()[this.pageId] && this._sig() === this._openedSig) return;
         this._writeDraft();
     }
 
@@ -1397,6 +1418,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        this._dropMoreCue();
         this.root = null;
         this.panel = null;
         this.previewPane = null;

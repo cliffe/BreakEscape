@@ -329,20 +329,22 @@ def conf_whiteboard():
 
 
 def wall_planner():
-    """notes7, 24x30: a pinned wall planner. Coral header, five days by six slots,
-    most booked in teal, one coral (today's pitch), a few free."""
-    w, h = 24, 30
+    """notes7, 24x32: a pinned wall planner. Coral header, five days by six slots,
+    most booked in teal, one coral (today's pitch), a few free, two markers below.
+    32px on purpose: tap and E reach measure to the nearest part of a prop only from
+    that height (interaction-reach.js TALL_PROP_PX); shorter ones use the top edge."""
+    w, h = 24, 32
     c = Canvas(w, h)
     c.rect(0, 1, w - 1, h - 1, OUTLINE)
     c.rect(1, 2, w - 2, h - 2, BOARD_WHITE)
-    c.rect(1, 2, w - 2, 6, CORAL)
-    c.hline(1, w - 2, 6, CORAL_DARK)
+    c.rect(1, 2, w - 2, 7, CORAL)
+    c.hline(1, w - 2, 7, CORAL_DARK)
     c.rect(w // 2 - 1, 0, w // 2, 1, CHARCOAL)             # the pin
     for col in range(5):
         x0 = 2 + col * 4
-        c.hline(x0, x0 + 2, 8, PAPER_LINE)                   # day heads
+        c.hline(x0, x0 + 2, 9, PAPER_LINE)                   # day heads
         for row in range(6):
-            y0 = 10 + row * 3
+            y0 = 11 + row * 3
             g = hashxy(col * 5 + 3, row * 11 + 1) % 7
             if col == 2 and row == 2:
                 fill = CORAL
@@ -354,6 +356,8 @@ def wall_planner():
                 c.rect(x0, y0, x0 + 2, y0 + 1, fill)
             else:
                 c.hline(x0, x0 + 2, y0 + 1, WHITE_MID)
+    c.hline(3, 8, h - 3, TEAL)                              # markers on the ledge
+    c.hline(11, 16, h - 3, CORAL)
     c.hline(1, w - 2, h - 2, WHITE_SHADE)
     c.save(OBJ, "notes7")
 

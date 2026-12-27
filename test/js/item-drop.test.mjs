@@ -692,3 +692,138 @@ test('a doorway drop shows the scenario sentence only when the scenario opts in'
     assert.deepEqual(await run(undefined, 'dw_c'), ['Dropped Tide table'], 'no scenario: unchanged');
     delete window.gameScenario;
 });
+
+test('dropping a written card says it is out, and claims nothing about it working', async () => {
+    const scene = fakeScene(['icon_x']);
+    world(scene);
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a[0]);
+    dropInventoryItem(trayEl({ id: 'wc', type: 'qr_card', name: 'Raffle card: Ada', sprite: 'icon_x', droppable: true, writtenFor: 'Ada' }));
+    await window.rooms.lab.objects.wc._dropSync;
+    assert.deepEqual(alerts, ["Raffle card: Ada is out. You'll hear if somebody scans it."]);
+});
+
+// ---- a written card left where its person cannot notice it: say so at once ----
+const { NPCNeedsSystem } = await import(pathToFileURL(join(js, 'systems/npc-needs.js')).href);
+const TAG = 'raffle_card_ada';
+// The real rule, over one person (home room `lab`) who stands at `pos`
+function needsWith({ pos = { x: 60, y: 60, roomId: 'lab' }, status = {}, interest = {}, npcs = true } = {}) {
+    return {
+        states: new Map(npcs ? [['ada', { npcId: 'ada', interests: { [TAG]: interest }, home: { roomId: 'lab' } }]] : []),
+        world: { npcPos: () => pos, npcStatus: () => status },
+        _homeRoom: () => null,
+        itemNotice: NPCNeedsSystem.prototype.itemNotice
+    };
+}
+const card = (id) => ({ id, type: 'qr_card', name: 'Raffle card: Ada', sprite: 'icon_x', droppable: true, writtenFor: 'Ada', needsTag: TAG, page: 'clone_flawed' });
+const TODAY = "Raffle card: Ada is out. You'll hear if somebody scans it.";
+async function dropCard(id, needs, displayName = 'Ada Byron') {
+    world(fakeScene(['icon_x']));
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    window.npcNeedsSystem = needs;
+    window.npcManager = { npcs: new Map([['ada', { displayName }]]) };
+    try {
+        dropInventoryItem(trayEl(card(id)));
+        await window.rooms.lab.objects[id]._dropSync;
+    } finally {
+        delete window.npcNeedsSystem;
+        delete window.npcManager;
+    }
+    return alerts;
+}
+
+test('written card: the person in the room and in reach keeps today\'s line', async () => {
+    assert.deepEqual((await dropCard('n1', needsWith())).map(a => a[0]), [TODAY]);
+});
+
+test('written card: the person in another room is named, with what to do', async () => {
+    const alerts = await dropCard('n2', needsWith({ pos: { x: 60, y: 60, roomId: 'office' }, interest: { noticeRooms: ['office'] } }));
+    assert.deepEqual(alerts.map(a => a[0]), ["Ada Byron isn't in here. Pick it up and leave it near them."]);
+    assert.equal(alerts[0][1], 'warning');
+    assert.equal(alerts[0][4].plainText, true);
+    assert.doesNotMatch(alerts[0][0], /page|flaw|clone|\b(he|she|his|her)\b/i);
+});
+
+test('written card: a room they watch keeps today\'s line while they are out of it', async () => {
+    assert.deepEqual((await dropCard('n3', needsWith({ pos: { x: 60, y: 60, roomId: 'office' } }))).map(a => a[0]), [TODAY]);
+});
+
+test('written card: the person in the room but too far off is said to be unable to see it', async () => {
+    const alerts = await dropCard('n4', needsWith({ pos: { x: 900, y: 900, roomId: 'lab' }, interest: { noticeRadius: 2 } }));
+    assert.deepEqual(alerts.map(a => a[0]), ["Ada Byron can't see it from there. Pick it up and leave it near them."]);
+});
+
+test('written card: nobody to find, or someone who has gone, keeps today\'s line', async () => {
+    const away = { x: 60, y: 60, roomId: 'office' };
+    const interest = { noticeRooms: ['office'] };
+    for (const [id, needs] of [
+        ['g1', undefined], ['g2', needsWith({ npcs: false })],
+        ['g3', needsWith({ pos: away, interest, status: { hidden: true } })],
+        ['g4', needsWith({ pos: away, interest, status: { ko: true } })]
+    ]) assert.deepEqual((await dropCard(id, needs)).map(a => a[0]), [TODAY], id);
+});
+
+test('written card: a hostile display name is shown as plain text', async () => {
+    const name = '<img src=x onerror=alert(1)>';
+    const alerts = await dropCard('h1', needsWith({ pos: { x: 60, y: 60, roomId: 'office' }, interest: { noticeRooms: ['office'] } }), name);
+    assert.equal(alerts[0][0], `${name} isn't in here. Pick it up and leave it near them.`);
+    assert.equal(alerts[0][4].plainText, true);
+});
+
+test('written card put in a receptacle: the person will not find it there', () => {
+    const { w, alerts } = putWorld();
+    w.npcNeedsSystem = needsWith({ pos: { x: 60, y: 60, roomId: 'r' } });
+    window.npcManager = { npcs: new Map([['ada', { displayName: 'Ada Byron' }]]) };
+    try {
+        putInventoryItem({ scenarioData: card('p1') }, 'box', { window: w });
+    } finally {
+        delete window.npcManager;
+    }
+    assert.match(alerts[0][0], /^Put in .*\. Ada Byron won't find it in there\.$/);
+    assert.equal(alerts[0][4].plainText, true);
+});
+
+// ---- picking a just-dropped written card up again: one tap, no "Interact with" menu ----
+const { freshCardPick, isFreshCard, pickInteractable, FRESH_CARD_MS } =
+    await import(pathToFileURL(join(js, 'systems/interaction-reach.js')).href);
+
+test('a written card is stamped when dropped, another item is not', async () => {
+    world(fakeScene(['icon_x']));
+    window.gameAlert = () => {};
+    dropInventoryItem(trayEl({ ...card('s1'), writtenFor: '<b onclick=x>' }));
+    dropInventoryItem(trayEl({ id: 's2', type: 'usb', name: 'Stick', sprite: 'icon_x', droppable: true }));
+    const { s1, s2 } = window.rooms.lab.objects;
+    await s1._dropSync; await s2._dropSync;
+    assert.equal(isFreshCard(s1), true);
+    assert.equal(isFreshCard(s1, s1._droppedAt + FRESH_CARD_MS), false);
+    assert.equal(isFreshCard(s2), false);
+});
+
+test('tap: a fresh card beats an object beside it, not one the tap is squarely on', () => {
+    const cand = (sprite, extra = {}) => ({ isObject: true, sprite, ...extra });
+    const fresh = { _droppedAt: 1000 };
+    const drum = cand({});
+    const on = { underTap: true, onObjectPixels: true };
+    assert.equal(freshCardPick([drum, cand(fresh)], 2000).sprite, fresh, 'tap near both');
+    assert.equal(freshCardPick([cand({}, on), cand(fresh, on)], 2000).sprite, fresh, 'overlapping');
+    assert.equal(freshCardPick([cand({}, on), cand(fresh)], 2000), null, 'on the drum');
+    assert.equal(freshCardPick([drum, cand(fresh)], 1000 + FRESH_CARD_MS), null, 'a minute on');
+    assert.equal(freshCardPick([drum], 2000), null);
+});
+
+test('E: a fresh card beats an object beside it, never a person', () => {
+    const obj = (x, y, extra = {}) => ({ x, y, displayWidth: 16, displayHeight: 16, active: true, visible: true, interactable: true, scenarioData: {}, ...extra });
+    const player = { x: 100, y: 100, direction: 'right' };
+    const drum = obj(130, 92);
+    const fresh = obj(92, 118, { _droppedAt: Date.now() });   // below; the player faces the drum
+    const deps = (npcSprites = []) => ({
+        rooms: { r: { objects: { drum, fresh }, npcSprites } },
+        range: 64, rangeSq: 64 * 64, lineClear: () => true, npcReachDistSq: (p, n, d) => d
+    });
+    assert.equal(pickInteractable(player, deps()).target, fresh);
+    const npc = { x: 130, y: 100, _isNPC: true, active: true, visible: true };
+    assert.equal(pickInteractable(player, deps([npc])).kind, 'npc');
+    fresh._droppedAt -= FRESH_CARD_MS;
+    assert.equal(pickInteractable(player, deps()).target, drum);
+});

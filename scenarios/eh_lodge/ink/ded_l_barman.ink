@@ -14,6 +14,8 @@
 // push he warns plainly (influence <= -40); after it his greeting owns the report. The kind word
 // gives +20 once (the recovery). Once he has reported, the press choice leaves the hub (dialog R1 E2). Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
+VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
+VAR kwame_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
 VAR ded_l_barman_influence = 0
 VAR ded_l_barman_questions = 0
 VAR kwame_stirs_noted = false
@@ -71,6 +73,14 @@ VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: thi
 VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 
+VAR kwame_regulars_heard = false
+VAR kwame_tryon_heard = false
+VAR kwame_keylogger_given = false // either route (till errand or Cover story) closes the other
+VAR kwame_offer_passed = false // the Cover story option was waved off on this visit to the bar topic
+VAR kwame_offer_seen = false
+VAR tech_cover_story_held = false // server-written: the Cover story card is held
+VAR lodge_keylogger_held = false // server-written: any keylogger is held
+
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
@@ -79,6 +89,10 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { kwame_met: -> hub }
 ~ kwame_met = true
+// A first meeting after the scare: the after-the-scare line lapses (R1 m4)
+{ tide_deep_clear:
+    ~ kwame_tide_said = true
+}
 Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
 Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin screen, a password I never set.
 Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who was on the terrace at the bell. #set_global:pq_ded_l_barman_taken:true
@@ -88,6 +102,11 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
+}
+// Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
+{ tide_deep_clear and not kwame_tide_said and not ded_l_barman_reported:
+    ~ kwame_tide_said = true
+    Kwame Mensah: Right. Kettle's on. Anyone who comes back in here tonight gets tea, not rum.
 }
 {
 - ded_l_barman_reported:
@@ -110,7 +129,9 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 -> topics
 
 = topics
-+ {not kwame_talk_bar_done or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
++ {not kwame_talk_bar_done or (tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported) or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
++ {kwame_talk_bar_done and not kwame_regulars_heard} [You must hear a lot behind the bar.] -> kwame_regulars
++ {kwame_regulars_heard and not kwame_tryon_heard} [Anyone ever try it on with you?] -> kwame_tryon
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + {not kwame_till_asked} [What about the till?] -> kwame_till
@@ -141,18 +162,54 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
     Kwame Mensah: The fridge is full, too. Gwen's orders.
     Kwame Mensah: I know every regular's drink, and what they carry in with them. Nobody gets the wrong glass at my bar.
 }
+{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported and not kwame_offer_passed:
+    -> kwame_bar_offer
+}
+~ kwame_offer_passed = false
 // The card trick sits here, not on the hub (a twelfth choice would crowd it). It needs the tab slip and a first meeting with Ravi, who has the bag.
 { lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
     -> kwame_glasses_more
 }
 -> hub.topics
 
+=== kwame_bar_offer ===
+{ kwame_offer_seen:
+    Kwame Mensah: Still heaving in here.
+}
+~ kwame_offer_seen = true
++ [(Cover story) I'm from the alarm firm. Did our engineer leave anything behind after the test?] -> kwame_cover_story
++ [Just a drink, thanks.]
+    ~ kwame_offer_passed = true
+    Kwame Mensah: Coming up.
+    -> kwame_talk_bar
+
+=== kwame_cover_story ===
+~ kwame_keylogger_given = true
+Kwame Mensah: That plug on the till? Take it. I keep catching my sleeve on it. #give_item:usb:lodge_kwame_keylogger
+-> hub.topics
+
+=== kwame_regulars ===
+~ kwame_regulars_heard = true
+Kwame Mensah: By the second pint the regulars tell me everything. The dog's name, the boat's name, the grandchildren's.
+Kwame Mensah: One told me his bank password was his boat. Then he told me what the boat's called. #give_item:technique_card:card_guessable
+-> hub.topics
+
+=== kwame_tryon ===
+~ kwame_tryon_heard = true
+Kwame Mensah: A man came in last month. Said the chairman had sent him to take the takings to the bank.
+Kwame Mensah: I'd zipped the bag before I thought to ring the chairman. He'd never heard of the man. #give_item:technique_card:card_authority
+-> hub.topics
+
 === kwame_terrace ===
-Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past.
-~ se_intel_lodge_hs_kwame_wrona_terrace = true
+Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past. #grant_fact:lodge_hs_kwame_wrona_terrace
+// Hearsay H2 (fixed). The se_intel_lodge_hs_kwame_wrona_terrace write comes after the Narrator line, two spoken lines
+// past the grant: the chat handles each line's tags before the next Continue(), so the grant has already set it. Written
+// next to the grant, ink's look-ahead could set it in the grant line's own Continue() and the grant would skip
+// (social-intel.js "held"; see d69f99bc55).
 Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
 ~ lodge_nar_hs_heard = true
 Narrator: Hearsay. Noted, unconfirmed.
+~ se_intel_lodge_hs_kwame_wrona_terrace = true
 -> hub.topics
 
 === kwame_glasses ===
@@ -349,6 +406,10 @@ Narrator: You show Kwame the till is open. #quest:ded_l_barman
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
 Kwame Mensah: Lost property's yours to go through. And ask me who was on the terrace at the bell.
+{ not kwame_keylogger_given and not lodge_keylogger_held:
+    ~ kwame_keylogger_given = true
+    Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me. #give_item:usb:lodge_kwame_keylogger
+}
 -> hub.topics
 
 === kwame_quest_refused ===

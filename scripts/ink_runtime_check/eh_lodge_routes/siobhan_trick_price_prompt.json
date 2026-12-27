@@ -6,6 +6,7 @@
   {
    "set": {
     "lodge_door_log_tried": true,
+    "lodge_card_copier_held": true,
     "siobhan_night_heard": true,
     "ded_l_secretary_influence": 0
    }

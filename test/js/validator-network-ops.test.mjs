@@ -592,6 +592,9 @@ test('S3 warning: a weakness with no grants, and needs on one, in a scenario tha
     const out = warnings(issues(a));
     assertHas(out, "weakness 'read_only': grants nothing, so a technique card used on it is refused with no_grant");
     assertHas(out, "weakness 'read_only': has `needs` but grants nothing");
+    // with technique hints the player is told a card fits it, so the dead end is an error
+    const hinted = issues(s3(s => { s.techniqueHints = 'ask'; s.hosts.print01.services[0].weaknesses = [weak('read_only')]; return s; }));
+    assertHas(hinted.filter(m => !warnings(hinted).includes(m)), "weakness 'read_only': grants nothing");
     const noCards = withFindings([weak('read_only', { needs: { item: 'printer_manual' } })]);
     assert.deepEqual(warnings(issues(noCards)).filter(m => m.includes('grants nothing')), []);
 });

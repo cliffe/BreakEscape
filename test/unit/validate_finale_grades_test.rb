@@ -77,7 +77,7 @@ class ValidateFinaleGradesTest < ActiveSupport::TestCase
   end
 
   test 'a suspect takes every outcome and another quest giver takes the two errand lines' do
-    member = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open].to_h { |k| [k, 'Text.'] }
+    member = %w[beaten wronged handed_cultist helped_innocent standing standing_downed untouched errand_open].to_h { |k| [k, 'Text.'] }
     assert_empty credit_issues('a' => member, 'barman' => { 'errand_done' => 'Text.', 'errand_open' => 'Text.' })
   end
 

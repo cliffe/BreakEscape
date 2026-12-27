@@ -144,6 +144,11 @@
       "type": "boolean",
       "description": "When false the map's decor cups cannot be picked up and the decor kettle, coffee machine and the like are plain scenery (no pour). The server enforces the same switch: a decor cup add is refused, and so is a scripted give_item of a decor cup (`decor: true` with a cup type). Default true. For a mystery whose props must not look like leads."
     },
+    "techniqueHints": {
+      "type": "string",
+      "enum": ["ask", "show"],
+      "description": "How the network view (Panels) offers held techniques under a finding. ask: each unfixed finding has a Try a technique button that lists the held cards, none marked until the player presses Need a hint?. show: the cards that fit a confirmed finding are offered under it. Left out: neither."
+    },
     "disableAttacks": {
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."
@@ -595,6 +600,39 @@
         "required": ["name", "network"]
       }
     },
+    "techniqueFamilies": {
+      "x-id-map": true, "x-serverOnly": true, "x-servedBy": ["GET /network"],
+      "type": "object",
+      "maxProperties": 16,
+      "description": "EH1 knack: technique families this scenario adds to the built-in ones (NetworkModel::FAMILY_NAMES), key to the plain name the Notebook shows. Keys like other ids (at most 40 characters). Withheld from the bootstrap (NetworkAccess::WITHHELD_SCENARIO_KEYS).",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "minLength": 1, "maxLength": 40 },
+          {
+            "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} },
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+              "about": { "type": "string", "minLength": 1, "maxLength": 80, "description": "What a technique of this family is for, finishing \"It's for ...\" in the wrong-pick line." }
+            }
+          }
+        ]
+      }
+    },
+    "laptopFirstLine": {
+      "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} },
+      "required": ["global", "lines"],
+      "description": "EH1: one line on the attack laptop's home screen, chosen by the value of a global (player_role), shown until an app is first opened.",
+      "properties": {
+        "global": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+        "lines": { "x-id-map": true, "type": "object", "maxProperties": 16, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 140 } }
+      }
+    },
+    "knackMachines": {
+      "x-serverOnly": true,
+      "type": "integer", "minimum": 1, "maximum": 8,
+      "description": "EH1 knack: how many different machines a technique card must have worked on before its knack is earned. Default 2. Withheld from the bootstrap; GET /network sends it as each held card's knackAt."
+    },
     "techniques": {
       "x-id-map": true, "x-serverOnly": true, "x-servedBy": ["GET /network"],
       "type": "object",
@@ -607,11 +645,12 @@
           "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Plain text, game design terms: what the technique is, never how to carry it out." },
           "worksOn": {
             "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} },
-            "description": "Which findings the card can be used on: the class, and optionally a product (equal to a service's product) and an explicit list of exact versions. No version comparison.",
+            "description": "Which findings the card can be used on: the class, and optionally a product (equal to a service's product) and an explicit list of exact versions. No version comparison. Class talk is a technique for talking to people: it fits no finding, and the Notebook says so.",
             "properties": {
-              "class": { "type": "string", "enum": ["default_creds", "unpatched", "misconfig", "weak_auth", "cleartext"] },
+              "class": { "type": "string", "enum": ["default_creds", "unpatched", "misconfig", "weak_auth", "cleartext", "talk"] },
               "product": { "type": "string", "minLength": 1, "maxLength": 40 },
               "versions": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+              "families": { "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" }, "description": "EH1 knack: the technique families the card fits. A finding with a `family` needs a card that lists it; a finding with none is matched by class, product and version as before. Sent with a held card in GET /network as { id, name }." },
               "_comment": { "type": "string" }
             },
             "required": ["class"]
@@ -697,12 +736,188 @@
       "pattern": "\\S",
       "description": "Opt-in (systems/lockpick-catch.js): the first time in a page load that a watcher would catch a lockpick, the pick is stopped and this text is shown instead, with {name} replaced by the watcher's displayName. lockpick_used_in_view is not emitted, so nothing is charged; every later catch is as usual. Plain text."
     },
+    "talkClosed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["whenGlobal", "line"],
+      "description": "T5 tide events (systems/talk-closed.js): while globalVars[whenGlobal] is true and globalVars[untilGlobal] (when named) is not, nobody in the world will talk. A tap on a person barks `line` and no talk opens; the talk icon is held back. Phone threads with the contacts in phoneMembers show the same line and do not open; other contacts and every call stay open. A talk already open finishes. Reads globals only, so it holds across a reload.",
+      "properties": {
+        "whenGlobal": { "type": "string", "minLength": 1, "description": "A declared global: talk closes while it is true." },
+        "untilGlobal": { "type": "string", "minLength": 1, "description": "A declared global: talk opens again once it is true." },
+        "line": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S", "description": "The refusal, said by the person tapped (plain, short, voiced with their voice)." },
+        "phoneMembers": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "NPC ids whose phone threads refuse while talk is closed." }
+      }
+    },
     "catchHint": {
       "oneOf": [
         { "type": "string" },
         { "type": "boolean", "enum": [false] }
       ],
       "description": "The one-off narrator toast shown the first time a watcher catches a lockpick (systems/lockpick-catch.js). Absent: the generic line. false: no toast. A string: that text replaces the line (plain text, never HTML)."
+    },
+    "playerRoles": {
+      "type": "array",
+      "description": "EH1: the roles the player picks from once per game, before play (\"What do you bring?\"). The pick adds the role's items to the shared start items and sets the global player_role to its id (server-owned: declare it as \"\" if ink reads it). Not to be confused with `roles`, the NPC work roles. A mission without this list is unchanged.",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "summary", "items"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "summary": { "type": "string", "minLength": 1, "maxLength": 160, "description": "The one plain line on the role's card." },
+          "icon": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$", "description": "Object art name (assets/objects/<name>.png). Default: the first item's art." },
+          "items": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/definitions/item" } },
+          "startGlobals": { "x-id-map": true, "type": "object", "additionalProperties": { "type": ["boolean", "number", "string"], "maxLength": 200 }, "description": "Declared globals this role starts with. Every name listed by any role is server-owned: ink, events and the browser can read it but not write it." },
+          "_comment": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "heldItemGlobals": {
+      "type": "object",
+      "x-id-map": true,
+      "description": "EH1: declared globals that are true while the player holds a matching inventory item, written only by the server (ink and server gates read them). Keys are global names; each value matches by item id or type. A mission without this map is unchanged.",
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "id": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] },
+          "type": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "carriedRecord": {
+      "type": "object",
+      "description": "EH1 9A: what a finished run carries to the next mission. Just before each story snapshot the server writes <prefix>_t_<technique> (a card of it held), <prefix>_k_<technique> (machines it worked on), <prefix>_u_<upgrade> (the upgrade item held) and <prefix>_role (the picked role id, \"\" when none). Every name must be declared in globalVariables; none can be written by the browser. A mission without this block is unchanged.",
+      "required": ["prefix"],
+      "properties": {
+        "prefix": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,40}$" },
+        "techniques": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "upgrades": {
+          "type": "object",
+          "x-id-map": true,
+          "additionalProperties": {
+            "type": "object",
+            "minProperties": 1,
+            "properties": {
+              "id": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] },
+              "type": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "role": { "type": "boolean" },
+        "_comment": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "techniqueDeductions": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "EH1: techniques worked out from evidence. Each is a question listed once its evidence is met; the right option gives the technique card. Server only: the block is never sent to the browser, and GET /technique_deductions sends only the id, prompt and options of open questions.",
+      "items": {
+        "type": "object",
+        "required": ["id", "prompt", "evidence", "options", "answer", "item"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+          "prompt": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "evidence": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "description": "All must be met, from the server's own records.",
+            "items": {
+              "type": "object",
+              "required": ["kind", "id"],
+              "properties": {
+                "kind": { "type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"] },
+                "id": { "type": "string", "minLength": 1, "maxLength": 130 }
+              },
+              "additionalProperties": false
+            }
+          },
+          "options": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "required": ["id", "label"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+                "reply": { "type": "string", "minLength": 1, "maxLength": 239, "description": "One or two plain sentences: why this option does or does not fit. Sent only in the answer to a pick of it. The right option should have one." }
+              },
+              "additionalProperties": false
+            }
+          },
+          "answer": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$", "description": "The id of the right option." },
+          "lookAgain": { "type": "string", "minLength": 1, "maxLength": 239, "description": "Where to look after a wrong pick. Names no answer." },
+          "item": { "$ref": "#/definitions/item", "description": "The technique_card given. Needs an id and a name; not droppable." },
+          "_comment": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "writableCards": {
+      "type": "object",
+      "description": "EH1 blank cards. A player holding the blank item, or with the right to print, makes one of the authored cards for a member they have met or whose name they have found. Server only: the block is never sent to the browser. A mission without it is unchanged.",
+      "required": ["blankItem", "cards", "pageVersions"],
+      "properties": {
+        "blankItem": { "type": "string", "minLength": 1, "description": "Id of the blank card item. One is used up by each written card." },
+        "noBlankLine": { "type": "string", "minLength": 1, "maxLength": 160, "description": "Said in the card window when no blank is left: where more come from. Omit if there is nowhere." },
+        "printHost": { "type": "string", "description": "Network host id. Once a technique has worked on it, cards can be printed without a blank." },
+        "giver": {
+          "type": "object",
+          "description": "An NPC who hands cards out, one at a time: none while the player holds one they gave. They must have been met.",
+          "required": ["npcId"],
+          "properties": {
+            "npcId": { "type": "string", "minLength": 1 },
+            "requires": { "type": "string", "minLength": 1, "description": "'met', or a global that must also be true." }
+          },
+          "additionalProperties": false
+        },
+        "cards": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": ["member", "name", "item"],
+            "properties": {
+              "member": { "type": "string", "minLength": 1, "maxLength": 64, "description": "NPC id the card is for." },
+              "name": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The label the player reads in the list." },
+              "knownFromFacts": { "type": "array", "items": { "type": "string" }, "description": "Earning any of these facts lists the member before the player has met them." },
+              "item": { "$ref": "#/definitions/item", "description": "The card given. Not placed anywhere else; needs an id and droppable: true." },
+              "_comment": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "pageVersions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "The pages a card can carry. Exactly one has no flaw.",
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 80, "description": "A neutral name ('Page 1'): it must not say which page is good." },
+              "address": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The address shown for this page, so the player can read what is off." },
+              "lines": { "type": "array", "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 60 }, "description": "What the page says, a line each." },
+              "flaw": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Said when a card with this page is looked at; the card then gives nothing." }
+            },
+            "additionalProperties": false
+          }
+        },
+        "_comment": { "type": "string" }
+      },
+      "additionalProperties": false
     },
     "startItemsInInventory": {
       "type": "array",
@@ -1237,6 +1452,180 @@
       "patternProperties": {"^_": {}},
       "additionalProperties": false
     },
+    "tideEvents": {
+      "type": "object",
+      "description": "T5 tide events: events the server releases as the doom bar's tide rises (peak rise) or active minutes pass, one at a time with a gap. Server-only: the bootstrap strips the whole block and the deal never reaches the browser. Needs a doom block. Every due/warned/cost/closedBy name must be declared in globalVariables (declare them false). Closed. Keys starting with _ are notes.",
+      "required": [
+        "marks"
+      ],
+      "patternProperties": {
+        "^_": {}
+      },
+      "additionalProperties": false,
+      "properties": {
+        "marks": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Ascending by peakRise and by minutes. A mark with `fixed` runs that fixed event every game; every other mark is a slot the deal fills from the pool.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "patternProperties": {
+              "^_": {}
+            },
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "peakRise": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Reached when the tide's highest level minus its start reaches this."
+              },
+              "minutes": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Fallback: reached after this many active minutes since the drift started."
+              },
+              "fixed": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A key of `fixed`."
+              }
+            }
+          }
+        },
+        "fixed": {
+          "type": "object",
+          "description": "Fixed events by id: { due, closedBy }.",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "due",
+              "closedBy"
+            ],
+            "patternProperties": {
+              "^_": {}
+            },
+            "additionalProperties": false,
+            "properties": {
+              "due": {
+                "type": "string",
+                "minLength": 1
+              },
+              "closedBy": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "pool": {
+          "type": "array",
+          "description": "The events the deal draws from, one per slot.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "due"
+            ],
+            "patternProperties": {
+              "^_": {}
+            },
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "due": {
+                "type": "string",
+                "minLength": 1
+              },
+              "warned": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Client-writable: the browser sets it when the warning is shown; the deadline starts then."
+              },
+              "cost": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fixedTask": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The hidden task whose completion closes the event as handled: in an aim with scored false, gated on a global nobody sets."
+              },
+              "notSlots": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "gapSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Active seconds between one event closing and the next released (default 90)."
+        },
+        "deadlineMinutes": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Active minutes from the warning to the cost (default 3)."
+        },
+        "unwarnedMinutes": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Active minutes a due event may go unwarned before it is dropped with no cost (default 10)."
+        },
+        "dropGlobals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "When any is true, dealt events not yet warned are dropped (R7)."
+        },
+        "finaleGlobals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "When any is true, every queued event and the fixed one are dropped."
+        },
+        "dealt": {
+          "type": "object",
+          "description": "Written by the server at game creation; never authored.",
+          "required": ["seed", "slots"],
+          "patternProperties": {
+            "^_": {}
+          },
+          "additionalProperties": false,
+          "properties": {
+            "seed": {
+              "type": "integer"
+            },
+            "slots": {
+              "type": "object",
+              "x-id-map": true,
+              "description": "Mark id to the pool event dealt into it.",
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
     "doom": {
       "type": "object",
       "description": "Doom bar (DOOM_BAR_DESIGN.md): one server-owned meter shown on the right-hand rail of the HUD. The top-level switch: without this object nothing of the doom bar runs. The server owns the level (start + authored rises + capped drift); thresholds latch once. Closed. Keys starting with _ are notes.",
@@ -1433,6 +1822,10 @@
           "waitUntilIdle": {
             "type": "boolean",
             "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+          },
+          "waitOutCombat": {
+            "type": "boolean",
+            "description": "When due, the timer also holds while the player is in a fight (player-damage-interrupt.js playerInFight: a hostile within its attack range, a chaser closing in or a hit taken a moment ago), and fires on the first frame out of it. Opt-in; a knockout holds every timer anyway."
           },
           "waitForScreens": {
             "type": "boolean",
@@ -1990,6 +2383,7 @@
         "window": { "type": "number", "minimum": 1, "description": "influence: seconds; a counted change within this of the stored <base>_caught_at (Date.now()/1000) moves nothing." },
         "cap": { "type": "integer", "minimum": 1, "description": "influence: at most this many counted changes (stored <base>_caught_n)." },
         "oneStage": { "type": "boolean", "description": "influence: a drop passes at most one stage boundary." },
+        "notPastCold": { "type": "boolean", "description": "influence: a drop never takes the NPC below the stage just above the last one (the floor _cascade uses), e.g. a gunshot staff saw." },
         "doing": { "type": "string", "maxLength": 60, "description": "influence with reason caught: what the player was doing, for the catch cue (\"<name> saw you <doing>. Influence -N.\"), e.g. \"picking a lock\"." },
         "roomId": { "type": "string", "x-ref": "room" },
         "roomIds": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "remove_world_item: the rooms to take the dropped item back from (roomId for one)." },
@@ -2196,7 +2590,8 @@
               "id": {"type": "string"},
               "place": {"type": "string"},
               "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 4}]},
-              "room": {"type": "string", "x-ref": "room"}
+              "room": {"type": "string", "x-ref": "room"},
+              "remotePc": {"type": "string", "x-ref": "object", "description": "trigger and object routes only: a login PC. A live session there counts as having reached the route's room, so a clue on that PC can be earned over the network."}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -2449,11 +2844,28 @@
             "additionalProperties": false
           }
         },
+        "shot": {
+          "type": "object",
+          "description": "EH1 revolver (T4 4.4, GUN_BUILD slice 2). Needs a quests case. Public (the browser reads bossFraction and staffCool). roundsGlobal is server-owned: only POST deduction/shot lowers it; every new run and both Start overs seed it to rounds. noiseSource names a doom source the shot applies before the finale (server-only). Without this object the shot route answers 404.",
+          "required": ["roundsGlobal"],
+          "properties": {
+            "roundsGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"},
+            "rounds": {"type": "integer", "minimum": 1, "maximum": 20},
+            "noiseSource": {"type": "string", "minLength": 1},
+            "bossFraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+            "staffCool": {"type": "integer", "minimum": -100, "maximum": 0},
+            "calmTargets": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "uniqueItems": true, "description": "NPC ids a tap shoots while they are calm (each needs an authored behavior.hostile block, or the server refuses it). Optional, default none: any other calm person is talked to. Browser only; the server cannot see calm, so its target check is unchanged."},
+            "warnGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$", "description": "A bool global the browser sets true once per game, on the first of role pick, finding the revolver or first draw; the scenario hangs the handler's gun warning on its change."}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
         "accusation": {
           "type": "object",
           "description": "Personal quests slice 5, server-side only (never in the public view). Accusation by fight for a `quests` case: wrongKoTriggersFinale is the owner's open call Q3 (default false: one wrong KO does not end the evening); minFightMs is the wait between the fight-start record and a settle; onLost the list a lost fight runs; finaleRoom the room go below unlocks.",
           "properties": {
             "wrongKoTriggersFinale": {"type": "boolean"},
+            "searchBody": {"type": "boolean", "description": "KO rule: a member's KO settles nothing until the player searches the body (a Search spot on the torso; the settle carries search: true). Only a beaten cultist's search earns their cells; an innocent's gives none. Needs a quests case; checked by DL11."},
             "minFightMs": {"type": "integer", "minimum": 0},
             "onLost": {"$ref": "#/definitions/socialDeductionActions"},
             "finaleRoom": {"type": "string", "minLength": 1},
@@ -2467,7 +2879,7 @@
             "finaleGlobals": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: global name to kind (tier_index, tier_index_ge_1, standing, wronged, altar, none_standing, fed, grade, lost_ids). Checked by DL52."},
             "fedAt": {"type": "integer", "minimum": 1, "description": "Graded endings: the altar is fed once this many calls were wrong (wronged, standing and altar members). Absent: fed only when every cultist is on the altar and nobody else was rewarded or wronged. Checked by DL52."},
             "grades": {"type": "array", "items": {"type": "object", "properties": {"max": {"type": "integer"}, "id": {"type": "string", "minLength": 1}}, "required": ["max", "id"], "additionalProperties": false}, "description": "Graded endings: in rising max, the first whose max covers the wrong calls names the grade (finaleGlobals kind grade). Checked by DL52."},
-            "credits": {"type": "object", "x-free-data": true, "description": "S7 finale credits text per member and outcome (beaten, wronged, handed_cultist, helped_innocent, standing, untouched, and the optional errand_open: a quest taken on, never handed in, in place of untouched). A quest giver who is not a suspect takes errand_done and errand_open only. Checked by DL52."}
+            "credits": {"type": "object", "x-free-data": true, "description": "S7 finale credits text per member and outcome (beaten, wronged, handed_cultist, helped_innocent, standing, untouched, and the optional errand_open: a quest taken on, never handed in, in place of untouched, and the optional standing_downed: in place of standing when the member's riteMembers figure was put down in the finale). A quest giver who is not a suspect takes errand_done and errand_open only. Checked by DL52."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -2506,6 +2918,9 @@
             "fightConfirmNotYet": {"type": "string", "minLength": 1},
             "accuseConfirm": {"type": "string", "minLength": 1},
             "accuseConfirmYes": {"type": "string", "minLength": 1},
+            "shotConfirm": {"type": "string", "minLength": 1},
+            "shotConfirmYes": {"type": "string", "minLength": 1},
+            "shotWitnesses": {"type": "string", "minLength": 1},
             "debriefNamedByFight": {"type": "string", "minLength": 1},
             "makeCall": {"type": "string", "minLength": 1, "description": "The button that opens the call"},
             "confirmCall": {"type": "string", "minLength": 1, "description": "The button that confirms the call"},
@@ -2540,6 +2955,11 @@
             "tileQuiet": {"type": "string", "minLength": 1, "description": "Tile caption for a gone-quiet cell; <slot label>"},
             "cellQuiet": {"type": "string", "minLength": 1, "description": "Text board cell line for a gone-quiet cell"},
             "cardQuiet": {"type": "string", "minLength": 1, "description": "Appended to a card progress line when a cell has gone quiet (no number)"},
+            "searchLabel": {"type": "string", "minLength": 1, "description": "accusation.searchBody: the label on a knocked-out member's search spot; <name>"},
+            "searching": {"type": "string", "minLength": 1, "description": "accusation.searchBody: shown while the search waits for the server; <name>"},
+            "searchNothing": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a search that found no clue; <name>"},
+            "searchPockets": {"type": "string", "minLength": 1, "description": "accusation.searchBody: before the clue cards of a search made on the way out; <name>"},
+            "searchKnown": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a tapped search of a cultist whose clues were all held already; <name>"},
             "footerReach": {"type": "string", "minLength": 1, "description": "The board footer count; <n>, <total>, <k>"},
             "alreadyInCasebook": {"type": "string", "minLength": 1, "description": "The tag on a lead whose cell is already held"},
             "leadsHeading": {"type": "string", "minLength": 1, "description": "The heading over the board leads"},
@@ -2644,7 +3064,9 @@
             "clue": {"type": "string", "description": "A social.deduction.clues id: the claim is that the suspect has this clue."},
             "slot": {"type": "string", "description": "Optional: the clue's slot (a social.deduction.slots id), checked against the clue."},
             "source": {"type": "string", "description": "A social.people id: who said it. The text opens with their name."},
-            "said": {"type": "string", "description": "Optional: only what was said, short. The casebook tile shows it instead of the evidence icon (the dealer writes it from a roleSets.hearsay card)."}
+            "said": {"type": "string", "description": "Optional: only what was said, short. The casebook tile shows it instead of the evidence icon (the dealer writes it from a roleSets.hearsay card)."},
+            "says": {"type": "string", "enum": ["mark", "clean"], "description": "Optional, with markClue: the claim's stance on the slot's mark clue. \"clean\" claims the suspect does NOT hold markClue (the board inks it when the slot holds no mark). The dealer writes it on a roleSets.hearsay card's fact; a fixed (undealt) hearsay fact may author it, since it ships in the bootstrap and must read the same in every deal."},
+            "markClue": {"type": "string", "description": "Optional, with says: the slot's mark clue (a social.deduction.clues id in the same slot as clue) that the stance is read against."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -6905,6 +7327,14 @@
           "type": "string",
           "description": "Name of global variable to set to true when this NPC is knocked out. Must be defined in scenario.globalVariables."
         },
+        "koLine": {
+          "type": "string",
+          "description": "One line shown when the player taps this NPC while it is knocked out, in place of \"They're past talking.\" (systems/combat-input.js showPastTalkingToast). Needs no accusation or body search; the T5 tide creature's body uses it."
+        },
+        "tideCreature": {
+          "type": "boolean",
+          "description": "T5 tide events: a creature that is nobody's case. A gun shot at it (systems/player-gun.js fireAt) sends no case members, so there is no room confirm, no accusation and no staff cooling. Never on a case member."
+        },
         "taskOnKO": {
           "type": "string",
           "description": "Task ID to complete when this NPC is knocked out. Must exist in objectives."
@@ -7266,6 +7696,10 @@
           "type": "boolean",
           "description": "On a room_entered:<room> bark of a person NPC standing in that room: still show it as an off-room toast if the player has left. Absent: the bark is dropped unheard when the player has left, and plays again when they come back."
         },
+        "barkInRoomOnly": {
+          "type": "boolean",
+          "description": "The mapping's bark shows only while the NPC is in the room the player is in; otherwise it is dropped (never an off-room toast). The rest of the mapping runs as ever. For a crowd that leaves at once (tide events: everyone runs, only those beside the player shout)."
+        },
         "fireOnlyWhenLoaded": {
           "type": "boolean",
           "description": "Validator opt-out, no effect in the game. An NPC outside the start room only listens once its room has loaded, so a global change, pickup, KO or objective event that fires earlier passes unheard, and the validator warns. Set true when missing the event is acceptable (a reaction that only matters if the player is in the room)."
@@ -7428,9 +7862,9 @@
           }
         },
         "needs": {
-          "description": "NPC needs system: \"suspend\" stops the needs loop without moving, \"resume\" walks the NPC home and re-enables it, { set: { need: level } } sets levels, { print: producer } or { print: { producer, fetchAfterSeconds, forget } } prints as this NPC at once (slice 17: owned, with its habits.print; the command's fields win, forget true makes a print nobody fetches). Runs after patrolOverride in the same mapping.",
+          "description": "NPC needs system: \"suspend\" stops the needs loop without moving, \"suspend_at_post\" stops it at the NPC's post (away: walks home starting nothing on the way, then stops; saved at once, so a reload holds it where it spawns), \"resume\" walks the NPC home and re-enables it, { set: { need: level } } sets levels, { print: producer } or { print: { producer, fetchAfterSeconds, forget } } prints as this NPC at once (slice 17: owned, with its habits.print; the command's fields win, forget true makes a print nobody fetches). Runs after patrolOverride in the same mapping.",
           "oneOf": [
-            { "type": "string", "enum": ["suspend", "resume"] },
+            { "type": "string", "enum": ["suspend", "suspend_at_post", "resume"] },
             {
               "type": "object",
               "required": ["print"],
@@ -7509,7 +7943,9 @@
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$", "maxLength": 40, "description": "Unique across the weaknesses and decoys of its service; at most 40 characters. It rides inside the finding id, so avoid words such as decoy, fake or real (the validator warns)." },
         "class": { "type": "string", "enum": ["default_creds", "unpatched", "misconfig", "weak_auth", "cleartext"], "description": "What kind of weakness it is. Shown after a check." },
         "severity": { "type": "string", "enum": ["low", "medium", "high"], "description": "Shown after a check." },
+        "family": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "EH1 knack: the technique family this finding belongs to, inside its class (two kinds of misconfiguration, say). A card fits it only when its worksOn.families lists the family. A built-in family (NetworkModel::FAMILY_NAMES) or one declared in the top-level techniqueFamilies (the validator checks). Never sent to the browser." },
         "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Plain text, game design terms: what is wrong, never how to exploit it. With none the view shows a line per class from an engine table." },
+        "unconfirmed": { "type": "string", "minLength": 1, "maxLength": 159, "description": "EH1: what the finding says until the player has confirmed it; `summary` is not sent before then. Give it to every finding of a host or to none (the validator warns), so it does not mark out the decoy." },
         "needs": { "$ref": "#/definitions/opsNeeds" },
         "grants": { "$ref": "#/definitions/opsGrants" },
         "realism": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,47}$", "description": "Ops skin K3 (S6 unit 21): the id of a realism catalog entry whose advisory and output text the Terminal prints for this finding. Resolved server-side by the core's finding builder; never sent in the bootstrap. No cli property here: the text lives in the catalog." },
@@ -7527,7 +7963,9 @@
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$", "maxLength": 40, "description": "As a weakness id." },
         "class": { "type": "string", "enum": ["default_creds", "unpatched", "misconfig", "weak_auth", "cleartext"], "description": "As a weakness." },
         "severity": { "type": "string", "enum": ["low", "medium", "high"], "description": "As a weakness." },
+        "family": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "As a weakness: a card fits this decoy only when it lists the family." },
         "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "As a weakness." },
+        "unconfirmed": { "type": "string", "minLength": 1, "maxLength": 159, "description": "As a weakness." },
         "realism": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,47}$", "description": "Ops skin K3 (S6 unit 21): the id of a realism catalog entry whose advisory and output text the Terminal prints for this finding (a decoy gets the same form). Resolved server-side by the core's finding builder; never sent in the bootstrap. No cli property here: the text lives in the catalog." },
         "falseBecause": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Why it is not real; plain text, shown only after the player confirms the finding." },
         "_comment": { "type": "string" }
@@ -7555,14 +7993,15 @@
       "additionalProperties": false,
       "patternProperties": { "^_": {} },
       "minProperties": 1,
-      "description": "Ops core S2 declares the shape (OPS_CORE_PLAN.md section 0); S3 builds it. One kind: a session on a sign-in host, or a credential. The validator refuses `grants` until N15 is built.",
+      "description": "Ops core S2 declares the shape (OPS_CORE_PLAN.md section 0); S3 builds it. One kind: a session on a sign-in host, a credential, or a record. The validator refuses `grants` until N15 is built.",
       "properties": {
         "session": {
           "type": "object", "additionalProperties": false,
           "properties": { "account": { "type": "string", "x-ref": "npc" }, "access": { "type": "string", "enum": ["user", "admin"] } },
           "required": ["account", "access"]
         },
-        "credential": { "type": "string", "description": "A credentials registry id of kind saved_connection." }
+        "credential": { "type": "string", "description": "A credentials registry id of kind saved_connection." },
+        "record": { "type": "boolean", "enum": [true], "description": "EH1: for a machine with no accounts. Using the card is written down (and counts toward a knack) and nothing is opened: no session, no keyring change." }
       },
       "maxProperties": 1
     },
@@ -7810,6 +8249,7 @@
           "enum": ["easy", "medium", "hard"]
         },
         "fingerprintOwnerName": { "type": "string" },
+        "fingerprintNote": { "type": "string", "maxLength": 160, "description": "Plain text said after a print is lifted here (the toast and the lift-on-file panel), following \"It's in your fingerprint kit.\": what the print is for." },
         "fingerprintPattern": {
           "type": "string",
           "enum": ["loop", "whorl", "arch"]
@@ -8084,6 +8524,7 @@
         "linkStoreIn": { "x-serverOnly": true, "type": "string", "description": "Networks 13.4: the holder the link item is filed in (storeIn). Withheld from every object payload; it arrives on the link item." },
         "panelOf": { "type": "string", "description": "Pentest B1: this jack is a patch-panel port, reached only through the panel object with this id in the same room. It gets no sprite and no position." },
         "panelPorts": { "type": "array", "description": "Pentest B1: this object is a patch panel. Each entry is a port; an entry with no jack is an unpatched port.", "items": { "type": "object", "required": ["port"], "additionalProperties": false, "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 24 }, "label": { "type": "string", "maxLength": 3 }, "desk": { "type": "string" }, "jack": { "type": "string", "description": "Id of a top-level networkJack in the same room." } } } },
+        "onePerType": { "type": "boolean", "description": "A tool the player needs only one of: picking it up while holding any item of the same type adds nothing (Already in inventory)." },
         "rogueDevice": { "type": "boolean", "description": "Networks 3.3: a takeable item with an id that can be planted in a jack. Not droppable." },
         "wifiAp": { "type": "boolean", "description": "Slice 9.3b (Wi-Fi, 5.3): true marks this object a Wi-Fi access point on its network (which must define a wifi block). Its click is the join flow; it is not a sign-in host, a jack or a lock." },
         "ssid": { "type": "string", "minLength": 1, "description": "ca20 E1: on a wifiAp, the name the Wi-Fi panel shows (else the object's name). It must equal networks.<network>.wifi.ssid (the validator errors otherwise). Writing it here publishes the name to the browser; SSIDs are not counted as secrets by the payload scan. The client never reads networks.<id>.wifi.ssid." },
@@ -8107,6 +8548,18 @@
         "playerOwned": { "type": "boolean", "description": "ca20 E2: with workstation: true, the laptop belongs to the player. Presence is tracked: workstation_owner_left:<id> and workstation_owner_returned:<id> fire when the player walks beyond playerLeaveRadius. ownerOf stays null, so no NPC path sees it." },
         "playerLeaveRadius": { "type": "number", "description": "ca20 E2: tiles from a playerOwned object inside which the player counts as present (default 4)." },
         "wifiTwin": { "type": "boolean", "description": "Physical pentest A1 (4.3): true marks the planted rogue access point. Its click opens the rogue-ap console minigame (Recon, Clone, Log) through the minigame registry. It is not a jack, an access point to join or a lock." },
+        "laptopDesktop": { "type": "boolean", "description": "EH1 laptop plan s3: true on a held laptop makes its desktop a desktop of apps (laptop-apps.js). No Take Container; never droppable, and never a capture log holder (holds) itself." },
+        "laptopWallpaper": { "type": "string", "pattern": "\\.png$", "description": "EH1: on a laptopDesktop laptop, the picture behind its apps: a .png under assets/ that exists." },
+        "laptopApp": { "type": "object", "description": "EH1 laptop plan s3: on an item inside a laptopDesktop laptop, makes it an app icon that opens the screen its kind names and returns to the laptop.", "required": ["kind"], "additionalProperties": false, "patternProperties": { "^_": {} }, "properties": {
+          "kind": { "type": "string", "enum": ["networks", "network-view", "wifi-panel", "capture-log", "cracker", "rogue-ap", "page-builder", "osint-browser", "blank-card", "notebook"], "description": "Which screen the app opens (APP_KINDS in laptop-apps.js). networks is the one list of networks joined and nearby; network-view and wifi-panel open those screens alone." },
+          "target": { "type": "string", "minLength": 1, "description": "Optional: the foothold, capture log holder, hash or rogue access point id to open; default the first (newest hash)." },
+          "showWhen": { "type": "object", "description": "Optional: the icon shows only once this holds; checked when the laptop opens and live while it is open. Exactly one of global (with optional value), item, itemType, arrived or hasContent.", "additionalProperties": false, "minProperties": 1, "properties": {
+            "hasContent": { "type": "boolean", "enum": [true], "description": "capture-log, cracker and page-builder only: hidden until the app has something in it (a row; a hash; a name for its page), then shown from then on, also after a reload, and announced in What's new, on the icon and on the tray." },
+            "global": { "type": "string", "minLength": 1 }, "value": { "x-free-data": true }, "item": { "type": "string", "minLength": 1 }, "itemType": { "type": "string", "minLength": 1 }, "arrived": { "type": "string", "minLength": 1, "description": "A badge source (laptop-badges.js) that has had something come in." }
+          } },
+          "badge": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Badge source whose count shows on the icon (captures, techniques, or one a system raises with window.laptopBadges.raise)." },
+          "emptyText": { "type": "string", "minLength": 1, "description": "What the app says while it has nothing to show (replaces the kind's default)." }
+        } },
         "apScan": {
           "type": "array",
           "description": "Physical pentest A1 (E0.6): the rogue-ap console's authored Wi-Fi scan, one row per network. Shown with textContent. Start on an inScope row writes cloneGlobals and then the chosen apPortal template's setGlobals; an out-of-scope row shows refusal and writes nothing.",

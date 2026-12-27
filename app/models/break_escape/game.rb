@@ -17,6 +17,7 @@ module BreakEscape
     include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
     include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
+    include TideEvents # T5: tide events dealt per game and released by the tide (a no-op without a tideEvents block)
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -35,6 +36,12 @@ module BreakEscape
     include PinDust
     include DispenserUse # coffee, water and fridge dispensers (lib/break_escape/dispensers.rb)
     include SaveList # the resume screen's save list: Game.save_list_for, one query, no player_state
+    include PlayerRoles # EH1: a role picked once per game adds its kit (no-op without playerRoles)
+    include TechniqueHints # EH1: the player's matching switch (no-op without techniqueHints)
+    include WritableCards # EH1: blank cards written with a member's name (no-op without writableCards)
+    include HeldItemGlobals # EH1: server-written "is it held" flags (no-op without heldItemGlobals)
+    include CarriedRecord # EH1 9A: techniques, knack counts, upgrades and role a finished run carries (no-op without carriedRecord)
+    include TechniqueDeductions # EH1: a technique worked out from evidence (no-op without techniqueDeductions)
 
     # Associations
     belongs_to :player, polymorphic: true
@@ -212,14 +219,121 @@ module BreakEscape
     # old page's last save cannot write the finished run into the new one. A request with no
     # runId key is still taken. Without it (a page on older code) the key is dropped with the
     # rest, as before.
-    def reset_player_state!(run_ids: false)
+    #
+    # new_case: the "New mystery" choice on a deduction case (new_case_offered?). The mission is
+    # rendered afresh with a new deal, as game creation does, inside this same game row, under the
+    # row lock, and saved in the same write as the cleared progress. Default off: Hacktivity's Reset
+    # and every older caller keep the case they were playing. Raises NewCaseRefused on a game that
+    # may not re-deal, and NewCaseRenderFailed (game untouched) when the render fails.
+    def reset_player_state!(run_ids: false, new_case: false)
+      return reset_with_new_case! if new_case
+
+      clear_run_state!(run_ids: run_ids)
+    end
+
+    # The player asked for a new case on a game that may not have one.
+    class NewCaseRefused < StandardError; end
+    # The fresh render for a new case failed; nothing was changed.
+    class NewCaseRenderFailed < StandardError; end
+
+    # May Start over deal a new case here? Only a mission with role sets (DeductionDealer.role_sets?),
+    # and never a finished game whose score a host owns (the /reset refusal, which Hacktivity's
+    # Reset also keeps). The page asks this to offer the choice; the reset asks it again.
+    def new_case_offered?
+      return false if host_owns_score? && mission_completed?
+
+      BreakEscape::DeductionDealer.role_sets?(scenario_data)
+    end
+
+    # player_state.runId is always renewed here: the page that asked is one that sends run ids, and
+    # its saves from the old case must never reach the new one.
+    def reset_with_new_case!
+      self.class.transaction do
+        # The row lock (taken again if /reset holds it already). reload, not lock!: it never raises on
+        # an in-memory change, and the new case must be built from what is stored.
+        reload(lock: true)
+        raise NewCaseRefused, 'This mission has one case only.' unless new_case_offered?
+
+        rerender_for_new_case!
+        # The role's kit was written into the old copy (PlayerRoles#apply_player_role!), so the role
+        # goes with it: a kept role would mean no kit and no pick. The role page asks again.
+        player_state.delete(PlayerRoles::ROLE_STATE_KEY)
+        clear_run_state!(run_ids: true)
+      end
+    end
+
+    # Render the mission afresh, exactly as creation does (generate_scenario_data: render, player
+    # preferences, a new deal, stable ids; then the format stamp and carried-over imports), never a
+    # second deal over the dealt copy. Carried from the old copy: the tooling markers (a pinned test
+    # sprite, ttsScenario) and the imported choices, so a restart never changes the player's history.
+    # Any failure puts the old scenario and totals back and raises NewCaseRenderFailed.
+    def rerender_for_new_case!
+      old_data = scenario_data
+      old_totals = [total_tasks, total_aims]
+      carry = { 'pinnedSprite' => self.class.pinned_sprite_in(old_data),
+                'ttsScenario' => old_data.is_a?(Hash) ? old_data['ttsScenario'] : nil }
+      begin
+        forget_scenario_memos! # the fresh copy's preparation must not read the old one's memos
+        self.scenario_data = nil
+        generate_scenario_data(carry: carry)
+        stamp_format_version
+        resolve_imported_globals
+        keep_imported_globals!(old_data)
+        set_scoring_totals
+        raise 'render produced no scenario' unless scenario_data.is_a?(Hash) && scenario_data.present?
+
+        forget_scenario_memos!
+      rescue StandardError => e
+        self.scenario_data = old_data
+        self.total_tasks, self.total_aims = old_totals
+        forget_scenario_memos!
+        Rails.logger.error "[BreakEscape] new case render failed for game #{id}: #{e.class}: #{e.message}"
+        raise NewCaseRenderFailed, 'The new case could not be set up. Your game has not changed.'
+      end
+    end
+
+    # The old copy's imported values and records win for every import both copies declare; an import
+    # only the fresh copy declares keeps the value resolve_imported_globals just looked up.
+    def keep_imported_globals!(old_data)
+      old_record = old_data.is_a?(Hash) ? old_data['importedGlobals'] : nil
+      record = scenario_data['importedGlobals']
+      return unless old_record.is_a?(Hash) && record.is_a?(Hash)
+
+      old_globals = old_data['globalVariables'].is_a?(Hash) ? old_data['globalVariables'] : {}
+      globals = scenario_data['globalVariables'] ||= {}
+      record.each_key do |name|
+        next unless old_record.key?(name) && old_globals.key?(name)
+
+        globals[name] = old_globals[name]
+        record[name] = old_record[name]
+      end
+    end
+
+    # Per-object memos read from scenario_data (the solution among them). A new case replaces
+    # scenario_data on this same object, so none may answer from the old copy.
+    SCENARIO_MEMO_IVARS = %i[
+      @account_only_ids_memo @authored_capture_secrets @carriable_object_index @carried_step_chains
+      @carried_step_ids @collect_reads_cache @declared_grants @deduction_truth @hard_access_capture_values
+      @held_item_global_sources @key_pins_index @lock_referenced_object_ids @needs_npc_ids
+      @npc_story_delta_rules @npc_story_scenario @reach_cache @scenario_room_ids @second_step_ids
+      @secret_sources @step_object_homes @usb_habit_stick_ids
+    ].freeze
+
+    def forget_scenario_memos!
+      SCENARIO_MEMO_IVARS.each { |iv| remove_instance_variable(iv) if instance_variable_defined?(iv) }
+    end
+    private :reset_with_new_case!, :rerender_for_new_case!, :keep_imported_globals!, :forget_scenario_memos!
+
+    # Today's Start over: clear the run, keep the case.
+    def clear_run_state!(run_ids:)
       # unlockedAvatars: a reset must not take back avatars a completed run earned.
       # storySnapshot: the last finished run's choices, which later missions
       # import (CarryOver). A concluded game from before snapshots existed gets
       # one now, from the globals about to be wiped.
       write_story_snapshot if mission_concluded_at.present? && !player_state.key?(CarryOver::SNAPSHOT_KEY)
       preserved_keys = %w[vm_set_id vm_ips flags_by_vm standalone_flags] +
-                       [AvatarUnlocks::STATE_KEY, CarryOver::SNAPSHOT_KEY]
+                       [AvatarUnlocks::STATE_KEY, CarryOver::SNAPSHOT_KEY, PlayerRoles::ROLE_STATE_KEY,
+                        TechniqueHints::CHOICE_KEY, TechniqueHints::HISTORY_KEY]
       new_state = player_state.slice(*preserved_keys)
       # The column survives the reset, the run does not: mark the restart.
       new_state[RUN_RESTARTED_KEY] = true if mission_concluded_at.present?
@@ -234,6 +348,7 @@ module BreakEscape
       self.score = calculate_task_score.round
       save!
     end
+    private :clear_run_state!
 
     # Room management
     def unlock_room!(room_id)
@@ -308,6 +423,10 @@ module BreakEscape
         deduction_earned_fade_global_names + # P10-S: an earned cell cannot be faded; [] without a case
         server_helpdesk_burn_global_names + # a desk's onFailGlobal: set by the server when its tries are used up; [] without one
         server_reset_mail_global_names + # personal quests (slice 2): a desk reset's found-mailbox global; [] without one
+        held_item_global_names + # EH1: heldItemGlobals, written only from the server's inventory
+        carried_record_global_names + # EH1 9A: carriedRecord, written only before a story snapshot
+        server_role_global_names + # EH1 roles: player_role, set only by the role pick; [] without playerRoles
+        server_tide_global_names + # T5: every tide event's due and cost, dealt or not; [] without tide events
         self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
@@ -1014,6 +1133,8 @@ module BreakEscape
 
       (player_state['inventory'] || []).any? do |existing_item|
         next false unless existing_item.is_a?(Hash)
+        # Opt-in (scenario data): any held item of this type counts, whatever its id
+        next true if item['onePerType'] == true && existing_item['type'] == item['type']
 
         # Match by ID if both have IDs
         if item['id'].present? && existing_item['id'].present?
@@ -1058,6 +1179,7 @@ module BreakEscape
         stamp_item_facts!(item) if fact_source
         # q35: an NPC's Friendface phone reaching the inventory is taken for good (review R1 m2)
         note_friendface_phone_taken!(item)
+        sync_held_item_globals!
         save!
       else
         Rails.logger.info "[BreakEscape] Item already in inventory, skipping: #{item['type']} / #{item['name']}"
@@ -1197,6 +1319,7 @@ module BreakEscape
       end
       # A worn item that leaves the inventory comes off (Wearables)
       release_worn_unless_held!
+      sync_held_item_globals!
       save!
     end
 
@@ -2125,6 +2248,8 @@ module BreakEscape
         end
       end
       declared_grants.each { |grant| visit.call(grant['item']) }
+      # EH1 blank cards: a written card is dropped and picked up like any other held item
+      writable_card_entries.each { |card| visit.call(card['item']) }
     end
 
     # Object-reference fields that name another object/key by id: a lock the door or
@@ -3481,6 +3606,7 @@ module BreakEscape
         memoise_helpdesk_burn_globals!
         memoise_quest_closed_by_globals!
         memoise_hearsay_stance_vars!
+        memoise_record_global_names!
         return
       end
 
@@ -3498,6 +3624,7 @@ module BreakEscape
         seed_helpdesk_burn_globals!(scenario_data)
         seed_quest_closed_by_globals!(scenario_data)
         seed_hearsay_stance_vars!(scenario_data)
+        seed_record_global_memos!
         save!
       end
     end
@@ -3762,6 +3889,16 @@ module BreakEscape
       # awareness levels by role. Nothing in the browser reads it.
       filtered.delete('roles')
 
+      # EH1 player roles: the role page reads them through Game#role_public_view; the game page
+      # needs none of them, and another role's items never reach the browser.
+      filtered.delete('playerRoles')
+
+      # EH1 blank cards: the unplaced cards, their members and the page flaws stay on the server;
+      # GET /writable_cards names only the members the player knows.
+      filtered.delete('techniqueDeductions') # EH1: answers and cards; GET /technique_deductions lists open ones
+      # captureRecheck: the client sends a repeat capture again, so a second card can be looked at
+      filtered['captureRecheck'] = true if filtered.delete('writableCards')
+
       # Credential keyring (CREDENTIAL_KEYRING_PLAN.md section 6): the top-level `credentials`
       # registry is server-only. No answer sends it whole; the keyring reaches the client only
       # through GET /keyring, one proven entry at a time.
@@ -3783,6 +3920,9 @@ module BreakEscape
       apply_deduction_public_view!(filtered)
       # Doom bar (design section 3.7): `doom` ships as its public view only. Nothing without the block.
       apply_doom_public_view!(filtered)
+      # T5 tide events: the whole block stays on the server (the deal, the marks, the pool). The browser learns an
+      # event only when the server writes its due global.
+      filtered.delete('tideEvents')
 
       # Strip every authored capture secret from the bootstrap: a landing page's capture (the
       # phished portal password), an NPC's usePayload, a mapping's addCapture and an
@@ -4174,6 +4314,9 @@ module BreakEscape
       room['npcs'].reject! { |n| n.is_a?(Hash) && rite.value?(n['id']) && !keep_figures.include?(n['id']) } if room['npcs'].is_a?(Array)
       room['objects'].reject! { |o| o.is_a?(Hash) && altar.value?(o['id']) && !keep_altar.include?(o['id']) } if room['objects'].is_a?(Array)
       return unless finale && room['npcs'].is_a?(Array)
+
+      # A figure still standing is a fair target for the revolver once hostile (deduction_rite_figure_standing?)
+      room['npcs'].each { |n| n['riteFigure'] = true if n.is_a?(Hash) && keep_figures.include?(n['id']) }
 
       boss_mult = 1 + (cfg['bossPerWrongKo'] || 0.2).to_f * Array(finale['wronged']).length
       tier_waves = [finale['tierIndex'].to_i, 3].min
@@ -9542,6 +9685,10 @@ module BreakEscape
       # The column is the host's record and survives a reset; only a restarted run may conclude again.
       return if mission_concluded_at.present? && !run_restarted?
 
+      # accusation.searchBody: a settle running for an ending (below) may complete a task and land here again; the outer
+      # call concludes once every member is settled
+      return false if deduction_settling_before_end?
+
       # The ending is withheld only for the technical work the scenario declares
       # in concludeRequires (the mandatory flag nodes from its dungeon graph).
       # Story tasks cost score when unfinished but never the ending: gating on a
@@ -9549,6 +9696,11 @@ module BreakEscape
       # because one gate task had a single completion route. A scenario that
       # declares no concludeRequires is trusted outright.
       return false if unmet_conclude_requirements(aim).any?  # gate blocked
+
+      # accusation.searchBody: the gate has passed, so the ending stands; a downed member nobody searched settles now,
+      # before anything is counted. The gate is not read again: a settle can skip or complete tasks, and neither may
+      # decide whether the mission ends.
+      deduction_settle_before_end!
 
       player_state[RUN_RESTARTED_KEY] = false
       if mission_concluded_at.nil?
@@ -10436,7 +10588,8 @@ module BreakEscape
       end
     end
 
-    def generate_scenario_data
+    # carry: only from rerender_for_new_case! (tooling markers of the copy it replaces).
+    def generate_scenario_data(carry: nil)
       # Only generate scenario data if it's not already set (e.g., in tests)
       return if self.scenario_data.present?
 
@@ -10467,6 +10620,13 @@ module BreakEscape
       # whatever was interpolated into the template. tools/playtest stamps it after create.
       self.class.strip_pinned_sprite!(scenario_data)
       self.class.strip_tts_scenario!(scenario_data)
+      # A new case on Start over (rerender_for_new_case!) puts back the markers tooling stamped on
+      # the old copy, before the preferences below read the pin.
+      if carry&.dig('pinnedSprite')
+        scenario_data['player'] = {} unless scenario_data['player'].is_a?(Hash)
+        scenario_data['player']['pinnedSprite'] = carry['pinnedSprite']
+      end
+      scenario_data['ttsScenario'] = carry['ttsScenario'] if carry&.dig('ttsScenario')
 
       # Inject player preferences into scenario
       inject_player_preferences(self.scenario_data)
@@ -10474,6 +10634,8 @@ module BreakEscape
       # Personal quests (plan 3.4): a case with social.deduction.roleSets draws its cultists now, on the server, and
       # rewrites its cells, hearsay, documents and solution. Returns at once without roleSets.
       deal_deduction_case!(seed: DeductionDeal.new_seed)
+      # T5 tide events: their own seed, drawn after the case's, so case deals are unchanged. No-op without the block.
+      deal_tide_events!(seed: DeductionDeal.new_seed)
 
       # Normalise the access model fields and stamp stable object IDs into
       # scenario_data now, once, so every downstream code path (item_in_room?,
@@ -10576,32 +10738,7 @@ module BreakEscape
         self.player_state['inventory'] = []
       end
 
-      # Initialize starting items from scenario (only if inventory is empty)
-      # This prevents duplicates if initialize_player_state is called multiple times
-      if scenario_data && scenario_data['startItemsInInventory'] && self.player_state['inventory'].empty?
-        start_items = scenario_data['startItemsInInventory']
-        if start_items.is_a?(Array)
-          # Stored already filtered, as a picked-up item is (canonical_inventory_item): a
-          # locked start item's answer (requires, combination, cryptexConfig.answer) never
-          # enters player_state, so no inventory echo can ship it (code review R2 M2). No
-          # server check reads a lock answer or locked contents from this copy (keys match
-          # on key_id and opens_lock, which the filter keeps).
-          start_items.each do |item|
-            if item.is_a?(Hash)
-              copy = item.deep_dup
-              filter_requires_and_contents_recursive(copy)
-              # The filter strips `credential` (forgeable); restore it from the scenario's
-              # own definition so a credential start item still proves `held` (K1 live fix).
-              restamp_item_credential!(copy)
-              self.player_state['inventory'] << copy
-            else
-              self.player_state['inventory'] << item
-            end
-          end
-        else
-          Rails.logger.warn "[BreakEscape] startItemsInInventory is not an Array: #{start_items.class}"
-        end
-      end
+      fill_start_inventory!
 
       self.player_state['encounteredNPCs'] ||= []
       self.player_state['globalVariables'] ||= {}
@@ -10651,12 +10788,49 @@ module BreakEscape
           self.player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
         end
         seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
+        seed_tide_events_state!(scenario_data) # T5: the run state from the saved deal, only with tideEvents and the bar
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
         seed_helpdesk_burn_globals!(scenario_data) # a desk's onFailGlobal, only when a desk names one
         seed_quest_closed_by_globals!(scenario_data) # a personal quest's closedBy (sticky-true on sync), only when one names it
         seed_hearsay_stance_vars!(scenario_data) # hearsay deal: the engine-set stance ink VARs a sync must refuse
+        seed_record_global_memos! # EH1: held-item and carried-record global names, only when declared
+        seed_shot_rounds! # EH1 revolver: the full rounds count, only with social.deduction.shot (both Start overs land here)
       end
+      # EH1 roles, last so the baseline sees every global seeded above (no-op without playerRoles)
+      seed_player_role_state!
+    end
+
+    # The start items into an empty inventory (initialize_player_state; the role pick calls it
+    # again after emptying the inventory, so a role's kit joins the shared one).
+    def fill_start_inventory!
+      # Initialize starting items from scenario (only if inventory is empty)
+      # This prevents duplicates if initialize_player_state is called multiple times
+      if scenario_data && scenario_data['startItemsInInventory'] && self.player_state['inventory'].empty?
+        start_items = scenario_data['startItemsInInventory']
+        if start_items.is_a?(Array)
+          # Stored already filtered, as a picked-up item is (canonical_inventory_item): a
+          # locked start item's answer (requires, combination, cryptexConfig.answer) never
+          # enters player_state, so no inventory echo can ship it (code review R2 M2). No
+          # server check reads a lock answer or locked contents from this copy (keys match
+          # on key_id and opens_lock, which the filter keeps).
+          start_items.each do |item|
+            if item.is_a?(Hash)
+              copy = item.deep_dup
+              filter_requires_and_contents_recursive(copy)
+              # The filter strips `credential` (forgeable); restore it from the scenario's
+              # own definition so a credential start item still proves `held` (K1 live fix).
+              restamp_item_credential!(copy)
+              self.player_state['inventory'] << copy
+            else
+              self.player_state['inventory'] << item
+            end
+          end
+        else
+          Rails.logger.warn "[BreakEscape] startItemsInInventory is not an Array: #{start_items.class}"
+        end
+      end
+      sync_held_item_globals! # EH1: a start or role kit item counts as held
     end
 
     def set_started_at
@@ -10918,6 +11092,10 @@ module BreakEscape
 
       missing = unmet_conclude_requirements(aim)
       return { concluded: false, already: false, missing: missing } if missing.any?
+
+      # accusation.searchBody: only once the gate has passed (a refused conclude settles nobody), and before the score
+      # is counted. The gate is not read again: the settle alone never decides the ending.
+      deduction_settle_before_end!
 
       now = Time.current
       self.mission_concluded_at = now

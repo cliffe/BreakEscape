@@ -461,3 +461,33 @@ test('shiftTimers lowers the saved high-water mark and the game clock\'s, so a s
         assert.equal(clock.startTime, t0 + 3000);
     } finally { delete globalThis.window.gameClock; }
 });
+
+// Tide events slice 1: `waitOutCombat: true` holds a due timer while window.playerInFight() is true
+test('waitOutCombat: holds while the player is in a fight and fires once it ends', () => {
+    idle();
+    let fighting = true;
+    window.playerInFight = () => fighting;
+    const d = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, waitOutCombat: true, setGlobal: { a: true } }]);
+    quiet(() => { for (let i = 0; i < 20; i++) d.update(d.startTime + 1000 + i * 1000); });
+    assert.deepEqual(d.fired, [], 'held through the fight');
+    fighting = false;
+    quiet(() => d.update(d.startTime + 30000));
+    assert.deepEqual(d.fired, ['a']);
+    delete window.playerInFight;
+});
+
+test('waitOutCombat: a timer without it fires in a fight; a missing or throwing playerInFight never holds', () => {
+    idle();
+    window.playerInFight = () => true;
+    const plain = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, setGlobal: { a: true } }]);
+    quiet(() => plain.update(plain.startTime + 1000));
+    assert.deepEqual(plain.fired, ['a']);
+    window.playerInFight = () => { throw new Error('boom'); };
+    const thrown = make([{ id: 'b', delayMs: 1000, waitOutCombat: true, setGlobal: { b: true } }]);
+    quiet(() => thrown.update(thrown.startTime + 1000));
+    assert.deepEqual(thrown.fired, ['b']);
+    delete window.playerInFight;
+    const missing = make([{ id: 'c', delayMs: 1000, waitOutCombat: true, setGlobal: { c: true } }]);
+    quiet(() => missing.update(missing.startTime + 1000));
+    assert.deepEqual(missing.fired, ['c']);
+});

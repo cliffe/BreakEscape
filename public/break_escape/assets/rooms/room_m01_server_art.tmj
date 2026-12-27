@@ -701,18 +701,6 @@
      "height": 24
     },
     {
-     "id": 184,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6001,
-     "x": 66,
-     "y": 307,
-     "width": 32,
-     "height": 63
-    },
-    {
      "id": 186,
      "name": "",
      "rotation": 0,
@@ -767,8 +755,8 @@
      "type": "",
      "visible": true,
      "gid": 6009,
-     "x": 270,
-     "y": 248,
+     "x": 36,
+     "y": 148,
      "width": 16,
      "height": 28
     },
@@ -997,17 +985,6 @@
      "y": 254,
      "width": 14,
      "height": 8
-    },
-    {
-     "id": 185,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 68,
-     "y": 293,
-     "width": 28,
-     "height": 14
     },
     {
      "id": 187,

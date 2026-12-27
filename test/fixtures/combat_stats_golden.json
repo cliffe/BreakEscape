@@ -777,6 +777,33 @@
   "eh_lodge": {
    "fightDifficulty": "standard",
    "hostile": {
+    "ded_l_tide_deep": {
+     "chaseSpeed": 85,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 24,
+     "currentHP": 24,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2500,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 850,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
     "ded_l_menon": {
      "chaseSpeed": 90,
      "fleeSpeed": 180,
@@ -5239,7 +5266,12 @@
   "test_art_m01_rooms": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "stand_in_break",
+    "stand_in_it",
+    "stand_in_kevin",
+    "stand_in_maya"
+   ]
   },
   "test_art_m02_rooms": {
    "fightDifficulty": "story",
@@ -5289,6 +5321,73 @@
    "hostile": {},
    "defaultNpcs": [
     "fade_npc"
+   ]
+  },
+  "test_body_search": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "bs_boss": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 200,
+     "currentHP": 200,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
+     "bossBar": "Big Aldo"
+    },
+    "bs_bruiser": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "bs_steward",
+    "ded_pq_handler",
+    "ded_pq_nkem",
+    "ded_pq_ross",
+    "ded_pq_vale"
    ]
   },
   "test_boss_phases": {
@@ -6197,6 +6296,26 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_eh_blank_cards": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "test_ada",
+    "test_bea"
+   ]
+  },
+  "test_eh_deduce": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_eh_laptop": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ned"
+   ]
+  },
   "test_eh_lodge_art": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6226,6 +6345,7 @@
     "t_ded_l_robed_doorman_2",
     "t_ded_l_secretary",
     "t_ded_l_steward",
+    "t_ded_l_tide_deep",
     "t_ded_l_wrona",
     "t_hall_gwen",
     "t_hall_hargreaves",
@@ -6233,6 +6353,13 @@
     "t_hall_quayle",
     "t_hall_secretary",
     "t_hall_wrona"
+   ]
+  },
+  "test_eh_roles": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "porter"
    ]
   },
   "test_ending_check_early": {
@@ -6354,6 +6481,23 @@
    "hostile": {},
    "defaultNpcs": [
     "glimpse_watcher"
+   ]
+  },
+  "test_gwen_pryce": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "beside_man",
+    "beside_woman",
+    "delphine_oduya",
+    "gwen_pryce",
+    "harriet_quayle",
+    "kwame_mensah",
+    "mei_lin_hargreaves",
+    "net_mender",
+    "ravi_menon",
+    "siobhan_doyle",
+    "tomasz_wrona"
    ]
   },
   "test_handed_notes": {
@@ -9116,6 +9260,184 @@
     "tp_kwame",
     "tp_oduya",
     "tp_wrona"
+   ]
+  },
+  "test_tide_deep": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "bs_boss": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 200,
+     "currentHP": 200,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
+     "bossBar": "Big Aldo"
+    },
+    "bs_bruiser": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "dd_deep": {
+     "chaseSpeed": 85,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 24,
+     "currentHP": 24,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2500,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 850,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "bs_steward",
+    "dd_porter",
+    "ded_pq_handler",
+    "ded_pq_nkem",
+    "ded_pq_ross",
+    "ded_pq_vale"
+   ]
+  },
+  "test_tide_queue": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_tide_run_out": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "tro_dan": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 20,
+     "currentHP": 20,
+     "startHP": null,
+     "attackDamage": 1,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 1,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "tro_ann",
+    "tro_ben",
+    "tro_cora",
+    "tro_eve",
+    "tro_fay",
+    "tro_gus"
+   ]
+  },
+  "test_tide_talk_close": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "tc_foe": {
+     "chaseSpeed": 60,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 300,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 2,
+     "attackRange": 32,
+     "attackCooldown": 3000,
+     "attackDamageResolved": 2,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 1350,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "tc_ann",
+    "tc_ann_phone",
+    "tc_ben",
+    "tc_handler"
    ]
   },
   "test_timed_text_default_hold": {

@@ -121,6 +121,9 @@ class SoundManager {
         this.scene.load.audio('punch_swipe_jab', 'sounds/punch_swipe_jab.mp3');
         this.scene.load.audio('punch_swipe_cross', 'sounds/punch_swipe_cross.mp3');
 
+        // The revolver (made for the game with ffmpeg: filtered noise and a low thump, no outside source)
+        this.scene.load.audio('revolver_shot', 'sounds/revolver_shot.mp3');
+
         // Hit grunt sounds (CC0 public domain, source: freesound.org)
         this.scene.load.audio('grunt_male_soft',    'sounds/grunt_male_soft.mp3');
         this.scene.load.audio('grunt_male_heavy',   'sounds/grunt_male_heavy.mp3');
@@ -270,6 +273,8 @@ class SoundManager {
             'keypad_beep', 'hit_impact', 'card_scan',
             // Punch swipe sounds
             'punch_swipe_jab', 'punch_swipe_cross',
+            // The revolver
+            'revolver_shot',
             // Hit grunt sounds
             'grunt_male_soft', 'grunt_male_heavy', 'grunt_female_soft', 'grunt_female_heavy',
             // Ambient room sounds
@@ -298,7 +303,7 @@ class SoundManager {
         let category = 'effects';
         if (soundName.includes('ui_click') || soundName.includes('ui_confirm')) category = 'ui';
         else if (soundName.includes('ui_alert') || soundName.includes('ui_notification') || soundName.includes('ui_reject')) category = 'notifications';
-        else if (soundName.includes('lockpick') || soundName.includes('chair') || soundName.includes('wilhelm') || soundName.includes('body_fall') || soundName.includes('hit_impact') || soundName.includes('punch_swipe') || soundName.includes('grunt_')) category = 'effects';
+        else if (soundName.includes('lockpick') || soundName.includes('chair') || soundName.includes('wilhelm') || soundName.includes('body_fall') || soundName.includes('hit_impact') || soundName.includes('punch_swipe') || soundName.includes('revolver_shot') || soundName.includes('grunt_')) category = 'effects';
         else if (soundName.includes('keypad_beep') || soundName.includes('card_scan')) category = 'interactions';
         else if (soundName.includes('item_interact') || soundName.includes('lock_interact')) category = 'interactions';
         else if (soundName.includes('message_received') || soundName.includes('phone_vibrate') || soundName.includes('phone_ringtone') || soundName.includes('message_sent')) category = 'notifications';

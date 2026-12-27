@@ -13,8 +13,8 @@ Art gallery: the ten new rooms for mission 1, with a few stand-in rooms so that 
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 14 |
-| Puzzle graph nodes / edges | 14 / 13 |
+| Rooms | 15 |
+| Puzzle graph nodes / edges | 15 / 14 |
 | Story graph nodes / edges | 0 / 0 |
 
 ## Critical Path
@@ -74,6 +74,7 @@ flowchart TD
   manager("Manager")
   kevin("Kevin")
   break_lobby("Break Lobby")
+  hall_link("Hall Link")
   hall_two("Hall Two")
   break_room("Break Room")
   studio_west("Studio West")
@@ -88,7 +89,8 @@ flowchart TD
   hall_one --> manager
   hall_one --> kevin
   hall_one --> break_lobby
-  hall_one --> hall_two
+  hall_one --> hall_link
+  hall_link --> hall_two
   break_lobby --> break_room
   break_room --> studio_west
   hall_two --> studio_east
@@ -98,7 +100,7 @@ flowchart TD
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
+  class reception,hall_one,manager,kevin,break_lobby,hall_link,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
   class node_start start
 ```
 
@@ -158,6 +160,7 @@ flowchart TD
   manager("Manager")
   kevin("Kevin")
   break_lobby("Break Lobby")
+  hall_link("Hall Link")
   hall_two("Hall Two")
   break_room("Break Room")
   studio_west("Studio West")
@@ -172,7 +175,8 @@ flowchart TD
   hall_one --> manager
   hall_one --> kevin
   hall_one --> break_lobby
-  hall_one --> hall_two
+  hall_one --> hall_link
+  hall_link --> hall_two
   break_lobby --> break_room
   break_room --> studio_west
   hall_two --> studio_east
@@ -182,7 +186,7 @@ flowchart TD
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,manager,kevin,break_lobby,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
+  class reception,hall_one,manager,kevin,break_lobby,hall_link,hall_two,break_room,studio_west,studio_east,maya,stores_lobby,it_room,stores,server_room room
   class node_start start
 ```
 
@@ -213,6 +217,7 @@ flowchart TD
 
   reception("Reception")
   hall_one("Hall One")
+  hall_link("Hall Link")
   kevin("Kevin")
   manager("Manager")
   break_lobby("Break Lobby")
@@ -230,7 +235,8 @@ flowchart TD
   hall_one --> manager
   hall_one --> kevin
   hall_one --> break_lobby
-  hall_one --> hall_two
+  hall_one --> hall_link
+  hall_link --> hall_two
   break_lobby --> break_room
   break_room --> studio_west
   hall_two --> studio_east
@@ -240,7 +246,7 @@ flowchart TD
   stores_lobby --> stores
   it_room --> server_room
 
-  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
+  class reception,hall_one,hall_link,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
   class node_start start
 ```
 
@@ -271,6 +277,7 @@ flowchart TD
 
   reception("Reception")
   hall_one("Hall One")
+  hall_link("Hall Link")
   kevin("Kevin")
   manager("Manager")
   break_lobby("Break Lobby")
@@ -283,12 +290,20 @@ flowchart TD
   stores("Stores")
   it_room("It Room")
   server_room("Server Room")
+  rc_obj1_1{"Desk note"}
+  rc_npc_stand_in_2("Stand-in")
+  rc_obj3_3{"Desk note"}
+  rc_npc_stand_in_4("Stand-in")
+  rc_obj5_5{"Desk note"}
+  rc_npc_stand_in_6("Stand-in")
+  rc_npc_stand_in_7("Stand-in")
 
   reception --> hall_one
   hall_one --> manager
   hall_one --> kevin
   hall_one --> break_lobby
-  hall_one --> hall_two
+  hall_one --> hall_link
+  hall_link --> hall_two
   break_lobby --> break_room
   break_room --> studio_west
   hall_two --> studio_east
@@ -297,7 +312,16 @@ flowchart TD
   hall_two --> it_room
   stores_lobby --> stores
   it_room --> server_room
+  kevin --> rc_obj1_1
+  kevin --> rc_npc_stand_in_2
+  manager --> rc_obj3_3
+  break_room --> rc_npc_stand_in_4
+  maya --> rc_obj5_5
+  maya --> rc_npc_stand_in_6
+  it_room --> rc_npc_stand_in_7
 
-  class reception,hall_one,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
+  class reception,hall_one,hall_link,kevin,manager,break_lobby,break_room,studio_west,hall_two,studio_east,maya,stores_lobby,stores,it_room,server_room room
+  class rc_obj1_1,rc_obj3_3,rc_obj5_5 item
+  class rc_npc_stand_in_2,rc_npc_stand_in_4,rc_npc_stand_in_6,rc_npc_stand_in_7 npc
   class node_start start
 ```

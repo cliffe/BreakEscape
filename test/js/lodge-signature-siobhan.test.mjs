@@ -59,17 +59,25 @@ test('(a) every ink line the slice adds is at most 30 words', () => {
     assert.ok(lines.length >= 6, String(lines.length));
     for (const l of lines) assert.ok(l.split(/\s+/).length <= 30, l);
     const h = ink('ded_l_handler.ink');
-    const hl = h.split('\n').find((l) => l.startsWith('The card copier in your kit'));
+    const hl = h.split('\n').map((l) => l.trim()).find((l) => l.startsWith('The card copier in your kit'));
     assert.ok(hl && hl.split(/\s+/).length <= 30);
     assert.ok(!/office|reader|door|Siobhan/i.test(hl), 'the handler line describes the tool, not where to use it');
 });
 
 test('(b) rendered scenario: the start cloner, globals, synced vars, roll and triggers', () => {
-    const items = J.startItemsInInventory;
-    const c = items.find((i) => i.type === 'rfid_cloner');
-    assert.ok(c && c.takeable && Array.isArray(c.saved_cards) && c.saved_cards.length === 0);
+    // The copier is in the con artist's kit and at its find spot, not in everyone's start items.
+    const cloners = (o, out = []) => {
+        if (Array.isArray(o)) o.forEach((x) => cloners(x, out));
+        else if (o && typeof o === 'object') { if (o.type === 'rfid_cloner') out.push(o); Object.values(o).forEach((x) => cloners(x, out)); }
+        return out;
+    };
+    const kit = cloners(J.playerRoles), spot = cloners(J.rooms);
+    assert.equal(kit.length, 1, 'one role kit holds the copier');
+    assert.equal(spot.length, 1, 'and it has one find spot');
+    for (const c of [...kit, ...spot]) assert.ok(c.takeable && Array.isArray(c.saved_cards) && c.saved_cards.length === 0);
+    assert.equal(spot[0].onPickup.setVariable.lodge_card_copier_held, true);
     for (const k of ['lodge_door_log_tried', 'lodge_siobhan_clone_done', 'siobhan_trick_done', 'lodge_siobhan_push_owed', 'lodge_door_log_done']) assert.equal(J.globalVariables[k], false, k);
-    assert.equal(J.globalVariables.lodge_card_copier_held, true, 'the start kit holds the copier');
+    assert.equal(J.globalVariables.lodge_card_copier_held, false, 'nobody holds the copier until the kit or the find spot says so');
     const r = J.globalVariables.lodge_push_secretary_trick;
     assert.ok(Number.isInteger(r) && r >= 1 && r <= 100);
     const sec = Object.values(J.rooms).flatMap((x) => x.npcs || []).find((n) => n.id === 'ded_l_secretary');
@@ -103,7 +111,9 @@ test('(c) [check] the door log tap fires the trigger and no other office object 
     const emit = src.indexOf("emit('object_interacted'");
     assert.ok(emit > 0);
     const fn = src.slice(src.indexOf('function handleObjectInteraction'), emit);
-    assert.equal((fn.match(/\breturn;/g) || []).length, 5, 'only the bad-sprite guard, the firstEntry block, the high-object gate, the interactionWarning gate and the repeat-tap guard return before the emit');
+    assert.equal((fn.match(/\breturn;/g) || []).length, 6, 'only the bad-sprite guard, the firstEntry block, the high-object gate, the body-search spot, the interactionWarning gate and the repeat-tap guard return before the emit');
+    // the body-search spot (body-search.js, 54b6d4d7b3) returns only for its own client-made type; the door log is not one
+    assert.ok(/if \(sprite\.scenarioData\?\.type === 'body_search'\) \{ window\.bodySearch\?\.tap\?\.\(sprite\); return; \}/.test(fn) && door.type !== 'body_search', 'the body-search return never applies to the door log');
     // the high-object gate (high-objects.js) only stops an object marked high: true; the door log is not
     assert.ok(/highObjects\?\.gate\?\.\(sprite\)\) return;/.test(fn) && !door.high, 'the high-object gate never applies to the door log');
     assert.ok(/firstEntry\?\.blocksSprite\?\.\(sprite\)\) return;/.test(fn) && /maybeInteractionWarning\(sprite\)\) return;/.test(fn));

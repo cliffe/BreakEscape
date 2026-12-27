@@ -1,0 +1,13 @@
+{
+  "key": "05280e440d0107f34885e9ee125f3c2a",
+  "npc": "gwen_pryce",
+  "text": "Good evening. Coats go on the left, and the kettle is on.",
+  "voice": "Kore",
+  "style": "A house steward in her fifties, from Wales. Warm, dry and unhurried, with a light Welsh accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_gwen_pryce",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T22:57:38Z"
+}

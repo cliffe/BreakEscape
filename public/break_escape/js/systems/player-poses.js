@@ -17,6 +17,11 @@
  * or an NPC chasing), or with `"officeVisuals": false`. Walking or any other animation ends a
  * pose at once; when it times out the idle for the current direction comes back.
  *
+ * The revolver (fire(), called by player-gun.js): the use pose for FIRE_MS with a revolver picture at the
+ * hand and a muzzle flash. The hand points come from assets/characters/gun_anchors.json
+ * (tools/gun_anchors.py), fetched only for a scenario with social.deduction.shot. A look or direction
+ * marked unsuitable, or with no pose, shows the idle and the flash only. A missing picture draws nothing.
+ *
  * Client only: nothing is synced or stored in player_state.
  * Breathing: a held pose breathes like an NPC's (systems/sprite-breath.js).
  *
@@ -28,6 +33,11 @@ import { updateBreath, endBreath } from './sprite-breath.js';
 import { isGone } from '../utils/phaser-alive.js';
 
 export const USE_MS = 500;
+/** The revolver's fire pose (player-gun.js). */
+export const FIRE_MS = 400;
+/** The revolver overlay's textures: `gun` has one frame per compass name (its pivot on the grip), `flash` is one image. */
+export const FIRE_TEXTURES = Object.freeze({ gun: 'gun_revolver', flash: 'gun_muzzle_flash' });
+export const FLASH_MS = 100;
 export const DRINK_MS = 1600;
 export const PHONE_CLOSE_MS = 600;
 export const PHONE_LEAD_MS = 300;       // the phone pose shows this long before a player-opened phone minigame
@@ -38,6 +48,22 @@ const COMPASS = Object.freeze({
     'up-right': 'north-east', 'up-left': 'north-west', 'down-right': 'south-east', 'down-left': 'south-west'
 });
 const FIGHT_ANIM_RE = /(punch|jab|-hit|hit_|death)/;
+const ANCHOR_FRAME = 80;   // the frame width the hand points are measured on
+// The flash point when there is no anchor: the median hand (tools/gun_anchors.py MEDIAN), south moved to 32
+const FALLBACK_HAND = Object.freeze({
+    north: [53, 30], 'north-east': [58, 33], east: [58, 38], 'south-east': [60, 44],
+    south: [32, 42], 'south-west': [19, 44], west: [21, 38], 'north-west': [21, 33]
+});
+// The flash's centre from the grip, in frame pixels: just past the barrel tip of each gun_revolver frame
+const MUZZLE = Object.freeze({
+    north: [1, -9], 'north-east': [9, -8], east: [12, -3], 'south-east': [12, -2],
+    south: [1, -1], 'south-west': [-11, -2], west: [-11, -3], 'north-west': [-8, -8]
+});
+
+const isWalking = (p) => {
+    const v = p.body?.velocity;
+    return !!(p.isMoving || (v && (Math.abs(v.x) > 1 || Math.abs(v.y) > 1)));
+};
 
 const win = () => (typeof window !== 'undefined' ? window : globalThis);
 
@@ -67,6 +93,46 @@ export class PlayerPoses {
         this.dead = false;        // the scene shut down
         this.timer = (fn, ms) => setTimeout(fn, ms);
         this.log = [];          // [{ t, pose }] on and off, newest last (tests, debug)
+        this.anchors = null;    // gun_anchors.json, once loadAnchors has it
+        this.anchorsWanted = null;
+        this.overlay = [];      // the revolver and flash images: { img, until }
+    }
+
+    /** Fetch the hand points, once, and only for a mission with a revolver. A failure is silent. */
+    loadAnchors() {
+        const w = win();
+        if (!w.gameScenario?.social?.deduction?.shot) return null;
+        if (this.anchorsWanted) return this.anchorsWanted;
+        const url = `${w.breakEscapeConfig?.assetsPath || '/break_escape/assets'}/characters/gun_anchors.json`;
+        this.anchorsWanted = Promise.resolve()
+            .then(() => w.fetch(url))
+            .then((r) => (r?.ok ? r.json() : null))
+            .then((data) => { this.anchors = data; })
+            .catch(() => { this.anchorsWanted = null; });
+        return this.anchorsWanted;
+    }
+
+    clearOverlay() {
+        const items = this.overlay;
+        this.overlay = [];
+        for (const { img } of items) {
+            try { img.destroy(); } catch (e) { /* the scene took it */ }
+        }
+    }
+
+    /** One overlay image at a frame point of the player; nothing when the picture is not loaded. */
+    _draw(p, [ax, ay], key, frame, above, until = Infinity) {
+        try {
+            const textures = this.scene?.textures;
+            if (!textures?.exists?.(key) || (frame && !textures.get(key)?.has?.(frame))) return;
+            const sx = p.scaleX ?? 1, sy = p.scaleY ?? 1;
+            const x = p.x + (ax - (p.displayOriginX ?? ANCHOR_FRAME / 2)) * sx;
+            const y = p.y + (ay - (p.displayOriginY ?? ANCHOR_FRAME / 2)) * sy;
+            const img = this.scene.add.image(x, y, key, frame);
+            img.setScale?.(sx, sy);
+            img.setDepth?.((p.depth || 0) + above);
+            this.overlay.push({ img, until });
+        } catch (e) { /* cosmetic */ }
     }
 
     _now() {
@@ -92,18 +158,18 @@ export class PlayerPoses {
         return (anims?.get?.(playerPoseKey(name, p.direction || 'down'))?.frames?.length || 0) > 0;
     }
 
-    /** Why no pose may start now (a string), or null. */
-    blocked() {
+    /** Why no pose may start now (a string), or null. `fire` (the revolver) skips the walking and chase refusals. */
+    blocked({ fire = false } = {}) {
         const w = win();
         const p = this._player();
         if (!p) return 'no player';
         if (w.gameScenario?.officeVisuals === false) return 'office visuals off';
         if (w.seating?.isSeated?.()) return 'seated';
-        const v = p.body?.velocity;
-        if (p.isMoving || (v && (Math.abs(v.x) > 1 || Math.abs(v.y) > 1))) return 'walking';
+        if (!fire && isWalking(p)) return 'walking';
         if (w.playerIsKnockedOut?.() || w.playerHealth?.isKO?.()) return 'knocked out';
         const cur = p.anims?.currentAnim?.key || '';
         if (FIGHT_ANIM_RE.test(cur) && p.anims?.isPlaying) return 'fighting';
+        if (fire) return null;
         // The same chase test as the combat hold (player-damage-interrupt.js): one place decides
         if (typeof w.playerHasChaser === 'function') {
             if (w.playerHasChaser()) return 'fighting';
@@ -117,12 +183,13 @@ export class PlayerPoses {
     }
 
     /** Show a pose for ms (hold: until released). Returns true when it shows. */
-    show(name, ms, { hold = false } = {}) {
+    show(name, ms, { hold = false, fire = false } = {}) {
         const p = this._player();
-        if (!p || this.blocked() || !this.has(name)) return false;
+        if (!p || this.blocked({ fire }) || !this.has(name)) return false;
         const key = playerPoseKey(name, p.direction || 'down');
+        this.clearOverlay();
         if (p.anims?.currentAnim?.key !== key) p.anims.play(key, true);
-        this.cur = { name, key, until: this._now() + ms, hold };
+        this.cur = { name, key, until: this._now() + ms, hold, fire };
         this._note(name);
         return true;
     }
@@ -132,6 +199,7 @@ export class PlayerPoses {
         const cur = this.cur;
         if (!cur) return;
         this.cur = null;
+        this.clearOverlay();
         const p = this._player();
         endBreath(this.holder, p);
         this._note(null);
@@ -139,6 +207,41 @@ export class PlayerPoses {
     }
 
     drink() { return this.show('drink', DRINK_MS); }
+
+    /**
+     * The revolver's shot (player-gun.js): the use pose for FIRE_MS, past the walking and chase refusals (the gun
+     * stops the walk itself), with the revolver at the hand and the muzzle flash. Returns true when it shows.
+     */
+    fire(ms = FIRE_MS) {
+        if (win().MinigameFramework?.currentMinigame || this.cur?.hold) return false;
+        const p = this._player();
+        if (!p || this.blocked({ fire: true })) return false;
+        const direction = p.direction || 'down';
+        const compass = COMPASS[direction] || 'south';
+        const hand = this.anchors?.[p.texture?.key]?.[compass];
+        endBreath(this.holder, p);
+        const flashUntil = this._now() + FLASH_MS;
+        // With the hand points loaded, a look or direction without one has no pose to hold a gun in
+        if (this.has('use') && (!this.anchors || Array.isArray(hand))) {
+            if (!this.show('use', ms, { fire: true })) return false;
+            if (Array.isArray(hand)) {
+                const [mx, my] = MUZZLE[compass];
+                this._draw(p, hand, FIRE_TEXTURES.gun, compass, 0.5);
+                this._draw(p, [hand[0] + mx, hand[1] + my], FIRE_TEXTURES.flash, undefined, 0.6, flashUntil);
+            }
+            return true;
+        }
+        if (!this.anchors) return false;
+        const key = `idle-${direction}`;
+        this.clearOverlay();
+        if (p.anims?.currentAnim?.key !== key) p.anims.play(key, true);
+        this.cur = { name: 'fire', key, until: this._now() + ms, hold: false, fire: true };
+        this._note('fire');
+        const k = (p.frame?.width || ANCHOR_FRAME) / ANCHOR_FRAME;
+        const [fx, fy] = FALLBACK_HAND[compass];
+        this._draw(p, [fx * k, fy * k], FIRE_TEXTURES.flash, undefined, 0.6, flashUntil);
+        return true;
+    }
 
     /** A world object interaction (not an inventory item, NPC, seat or container sprite): a short use. */
     use(sprite) {
@@ -224,10 +327,11 @@ export class PlayerPoses {
         const cur = this.cur;
         if (!cur) { this._wantPhone(); return; }
         const p = this._player();
-        if (!p) { this.cur = null; return; }
+        if (!p) { this.cur = null; this.clearOverlay(); return; }
         // Replaced (walking, a turn, a fight, sitting): the pose is over, the new animation stays
-        if (p.anims?.currentAnim?.key !== cur.key || this.blocked()) {
+        if (p.anims?.currentAnim?.key !== cur.key || this.blocked({ fire: !!cur.fire }) || (cur.fire && isWalking(p))) {
             this.cur = null;
+            this.clearOverlay();
             endBreath(this.holder, p);
             this._note(null);
             if (p.anims?.currentAnim?.key === cur.key && !p.isMoving) p.anims.play(`idle-${p.direction || 'down'}`, true);
@@ -238,6 +342,15 @@ export class PlayerPoses {
             this._wantPhone();   // a drink during a phone chat: the phone comes back
             return;
         }
+        if (cur.fire) {   // no breathing: the pictures at the hand do not move with it
+            const now = this._now();
+            this.overlay = this.overlay.filter((o) => {
+                if (now < o.until) return true;
+                try { o.img.destroy(); } catch (e) { /* the scene took it */ }
+                return false;
+            });
+            return;
+        }
         updateBreath(this.holder, p, true);
     }
 }
@@ -245,7 +358,10 @@ export class PlayerPoses {
 /** Install once per scene (core/game.js, after the player). Returns the instance. */
 export function installPlayerPoses(scene) {
     const w = win();
-    const live = (inst) => scene?.events?.once?.('shutdown', () => { inst.dead = true; });
+    const live = (inst) => {
+        scene?.events?.once?.('shutdown', () => { inst.dead = true; inst.clearOverlay(); });
+        inst.loadAnchors();
+    };
     if (w.playerPoses?.scene === scene) {
         // A restart of the same scene: the instance lives on, so undo what the shutdown marked
         const same = w.playerPoses;
@@ -255,6 +371,7 @@ export function installPlayerPoses(scene) {
             same.leadOpen = null;
             same.leadId++;   // a lead timer queued before the restart must not fire
             same.cur = null;
+            same.clearOverlay();
             same.phoneScene = null;
             same.phoneWanted = false;
             same.phoneShown = false;
