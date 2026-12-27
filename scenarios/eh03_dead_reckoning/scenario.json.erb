@@ -185,7 +185,7 @@ v_place = {
   'conor_toolbox' => ["Conor's toolbox, radio room", 'radio_room'], 'engine_clipboard' => ['Stores clipboard, engine control', 'engine_control'],
   'satlink_terminal' => ['Sat-link terminal, radio room', 'radio_room'], 'key_cabinet' => ["Key cabinet, captain's cabin", 'captain_cabin']
 }
-v_s.each { |s| v_place["footlocker_#{s}"] = ["#{v_first[s]}'s footlocker, crew cabins", 'crew_berths'] }
+v_s.each { |s| v_place["footlocker_#{s}"] = ["#{v_first[s]}'s footlocker, #{v_first[s]}'s cabin", "cabin_#{s}"] }
 # Mark and clean texts: SHIP_CLUE_MATRIX section 3, word for word.
 v_p_texts = {
   'pairing_dev' => ["His phone has paired with the bridge cabinet's maintenance port, which only the owners' engineer should use.",
@@ -496,34 +496,38 @@ v_objs = {
     v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 6.4, 3.8))
   ],
   'mess' => [
-    v_box.call('safe', 'galley_counter', 'Galley counter', 'cafe_counter1', 2, 2.5, 'The galley counter. Breakfast trays are set out on it.',
-               [v_items['ninth_tray']]),
-    v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc', 3.1, 2.2, 'The crew PC in the mess. It runs on the ship login.',
+    v_on.call(v_box.call('safe', 'galley_counter', 'Galley counter', 'mugs_tray1', 4.0, 1.9, 'The galley counter. Breakfast trays are set out on it.',
+               [v_items['ninth_tray']])),
+    v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc', 5.9, 1.6, 'The crew PC in the mess. It runs on the ship login.',
                v_slips_in.call('mess_pc'), v_password.call(v_ship_login))),
-    v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 8, 2.5, "The bosun's locker. It is not locked.",
+    v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
                [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true,
                   'observations' => 'A pick set in a canvas roll, behind the spare gloves.' }])
   ],
   'engine_control' => [
-    v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 3, 2.5, "The engine log drawer, with a small lock. Joan's name is on it.",
-               [v_items['joan_logbook']], v_key_lock.call('joan_drawer_key', v_drawer_pins)),
-    v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6, 2, 'Keys on hooks, each with a paper tag.',
+    v_on.call(v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer, with a small lock. Joan's name is on it.",
+               [v_items['joan_logbook']], v_key_lock.call('joan_drawer_key', v_drawer_pins))),
+    v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6.3, 1.95, 'Keys on hooks, each with a paper tag.',
                [v_key.call('joan_drawer_key', 'Small key: Log drawer', v_drawer_pins, 'A small key with a paper tag: Log drawer.'),
                 v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
-    v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 4.6, 1.1, 'The stores sign-out sheet on a clipboard.',
-               v_slips_in.call('engine_clipboard')),
-    v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc', 1.6, 7.9, 'The engine control PC. It runs on the ship login.',
+    v_on.call(v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet on a clipboard.',
+               v_slips_in.call('engine_clipboard'))),
+    v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
                v_slips_in.call('engine_pc'), v_password.call(v_ship_login)))
   ],
-  'crew_berths' => %w[dev joan conor luis beatrix].each_with_index.map do |s, i|
-    x, y = [[3, 4], [5, 4], [7, 4], [4, 6.5], [6, 6.5]][i]
+  'foredeck' => []
+}
+# One footlocker per cabin, over the painted sea chest where the cabin has one.
+v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [2.5, 4.3] }
+%w[dev joan conor luis beatrix].each do |s|
+  x, y = v_locker_at.fetch(s)
+  v_objs["cabin_#{s}"] = [
     v_box.call('safe', "footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_gb_crate1', x, y,
                "A footlocker with a small lock. The name card says #{v_full[s]}.",
                { 'dev' => [v_items['dev_workbook']], 'beatrix' => [v_items['beatrix_camera']] }.fetch(s, []) + v_slips_in.call("footlocker_#{s}"),
                v_key_lock.call('berth_ring', v_berth_pins))
-  end,
-  'foredeck' => []
-}
+  ]
+end
 %>
 <%# K1 item 1: after a crew member is knocked out, their chat opens 3 s later on ko_scene (the beaten or wronged scene, or a silent close). Appended last to their eventMappings; no condition, as the fight settles after the KO. %>
 <%
@@ -590,12 +594,13 @@ end
       "objects": <%= v_objs['radio_room'].to_json %>
     },
     "mess": {
-      "type": "room_lw_kitchen", "door_sign": "Mess",
-      "connections": { "north": "bridge", "south": "crew_berths", "west": "engine_control", "east": "foredeck" },
+      "type": "room_eh03e_mess", "door_sign": "Mess",
+      "connections": { "north": "bridge", "south": "crew_corridor", "east": "foredeck" },
+      "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#4c506c", "lights": [{"x": 5.5, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 11.19, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 4.69, "y": 2.06, "color": "#ffe0b4", "radius": 90, "intensity": 0.55}, {"x": 5.88, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 13.44, "y": 7.25, "color": "#e8a868", "radius": 90, "intensity": 0.4, "switched": true}, {"x": 4.06, "y": 7.0, "color": "#8ca4d8", "radius": 100, "intensity": 0.35, "switched": true}, {"x": 9.38, "y": 7.38, "color": "#8ca4d8", "radius": 110, "intensity": 0.32, "switched": true}], "glow": [{"x": 5.88, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 3, 4)) %>,
-        <%= v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 7, 6)) %>,
-        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 5, "y": 7 },
+        <%= v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 3.4)) %>,
+        <%= v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6)) %>,
+        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -607,19 +612,37 @@ end
       "objects": <%= v_objs['mess'].to_json %>
     },
     "engine_control": {
-      "type": "room_m10_power", "door_sign": "Engine Control",
+      "type": "room_eh03c_engine", "door_sign": "Engine Control",
       "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>],
-      "connections": { "east": "mess" },
+      "connections": { "east": "crew_corridor" },
+      "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#484c66", "lights": [{"x": 5.0, "y": 3.0, "color": "#ffbc70", "radius": 130, "intensity": 0.75, "switched": true}, {"x": 5.0, "y": 6.38, "color": "#e8b080", "radius": 125, "intensity": 0.75, "switched": true}, {"x": 8.25, "y": 1.25, "color": "#ff5a48", "radius": 80, "intensity": 0.4}, {"x": 1.75, "y": 8.19, "color": "#ffbc70", "radius": 80, "intensity": 0.45, "switched": true}, {"x": 5.0, "y": 9.06, "color": "#8ca4d8", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 1.81, "y": 4.38, "color": "#8ca4d8", "radius": 70, "intensity": 0.25, "switched": true}, {"x": 4.6, "y": 2.0, "color": "#a8d8a0", "radius": 75, "intensity": 0.4}], "glow": [{"x": 3.25, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.6}, {"x": 3.88, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.5}, {"x": 4.81, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.7}, {"x": 5.25, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.6}, {"x": 5.75, "y": 1.94, "color": "#ff6850", "radius": 8, "intensity": 0.7}, {"x": 8.0, "y": 0.94, "color": "#e06050", "radius": 24, "intensity": 0.2}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 5, 5)) %>
+        <%= v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 3.5, 4.0)) %>
       ],
       "objects": <%= v_objs['engine_control'].to_json %>
     },
-    "crew_berths": {
-      "type": "room_hstack_w10", "door_sign": "Crew cabins",
-      "connections": { "north": "mess" },
-      "objects": <%= v_objs['crew_berths'].to_json %>
+    "crew_corridor": {
+      "type": "room_eh03c_corridor", "door_sign": "Crew corridor",
+      "connections": { "north": "mess", "west": "engine_control", "south": ["cabin_dev", "cabin_joan", "cabin_conor", "cabin_luis", "cabin_beatrix"] },
+      "lighting": {"mode": "on", "panels": false, "ambient": "#868aa4", "darkAmbient": "#40445e", "emitters": {"eh03c_corridor_lamp": [{"radius": 26, "intensity": 0.3}]}, "lights": [{"x": 4.25, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 11.12, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 17.0, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 23.38, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 1.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 7.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 12.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 18.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 23.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 1.5, "y": 2.19, "color": "#6c86c0", "radius": 80, "intensity": 0.3, "switched": true}, {"x": 7.81, "y": 2.81, "color": "#a89888", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 14.38, "y": 2.81, "color": "#8890b0", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 20.31, "y": 2.81, "color": "#8890b0", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 0.5, "y": 2.5, "color": "#ff5a48", "radius": 56, "intensity": 0.35, "switched": true}], "glow": [{"x": 4.25, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 11.12, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 17.0, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 23.38, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 7.5, "y": 1.19, "color": "#e8a860", "radius": 22, "intensity": 0.35}, {"x": 17.94, "y": 1.19, "color": "#70b080", "radius": 10, "intensity": 0.5}]},
+      "objects": []
     },
+<%# The five cabins, one footlocker each (v_objs). Door signs name whose cabin it is, as the record places do. %>
+<% v_cabin_light = {
+  'dev' => {"mode" => "on", "panels" => false, "ambient" => "#5a6082", "darkAmbient" => "#424866", "lights" => [{"x" => 3.5, "y" => 2.12, "color" => "#ffbc70", "radius" => 78, "intensity" => 0.5, "switched" => true}, {"x" => 3.12, "y" => 4.75, "color" => "#e8a050", "radius" => 52, "intensity" => 0.5}, {"x" => 3.5, "y" => 1.12, "color" => "#6c86c0", "radius" => 46, "intensity" => 0.3}, {"x" => 1.5, "y" => 2.19, "color" => "#d8b890", "radius" => 40, "intensity" => 0.2, "switched" => true}], "glow" => [{"x" => 3.12, "y" => 4.62, "color" => "#ffb060", "radius" => 12, "intensity" => 0.45, "effect" => "breathe"}, {"x" => 3.5, "y" => 1.06, "color" => "#7890c0", "radius" => 16, "intensity" => 0.3}]},
+  'joan' => {"mode" => "on", "panels" => false, "ambient" => "#5a6082", "darkAmbient" => "#424866", "lights" => [{"x" => 1.5, "y" => 2.06, "color" => "#ffc890", "radius" => 80, "intensity" => 0.5, "switched" => true}, {"x" => 3.12, "y" => 4.88, "color" => "#ffd0a0", "radius" => 56, "intensity" => 0.5, "switched" => true}, {"x" => 1.5, "y" => 1.12, "color" => "#6c86c0", "radius" => 46, "intensity" => 0.3}, {"x" => 2.5, "y" => 2.19, "color" => "#d8b890", "radius" => 40, "intensity" => 0.2, "switched" => true}], "glow" => [{"x" => 1.5, "y" => 1.06, "color" => "#7890c0", "radius" => 16, "intensity" => 0.3}]},
+  'conor' => {"mode" => "on", "panels" => false, "ambient" => "#5a6082", "darkAmbient" => "#424866", "lights" => [{"x" => 3.5, "y" => 2.12, "color" => "#ffd8a8", "radius" => 74, "intensity" => 0.48, "switched" => true}, {"x" => 1.88, "y" => 4.88, "color" => "#d8c0a0", "radius" => 56, "intensity" => 0.5, "switched" => true}, {"x" => 3.5, "y" => 1.12, "color" => "#6c86c0", "radius" => 46, "intensity" => 0.3}, {"x" => 2.5, "y" => 2.19, "color" => "#d8b890", "radius" => 40, "intensity" => 0.2, "switched" => true}], "glow" => [{"x" => 3.5, "y" => 1.06, "color" => "#7890c0", "radius" => 16, "intensity" => 0.3}]},
+  'luis' => {"mode" => "on", "panels" => false, "ambient" => "#5a6082", "darkAmbient" => "#424866", "lights" => [{"x" => 1.5, "y" => 2.06, "color" => "#ffb060", "radius" => 74, "intensity" => 0.5, "switched" => true}, {"x" => 3.38, "y" => 4.62, "color" => "#ffa858", "radius" => 58, "intensity" => 0.55, "switched" => true}, {"x" => 1.5, "y" => 1.12, "color" => "#6c86c0", "radius" => 46, "intensity" => 0.3}, {"x" => 3.5, "y" => 2.19, "color" => "#d8b890", "radius" => 40, "intensity" => 0.2, "switched" => true}], "glow" => [{"x" => 1.5, "y" => 1.06, "color" => "#7890c0", "radius" => 16, "intensity" => 0.3}]},
+  'beatrix' => {"mode" => "on", "panels" => false, "ambient" => "#5a6082", "darkAmbient" => "#424866", "lights" => [{"x" => 1.5, "y" => 2.06, "color" => "#ffd0a8", "radius" => 74, "intensity" => 0.48, "switched" => true}, {"x" => 1.88, "y" => 4.38, "color" => "#f0b070", "radius" => 60, "intensity" => 0.6, "switched" => true}, {"x" => 1.5, "y" => 1.12, "color" => "#6c86c0", "radius" => 46, "intensity" => 0.3}, {"x" => 3.5, "y" => 2.19, "color" => "#d8b890", "radius" => 40, "intensity" => 0.2, "switched" => true}], "glow" => [{"x" => 1.5, "y" => 1.06, "color" => "#7890c0", "radius" => 16, "intensity" => 0.3}]}
+} %>
+<% %w[dev joan conor luis beatrix].each do |s| %>
+    "cabin_<%= s %>": {
+      "type": "room_eh03f_<%= s %>", "door_sign": <%= "#{v_first[s]}'s cabin".to_json %>,
+      "connections": { "north": "crew_corridor" },
+      "lighting": <%= v_cabin_light.fetch(s).to_json %>,
+      "objects": <%= v_objs["cabin_#{s}"].to_json %>
+    },
+<% end %>
     "foredeck": {
       "type": "room_lodge_terrace", "door_sign": "Foredeck",
       "outdoor": { "openSides": ["north", "east", "south"] },
