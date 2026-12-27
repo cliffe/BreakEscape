@@ -17,6 +17,7 @@ VAR rite_call = 0
 // Lore: Zadok's first two turns (the narrator skips what he already told), and whether the Deep Ones were named.
 VAR lore_z_1 = false
 VAR lore_z_2 = false
+VAR lore_z_3 = false
 VAR lore_f_deep_ones = false
 
 VAR hx_door_n = 0
@@ -112,7 +113,7 @@ Housekeeping looks after the key safe. Staff who open it every day usually write
 -> hub
 
 === bed_hint ===
-Room twelve. The evening ends when you lie down. Anyone you haven't dealt with stays as they are.
+Room twelve. The evening ends when you lie down. After that you can't knock anyone out, so be sure you're done.
 -> hub
 
 === night_hint ===
@@ -135,7 +136,7 @@ Handler: Five people are staying or working there. Between one and three of them
 = opening_end
 Handler: Your casebook lists four signs. Anyone showing two is who you're after. Knock them out before you go to bed in room twelve.
 Narrator: Innsmouth was rich once, which is why the hotel has a ballroom. Now half the town is shut, and visitors have started to go missing.
-Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the harbour and sings. Visitors are encouraged to attend.
+Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the harbour and sings. I remember thinking it sounded charming.
 // Set last, so a reload part-way through rings the whole call again rather than losing its end.
 ~ v_briefing_done = true
 #exit_conversation
@@ -160,7 +161,11 @@ Handler: Along the landing to the back stairs, then down to the promenade.
 
 === promenade_call ===
 // lint: call-knot
-Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her and her mate, Father Dagon. She has come for the people it promised her.
+{ lore_z_3:
+    Narrator: Out past the pier, in the dark, is Mother Hydra. She has come for the people the town promised her.
+- else:
+    Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her and her mate, Father Dagon. She has come for the people it promised her.
+}
 { village_grade:
 - "middle":
     ~ lore_f_deep_ones = true
@@ -175,7 +180,7 @@ Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her
 { village_grade:
 - "best": Handler: You got every call right. I didn't expect that.
 - "middle": Handler: You got most of them right, but not all of them. That's why you have company.
-- "full": Handler: You got most of them wrong. That's why there are two of them.
+- "full": Handler: You got most of them wrong, so two Deep Ones have come ashore.
 - "fed": Handler: You got all five wrong. Get to the bus stop, and don't look at the water.
 - else: Handler: You're out. Keep walking.
 }
@@ -194,7 +199,7 @@ Handler: Next is the debrief: what happened to each of them. It closes the case.
 { village_grade == "best":
     Narrator: Innsmouth will be quiet for a while. But the town still owes the sea, and somebody here will try again.
 - else:
-    Narrator: Mother Hydra is very old, but she serves something older, further out to sea.
+    Narrator: We thought Mother Hydra was the worst of it. She serves something older, further out to sea.
 }
 #ending_check
 ~ v_debrief_go = true

@@ -34,7 +34,7 @@ v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
 v_ink = ->(n) { "scenarios/eh02_low_season/ink/v_#{n}.json" }
 v_ko_names = { 'lorna' => 'Lorna', 'rhys' => 'Rhys', 'grace' => 'Grace', 'samira' => 'Samira', 'colin' => 'Colin' }
-# A guest's voice is the same in every deal, so no style hints at who answers to the sea.
+# A guest's voice is the same in every deal, so no style hints at who is a cultist.
 v_voices = {
   'lorna'  => ['Kore', 'A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.'],
   'rhys'   => ['Achird', 'A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.'],
@@ -60,8 +60,8 @@ v_door = lambda do |sign, south_of|
 end
 %>
 {
-  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them answer to something in the sea. Look for any two of these four: roof door after midnight, out to the harbour at night, odd business that does not add up, high water ringed. Knock out the ones who answer to the sea. Leave the rest alone. When you are done, go to bed.",
-  "endGoal": "Find out which of the five answer to the sea, then get through the night.",
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them are cultists who worship something in the sea. Look for any two of these four: roof door after midnight, out to the harbour at night, odd business that does not add up, high water ringed. Knock out the cultists. Leave the rest alone. When you are done, go to bed.",
+  "endGoal": "Find out which of the five are cultists, then get through the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "lobby",
   "narrator": { "id": "narrator", "skipTextValidation": true,
@@ -329,7 +329,7 @@ v_credit = {
     'errand_open' => 'Samira Haddad never did get her room list.'
   },
   'rhys' => {
-    'beaten' => 'Rhys Morgan was stopped before he could open the fire door to them.',
+    'beaten' => 'Rhys Morgan was stopped before he could open the fire door to the things from the reef.',
     'wronged' => 'Rhys Morgan was a hotel inspector. His report on this place was not kind to you.',
     'handed_cultist' => 'Rhys Morgan took his memory card down to the harbour the same night.',
     'helped_innocent' => "Rhys Morgan's report closed the hotel before the next season.",
@@ -342,7 +342,7 @@ v_credit = {
     'wronged' => "Grace Adeyemi's study was never finished. The water was never tested again.",
     'handed_cultist' => 'Grace Adeyemi poured the bottle away, so nobody ever tested the water.',
     'helped_innocent' => "Grace Adeyemi's results got the bottled water pulled from every shop in town.",
-    'standing' => 'Grace Adeyemi stood on the slipway at high water and waited for them to come up.',
+    'standing' => 'Grace Adeyemi stood on the slipway at high water and waited for the things from the reef to come up.',
     'untouched' => 'Grace Adeyemi drove off with her samples before the tide turned.',
     'errand_open' => 'Grace Adeyemi left without a sealed bottle to test.'
   },
@@ -370,8 +370,8 @@ v_case = {
   'people' => v_g.map { |g| { 'id' => "v_#{g}", 'name' => v_full[g], 'role' => v_role[g] } },
   'intelFacts' => v_facts,
   'deduction' => {
-    'title' => 'Who answers to the sea?',
-    'verdictNoun' => { 'guilty' => 'Answers to the sea', 'clear' => 'Clear' },
+    'title' => 'Who is a cultist?',
+    'verdictNoun' => { 'guilty' => 'Cultist', 'clear' => 'Clear' },
     'suspects' => v_g.map { |g| "v_#{g}" },
     'slots' => [
       { 'id' => 'K', 'icon' => 'slot-access', 'label' => 'Key card', 'perSuspect' => 'exactlyOne' },
@@ -391,14 +391,14 @@ v_case = {
       'r_clean' => { 'icon' => 'tide/none', 'slot' => 'R', 'label' => 'Tide table unmarked' }
     },
     'profiles' => [
-      { 'id' => 'cultist', 'label' => 'Answers to the sea',
+      { 'id' => 'cultist', 'label' => 'Cultist',
         'text' => 'Any two of these four: roof door after midnight, out to the harbour at night, odd business that does not add up, high water ringed.',
         'rule' => { 'any' => v_pairs } }
     ],
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
     'solution' => v_g.to_h { |g| ["v_#{g}", g == 'samira' ? 'cultist' : nil] },
-    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the ones who answer to the sea. Leave the rest alone.', 'retry' => 0 },
+    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure of. When you are done, go to bed in room 12.',
     'closeRoute' => 'Go to bed in room 12 when you are ready. Anyone you have not knocked out is left alone.',
     'boardView' => 'icons',
@@ -704,7 +704,7 @@ v_objs = {
         { "type": "notes", "id": "bed", "name": "Your bed", "takeable": false, "sprite": "bed_empty", "position": { "x": 4, "y": 2 },
           "observations": "Your bed for the night.",
           "triggerOnInteract": [
-            { "type": "confirm_action", "text": "Go to bed? The evening ends. Anyone you have not dealt with stays as they are.",
+            { "type": "confirm_action", "text": "Go to bed? The evening ends when you lie down. After that you can't knock anyone out, so be sure you're done.",
               "confirmLabel": "Go to bed", "cancelLabel": "Not yet",
               "onConfirm": [ { "type": "set_global", "key": "pq_last_bell", "value": true } ] }
           ] }

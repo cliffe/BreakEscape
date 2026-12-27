@@ -108,7 +108,11 @@ Grace Adeyemi: I'd rather you didn't try that again.
 === job ===
 ~ grace_job_heard = true
 Grace Adeyemi: Water samples. Taps, streams, and the bottled water the shops sell along this coast.
-Grace Adeyemi: This hotel doesn't use the town supply. It has its own delivered, in crates. I'd like one unopened bottle, and the kitchen is staff only. #delivery: precise
+{pq_v_grace_lost:
+    Grace Adeyemi: This hotel doesn't use the town supply. It has its own delivered, in crates. #delivery: precise
+- else:
+    Grace Adeyemi: This hotel doesn't use the town supply. It has its own delivered, in crates. I'd like one unopened bottle, and the kitchen is staff only. #delivery: precise
+}
 -> hub
 
 === last_night ===
