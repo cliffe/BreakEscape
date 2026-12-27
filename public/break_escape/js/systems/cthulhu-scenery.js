@@ -191,7 +191,7 @@ export const DECK = Object.freeze({
         [68, 71, 0xbc9b33], [71, 442, 0x545f5a], [442, 445, 0xbc9b33], [445, 448, 0x515c56], [448, 449, 0x3d4542],
         [449, 451, 0x292d2f], [451, 454, 0x696a6b], [454, 456, 0x292d2f]]),
     seams: Object.freeze([128, 192, 256, 320, 384]), seam: 0x3d4542, rust: 0x93593e, post: 0xb7bab8,
-    plate: 48, firstSeam: 31, postEvery: 32, band: 8, fadePx: 112, dark: 0x0b1110, x0: 58, x1: 456
+    plate: 48, firstSeam: 31, postEvery: 32, band: 8, fadePx: 224, dark: 0x0b1110, x0: 58, x1: 456, far: 0.86
 });
 
 export function drawDeckEdge(g, rx, y0, y1) {
@@ -200,20 +200,21 @@ export function drawDeckEdge(g, rx, y0, y1) {
     for (let i = 0; i <= bands; i++) {
         const a = y0 + i * D.band, b = i === bands ? y1 : Math.min(y1, a + D.band);
         if (b <= a) break;
-        const f = Math.min(1, (i + 0.5) / bands) ** 0.8 * 0.92;
+        const f = Math.min(1, (i + 0.5) / bands) ** 0.8 * D.far;
         for (const [x0, x1, c] of D.runs) { g.fillStyle(mix(c, D.dark, f), 1); g.fillRect(rx + x0, a, x1 - x0, b - a); }
         g.fillStyle(mix(D.seam, D.dark, f), 1);
         for (const x of D.seams) g.fillRect(rx + x, a, 1, b - a);
     }
-    // Plate seams across, rust at the crossings, and the rail's posts, all fading with the deck.
-    for (let y = y0 + D.firstSeam; y < Math.min(y1, y0 + D.fadePx); y += D.plate) {
-        const f = Math.min(1, (y - y0) / D.fadePx) ** 0.8 * 0.92;
+    // Plate seams across, rust at the crossings, and the rail's posts, all fading with the deck; past the fade the
+    // seams carry on faintly to the end, so the dark reads as more deck, not a block.
+    for (let y = y0 + D.firstSeam; y < y1; y += D.plate) {
+        const f = Math.min(1, (y - y0) / D.fadePx) ** 0.8 * D.far;
         g.fillStyle(mix(D.seam, D.dark, f), 1); g.fillRect(rx + 71, y, 442 - 71, 1);
         g.fillStyle(mix(D.rust, D.dark, f), 1);
         for (const x of D.seams) { g.fillRect(rx + x - 2, y, 5, 1); g.fillRect(rx + x, y - 2, 1, 5); }
     }
     for (let y = y0 + 2; y < Math.min(y1 - 3, y0 + D.fadePx); y += D.postEvery) {
-        g.fillStyle(mix(D.post, D.dark, Math.min(1, (y - y0) / D.fadePx) ** 0.8 * 0.92), 1);
+        g.fillStyle(mix(D.post, D.dark, Math.min(1, (y - y0) / D.fadePx) ** 0.8 * D.far), 1);
         g.fillRect(rx + 59, y, 4, 3); g.fillRect(rx + 451, y, 4, 3);
     }
 }
@@ -227,11 +228,14 @@ export function drawWakeBelow(g, rx, rw, y0, y1, free = () => true) {
     for (const dir of [-1, 1]) {
         const hull = dir < 0 ? rx + DECK.x0 : rx + DECK.x1;
         for (let j = 0; j < 4; j++) {
+            const slope = 0.45 + 0.2 * j;
             for (let y = 0; y < len; y += 2) {
                 const k = y / len;
-                if (hash(j * 97 + y, hull) < k * 1.1 + j * 0.08) continue;
-                const out = 4 + j * 12 + y * (0.45 + 0.2 * j) + (hash(y >> 3, j + 3) - 0.5) * 4;
-                const w = 2 * (1 + Math.floor(hash(j, y + 11) * 3));
+                if (hash(j * 97 + (y >> 3), hull) < k * 1.1 + j * 0.08) continue;   // breaks in 8-row pieces, not dots
+                const i = y >> 4, f = (y % 16) / 16;                                    // a slow, eased wobble
+                const wob = (hash(i, j + 3) * (1 - f) + hash(i + 1, j + 3) * f - 0.5) * 4;
+                const out = 4 + j * 12 + y * slope + wob;
+                const w = 2 * Math.max(1 + Math.floor(hash(j, (y >> 3) + 11) * 2), Math.ceil(slope + 1));   // rows overlap
                 const x = even(dir < 0 ? hull - out - w : hull + out);
                 if (!free(x, y0 + y) || !free(x + w, y0 + y)) continue;
                 g.fillStyle(j === 0 && k < 0.3 && hash(y, j) > 0.4 ? S.foam : k < 0.5 ? S.foamDim : S.crest, 1);
