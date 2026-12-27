@@ -89,11 +89,11 @@ export const DEFAULT_WORDS = Object.freeze({
         objectiveCovered: 'Close the laptop, then open your casebook.',
         // {match} is the end of the last line: the scenario's verdict word when it has one (verdictNoun.guilty)
         textOpen: "There's your clue, in their row. Solid means you found it; a pencil mark means "
-            + "someone told you, and it may be wrong. When someone's row matches the key, it says Fits: {match}",
+            + "someone told you, and it may be wrong. When a row matches the key, it says Fits. {match}",
         objectiveOpen: "Close the casebook when you're ready."
     },
-    match: 'mark them {verdict}.',
-    matchNoVerdict: "they're one of the people you're after."
+    match: 'Mark that person {verdict}.',
+    matchNoVerdict: "That's one of the people you're after."
 });
 
 const WORD_KEYS = ['title', 'text', 'objective', 'objectiveTouch', 'objectiveCompact', 'objectiveCovered', 'textOpen', 'objectiveOpen'];
