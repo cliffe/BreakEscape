@@ -647,6 +647,17 @@
      "height": 10
     },
     {
+     "id": 30,
+     "name": "collision",
+     "rotation": 0,
+     "type": "collision",
+     "visible": true,
+     "x": 176,
+     "y": 177,
+     "width": 38,
+     "height": 12
+    },
+    {
      "id": 32,
      "name": "collision",
      "rotation": 0,
@@ -3889,7 +3900,7 @@
     },
     {
      "id": 6,
-     "image": "../objects/linen_cart1.png",
+     "image": "../art_holding/camp_t/objects/camp_t_linen_parked.png",
      "imagewidth": 42,
      "imageheight": 39
     },

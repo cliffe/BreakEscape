@@ -191,6 +191,7 @@ const DECOR_KEY_OVERRIDE = {
     camp_t_bead_table: 'bead maze table',
     camp_t_blanket_stool: 'folded blankets',
     camp_t_cups: 'cup dispenser',
+    camp_t_linen_parked: 'linen cart',
     camp_t_screen: 'privacy screen',
 };
 
