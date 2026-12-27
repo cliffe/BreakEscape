@@ -1,0 +1,13 @@
+{
+  "key": "5245b274eafea6d37f096220d607aa0a",
+  "npc": "ded_l_handler",
+  "text": "Each member has four columns in your casebook: Where, Online, Bag and Mail. Each column has a sign to look for.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T10:39:53Z"
+}

@@ -163,9 +163,9 @@ class ValidateTideEventsTest < ActiveSupport::TestCase
 
   test 'questConfirm: shape errors, and a warning for a quest suspect with no kept branch' do
     root = BreakEscape::Engine.root.to_s
-    data = lambda do |setting|
+    data = lambda do |setting, quest = { 'item' => 'pq_stick' }|
       { 'social' => { 'deduction' => { 'roleSets' => { 'rules' => { 'questConfirm' => setting } },
-                                       'quests' => { 'ded_pq_ross' => {} } } },
+                                       'quests' => { 'ded_pq_ross' => quest } } },
         'npcs' => [{ 'id' => 'ded_pq_ross', 'storyPath' => 'scenarios/test_feed_read_quest/ink/ded_pq_ross.json' }] }
     end
     assert_empty check_quest_confirm({}, root)
@@ -175,5 +175,7 @@ class ValidateTideEventsTest < ActiveSupport::TestCase
     warning = check_quest_confirm(data.call('vouch'), root)
     assert_equal 1, warning.size
     assert_includes warning[0], 'no "kept" branch'
+    # A quest with no item is handed in by word: the client shows no popup, so it needs no kept branch
+    [{}, { 'item' => '' }].each { |quest| assert_empty check_quest_confirm(data.call('vouch', quest), root), quest.inspect }
   end
 end

@@ -1,0 +1,13 @@
+{
+  "key": "a4da23c25c26b388bb11abca97ebe922",
+  "npc": "ded_l_tide_caller",
+  "text": "Perfect. It comes straight to me.",
+  "voice": "Algieba",
+  "style": "A friendly man in his fifties on a landline, warm, polite and a little too eager to get on with it. Southern English.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T10:42:32Z"
+}

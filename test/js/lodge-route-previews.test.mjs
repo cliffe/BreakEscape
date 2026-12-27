@@ -3,7 +3,7 @@
 // Pure data plus conditional-text.js (no window). Run with: node test/js/lodge-route-previews.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -153,7 +153,7 @@ test('the lint sees every suspect: all names, first names and display names are 
 });
 
 test('no preview names a suspect as guilty, gives the answer, or shows a route count', () => {
-    const FORBID = /\b(guilty|culprit|cultist|cult\b|sworn|scribe|tidemark(ed)?\b|murder|killer|drowned|sigil|tattoo|deepone|codex|belongs?)\b/i;
+    const FORBID = /\b(guilty|culprit|cultist|cult\b|sworn|scribe|tidemark(ed)?\b|murder|killer|drowned|sigil|tattoo|deepone|codex|belongs?|sunken stars|esoteric)\b/i;
     const COUNT = /\b(two|three|four|five|another|second|third|other|more|extra|several|both|either)\s+(way|ways|route|routes|source|sources|clue|clues|copy|copies)\b|\b\d+\s+(routes?|ways?|clues?)\b/i;
     for (const id of offers.keys()) {
         const obs = nodeOf(id).observations;
@@ -216,3 +216,40 @@ test('test_mistakes_cost_info: its route objects carry routeFacts that name real
     assert.ok(objs.length >= 3);
     for (const o of objs) for (const f of o.routeFacts) assert.ok(facts[f], `${o.id}: ${f} is an intel fact`);
 });
+
+// The Order is named only in the undercroft and after: walk every string of the rendered lodge and its compiled ink.
+// Failures print ids (keys, object ids, file names) only, never the text.
+const orderTimer = 'lodge_order_words_t';
+function stringsAt(node, path, out) {
+    if (typeof node === 'string') out.push([path, node]);
+    else if (node && typeof node === 'object') {
+        for (const [k, v] of Object.entries(node)) stringsAt(v, [...path, Array.isArray(node) && v?.id ? v.id : k], out);
+    }
+    return out;
+}
+const inkDir = join(root, 'scenarios/eh_lodge/ink');
+const lodgeStrings = [
+    ...stringsAt(sc, [], []),
+    ...readdirSync(inkDir).filter((f) => f.endsWith('.json'))
+        .flatMap((f) => stringsAt(JSON.parse(readFileSync(join(inkDir, f), 'utf8').replace(/^\uFEFF/, '')), [f], []))
+];
+const creditsEvents = sc.music.events.map((e, i) => (e.credits?.length ? i : -1)).filter((i) => i >= 0);
+const allowedPlace = (path) => {
+    const at = path.join('/');
+    if (at.startsWith(`timers/${orderTimer}/`)) return 'timer';
+    const i = creditsEvents.find((n) => at.startsWith(`music/events/${n}/credits/`));
+    if (i !== undefined) return `credits ${sc.music.events[i].trigger}`;
+    if (/^rooms\/lodge_undercroft\/objects\/lodge_font\/observationVariants\//.test(at)) return 'font variant';
+    return null;
+};
+for (const [label, pattern, expected] of [
+    ['the full name', /sunken stars|esoteric order/i, ['timer', ...creditsEvents.map((i) => `credits ${sc.music.events[i].trigger}`)]],
+    ["\"the Order's\"", /\bthe Order's\b/i, ['font variant']]
+]) {
+    test(`${label} is only in the reveal timer, the font variant and the credits`, () => {
+        const hits = lodgeStrings.filter(([, s]) => pattern.test(s));
+        assert.deepEqual(hits.filter(([p]) => !allowedPlace(p)).map(([p]) => p.join('/')), [], 'ids of places that name it too soon');
+        const found = new Set(hits.map(([p]) => allowedPlace(p)));
+        for (const e of expected) assert.ok(found.has(e), `the walk reaches ${e}`);
+    });
+}

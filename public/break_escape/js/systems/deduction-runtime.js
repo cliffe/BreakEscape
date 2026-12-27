@@ -71,7 +71,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [], quiet: [], closedCells: [] };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [], quiet: [], closedCells: [], quietText: {} };
 }
 
 /**
@@ -1073,15 +1073,18 @@ export function installDeductionRuntime({
     /**
      * Resolves 'idle' after idleMs of continuous idle, 'concluded' or 'gone'. With `hold` (the debrief launch only)
      * it also resolves 'held' once the debrief hold is on; other callers (the rite) never see 'held'.
+     * `ignoreDelayed` (the rite only): a function read on every poll; while it is true, pending delayed NPC mappings
+     * do not count as busy (whenRiteMayOpen, once its cap has passed).
      */
-    function idleWait({ hold = false } = {}) {
+    function idleWait({ hold = false, ignoreDelayed = null } = {}) {
         return new Promise((resolve) => {
             let idleFor = 0;
             const tick = () => {
                 if (!installed) { resolve('gone'); return; }
                 if (closedNotFinished() && missionConcluded()) { resolve('concluded'); return; }
                 if (hold && debriefHeld()) { resolve('held'); return; }
-                idleFor = busy({ ignoreDelayed: hold && launchReleased }) ? 0 : idleFor + pollMs;
+                const skipDelayed = (hold && launchReleased) || (typeof ignoreDelayed === 'function' && ignoreDelayed() === true);
+                idleFor = busy({ ignoreDelayed: skipDelayed }) ? 0 : idleFor + pollMs;
                 if (idleFor >= idleMs) { resolve('idle'); return; }
                 setTimeout(tick, pollMs);
             };
@@ -1586,7 +1589,9 @@ export function installDeductionRuntime({
                 try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
             }
             await whenFree();
-            if (installed) await runEffects(answer.effects);
+            // A search the player tapped marks its effects (emit_event's searchTapped), so a member's line at the settle
+            // plays only then: a leave, a reload or another accusation settles with no mark, as does the load replay.
+            if (installed) await runEffects(answer.effects, opts.search && !opts.auto ? { searchTapped: true } : undefined);
             return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
         })();
     }
@@ -1883,9 +1888,13 @@ export function installDeductionRuntime({
         const steps = answer?.steps?.[s];
         return Array.isArray(steps) && !met(steps);
     }
-    /** True to go on: no questConfirm setting (or no gameConfirm), or the player chose to hand it over. */
+    /**
+     * True to go on: no questConfirm setting (or no gameConfirm), a quest with no item (a staff errand handed in by
+     * word, so there is nothing to keep), or the player chose to hand it over.
+     */
     async function confirmQuest(s) {
         const q = isObj(deduction.quests) && isObj(deduction.quests[s]) ? deduction.quests[s] : {};
+        if (typeof q.item !== 'string' || !q.item) return true;
         const item = typeof q.item === 'string' ? heldItemName(window.inventory?.items, q.item) : '';
         const prompt = questConfirmPrompt(deduction.questConfirm, { item: item || 'it', name: nameOf(s) });
         if (!prompt || typeof window.gameConfirm !== 'function') return true;
@@ -2078,6 +2087,9 @@ export function installDeductionRuntime({
                     kase.quiet = a.quiet.filter(known);
                     // `closed` (every route shut, the NPC claim closure included) is left out when empty: absent clears it
                     kase.closedCells = Array.isArray(a.closed) ? a.closed.filter(known) : [];
+                    // the closed routes' words for a quiet cell (case view `quietText`): strings on known cells only; absent clears it
+                    const qt = isObj(a.case) && isObj(a.case.quietText) ? a.case.quietText : {};
+                    kase.quietText = Object.fromEntries(Object.entries(qt).filter(([f, t]) => known(f) && typeof t === 'string'));
                 }
             } catch (e) { /* keep the last list */ }
             clearTimeout(timer);
@@ -2196,10 +2208,12 @@ export function installDeductionRuntime({
         || window.breakEscapeSessionOverlayShowing === true || window.gameMenuOpen === true;
     /**
      * Resolves true when the rite may open: the load has settled, the player has been idle, no reveal effects run, no reveal
-     * chat is held and nothing else is up (checked twice, RITE_SETTLE_MS apart). The 30 s cap drops only the effects and hold
-     * checks; a trigger with an X that reaches the cap resolves false (the player can ask again), one without opens late.
+     * chat is held and nothing else is up (checked twice, RITE_SETTLE_MS apart). The 30 s cap drops only the effects, hold
+     * and pending delayed mapping checks, and every trigger then opens late, X or no X: the player asked for it (Go below,
+     * Start the rite) or the story did (seal, last bell), and an X screen over a held reveal chat can be closed to hear it.
+     * `x` is still accepted and ignored. Never over a minigame, brief, overlay, menu, ending check or a knocked-out player.
      * Resolves false when the runtime goes or the mission has concluded.
-     * @param {{ x?: boolean, capMs?: number, settleMs?: number, retryMs?: number, hudWaitMs?: number }} [o]
+     * @param {{ x?: boolean|Function, capMs?: number, settleMs?: number, retryMs?: number, hudWaitMs?: number }} [o]
      */
     async function whenRiteMayOpen(o = {}) {
         const T = { ...(isObj(riteTimings) ? riteTimings : {}), ...o };
@@ -2216,9 +2230,10 @@ export function installDeductionRuntime({
             return capped() || (effectsInFlight === 0 && holdSize() === 0);
         };
         for (;;) {
-            const why = await idleWait();
+            // Past the cap, pending delayed NPC mappings stop holding it too (a slow chain of them could hold it for good).
+            // Everything else playerBusy checks (an ending check, a knock-out) still does, and riteBlockedForGood stays.
+            const why = await idleWait({ ignoreDelayed: capped });
             if (why !== 'idle' || !installed) return false;
-            if ((typeof o.x === 'function' ? o.x() === true : o.x === true) && capped() && (effectsInFlight !== 0 || holdSize() !== 0)) return false;
             if (quiet()) {
                 await sleep(settleMs);
                 if (!installed) return false;
@@ -2254,7 +2269,7 @@ export function installDeductionRuntime({
             // The strongest trigger asked for so far: the first one with no X, else the one that started the open
             const strongest = () => riteWants.find((t) => !xOf(t)) || trigger;
             const giveUp = () => { for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t); };
-            const mayOpen = () => whenRiteMayOpen({ x: () => xOf(strongest()) });
+            const mayOpen = () => whenRiteMayOpen();
             if (!(await mayOpen())) { giveUp(); return null; }
             if (kase.finale === true) return null; // stamped while it waited
             // open_rite `ask`: a screen with an X can be offered first. "Not yet" opens and writes nothing. A trigger with no X
@@ -2290,7 +2305,11 @@ export function installDeductionRuntime({
                 view,
                 onGoBelow: async () => {
                     await koSyncConfirmed(); // a knock-out just made must reach the server before it settles
-                    return doGoBelow();
+                    const res = await doGoBelow();
+                    // A member's line held behind the screen (hud-lanes DIALOG_SELECTORS) would be heard below, from
+                    // someone left upstairs: dropped before the screen closes and the hold releases
+                    if (res && res.ok === true) { try { window.barkSystem?.dropHeldSpeech?.('went below'); } catch (e) { /* never block the descent */ } }
+                    return res;
                 },
                 onRestart: restart,
                 confirm: window.gameConfirm,

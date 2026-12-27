@@ -1,5 +1,6 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { attachContinueHandlers, startDesktopHold, DESKTOP_HOLD_MS, titleScreenName, titleScreenArt,
+import { attachContinueHandlers, startDesktopHold, DESKTOP_HOLD_MS, titleScreenName, titleScreenSubtitle,
+    titleScreenArt,
     titleScreenStyle, buildCaTitleDom, continueHintText, continuePromptText, setCaBar, caBarSegments } from './title-screen-input.js';
 import { isDesktopApp } from '../../utils/desktop-app.js';
 
@@ -52,13 +53,16 @@ export class TitleScreenMinigame extends MinigameScene {
         }
         // Opt-in painted backdrop (mission.json "title_art"); missions without it are unchanged.
         const artUrl = titleScreenArt(window.breakEscapeConfig);
+        // Optional line under the name (scenario "titleScreenSubtitle"); missions without it get no element.
+        const subtitle = titleScreenSubtitle(window.breakEscapeConfig);
         this.container.innerHTML = `
             <div class="title-screen-container${artUrl ? ' has-art' : ''}" data-blocks-ring>
                 ${artUrl ? `<div class="title-screen-art" style="background-image: url('${artUrl}');"></div>` : ''}
                 <img src="/break_escape/assets/logos/hacktivity-logo.svg" alt="Hacktivity Logo" class="title-screen-logo">
                 <div class="title-screen-title" style="visibility: hidden;">
                     <span class="title-screen-typed-text"></span><span class="title-screen-cursor">█</span>
-                </div>
+                </div>${subtitle ? `
+                <div class="title-screen-subtitle" style="visibility: hidden;"></div>` : ''}
                 <div class="title-screen-prompt" style="visibility: hidden;">${continuePromptText()}<span class="title-screen-prompt-hint">${continueHintText()}</span></div>
             </div>
         `;
@@ -79,6 +83,8 @@ export class TitleScreenMinigame extends MinigameScene {
         `;
 
         this.titleScreenContainer = this.container.querySelector('.title-screen-container');
+        // Filled as text, never markup. Hidden but already in the layout, so nothing jumps later.
+        if (subtitle) this.container.querySelector('.title-screen-subtitle').textContent = subtitle;
         this._typingStarted = false;
         this._typingTimer = null;
         this._phaseTimer = null;
@@ -247,6 +253,9 @@ export class TitleScreenMinigame extends MinigameScene {
     _onTypingComplete(promptEl) {
         if (this._ended) return;
         this._typingDone = true;
+
+        const subtitleEl = this.container.querySelector('.title-screen-subtitle');
+        if (subtitleEl) subtitleEl.style.visibility = 'visible';
 
         if (isDesktopApp()) {
             this._detachContinue = startDesktopHold(this.container, document, DESKTOP_HOLD_MS, () => {

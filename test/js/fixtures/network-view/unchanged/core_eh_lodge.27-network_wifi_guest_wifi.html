@@ -10,15 +10,21 @@ Access point: Guest Wi-Fi router, Foyer">
                 </div>
                 <div class="minigame-header" style="display:none"><h3></h3></div>
                 <div class="network-view-header"><div class="network-view-header-body">
-                    <p class="network-view-status"><img class="network-view-title-icon" src="/break_escape/assets/icons/wifi.png" alt=""><span>Joined. Reaches 0 hosts.</span></p>
+                    <p class="network-view-status"><img class="network-view-title-icon" src="/break_escape/assets/icons/wifi.png" alt=""><span>Joined. Reaches 1 host.</span></p>
                     
                     </div></div><div class="minigame-game-container console-body pixel-scroll">
             <div class="network-view network-view-wifi">
                 
-                <div class="network-block network-block-own">
+                <div class="network-block network-block-own" data-network-id="guest_wifi">
                     <h5 class="network-block-title">Reachable</h5>
                     <ul class="network-view-rows">
-                    <li class="network-row-empty">Nothing answers on this network.</li>
+                    <li class="network-row-group">Devices</li>
+                <li class="network-row network-row-host network-row-device" data-host-id="raffle01" data-kind="device">
+                    <img class="network-row-icon" src="/break_escape/assets/objects/pnw_portable_printer1.png" alt="">
+                    <span class="network-row-label"><span class="network-row-title"><span class="network-row-hostname">Raffle printer</span></span>
+                        <span class="network-row-name"></span></span>
+                    <span class="network-row-control"></span><span class="network-row-control"><button type="button" class="minigame-button network-row-action network-scan" data-action="scan">Scan</button></span>
+                </li>
                     </ul>
                 </div>
                 

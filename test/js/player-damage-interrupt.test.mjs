@@ -34,6 +34,7 @@ test('damage closes an open minigame as a failure and shows a notice', () => {
     assert.equal(fw.currentMinigame, null);
     assert.equal(notes.length, 1);
     assert.match(notes[0][0], /attacked/i);
+    assert.equal(notes[0][4]?.neverWait, true, 'attack advice never waits behind a panel opened after it');
 });
 
 test('no damage leaves the minigame open', () => {
@@ -127,6 +128,7 @@ test('a hit leaves the phone open, with an HP notice that every hit refreshes', 
     assert.match(notes[0][0], /You're being hit! HP 52\/100\. Close the phone \(Esc\) to fight back\./);
     assert.equal(notes[0][1], 'warning', 'warnings are not held behind an open minigame');
     assert.equal(notes[0][3], PHONE_HIT_NOTICE_MS);
+    assert.equal(notes[0][4]?.neverWait, true, 'never waits behind a panel opened after it');
     assert.ok(PHONE_HIT_NOTICE_MS > 2000, 'outlasts the gap between hits (default cooldown 2 s)');
     // The next hit, a second later: a new notice with the new HP replaces the old one
     closeMinigameOnDamage(4, { framework: fw, notify, hp: 48, maxHP: 100 });
@@ -203,6 +205,7 @@ test('a hit that leaves the player at or below 30% HP closes the phone, saying w
         assert.deepEqual(fw.ended, closes ? [false] : [], `hp ${hp} closed through complete(false)`);
         if (closes) {
             assert.match(notes[0][0], new RegExp(`badly hurt.*HP ${hp}/100.*phone closed`), 'the toast says why');
+            assert.equal(notes[0][4]?.neverWait, true, 'never waits behind a panel opened after it');
         } else {
             assert.match(notes[0][0], /Close the phone \(Esc\)/);
         }

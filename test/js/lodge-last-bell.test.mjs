@@ -59,7 +59,7 @@ const READY = 'lodge_ready_below';
 const ROUTES = ['pq_seal', 'pq_last_bell', 'pq_all_revealed', 'pq_wrong_ko_finale'];
 const OPEN_WAY = 'lodge_open_way';
 const COMPLETES = new Set(['pq_seal', 'pq_all_revealed']);
-const REFUSAL = "Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.";
+const REFUSAL = "Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.";
 
 for (const fed of [true, false]) {
     test(`the go-below task is authored locked, and the server never completes it, cp_fed ${fed}`, () => {
@@ -225,7 +225,7 @@ test('the early choice is gone once a route has opened the way (Go below takes i
 });
 
 // The Members' Night aim keeps one required, visible task until a route opens the way (the casebook tasks alone left only
-// the optional "Accuse every cultist, and no innocent"), and every route settles it without a success message it did not earn.
+// the optional "Accuse everyone in on it, and no innocent"), and every route settles it without a success message it did not earn.
 test('lodge_open_way is a required active task placed before the go-below task', () => {
     const aim = lodge.objectives.find((a) => a.aimId === 'lodge_members_night');
     const ids = aim.tasks.map((t) => t.taskId);
@@ -233,7 +233,7 @@ test('lodge_open_way is a required active task placed before the go-below task',
     const t = aim.tasks[ids.indexOf(OPEN_WAY)];
     assert.equal(t.status, 'active');
     assert.notEqual(t.optional, true);
-    assert.equal(t.title, 'Unmask every cultist, or do an errand for an honest member');
+    assert.equal(t.title, 'Unmask everyone in on it, or do an errand for an honest member');
 });
 
 async function doEarlyTasks(sim) {

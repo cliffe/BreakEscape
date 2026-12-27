@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # social.deduction.roleSets.rules.questConfirm: the quest hand-over popup. The schema leaves roleSets free, so the
-# shape is checked here. Keeping the item writes pq_<s>_refused = "kept", which the suspect's ink should answer.
+# shape is checked here. Keeping the item (quests with an item only) writes pq_<s>_refused = "kept", which the suspect's ink should answer.
 def check_quest_confirm(json_data, repo_root)
   social = json_data.is_a?(Hash) ? json_data['social'] : nil
   deduction = social.is_a?(Hash) ? social['deduction'] : nil
@@ -23,7 +23,10 @@ def quest_confirm_kept_issues(json_data, deduction, repo_root)
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values.grep(Hash) : []
   npcs = (Array(json_data['npcs']) + rooms.flat_map { |r| Array(r['npcs']) }).grep(Hash)
   quests = deduction['quests'].is_a?(Hash) ? deduction['quests'] : {}
-  quests.keys.filter_map do |suspect|
+  quests.filter_map do |suspect, quest|
+    # A quest with no item is handed in by word: the client shows no popup, so no "kept" branch is needed
+    next unless quest.is_a?(Hash) && quest['item'].is_a?(String) && !quest['item'].empty?
+
     entry = Array(deduction['suspects']).grep(Hash).find { |s| s['id'] == suspect }
     ids = [suspect, entry && entry['npc']].compact
     # A suspect may have a person and a phone record: any of their ink files may hold the branch

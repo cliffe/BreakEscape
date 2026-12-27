@@ -50,6 +50,7 @@ VAR ded_l_menon_show_refused = false // Synced scenario global (a failed push cl
 VAR ded_l_menon_gossip_refused = false // Synced scenario global
 VAR menon_push_owed = false
 VAR menon_push_new = 0
+VAR lodge_menon_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_menon_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_menon_gossip = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
@@ -160,25 +161,37 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 }
 ~ menon_went_cold = false
 ~ menon_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> menon_push_charge ->
+{ menon_push_owed:
+    ~ menon_push_owed = false
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not menon_done() and not ded_l_menon_burned:
+        -> menon_push_ok_note(menon_push_new) ->
+    }
+}
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_menon_ran and not menon_tide_said and not menon_done() and not ded_l_menon_burned:
     ~ menon_tide_said = true
     Ravi Menon: Sorry, I'm a bit rattled. I do the website. I'm not built for monsters.
 }
 // Signature slice 2: the favour's thanks. A multi-line block, so the validator reads its gate (DL8 opening walk):
-// the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route.
-{ lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not menon_done():
+// the grant is not an opening cell. Cold, Burned and done close it, the same as the casebook route (a knockout is named
+// here as well as in menon_done(), so DL7 can see the route's closedBy in the gate).
+{ lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not pq_ded_l_menon_beaten and not pq_ded_l_menon_wronged and not menon_done():
     -> menon_qpq_thanks
 }
 {
 - menon_done():
     {
-    - pq_ded_l_menon_revealed:
-        Ravi Menon: You've seen what I am. Nothing more for you here. #delivery: flat
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_menon_beaten:
-        Ravi Menon: You hit me. We're done talking. #delivery: flat, bitter
+        -> menon_beaten_line
+    - pq_ded_l_menon_revealed:
+        Ravi Menon: I've got a lot of names to learn by heart before we start. Off you go. #delivery: flat
     - else:
-        Ravi Menon: You hit me, and you were wrong. Stay away from me. #delivery: hurt, cold
+        -> menon_wronged_line
     }
 - ded_l_menon_burned:
     { not menon_burned_noted:
@@ -261,7 +274,7 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 
 = topics
 + {not menon_lecture_heard and not ded_l_menon_cold and not menon_went_cold} [How's the lecture going, from back here?] -> menon_talk_lecture
-+ {not menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Society's website?] -> menon_talk_site
++ {not menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Athenaeum's website?] -> menon_talk_site
 + {not menon_doors_heard and not ded_l_menon_cold and not menon_went_cold} [Did you put in the door system too?] -> menon_talk_doors
 + {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
 + {hearsay_dealt and not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
@@ -270,6 +283,16 @@ Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 + {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_hand_over
 + {pq_ded_l_menon_early and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_early
 + [I'll let you get on.] -> menon_leave
+
+// The settle lines (the hub's menon_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== menon_beaten_line ===
+Ravi Menon: You hit me. Nobody else knows all those names. He's going to be furious, and not only with me. #delivery: flat, bitter
+-> hub.topics
+
+=== menon_wronged_line ===
+Ravi Menon: You hit me, and you were wrong. Stay away from me. #delivery: hurt, cold
+-> hub.topics
 
 === menon_talk_lecture ===
 ~ menon_lecture_heard = true
@@ -342,9 +365,7 @@ Ravi Menon: No. And please don't ask me again. #set_global:ded_l_menon_show_refu
 -> hub.topics
 
 === menon_show_push_ok ===
-~ temp before = ded_l_menon_influence
-~ se_influence(-10, "push_granted")
-~ menon_push_new = before - 10
+~ lodge_menon_push_due = true
 ~ menon_push_owed = true
 Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 -> menon_show_grant
@@ -396,9 +417,7 @@ Ravi Menon: No. And please don't ask me again. #set_global:ded_l_menon_gossip_re
 -> hub.topics
 
 === menon_gossip_push_ok ===
-~ temp before = ded_l_menon_influence
-~ se_influence(-10, "push_granted")
-~ menon_push_new = before - 10
+~ lodge_menon_push_due = true
 ~ menon_push_owed = true
 Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 -> menon_gossip_grant
@@ -407,11 +426,25 @@ Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 // from the value held before se_influence ran (MCI F1 B1).
 === menon_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> menon_push_charge ->
 { menon_push_owed:
     ~ menon_push_owed = false
     -> menon_push_ok_note(menon_push_new) ->
 }
 -> hub.topics
+
+=== menon_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_menon_influence
+{ lodge_menon_push_due:
+    ~ lodge_menon_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ menon_push_new = before - 10
+    ~ menon_push_owed = true
+}
+->->
 
 === menon_push_ok_note(new) ===
 { not lodge_nar_push_ok:
@@ -458,9 +491,8 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     -> hub.topics
 }
 Ravi Menon: You got it out? Let me see.
-Narrator: Give Ravi the stick? If he's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give him the stick.] -> menon_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> menon_give
 
 === menon_give ===
 Narrator: You hold out the stick. #quest:ded_l_menon
@@ -484,6 +516,8 @@ Ravi Menon: I've unlocked my flight case, by the desk. The rack label sheet in i
     }
 - pq_ded_l_menon_refused == "item not held":
     Ravi Menon: Where's the stick? Come back when you've got it.
+- pq_ded_l_menon_refused == "kept":
+    Ravi Menon: Keeping it for now? Fine. Just don't lose it. Slide nine lives on there.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }
@@ -492,7 +526,7 @@ Ravi Menon: I've unlocked my flight case, by the desk. The rack label sheet in i
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === menon_reveal ===
 Ravi Menon: Thank you. This is what we needed. The stick carries the names for tonight.
-Ravi Menon: The bell has rung. Father Dagon hears his name, and I'll be there to say it.
+Ravi Menon: I call every name on it below tonight, one by one. Father Dagon wakes a little more with each.
 Ravi Menon: The AV desk is yours. I'm busy.
 Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 -> END

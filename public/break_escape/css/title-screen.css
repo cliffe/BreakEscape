@@ -92,6 +92,19 @@
     z-index: 2;
 }
 
+/* Optional line under the name (scenario "titleScreenSubtitle") */
+.title-screen-subtitle {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 16px;
+    letter-spacing: 2px;
+    line-height: 1.5;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+    margin-top: 8px;
+    color: #9fdfae;
+}
+
 @keyframes titleCursorBlink {
     0%, 100% { opacity: 1; }
     50%       { opacity: 0; }
@@ -171,6 +184,7 @@
 }
 
 .title-screen-container.has-art .title-screen-title,
+.title-screen-container.has-art .title-screen-subtitle,
 .title-screen-container.has-art .title-screen-prompt {
     width: 36%;
     margin-right: 2%;
@@ -187,6 +201,7 @@
     /* Narrow screens: no calm strip to use, so centre the text and darken the whole picture. */
     .title-screen-container.has-art { align-items: center; }
     .title-screen-container.has-art .title-screen-title,
+    .title-screen-container.has-art .title-screen-subtitle,
     .title-screen-container.has-art .title-screen-prompt { width: 90%; margin-right: 0; }
     .title-screen-art::after { background: rgba(0, 0, 0, 0.6); }
 }
@@ -199,6 +214,7 @@
    and the title one grid step smaller so a long mission name wraps inside the screen */
 @media (max-width: 480px) {
     .title-screen-title,
+    .title-screen-subtitle,
     .title-screen-prompt {
         box-sizing: border-box;
         max-width: 100%;
@@ -206,4 +222,5 @@
         padding-right: 16px;
     }
     .title-screen-title { font-size: 16px; }
+    .title-screen-subtitle { font-family: 'Press Start 2P', monospace; font-size: 8px; }
 }

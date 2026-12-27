@@ -120,3 +120,15 @@ test('an answer without a quiet list changes nothing; the list is a copy, not th
     assert.deepEqual(t.rt.quietCells(), []);
     t.rt.uninstall();
 });
+
+test('case.quietText is kept for skeleton cells with string values only, and an answer without it clears it', async () => {
+    let n = 0;
+    const t = setup({ answer: () => (n++ === 0
+        ? { quiet: ['cell_a'], case: { quiet: ['cell_a'], quietText: { cell_a: 'Why.', cell_b: 7, cell_zzz: 'No.' } } }
+        : { quiet: ['cell_a'], case: { quiet: ['cell_a'] } }) });
+    await t.rt.refreshReach();
+    assert.deepEqual(t.rt.getState().case.quietText, { cell_a: 'Why.' });
+    await t.rt.refreshReach();
+    assert.deepEqual(t.rt.getState().case.quietText, {});
+    t.rt.uninstall();
+});

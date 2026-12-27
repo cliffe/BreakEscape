@@ -507,10 +507,12 @@
 }
 
 /* A sticky slot rests at its own place until the strip scrolls, so the pinned ones are drawn
-   first, in their pinned order (group, Notepad, phone), wherever they sit among the items. */
-[data-ui-theme] #inventory-container > #player-hud-buttons { order: -3; }
-[data-ui-theme] #inventory-container > .inventory-slot.tray-notepad-pinned { order: -2; }
-[data-ui-theme] #inventory-container > .inventory-slot.tray-phone-pinned { order: -1; }
+   first, in their pinned order (group, Notepad, phone, opted-in items), wherever they sit among
+   the items. */
+[data-ui-theme] #inventory-container > #player-hud-buttons { order: -4; }
+[data-ui-theme] #inventory-container > .inventory-slot.tray-notepad-pinned { order: -3; }
+[data-ui-theme] #inventory-container > .inventory-slot.tray-phone-pinned { order: -2; }
+[data-ui-theme] #inventory-container > .inventory-slot.tray-item-pinned { order: -1; }
 
 [data-ui-theme] #inventory-container.tray-overflows > .inventory-slot.tray-notepad-pinned {
   background-color: var(--tray-backing);
@@ -523,6 +525,17 @@
 }
 
 [data-ui-theme] #inventory-container.tray-overflows > .inventory-slot.tray-phone-pinned {
+  background-color: var(--tray-backing);
+}
+
+/* Items a scenario opts in ("trayPinned": true, the lodge's laptop) are pinned right of the phone
+   the same way; inventory.js caps how many. */
+[data-ui-theme] #inventory-container > .inventory-slot.tray-item-pinned {
+  position: sticky;
+  z-index: 3;
+}
+
+[data-ui-theme] #inventory-container.tray-overflows > .inventory-slot.tray-item-pinned {
   background-color: var(--tray-backing);
 }
 

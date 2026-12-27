@@ -9,6 +9,37 @@
    }
   },
   {
+   "note": "before the turn call: the same mechanics, with no rite and no Dagon"
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "How does the tide work"
+   ]
+  },
+  {
+   "said": [
+    "Your tide gauge",
+    "creeps up slowly",
+    "A lost fight adds a little",
+    "So does an errand for an honest member",
+    "It stops moving when you go below",
+    "the gauge is the difficulty setting"
+   ],
+   "notSaid": [
+    "Dagon",
+    "rite"
+   ]
+  },
+  {
+   "note": "after the turn call"
+  },
+  {
+   "set": {
+    "lodge_turn_heard": true
+   }
+  },
+  {
    "talk": "handler",
    "picks": [
     "How does the tide work"

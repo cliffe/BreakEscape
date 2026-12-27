@@ -32,6 +32,7 @@ export const TINT_RE = /^#[0-9a-f]{6}$/i;
 // frames and alpha. Every lodge style without a sloped side uses it.
 const LODGE_FLAT_SIDE = { kind: 'flat', sheet: 'door_side_sheet_oak', closedFrame: 0, openAnim: 'door_side_oak_open', openFrame: 4 };
 
+// `ns.underPlayer`: for a doorway whose sheets are opaque (no door to walk under): drawn below figures (doors.js).
 export const DOOR_STYLES = {
     default: {
         ns: { closed: 'door_32', sheet: 'door_sheet', openAnim: 'door_open', topAnim: 'door_top', staticOpenFrame: 5, staticTopFrame: 4 },
@@ -106,6 +107,32 @@ export const DOOR_STYLES = {
     eh_lodge_plank_sd2: {
         ns: { closed: 'door_eh_lodge_plank_ns', sheet: 'door_eh_lodge_plank_ns', openAnim: 'door_eh_lodge_plank_open', topAnim: 'door_eh_lodge_plank_top', staticOpenFrame: 5, staticTopFrame: 4 },
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_stone', leaf: 'door_sd2_leaf_stone', square: 'door_sd2_square_stone', closedFrame: 0, openAnim: 'door_sd2_stone_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+    },
+    // The ship's steel doors (eh03). `lazy`: the sheets load only with art set eh03_ship_doors (art-sets.js).
+    eh_ship: {
+        lazy: true,
+        ns: { closed: 'door_eh_ship_ns', sheet: 'door_eh_ship_ns', openAnim: 'door_eh_ship_open', topAnim: 'door_eh_ship_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'flat', sheet: 'door_eh_ship_side', closedFrame: 0, openAnim: 'door_eh_ship_side_open', openFrame: 4 }
+    },
+    // Doorways with no door (eh04): the wall is cut under one, so the sheets are opaque crops of the owner room's own
+    // painting. `lazy`: they load only with art set eh04_rlyeh_doors (art-sets.js).
+    // `underPlayer` (N/S only): the opaque frames draw below figures in the doorway, not over them (doors.js).
+    eh_gap: {
+        lazy: true,
+        ns: { closed: 'door_eh_gap_ns', sheet: 'door_eh_gap_ns', openAnim: 'door_eh_gap_open', topAnim: 'door_eh_gap_top', staticOpenFrame: 5, staticTopFrame: 4, underPlayer: true },
+        side: { kind: 'flat', sheet: 'door_eh_gap_side', closedFrame: 0, openAnim: 'door_eh_gap_side_open', openFrame: 4 }
+    },
+    eh_gap_basin: {
+        lazy: true,
+        ns: { closed: 'door_eh_gap_basin_ns', sheet: 'door_eh_gap_basin_ns', openAnim: 'door_eh_gap_basin_open', topAnim: 'door_eh_gap_basin_top', staticOpenFrame: 5, staticTopFrame: 4, underPlayer: true }
+    },
+    eh_gap_deck: {
+        lazy: true,
+        side: { kind: 'flat', sheet: 'door_eh_gap_deck_side', closedFrame: 0, openAnim: 'door_eh_gap_deck_side_open', openFrame: 4 }
+    },
+    eh_gap_j: {
+        lazy: true,
+        ns: { closed: 'door_eh_gap_j_ns', sheet: 'door_eh_gap_j_ns', openAnim: 'door_eh_gap_j_open', topAnim: 'door_eh_gap_j_top', staticOpenFrame: 5, staticTopFrame: 4, underPlayer: true }
     }
 };
 

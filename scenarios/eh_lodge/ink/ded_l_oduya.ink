@@ -49,6 +49,7 @@ VAR ded_l_oduya_show_refused = false // Synced scenario global (a failed push cl
 VAR ded_l_oduya_gossip_refused = false // Synced scenario global
 VAR oduya_push_owed = false
 VAR oduya_push_new = 0
+VAR lodge_oduya_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_oduya_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_oduya_gossip = 0 // Synced scenario global
 VAR lodge_push_oduya_trick = 0 // Synced scenario global (push roll for the buyer pretext)
@@ -161,6 +162,16 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 }
 ~ oduya_went_cold = false
 ~ oduya_push_owed = false
+// A granted push closed or reloaded on its clue line: the -10 is charged here, once (PUSH-COLD).
+-> oduya_push_charge ->
+{ oduya_push_owed:
+    ~ oduya_push_owed = false
+    // Finished with the player (struck, revealed or burned): the -10 above still counts, but the note would
+    // play before their parting line, telling the player to find another way after they already had.
+    { not oduya_done() and not ded_l_oduya_burned:
+        -> oduya_push_ok_note(oduya_push_new) ->
+    }
+}
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
 { tide_deep_clear and ded_l_oduya_ran and not oduya_tide_said and not oduya_done() and not ded_l_oduya_burned:
     ~ oduya_tide_said = true
@@ -169,12 +180,13 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 {
 - oduya_done():
     {
-    - pq_ded_l_oduya_revealed:
-        Delphine Oduya: You've seen what I am. There's nothing more for you here. #delivery: cool, final
+    // Beaten first: a beaten cultist is revealed too (the server writes both at the settle).
     - pq_ded_l_oduya_beaten:
-        Delphine Oduya: You struck me. We're finished talking. #delivery: cold, clipped
+        -> oduya_beaten_line
+    - pq_ded_l_oduya_revealed:
+        Delphine Oduya: The summons is out and answered. Nothing you trace now will call it back. #delivery: cool, final
     - else:
-        Delphine Oduya: You struck me, and you were wrong. Keep away from me. #delivery: cold, wounded
+        -> oduya_wronged_line
     }
 - ded_l_oduya_burned:
     { not oduya_burned_noted:
@@ -227,7 +239,7 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
             ~ lodge_nar_catch = true
             Narrator: You'd been seen at their things. They were cooler with you now, and would stop helping if you were caught again.
         }
-        Delphine Oduya: I'd like a little less attention, please. I notice more than you think. #delivery: dry, pointed
+        Delphine Oduya: I'd like a little less attention, please. I'm here to sell books, not be watched. #delivery: dry, pointed
     - else:
         { not oduya_catch_only():
             Delphine Oduya: You again. Make it quick. #delivery: dry, clipped
@@ -259,6 +271,16 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 + {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_early
 + [I'll leave you to your drink.] -> oduya_leave
 
+// The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
+// lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+=== oduya_beaten_line ===
+Delphine Oduya: You struck me. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
+-> hub.topics
+
+=== oduya_wronged_line ===
+Delphine Oduya: You struck me, and you were wrong. Keep away from me. #delivery: cold, wounded
+-> hub.topics
+
 === oduya_talk_trade ===
 ~ oduya_trade_heard = true
 ~ ded_l_oduya_questions += 1
@@ -286,7 +308,7 @@ Delphine Oduya: I've had practice. I've sat through a great many lectures I paid
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
 }
-Delphine Oduya: The members buy books, and the library sells off duplicates. A dealer goes where the shelves are.
+Delphine Oduya: The members buy books, and the library sells off duplicates. Most of them think the old sea stories are charming nonsense. They still buy them.
 Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coast.
 -> hub.topics
 
@@ -319,9 +341,7 @@ Delphine Oduya: No. I'd rather not be asked twice. #set_global:ded_l_oduya_show_
 -> hub.topics
 
 === oduya_show_push_ok ===
-~ temp before = ded_l_oduya_influence
-~ se_influence(-10, "push_granted")
-~ oduya_push_new = before - 10
+~ lodge_oduya_push_due = true
 ~ oduya_push_owed = true
 Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 -> oduya_show_grant
@@ -368,9 +388,7 @@ Narrator: She puts her phone face down on the bar.
 -> hub.topics
 
 === oduya_trick_push_ok ===
-~ temp before = ded_l_oduya_influence
-~ se_influence(-10, "push_granted")
-~ oduya_push_new = before - 10
+~ lodge_oduya_push_due = true
 ~ oduya_push_owed = true
 Delphine Oduya: Hm. Very well. #delivery: reluctant
 -> oduya_trick_grant
@@ -431,9 +449,7 @@ Delphine Oduya: No. I'd rather not be asked twice. #set_global:ded_l_oduya_gossi
 -> hub.topics
 
 === oduya_gossip_push_ok ===
-~ temp before = ded_l_oduya_influence
-~ se_influence(-10, "push_granted")
-~ oduya_push_new = before - 10
+~ lodge_oduya_push_due = true
 ~ oduya_push_owed = true
 Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 -> oduya_gossip_grant
@@ -442,11 +458,25 @@ Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 // from the value held before se_influence ran (MCI F1 B1).
 === oduya_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
+-> oduya_push_charge ->
 { oduya_push_owed:
     ~ oduya_push_owed = false
     -> oduya_push_ok_note(oduya_push_new) ->
 }
 -> hub.topics
+
+=== oduya_push_charge ===
+// The -10 for a granted push, charged after the clue line (PUSH-COLD). Charged before it, a push that reached Cold
+// synced the Cold flag before the clue's claim, and the server refused the clue. The due flag is a synced global,
+// so a chat closed or reloaded on the clue line is charged once at the next hub.
+~ temp before = ded_l_oduya_influence
+{ lodge_oduya_push_due:
+    ~ lodge_oduya_push_due = false
+    ~ se_influence(-10, "push_granted")
+    ~ oduya_push_new = before - 10
+    ~ oduya_push_owed = true
+}
+->->
 
 === oduya_push_ok_note(new) ===
 { not lodge_nar_push_ok:
@@ -489,9 +519,8 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     -> hub.topics
 }
 Delphine Oduya: You found who's posting in my name? Show me.
-Narrator: Give Delphine the trace? If she's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give her the trace.] -> oduya_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> oduya_give
 
 === oduya_give ===
 Narrator: You hand her the trace. #quest:ded_l_oduya
@@ -511,6 +540,8 @@ Delphine Oduya: My briefcase is open, on the bar stool. There's a note in it abo
     Delphine Oduya: You've not traced it yet. Read the mail relay panel, in the relay cabinet in the foyer, then find the name. Come back when you have it.
 - pq_ded_l_oduya_refused == "item not held":
     Delphine Oduya: Where's the trace? Come back when you've got it.
+- pq_ded_l_oduya_refused == "kept":
+    Delphine Oduya: You'd rather hold on to it? Very well. I'll still want that name.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }
@@ -535,7 +566,7 @@ Narrator: She gathers her briefcase and goes. #set_global:pq_ded_l_oduya_seen:tr
 // The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
 
 === oduya_leave ===
-Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Society. #exit_conversation
+Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Athenaeum. #exit_conversation
 -> hub.topics
 
 === caught_bag ===
@@ -543,7 +574,7 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the So
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
 { oduya_done(): -> hub }
 { not oduya_caught:
-    Delphine Oduya: Put that down. That briefcase has been in my family longer than the Society. #delivery: cool, clipped
+    Delphine Oduya: Put that down. That briefcase has been in my family longer than the Athenaeum. #delivery: cool, clipped
 - else:
     Delphine Oduya: Again? I'm beginning to take it personally. #delivery: dry
 }
@@ -624,7 +655,7 @@ Delphine Oduya: Ravi has a ring of keys in his laptop bag. They clink whenever h
 ->->
 
 === oduya_says_menon_laptop ===
-Delphine Oduya: Ravi records the lectures on the AV laptop. He told me they go in the Society's archive. #grant_fact:lodge_lead_menon_laptop
+Delphine Oduya: Ravi records the lectures on the AV laptop. He told me they go in the lodge's archive. #grant_fact:lodge_lead_menon_laptop
 ~ se_intel_lodge_lead_menon_laptop = true
 ->->
 
