@@ -121,3 +121,17 @@ test('onComplete reaches the caller', () => {
     p.onComplete(true, { a: 1 });
     assert.deepEqual(seen, [[true, { a: 1 }]]);
 });
+
+test('openKey: only a real true reaches the board params', () => {
+    const wrapped = (openKey) => launch({ minigameData: { mode: 'deduction', openKey } }, {});
+    assert.equal(wrapped(true).openKey, true);
+    assert.equal(launch(placed({ mode: 'deduction', openKey: true }), {}).openKey, true);
+    for (const off of ['true', 'false', false, undefined]) assert.ok(!('openKey' in wrapped(off)), String(off));
+});
+
+test('openKey: the ink tag parses it to a boolean', async () => {
+    const tag = await import(dataUrl(read('systems/ink-minigame-launch.js')
+        .replace("'./minigame-registry.js'", `'${dataUrl('export function hasMinigameStarter() {} export function startRegisteredMinigame() {}')}'`)));
+    assert.equal(tag.parseMinigameTag('case-file mode=deduction openKey=true').minigameData.openKey, true);
+    assert.equal(tag.parseMinigameTag('case-file mode=deduction openKey=false').minigameData.openKey, false);
+});
