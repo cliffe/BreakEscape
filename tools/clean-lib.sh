@@ -1,10 +1,10 @@
 #!/bin/bash
-# Shared settings and path guards for tools/wt-clean.sh, tools/disk-clean.sh and
-# tools/safe-rm.sh. Source it from a script's top level; do not run it.
+# Shared settings and path guards for tools/wt-clean.sh, tools/wt-new.sh,
+# tools/wt-done.sh, tools/disk-clean.sh and tools/safe-rm.sh. Source it from a script's top level; do not run it.
 #
 # Settings, lowest priority first: the defaults below (safe on any machine:
-# worktrees under <checkout>/.claude/worktrees are considered, nothing else is
-# deleted except old logs), the machine's settings file, then CLEAN_* environment
+# worktrees under <checkout>/.claude/worktrees and <checkout>-* beside it are
+# considered, nothing else is deleted except old logs), the machine's settings file, then CLEAN_* environment
 # variables. The settings file is the first that exists of $CLEAN_CONF,
 # ${XDG_CONFIG_HOME:-~/.config}/break-escape/clean.conf (outside every checkout, so
 # every worktree and the cron line see the same one), <checkout>/tools/clean.local.conf
@@ -51,7 +51,7 @@ unset _f _clean_vars _clean_env _clean_used _clean_own_env
 
 # --- defaults (see tools/clean.conf.example for what each key does) ---
 : "${CLEAN_MAIN_BRANCH=main}"
-: "${CLEAN_WORKTREE_GLOBS=$CHECKOUT/.claude/worktrees/*}"
+: "${CLEAN_WORKTREE_GLOBS=$CHECKOUT/.claude/worktrees/* ${CHECKOUT%/*}/${CHECKOUT##*/}-*}"
 : "${CLEAN_KEEP=p-9-2-h p-train36-live}"
 : "${CLEAN_WT_MIN_AGE_HOURS=1}"
 : "${CLEAN_WT_NEW_MIN_AGE_HOURS=24}"
@@ -364,4 +364,135 @@ clean_age() {
 # means a session means to come back to the worktree.
 clean_in_use() {
   [ -f "$1/tmp/in-use" ] && [ ! -L "$1/tmp/in-use" ] && [ -n "$(find "$1/tmp/in-use" -mmin -1440 2>/dev/null)" ]
+}
+
+# --- worktree rules shared by wt-clean.sh and wt-done.sh ---
+
+# Ignored paths that are safe to lose with the worktree, including the playtest
+# clutter a train's live check leaves (server logs, per-game flag XML, pipes).
+CLEAN_WT_SAFE='^(\.bundle/|node_modules|log/|tmp/(cache|pids|sockets|storage)/|tmp/(restart|local_secret|development_secret)\.txt$|test/dummy/(log|tmp|storage)/|tmp/keyless-[0-9]+\.log(\.[0-9]+)?$|tmp/dl53_probe[^/]*/|tmp/lodge-route-audit/|tmp/inventory-[a-z-]+-[A-Za-z0-9]{6}/|tmp/delete/|tmp/in-use$|tmp/wt-info$|(tmp/delete/|tools/playtest/)([^/]+-flags-game[0-9]+\.xml|[0-9]+\.pid)$|(tmp/delete/|tools/playtest/)pipes-[0-9]+/|.*__pycache__/|coverage/)'
+
+# clean_links_to WT: symlinks in the link dirs, or matched by the globs, that point at WT.
+clean_links_to() {
+  local d l g m
+  { shopt -s nullglob
+    for d in $CLEAN_SYMLINK_DIRS; do for l in "$d"/* "$d"/.[!.]*; do [ -L "$l" ] && echo "$l"; done; done
+    set -f
+    for g in $CLEAN_WORKTREE_GLOBS; do set +f; for m in $g; do [ -L "$m" ] && echo "$m"; done; set -f; done
+    set +f; shopt -u nullglob
+  } | sort -u | while read -r l; do [ "$(realpath -m -- "$l")" = "$1" ] && echo "$l"; done
+}
+
+# clean_kept WT LINKS: the worktree, or a link to it, is on the keep list.
+clean_kept() {
+  local k l kept=1 n
+  n=$(basename "$1")
+  set -f
+  for k in $CLEAN_KEEP; do
+    [ "$k" = "$n" ] && kept=0
+    for l in $2; do [ "$k" = "$(basename "$l")" ] && kept=0; done
+  done
+  set +f
+  return $kept
+}
+
+# clean_wt_hold WT: true, with HOLD set to the reason, when something is using
+# WT or its git state would be lost with it. Call from the main shell.
+clean_wt_hold() {
+  local wt=$1 pf live= gd f refs
+  HOLD=
+  if ls "$wt"/tmp/pids/*.pid >/dev/null 2>&1; then HOLD='server pid file'; return 0; fi
+  for pf in "$wt"/test/dummy/tmp/pids/*.pid "$wt"/tools/playtest/*.pid; do clean_pid_alive "$pf" && live=$pf; done
+  if [ -n "$live" ]; then HOLD="live pid file ${live#"$wt"/}"; return 0; fi
+  if clean_busy "$wt"; then HOLD='a process is working in it'; return 0; fi
+  if clean_in_use "$wt"; then HOLD='in-use marker tmp/in-use is fresh'; return 0; fi
+  gd=$(git -C "$wt" rev-parse --absolute-git-dir)
+  if [ -e "$gd/locked" ]; then HOLD=locked; return 0; fi
+  for f in rebase-merge rebase-apply BISECT_LOG MERGE_HEAD; do
+    [ -e "$gd/$f" ] && { HOLD='rebase, bisect or merge in progress'; return 0; }
+  done
+  refs=$(git -C "$wt" for-each-ref --format='%(refname)' refs/worktree refs/bisect refs/rewritten | head -1)
+  if [ -n "$refs" ]; then HOLD="per-worktree ref $refs"; return 0; fi
+  return 1
+}
+
+# clean_wt_dirty STATUS: the lines of `git status --porcelain` that are real work.
+clean_wt_dirty() { grep -vE '^\?\? (node_modules|\.bundle)/?$' <<<"$1"; }
+
+# clean_bundle_config: the checkout's .bundle/config with a relative BUNDLE_PATH made
+# absolute. Bundler reads a relative one from the folder it is in, and a new
+# worktree has no vendor/bundle of its own.
+clean_bundle_config() {
+  local line v
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ $line =~ ^BUNDLE_PATH:[[:space:]]*\"?([^\"]+)\"?[[:space:]]*$ ]]; then
+      v=${BASH_REMATCH[1]}
+      case "$v" in /*|'~'*) ;; *) line="BUNDLE_PATH: \"$CHECKOUT/$v\"";; esac
+    fi
+    printf '%s\n' "$line"
+  done < "$CHECKOUT/.bundle/config"
+}
+
+# clean_bundle_same DIR: DIR is the checkout's .bundle, as it is or as wt-new.sh wrote it.
+clean_bundle_same() {
+  diff -rq --no-dereference -- "$CHECKOUT/.bundle" "$1" >/dev/null 2>&1 && return 0
+  [ -f "$CHECKOUT/.bundle/config" ] && [ -f "$1/config" ] && [ ! -L "$1/config" ] &&
+    diff -rq --no-dereference --exclude=config -- "$CHECKOUT/.bundle" "$1" >/dev/null 2>&1 &&
+    clean_bundle_config | cmp -s - "$1/config"
+}
+
+# clean_wt_real_dir WT: prints node_modules or .bundle if WT has its own real
+# folder of that name. A .bundle identical to the checkout's (wt-new.sh copies
+# it) loses nothing, so it does not count. Tested directly: .gitignore hides it.
+clean_wt_real_dir() {
+  local x
+  for x in node_modules .bundle; do
+    [ -d "$1/$x" ] && [ ! -L "$1/$x" ] || continue
+    [ "$x" = .bundle ] && clean_bundle_same "$1/.bundle" && continue
+    echo "$x"; return 0
+  done
+  return 1
+}
+
+# clean_unlink_deps WT takes the untracked node_modules/.bundle links away (plain
+# `git worktree remove` refuses them); clean_put_back restores them (idempotent,
+# so it is also the interrupt trap). Targets are never touched.
+CLEAN_UNLINKED=()
+CLEAN_UNLINKED_WT=
+clean_unlink_deps() {
+  local x target
+  CLEAN_UNLINKED=(); CLEAN_UNLINKED_WT=$1
+  for x in node_modules .bundle; do
+    [ -L "$1/$x" ] || continue
+    git -C "$1" ls-files --error-unmatch -- "$x" >/dev/null 2>&1 && continue
+    # Recorded before it goes, so an interrupt between the two still puts it back.
+    target=$(readlink -- "$1/$x") && CLEAN_UNLINKED+=("$x" "$target") && rm -f -- "$1/$x"
+  done
+}
+clean_put_back() {
+  local i p
+  [ -d "${CLEAN_UNLINKED_WT:-}" ] || return 0
+  for ((i = 0; i < ${#CLEAN_UNLINKED[@]}; i += 2)); do
+    p=$CLEAN_UNLINKED_WT/${CLEAN_UNLINKED[i]}
+    [ -e "$p" ] || [ -L "$p" ] || ln -s -- "${CLEAN_UNLINKED[i+1]}" "$p" ||
+      echo "FAIL  $(basename "$CLEAN_UNLINKED_WT") (could not put back $p -> ${CLEAN_UNLINKED[i+1]})"
+  done
+}
+# clean_trap_put_back: restore the links on exit or a signal. Replaces the tally
+# file's EXIT trap, so that is repeated here. A signal is re-raised, not turned
+# into a plain exit: disk-clean.sh, the caller, would otherwise take Ctrl-C for
+# an ordinary failure and carry on to its next category.
+clean_trap_put_back() {
+  local s
+  trap 'clean_put_back; [ "${CLEAN_TALLY_OWNER:-}" = $$ ] && rm -f -- "$CLEAN_TALLY_FILE"' EXIT
+  for s in INT TERM HUP; do trap "clean_put_back; trap - $s; kill -$s \$\$" "$s"; done
+}
+# clean_drop_links NAME LINKS: remove links left dangling by a removal (the link only).
+clean_drop_links() {
+  local l
+  set -f
+  for l in $2; do
+    if [ -L "$l" ] && [ ! -e "$l" ]; then rm -f -- "$l" && echo "UNLINKED  $l (dangling link to $1)"; fi
+  done
+  set +f
 }

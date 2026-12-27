@@ -33,6 +33,7 @@ module BreakEscape
       linkStoreIn
       services
       cachedAccounts
+      sharedTile
     ].freeze
 
     def withhold_network_keys!(filtered)

@@ -348,16 +348,19 @@ module BreakEscape
     end
 
     test 'the shot target can be searched at once; a member named beside them keeps the normal time' do
-      game = game_for
-      shoot(game, VALE, members: [ROSS])
-      assert_equal 4000, accusations(game)[ROSS]['at'] - accusations(game)[VALE]['at']
-      game.reload.player_state['npcHostility'] = { VALE => { 'ko' => true }, ROSS => { 'ko' => true } }
-      game.save!
-      post deduction_settle_game_url(game), params: { suspect: ROSS, search: true }, as: :json
-      assert_equal 'too_soon', response.parsed_body['reason']
-      post deduction_settle_game_url(game), params: { suspect: VALE, search: true }, as: :json
-      assert_response :ok
-      assert response.parsed_body['settled']
+      # The two times come from separate clock reads, so hold the clock still
+      travel_to(Time.utc(2026, 12, 26, 12, 0, 0)) do
+        game = game_for
+        shoot(game, VALE, members: [ROSS])
+        assert_equal 4000, accusations(game)[ROSS]['at'] - accusations(game)[VALE]['at']
+        game.reload.player_state['npcHostility'] = { VALE => { 'ko' => true }, ROSS => { 'ko' => true } }
+        game.save!
+        post deduction_settle_game_url(game), params: { suspect: ROSS, search: true }, as: :json
+        assert_equal 'too_soon', response.parsed_body['reason']
+        post deduction_settle_game_url(game), params: { suspect: VALE, search: true }, as: :json
+        assert_response :ok
+        assert response.parsed_body['settled']
+      end
     end
 
     test 'a shot at a member already accused backdates that accusation too' do

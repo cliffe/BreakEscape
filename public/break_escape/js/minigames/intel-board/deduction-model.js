@@ -287,7 +287,9 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         const outN = own.filter((c) => !held.has(c.fact) && !isFaded(g, c.fact) && outOf(c.fact)).length;
         const ev = evals[s];
         const decidable = ev.status !== D.STATUS.OPEN;
-        const nudge = decidable && nudgeOn && !locked && !closed;
+        // A2 item 2: no nudge once they were handed their thing (vouched for), as once a verdict is locked
+        const handedNow = g[`pq_${s}_handed`] === true || (Array.isArray(cv && cv.quests) && cv.quests.includes(s));
+        const nudge = decidable && nudgeOn && !locked && !closed && !handedNow;
         const nudgeHow = nudge ? ev.decidedBy : null;
         const howLine = nudge ? nudgeHowLine(S, ev, ded.clues, builtBoardView(S, ded)) : null;
         const nudgeLines = nudge ? [fillString(S.nudge, { name: info[s].name }), howLine].filter(Boolean) : [];
