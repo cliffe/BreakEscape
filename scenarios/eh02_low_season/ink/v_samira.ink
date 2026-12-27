@@ -92,7 +92,7 @@ Samira Haddad: The list of which rooms my party are in. It comes off the booking
 -> hub
 
 === quest_early ===
-Samira Haddad: Oh, good. Give me a little while to sort this lot out, then come and find me.
+Narrator: Not yet. Once it's handed over you can't take it back. Look at her mail and her room first.
 -> hub
 
 === quest_confirm ===
