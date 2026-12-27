@@ -21,6 +21,18 @@ module BreakEscape
   #              capture): it is listed for the Join tiles, marked harvested so the capture log
   #              draws no second row.
   # Ink lines and other social text are not counted: the server cannot tell they were shown.
+  #
+  # The JSON shape, GET /capture_secrets (only when the scenario has a Wi-Fi network with a key;
+  # otherwise the key is absent):
+  #   "wifiKeys": [
+  #     { "id": "wk_<12 hex>",      // stable per key: sha256("wifi-key|<key>")[0,12]
+  #       "secret": "<the key>",
+  #       "where": "<label>",       // source name, at most 60 chars: object name, mail subject,
+  #                                 // the toldBy name, or "Capture" for a harvest-only key
+  #       "network": "<SSID>",      // optional: only when that text names it or the player joined it
+  #       "harvested": true }       // optional: also served as a capture; the log draws no second row
+  #   ]
+  # One entry per distinct key, in authored order. An empty array when none is found yet.
   module FoundWifiKeys
     extend ActiveSupport::Concern
 
