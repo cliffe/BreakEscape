@@ -98,6 +98,15 @@ for (const name of BUTTONS) {
         assert.equal(calls[name], 1);
     }));
 
+    test(`${name}: a cancelled press does not count`, withPanel(({ screen, calls, buttons }) => {
+        screen.show();
+        clock += 500;
+        fire(buttons[name], 'pointerdown');
+        fire(buttons[name], 'pointercancel');
+        release(buttons[name]);
+        assert.equal(calls[name], 0);
+    }));
+
     test(`${name}: a press elsewhere released on the button does not count`, withPanel(({ screen, calls, buttons }) => {
         screen.show();
         clock += 500;
@@ -135,18 +144,18 @@ test('Story mode goes on, off and on, saved each time and read back after a relo
     const line = buttons.story;
     screen.show();
     clock += 500;
-    const state = () => [line.textContent, line.getAttribute('aria-pressed'), JSON.parse(store.be_display_settings).storyMode, window.beStoryMode];
-    assert.deepEqual(state(), [STORY_LINK_TEXT, 'false', false, false]);
+    const state = () => [line.textContent, JSON.parse(store.be_display_settings).storyMode, window.beStoryMode];
+    assert.deepEqual(state(), [STORY_LINK_TEXT, false, false]);
     let n = 0;
     for (const on of [true, false, true]) {
         tap(line);
-        assert.deepEqual(state(), [on ? STORY_ON_TEXT : STORY_LINK_TEXT, String(on), on, on]);
+        assert.deepEqual(state(), [on ? STORY_ON_TEXT : STORY_LINK_TEXT, on, on]);
         assert.equal(line.style.display, '', 'the line stays for this panel');
         const reloaded = await imp('ui/display-settings.js', `?reload=${++n}`);
         assert.equal(reloaded.getDisplaySettings().storyMode, on);
         assert.equal(window.beStoryMode, on);
     }
-    assert.match(STORY_ON_TEXT, /Tap to turn it off\./);
+    assert.match(STORY_ON_TEXT, /Press this to turn it off\./);
     // next knockout with it on: nothing to offer, so the line hides
     screen.hide(); screen.show();
     assert.equal(line.style.display, 'none');

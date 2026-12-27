@@ -12,7 +12,7 @@ export const DEFEATED_TEXT = 'You have been defeated';
 export const RESPAWN_LABEL = 'Respawn';
 export const RESPAWN_NOTE = 'Your progress is kept. You wake at the start.';
 export const STORY_LINK_TEXT = 'Fights too hard? Turn on Story mode (lighter enemy damage).';
-export const STORY_ON_TEXT = 'Story mode is on. It applies when you respawn. Tap to turn it off.';
+export const STORY_ON_TEXT = 'Story mode is on. It applies when you respawn. Press this to turn it off.';
 /** A pointer press on a KO panel button counts only if it began this long after the panel appeared. */
 export const PRESS_GUARD_MS = 400;
 export const CLOCK_NOTE_PREFIX = 'The clock keeps running:';
@@ -356,14 +356,13 @@ export class GameOverScreen {
     return true;
   }
 
-  /** Write the Story line's state, in words and as aria-pressed. */
+  /** Write the Story line's state in words. */
   renderStoryLink() {
     const storyLink = this.storyLink;
     if (!storyLink) return;
     const on = window.beStoryMode === true;
     if (on) storyLink.textContent = STORY_ON_TEXT;
     else storyLink.textContent = STORY_LINK_TEXT;
-    storyLink.setAttribute('aria-pressed', String(on));
   }
 
   /** Rewrite the "clock keeps running" line from the live HUD clocks (hidden when none run). */
