@@ -14,6 +14,7 @@
 import PersonChatPortraits from './person-chat-portraits.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { menuHasKinds, fillKindButton } from '../helpers/choice-kinds.js';
+import { choicesNeedGate, gateContextFor, gateOf, applyGate, showNudge } from '../helpers/choice-gate.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { cameraViewFor, phonePortraitSize, PHONE_FRAME_PX } from './person-chat-camera.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
@@ -726,8 +727,10 @@ export default class PersonChatUI {
         // A conversation that opens straight on choices still shows the NPC
         this.revealPortrait();
         
-        // Clear existing choices
+        // Clear existing choices; any render ends an open Ask about level (ask-chat.js reads the mark)
         this.elements.choicesContainer.innerHTML = '';
+        delete this.elements.choicesContainer.dataset.askMenu;
+        this._gates = [];
         
         if (!choices || choices.length === 0) {
             this.elements.choicesContainer.style.display = 'none';
@@ -744,6 +747,8 @@ export default class PersonChatUI {
         // A `#kind:<name>` tag inside a choice's brackets puts a kind icon beside it (choice-kinds.js);
         // a menu with no tagged choice renders exactly as before
         const withKinds = menuHasKinds(choices);
+        // `#ask_about` and `#needs:` choices are greyed or hidden (choice-gate.js); a menu with neither renders as before
+        const gateCtx = choicesNeedGate(choices) ? gateContextFor(this.npc?.id) : undefined;
 
         // Create button for each choice (up to 9 choices can have number shortcuts)
         choices.forEach((choice, idx) => {
@@ -756,6 +761,11 @@ export default class PersonChatUI {
             if (withKinds) fillKindButton(choiceButton, text, choice.tags);
             else choiceButton.textContent = text;
             
+            if (gateCtx !== undefined) {
+                this._gates[idx] = gateOf(choice.tags, gateCtx);
+                applyGate(choiceButton, this._gates[idx]);
+            }
+            
             this.elements.choicesContainer.appendChild(choiceButton);
         });
         // The ResizeObserver also catches this; a browser without one still gets the cue.
@@ -764,6 +774,18 @@ export default class PersonChatUI {
         console.log(`✅ Displayed ${choices.length} choices`);
     }
     
+    /** The gate of the choice at `i` in the last rendered menu: null, {askAbout}, {hidden} or {reason}. */
+    choiceGateAt(i) {
+        return (this._gates && this._gates[i]) || null;
+    }
+
+    /** One nudge line under the choices (a greyed choice's reason); '' removes it. Replaced, never stacked. */
+    showChoiceNudge(text) {
+        const box = this.elements.choicesContainer;
+        if (!box) return null;
+        return showNudge(box, text);
+    }
+
     /**
      * Hide choices and restore continue button
      */

@@ -28,23 +28,23 @@ export function askKey(speaker, about, topic) {
 
 const askedSet = (asked) => (asked instanceof Set ? asked : new Set(Array.isArray(asked) ? asked : []));
 
-/** The topics `speaker` has not yet been asked about `about`, in TOPICS order. */
-export function topicsLeft({ speaker, about, asked }) {
+/** The topics `speaker` has not yet been asked about `about`, in TOPICS order. A topic dealt no tile (`tiles[t] === 0`) is never offered. */
+export function topicsLeft({ speaker, about, asked, tiles }) {
     const a = askedSet(asked);
-    return TOPICS.filter((t) => !a.has(askKey(speaker, about, t)));
+    return TOPICS.filter((t) => !(tiles && typeof tiles === 'object' && tiles[t] === 0)).filter((t) => !a.has(askKey(speaker, about, t)));
 }
 
 /** True while this speaker has anything left to be asked about anyone. */
-export function askLeft({ speaker, suspects, asked }) {
-    return (suspects || []).some((about) => topicsLeft({ speaker, about, asked }).length > 0);
+export function askLeft({ speaker, suspects, asked, tiles }) {
+    return (suspects || []).some((about) => topicsLeft({ speaker, about, asked, tiles }).length > 0);
 }
 
 const backItem = (strings) => ({ text: (strings && strings.askBack) || DEFAULT_STRINGS.askBack, tags: ['kind:leave'], ask: { kind: 'back' } });
 
 /** The Who level. `names` maps a suspect id to the name shown. */
-export function askWho({ speaker, suspects, names, asked, strings }) {
+export function askWho({ speaker, suspects, names, asked, strings, tiles }) {
     const S = { ...DEFAULT_STRINGS, ...(strings || {}) };
-    const people = (suspects || []).filter((about) => topicsLeft({ speaker, about, asked }).length > 0).slice(0, MAX_PEOPLE);
+    const people = (suspects || []).filter((about) => topicsLeft({ speaker, about, asked, tiles }).length > 0).slice(0, MAX_PEOPLE);
     const items = people.map((about) => ({
         text: about === speaker ? S.askYourself : ((names && names[about]) || about),
         tags: ['kind:ask'],
@@ -65,8 +65,8 @@ export function questionFor({ speaker, about, topic, names, questions }) {
 }
 
 /** The Topic level for one person. */
-export function askTopics({ speaker, about, names, asked, questions, strings }) {
-    const items = topicsLeft({ speaker, about, asked }).map((topic) => ({
+export function askTopics({ speaker, about, names, asked, questions, strings, tiles }) {
+    const items = topicsLeft({ speaker, about, asked, tiles }).map((topic) => ({
         text: questionFor({ speaker, about, topic, names, questions }),
         tags: ['kind:ask'],
         ask: { kind: 'topic', about, topic }
@@ -77,7 +77,7 @@ export function askTopics({ speaker, about, names, asked, questions, strings }) 
 
 /**
  * The two-level state machine. `ctx()` returns the live state each time it is read:
- * `{ suspects, names, asked, questions, strings, capReached }` (asked: Set or array of keys; capReached: the
+ * `{ suspects, names, asked, questions, strings, tiles, capReached }` (asked: Set or array of keys; capReached: the
  * speaker has answered `askCap` questions, so the menu closes after the answer that reached it).
  */
 export class AskMenu {
@@ -91,7 +91,7 @@ export class AskMenu {
 
     _args() {
         const c = this.ctx() || {};
-        return { speaker: this.speaker, suspects: c.suspects || [], names: c.names || {}, asked: askedSet(c.asked), questions: c.questions, strings: c.strings, capReached: !!c.capReached };
+        return { speaker: this.speaker, suspects: c.suspects || [], names: c.names || {}, asked: askedSet(c.asked), questions: c.questions, strings: c.strings, tiles: c.tiles, capReached: !!c.capReached };
     }
 
     /** The items of the current level ([] when closed). */

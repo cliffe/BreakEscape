@@ -1933,7 +1933,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const changed = this.conversation.choiceGlobalsChanged?.() || [];
         if (changed.length === 0) { this._choiceRefreshPending = false; return false; }
         if (!(story.currentChoices?.length > 0) && !story.canContinue) { this._choiceRefreshPending = false; return false; }
-        const busy = this._handlingChoice || this._endingAsking || story.canContinue ||
+        const busy = this._handlingChoice || this._endingAsking || story.canContinue || this._askMenu?.active ||
             !this.ui?.elements?.choicesContainer?.querySelector?.('.choice-button') ||
             (typeof this.ui.isTypewriting === 'function' && this.ui.isTypewriting());
         if (busy) { this._choiceRefreshPending = true; return false; }
@@ -2290,6 +2290,44 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
+     * Topic clues' Ask about menu (plan B 5.2), loaded on first use. The hub's replies are kept when it
+     * opens and shown again on Back or when nothing is left; the ink story never moves. Answers are not
+     * written to the thread history (no replay-order risk); the server's `heard` list keeps them.
+     */
+    async _openAskMenu() {
+        try {
+            // The phone can move to another contact: a menu belongs to one speaker
+            if (!this._askMenu || this._askMenu.npcId !== this.currentNPCId) {
+                const { ChatAskMenu } = await import('../helpers/ask-chat.js');
+                const box = () => this.ui?.elements?.choicesContainer;
+                this._askMenu = new ChatAskMenu({
+                    npcId: this.currentNPCId,
+                    channel: 'phone',
+                    io: {
+                        render: (items) => { this.ui.addChoices(items); const b = box(); if (b) b.dataset.askMenu = '1'; },
+                        menuShown: () => box()?.dataset?.askMenu === '1',
+                        restoreHub: () => this.ui.addChoices(this._askHub || this.conversation?.engine?.story?.currentChoices || []),
+                        showQuestion: (q) => this.ui.addMessage('player', q),
+                        hold: (on) => { if (on) { this.ui.clearChoices(); this.ui.showTypingIndicator(); } else this.ui.hideTypingIndicator(); },
+                        showAnswer: (line) => this.ui.addMessage('npc', line),
+                        nudge: (t) => this.ui.showChoiceNudge(t)
+                    }
+                });
+            }
+            // The hub as ink has it now (with its tags), for Back and for the end of the menu
+            this._askHub = (this.conversation?.engine?.story?.currentChoices || []).map((c, i) => ({ text: c.text, index: i, tags: c.tags }));
+            if (!this._askMenu.open()) {
+                const { askContextFor } = await import('../helpers/ask-chat.js');
+                const { refusalText } = await import('../helpers/choice-gate.js');
+                const ctx = askContextFor(this.currentNPCId);
+                if (ctx?.capReached) this.ui.showChoiceNudge(refusalText('cap_reached', ctx.gateCtx));
+            }
+        } catch (e) {
+            console.error('❌ Ask about menu failed:', e);
+        }
+    }
+
+    /**
      * A click or key on a choice. One choice at a time: handleChoice's awaits (opening fast-forward,
      * ending question) leave the buttons live, and a second click or key repeat must not take a
      * second choice (terminal voice R2 major 1).
@@ -2349,6 +2387,13 @@ export class PhoneChatMinigame extends MinigameScene {
             console.error(`❌ Invalid choice index: ${choiceIndex}`);
             return;
         }
+
+        // An open Ask about level owns the replies; a greyed reply says where to look; `#ask_about` opens
+        // the engine's menu (choice-gate.js, plan B 5.2). None of them moves the ink story.
+        if (this._askMenu?.active) { await this._askMenu.choose(choiceIndex); return; }
+        const gate = this.ui.choiceGateAt?.(choiceIndex);
+        if (gate?.reason) { this.ui.showChoiceNudge(gate.reason); return; }
+        if (gate?.askAbout) { await this._openAskMenu(); return; }
 
         // Without the "1." number label the button shows
         const choiceText = choiceButton.dataset.text ?? choiceButton.textContent;

@@ -46,6 +46,14 @@ test('Topic: questions with the scenario wording, self form for the speaker, def
     assert.equal(questionFor({ speaker: 's1', about: 's9', topic: 'interests', names }), 'What is s9 into?');
 });
 
+test('a topic dealt no tile is never offered', () => {
+    const tiles = { location: 1, interests: 0, belongings: 2 };
+    assert.deepEqual(topicsLeft({ speaker: 's1', about: 's2', asked: [], tiles }), ['location', 'belongings']);
+    const items = askTopics({ speaker: 's1', about: 's2', names, asked: ['s1/s2/location', 's1/s2/belongings'], tiles });
+    assert.deepEqual(items.map((i) => i.text), ['Back']);
+    assert.deepEqual(askWho({ speaker: 's1', suspects: ['s2'], names, asked: ['s1/s2/location', 's1/s2/belongings'], tiles }).map((i) => i.text), ['Back']);
+});
+
 test('askLeft', () => {
     assert.equal(askLeft({ speaker: 's1', suspects: ['s1'], asked: [] }), true);
     assert.equal(askLeft({ speaker: 's1', suspects: ['s1'], asked: allKeys('s1', 's1') }), false);
