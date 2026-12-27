@@ -4995,7 +4995,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "806d171c3f7a29e0fe9cf57b9b65185fd09b01313ada4191d92fc57baa687acb",
+      "sourceHash": "25ce0332c784923105adc24890fe3507b9fdddf5fd6dca61cea45cc8ccaeac0d",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -5810,8 +5810,8 @@
           }
         ]
       },
-      "graphMdHash": "8ae980991f1ee4cb2832fbf83fd3f3425070e902340d101062ed37b830cd470e",
-      "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
+      "graphMdHash": "d6c77b563af576300b1ba274bb136007ebb038fcc3a551a2521cd742124ed58b",
+      "graphHtmlHash": "82eb6dbb4c4ecef5e3a93d390d124bbb3e823fdd476e6ac84879ae47b9a02686"
     },
     "m02_ransomed_trust": {
       "sourceHash": "95a1ed3b1debfd49a2d7b87ede1fb05d2b776de29447e6e8a0bd9d551fc06b0f",

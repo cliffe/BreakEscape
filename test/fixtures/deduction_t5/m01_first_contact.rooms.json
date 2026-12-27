@@ -342,6 +342,27 @@
               ],
               "takeable": false,
               "observations": "A paper recycling bin beside the refreshment cabinet"
+            },
+            {
+              "id": "conference_room_m01_conf_screen_2",
+              "name": "Presentation screen",
+              "type": "m01_conf_screen",
+              "takeable": false,
+              "observations": "A slide with a red logo beside a bar chart that rises from left to right."
+            },
+            {
+              "id": "conference_room_m01_conf_whiteboard_3",
+              "name": "Whiteboard",
+              "type": "m01_conf_whiteboard",
+              "takeable": false,
+              "observations": "A whiteboard with sketches, a line graph and sticky notes."
+            },
+            {
+              "id": "conference_room_m01_conf_clock_4",
+              "name": "Wall clock",
+              "type": "m01_conf_clock",
+              "takeable": false,
+              "observations": "A round white clock with black hands and a red second hand."
             }
           ],
           "lighting": {
