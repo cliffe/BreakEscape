@@ -42,10 +42,15 @@ module BreakEscape
       %w[lost beaten wronged revealed helped].select { |k| globals["pq_#{who}_#{k}"] == true }
     end
 
-    test 'no hand-over warning and no tide event opt-ins' do
+    test 'the hand-over warning is the same author text in every deal, and no tide event opt-ins' do
       game = game_for
       assert game.deduction_quests_case?
-      assert_not game.deduction_public_view(game.deduction_config).key?('questConfirm')
+      qc = game.deduction_public_view(game.deduction_config)['questConfirm']
+      assert_equal %w[body cancel confirm heading], qc.keys.sort
+      assert_equal ['', 'Hand it over', 'Keep it'], qc.values_at('heading', 'confirm', 'cancel')
+      assert_includes qc['body'], '<item>'
+      assert_includes qc['body'], '<name>'
+      assert_equal qc, game_for.deduction_public_view(game_for.deduction_config)['questConfirm']
       cfg = TideEventModel.config_in(scenario) || {}
       assert_empty cfg.keys & %w[bringForward holdSeconds fromGlobal graceCapSeconds]
       assert(Array(cfg['pool']).none? { |event| event.key?('graceNpc') })
