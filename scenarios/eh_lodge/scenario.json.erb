@@ -8995,12 +8995,20 @@ CREDITS
     ]
   },
   "tideEvents": {
-    "_why": "T5 tide events (plan sections 4 and 5), EH1 slice 5: only the Deep One for now, every game. The server sets tide_deep_due at the deep mark (peak rise 13 or 18 active minutes from lodge_evening_started); the scenario's timers, mappings and talkClosed do the rest. The dealt pool comes later: empty, no slots. Numbers are provisional until the owner has played it.",
+    "_why": "T5 tide events (plan sections 4 to 6). The Deep One every game at the deep mark; two of the pool dealt per game into ev_1 and ev_2 (marks are peak rise or active minutes from lodge_evening_started, whichever first). Lights never at ev_1. The scenario's timers, mappings and talkClosed do the rest. Numbers are provisional until the owner has played it.",
     "marks": [
-      { "id": "deep", "peakRise": 13, "minutes": 18, "fixed": "deep" }
+      { "id": "ev_1", "peakRise": 6, "minutes": 10 },
+      { "id": "deep", "peakRise": 13, "minutes": 18, "fixed": "deep" },
+      { "id": "ev_2", "peakRise": 24, "minutes": 30 }
     ],
     "fixed": { "deep": { "due": "tide_deep_due", "closedBy": "tide_deep_clear" } },
-    "pool": [],
+    "pool": [
+      { "id": "lights", "due": "tide_lights_due", "warned": "tide_lights_warned", "cost": "tide_lights_cost", "fixedTask": "tide_lights_fixed", "notSlots": ["ev_1"] },
+      { "id": "caller", "due": "tide_caller_due", "warned": "tide_caller_warned", "cost": "tide_caller_cost", "fixedTask": "tide_caller_fixed", "_lostTo": "tide_caller_gave" }
+    ],
+    "gapSeconds": 90,
+    "deadlineMinutes": 3,
+    "unwarnedMinutes": 10,
     "dropGlobals": ["doom_threshold_robes"],
     "finaleGlobals": ["pq_finale", "pq_all_revealed", "doom_threshold_rite", "pq_seal", "pq_last_bell", "pq_wrong_ko_finale"]
   },
@@ -9696,6 +9704,22 @@ CREDITS
     "tide_deep_up": false,
     "tide_deep_down": false,
     "tide_deep_clear": false,
+    "tide_events_never": false,
+    "tide_lights_due": false,
+    "tide_lights_warned": false,
+    "tide_lights_cost": false,
+    "tide_lights_back": false,
+    "tide_lights_reset": false,
+    "tide_lights_dip2": false,
+    "tide_lights_saved": false,
+    "tide_caller_due": false,
+    "tide_caller_warned": false,
+    "tide_caller_cost": false,
+    "tide_caller_done": false,
+    "tide_caller_refused": false,
+    "tide_caller_checked": false,
+    "tide_caller_gave": false,
+    "tide_caller_list_out": false,
 <% %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves ded_l_steward ded_l_barman].each do |tide_id| %>    "<%= tide_id %>_fled": false,
     "<%= tide_id %>_down": false,
     "<%= tide_id %>_ran": false,
@@ -9975,6 +9999,21 @@ CREDITS
         <%# CULT_PENALTY §4 (E-A1): the LOST path. Hidden (locked) unless the rite was fed; completed by t_lodge_fed_lost, which the server allows only
             with the server-written lodge_fed; it skips the gate tasks so the aim concludes with gaps, and neither counts it nor credits the aim. %>
         { "taskId": "lodge_rite_lost", "title": "Too late: the rite was finished", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "failedWhenGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
+      ]
+    },
+    {
+      "_why": "T5 tide events: hidden bookkeeping, never shown or scored. Each dealt event's fixedTask lives here; the server closes the event as handled when it completes. tide_events_never is never set, so the aim stays locked.",
+      "aimId": "tide_events_hidden",
+      "title": "Tide events",
+      "description": "Hidden: the fix tasks the server reads.",
+      "status": "locked",
+      "order": 2,
+      "scored": false,
+      "unlockCondition": { "globalVariable": "tide_events_never" },
+      "tasks": [
+        { "taskId": "tide_events_never_task", "title": "Never completed: keeps the hidden aim open", "type": "manual", "status": "locked", "scored": false, "silent": true },
+        { "taskId": "tide_lights_fixed", "requireServerGlobal": "tide_lights_due", "title": "Fix lights", "type": "manual", "status": "locked", "scored": false, "silent": true },
+        { "taskId": "tide_caller_fixed", "requireServerGlobal": "tide_caller_due", "title": "Fix caller", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ]
     }
   ],
