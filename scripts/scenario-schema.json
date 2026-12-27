@@ -742,6 +742,23 @@
       "pattern": "\\S",
       "description": "Opt-in (systems/lockpick-catch.js): the first time in a page load that a watcher would catch a lockpick, the pick is stopped and this text is shown instead, with {name} replaced by the watcher's displayName. lockpick_used_in_view is not emitted, so nothing is charged; every later catch is as usual. Plain text."
     },
+    "catchConfirm": {
+      "description": "Opt-in (systems/lockpick-catch.js): when a watcher's catch of a pick would cost influence now (a lockpick_used_in_view trigger for them whose influence action would take something off), the pick is stopped and a confirm asks first. Its first button goes on to the catch as usual; the second, the X, Esc or a tap outside do nothing. No question when the catch costs nothing, nor for the same lock and watcher within 30 s of the last. true: \"{name} can see you. Pick the lock anyway? They'll trust you less.\" with Pick it / Leave it. A string replaces the text; an object sets any of text, confirm, cancel. {name} is the watcher's displayName. Plain text.",
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "string", "minLength": 1, "pattern": "\\S" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": { "^_": {} },
+          "properties": {
+            "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+            "confirm": { "type": "string", "minLength": 1, "pattern": "\\S" },
+            "cancel": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          }
+        }
+      ]
+    },
     "talkClosed": {
       "type": "object",
       "additionalProperties": false,
