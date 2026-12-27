@@ -107,8 +107,19 @@ def load_valid_item_types(base_dir)
     File.basename(f, '.png')
   end
   # Object pictures a held art set loads from its own objects/ folder (systems/art-sets.js)
-  held = art_sets_loader_source(base_dir).scan(%r{\bimage\(\s*'([^']+)'\s*,\s*'[^']*/objects/[^']+\.png'}).flatten
-  Set.new(types + held)
+  Set.new(types + art_set_object_keys(base_dir))
+end
+
+def art_set_object_keys(base_dir)
+  art_sets_loader_source(base_dir).scan(%r{\bimage\(\s*'([^']+)'\s*,\s*'[^']*/objects/[^']+\.png'}).flatten
+end
+
+# Art-set pictures with no assets/objects/<key>.png: fine in the room, broken in the inventory tray.
+def trayless_art_set_keys
+  @trayless_art_set_keys ||= begin
+    root = File.expand_path('..', __dir__)
+    art_set_object_keys(root).reject { |k| File.exist?(File.join(root, 'public/break_escape/assets/objects', "#{k}.png")) }.to_set
+  end
 end
 
 # Load valid room types from the engine's room map registry. A room's "type" is the key the engine
@@ -5540,7 +5551,8 @@ def check_common_issues(json_data, valid_item_types = nil)
       # there (a PIN-locked folder inside a PC) is a desktop entry the container minigame draws, never a tray slot.
       carried = item['takeable'] == true || (in_contents && item['takeable'] != false) || item_path.include?('/itemsHeld[')
       tray_key = item['sprite'].is_a?(String) && !item['sprite'].empty? ? item['sprite'] : t
-      if carried && (exact_match || variant_match) && !valid_item_types.include?(tray_key)
+      if carried && (exact_match || variant_match) &&
+         (!valid_item_types.include?(tray_key) || trayless_art_set_keys.include?(tray_key))
         issues << "⚠️ WARNING: '#{item_path}' (type '#{t}') has no assets/objects/#{tray_key}.png, so its inventory slot shows a broken image. Add \"sprite\": one of the numbered pictures or another existing one."
       end
     end

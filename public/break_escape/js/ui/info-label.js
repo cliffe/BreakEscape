@@ -429,6 +429,8 @@ export function updateInfoLabel() {
     // In the fight view (body.hud-fight: a short sideways phone) every walk-near caption is held;
     // the next tick after the class goes brings it back. Upright and mouse sizes keep the door rule only.
     if (pick && ((pick.kind === 'door' && window.playerInFight?.()) || fightViewOn())) hidden = true;
+    // a set piece may hide a prompt that no longer does anything (systems/cthulhu-fight.js)
+    if (pick && window.__worldPromptHidden?.(pick.target)) hidden = true;
     proximityText = pick && !hidden ? targetText(pick) : null;
     proximityName = pick && !hidden && pick.kind === 'object' ? objectName(pick.target) : null;
     _applyCurrent();
