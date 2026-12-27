@@ -1031,6 +1031,16 @@
   tide_dim_fire = tide_dim.reject { |k, _| k == "lights" }.to_json
   tide_dim = tide_dim.to_json
 %>
+<%
+  # T5 tide event "caller" (S11): Gordon Hale rings the foyer desk phone. While the call is live a tap on the desk
+  # phone answers him (triggerOnInteractWhen); at any other time the tap opens the desk line as before.
+  # The finale terms copy tide_deep_warn_t's condition.
+  tide_caller_live = "globalVars.tide_caller_due && globalVars.tide_caller_warned && !globalVars.tide_caller_done && " \
+    "!globalVars.tide_caller_cost && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && " \
+    "!globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && " \
+    "!globalVars.deduction_closed"
+  tide_caller_ring = { "type" => "play_sound", "sound" => "desk_phone_ring", "times" => 3, "gapMs" => 700, "volume" => 0.8 }.to_json
+%>
     "lodge_foyer": {
       "ambientSound": "eh_house_tone",
       "ambientVolume": 0.5,
@@ -1274,9 +1284,44 @@
             { "eventPattern": "global_variable_changed:tide_lights_saved", "condition": "value === true && !globalVars.ded_l_steward_down", "onceOnly": true, "bark": "The lights have steadied. Was that you? Thanks, love." },
             { "eventPattern": "global_variable_changed:tide_lights_reset", "condition": "value === true && !globalVars.ded_l_steward_down", "onceOnly": true, "bark": "Lights are back. Was that you? Thanks, love." },
             <%# S11 extra: a tea trip that starts while the Deep One is up gets a frightened line instead of the kettle one. Appended last. %>
-            { "eventPattern": "npc_left_post:ded_l_steward", "condition": "globalVars.tide_deep_up", "cooldown": 60000, "bark": "Stay away from that thing, love. I'm not going near it." }
+            { "eventPattern": "npc_left_post:ded_l_steward", "condition": "globalVars.tide_deep_up", "cooldown": 60000, "bark": "Stay away from that thing, love. I'm not going near it." },
+            {
+              "_comment": "T5 tide caller: the desk phone was left ringing, so Gwen answers and reads the list out. Appended last.",
+              "eventPattern": "global_variable_changed:tide_caller_cost",
+              "condition": "globalVars.tide_caller_cost && !globalVars.tide_caller_gave",
+              "onceOnly": true,
+              "bark": "Front desk. The members list? Yes, hold on, I'll read it out.",
+              "barkInRoomOnly": true,
+              "fireOnlyWhenLoaded": true
+            }
           ],
           "globalVarOnKO": "ded_l_steward_down"
+        },
+        {
+          "id": "ded_l_tide_caller",
+          "displayName": "Gordon Hale",
+          "npcType": "phone",
+          "phoneId": "lodge_tide_line",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_tide_caller.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Algieba",
+            "style": "A friendly man in his fifties on a landline, warm, polite and a little too eager to get on with it. Southern English.",
+            "language": "en-GB"
+          },
+          "_comment": "T5 tide event caller: voice only, an extra, never a suspect. His own phoneId, so he is never on the desk phone's or the player's contact list. The desk phone's triggerOnInteract emits the answer event while the call is live.",
+          "eventMappings": [
+            {
+              "eventPattern": "tide_desk_phone_answered",
+              "condition": "<%= tide_caller_live %>",
+              "onceOnly": false,
+              "cooldown": 0,
+              "conversationMode": "phone-chat",
+              "targetKnot": "start",
+              "voiced": true,
+              "callLabel": "Front desk phone"
+            }
+          ]
         },
         <%# T5 slice 5: the Deep One (tideEvents fixed.deep), copied from test_tide_deep's dd_deep. Its spot is the foyer's lower-right corner, clear of
             the four doors, Gwen's desk and the objects. Its own mappings show it (tide_deep_in) and clear the event (KO, finale), with repairs on load and
@@ -1526,7 +1571,12 @@
           "npcIds": [
             "ded_l_secretary_line"
           ],
-          "observations": "The lodge's desk phone. Siobhan's desk line is on it."
+          "observations": "The lodge's desk phone. Siobhan's desk line is on it.",
+          "triggerOnInteractWhen": "<%= tide_caller_live %>",
+          "triggerOnInteract": [
+            { "type": "play_sound", "sound": "desk_phone_ring", "volume": 0, "_comment": "T5 tide caller: lifting the phone stops the ring (a silent play replaces the ringing one)." },
+            { "type": "emit_event", "event_name": "tide_desk_phone_answered" }
+          ]
         },
         {
           "type": "safe",
@@ -9099,7 +9149,7 @@ CREDITS
     "fixed": { "deep": { "due": "tide_deep_due", "closedBy": "tide_deep_clear" } },
     "pool": [
       { "id": "lights", "due": "tide_lights_due", "warned": "tide_lights_warned", "cost": "tide_lights_cost", "fixedTask": "tide_lights_fixed", "notSlots": ["ev_1"] },
-      { "id": "caller", "due": "tide_caller_due", "warned": "tide_caller_warned", "cost": "tide_caller_cost", "fixedTask": "tide_caller_fixed", "_lostTo": "tide_caller_gave" },
+      { "id": "caller", "due": "tide_caller_due", "warned": "tide_caller_warned", "cost": "tide_caller_cost", "fixedTask": "tide_caller_fixed", "lostTo": "tide_caller_gave" },
       { "id": "sleeper", "due": "tide_sleeper_due", "warned": "tide_sleeper_warned", "cost": "tide_sleeper_cost", "fixedTask": "tide_sleeper_fixed" }
     ],
     "gapSeconds": 90,
@@ -10135,6 +10185,11 @@ CREDITS
     { "id": "t_tide_lights_cost", "on": "global_variable_changed:tide_lights_cost", "where": { "value": true }, "condition": "!globalVars.tide_lights_reset", "actions": [ { "type": "hint", "title": "", "message": "The main fuse blows. The lodge drops to its emergency lamps. The fuse board is on the back wall of the hall." } ] },
     { "id": "t_tide_lights_back", "on": "global_variable_changed:tide_lights_back", "where": { "value": true }, "actions": [ { "type": "hint", "title": "", "message": "Someone from the town has fixed the fuse. The lights are back." } ] },
     { "id": "t_tide_lights_saved", "on": "objective_task_completed:tide_lights_fixed", "actions": [ { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights steady." }, { "type": "set_global", "key": "tide_lights_saved", "value": true } ] },
+    <%# T5 cold caller (S11): Gordon Hale's call on the foyer desk phone. %>
+    { "id": "t_tide_caller_refused", "on": "global_variable_changed:tide_caller_refused", "where": { "value": true }, "actions": [ { "type": "hint", "title": "", "message": "You stopped the list going out." } ] },
+    { "id": "t_tide_caller_checked", "on": "global_variable_changed:tide_caller_checked", "where": { "value": true }, "actions": [ { "type": "hint", "title": "", "message": "You kept to the lodge's own number. The list stays here." } ] },
+    { "id": "t_tide_caller_gave", "on": "global_variable_changed:tide_caller_gave", "where": { "value": true }, "actions": [ { "type": "set_global", "key": "tide_caller_list_out", "value": true }, { "type": "hint", "title": "", "message": "You gave a stranger the members list. It has gone out." } ] },
+    { "id": "t_tide_caller_cost", "on": "global_variable_changed:tide_caller_cost", "where": { "value": true }, "actions": [ { "type": "set_global", "key": "tide_caller_list_out", "value": true }, { "type": "hint", "title": "", "message": "Gwen picked up the desk phone and read the members list out to the caller. It has gone out.", "condition": "!globalVars.tide_caller_gave" } ] },
     {
       "_comment": "The con artist starts with the copier; a copier picked up later sets the same global (onPickup on the key safe's).",
       "id": "t_lodge_copier_from_kit",
@@ -12111,6 +12166,9 @@ CREDITS
     { "id": "lodge_evening_fallback_t", "delayMs": 180000, "waitUntilIdle": true, "condition": "!globalVars.lodge_evening_started", "setGlobal": { "lodge_evening_started": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
+    <%# T5 tide caller: the desk phone rings once the server sets tide_caller_due (never over a chat, screen or fight), and again 30 s later while unanswered. %>
+    { "id": "tide_caller_warn_t", "startOnGlobal": "tide_caller_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_caller_due && !globalVars.tide_caller_warned && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_caller_warned": true }, "actions": [ <%= tide_caller_ring %>, { "type": "hint", "title": "", "message": "The front desk phone is ringing." } ] },
+    { "id": "tide_caller_ring_again_t", "startOnGlobal": "tide_caller_warned", "delayMs": 30000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "<%= tide_caller_live %>", "actions": [ <%= tide_caller_ring %>, { "type": "hint", "title": "", "message": "The front desk phone is still ringing." } ] },
     { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     <%# Oduya's trace notes (quest item lodge_q_trace): the player's own read of her trace post sets se_intel_oduya_trace (grantFact); 1 s later the notes reach the inventory and the hint shows. The quest step ticks on the same read. %>
     <%# Technique cards found by reading: the onRead global starts the timer, which gives the card once. lodge_read_update_page is set by the raffle printer's update page. %>
