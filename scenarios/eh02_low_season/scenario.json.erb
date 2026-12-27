@@ -87,6 +87,7 @@ end
     "v_seen_door_log": false,
     "v_seen_stills": false,
     "v_seen_shoe_rack": false,
+    "v_lorna_bolt_told": false,
 <% %w[samira rhys grace colin lorna].each do |g| %>
     "pq_v_<%= g %>_handed": false,
     "pq_v_<%= g %>_revealed": false,
@@ -94,6 +95,9 @@ end
     "pq_v_<%= g %>_beaten": false,
     "pq_v_<%= g %>_wronged": false,
     "pq_v_<%= g %>_taken": false,
+    "pq_v_<%= g %>_ready": false,
+    "pq_v_<%= g %>_early": false,
+    "pq_v_<%= g %>_refused": "",
     "v_seen_<%= g %>_p": false,
 <% end %>
     "village_grade": "",
@@ -366,6 +370,7 @@ v_case = {
       },
       'hearsay' => v_cards.map do |subj, s, teller, mark, clean|
         { 'id' => "hs_#{subj}_#{s.downcase}", 'dealFrom' => { 'subject' => "v_#{subj}", 'slot' => s },
+          'saysGlobal' => "v_hs_mark_#{subj}_#{s.downcase}",
           'text' => { 'mark' => mark, 'clean' => clean },
           'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
       end,
