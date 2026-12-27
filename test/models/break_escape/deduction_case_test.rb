@@ -305,6 +305,54 @@ module BreakEscape
       assert_equal %w[c_b_closed], game.send(:deduction_client_case)['closedCells']
     end
 
+    # The closed-way text: a route's `closedText` reaches the case view's `quietText` only while that route is closed.
+    def closed_text_game(closed_texts, open_text: 'Open route words.', globals: { 'gate_closed' => true })
+      mutate = lambda do |facts|
+        routes = closed_texts.map { |t| { 'via' => 'npc', 'id' => 'witness', 'closedBy' => 'gate_closed', 'closedText' => t } }
+        routes << { 'via' => 'object', 'id' => 'desk', 'place' => 'the desk', 'closedText' => open_text } if open_text
+        facts['c_b_closed']['deduction']['routes'] = routes
+      end
+      quiet_game(globals, [], mutate)
+    end
+
+    test 'quiet text: the closed route text is sent for a quiet cell that still has an open route' do
+      game = closed_text_game(['The witness stopped talking.'])
+      view = game.send(:deduction_client_case)
+      assert_equal({ 'c_b_closed' => 'The witness stopped talking.' }, view['quietText'])
+      assert_equal ['c_b_closed'], view['quiet']
+      assert_not view.key?('closedCells')
+      assert_equal view, game.do_deduction_reach!({})[:body][:case]
+    end
+
+    test 'quiet text: an open route text is never in the case view, and nothing is sent while all routes are open' do
+      assert_not_includes closed_text_game(['The witness stopped talking.']).send(:deduction_client_case).to_json, 'Open route words.'
+      untouched = closed_text_game(['The witness stopped talking.'], globals: {}).send(:deduction_client_case)
+      assert_not untouched.key?('quietText')
+      assert_not_includes untouched.to_json, 'The witness stopped talking.'
+      assert_not_includes untouched.to_json, 'Open route words.'
+    end
+
+    test 'quiet text: a cell with every route closed sends no text' do
+      view = closed_text_game(['The witness stopped talking.'], open_text: nil).send(:deduction_client_case)
+      assert_equal ['c_b_closed'], view['closedCells']
+      assert_not view.key?('quietText')
+      assert_not_includes view.to_json, 'The witness stopped talking.'
+    end
+
+    test 'quiet text: a malformed closedText is ignored, a 120 character one is kept' do
+      [7, '', '  ', 'x' * 121, nil, ['A list.']].each do |bad|
+        view = closed_text_game([bad]).send(:deduction_client_case)
+        assert_equal ['c_b_closed'], view['quiet'], bad.inspect
+        assert_not view.key?('quietText'), bad.inspect
+      end
+      assert_equal({ 'c_b_closed' => 'x' * 120 }, closed_text_game([" #{'x' * 120} "]).send(:deduction_client_case)['quietText'])
+    end
+
+    test 'quiet text: repeats are dropped and at most two lines are joined, in route order' do
+      view = closed_text_game(['Second word.', 'Second word.', 'First word.', 'Third word.']).send(:deduction_client_case)
+      assert_equal({ 'c_b_closed' => 'Second word. First word.' }, view['quietText'])
+    end
+
     test 'quiet cells: listing them writes no claim log line, the claim path still does' do
       game = named_wrong_game(disclosed: true)
       lines = []
