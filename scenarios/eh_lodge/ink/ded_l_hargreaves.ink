@@ -280,11 +280,11 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 // The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
 === hargreaves_beaten_line ===
-Mei Lin Hargreaves: You hit me. They can't finish the Codex without me. He'll be so angry. #delivery: shaky, bitter
+Mei Lin Hargreaves: You hurt me. They can't finish the Codex without me. He'll be so angry. #delivery: shaky, bitter
 -> hub.topics
 
 === hargreaves_wronged_line ===
-Mei Lin Hargreaves: You hit me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
+Mei Lin Hargreaves: You hurt me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
 -> hub.topics
 
 === hargreaves_talk_thesis ===

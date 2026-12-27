@@ -274,11 +274,11 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 // The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
 === oduya_beaten_line ===
-Delphine Oduya: You struck me. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
+Delphine Oduya: You put me down. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
 -> hub.topics
 
 === oduya_wronged_line ===
-Delphine Oduya: You struck me, and you were wrong. Keep away from me. #delivery: cold, wounded
+Delphine Oduya: You put me down, and you were wrong. Keep away from me. #delivery: cold, wounded
 -> hub.topics
 
 === oduya_talk_trade ===

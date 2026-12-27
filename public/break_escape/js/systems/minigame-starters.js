@@ -176,7 +176,9 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
             item && item.scenarioData &&
             item.scenarioData.type === 'lockpick'
         ),
-        beforeSwitchToPickMode: () => !!catchLockpickInView(lockable, {
+        // retry: the switch again, for catchConfirm's "Try it" (the pick opens if nobody sees by then)
+        beforeSwitchToPickMode: (retry) => !!catchLockpickInView(lockable, {
+            retry,
             beforeEmit: () => {
                 const mg = window.MinigameFramework?.currentMinigame;
                 if (mg) {
@@ -465,7 +467,9 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
         requiredKeyId: requiredKeyId,
         // "Switch to Lockpicking" runs the same watcher gate as the direct pick path.
         // Caught: close this minigame quietly, then the NPC's conversation opens.
-        beforeSwitchToPickMode: () => !!catchLockpickInView(lockable, {
+        // retry: the switch again, for catchConfirm's "Try it" (the pick opens if nobody sees by then)
+        beforeSwitchToPickMode: (retry) => !!catchLockpickInView(lockable, {
+            retry,
             beforeEmit: () => {
                 const mg = window.MinigameFramework?.currentMinigame;
                 if (mg) {
