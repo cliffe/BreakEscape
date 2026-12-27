@@ -14,7 +14,7 @@
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
-import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks } from './cthulhu-scenery.js';
+import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, clipBelow, drawFoam, drawSky, drawSeaSpecks } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
@@ -153,8 +153,12 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     /** The gate pillars' inner edges (world px): they cover his picture's cut edges. */
     const gate = (cx) => { const left = cx - PICTURE.w / 2; return [left + SCENERY.pillar.inner, left + PICTURE.w - SCENERY.pillar.inner]; };
     let worldKey = '', stoneKey = '';
-    const drawScenery = (o, cx, lineY, closeK) => {
-        world.setVisible(visible); stone.setVisible(visible);
+    /**
+     * Sky and sea (redrawn only when the room moves), and the gate: pillars and lintel stubs with inner edges at
+     * iL/iR (they close in beat 3), sunk by `sink` px and cut off at the waterline, or nothing once the gate is gone.
+     */
+    const drawScenery = (o, cx, lineY, { iL, iR, sink = 0, gone = false }) => {
+        world.setVisible(visible); stone.setVisible(visible && !gone);
         if (!visible) return;
         const wk = `${o.x},${o.y},${cx},${lineY}`;
         if (wk !== worldKey) {
@@ -162,19 +166,18 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             const m = room()?.map;
             drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw: m?.widthInPixels ?? 512, rh: m?.heightInPixels ?? 320 });
         }
-        // Beat 3 (until the ending is rebuilt): the pillars grow inward and close the gate over him.
-        const [iL, iR] = gate(cx);
-        const shut = Math.round((iR - iL) / 2 * closeK / 2) * 2;
-        const sk = `${wk},${shut}`;
+        if (gone) return;
+        const [gL, gR] = gate(cx);
+        const sk = `${wk},${iL},${iR},${sink}`;
         if (sk === stoneKey) return;
         stoneKey = sk; stone.clear();
-        const w = SCENERY.pillar.width + shut;
-        drawPillar(stone, { innerX: iL + shut, baseY: lineY, side: -1, width: w, seed: 0 });
-        drawPillar(stone, { innerX: iR - shut, baseY: lineY, side: 1, width: w, seed: 17 });
-        drawLintel(stone, { innerX: iL + shut, baseY: lineY, side: -1, seed: 3 });
-        drawLintel(stone, { innerX: iR - shut, baseY: lineY, side: 1, seed: 29 });
+        const sg = sink > 0 ? clipBelow(stone, lineY) : stone;
+        const base = lineY + sink, gap = iR - iL;
+        drawPillar(sg, { innerX: iL, baseY: base, side: -1, width: SCENERY.pillar.width + (iL - gL), seed: 0 });
+        drawPillar(sg, { innerX: iR, baseY: base, side: 1, width: SCENERY.pillar.width + (gR - iR), seed: 17 });
+        drawLintel(sg, { innerX: iL, baseY: base, side: -1, seed: 3, reachMax: gap / 2 });
+        drawLintel(sg, { innerX: iR, baseY: base, side: 1, seed: 29, reachMax: gap / 2 });
     };
-
     /** A thin stream of ichor from (x, y0) to y1 that wanders a pixel pair, breaks up near its end, with a lit drop crawling down. */
     const drip = (x, y0, y1, t, i) => {
         const h = Math.round((y1 - y0) / 2) * 2;
@@ -292,7 +295,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         }
         if (!reduced && hitFlashAt >= 0 && t - hitFlashAt < 120) { g.fillStyle(C.flash, 0.7); g.fillRect(cx - 400, lineY - 400, 800, 400); }
 
-        drawScenery(o, cx, lineY, beatN === 3 ? Math.min(1, (t - beatAt) / 2500) * 0.92 : 0);
+        // Interim (V3b part 2 not built yet): the gate stands open through the old beats and is gone once the ending is over.
+        { const [gL, gR] = gate(cx); drawScenery(o, cx, lineY, { iL: gL, iR: gR, gone: ending()?.n === 4 }); }
 
         deck.clear();
         for (const [s, rec] of slams) {

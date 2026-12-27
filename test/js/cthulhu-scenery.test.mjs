@@ -2,7 +2,7 @@
 // particle helpers' bounds. Run: node test/js/cthulhu-scenery.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, ichorAt, sliceOffset, cutX } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
+import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, ichorAt, halfAt, cutX, stillK, dustAt } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 import { FIGHT_DEFAULTS } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 
 const H = FIGHT_DEFAULTS.heights;
@@ -55,8 +55,13 @@ test('particles are pure, bounded and repeatable', () => {
         const m = mistAt(i, b, k);
         if (m) assert.ok(Number.isFinite(m.x + m.y + m.r + m.a) && m.a >= 0 && m.a <= 1);
     }
-    for (let i = 0; i < SCENERY.mist.ichor; i++) { const d = ichorAt(i, 0.4, 300); if (d) assert.ok(d.row >= 0 && d.row <= 300); }
-    assert.deepEqual(sliceOffset(0), { dx: 0, dy: 0, a: 1 });
-    assert.equal(sliceOffset(1).a, 0);
-    for (let y = 0; y < 384; y += 16) assert.ok(Math.abs(cutX(y) - 344) <= 10);
+    for (let i = 0; i < SCENERY.mist.ichor; i++) { const d = ichorAt(i, 0.4, 330); if (d) assert.ok(d.row >= 0 && d.row <= 330); }
+    for (let i = 0; i < SCENERY.mist.dust; i++) { const d = dustAt(i, 0.5); if (d) assert.ok(Number.isFinite(d.x + d.y)); }
+    assert.ok(SCENERY.mist.count + SCENERY.mist.ichor <= 80, 'about 80 puffs and drops at most');
+    assert.deepEqual(halfAt(-1, 3, 0, 330), { dx: 0, dy: 0 });
+    const far = halfAt(-1, 0, 0.95, 330), farR = halfAt(1, 0, 0.95, 330);
+    assert.ok(far.dx < -280 && farR.dx > 280 && far.dy > 330 * 0.9, 'both halves gone past the pillars and under by the end');
+    for (let j = 0; j < 24; j++) assert.ok(Math.abs(cutX(j) - 344) <= SCENERY.ending.jag);
+    assert.equal(stillK(1, 0.1), SCENERY.ending.stills[0][0]);
+    assert.equal(stillK(3, 0.99), SCENERY.ending.stills[2][2]);
 });

@@ -39,9 +39,15 @@ export const SCENERY = Object.freeze({
     // They stop at picture x 188 / 500; his head is never left of x 212 or right of 474.
     lintel: Object.freeze({ top: 372, full: 220, bottom: 204, reach: 124, taper: 80 }),
     world: Object.freeze({ left: 700, right: 700, up: 760, down: 560 }),   // px drawn round the room
-    vault: Object.freeze({ w: 128, h: 22, lip: 4, rise: 8 }),       // the opening at the waterline
-    mist: Object.freeze({ count: 44, ichor: 30 }),                  // 74 particles at most
-    slice: Object.freeze({ count: 2, strip: 16, jag: 10, spread: 230, drop: 270 })
+    mist: Object.freeze({ count: 56, ichor: 24, dust: 18, colour: 0x5fae6a, lit: 0x9be08e, dim: 0x2f6a3c }),   // 80 puffs and drops at most
+    // The ending. Beat 1: the picture is cut into strips (strip rows each) along a jagged cut (jag px either way) and
+    // the two halves part (spread), lean out (shear) and sink (drop). Beat 2: the gateway between the pillars goes black
+    // under an arch (archRows above `top` at the middle). Beat 3: he re-forms at `reform` rows; the pillars close on
+    // the right eye (picture x eyeX), then sink (sinkPx) under black water; one ring of foam.
+    ending: Object.freeze({ strip: 16, jag: 30, spread: 330, drop: 400, shear: 110, splitAt: 0.14,
+        top: 220, archRows: 44, reform: 246, eyeX: 398, sinkPx: 470,
+        stills: Object.freeze([Object.freeze([0.08, 0.5, 0.97]), Object.freeze([0.3, 0.62, 0.97]), Object.freeze([0.2, 0.52, 0.9])]),
+        dark: 0x030606, water: 0x060c0c })
 });
 
 // ---- small helpers ---------------------------------------------------------------------------------------------------
@@ -255,14 +261,14 @@ export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pill
  * rough blocks from `top` down to `full` rows above the waterline reach their whole length (ragged at the broken end);
  * below that a corbel tapers to `bottom`. The underside and the broken ends catch the light; weed hangs from the foot.
  */
-export function drawLintel(g, { innerX, baseY, side, s = 1, seed = 0, L = SCENERY.lintel }) {
+export function drawLintel(g, { innerX, baseY, side, s = 1, seed = 0, L = SCENERY.lintel, reachMax = Infinity }) {
     const C = SCENERY.stone, u = 2 * s, dir = -side;            // dir: inward
     let y = baseY - L.top * s;
     for (let row = 0; y < baseY - L.bottom * s; row++) {
         const h = Math.min((18 + 2 * Math.floor(hash(row, seed + 41) * 6)) * s, baseY - L.bottom * s - y);
         if (h < 4 * s) break;
         const corbel = y + h > baseY - L.full * s;                 // the tapering foot
-        const reach = (corbel ? L.taper : L.reach) * s + u * Math.floor(hash(row, seed + 42) * (corbel ? 3 : 7)) - (corbel ? 0 : 3 * u);
+        const reach = Math.min(reachMax, (corbel ? L.taper : L.reach) * s + u * Math.floor(hash(row, seed + 42) * (corbel ? 3 : 7)) - (corbel ? 0 : 3 * u));
         // Blocks from the pillar inward; the last one broken short and chipped.
         let bx = 0, n = 0;
         while (bx < reach - 2 * u) {
@@ -294,7 +300,8 @@ export function drawLintel(g, { innerX, baseY, side, s = 1, seed = 0, L = SCENER
     }
     // The underside of the foot: a dim lit lip and a little weed hanging into the gateway.
     const yb = baseY - L.bottom * s;
-    const w = L.taper * s;
+    const w = Math.min(reachMax, L.taper * s);
+    if (w < 4 * s) return;
     const x0 = dir > 0 ? innerX : innerX - w;
     g.fillStyle(C.litDim, 1); g.fillRect(x0 + (dir > 0 ? 0 : u), yb - u, w - u, u);
     for (let i = 0; i < 5; i++) {
@@ -370,127 +377,139 @@ export function drawPuff(g, x, y, r, colour, alpha) {
     }
 }
 
+/** A Graphics stand-in that drops every cell at or below yMax (the gate sinking under the water). */
+export function clipBelow(g, yMax) {
+    const c = {
+        fillStyle(col, a) { g.fillStyle(col, a); return c; },
+        fillRect(x, y, w, h) { const hh = Math.min(h, yMax - y); if (hh > 0) g.fillRect(x, y, w, hh); return c; }
+    };
+    return c;
+}
+
+/** Bayer 4x4 order of 2 px cells: a cell at (x, y) is on at fill level p (0..1) when p beats its rank. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+export function dither(x, y, p) { return p > (BAYER[((y >> 1) & 3) * 4 + ((x >> 1) & 3)] + 0.5) / 16; }
+
+/** The time inside beat n under reduced motion: three stills a beat, cut between (no in-betweens). */
+export function stillK(n, k, E = SCENERY.ending) {
+    const s = E.stills[n - 1];
+    return s ? s[Math.min(2, Math.floor(k * 3))] : k;
+}
+
+// ---- beat 1: the ship goes through him -------------------------------------------------------------------------------
+
+/** The cut's x (picture px) in strip j: a jagged line down the middle, kinked every strip. */
+export function cutX(j, w = 688, E = SCENERY.ending) {
+    const a = hash(j, 31), b = hash(j >> 1, 32);
+    return w / 2 + 2 * Math.round(((a - 0.5) * 0.6 + (b - 0.5) * 0.4) * E.jag);
+}
+
 /**
- * Where mist puff i is at time k (0..1 through its beat). Beat 1: it boils off the cut and rolls back over the deck.
- * Beat 2: it streams forward and down into the opening. Beat 3: what is left gathers into the head. Returns
- * { x, y, r, a } in room-local px relative to (cx, lineY), or null when not shown.
+ * Where half `side` (-1 left, 1 right) of strip j is at k (0..1 of beat 1): { dx, dy }. The halves part, the tops
+ * leaning out further (a shear, so the pixels stay whole), and sink, the left a little faster. rows: his height.
  */
-export function mistAt(i, beat, k) {
-    const h1 = hash(i, 11), h2 = hash(i, 12), h3 = hash(i, 13);
-    const deckX = (h1 - 0.5) * 300, deckY = 40 + h2 * 150;           // where it settles over the deck
+export function halfAt(side, j, k, rows, E = SCENERY.ending) {
+    const t = clamp01((k - E.splitAt) / (0.92 - E.splitAt));
+    if (t <= 0) return { dx: 0, dy: 0 };
+    const up = 1 - Math.min(1, (j * E.strip) / Math.max(1, rows));     // 1 at his top, 0 at the water
+    const lean = side < 0 ? 1.15 : 0.9, sink = side < 0 ? 1 : 0.86;
+    const dx = side * (E.spread * smooth(t) * lean + E.shear * up * t * t);
+    return { dx: even(dx), dy: even(E.drop * sink * t * t + 6 * Math.sin(t * Math.PI) * side) };
+}
+
+/** Ichor drop i at k (0..1 of beat 1), spurting from the cut: { row, side, dx, dy, size } or null. */
+export function ichorAt(i, k, rows, E = SCENERY.ending) {
+    const h1 = hash(i, 21), h2 = hash(i, 22), h3 = hash(i, 23);
+    const start = E.splitAt * 0.6 + h3 * 0.5, t = (k - start) * 2.6;
+    if (t <= 0 || t > 1) return null;
+    const row = even(24 + h1 * Math.max(0, rows - 60));
+    const side = i % 2 ? 1 : -1;
+    return { row, side, dx: even(side * (16 + 70 * h2) * t), dy: even(-(20 + 40 * h2) * t + 190 * t * t), size: h2 > 0.55 ? 4 : 2 };
+}
+
+// ---- mist ------------------------------------------------------------------------------------------------------------
+
+/**
+ * Where mist puff i is at k (0..1 of beat `beat`), relative to (gate centre x, waterline): { x, y, r, a } or null.
+ * Beat 1 boils off the cut and rolls back over the deck (a quarter of it hangs in the gateway). Beat 2 reverses: off
+ * the deck, forward and down into the black gateway, thickening there. Beat 3: it pulls into his head and is gone.
+ * Each beat starts where the last one ended. rows: his height when cut.
+ */
+export function mistAt(i, beat, k, rows = 330) {
+    const h1 = hash(i, 11), h2 = hash(i, 12), h3 = hash(i, 13), h4 = hash(i, 14);
+    const stays = i % 4 === 0;
+    const from1 = { x: (h1 - 0.5) * 40, y: -(20 + h2 * Math.max(40, rows - 40)) };
+    const end1 = stays ? { x: (h4 - 0.5) * 380, y: -(24 + h3 * 150) } : { x: (h1 - 0.5) * 400, y: 30 + h2 * 150 };
+    const end2 = { x: (h4 - 0.5) * 300 * (0.4 + 0.6 * h2), y: -(10 + h3 * 70 * (0.5 + h1 * 0.5)) };
+    const lerp = (a, b, e) => ({ x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e });
     if (beat === 1) {
-        const start = h3 * 0.35;
-        const t = clamp01((k - start) / (1 - start));
+        const start = 0.08 + h3 * 0.4, t = clamp01((k - start) / (0.95 - start));
         if (t <= 0) return null;
-        const sx = (h1 - 0.5) * 60, sy = -40 - h2 * 160;               // off the cut, above the water
-        const e = smooth(t);
-        return { x: sx + (deckX - sx) * e, y: sy + (deckY - sy) * e, r: 6 + 6 * h3 + 4 * t, a: 0.55 * Math.min(1, t * 4) };
+        const e = smooth(t), p = lerp(from1, end1, e);
+        p.y -= Math.sin(t * Math.PI) * 30 * h4;                         // it billows up before it rolls back
+        p.x += Math.sin(t * Math.PI) * (h1 - 0.5) * 120;
+        return { ...p, r: 4 + 6 * h3 + 6 * e, a: 0.6 * Math.min(1, t * 3) };
     }
     if (beat === 2) {
-        const delay = h3 * 0.4;
-        const t = clamp01((k - delay) / 0.6);
-        const e = t * t;                                                // it accelerates into the hole
-        const tx = (h1 - 0.5) * 40, ty = 2;
-        return { x: deckX + (tx - deckX) * e, y: deckY + (ty - deckY) * e, r: (8 + 4 * h3) * (1 - 0.7 * e), a: 0.55 * (1 - 0.6 * t) };
+        const delay = h3 * 0.45, t = clamp01((k - delay) / (0.92 - delay));
+        const e = t * t * (2 - t);                                      // eases out of the deck, speeds in
+        const p = lerp(end1, end2, e);
+        return { ...p, r: (10 + 6 * h3) * (1 - 0.15 * e) + 4 * e * h2, a: 0.6 + 0.25 * e };
     }
     if (beat === 3) {
-        if (i % 3) return null;                                         // a third of it gathers into the head
-        const t = clamp01(k / 0.3);
-        const ang = h1 * Math.PI * 2, rad = 40 * (1 - t);
-        return { x: Math.cos(ang) * rad, y: -16 + Math.sin(ang) * rad * 0.5, r: 6 * (1 - t) + 2, a: 0.5 * (1 - t) };
+        const t = clamp01(k / 0.26);
+        if (t >= 1) return null;
+        const p = lerp(end2, { x: (h4 - 0.5) * 120, y: -24 - h2 * 30 }, smooth(t));
+        return { ...p, r: (10 + 4 * h3) * (1 - 0.6 * t), a: 0.85 * (1 - smooth(t)) };
     }
     return null;
 }
 
-/** Ichor drop i at time k (0..1 of beat 1) from a cut at x = cutX(row): spurts out and falls. */
-export function ichorAt(i, k, rows) {
-    const h1 = hash(i, 21), h2 = hash(i, 22), h3 = hash(i, 23);
-    const start = h3 * 0.5, t = (k - start) * 2.5;
+/** Chip or dust grain i falling from the stone at k (0..1 of the shaking): { x, y, size, dust } relative to the gate's inner edges, or null. */
+export function dustAt(i, k, E = SCENERY.ending) {
+    const h1 = hash(i, 51), h2 = hash(i, 52), h3 = hash(i, 53);
+    const start = h3 * 0.6, t = (k - start) * 2.2;
     if (t <= 0 || t > 1) return null;
-    const row = 30 + h1 * (rows - 40);
-    const dir = i % 2 ? 1 : -1;
-    return { row, dx: dir * (20 + 60 * h2) * t, dy: -30 * h2 * t + 160 * t * t, size: h2 > 0.6 ? 4 : 2 };
+    const side = i % 2 ? 1 : -1;
+    const fromStub = h1 > 0.45;                                         // off a lintel end, or down a pillar's face
+    const x0 = fromStub ? side * -(60 + 70 * h2) : side * -(2 + 6 * h2);
+    const y0 = fromStub ? -(E.top + 4) : -(80 + 220 * h2);
+    return { side, x: even(x0 + side * -8 * t), y: even(y0 + 260 * t * t), size: h1 > 0.8 ? 4 : 2, dust: h2 > 0.5 };
 }
 
-// ---- the ending's slices ---------------------------------------------------------------------------------------------
-
-/** The cut's x (picture px) at picture row y: a jagged line down the middle, stepping every strip. */
-export function cutX(y, w = 688) {
-    const S = SCENERY.slice;
-    const step = Math.floor(y / S.strip);
-    return w / 2 + 2 * Math.round((hash(step, 31) - 0.5) * S.jag);
-}
-
-/** How far the slices have moved at k (0..1 of beat 1): apart and down, slow then falling. */
-export function sliceOffset(k) {
-    const S = SCENERY.slice;
-    const t = clamp01((k - 0.12) / 0.88);
-    return { dx: even(S.spread * smooth(t)), dy: even(S.drop * t * t), a: t < 0.6 ? 1 : Math.max(0, 1 - (t - 0.6) / 0.4) };
-}
-
-// ---- the vault, the head, the slabs ------------------------------------------------------------------------------------
+// ---- beats 2 and 3: the gateway, the ring --------------------------------------------------------------------------
 
 /**
- * Beat 2 and 3's opening ahead of the bow: a dark square shaft in the water with wet stone lips. open 0..1 grows it.
+ * The black gateway between the pillars' inner edges x0..x1: black from the waterline up to the lintel ends and an arch
+ * between them, filling in from the bottom (p 0..1, dithered), with black water a few rows deep below the line.
  */
-export function drawVault(g, cx, lineY, open) {
-    const V = SCENERY.vault, C = SCENERY.stone;
-    if (open <= 0) return null;
-    const w = even(V.w * smooth(open)), h = even(V.h * smooth(open));
-    const x0 = cx - w / 2, y0 = lineY - h + 6;
-    g.fillStyle(C.face, 1); g.fillRect(x0 - V.lip, y0 - V.lip, w + 2 * V.lip, h + 2 * V.lip);
-    g.fillStyle(C.dark, 1); g.fillRect(x0, y0, w, h);
-    g.fillStyle(C.wet, 1);
-    for (let x = x0 - V.lip; x < x0 + w + V.lip; x += 6) if (hash(x, 3) > 0.4) g.fillRect(x, y0 - V.lip, 4, 2);
-    g.fillStyle(C.litDim, 1); g.fillRect(x0 - V.lip, y0 + h + V.lip - 2, w + 2 * V.lip, 2);
-    g.fillStyle(SCENERY.sea.foamDim, 0.9);
-    for (let x = x0 - V.lip - 4; x < x0 + w + V.lip + 4; x += 6) if (hash(x, 4) > 0.5) g.fillRect(x, y0 + h + V.lip, 4, 2);
-    return { x0, y0, w, h };
+export function drawGateway(g, x0, x1, lineY, p, { E = SCENERY.ending, L = SCENERY.lintel, water = p } = {}) {
+    if (p <= 0 && water <= 0) return;
+    const reach = L.reach, mid = (x0 + x1) / 2, half = Math.max(1, (x1 - x0) / 2 - reach);
+    for (let x = even(x0); x < x1; x += 2) {
+        const d = Math.abs(x + 1 - mid);
+        const arch = d < half ? E.archRows * Math.sqrt(1 - (d / half) ** 2) : 0;
+        const H = even(E.top + arch);
+        const reachRows = p * (H + 8);                                   // how far up it has filled
+        for (let dy = 2; p > 0 && dy <= H; dy += 2) {
+            const y = lineY - dy;
+            const q = (reachRows - dy) / 24 + (dy > H - 6 ? -0.4 : 0);   // a dithered edge at the fill front and the arch
+            if (q >= 1 || (q > 0 && dither(x, y, q))) { g.fillStyle(E.dark, 1); g.fillRect(x, y, 2, 2); }
+        }
+        for (let dy = 0; dy < 10; dy += 2) if (dither(x, dy, water * (1 - dy / 12))) { g.fillStyle(E.water, 1); g.fillRect(x, lineY + dy, 2, 2); }
+    }
 }
 
-/** His small re-formed head, dark, in the opening: a stepped dome, a fringe of tentacles, one or two eyes. */
-export function drawSmallHead(g, cx, baseY, rise, { eyes = 2, glow = 1 } = {}) {
-    const C = SCENERY.stone;
-    const H = Math.round(34 * rise / 2) * 2;
-    if (H <= 0) return;
-    const shape = [10, 14, 16, 18, 18, 20, 20, 20, 20, 20, 18, 18, 16, 16, 14, 14, 12];   // half widths, 2 px rows
-    for (let r = 0; r < H / 2 && r < shape.length; r++) {
-        const y = baseY - H + r * 2, hw = shape[r];
-        g.fillStyle(r < 3 ? 0x1b2a24 : 0x0f1a16, 1);
-        g.fillRect(cx - hw, y, hw * 2, 2);
+/** One broken ring of foam spreading on the water from x, k 0..1 (only its near half: the far half is past the horizon). */
+export function drawFoamRing(g, x, lineY, k, { reduced = false } = {}) {
+    if (k <= 0 || k >= 1) return;
+    const S = SCENERY.sea, rx = 16 + 320 * smooth(k), ry = Math.max(4, rx * 0.07), a = 0.95 * (1 - k * k);
+    const n = Math.round(rx / 3);
+    for (let i = 0; i <= n; i++) {
+        if (hash(i, 61 + (reduced ? 0 : Math.floor(k * 6))) < 0.3) continue;
+        const th = Math.PI * i / n;
+        const px = even(x + Math.cos(th) * rx), py = even(lineY + Math.sin(th) * ry);
+        g.fillStyle(hash(i, 62) > 0.5 ? S.foam : S.foamDim, a);
+        g.fillRect(px, py, hash(i, 63) > 0.6 ? 4 : 2, 2);
     }
-    // Tentacle fringe below the eyes.
-    g.fillStyle(0x0a1310, 1);
-    for (let i = -4; i <= 4; i++) g.fillRect(cx + i * 4 - 1, baseY - H + 22, 2, Math.max(0, H - 22));
-    if (H >= 18 && glow > 0) {
-        g.fillStyle(SCENERY_EYE, glow);
-        if (eyes >= 2) g.fillRect(cx - 8, baseY - H + 16, 4, 2);
-        g.fillRect(cx + 4, baseY - H + 16, 4, 2);
-        g.fillStyle(SCENERY_EYE, glow * 0.35);
-        if (eyes >= 2) g.fillRect(cx - 10, baseY - H + 14, 8, 6);
-        g.fillRect(cx + 2, baseY - H + 14, 8, 6);
-    }
-    void C;
-}
-const SCENERY_EYE = 0xd8f070;
-
-/** Two stone slabs grinding shut over the opening: close 0..1 (they meet at 1). Covers from topY to baseY. */
-export function drawSlabs(g, cx, topY, baseY, halfW, close) {
-    const C = SCENERY.stone;
-    const gap = even(halfW * (1 - smooth(close)));
-    const h = baseY - topY;
-    const slab = (x0, w, seed) => {
-        if (w <= 0) return;
-        g.fillStyle(C.face, 1); g.fillRect(x0, topY, w, h);
-        g.fillStyle(C.mortar, 1);
-        for (let y = topY + 10; y < baseY; y += 12) g.fillRect(x0, y, w, 2);
-        g.fillStyle(C.faceDark, 1);
-        for (let i = 0; i < 6; i++) g.fillRect(x0 + even(hash(i, seed) * Math.max(2, w - 6)), topY + even(hash(i, seed + 1) * (h - 4)), 4, 2);
-        g.fillStyle(C.wet, 1); g.fillRect(x0, topY, w, 2);
-    };
-    slab(cx - halfW - 6, halfW + 6 - gap, 41);
-    slab(cx + gap, halfW + 6 - gap, 42);
-    g.fillStyle(C.lit, 1);
-    if (gap > 0) { g.fillRect(cx - gap - 2, topY, 2, h); g.fillRect(cx + gap, topY, 2, h); }
-    return gap;
 }
