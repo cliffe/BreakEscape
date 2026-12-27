@@ -25,13 +25,13 @@ Captain: Some of my crew answer to something out there. At least one, and not mo
 
 = topics
 * {cap_range_told and not cap_card_given} [I'll need to get into the ship's systems.] -> card
-+ [What if I'm sure about someone?]
+* [What if I'm sure about someone?]
     Captain: When you're sure someone's one of them, punch them. You'll be asked to confirm first, and Kit will see they stay down.
     -> hub
-+ [What if I trust someone?]
+* [What if I trust someone?]
     Captain: If you trust someone, do what they ask and hand it to them. That's you vouching for them.
     -> hub
-+ [How do I finish?]
+* [How do I finish?]
     Captain: When you've done what you can, sign off the night's log by the chart table. That ends it.
     -> hub
 + [I'll get on with it.]
