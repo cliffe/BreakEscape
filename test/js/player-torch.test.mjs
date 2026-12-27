@@ -393,7 +393,9 @@ test('hop: the light and phone follow the copy; with no copy they hide', async (
     const { t, scene } = await lit();
     const p = window.player, [body, light] = scene.images;
     const copy = { active: true, x: 100, y: 185, depth: 51, visible: true, alpha: 1, scaleX: 1, scaleY: 1, flipX: false,
-        displayOriginX: 40, displayOriginY: 40, frame: { name: 'walk_east_frame_000' } };
+        displayOriginX: 40, displayOriginY: 40, type: 'Sprite', texture: { key: 'hopper' },
+        frame: { name: 'walk_east_frame_000', width: 80, height: 80, realWidth: 80, realHeight: 80 } };
+    p.depth = 50;   // the copy is drawn in front and has no readable mask, so only `o === self` keeps it from hiding the light
     p.alpha = 0; p.hopCopy = copy;
     scene.children.list.push(copy);
     p.frame = { name: 'walk_east_frame_009' };   // the player animates on under the copy
