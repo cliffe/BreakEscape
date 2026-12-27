@@ -1,5 +1,5 @@
 { "steps": [
-  {"talk":"hax","knot":"opening_call","picks":["tell which"]},
+  {"talk":"handler","knot":"opening_call","picks":["tell which"]},
   {"lines":{"Narrator":2}},
   {"visits":{"opening_call.opening_end":1}},
   {"expect":{"v_briefing_done":true}}

@@ -16,7 +16,7 @@
 //   {"expect": {"name": value}}        a global, or else an ink variable of the last talk
 //   {"visits": {"knot": n}}            times the last talk's NPC has entered the knot, across reloads
 //   {"lines": {"Narrator": n, "*": n}} lines by speaker in the last talk ("*" = all)
-//   {"newLine": "Agent HaX"}           that speaker's first line of the last talk differs from every earlier newLine
+//   {"newLine": "Handler"}           that speaker's first line of the last talk differs from every earlier newLine
 //   {"choiceCount": n}                 choices waiting at the end of the last talk
 //   {"offered": [...]} / {"notOffered": [...]}   substrings of the waiting choices
 //   {"tags": {"quest:v_x": n}}         times a tag has been seen since the route began
@@ -28,7 +28,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/eh02_low_season';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { hax: 'v_hax', zadok: 'v_zadok', samira: 'v_samira', rhys: 'v_rhys', grace: 'v_grace', colin: 'v_colin', lorna: 'v_lorna', deep_1: 'v_deep_1', deep_2: 'v_deep_2' };
+const FILES = { handler: 'v_handler', zadok: 'v_zadok', samira: 'v_samira', rhys: 'v_rhys', grace: 'v_grace', colin: 'v_colin', lorna: 'v_lorna', deep_1: 'v_deep_1', deep_2: 'v_deep_2' };
 const CAP = 30;
 
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;

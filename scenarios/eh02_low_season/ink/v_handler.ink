@@ -1,4 +1,4 @@
-// Agent HaX on the phone. Home knot `start` is the text thread: opt-in hints, one per route (a nudge, then the
+// The handler on the phone. Home knot `start` is the text thread: opt-in hints, one per route (a nudge, then the
 // method; never the clue or a code). Calls ring, so none opens over the brief, a fight or a minigame:
 //   opening_call   at the start (timedConversation, skipped once v_briefing_done)
 //   bed_call       the night call, on pq_finale (rings once the rite screen has closed)
@@ -28,7 +28,7 @@ VAR hx_calls_n = 0
 VAR hx_safe_heard = false
 // Colin's errand: the key ring in the kitchen key safe
 VAR pq_v_colin_taken = false
-// She has said the debrief closes the case, so asking again goes straight to it.
+// He has said the debrief closes the case, so asking again goes straight to it.
 VAR hx_debrief_warned = false
 
 === start ===
@@ -133,8 +133,7 @@ Handler: Five people are staying or working there. Between one and three of them
     -> opening_end
 
 = opening_end
-Handler: Your casebook lists four signs. Anyone who shows two of them is who you're after. Knock them out before you go to bed in room twelve.
-Handler: Going to bed ends the evening. Message me if you need a pointer.
+Handler: Your casebook lists four signs. Anyone showing two is who you're after. Knock them out before you go to bed in room twelve. Bed ends the evening.
 Narrator: Innsmouth was rich once, which is why the hotel has a chandelier. Now half the town is shut, and visitors have started to go missing.
 Narrator: Tonight is the Homecoming. Once a year the whole town goes down to the harbour and sings. Visitors are encouraged to attend.
 // Set last, so a reload part-way through rings the whole call again rather than losing its end.
@@ -174,7 +173,7 @@ Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her
     Narrator: The figures out here with you are Deep Ones. They are a people of the sea, much older than ours, and they live under the reef.
 }
 { village_grade:
-- "best": Handler: You got every call right. Nothing came out of the water for this hotel.
+- "best": Handler: You got every call right. I didn't expect that.
 - "middle": Handler: You got one or two of them wrong, and something came out of the water because of it.
 - "full": Handler: You got most of them wrong, so two things came out of the water.
 - "fed": Handler: You got all five wrong. Get to the bus stop, and don't look at the water.

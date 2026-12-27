@@ -81,7 +81,7 @@ end
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["v_hax"], "observations": "The handler is on speed dial." },
+      "npcIds": ["v_handler"], "observations": "The handler is on speed dial." },
     { "type": "case-file", "id": "innsmouth_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each guest goes in here.",
       "minigameData": { "mode": "deduction" } }
@@ -93,7 +93,7 @@ end
     "pq_finale_tier": "",
     "pq_altar_waves": 0,
     "pq_wrong_kos": 0,
-    "v_hax_first_wrong": false,
+    "v_handler_first_wrong": false,
     "v_read_desk_samira": false,
     "v_read_desk_rhys": false,
     "v_read_desk_grace": false,
@@ -598,22 +598,22 @@ v_objs = {
       "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
       "npcs": [
         <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4) %>,
-        { "id": "v_hax", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
-          "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start",
+        { "id": "v_handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
+          "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "voice": { "name": "Charon", "language": "en-US", "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler", "skipIfGlobal": "v_briefing_done" },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && !globalVars.v_on_promenade", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "bed_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_on_promenade" } },
             { "eventPattern": "room_entered:promenade", "condition": "globalVars.village_grade !== '' && !globalVars.v_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "promenade_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.v_debrief_go" } },
             <%# One text after each knock-out: whether that guest was one of them. A guest is never both beaten and wronged. %>
-            <%# The "either" row must come before the first-time row, which sets v_hax_first_wrong. %>
+            <%# The "either" row must come before the first-time row, which sets v_handler_first_wrong. %>
             <%= v_ko_names.flat_map { |g, name|
               [["beaten", 'value === true', "#{name} was one of them. You were right.", {}],
-               ["wronged", 'value === true && globalVars.v_hax_first_wrong === true',
+               ["wronged", 'value === true && globalVars.v_handler_first_wrong === true',
                 "#{name} wasn't one of them either. That's more than one innocent person you've hurt. Stop, and go through the casebook.", {}],
-               ["wronged", 'value === true && globalVars.v_hax_first_wrong !== true',
+               ["wronged", 'value === true && globalVars.v_handler_first_wrong !== true',
                 "#{name} wasn't one of them. You've hurt someone innocent. Check the casebook before you do that again.",
-                { 'setGlobal' => { 'v_hax_first_wrong' => true } }]].map { |k, condition, text, extra|
+                { 'setGlobal' => { 'v_handler_first_wrong' => true } }]].map { |k, condition, text, extra|
                 { 'eventPattern' => "global_variable_changed:pq_v_#{g}_#{k}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 1500, 'message' => text } }.merge(extra).to_json } }.join(",\n            ") %>
           ] }
@@ -811,7 +811,7 @@ end
 <% v_trigs.each do |t| %>    ,<%= JSON.generate(t) %>
 <% end %>
 <%# Narrator hooks (ROUGH_EH02 11.4): once-only globals, no text yet. The lore plan adds the lines. %>
-    ,{ "id": "t_v_nar_lobby", "on": "conversation_closed:v_hax", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_lobby", "value": true } ] }
+    ,{ "id": "t_v_nar_lobby", "on": "conversation_closed:v_handler", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_lobby", "value": true } ] }
     ,{ "id": "t_v_nar_landing", "on": "room_entered:landing_1", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_landing", "value": true } ] }
     ,{ "id": "t_v_nar_night", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true, "actions": [ { "type": "set_global", "key": "v_nar_night", "value": true } ] }
     ,{ "id": "t_v_nar_pier", "on": "room_entered:promenade", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_pier", "value": true } ] }
