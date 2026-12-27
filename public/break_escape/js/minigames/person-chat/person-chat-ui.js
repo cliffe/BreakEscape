@@ -13,6 +13,7 @@
 
 import PersonChatPortraits from './person-chat-portraits.js';
 import { displayDashes } from '../../utils/display-dashes.js';
+import { menuHasKinds, fillKindButton } from '../helpers/choice-kinds.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { cameraViewFor, phonePortraitSize, PHONE_FRAME_PX } from './person-chat-camera.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
@@ -740,6 +741,10 @@ export default class PersonChatUI {
         this.setSkipRowVisible(false);
         this.elements.choicesContainer.style.display = 'flex';
         
+        // A `#kind:<name>` tag inside a choice's brackets puts a kind icon beside it (choice-kinds.js);
+        // a menu with no tagged choice renders exactly as before
+        const withKinds = menuHasKinds(choices);
+
         // Create button for each choice (up to 9 choices can have number shortcuts)
         choices.forEach((choice, idx) => {
             const choiceButton = document.createElement('button');
@@ -747,11 +752,9 @@ export default class PersonChatUI {
             choiceButton.dataset.index = idx;
             
             // Add number prefix for choices 1-9
-            if (idx < 9) {
-                choiceButton.textContent = `${idx + 1}. ${displayDashes(choice.text)}`;
-            } else {
-                choiceButton.textContent = displayDashes(choice.text);
-            }
+            const text = idx < 9 ? `${idx + 1}. ${displayDashes(choice.text)}` : displayDashes(choice.text);
+            if (withKinds) fillKindButton(choiceButton, text, choice.tags);
+            else choiceButton.textContent = text;
             
             this.elements.choicesContainer.appendChild(choiceButton);
         });
