@@ -875,3 +875,66 @@ test('a call-out expires on fight time, not real time', () => {
     t = 100; ui.tick();
     assert.equal(line.style.display, 'none');
 });
+
+test('a wheel tap in the grace after the captain is kept: the button shows once the cycle starts', () => {
+    for (const seen of [true, false]) {
+        const w = world({ globals: { v_rise_seen: seen } });
+        w.cover('chat');
+        w.run(200);
+        w.cover(null);
+        w.run(200);
+        assert.equal(w.fight.state(), S.IDLE);
+        assert.equal(w.wheel(), true);
+        w.until(S.HIGH);
+        w.run(100);
+        assert.equal(w.fight.atWheel(), true, `rise seen: ${seen}`);
+        assert.equal(w.calls.button.at(-1).enabled, true);
+    }
+});
+
+test('a kept tap is dropped if the player walks away or leaves the room before the start', () => {
+    const graced = () => {
+        const w = world({ globals: { v_rise_seen: true } });
+        w.cover('chat');
+        w.run(100);
+        w.cover(null);
+        w.run(100);
+        assert.equal(w.wheel(), true);
+        return w;
+    };
+    const away = graced();
+    away.player.x += away.cfg.wheelLeavePx + 1;
+    away.until(S.HIGH);
+    assert.equal(away.fight.atWheel(), false);
+    assert.equal(away.calls.button.length, 0);
+    const left = graced();
+    left.room('elsewhere');
+    left.run(100);
+    left.room(ROOM);
+    left.until(S.HIGH);
+    assert.equal(left.fight.atWheel(), false);
+    assert.equal(left.calls.button.length, 0);
+});
+
+test('a wheel tap before the turn is not kept', () => {
+    const w = world({ globals: { v_turned: false, v_rise_seen: true } });
+    w.fight.tick();
+    assert.equal(w.wheel(), false);
+    w.g.v_turned = true;
+    w.until(S.HIGH);
+    assert.equal(w.fight.atWheel(), false);
+});
+
+test('leaving the deck takes the call-out down', () => {
+    const w = world({ globals: { v_rise_seen: true } });
+    let hidden = 0;
+    const ui = { showButton() {}, hideButton() {}, callout() {}, hideCombatButtons() {}, riseOverlay() {}, hideCallout: () => { hidden += 1; } };
+    let here = ROOM;
+    const fight = createCthulhuFight(w.cfg, { now: () => 0, covered: () => null, room: () => here, readGlobal: (n) => w.g[n],
+        writeGlobal: () => {}, on: () => {}, off: () => {}, isKO: () => false, hold: () => {}, ui });
+    fight.tick();
+    assert.equal(hidden, 0);
+    here = 'below';
+    fight.tick();
+    assert.ok(hidden > 0);
+});

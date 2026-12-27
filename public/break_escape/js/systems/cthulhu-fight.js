@@ -293,6 +293,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let rams = 0;
     let helps = {};
     let atWheel = null;     // { x, y } where the wheel was taken
+    let pendingWheel = null; // a wheel tap between the turn and the cycle's start, taken when it starts
     let runUp = null;       // { at, ms, startState }
     let comeAboutUntil = 0;
     let slams = [];         // { warnAt, x, y, side }
@@ -362,6 +363,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         slams = [];
         runUp = null;
         atWheel = null;
+        pendingWheel = null;
         env.hold(false);
         try { ui.hideButton(); } catch (e) { /* none */ }
         beat = 1;
@@ -399,7 +401,18 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const back = !respawnSeen && env.respawned?.() === true;
         respawnSeen = true;
         resume();
+        takePendingWheel();
         if (back) say('respawn');
+    };
+
+    /** A wheel tap made before the cycle started counts if the player is still there. */
+    const takePendingWheel = () => {
+        const tap = pendingWheel;
+        pendingWheel = null;
+        const p = env.player();
+        if (!tap || !p || Math.hypot(p.x - tap.x, p.y - tap.y) > cfg.wheelLeavePx) return;
+        atWheel = tap;
+        log.push({ t: now(), what: 'wheel' });
     };
 
     const endRise = () => {
@@ -409,6 +422,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         height = 0;
         firstHigh = false;   // after the rise the normal high follows
         enter(S.FLAT, cfg.ms.flat);
+        takePendingWheel();
     };
 
     const suspend = () => {
@@ -417,6 +431,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         slams = [];
         runUp = null;
         atWheel = null;
+        pendingWheel = null;
         if (state !== S.DOWN) state = S.IDLE;
         shown = false;
         view?.setVisible?.(false);
@@ -427,9 +442,15 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     // ---- the ram --------------------------------------------------------------------------------------------------
 
     const onWheel = () => {
-        if (!CYCLE.has(state) || env.room() !== cfg.room) return false;
+        if (env.room() !== cfg.room) return false;
         const p = env.player();
         if (!p) return false;
+        // The turn is in but the fight has not started (the grace after the captain's chat): keep the tap.
+        if (state === S.IDLE && env.readGlobal(cfg.globals.turned) === true && env.readGlobal(cfg.globals.down) !== true) {
+            pendingWheel = { x: p.x, y: p.y };
+            return true;
+        }
+        if (!CYCLE.has(state)) return false;
         if (atWheel && env.byKey() === true) return onFullAhead();   // E again at the wheel: the keyboard's Full ahead
         atWheel = { x: p.x, y: p.y };
         log.push({ t: now(), what: 'wheel' });
@@ -569,6 +590,8 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const t0 = now();
         const inRoom = env.room() === cfg.room;
         if (!inRoom) {
+            pendingWheel = null;
+            try { ui.hideCallout?.(); } catch (e) { /* none */ }   // no line lies over what opens next
             if (state !== S.IDLE && state !== S.DOWN) suspend();
             else if (state === S.DOWN && shown) { shown = false; view?.setVisible?.(false); }   // the view puts the camera back
             return;

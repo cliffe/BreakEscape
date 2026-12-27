@@ -16,15 +16,17 @@ const STYLE_ID = 'cthulhu-fight-style';
 const CSS = `
 #cthulhu-full-ahead { --fa-size: max(80px, calc(72px / var(--hud-zoom, 1))); position: fixed; right: 24px;
   bottom: calc(116px + var(--tray-scrollbar, 0px)); width: var(--fa-size); height: var(--fa-size); z-index: 1100;
-  box-sizing: border-box; border: 2px solid #e8e0c8; border-radius: 0; background: #7a1f14; color: #f4ecd8;
-  font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 14px; padding: 4px; text-align: center;
+  box-sizing: border-box; border: var(--ui-square-px, 8px) solid #e8e0c8; border-radius: 0; color: #fff4dc;
+  border-image: var(--ui-square-image, none) var(--ui-square-slice, 4) / var(--ui-square-px, 8px) stretch;
+  background: #8c1220; background-clip: padding-box; box-shadow: inset 0 0 0 2px #e0483c; image-rendering: pixelated;
+  font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 14px; padding: 0; text-align: center; text-shadow: 2px 2px 0 #2a0408;
   touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; zoom: var(--hud-zoom, 1); }
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
   #cthulhu-full-ahead { bottom: max(0px, calc((var(--combat-strip-height, 108px) - var(--fa-size)) / 2 + 8px)); }
 }
 [data-ui-theme] #cthulhu-full-ahead { --combat-strip-height: calc(108px + var(--tray-scrollbar, 0px)); }
-#cthulhu-full-ahead:active { background: #a12a1b; }
-#cthulhu-full-ahead[disabled] { background: #3a3a3a; color: #a0a0a0; border-color: #707070; cursor: default; }
+#cthulhu-full-ahead:active:not([disabled]) { background-color: #d02a28; box-shadow: inset 0 0 0 4px #ffd27a; }
+#cthulhu-full-ahead[disabled] { background-color: #251d2f; color: #a4b39c; box-shadow: none; text-shadow: none; filter: grayscale(1); cursor: default; }
 #cthulhu-callout { position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 1100; max-width: min(80vw, 560px);
   box-sizing: border-box; border: 2px solid #e8e0c8; border-radius: 0; background: rgba(10, 14, 16, 0.88); color: #f4ecd8;
   font-family: 'VT323', monospace; font-size: 22px; line-height: 24px; padding: 4px 10px; pointer-events: none; }
@@ -159,6 +161,11 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         const want = Math.round(box.r.top + line * box.s + 8);
         const h = callout.getBoundingClientRect?.().height || 0;
         callout.style.top = `${Math.max(Math.round(box.r.top + 8), Math.min(want, Math.round(bottom - h)))}px`;
+    };
+
+    const hideCallout = () => {
+        if (callout && callout.style.display !== 'none') callout.style.display = 'none';
+        calloutUntil = 0;
     };
 
     const tick = () => {
@@ -313,5 +320,5 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         hideCombatButtons(false);
     };
 
-    return { showButton, hideButton, callout: showCallout, tick, riseOverlay, hideCombatButtons, viewMetrics, onScreen, sync, trayAside, fadeHud, destroy };
+    return { showButton, hideButton, callout: showCallout, hideCallout, tick, riseOverlay, hideCombatButtons, viewMetrics, onScreen, sync, trayAside, fadeHud, destroy };
 }

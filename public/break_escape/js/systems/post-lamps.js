@@ -1,38 +1,53 @@
 /**
  * The Cthulhu fight's post lamps (opt-in: cthulhuFight.postLamps, read by resolveFightConfig in cthulhu-fight.js). One
  * small pixel-art lamp sits on each named post's sprite and shows whether that post helps (its lamp global equals
- * lampGreen, the same test as lampHelps): lit, it is bright green glass with a white glint and four short rays; unlit,
- * dark grey glass and no rays, so shape and brightness differ as well as colour. Whole pixels at the game's scale, no
+ * lampGreen, the same test as lampHelps): lit, it is green glass with a bright centre and short rays; unlit, a pale rim
+ * round a dark hollow with a small red X, so the two differ by shape as well as colour. Whole pixels at the game's scale, no
  * gradients or glow.
  *
- * Each lamp sits on its post's top edge, moved by the entry's dx/dy (world px), one small step above the post's depth
+ * Each lamp sits just above its post's top edge, moved by the entry's dx/dy (world px), one small step above the post's depth
  * so it sorts with its post. The globals are read every frame, so the lamps are right from the first frame in the room
  * and after a reload. A lamp shows only while the player is in the fight's room and its post's sprite is live; it is
  * hidden otherwise and destroyed with the scene.
  */
 
-/** The lamp, one character per pixel: o outline, b metal base, G lit glass, W glint, y ray, D dark glass, . none. */
+/** The lamp, one character per pixel: o outline, b metal base, G lit glass, W bright centre, y ray, P pale rim,
+ *  D hollow centre, X red cross, . none. */
 export const LAMP = Object.freeze({
     lit: Object.freeze([
-        '....y....',
-        '..ooooo..',
-        'y.oWGGo.y',
-        '..oGGGo..',
-        '..oGGGo..',
-        '.obbbbbo.',
-        '.ooooooo.'
+        '........y........',
+        '....ooooooooo....',
+        '...oGGGGGGGGGo...',
+        '...oGGGGGGGGGo...',
+        '...oGGGWWWGGGo...',
+        '...oGGWWWWWGGo...',
+        'yy.oGGWWWWWGGo.yy',
+        '...oGGWWWWWGGo...',
+        '...oGGGWWWGGGo...',
+        '...oGGGGGGGGGo...',
+        '...oGGGGGGGGGo...',
+        '..ooooooooooooo..',
+        '..obbbbbbbbbbbo..',
+        '..ooooooooooooo..'
     ]),
     dark: Object.freeze([
-        '.........',
-        '..ooooo..',
-        '..oDDDo..',
-        '..oDDDo..',
-        '..oDDDo..',
-        '.obbbbbo.',
-        '.ooooooo.'
+        '.................',
+        '....ooooooooo....',
+        '...oPPPPPPPPPo...',
+        '...oPDDDDDDDPo...',
+        '...oPDXDDDXDPo...',
+        '...oPDDXDXDDPo...',
+        '...oPDDDXDDDPo...',
+        '...oPDDXDXDDPo...',
+        '...oPDXDDDXDPo...',
+        '...oPDDDDDDDPo...',
+        '...oPPPPPPPPPo...',
+        '..ooooooooooooo..',
+        '..obbbbbbbbbbbo..',
+        '..ooooooooooooo..'
     ]),
-    colours: Object.freeze({ o: 0x141817, b: 0x55605c, G: 0x3fe04c, W: 0xe4ffdc, y: 0x8cf58a, D: 0x262e2b }),
-    overlap: 2,          // rows of the lamp's base that sit over the post's top edge
+    colours: Object.freeze({ o: 0x141817, b: 0x55605c, G: 0x3fe04c, W: 0xe4ffdc, y: 0x8cf58a, P: 0xd8e0d4, D: 0x1c2220, X: 0xe0382c }),
+    overlap: 0,          // rows over the post's top edge: none, so the lamp never covers the post's picture
     depthStep: 0.0005    // above the post's depth
 });
 

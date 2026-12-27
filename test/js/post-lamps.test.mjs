@@ -15,22 +15,27 @@ test('config: postLamps is opt-in; strings and objects accepted, unknown posts a
     assert.deepEqual(c.postLamps, { sonar: { object: 'post_sonar', dx: 0, dy: 0 }, wheel: { object: 'ship_wheel', dx: 3, dy: 0 } });
 });
 
-test('lit and unlit: same footprint, rays only when lit, lit glass much brighter, whole pixels', () => {
+test('lit and unlit: same footprint, different shapes, bright lit centre, pale rim and red X unlit, whole pixels', () => {
     const lit = lampPixels(true), dark = lampPixels(false);
     for (const [x, y] of [...lit, ...dark]) { assert.ok(Number.isInteger(x) && Number.isInteger(y)); }
-    assert.ok(lit.length > dark.length, 'the rays: a different shape');
-    const glass = (px, ch) => px.filter(([, , c]) => c === LAMP.colours[ch]);
-    assert.ok(glass(lit, 'G').length > 0 && glass(dark, 'G').length === 0);
-    assert.ok(lum(LAMP.colours.G) > lum(LAMP.colours.D) * 3);
-    const darkMax = Math.max(...dark.map(([, , c]) => lum(c)));
-    assert.ok(darkMax < 120, 'nothing bright on an unlit lamp');
-    assert.equal(new Set(LAMP.lit.map((r) => r.length)).size, 1);
+    const count = (px, ch) => px.filter(([, , c]) => c === LAMP.colours[ch]).length;
+    assert.ok(count(lit, 'G') > 0 && count(lit, 'W') > 0 && count(lit, 'y') > 0);
+    assert.equal(count(lit, 'X') + count(lit, 'P'), 0);
+    assert.equal(count(dark, 'G') + count(dark, 'W') + count(dark, 'y'), 0);
+    assert.ok(count(dark, 'P') > 0 && count(dark, 'D') > 0);
+    assert.equal(count(dark, 'X'), 9, 'a 5x5 cross');
+    assert.ok(lum(LAMP.colours.W) > lum(LAMP.colours.G), 'the centre is the bright part');
+    assert.ok(lum(LAMP.colours.P) > lum(LAMP.colours.D) * 4, 'the rim stands out from the hollow');
+    const rows = [...LAMP.lit, ...LAMP.dark];
+    assert.equal(new Set(rows.map((r) => r.length)).size, 1);
     assert.equal(LAMP.lit.length, LAMP.dark.length);
+    assert.ok(LAMP.lit[0].length >= 17 && LAMP.lit.length >= 14, 'about twice the old 9x7');
 });
 
-test('origin: centred on the post top, base overlapping it, dx/dy move it, whole pixels', () => {
+test('origin: centred above the post top, not over its picture, dx/dy move it, whole pixels', () => {
     const o = lampOrigin({ x: 100, y: 50, width: 29, height: 58 });
-    assert.deepEqual(o, { x: Math.round(100 + 14.5 - 4.5), y: 50 - LAMP.lit.length + LAMP.overlap });
+    assert.deepEqual(o, { x: Math.round(100 + 14.5 - LAMP.lit[0].length / 2), y: 50 - LAMP.lit.length });
+    assert.ok(o.y + LAMP.lit.length <= 50, 'ends at the post top');
     assert.deepEqual(lampOrigin({ x: 100, y: 50, width: 29, height: 58 }, 2, -3), { x: o.x + 2, y: o.y - 3 });
 });
 
