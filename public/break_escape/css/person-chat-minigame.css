@@ -1067,3 +1067,20 @@
 .minigame-container.pc-await-first-display {
     visibility: hidden;
 }
+
+/* Topic clues (plan B 5.3): a greyed choice keeps its label and its click (aria-disabled), a click puts
+   one nudge line under the menu; a hidden one stays in the DOM so the number labels keep their place. */
+.person-chat-choice-button[hidden] { display: none !important; }
+.person-chat-choice-button[data-greyed="true"] { opacity: 0.7; cursor: help; }
+.person-chat-choice-button[data-greyed="true"]:hover { color: #fff; border-color: #555; }
+.person-chat-choices-container .choice-nudge {
+    margin: 4px 0 0;
+    padding: 6px 10px;
+    border: 2px solid #8a8f9c;
+    border-radius: 0;
+    background-color: rgba(20, 20, 20, 0.9);
+    color: #fff;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.4;
+}

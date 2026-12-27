@@ -2879,3 +2879,18 @@
 }
 /* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
 .conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), a click puts one
+   nudge line above the replies; a hidden one stays in the DOM so the number labels keep their place. */
+.choice-button[data-greyed="true"] { opacity: 0.7; cursor: help; }
+.choice-button[data-greyed="true"]:hover { transform: none; }
+.choices-container .choice-nudge {
+    margin: 0 0 4px;
+    padding: 6px 10px;
+    border: 2px solid #000;
+    border-radius: 0;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.4;
+}
+.phone-terminal-theme .choice-nudge { border-color: #00ff41; color: #00ff41; }
