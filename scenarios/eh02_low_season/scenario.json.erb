@@ -40,7 +40,7 @@ v_door = lambda do |sign, south_of|
 end
 %>
 {
-  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them answer to something in the sea. Any two of these four: roof door after midnight, out to the harbour at night, business that does not add up, high water ringed. Put down the ones who answer to the sea. Leave the rest alone. Look around, talk to them, make your calls, then go to bed.",
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and some of them answer to something in the sea. Look for any two of these four: roof door after midnight, out to the harbour at night, business that does not add up, high water ringed. Knock out the ones who answer to the sea. Leave the rest alone. When you are done, go to bed.",
   "endGoal": "Find out which of the five answer to the sea, then get through the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "lobby",
@@ -323,9 +323,9 @@ v_case = {
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
     'solution' => v_g.to_h { |g| ["v_#{g}", g == 'samira' ? 'cultist' : nil] },
-    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the ones who answer to the sea. Leave the rest alone.', 'retry' => 0 },
-    'closeHint' => 'Put down anyone you are sure of. When you are done, go to bed in room 12.',
-    'closeRoute' => 'Go to bed in room 12 when you are ready. Anyone you have not put down is left alone.',
+    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the ones who answer to the sea. Leave the rest alone.', 'retry' => 0 },
+    'closeHint' => 'Knock out anyone you are sure of. When you are done, go to bed in room 12.',
+    'closeRoute' => 'Go to bed in room 12 when you are ready. Anyone you have not knocked out is left alone.',
     'boardView' => 'icons',
     'nudge' => true,
     'cultists' => { 'min' => 1, 'max' => 3 },
