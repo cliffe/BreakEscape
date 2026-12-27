@@ -502,10 +502,17 @@ export class CaptureLogMinigame extends MinigameScene {
         if (typeof handle !== 'function' || !item) return;
         handle(item);
         armReturn(this.holderId);
-        // A finding's reader opens straight away, or a tick later after a server check
-        if (!dressFinding(MinigameFramework.currentMinigame, this)) {
-            setTimeout(() => dressFinding(MinigameFramework.currentMinigame, this), 0);
-        }
+        this.dressWhenOpen(armed);
+    }
+
+    /**
+     * A finding's reader opens straight away, or after a server check: look again for a while,
+     * until it is dressed or this click's return listener is gone.
+     */
+    dressWhenOpen(listener, left = DRESS_TRIES) {
+        if (dressFinding(MinigameFramework.currentMinigame, this) || left <= 0 || armed !== listener) return;
+        const t = setTimeout(() => this.dressWhenOpen(listener, left - 1), DRESS_EVERY_MS);
+        t.unref?.();
     }
 
     getTestState() {
@@ -530,6 +537,8 @@ export class CaptureLogMinigame extends MinigameScene {
     }
 }
 
+const DRESS_EVERY_MS = 50;
+const DRESS_TRIES = 40; // 2 s of server check
 export const FINDING_CLASS = 'capture-log-finding';
 export const FINDING_BACK_TEXT = '< Capture log';
 

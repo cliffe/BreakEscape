@@ -908,6 +908,25 @@ test('fix3 33: a text reader opened from a finding gets "< Capture log" and its 
     while (MF.currentMinigame) MF.endMinigame(false, null);
 });
 
+test('m3: a finding whose reader opens after a server check is still dressed', async () => {
+    reset();
+    class SlowReader extends MinigameScene {
+        init() { super.init(); this.textFileData = { fileName: 'f' };
+            this.gameContainer.innerHTML = '<div class="text-file-window-header"></div>'; }
+    }
+    MF.registerScene('slow-reader', SlowReader);
+    window.handleObjectInteraction = () => setTimeout(() => MF.startMinigame('slow-reader', null, {}), 200);
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    click('item:cable_capture');
+    await new Promise((r) => setTimeout(r, 400));
+    const reader = MF.currentMinigame;
+    assert.ok(reader instanceof SlowReader);
+    assert.ok(reader.container.querySelector('.capture-log-back'));
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+    log.disarmReturn();
+});
+
 test('fix3 33: a reader with no text file data is left alone', () => {
     assert.equal(log.dressFinding({ container: document.createElement('div') }), false);
 });
