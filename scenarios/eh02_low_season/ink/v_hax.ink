@@ -174,10 +174,10 @@ Narrator: Out past the pier, in the dark, is Mother Hydra. The town worships her
 -> debrief_warning
 
 === debrief_warning ===
-~ hx_debrief_warned = true
 Agent HaX: Next is the debrief: what happened to each of them. It closes the case.
 + {not v_debrief_go} [Run the debrief.] -> run_debrief
 + [Give me a minute.]
+    ~ hx_debrief_warned = true
     Agent HaX: Take it. Message me when you're ready.
     #exit_conversation
     -> DONE
