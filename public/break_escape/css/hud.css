@@ -403,6 +403,151 @@ html .game-display-dialog {
     pointer-events: auto;
 }
 
+/* The tray's "more" cue with a count of the slots out of view ("+14", inventory.js
+   updateTrayOverflow): the count replaces the chevron (ui-themes.css #inventory-more) */
+#inventory-more[data-count]::before {
+    display: none;
+}
+
+#inventory-more .tray-more-count {
+    font-family: 'GNF', monospace;
+    font-size: calc(16px * var(--hud-zoom, 1));
+    line-height: 1;
+    color: #fff;
+    pointer-events: none;
+}
+
+/* The "All items" panel (ui/tray-panel.js): every carried item above the tray.
+   inline style sets right, bottom, max-width, max-height and the grid's columns. The clear shade
+   under it takes a tap outside: above every HUD control (the objectives panel is 1300), below barks
+   in a scene, tutorials and minigames (1400+) */
+#tray-panel-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 1310;
+    background: transparent;
+    touch-action: none;
+}
+
+#tray-panel-shade[hidden] {
+    display: none;
+}
+
+#tray-panel {
+    --tray-cell: max(44px, calc(60px * var(--hud-zoom, 1)));
+    position: fixed;
+    z-index: 1311;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    border: 2px solid #fff;
+    border-radius: 0;
+    background: rgb(20 22 40 / 94%);
+    font-family: 'GNF', monospace;
+    font-size: calc(16px * var(--hud-zoom, 1));
+    color: #fff;
+    touch-action: manipulation;
+}
+
+#tray-panel[hidden] {
+    display: none;
+}
+
+#tray-panel .tray-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-left: 8px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+/* width 0 and grow: a long item name never widens the panel */
+#tray-panel .tray-panel-title {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 5em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#tray-panel .tray-panel-x {
+    flex: none;
+    width: max(44px, calc(44px * var(--hud-zoom, 1)));
+    height: max(44px, calc(44px * var(--hud-zoom, 1)));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 2px solid rgba(255, 255, 255, 0.5);
+    border-radius: 0;
+    background: none;
+    color: #fff;
+    font-family: 'GNF', monospace;
+    font-size: calc(16px * var(--hud-zoom, 1));
+    cursor: pointer;
+}
+
+#tray-panel .tray-panel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, var(--tray-cell));
+    gap: 4px;
+    padding: 6px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+}
+
+#tray-panel .tray-panel-item {
+    position: relative;
+    width: var(--tray-cell);
+    height: var(--tray-cell);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    border-radius: 0;
+    background: rgb(149 157 216 / 80%);
+    cursor: pointer;
+}
+
+#tray-panel .tray-panel-item img {
+    width: calc(48px * var(--hud-zoom, 1));
+    height: calc(48px * var(--hud-zoom, 1));
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+#tray-panel .tray-panel-item:hover,
+#tray-panel .tray-panel-x:hover {
+    border-color: #fff;
+}
+
+#tray-panel .tray-panel-item:focus-visible,
+#tray-panel .tray-panel-x:focus-visible {
+    border-color: #fff;
+    outline: 2px solid #fff;
+    outline-offset: -6px;
+}
+
+#tray-panel .tray-panel-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: calc(16px * var(--hud-zoom, 1));
+    padding: 0 2px;
+    background: #c0392b;
+    font-size: calc(16px * var(--hud-zoom, 1));
+    line-height: 1;
+    text-align: center;
+    pointer-events: none;
+}
+
 .inventory-slot {
     min-width: 64px;
     height: 64px;

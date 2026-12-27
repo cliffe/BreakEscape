@@ -1,0 +1,25 @@
+{
+  "scenario": "test_tide_talk_close",
+  "start_room": "tc_hall",
+  "nodes": [
+    {
+      "id": "tc_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tc_yard",
+      "label": "Yard",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "tc_hall",
+      "to": "tc_yard",
+      "soft": false
+    }
+  ]
+}
