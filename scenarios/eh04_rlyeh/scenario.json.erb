@@ -1,0 +1,804 @@
+<%
+# Rough eh04 (ROUGH_EH04.md, ids in D1_IDS.md). Every code here is dealt per game and drawn without reading roles.
+# Lambdas only (no def), v_ prefix, rendered with to_json, never in a spoken line.
+require 'securerandom'
+v_rng = Random.new(SecureRandom.random_number(2**62))
+v_words = %w[sounding ballast hawser davit fathom swell shoal reef lantern tideway mooring gunwale]
+v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
+# No two locks may share a secret: words are dealt off a shuffled copy, and a numeric code is redrawn if taken.
+v_word_deck = v_words.shuffle(random: v_rng)
+v_word = -> { v_word_deck.shift + v_digits.call(2) }
+v_codes = []
+v_code = lambda do
+  c = v_digits.call(4)
+  c = v_digits.call(4) while v_codes.include?(c)
+  v_codes << c
+  c
+end
+v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
+
+v_bridge_login      = v_word.call
+v_engine_login      = v_word.call
+v_safe_pin          = v_code.call
+v_bell_password     = v_word.call
+v_chart_locker_code = v_code.call
+v_hut_box_code      = v_code.call
+v_master_card       = 'RLYEH-MASTER-01'
+# run_deck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
+v_run_deck          = SecureRandom.hex(8)
+v_lifejacket_pins = v_pins.call # lifejacket_locker, captain_key
+v_drawer_pins     = v_pins.call # radio spares drawer, spares_drawer_key (Ito)
+v_incident_pins   = v_pins.call # incident_locker, incident_key (Pilar)
+v_bag_pins        = v_pins.call # kit_bag_<s> x5, bag_key_ring (Pilar)
+v_distress_pins   = v_pins.call # distress_locker, distress_key (Karimi)
+v_hut_pins        = v_pins.call # lab_hut door, hut_key (C2 places it)
+v_comms_box_pins  = v_pins.call # C2
+
+v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
+v_ink = ->(n) { "scenarios/eh04_rlyeh/ink/r_#{n}.json" }
+# Cast voices, shared by every record a character speaks from. The Handler and narrator (both Charon) are written
+# on their own records.
+v_voice = {
+  'captain' => ['Gacrux', "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace."],
+  'kit' => ['Puck', "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace."],
+  'solheim' => ['Kore', "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace."],
+  'brooks' => ['Despina', "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace."],
+  'bell' => ['Iapetus', 'A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.'],
+  'ito' => ['Achird', "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace."],
+  'karimi' => ['Enceladus', 'A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.'],
+  'pilar' => ['Vindemiatrix', "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace."],
+  'clerk' => ['Schedar', "A supply ship's radio clerk. Bored and pedantic; a flat, even pace."]
+}.transform_values { |name, style| { 'name' => name, 'style' => style, 'language' => 'en-GB' }.to_json }
+v_crew = lambda do |s, name, sprite, x, y, held = []|
+  <<~J.strip
+    { "id": #{s.to_json}, "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
+      "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
+      "voice": #{v_voice.fetch(s)},
+      "behavior": #{v_fight}, "itemsHeld": #{held.to_json} }
+  J
+end
+# A helped cultist's second placement on door_steps, hidden until pq_<s>_helped.
+v_steps = lambda do |s, name, sprite, x, y|
+  <<~J.strip
+    { "id": "#{s}_steps", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
+      "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call('steps').to_json}, "currentKnot": "start",
+      "voice": #{v_voice.fetch(s)},
+      "nonCombatant": true, "hiddenIf": "!globalVars.pq_#{s}_helped",
+      "eventMappings": [
+        { "eventPattern": "room_entered:door_steps", "condition": "globalVars.pq_#{s}_helped", "setVisible": true },
+        { "eventPattern": "global_variable_changed:pq_#{s}_helped", "condition": "globalVars.pq_#{s}_helped", "setVisible": true } ] }
+  J
+end
+%>
+{
+  "scenario_brief": "Your ship has stopped off a drowned island. Some of the five crew answer to something under it. Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag. Put down the ones who answer to the island. Leave the rest alone. When you are done, sound the muster call on the bridge.",
+  "endGoal": "Find out which of the five answer to the island, then sound the muster.",
+  "show_scenario_brief": "on_resume",
+  "startRoom": "bridge",
+  "narrator": { "id": "narrator", "skipTextValidation": true,
+    "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
+  "startPosition": { "x": 5, "y": 6 },
+<%# Last entry whose global holds wins: the bridge by the muster alarm after the stamp, then the run deck once entered.
+    Feet boxes checked against the maps: bridge (2,4) sat in the left table and the recorder dock; run deck (5,6) in the porch's south box. %>
+  "resumeSpawn": [
+    { "room": "bridge", "x": 3.5, "y": 3, "whenGlobal": "pq_finale" },
+    { "room": "run_deck", "x": 4, "y": 5.5, "whenGlobal": "r_on_run_deck" }
+  ],
+  "combat": { "respawnCheckpoint": [
+    { "room": "bridge", "x": 3.5, "y": 3, "whenGlobal": "pq_finale" },
+    { "room": "run_deck", "x": 4, "y": 5.5, "whenGlobal": "r_on_run_deck" }
+  ] },
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
+  "startItemsInInventory": [
+    { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
+      "npcIds": ["handler"], "observations": "My number's on speed dial." },
+    { "type": "case-file", "id": "rlyeh_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
+      "observations": "Your casebook. What you find on each of the crew goes in here.",
+      "minigameData": { "mode": "deduction" } }
+  ],
+  "globalVariables": {
+    "cap_rules_told": false,
+    "cap_asked_night": false,
+    "cap_asked_engine": false,
+    "cap_key_given": false,
+    "cap_pin_given": false,
+    "cap_login_given": false,
+    "kit_asked_tools": false,
+    "kit_pick_lent": false,
+    "pilar_asked_bags": false,
+    "pilar_asked_locker": false,
+    "pilar_ring_given": false,
+    "pilar_key_given": false,
+    "bell_pw_given": false,
+    "ito_key_given": false,
+    "karimi_key_given": false,
+    "clerk_con_won": false,
+    "clerk_code_given": false,
+    "pq_last_bell": false,
+    "rite_call": 0,
+    "pq_ram_stub_done": false,
+    "pq_finale": false,
+    "deduction_closed": false,
+<% %w[solheim brooks bell ito karimi].each do |s| %>
+    "deduction_verdict_<%= s %>": "",
+    "deduction_outcome_<%= s %>": "",
+    "deduction_decidable_<%= s %>": false,
+<% %w[e c p k].each do |c| %>    "se_intel_<%= s %>_<%= c %>": false,
+<% end %><% %w[p k].each do |c| %>    "se_intel_hs_<%= s %>_<%= c %>": false,
+<% end %>
+    "pq_<%= s %>_handed": false,
+    "pq_<%= s %>_revealed": false,
+    "pq_<%= s %>_seen": false,
+    "pq_<%= s %>_helped": false,
+    "pq_<%= s %>_lost": false,
+    "pq_<%= s %>_beaten": false,
+    "pq_<%= s %>_wronged": false,
+    "pq_<%= s %>_taken": false,
+    "pq_<%= s %>_refused": "",
+    "pq_<%= s %>_ready": false,
+    "pq_<%= s %>_early": false,
+<% end %>
+    "r_recorder_docked": false,
+    "r_on_run_deck": false,
+    "r_in_engine_room": false,
+<% %w[engine_controller contact_sheet bridge_pc bell_laptop chart_locker comms_box feed_viewer kit_bag].each do |c| %>    "r_seen_<%= c %>": false,
+<% end %>    "rlyeh_grade": "",
+    "rlyeh_lost_ids": "",
+    "r_wronged_n": 0,
+    "r_standing_n": 0,
+    "r_altar_n": 0
+  },
+  "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
+
+<%# ===== The case: people, hearsay facts, deduction with roleSets, quests, accusation. Cells, templates, texts, requiredLocks and dealVars are C2's. ===== %>
+<%
+v_s = %w[solheim brooks bell ito karimi]
+v_first = { 'solheim' => 'Ingrid', 'brooks' => 'Aaliyah', 'bell' => 'Marcus', 'ito' => 'Jun', 'karimi' => 'Hamid' }
+v_full = { 'solheim' => 'Ingrid Solheim', 'brooks' => 'Aaliyah Brooks', 'bell' => 'Dr Marcus Bell', 'ito' => 'Jun Ito', 'karimi' => 'Hamid Karimi' }
+v_role = { 'solheim' => 'Helm', 'brooks' => 'Engineer', 'bell' => 'Surveyor', 'ito' => 'Radio officer', 'karimi' => 'Lookout' }
+v_slot_names = { 'P' => 'errand', 'K' => 'kit bag' }
+
+# Ten hearsay cards, one per P and K cell. Teller i tells (i+1)'s errand and (i+4)'s kit bag, so nobody tells
+# about themselves or twice about one person. The wording is in roleSets.hearsay below.
+v_cards = v_s.each_with_index.flat_map do |teller, i|
+  [[v_s[(i + 1) % 5], 'P', teller], [v_s[(i + 4) % 5], 'K', teller]]
+end
+v_facts = {}
+v_cards.each do |subj, sl, teller|
+  v_facts["hs_#{subj}_#{sl.downcase}"] = {
+    'text' => "#{v_first[teller]} told you something about #{v_first[subj]}.",
+    'label' => "#{v_full[teller]} says something about #{v_first[subj]}'s #{v_slot_names[sl]}.",
+    'subject' => subj, 'source' => teller,
+    'hearsay' => { 'suspect' => subj, 'clue' => "#{sl.downcase}_mark", 'slot' => sl, 'source' => teller }
+  }
+end
+
+# D2: the 20 cells. Change times are drawn from six without reading roles; no time is used twice (RLYEH_CLUE_MATRIX s4).
+v_times = %w[09:10 09:40 10:10 10:40 11:10 11:40].shuffle(random: v_rng)
+v_e_time = v_s.zip(v_times).to_h
+# Bell's laptop time is the sixth, spare time, so it never matches a member's engine-room time (R13).
+v_b_time = v_times[5]
+# Where each record sits: container => [place, room].
+v_place = {
+  'engine_controller' => ['Engine controller, engine room', 'engine_room'], 'contact_sheet' => ['Contact sheet, lab hut', 'lab_hut'],
+  'recorder_dock' => ['Recorder dock, bridge', 'bridge'], 'bridge_pc' => ['Bridge PC, bridge', 'bridge'],
+  'bell_laptop' => ["Bell's laptop, mess", 'mess'], 'chart_locker' => ['Chart-table locker, bridge', 'bridge'],
+  'comms_box' => ['Comms box, square', 'square'], 'feed_viewer' => ['Feed viewer, bridge', 'bridge']
+}
+v_s.each { |s| v_place["kit_bag_#{s}"] = ["#{v_first[s]}'s kit bag, brig", 'brig'] }
+# Mark and clean texts: RLYEH_CLUE_MATRIX section 4, word for word (italics markers dropped).
+# id => [member, slot, mark, clean, name, container]
+v_slips = {}
+v_s.each do |s|
+  n = v_first[s]
+  v_slips["buffer_#{s}"] = [s, 'E', "At #{v_e_time[s]} a setting changed under the shared login. #{n}'s card opened the engine room three minutes before.",
+                            "None of #{n}'s card opens falls near a change.", "Door buffer: #{n}", 'engine_controller']
+  v_slips["sheet_#{s}"] = [s, 'C', "The camp's contact sheet lists #{n}, with notes on what they do aboard.",
+                           "#{n} is not on the camp's contact sheet.", "Contact sheet: #{n}", 'contact_sheet']
+  v_slips["bag_#{s}"] = [s, 'K', "In #{n}'s kit bag: a hand-drawn map of this basin, with the Orme's berth marked.",
+                         "In #{n}'s kit bag: wet clothes, a torch and nothing about this place.", "Inside #{n}'s kit bag", "kit_bag_#{s}"]
+end
+{
+  'recorder_solheim' => ['solheim', 'The depth alarm was muted from the Skerry\'s wheel panel, in Ingrid\'s watch, an hour before the lift.',
+                         "The depth alarm was muted by a command over the charter firm's link. Nobody touched the wheel panel.", 'Voyage recorder', 'recorder_dock'],
+  'mail_brooks' => ['brooks', "The 08:40 email came from a look-alike of the charter firm's address. Brooks's account answered it with the engine's alarm codes.",
+                    "Brooks's account forwarded the email to the captain with one line: 'Who else has this?'", 'Link mail log', 'bridge_pc'],
+  'laptop_bell' => ['bell', "His laptop sent the city chart to an address on the camp's network at #{v_b_time}.",
+                    'The chart came by email from the charter firm. His laptop has sent nothing since.', "Bell's sent items", 'bell_laptop'],
+  'radiolog_ito' => ['ito', "Two of his unlogged messages went to the supply ship's call sign.",
+                     'Every unlogged message went to one number in Osaka.', 'Sent list', 'chart_locker'],
+  'router_ito' => ['ito', "The camp router's list shows Jun's handset joining by itself at first light.",
+                   "Jun's handset is not on the camp router's client list.", 'Camp router clients', 'comms_box'],
+  'posts_karimi' => ['karimi', "His posts thank 'the friends of the Door' for a commission, the week before he joined the Skerry.",
+                     'His posts show the carving and a hundred strangers who dreamed the same skyline.', "Hamid's posts", 'feed_viewer']
+}.each { |id, (s, mark, clean, name, c)| v_slips[id] = [s, 'P', mark, clean, name, c] }
+v_slip = lambda do |id|
+  # The authored text stays blank: the deal writes each slip's words (roleSets.texts).
+  name = v_slips.fetch(id)[4]
+  # onRead is what makes the read count: without it no item_picked_up is sent. One neutral flag per container.
+  box = v_slips.fetch(id)[5].sub(/\Akit_bag_.*/, 'kit_bag')
+  { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true, 'addToNotes' => true,
+    'noticeStyle' => 'paper', 'text' => 'Nothing entered.', 'onRead' => { 'setVariable' => { "r_seen_#{box}" => true } } }
+end
+# The recorder dock has no slip: docking the recorder sets r_recorder_docked, and its trigger grants the cell.
+v_slips_in = ->(c) { v_slips.select { |id, v| v[5] == c && c != 'recorder_dock' }.keys.map { |id| v_slip.call(id) } }
+v_trig = ->(id) { id == 'recorder_solheim' ? 't_r_recorder_dock' : "t_r_#{id}" }
+
+# Example deal (the server deals per game): Solheim marked on P and K, Brooks a herring on E, all else clean.
+v_example_clue = lambda do |s, sl|
+  [%w[solheim P], %w[solheim K], %w[brooks E]].include?([s, sl]) ? "#{sl.downcase}_mark" : "#{sl.downcase}_clean"
+end
+v_slot_word = { 'E' => 'engine room', 'C' => 'contact sheet', 'P' => 'errand', 'K' => 'kit bag' }
+v_s.each do |s|
+  %w[E C P K].each do |sl|
+    routes = v_slips.select { |_, v| v[0] == s && v[1] == sl }.map do |id, v|
+      place, room = v_place.fetch(v[5])
+      { 'via' => 'trigger', 'id' => v_trig.call(id), 'place' => place, 'room' => room }
+    end
+    v_facts["#{s}_#{sl.downcase}"] = {
+      'text' => "#{v_first[s]}: #{v_slot_word[sl]}.", 'label' => "#{v_first[s]}, #{v_slot_word[sl]}",
+      'subject' => s, 'source' => s,
+      'deduction' => { 'suspect' => s, 'clue' => v_example_clue.call(s, sl), 'routes' => routes }
+    }
+  end
+end
+# One slot's texts for a member, joined: i = 2 mark, 3 clean.
+v_by = ->(s, sl, i) { v_slips.select { |_, v| v[0] == s && v[1] == sl }.values.map { |v| v[i] }.join(' ') }
+
+v_pairs = %w[e_mark c_mark p_mark k_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
+
+v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
+# D3_CREDITS.md word for word. Each line holds at every grade: none says whether the Door opened.
+v_credit = {
+  'solheim' => {
+    'beaten' => "Ingrid Solheim was put down and taken to the brig. Her chain never went round the Orme's wheel.",
+    'wronged' => "Ingrid Solheim was locked up for something she never did. Her only mistake was the Skerry's alarm.",
+    'handed_cultist' => "Ingrid Solheim took the Skerry's recorder off the ship and climbed the Door steps to watch.",
+    'helped_innocent' => "Ingrid Solheim kept the Skerry's recorder by the wheel and went through it, number by number.",
+    'standing' => "Ingrid Solheim was a cultist, and she was never caught. She brought a chain aboard for the Orme's wheel.",
+    'untouched' => "Ingrid Solheim stood her watch at the Orme's wheel and checked every number on the screen.",
+    'errand_open' => "Ingrid Solheim never got the Skerry's recorder back. She steered without it."
+  },
+  'brooks' => {
+    'beaten' => "Aaliyah Brooks ended the night in the brig, well away from the engine's trip switch.",
+    'wronged' => 'Aaliyah Brooks was locked up for something she never did. Seven people had that login.',
+    'handed_cultist' => 'Aaliyah Brooks got the engine login on paper, and the engine answered to her. Then she walked up to the Door.',
+    'helped_innocent' => 'Aaliyah Brooks got her printout and swore nobody would share the engine login again.',
+    'standing' => "Aaliyah Brooks answered to the island and walked free. She stood by the engine's trip switch all morning.",
+    'untouched' => "Aaliyah Brooks minded the Orme's engine and complained about the shared login to anyone who would listen.",
+    'errand_open' => 'Aaliyah Brooks never got the 08:40 email on paper. It stayed in her inbox.'
+  },
+  'bell' => {
+    'beaten' => 'Dr Marcus Bell was knocked down and held in the brig. No false ranges reached the bridge from him.',
+    'wronged' => "Dr Marcus Bell was locked up for something he never did. He still didn't trust that chart.",
+    'handed_cultist' => 'Dr Marcus Bell got his survey stick back, fed his ranges to the sonar, and went to stand on the Door steps.',
+    'helped_innocent' => "Dr Marcus Bell checked the charterer's chart against his own ranges, line by line.",
+    'standing' => 'Dr Marcus Bell was one of the cultists, and he stayed free. He called his own depths to the bridge, unchecked.',
+    'untouched' => 'Dr Marcus Bell called a depth every half minute and never lost count.',
+    'errand_open' => "Dr Marcus Bell's survey stick never came back to him. He called the depths from memory."
+  },
+  'ito' => {
+    'beaten' => "Jun Ito was put in the brig. Nobody jammed the Orme's radio.",
+    'wronged' => "Jun Ito was locked up for something he never did. He'd only been calling his daughter.",
+    'handed_cultist' => 'Jun Ito got his spare handset and sounded the horn for them. Then he walked up the Door steps.',
+    'helped_innocent' => 'Jun Ito kept the spare handset at the set and talked to Hana without missing a call.',
+    'standing' => 'Jun Ito was a cultist, and nobody caught him. He sat at the radio and chose which calls went out.',
+    'untouched' => 'Jun Ito answered every call that came in, and rang Hana when he could.',
+    'errand_open' => "Jun Ito's spare handset never reached him. He never left the set."
+  },
+  'karimi' => {
+    'beaten' => 'Hamid Karimi spent the night in the brig. His lamp showed nobody where to climb aboard.',
+    'wronged' => "Hamid Karimi was locked up for something he never did. He'd only dreamed the city, like thousands of others.",
+    'handed_cultist' => 'Hamid Karimi got his signal lamp and flashed it at the city three times. Then he climbed the Door steps.',
+    'helped_innocent' => 'Hamid Karimi hung his lamp at the lookout and watched the water.',
+    'standing' => 'Hamid Karimi answered to the island, and he was never caught. He watched the water for the ones from the sea.',
+    'untouched' => 'Hamid Karimi kept the lookout and called out everything he saw.',
+    'errand_open' => 'Hamid Karimi never got his signal lamp. He kept the lookout by eye.'
+  }
+}
+
+v_case = {
+  'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
+              [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
+               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' },
+               { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => "Skerry's bosun" },
+               { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
+  'intelFacts' => v_facts,
+  'deduction' => {
+    'title' => 'Who answers to the island?',
+    'verdictNoun' => { 'guilty' => 'Answers to the island', 'clear' => 'Clear' },
+    'suspects' => v_s,
+    'slots' => [
+      { 'id' => 'E', 'icon' => 'slot-where', 'label' => 'Engine room', 'perSuspect' => 'exactlyOne' },
+      { 'id' => 'C', 'icon' => 'slot-device', 'label' => 'Contact sheet', 'perSuspect' => 'exactlyOne' },
+      { 'id' => 'P', 'icon' => 'slot-has', 'label' => 'Errand', 'perSuspect' => 'exactlyOne' },
+      { 'id' => 'K', 'icon' => 'slot-access', 'label' => 'Kit bag', 'perSuspect' => 'exactlyOne' }
+    ],
+    'clues' => {
+      'e_mark' => { 'icon' => 'stairs', 'slot' => 'E', 'label' => 'In the engine room off watch', 'clause' => 'was in the engine room with no reason to be' },
+      'e_clean' => { 'icon' => 'stairs/none', 'slot' => 'E', 'label' => 'Not in the engine room' },
+      'c_mark' => { 'icon' => 'phone', 'slot' => 'C', 'label' => "On the hut's contact sheet", 'clause' => "is on the hut's contact sheet" },
+      'c_clean' => { 'icon' => 'phone/none', 'slot' => 'C', 'label' => 'Not on the sheet' },
+      'p_mark' => { 'icon' => 'briefcase', 'slot' => 'P', 'label' => 'Errand does not add up', 'clause' => 'has an errand that does not add up' },
+      'p_clean' => { 'icon' => 'briefcase/none', 'slot' => 'P', 'label' => 'Errand checks out' },
+      'k_mark' => { 'icon' => 'tide', 'slot' => 'K', 'label' => 'Something wrong in the kit bag', 'clause' => 'has something wrong in their kit bag' },
+      'k_clean' => { 'icon' => 'tide/none', 'slot' => 'K', 'label' => 'Nothing in the kit bag' }
+    },
+    'profiles' => [
+      { 'id' => 'cultist', 'label' => 'Answers to the island',
+        'text' => "Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag.",
+        'rule' => { 'any' => v_pairs } }
+    ],
+    'brief' => { 'source' => 'scenario_brief' },
+    'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
+    'solution' => v_s.to_h { |s| [s, s == 'solheim' ? 'cultist' : nil] },
+    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the ones who answer to the island. Leave the rest alone.', 'retry' => 0 },
+    'closeHint' => 'Put down anyone you are sure of. When you are done, sound the muster call on the bridge.',
+    'closeRoute' => 'Sound the muster call on the bridge when you are ready. Anyone you have not dealt with stays as they are.',
+    'boardView' => 'icons',
+    'nudge' => true,
+    'cultists' => { 'min' => 1, 'max' => 3 },
+    'gate' => 0,
+    # The validator wants a tier list for a quests case; there is no doom in the rough version.
+    'tiers' => [{ 'at' => 0, 'label' => 'Slack water' }],
+    'roleSets' => {
+      'cells' => v_s.to_h { |s| [s, %w[E C P K].to_h { |sl| [sl, "#{s}_#{sl.downcase}"] }] },
+      'questOnly' => v_s.to_h { |s| [s, %w[P K]] },
+      'rules' => { 'marksPerCultist' => 2, 'maxGeneralMarks' => 1, 'herrings' => [1, 2], 'herringMarks' => 1,
+                   'hearsayTrue' => 0.75, 'stepsPerMember' => 2, 'questConfirm' => 'vouch' },
+      # No doom in the rough version.
+      'tide' => {},
+      'templates' => %w[E C P K].to_h do |sl|
+        [sl, { 'mark' => { 'clue' => "#{sl.downcase}_mark", 'lines' => ["{#{sl}_MARK}"] },
+               'clean' => { 'own' => { 'clue' => "#{sl.downcase}_clean", 'lines' => ["{#{sl}_CLEAN}"] } } }]
+      end,
+      'texts' => v_slips.reject { |id, _| id == 'recorder_solheim' }.map { |id, (s, sl, mark, clean)| { 'id' => id, 'member' => s, 'slot' => sl, 'field' => 'text', 'mark' => mark, 'clean' => { 'own' => clean } } },
+      'cleanFor' => v_s.to_h { |s| [s, %w[E C P K].to_h { |sl| [sl, ['own']] }] },
+      'dealVars' => v_s.to_h do |s|
+        [s, %w[E C P K].each_with_object({ 'NAME' => v_first[s], 'time' => v_e_time[s], 'setting' => 'engine alarm' }) do |sl, h|
+          h["#{sl}_MARK"] = v_by.call(s, sl, 2)
+          h["#{sl}_CLEAN"] = v_by.call(s, sl, 3)
+        end]
+      end,
+      'documents' => {
+        'door_buffer' => { 'slot' => 'E', 'members' => v_s },
+        'contact_sheet' => { 'slot' => 'C', 'members' => v_s }
+      },
+      # Written by hand (ROUGH_EH04 s5): each lock and its two routes. hut_key_box (one way in) stays out.
+      'requiredLocks' => {
+        'lifejacket_locker' => %w[captain_key lockpick],
+        'engine_room_door' => %w[master_card spare_engine_card],
+        'engine_controller' => %w[engine_mail job_note],
+        'captain_safe' => %w[safe_pin_note incident_card],
+        'bridge_pc' => %w[bridge_login_note incident_card],
+        'spares_drawer' => %w[spares_drawer_key lockpick],
+        'incident_locker' => %w[incident_key lockpick],
+        'kit_bag_solheim' => %w[lockpick bag_key_ring], 'kit_bag_brooks' => %w[lockpick bag_key_ring],
+        'kit_bag_bell' => %w[lockpick bag_key_ring], 'kit_bag_ito' => %w[lockpick bag_key_ring],
+        'kit_bag_karimi' => %w[lockpick bag_key_ring],
+        'lab_hut_door' => %w[freeze_spray hut_key],
+        'distress_locker' => %w[distress_key lockpick]
+      },
+      # Rumour lines: D3_RUMOURS.md word for word; the teller's ink speaks the same line.
+      'hearsay' => v_cards.map do |subj, sl, teller|
+        said = {
+          'hs_brooks_p' => ['Aaliyah answered an email at breakfast and hid the screen.', 'Aaliyah took an email straight up to the captain.'],
+          'hs_karimi_k' => ["I saw a map in Hamid's bag. It looked like this basin.",'Hamid packed wet clothes and a torch. Nothing else.'],
+          'hs_bell_p' => ["Bell's laptop was sending all morning. Light never stopped.", "Bell's laptop sat idle all morning. Not one blink."],
+          'hs_solheim_k' => ["Ingrid had a map of this basin on the Skerry's chart table.", "I watched Ingrid pack. Clothes and a torch, that's it."],
+          'hs_ito_p' => ['Jun was on the radio at dawn, reading out our position.', 'Jun was on the radio at dawn, talking to a little girl.'],
+          'hs_brooks_k' => ["Aaliyah's bag fell open on the mud. There was a map in it.", "Aaliyah's bag fell open on the mud. Clothes and a torch."],
+          'hs_karimi_p' => ["Somebody paid Hamid for that carving. He won't say who.", 'Hamid showed me his posts. Hundreds dreamed that skyline.'],
+          'hs_bell_k' => ['Bell folded a map into his bag before we left the Skerry.', "I carried Bell's bag over the mud. Clothes and a torch."],
+          'hs_solheim_p' => ["Last night I saw Ingrid's hand on the alarm panel.", 'Last night Ingrid was shouting that the alarm was dead.'],
+          'hs_ito_k' => ['Jun was marking a map on the walk over. Then he bagged it.', "Jun's bag was light. Wet clothes and a torch, he said."]
+        }.fetch("hs_#{subj}_#{sl.downcase}")
+        { 'id' => "hs_#{subj}_#{sl.downcase}", 'dealFrom' => { 'subject' => subj, 'slot' => sl },
+          'saysGlobal' => "r_hs_mark_#{subj}_#{sl.downcase}",
+          'text' => { 'mark' => said[0], 'clean' => said[1] },
+          'said' => { 'mark' => said[0], 'clean' => said[1] },
+          'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
+      end
+    },
+    'quests' => v_s.to_h do |s|
+      item, title, want, room, look_p, look_k = {
+        'solheim' => ['solheim_recorder', "Ingrid's recorder", "Ingrid's errand: bring her the recorder from the radio spares drawer.", 'bridge', 'Check her errand', 'Look in her kit bag'],
+        'brooks' => ['brooks_email_print', "Aaliyah's printout", "Aaliyah's errand: bring her the email from the bridge printer.", 'mess', 'Check her errand', 'Look in her kit bag'],
+        'bell' => ['bell_survey_stick', "Marcus's survey USB stick", "Marcus's errand: bring him his survey USB stick.", 'mess', 'Check his errand', 'Look in his kit bag'],
+        'ito' => ['ito_handset', "Jun's handset", "Jun's errand: bring him the handset from the radio spares drawer.", 'bridge', 'Check his errand', 'Look in his kit bag'],
+        'karimi' => ['karimi_lamp', "Hamid's lamp", "Hamid's errand: bring him the lamp from the distress locker.", 'open_deck', 'Check his errand', 'Look in his kit bag']
+      }.fetch(s)
+      [s, { 'title' => title, 'want' => want, 'room' => room, 'item' => item,
+            'steps' => [{ 'kind' => 'cell', 'id' => "#{s}_p", 'label' => look_p },
+                        { 'kind' => 'cell', 'id' => "#{s}_k", 'label' => look_k }],
+            'cells' => { '0' => ['P'], '1' => ['K'] }, 'reward' => [],
+            'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] }]
+    end,
+    'accusation' => {
+      'fedAt' => 5,
+      'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
+      'finaleRoom' => 'run_deck',
+      # The server unlocks run_deck at the stamp; this tells the browser, so the door opens without a reload.
+      'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'run_deck' }] },
+      'finaleGlobals' => { 'rlyeh_grade' => 'grade', 'rlyeh_lost_ids' => 'lost_ids', 'r_wronged_n' => 'wronged', 'r_standing_n' => 'standing', 'r_altar_n' => 'altar' },
+      'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
+    }
+  }
+}
+%>
+  "social": <%= JSON.pretty_generate(v_case) %>,
+
+<%# ===== D2: objects, locks, keys and evidence (ROUGH_EH04 s5, s6, s8). ===== %>
+<%
+v_at = ->(h, x, y) { h.merge('position' => { 'x' => x, 'y' => y }) }
+v_box = lambda do |type, id, name, sprite, x, y, obs, contents, lock = {}|
+  v_at.call({ 'type' => type, 'id' => id, 'name' => name, 'takeable' => false, 'sprite' => sprite,
+              'locked' => !lock.empty?, 'observations' => obs }.merge(lock).merge('contents' => contents), x, y)
+end
+v_item = lambda do |id, name, sprite, text, obs|
+  { 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => true, 'readable' => true, 'addToNotes' => false,
+    'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }
+end
+v_password = ->(code) { { 'lockType' => 'password', 'requires' => code } }
+v_pin = ->(code) { { 'lockType' => 'pin', 'requires' => code } }
+v_key_lock = ->(id, pins) { { 'lockType' => 'key', 'requires' => id, 'keyPins' => pins } }
+v_key = lambda do |id, name, pins, obs, opens = id|
+  { 'type' => 'key', 'id' => id, 'opens_lock' => opens, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
+end
+v_paper = lambda do |id, name, text, obs|
+  { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true, 'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }
+end
+v_engine_mail = "08:40, from the charter firm: Engine alarm check today. Shared engine login: #{v_engine_login}"
+# The five errand items (ROUGH_EH04 s8).
+v_items = {
+  'solheim_recorder' => v_item.call('solheim_recorder', 'Voyage recorder', 'hq_recorder1',
+                                    "A voyage recorder in a padded case. SKERRY on the label.", "The Skerry's voyage recorder."),
+  'brooks_email_print' => v_item.call('brooks_email_print', 'Printed email', 'notes_clip1', v_engine_mail, 'The 08:40 email, printed.'),
+  'bell_survey_stick' => v_item.call('bell_survey_stick', 'Survey USB stick', 'usb_storage_swivel',
+                                     "A USB stick holding the Skerry's depth ranges. M. BELL on the label.", "Bell's survey USB stick."),
+  'ito_handset' => v_item.call('ito_handset', 'Radio handset', 'phone4', 'A spare radio handset. J. ITO on tape.', "Jun's spare handset."),
+  'karimi_lamp' => v_item.call('karimi_lamp', 'Signal lamp', 'eh_lodge_storm_lantern', 'A lookout\'s signal lamp. H.K. scratched on the base.', "Hamid's signal lamp.")
+}
+v_objs = {
+  'bridge' => [
+    v_box.call('pc', 'bridge_pc', 'Bridge PC', 'pc', 4, 2.5, 'The bridge PC. It runs on the bridge login.',
+               v_slips_in.call('bridge_pc') +
+                 [v_paper.call('engine_mail', 'The 08:40 email', v_engine_mail, 'The 08:40 email in the link mail.'),
+                  v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
+                  v_items['brooks_email_print']],
+               v_password.call(v_bridge_login)),
+    v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 5.5, 2.5, "The crew's feed viewer. It runs on the bridge login.",
+               v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)),
+    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 8.25, 7.8, 'A locker under the chart table, with a four-digit code lock.',
+               v_slips_in.call('chart_locker') +
+                 [v_paper.call('skerry_card', 'Call sign card', 'SKERRY. Call sign: 2SKR.', "The Skerry's call sign card.")],
+               v_pin.call(v_chart_locker_code)),
+    v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 8.5, 6, 'The radio spares drawer.',
+               [v_items['solheim_recorder'], v_items['ito_handset']], v_key_lock.call('spares_drawer_key', v_drawer_pins)),
+    v_box.call('safe', 'distress_locker', 'Distress locker', 'hq_locker_a1', 1.5, 6, 'The distress locker.',
+               [v_items['karimi_lamp'],
+                { 'type' => 'keycard', 'id' => 'spare_engine_card', 'name' => 'Spare engine card', 'card_id' => v_master_card, 'takeable' => true,
+                  'observations' => 'A spare card for the engine room door.' }],
+               v_key_lock.call('distress_key', v_distress_pins)),
+    v_at.call({ 'type' => 'notes', 'id' => 'recorder_dock', 'name' => 'Recorder dock', 'sprite' => 'aes_radio_charger1', 'takeable' => false,
+                'observations' => 'A dock that reads voyage recorders.',
+                'requiresItem' => 'solheim_recorder', 'requiresItemHint' => 'The dock is empty. It reads a voyage recorder.',
+                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 2.9, 4.1).tap { |h| h['position']['elevation'] = 27 }
+  ],
+  'captain_cabin' => [
+    v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 1.15, 6, "The captain's safe, with a four-digit PIN pad.",
+               [v_paper.call('engine_check_print', 'Engine check printout', 'Engine alarm check, signed off by the captain. No faults found.', 'A signed-off printout.'),
+                { 'type' => 'notes', 'id' => 'job_note', 'name' => 'Job note', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
+                  'text' => "Engine controller login: #{v_engine_login}", 'observations' => "The captain's job note." }],
+               v_pin.call(v_safe_pin)),
+    v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 8.3, 6, "Key lock. The captain's spare records are filed here.",
+               [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
+                  'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}", 'observations' => 'A card from the incident locker.' }],
+               v_key_lock.call('incident_key', v_incident_pins))
+  ],
+  'mess' => [
+    v_box.call('pc', 'bell_laptop', "Bell's laptop", 'laptop1', 2.9, 1.65, "Bell's survey laptop, password protected.",
+               v_slips_in.call('bell_laptop'), v_password.call(v_bell_password)).tap { |h| h['position']['elevation'] = 16 },
+    v_at.call(v_items['bell_survey_stick'], 4.2, 2).tap { |h| h['position']['elevation'] = 12 }
+  ],
+  'engine_room' => [
+    v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.5, 2.5, 'The engine controller. It runs on the engine login.',
+               v_slips_in.call('engine_controller'), v_password.call(v_engine_login)),
+    v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 7.5, 2.5, 'The engine room workbench.',
+               [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
+                  .merge('sprite' => 'energy_cans1')])
+  ],
+  'brig' => v_s.each_with_index.map do |s, i|
+    v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", 1.5 + 1.75 * i, 7.8,
+               "A kit bag with a name tag: #{v_full[s]}. It has a small padlock.",
+               v_slips_in.call("kit_bag_#{s}") +
+                 (s == 'bell' ? [v_paper.call('luggage_label', 'Luggage label', "Survey laptop: #{v_bell_password}", 'A luggage label tied to the strap.')] : []),
+               v_key_lock.call('bag_key_ring', v_bag_pins))
+  end,
+  'open_deck' => [
+    v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 1, 3, 'The lifejacket locker.',
+               [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
+                  'observations' => "The captain's master card." }],
+               v_key_lock.call('captain_key', v_lifejacket_pins))
+  ],
+  'square' => [
+    # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
+    v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 3, 2.5, "The camp's comms box. The router is inside. It has a small padlock.",
+               v_slips_in.call('comms_box'), v_key_lock.call('comms_box_key', v_comms_box_pins)),
+    v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_cabinet1', 6.95, 0.3, 'A small key box by the hut door, with a four-digit code lock.',
+               [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')], v_pin.call(v_hut_box_code))
+  ],
+  'lab_hut' => [
+    v_box.call('safe', 'contact_sheet', 'Contact sheet', 'clipboard1', 5, 2.5, "The camp's contact sheet, on a clipboard.",
+               v_slips_in.call('contact_sheet'))
+  ]
+}
+# K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 3 s later, once. No condition:
+# the beaten or wronged global is written after the fight settles, and ko_scene closes silently if neither is set.
+v_ko = lambda do |npc|
+  h = npc.is_a?(String) ? JSON.parse(npc) : npc
+  h['eventMappings'] = (h['eventMappings'] || []) +
+                       [{ 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 3000,
+                          'conversationMode' => 'person-chat', 'targetKnot' => 'ko_scene' }]
+  JSON.generate(h)
+end
+%>
+
+  "rooms": {
+    "bridge": {
+      "type": "room_aes_ops", "door_sign": "Bridge",
+      "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
+      "npcs": [
+        <%= v_ko.call(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3.25, 4)) %>,
+        <%= v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 7, 4,
+              [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
+                 'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }])) %>,
+        { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
+          "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
+          "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
+          "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Handler" } },
+        { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
+          "voice": <%= v_voice.fetch('clerk') %>,
+          "storyPath": <%= v_ink.call('clerk').to_json %>, "currentKnot": "start", "nonCombatant": true,
+          "itemsHeld": [
+            { "type": "notes", "id": "hut_box_code_note", "name": "Key box code", "takeable": true, "readable": true,
+              "noticeStyle": "paper", "observations": "The code the clerk read out.",
+              "text": <%= "Hut key box: #{v_hut_box_code}".to_json %> }
+          ] }
+      ],
+      "objects": [
+        { "type": "notes", "id": "muster_call", "name": "Muster call", "sprite": "alarm_panel", "takeable": false,
+          "position": { "x": 2, "y": 3 },
+          "observations": "The muster alarm. Sounding it ends the case.",
+          "triggerOnInteract": [
+            { "type": "confirm_action", "text": "Sound the muster? Every call you have made stands, and anyone you have not dealt with stays as they are.",
+              "confirmLabel": "Sound it", "cancelLabel": "Not yet",
+              "onConfirm": [
+                { "type": "set_global", "key": "pq_last_bell", "value": true },
+                { "type": "set_global", "key": "rite_call", "value": 1 }
+              ] }
+          ] },
+        { "type": "phone", "id": "bridge_radio", "name": "Bridge radio", "phoneId": "bridge_radio",
+          "npcIds": ["clerk"], "position": { "x": 7, "y": 3 }, "takeable": false,
+          "observations": "The ship's radio. The supply ship's radio clerk is on channel." },
+        <%= v_objs['bridge'].map(&:to_json).join(",\n        ") %>
+      ]
+    },
+    "captain_cabin": {
+      "type": "room_ceo", "door_sign": "Captain",
+      "connections": { "west": "bridge" },
+      "npcs": [
+        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 5.5 },
+          "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
+          "voice": <%= v_voice.fetch('captain') %>,
+          "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
+<%# She goes up to the run deck at the muster: one captain on screen at a time, after a reload too. %>
+          "hiddenIf": "globalVars.pq_finale",
+          "eventMappings": [ { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.pq_finale", "setVisible": false } ],
+          "itemsHeld": [
+            { "type": "key", "id": "captain_key", "opens_lock": "captain_key", "name": "Captain's key", "takeable": true,
+              "keyPins": <%= v_lifejacket_pins.to_json %>, "observations": "A key on a tag: LIFEJACKET LOCKER." },
+            { "type": "notes", "id": "safe_pin_note", "name": "Safe PIN", "takeable": true, "readable": true,
+              "noticeStyle": "paper", "observations": "The PIN the captain gave you.",
+              "text": <%= "Captain's safe: #{v_safe_pin}".to_json %> },
+            { "type": "notes", "id": "bridge_login_note", "name": "Bridge login", "takeable": true, "readable": true,
+              "noticeStyle": "paper", "observations": "The login the captain gave you.",
+              "text": <%= "Bridge PC login: #{v_bridge_login}".to_json %> }
+          ] }
+      ],
+      "objects": <%= v_objs["captain_cabin"].to_json %>
+    },
+    "mess": {
+      "type": "room_lw_kitchen", "door_sign": "Mess",
+      "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
+      "npcs": [
+        <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 7, 5)) %>,
+        <%= v_ko.call(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 3, 4,
+              [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
+                 'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.',
+                 'text' => "Survey laptop: #{v_bell_password}" }])) %>,
+        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 7, "y": 7.6 },
+          "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
+          "voice": <%= v_voice.fetch('kit') %>,
+          "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
+          "itemsHeld": [
+            { "type": "lockpick", "id": "kit_lockpick", "name": "Lockpick set", "takeable": true,
+              "observations": "Kit's lockpick set, on loan." }
+          ] }
+      ],
+      "objects": <%= v_objs["mess"].to_json %>
+    },
+    "engine_room": {
+      "type": "room_aes_plant", "door_sign": "Engine Room",
+      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>],
+      "connections": { "west": "mess" },
+      "npcs": [],
+      "objects": <%= v_objs["engine_room"].to_json %>
+    },
+    "brig": {
+      "type": "room_hospital_staff", "door_sign": "Brig",
+      "connections": { "north": "mess" },
+      "npcs": [
+        { "id": "pilar", "displayName": "Pilar Ocampo", "npcType": "person", "position": { "x": 5, "y": 4 },
+          "spriteSheet": "pilar_ocampo", "spriteVisemes": "assets/characters/pilar_ocampo_visemes.png",
+          "voice": <%= v_voice.fetch('pilar') %>,
+          "storyPath": <%= v_ink.call('pilar').to_json %>, "currentKnot": "start", "nonCombatant": true,
+          "itemsHeld": [
+            { "type": "key", "id": "bag_key_ring", "opens_lock": "bag_key_ring", "name": "Kit bag key ring", "takeable": true,
+              "keyPins": <%= v_bag_pins.to_json %>, "observations": "A ring of small keys, one per crew kit bag." },
+            { "type": "key", "id": "incident_key", "opens_lock": "incident_key", "name": "Incident locker key", "takeable": true,
+              "keyPins": <%= v_incident_pins.to_json %>, "observations": "A key on a tag: INCIDENT LOCKER." }
+          ] }
+      ],
+      "objects": <%= v_objs["brig"].to_json %>
+    },
+    "open_deck": {
+      "type": "room_aes_dock", "door_sign": "Open Deck",
+      "outdoor": { "openSides": ["south"] },
+      "connections": { "east": "bridge", "west": "basin", "north": "run_deck" },
+      "npcs": [
+        <%= v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 5, 5,
+              [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
+                 'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' }])) %>
+      ],
+      "objects": <%= v_objs["open_deck"].to_json %>
+    },
+    "basin": {
+      "type": "room_lodge_porch", "door_sign": "Basin",
+      "outdoor": { "openSides": ["west"] },
+      "connections": { "east": "open_deck", "north": "door_steps", "south": "square" },
+      "npcs": [],
+      "objects": []
+    },
+    "square": {
+      "type": "room_lodge_terrace", "door_sign": "Square",
+      "outdoor": { "openSides": ["west", "south"] },
+      "connections": { "north": "basin", "east": "lab_hut" },
+      "npcs": [],
+      "objects": <%= v_objs["square"].to_json %>
+    },
+    "lab_hut": {
+      "type": "room_aes_control", "door_sign": "Lab Hut",
+      "locked": true, "lockType": "key", "requires": "hut_key", "keyPins": <%= v_hut_pins.to_json %>, "pickable": false,
+      "connections": { "west": "square" },
+      "npcs": [],
+      "objects": <%= v_objs["lab_hut"].to_json %>
+    },
+    "door_steps": {
+      "type": "room_lodge_culvert", "door_sign": "Door Steps",
+      "outdoor": { "openSides": ["north", "west"] },
+      "connections": { "south": "basin" },
+      "npcs": [
+        <%= v_steps.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3, 6) %>,
+        <%= v_steps.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 4, 5) %>,
+        <%= v_steps.call('bell', 'Dr Marcus Bell', 'marcus_bell', 5, 6) %>,
+        <%= v_steps.call('ito', 'Jun Ito', 'jun_ito', 6, 5) %>,
+        <%= v_steps.call('karimi', 'Hamid Karimi', 'kemal_aydin', 7, 6) %>
+      ],
+      "objects": []
+    },
+    "run_deck": {
+      "type": "room_lodge_porch", "door_sign": "Run Deck",
+      "outdoor": { "openSides": ["north", "east"] },
+      "locked": true, "lockType": "password", "requires": <%= v_run_deck.to_json %>,
+      "lockedHint": "The run deck stays shut until the muster has sounded.",
+      "connections": { "south": "open_deck" },
+<%# Ending cast: one figure at the rail at any grade, a second that walks the deck unless the night was clean, and the
+    captain with her grade line. All hidden until the grade is written; tiles checked against room_lodge_porch's boxes. %>
+<%
+v_shown = ->(cond) { [{ 'eventPattern' => 'room_entered:run_deck', 'condition' => cond, 'setVisible' => true }] }
+v_run = [1, 2].map do |n|
+  cond = "globalVars.rlyeh_grade !== ''" + (n == 2 ? " && globalVars.rlyeh_grade !== 'best'" : '')
+  patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
+                                     'waypoints' => [{ 'x' => 7, 'y' => 7, 'dwellTime' => 1500 }, { 'x' => 7, 'y' => 5, 'dwellTime' => 6000 }] } } : {}
+  { 'id' => "r_deep_#{n}", 'displayName' => 'Figure at the rail', 'npcType' => 'person',
+    'position' => n == 1 ? { 'x' => 8.2, 'y' => 4.1 } : { 'x' => 7, 'y' => 7 },
+    'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
+    'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
+    'behavior' => { 'initiallyHidden' => true }.merge(patrol),
+    'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:rlyeh_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
+end
+v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcType' => 'person', 'position' => { 'x' => 3, 'y' => 3.5 },
+           'spriteSheet' => 'abena_owusu', 'spriteVisemes' => 'assets/characters/abena_owusu_visemes.png',
+           'storyPath' => v_ink.call('captain_run'), 'currentKnot' => 'start', 'nonCombatant' => true,
+           'voice' => JSON.parse(v_voice.fetch('captain')),
+           'behavior' => { 'initiallyHidden' => true }, 'eventMappings' => v_shown.call("globalVars.rlyeh_grade !== ''") }
+%>
+      "npcs": <%= JSON.pretty_generate(v_run) %>,
+      "objects": [
+        { "type": "notes", "id": "ram_stub", "name": "Run controls", "sprite": "emergency-button", "takeable": false,
+          "position": { "x": 5, "y": 4 },
+          "observations": "The run is not built yet.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "pq_ram_stub_done", "value": true }
+          ] }
+      ]
+    }
+  },
+
+  "creditsTheme": "cyber",
+  "creditsOverlay": { "operation": "R'LYEH", "ticker": ["DROWNED ISLAND", "MUSTER CALLED", "STONE DOOR"] },
+  "music": { "events": [
+    { "trigger": "game_loaded", "playlist": "eh" },
+    { "trigger": "global_variable_changed:pq_ram_stub_done", "condition": "value === true",
+      "playlist": "end", "autoStop": true, "disableClose": true, "fade": true,
+      "headerText": "R'LYEH // MUSTER", "statusText": "CASE CLOSED",
+      "closingCard": { "lines": [
+        { "text": "You got all five right: every cultist stopped, nobody else hurt. The Orme rammed him under and came through whole.", "condition": "globalVars.rlyeh_grade === 'best'" },
+        { "text": "You got one or two of the five wrong. The Orme rammed him under, but her bow split open as he went down.", "condition": "globalVars.rlyeh_grade === 'middle'" },
+        { "text": "You got at least three of the five wrong. The Orme rammed him, but her bow split and the Door stayed open.", "condition": "globalVars.rlyeh_grade === 'full'" },
+        { "text": "You got all five wrong. The cultists opened the Door, and the Orme went down with her bow split.", "condition": "globalVars.rlyeh_grade === 'fed'" },
+        { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
+        { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2" },
+        { "text": "You hurt three or more innocent people.", "condition": "globalVars.r_wronged_n >= 3" },
+        { "text": "One cultist is still free aboard.", "condition": "globalVars.r_standing_n === 1" },
+        { "text": "At least two cultists are still free aboard.", "condition": "globalVars.r_standing_n >= 2" },
+        { "text": "You fetched one cultist what they asked for.", "condition": "globalVars.r_altar_n === 1" },
+        { "text": "You fetched two or more cultists what they asked for.", "condition": "globalVars.r_altar_n >= 2" },
+        { "text": "SAFETYNET has filed it as a minor undersea earthquake. No damage was reported, because nobody lives there." }
+      ] },
+      "credits": [
+        { "text": "R'LYEH", "style": "title" },
+        { "section": "The five", "memberCredits": true }
+      ] }
+  ] },
+
+  "objectives": [
+    { "aimId": "r_night", "title": "The muster", "description": "Decide which of the five answer to the island, then sound the muster.", "status": "active", "order": 1,
+      "tasks": [
+        { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "r_find_cultists" } },
+        { "taskId": "r_find_cultists", "title": "Decide who the cultists are before the muster", "type": "manual", "status": "locked" },
+        { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active" }
+      ] },
+    { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go up to the run deck.", "status": "locked", "order": 2,
+      "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
+      "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+      "tasks": [
+        { "taskId": "r_reach_run_deck", "title": "Go to the run deck (north of the open deck)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "onComplete": { "unlockTask": "r_use_run" } },
+        { "taskId": "r_use_run", "title": "Use the run controls", "type": "manual", "status": "locked" }
+      ] }
+  ],
+  "triggers": [
+<%# Aims complete through triggers, as eh02 and eh03 do. The muster counts at the stamp (pq_finale), not at the alarm: the rite can be closed and sounded again. %>
+    { "id": "t_r_captain_told", "on": "global_variable_changed:cap_rules_told", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }] },
+    { "id": "t_r_muster_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_find_cultists" },{ "type": "complete_task", "taskId": "r_call_muster" }] },
+    { "id": "t_r_run_done", "on": "global_variable_changed:pq_ram_stub_done", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "complete_task", "taskId": "r_use_run" }] },
+    { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
+      "actions": [{ "type": "open_rite", "trigger": "auto" }] },
+    { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
+      "actions": [{ "type": "open_rite", "trigger": "auto" }] },
+    { "id": "t_r_in_engine_room", "on": "room_entered:engine_room", "once": true,
+      "actions": [{ "type": "set_global", "key": "r_in_engine_room", "value": true }] },
+    { "id": "t_r_on_run_deck","on": "room_entered:run_deck", "once": true,
+      "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] },
+    { "id": "t_r_recorder_dock", "on": "global_variable_changed:r_recorder_docked", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "grant_fact", "fact": "solheim_p" }] },
+<%# Route triggers: each fires when the record is read (non-takeable slips send item_picked_up with onRead). %>
+    <%= v_slips.keys.reject { |id| id == 'recorder_solheim' }.map { |id| JSON.generate({ 'id' => "t_r_#{id}", 'on' => 'item_picked_up:notes', 'where' => { 'itemId' => id }, 'once' => true,
+                                            'actions' => [{ 'type' => 'grant_fact', 'fact' => "#{v_slips[id][0]}_#{v_slips[id][1].downcase}" }] }) }.join(",\n    ") %>
+  ]
+}

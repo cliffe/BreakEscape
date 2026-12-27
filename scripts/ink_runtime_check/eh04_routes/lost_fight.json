@@ -1,0 +1,39 @@
+{
+ "steps": [
+  { "note": "lost before asking: told once, no errand offered" },
+  { "set": { "pq_solheim_lost": true } },
+  { "talk": "solheim" },
+  { "lines": { "Narrator": 1 } },
+  { "notOffered": ["Is there anything you need?"] },
+  { "talk": "solheim" },
+  { "lines": { "Narrator": 0 } },
+  { "set": { "pq_karimi_lost": true } },
+  { "talk": "karimi" },
+  { "lines": { "Narrator": 1 } },
+  { "notOffered": ["Is there anything you need?"] },
+
+  { "note": "lost while holding the item: no errand choice at all" },
+  { "set": { "pq_brooks_taken": true, "pq_brooks_ready": true, "pq_brooks_lost": true } },
+  { "talk": "brooks" },
+  { "lines": { "Narrator": 1 } },
+  { "notOffered": ["Is there anything you need?", "What was it you wanted?", "Here's your email."] },
+
+  { "note": "lost then beaten: the beaten talk plays, no lost line" },
+  { "set": { "pq_bell_lost": true, "pq_bell_beaten": true } },
+  { "talk": "bell" },
+  { "lines": { "Narrator": 0, "Dr Marcus Bell": 2 } },
+  { "visits": { "after_beaten": 1 } },
+
+  { "note": "the server refuses the hand-over because of an accusation" },
+  { "set": { "pq_ito_taken": true, "pq_ito_ready": true } },
+  { "answer": { "pq_ito_refused": "accused" } },
+  { "talk": "ito", "picks": ["Here's your handset."] },
+  { "lines": { "Narrator": 2 } },
+  { "visits": { "refused": 0 } },
+
+  { "note": "no hand-over once the muster is called" },
+  { "set": { "pq_finale": true } },
+  { "talk": "ito" },
+  { "notOffered": ["Here's your handset."] }
+ ]
+}

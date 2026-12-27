@@ -1,0 +1,10 @@
+{
+  "display_name": "Eldritch Hacker: R'lyeh",
+  "description": "A ship stopped off a drowned island. Some of the crew answer to something under it. Find out who before the muster.",
+  "difficulty_level": 2,
+  "secgen_scenario": null,
+  "collection": "eldritch_hacker",
+  "ui_theme": "eldritch",
+  "playtest": "not_ready",
+  "scoring": "tasks"
+}
