@@ -650,6 +650,9 @@ class ScenarioTimerDispatcher {
         if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
         // `waitOutCombat: true`: also hold while the player is in a fight (player-damage-interrupt.js playerInFight)
         if (timer.waitOutCombat === true && this._playerInFight()) continue;
+        // `holdWhileGlobal: "<name>"`: also hold (not drop) while that global is true, so two tide creatures are never
+        // up together: each one's entry timer holds on the other's `_up` global
+        if (typeof timer.holdWhileGlobal === 'string' && window.gameState?.globalVariables?.[timer.holdWhileGlobal] === true) continue;
         // ...and under the "take the tutorial?" prompt, so a beat never lands behind the game's first question
         if (timer.waitUntilIdle && this._tutorialPromptUp()) continue;
         // `waitForScreens: true` (with waitUntilIdle): also hold while ANY minigame is open (a lock, container,

@@ -13,7 +13,7 @@ import {
     CLICK_INDICATOR_DURATION,
     SPRITE_PADDING_BOTTOM_ATLAS
 } from '../utils/constants.js';
-import { ensureCharacterTexture } from '../systems/character-textures.js';
+import { ensureCharacterTexture, ensureCharacterTextures, gunAtlasKeys } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
 import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, arrivalRadiusNow, finishTightArrival, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE, THROUGH_PEOPLE_GAP_MS, THROUGH_PEOPLE_WAIT_MS, PEOPLE_WAIT_RETRY_MS, PEOPLE_SAME_BLOCK_PX } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
@@ -168,6 +168,8 @@ export async function updatePlayerSprite(newSpriteKey) {
         console.error('❌ Failed to load new sprite:', newSpriteKey);
         return false;
     }
+    // The new look's gun-only shot frames (a mission with the revolver); not waited for
+    ensureCharacterTextures(gameRef, gunAtlasKeys(window.gameScenario, newSpriteKey));
     
     // Store current state
     const currentDirection = player.direction || 'down';

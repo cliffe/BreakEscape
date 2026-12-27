@@ -120,6 +120,7 @@ export function createPlayerBumpEffect() {
                 playerVisualOverlay.setFlipY(player.flipY);
                 playerVisualOverlay.setDepth(player.depth + 1);
                 playerVisualOverlay.setAlpha(1);
+                player.hopCopy = playerVisualOverlay;   // player-torch.js draws the phone light on the copy
 
                 // Hide the original player temporarily
                 player.setAlpha(0);
@@ -218,6 +219,7 @@ export function createPlayerJump() {
     playerVisualOverlay.setFlipY(player.flipY); // Copy vertical flip state
     playerVisualOverlay.setDepth(player.depth + 1);
     playerVisualOverlay.setAlpha(1);
+    player.hopCopy = playerVisualOverlay;   // player-torch.js draws the phone light on the copy
 
     // Hide the original player temporarily
     player.setAlpha(0);
