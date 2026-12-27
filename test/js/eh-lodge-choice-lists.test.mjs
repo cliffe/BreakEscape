@@ -1,4 +1,4 @@
-// eh_lodge staff chats: no menu shows more than six choices at once (owner, 27 Dec: "very long lists of conversation
+// eh_lodge chats: no menu shows more than six choices at once (owner, 27 Dec: "very long lists of conversation
 // options"), apart from the exceptions named below with their reason.
 // Each story is walked from `start` under fixed presets of its declared globals (fresh, cold, quest ready, quest early,
 // hearsay dealt, quest handed) and seeded random mid-game presets, picking unpicked choices first. Presets are cleaned of
@@ -14,7 +14,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const { Story } = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));
 const inkDir = join(here, '../../scenarios/eh_lodge/ink');
 const LIMIT = Number(process.env.CHOICE_LIMIT || 6);
-const STORIES = ['ded_l_barman', 'ded_l_steward', 'ded_l_secretary', 'tide_guest'];
+const STORIES = ['ded_l_barman', 'ded_l_hargreaves', 'ded_l_menon', 'ded_l_oduya', 'ded_l_quayle', 'ded_l_wrona',
+    'ded_l_steward', 'ded_l_secretary', 'ded_l_eddie', 'ded_l_netmender', 'ded_l_tide_caller', 'tide_sleeper', 'tide_guest'];
 
 // Accepted menus above the limit: story -> hub -> [largest allowed, reason].
 const EXCEPTIONS = {

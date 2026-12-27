@@ -258,21 +258,50 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 -> topics
 
 = topics
-+ {not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold} [What does a harbour pilot actually do?] -> wrona_talk_job
-+ {not wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold} [Are you working tonight?] -> wrona_talk_night
-+ {not wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold} [Is that a pipe in your pocket?] -> wrona_talk_pipe
-+ {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea?] -> wrona_show
-+ {hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Did you get the "rite moved" email?] -> wrona_gossip
-+ {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
-+ {lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged} [Morwenna Treloar at the harbour office asked me to check your log for tonight.] -> wrona_trick
-+ {not wrona_bag_asked and not ded_l_wrona_cold and not wrona_went_cold} [What's in the duffel?] -> wrona_bag
-+ {lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()} [Eddie Tarrant turned into something, out by your bench.] -> wrona_eddie
-+ {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_hand_over
-+ {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
-+ [I'll let you get back to your drink.] -> wrona_leave
+* {not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and wrona_core() < 6} [What does a harbour pilot actually do? #kind:ask] -> wrona_talk_job
+* {not wrona_night_heard and wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and wrona_core() < 6} [Are you working tonight? #kind:ask] -> wrona_talk_night
+* {not wrona_pipe_heard and wrona_job_heard and wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold and wrona_core() < 6} [Is that a pipe in your pocket? #kind:ask] -> wrona_talk_pipe
++ {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea? #kind:ask] -> wrona_show
++ {hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Did you get the "rite moved" email? #kind:ask] -> wrona_gossip
++ {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members? #kind:ask] -> wrona_ask_about
++ {lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged} [Morwenna Treloar at the harbour office asked me to check your log for tonight. #kind:trick] -> wrona_trick
+* {not wrona_bag_asked and wrona_job_heard and wrona_night_heard and wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold and wrona_core() < 6} [What's in the duffel? #kind:ask] -> wrona_bag
+* {lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()} [Eddie Tarrant turned into something, out by your bench. #kind:say] -> wrona_eddie
++ {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide. #kind:show] -> wrona_hand_over
+* {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide. #kind:show] -> wrona_early
++ [I'll let you get back to your drink. #kind:leave] -> wrona_leave
 
 // The settle lines (the hub's wrona_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+// Choice-list length (owner, 27 Dec): about six on show. The small talk (one topic at a time, then the bag) makes
+// way while the useful choices already fill the menu, and comes back as they retire. The same in all five members.
+// Keep in step with = topics: this counts every choice there but the small talk.
+=== function wrona_core() ===
+~ temp n = 0
+{ not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused:
+    ~ n = n + 1
+}
+{ hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused:
+    ~ n = n + 1
+}
+{ ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open():
+    ~ n = n + 1
+}
+{ lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged:
+    ~ n = n + 1
+}
+{ lodge_deep_a_turned and not wrona_eddie_told and not wrona_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done():
+    ~ n = n + 1
+}
+~ n = n + 1
+~ return n
+
 === wrona_beaten_line ===
 Tomasz Wrona: You took me down. With nobody on the steps he comes in slower. He still comes in. #delivery: flat, bitter
 -> hub.topics
@@ -327,8 +356,8 @@ Tomasz Wrona: Every pilot on this coast has one. We had them done together, the 
 
 === wrona_show_price ===
 Tomasz Wrona: That is a big thing to ask of a man I met an hour ago.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> wrona_show_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> wrona_show_push
 
 === wrona_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -364,8 +393,8 @@ Narrator: He opens his tide log at tonight's page and holds it out. #grant_fact:
 
 === wrona_trick_price ===
 Tomasz Wrona: Plenty of people use the office's name. I do not know you yet. #delivery: wary
-+ [Not yet.] -> hub.topics
-+ [Try anyway (risk: refused for the night, trust drops, and he warns Gwen).] -> wrona_trick_push
++ [Not yet. #kind:say] -> hub.topics
++ [Try anyway (risk: refused for the night, trust drops, and he warns Gwen). #kind:trick] -> wrona_trick_push
 
 === wrona_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -409,8 +438,8 @@ Tomasz Wrona: When a time changes, a pilot rings and asks. Habit.
 
 === wrona_gossip_price ===
 Tomasz Wrona: I do not gossip about people I have only just met.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> wrona_gossip_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> wrona_gossip_push
 
 === wrona_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -572,11 +601,11 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
     Tomasz Wrona: Maybe I stop at the first name. Each name after, more likely. If I stop, the one you asked about hears.
 }
 Tomasz Wrona: Who?
-+ [Never mind.] -> hub.topics
-+ {not wrona_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> wrona_ask_quayle
-+ {not wrona_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> wrona_ask_menon
-+ {not wrona_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> wrona_ask_oduya
-+ {not wrona_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> wrona_ask_hargreaves
++ [Never mind. #kind:say] -> hub.topics
+* {not wrona_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle. #kind:ask] -> wrona_ask_quayle
+* {not wrona_asked_menon and menon_leads_left() > 0} [Ravi Menon. #kind:ask] -> wrona_ask_menon
+* {not wrona_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya. #kind:ask] -> wrona_ask_oduya
+* {not wrona_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves. #kind:ask] -> wrona_ask_hargreaves
 
 === wrona_ask_quayle ===
 ~ wrona_asked_quayle = true

@@ -16,9 +16,9 @@ Net-mender: Still here? Nets don't mend themselves.
 -> topics
 
 = topics
-+ [What's the tide doing?] -> tide
-+ [Tell me about the chapel.] -> chapel
-+ [I'll let you work.] -> leave
+* [What's the tide doing? #kind:ask] -> tide
+* [Tell me about the chapel. #kind:ask] -> chapel
++ [I'll let you work. #kind:leave] -> leave
 
 === tide ===
 Net-mender: Higher than the tables say, and making early all week. Old folk here say it comes up to be fed. I just mend the nets.

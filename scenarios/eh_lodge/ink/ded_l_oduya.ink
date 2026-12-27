@@ -143,9 +143,9 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, odd or damp, I've probably sold it.
 ~ pq_ded_l_oduya_taken = true
 Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices in my name on the forum. Could you trace who? #set_global:pq_ded_l_oduya_taken:true
-+ [Yes, I'll trace them for you.]
+* [Yes, I'll trace them for you. #kind:help]
     Delphine Oduya: Thank you. I'd be glad to know who it is.
-+ [I'll see what I can do. No promises.]
+* [I'll see what I can do. No promises. #kind:help]
     Delphine Oduya: Of course. If you come across it, then.
 - { ded_l_oduya_cascade_heard and not oduya_cascade_noted and not ded_l_oduya_burned: -> hub }
 { ded_l_oduya_heard and not oduya_heard_noted: -> hub }
@@ -256,23 +256,52 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 -> topics
 
 = topics
-+ {not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [How's the book trade?] -> oduya_talk_trade
-+ {not oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [Did you catch the lecture?] -> oduya_talk_lecture
-+ {not oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society?] -> oduya_talk_society
-+ {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
-+ {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Anyone here dealing in rare books?] -> oduya_gossip
+* {not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [How's the book trade? #kind:ask] -> oduya_talk_trade
+* {not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [Did you catch the lecture? #kind:ask] -> oduya_talk_lecture
+* {not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
++ {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum? #kind:ask] -> oduya_show
++ {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Anyone here dealing in rare books? #kind:ask] -> oduya_gossip
 // Follow-up, offered once: the codex answer was paid for but played with no stance known yet (slow or failed fetch).
 // No new price, and not withdrawn by ask_shut or a cold turn: the loss was a fetch, not the player's doing.
-+ {hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone} [Anything else about Mei Lin?] -> oduya_forum_followup
-+ {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
-+ {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged} [I collect sea charts. Is there a name I can message you under?] -> oduya_trick
-+ {not oduya_bag_asked and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase?] -> oduya_bag
-+ {pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_hand_over
-+ {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_early
-+ [I'll leave you to your drink.] -> oduya_leave
++ {hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone} [Anything else about Mei Lin? #kind:ask] -> oduya_forum_followup
++ {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members? #kind:ask] -> oduya_ask_about
++ {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
+* {not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold and oduya_core() < 6} [What's in the briefcase? #kind:ask] -> oduya_bag
++ {pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices. #kind:show] -> oduya_hand_over
+* {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices. #kind:show] -> oduya_early
++ [I'll leave you to your drink. #kind:leave] -> oduya_leave
 
 // The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+// Choice-list length (owner, 27 Dec): about six on show. The small talk (one topic at a time, then the bag) makes
+// way while the useful choices already fill the menu, and comes back as they retire. The same in all five members.
+// Keep in step with = topics: this counts every choice there but the small talk.
+=== function oduya_core() ===
+~ temp n = 0
+{ not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused:
+    ~ n = n + 1
+}
+{ not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused:
+    ~ n = n + 1
+}
+{ hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone:
+    ~ n = n + 1
+}
+{ ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open():
+    ~ n = n + 1
+}
+{ (se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged:
+    ~ n = n + 1
+}
+{ pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done():
+    ~ n = n + 1
+}
+~ n = n + 1
+~ return n
+
 === oduya_beaten_line ===
 Delphine Oduya: You put me down. Half the people I summoned have lost their nerve. I'll see that he learns your name. #delivery: cold, clipped
 -> hub.topics
@@ -327,8 +356,8 @@ Delphine Oduya: I read it far more than I post. Ravi keeps the accounts, and I k
 
 === oduya_show_price ===
 Delphine Oduya: That's rather a lot to ask of someone I've only just met.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> oduya_show_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> oduya_show_push
 
 === oduya_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -369,8 +398,8 @@ Narrator: She opens the forum on her phone and shows you her profile. #grant_fac
 - else:
     Delphine Oduya: I don't give my private details to people I've only just met. #delivery: wary
 }
-+ [Not yet.] -> hub.topics
-+ [Try anyway (risk: refused for the night, and trust drops).] -> oduya_trick_push
++ [Not yet. #kind:say] -> hub.topics
++ [Try anyway (risk: refused for the night, and trust drops). #kind:trick] -> oduya_trick_push
 
 === oduya_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the price (10, or 15 after the lure) sets the odds.
@@ -435,8 +464,8 @@ Narrator: Hearsay. Noted, unconfirmed.
 
 === oduya_gossip_price ===
 Delphine Oduya: I don't trade in gossip with people I've only just met.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> oduya_gossip_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> oduya_gossip_push
 
 === oduya_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -589,11 +618,11 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the At
     Delphine Oduya: I may stop at the first name, and I'll be choosier with every one after. If I stop, whoever you asked about will hear of it.
 }
 Delphine Oduya: Whom do you mean?
-+ [Never mind.] -> hub.topics
-+ {not oduya_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> oduya_ask_quayle
-+ {not oduya_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> oduya_ask_menon
-+ {not oduya_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona.] -> oduya_ask_wrona
-+ {not oduya_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> oduya_ask_hargreaves
++ [Never mind. #kind:say] -> hub.topics
+* {not oduya_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle. #kind:ask] -> oduya_ask_quayle
+* {not oduya_asked_menon and menon_leads_left() > 0} [Ravi Menon. #kind:ask] -> oduya_ask_menon
+* {not oduya_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona. #kind:ask] -> oduya_ask_wrona
+* {not oduya_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves. #kind:ask] -> oduya_ask_hargreaves
 
 === oduya_ask_quayle ===
 ~ oduya_asked_quayle = true
