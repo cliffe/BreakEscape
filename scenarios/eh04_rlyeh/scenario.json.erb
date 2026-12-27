@@ -643,8 +643,29 @@ v_objs = {
       ] }
   ] },
 
-  "objectives": [],
+  "objectives": [
+    { "aimId": "r_night", "title": "The muster", "description": "Find out which of the five answer to the island, then sound the muster.", "status": "active", "order": 1,
+      "tasks": [
+        { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "r_find_cultists" } },
+        { "taskId": "r_find_cultists", "title": "Find out which of the five are cultists", "type": "manual", "status": "locked" },
+        { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active" }
+      ] },
+    { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go up to the run deck.", "status": "locked", "order": 2,
+      "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
+      "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
+      "tasks": [
+        { "taskId": "r_reach_run_deck", "title": "Go to the run deck (north of the open deck)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "onComplete": { "unlockTask": "r_use_run" } },
+        { "taskId": "r_use_run", "title": "Use the run controls", "type": "manual", "status": "locked" }
+      ] }
+  ],
   "triggers": [
+<%# Aims complete through triggers, as eh02 and eh03 do. The muster counts at the stamp (pq_finale), not at the alarm: the rite can be closed and sounded again. %>
+    { "id": "t_r_captain_told", "on": "global_variable_changed:cap_rules_told", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }] },
+    { "id": "t_r_muster_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "complete_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_call_muster" }] },
+    { "id": "t_r_run_done", "on": "global_variable_changed:pq_ram_stub_done", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "complete_task", "taskId": "r_use_run" }] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [{ "type": "open_rite", "trigger": "auto" }] },
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,
