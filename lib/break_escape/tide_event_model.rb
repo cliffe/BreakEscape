@@ -76,7 +76,7 @@ module BreakEscape
         out[id] = { 'due' => f['due'], 'closedBy' => f['closedBy'] } if f.is_a?(Hash) && str?(f['due'])
       end
       pool = (block['pool'].is_a?(Array) ? block['pool'] : []).select { |p| p.is_a?(Hash) && str?(p['id']) && str?(p['due']) }.map do |p|
-          ev = { 'id' => p['id'], 'due' => p['due'], 'warned' => p['warned'], 'cost' => p['cost'],
+        ev = { 'id' => p['id'], 'due' => p['due'], 'warned' => p['warned'], 'cost' => p['cost'],
                'fixedTask' => p['fixedTask'], 'lostTo' => p['lostTo'], 'notSlots' => names(p['notSlots']) }
         ev['graceNpc'] = p['graceNpc'] if str?(p['graceNpc'])
         ev
@@ -191,7 +191,7 @@ module BreakEscape
         target = finale ? nil : forward_target!(state, cfg)
         if target
           # the hold runs its full length even if the clock reaches the mark meanwhile
-          fw['pending']<< { 'i' => i, 'mark' => target, 'atMs' => active_ms }
+          fw['pending'] << { 'i' => i, 'mark' => target, 'atMs' => active_ms }
         else
           fw['done'] << i
           (fw['nothing'] ||= []) << i
