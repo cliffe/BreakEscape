@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Tide event, lights fail",
+  "description": "A dealt tide event: the lights dip twice and the steward says the main fuse is going. Get his key with a plain reason and reset the fuse board, or ignore it and every room goes dim for a while.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "tide_event_lights",
+  "test_objective": "Verify the lights event warns, can be fixed with no task toast, and when ignored dims every room (never fully dark, no flicker) until the lights come back on a saved timer, across a reload"
+}

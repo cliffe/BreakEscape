@@ -294,7 +294,8 @@ test('(f) the needs validator raises nothing for the new needs.visit mapping', {
       require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       fold_in_writable_cards!(data)
       puts JSON.generate(ValidateNpcNeeds.check(data))`;
-    const r = rubySync(['-e', script], { input: JSON.stringify(J), encoding: 'utf8', env: { ...plainRubyEnv(), LANG: 'C.UTF-8' }, maxBuffer: 1 << 28 });
+    // Not plainRubyEnv(): validate_scenario.rb needs the json-schema gem, which CI finds only through bundle exec.
+    const r = rubySync(['-e', script], { input: JSON.stringify(J), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 1 << 28 });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop());
     const mine = issues.filter((i) => /needs\.visit|\bvisit\b/i.test(i) && /ded_l_wrona|ded_l_steward/.test(i));

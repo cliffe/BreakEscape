@@ -9,7 +9,7 @@ module BreakEscape
   #                { "id": "deep", "peakRise": 13, "minutes": 18, "fixed": "deep" }, ... ],   ascending
   #     "fixed": { "deep": { "due": "tide_deep_due", "closedBy": "tide_deep_clear" } },
   #     "pool":  [ { "id": "lights", "due": "...", "warned": "...", "cost": "...", "fixedTask": "...",
-  #                  "notSlots": ["ev_1"] }, ... ],
+  #                  "lostTo": "...", "notSlots": ["ev_1"] }, ... ],
   #     "gapSeconds": 90, "deadlineMinutes": 3, "unwarnedMinutes": 10,
   #     "dropGlobals": ["..."],      R7: drops dealt events not yet warned
   #     "finaleGlobals": ["..."]     drops every queued event and the fixed one, and dealt ones not yet warned
@@ -19,7 +19,9 @@ module BreakEscape
   # The state (player_state['tideEvents'], string keys, mutated by `step`):
   #   { 'cfg', 'dealt' => { slot => pool id }, 'peakRise', 'reached' => [mark], 'queue' => [mark],
   #     'active' => { 'mark', 'dueMs', 'warnedMs' } | nil, 'closed' => { mark => outcome }, 'lastClosedMs' }
-  # Outcomes: handled (fix task done), ignored (deadline passed: cost written), dropped, cleared (fixed event).
+  # lostTo (optional) is a global the client writes (from ink) when the player has already lost the event: the cost
+  # lands on the next step, warned or not, finale or not; a completed fix task still wins. It is not server-only.
+  # Outcomes: handled (fix task done), ignored (deadline passed or lostTo: cost written), dropped, cleared (fixed event).
   module TideEventModel
     DEFAULTS = { 'gapSeconds' => 90, 'deadlineMinutes' => 3, 'unwarnedMinutes' => 10 }.freeze
 
@@ -55,7 +57,7 @@ module BreakEscape
       end
       pool = (block['pool'].is_a?(Array) ? block['pool'] : []).select { |p| p.is_a?(Hash) && str?(p['id']) && str?(p['due']) }.map do |p|
         { 'id' => p['id'], 'due' => p['due'], 'warned' => p['warned'], 'cost' => p['cost'],
-          'fixedTask' => p['fixedTask'], 'notSlots' => names(p['notSlots']) }
+          'fixedTask' => p['fixedTask'], 'lostTo' => p['lostTo'], 'notSlots' => names(p['notSlots']) }
       end
       cfg = { 'marks' => marks, 'fixed' => fixed, 'pool' => pool,
               'dropGlobals' => names(block['dropGlobals']), 'finaleGlobals' => names(block['finaleGlobals']) }
@@ -185,6 +187,10 @@ module BreakEscape
         close!(state, id, 'dropped', active_ms)
       elsif str?(ev['fixedTask']) && tasks_done.include?(ev['fixedTask'])
         close!(state, id, 'handled', active_ms)
+      elsif str?(ev['lostTo']) && truthy?(globals, ev['lostTo'])
+        # already lost: ahead of the warned, finale and drop checks, so nothing swallows the cost
+        writes[ev['cost']] = true if str?(ev['cost'])
+        close!(state, id, 'ignored', active_ms)
       else
         active['warnedMs'] = active_ms if active['warnedMs'].nil? && str?(ev['warned']) && truthy?(globals, ev['warned'])
         if finale && !active['warnedMs'].nil?

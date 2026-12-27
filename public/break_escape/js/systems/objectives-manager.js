@@ -989,13 +989,15 @@ export class ObjectivesManager {
       task.status      = 'completed';
       task.completedAt = new Date().toISOString();
 
-      this.raiseToast('task', task);
+      if (task.silent !== true) this.raiseToast('task', task);
       this.processTaskCompletion(task);   // handles onComplete.unlockTask / unlockAim
 
       // Show the parent aim if it is still locked (see revealAimForTask)
       this.revealAimForTask(task);
 
-      this.checkAimCompletion(task.aimId);
+      const silentAim = task.silent === true ? this.aimIndex[task.aimId] : null;
+      if (silentAim) silentAim._noToast = true;
+      try { this.checkAimCompletion(task.aimId); } finally { if (silentAim) delete silentAim._noToast; }
 
       // Emit events for NPC eventMappings and other listeners
       this.eventDispatcher.emit('objective_task_completed', { taskId, aimId: task.aimId, task });
@@ -2210,8 +2212,9 @@ export class ObjectivesManager {
     // events NPC mappings hear (phone messages, barks) are held, and replayed if the game comes back.
     const held = this._retryStopped && this._finalMarks.has(taskId);
     try {
-    // Show notification (a mapping's "toast": false marks the task silent, for it and the aim it closes)
-    const silent = task._noToast === true;
+    // Show notification (a mapping's "toast": false marks the task silent, for it and the aim it closes;
+    // a scenario task's "silent": true always is, e.g. a tide event's hidden fix task)
+    const silent = task._noToast === true || task.silent === true;
     delete task._noToast;
     if (!silent) this.raiseToast('task', task);
 

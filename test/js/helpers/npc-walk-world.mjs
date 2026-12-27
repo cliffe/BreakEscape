@@ -10,6 +10,7 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
     const emits = [];
     let clock = 1000;
     const fades = [];
+    const fadeCalls = [];   // { to, ms, extra } per fade; extra is walkOut.stepOff's slide
     const doorSprite = { active: true, doorProperties: { roomId: 'hall', connectedRoom: 'dock', worldX: 320, worldY: 160, locked, ...(closed ? { open: false, direction: 'east' } : {}) } };
     const rooms = {
         hall: { position: { x: 0, y: 0 }, doorSprites: [doorSprite] },
@@ -72,8 +73,8 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
         now: () => clock,
         wait: (ms) => { clock += ms; return Promise.resolve(); },
         // w.holdFades = true: a fade stays running until w.releaseFades() (a real fade takes WALK_FADE_MS)
-        fade: (sprite, to) => {
-            fades.push(to); sprite.alpha = to;
+        fade: (sprite, to, ms, extra = null) => {
+            fades.push(to); fadeCalls.push({ to, ms, extra }); sprite.alpha = to;
             if (!w.holdFades) return Promise.resolve();
             // a held fade ends on its target alpha when released, unless stopFade killed it first (as a real tween)
             return new Promise(r => {
@@ -97,7 +98,7 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
         }
     };
     const w = {
-        emits, fades, rooms, pfm, npcs, npcManager, visibility, manager, loads, opened, view, player: null,
+        emits, fades, fadeCalls, rooms, pfm, npcs, npcManager, visibility, manager, loads, opened, view, player: null,
         holdFades: false, pendingFades: [], stoppedFades: 0, releaseFades() { w.pendingFades.splice(0).forEach(r => r()); },
         dockLoadsOnRequest: true, dormant: new Set(), openedOpts: [], doorSprite,
         get syncs() { return syncs; },

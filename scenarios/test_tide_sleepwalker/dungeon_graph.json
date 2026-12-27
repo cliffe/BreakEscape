@@ -1,0 +1,36 @@
+{
+  "scenario": "test_tide_sleepwalker",
+  "start_room": "sw_hall",
+  "nodes": [
+    {
+      "id": "sw_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sw_foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sw_quay",
+      "label": "Quay",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "sw_hall",
+      "to": "sw_foyer",
+      "soft": false
+    },
+    {
+      "from": "sw_foyer",
+      "to": "sw_quay",
+      "soft": false
+    }
+  ]
+}

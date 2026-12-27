@@ -232,6 +232,23 @@ test('the player gets one shadow in their own room; seated or knocked out hides 
     assert.equal(rec.img.visible, false);
 });
 
+test('the player hidden under a gun-only pose frame keeps the shadow; hidden otherwise or seated does not', () => {
+    const player = { x: 100, y: 200, displayHeight: 80, originY: 0.5, depth: 220, scene: {}, active: true, visible: true, alpha: 1, isAtlas: true };
+    const { reg } = world({ player });
+    tick(reg);
+    tick(reg, 2000);
+    const rec = reg.stateOf('dropShadows', 'a').player;
+    Object.assign(player, { visible: false, hiddenForPose: true });
+    tick(reg, 3000);
+    assert.equal(rec.img.visible, true);
+    player.isSeated = true;
+    tick(reg, 4000);
+    assert.equal(rec.img.visible, false);
+    Object.assign(player, { isSeated: false, hiddenForPose: false });
+    tick(reg, 5000);
+    assert.equal(rec.img.visible, false);
+});
+
 test('a character off screen is hidden and not moved; props with alpha 0 hide', () => {
     const npc = { npcId: 'n1', x: 5000, y: 200, displayHeight: 80, originY: 0.5, depth: 220, scene: {}, active: true, visible: true, alpha: 1, isAtlas: true };
     const p = prop();

@@ -2422,7 +2422,8 @@ export class LightingSystem {
     const out = this.figures || (this.figures = []);
     out.length = 0;
     const add = (sp, padBottom) => {
-      if (!sp?.active || !sp.visible) return;
+      // hiddenForPose: the player under a gun-only pose frame (player-poses.js) still stands there
+      if (!sp?.active || (!sp.visible && !sp.hiddenForPose)) return;
       const w = sp.displayWidth, h = sp.displayHeight;
       const left = sp.x - w * sp.originX, top = sp.y - h * sp.originY;
       out.push({ x0: left + w * 0.2, x1: left + w * 0.8, y0: top + h * 0.1, y1: top + h - padBottom, depth: sp.depth });
@@ -2518,6 +2519,8 @@ export class LightingSystem {
       drawTarget.stamp(BLOCK_TEX, null, x * RES, y * RES, blockOpts);
     };
 
+    // stampTorch sets these again when it draws the beam (player-torch.js reads them every frame)
+    this.playerTorchOn = false;
     rt.clear();
     rt.beginDraw();
     fillRect(0, 0, rt.width / RES, rt.height / RES, 0xffffff);
@@ -3000,8 +3003,15 @@ export class LightingSystem {
   stampTorch(rt, stamp, ox, oy, here, player) {
     if (!player || here.level >= 1) return;
     const k = 1 - here.level;
+    // player-torch.js draws the phone the beam comes from while this is on (not in playerLantern rooms)
+    this.playerTorchOn = true;
+    this.playerTorchK = k;
+    this.playerTorchLantern = !!here.lantern;
     const room = window.rooms[here.roomId];
-    const px = player.x, py = player.y + 4;
+    // The beam starts at the phone light in the player's hand when one shows, else at the player as before.
+    // The pool stays round the player. Visual only: sight and stealth never read this.
+    const o = !here.lantern && window.playerTorch?.beamOrigin?.();
+    const px = o ? player.x + o.dx : player.x, py = o ? player.y + o.dy : player.y + 4;
     const rad = Phaser.Math.DegToRad(this.torchAngle);
     const dx = Math.cos(rad), dy = Math.sin(rad);
     let reach = Infinity;
@@ -3009,7 +3019,7 @@ export class LightingSystem {
     if (dx < -0.01) reach = Math.min(reach, (room.position.x - px) / dx);
     if (dy > 0.01) reach = Math.min(reach, (room.position.y + room.map.heightInPixels - py) / dy);
     if (dy < -0.01) reach = Math.min(reach, (room.position.y + TILE_SIZE - py) / dy);
-    stamp(px, py + 2, 40, 0xffe6c0, 0.55 * k, true);
+    stamp(player.x, player.y + 6, 40, 0xffe6c0, 0.55 * k, true);
     const coneOpts = this.coneOpts || (this.coneOpts = { blendMode: Phaser.BlendModes.ADD, originX: 0, originY: 0.5, tint: 0xfff0d8, scaleX: 1.1, scaleY: 1.1, angle: 0, alpha: 1, skipBatch: true });
     coneOpts.angle = this.torchAngle;
     coneOpts.scaleX = Phaser.Math.Clamp((reach + 24) / LIGHT_TEX_SIZE, 0.35, 1.1) * RES;

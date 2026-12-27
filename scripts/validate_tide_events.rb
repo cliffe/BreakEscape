@@ -18,9 +18,11 @@ def check_tide_events(json_data)
     issues << "❌ ERROR: 'tideEvents' needs 'doom.drift': without it the browser never ticks, so no time passes."
   end
   issues << "❌ ERROR: 'tideEvents.dealt' is written by the server at game creation; do not author it." if block.key?('dealt')
+  issues.concat(tide_pause_issues(cfg, json_data['doom']))
   issues.concat(tide_mark_issues(cfg))
   issues.concat(tide_global_issues(cfg, json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}))
   issues.concat(tide_fixed_issues(cfg))
+  issues.concat(tide_lost_to_issues(cfg, json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}))
   issues.concat(tide_task_issues(cfg, json_data['objectives']))
   issues.concat(tide_creature_issues(json_data))
   slots = BreakEscape::TideEventModel.slots(cfg)
@@ -28,6 +30,14 @@ def check_tide_events(json_data)
     issues << "❌ ERROR: 'tideEvents.pool' cannot fill the slots #{slots.join(', ')} (one different event each, honouring notSlots)."
   end
   issues
+end
+
+# A pool event's deadline runs on the tide's clock, so without the conversation pause its cost can land mid-talk.
+def tide_pause_issues(cfg, doom)
+  drift = doom.is_a?(Hash) ? doom['drift'] : nil
+  return [] if cfg['pool'].empty? || !drift.is_a?(Hash) || Array(drift['pauseIn']).include?('conversation')
+
+  ["⚠️ WARNING: 'doom.drift.pauseIn' needs \"conversation\": without it a tide event's deadline can land mid-talk."]
 end
 
 def tide_mark_issues(cfg)
@@ -67,6 +77,23 @@ def tide_global_issues(cfg, declared)
   issues
 end
 
+# lostTo: a client-written global, false at the start, and not one of the event's own due, warned or cost.
+def tide_lost_to_issues(cfg, declared)
+  cfg['pool'].flat_map do |p|
+    name = p['lostTo']
+    next [] if name.nil?
+
+    issues = []
+    unless declared.key?(name) && declared[name] == false
+      issues << "❌ ERROR: tideEvents pool event '#{p['id']}' lostTo '#{name}' must be declared false in globalVariables."
+    end
+    %w[due warned cost].each do |key|
+      issues << "❌ ERROR: tideEvents pool event '#{p['id']}' lostTo '#{name}' must not be its #{key} global." if p[key] == name
+    end
+    issues
+  end
+end
+
 def tide_fixed_issues(cfg)
   cfg['fixed'].reject { |_, f| BreakEscape::TideEventModel.str?(f['closedBy']) }.keys.map do |id|
     "❌ ERROR: tideEvents fixed event '#{id}' needs a closedBy: without it no later event ever starts."
@@ -96,6 +123,9 @@ def tide_fix_task_issues(event, aim, task)
   issues << "❌ ERROR: tideEvents fixedTask '#{name}': its aim '#{aim['aimId']}' needs an unlockCondition, so it stays hidden." unless aim['unlockCondition'].is_a?(Hash)
   if task['requireServerGlobal'] != event['due']
     issues << "❌ ERROR: tideEvents fixedTask '#{name}' needs \"requireServerGlobal\": \"#{event['due']}\", or it can be done before the event."
+  end
+  if task['silent'] != true
+    issues << "⚠️ WARNING: tideEvents fixedTask '#{name}' needs \"silent\": true, or the player gets a task toast for a hidden task."
   end
   issues
 end
