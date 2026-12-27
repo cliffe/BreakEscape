@@ -736,6 +736,17 @@ end
             { "eventPattern": "cthulhu_down", "condition": "globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
             { "eventPattern": "game_loaded", "condition": "globalVars.v_cthulhu_down === true && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
             { "eventPattern": "room_entered:open_deck", "condition": "globalVars.v_rams >= 3 && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
+<%# The lost ram (full and fed): the captain's "Watch the island." sets r_lost_go; these send its start event, and its end
+    event sets the closing. A second start event does nothing in the fight (cthulhu-fight.js), so the re-sends are safe.
+    Reload cover: the game_loaded row waits 2 s, because the fight module is a dynamic import that may not be listening
+    when game_loaded fires; the run-deck row covers a player who reloads elsewhere and walks back. The engine itself
+    replays a started-not-done ram; nothing replays a go set before the start event landed, hence r_lost_go here.
+    v_lost_done is never re-sent, so the game_loaded closing row covers a reload after the ram. Not onceOnly. %>
+            { "eventPattern": "global_variable_changed:r_lost_go", "condition": "globalVars.r_lost_go === true && globalVars.v_lost_done !== true", "emitEvent": "cthulhu_lost_start" },
+            { "eventPattern": "game_loaded", "condition": "globalVars.r_lost_go === true && globalVars.v_lost_done !== true", "delayMs": 2000, "emitEvent": "cthulhu_lost_start" },
+            { "eventPattern": "room_entered:run_deck", "condition": "globalVars.r_lost_go === true && globalVars.v_lost_done !== true", "emitEvent": "cthulhu_lost_start" },
+            { "eventPattern": "cthulhu_lost", "condition": "globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.v_lost_done === true && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
 <%# Laptop slice: a wrong technique on the survey laptop's real weakness warns once, then closes that weakness (fixedIf). Shut row first. Never "switched off": a keyboard sign-in still lets a remote session open. %>
 <% v_lap_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bell_laptop_warned" %>
             <%= [["#{v_lap_base} === true", 'lap_bell_laptop_shut', "That technique doesn't fit either. The survey laptop has installed the update it was missing. You can still sign in at its keyboard."],
@@ -1004,7 +1015,17 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "ending_reform": { "speaker": "Captain", "text": "He's coming back together." },
       "ending_shut": { "speaker": "Captain", "text": "The door's shut on him." }
     },
-    "labels": { "fullAhead": "Full ahead", "comingAbout": "Coming about" }
+    "labels": { "fullAhead": "Full ahead", "comingAbout": "Coming about" },
+<%# The lost ram (full and fed, no fight): started by the handler's mappings on r_lost_go. One set of call-outs serves both
+    cards: the bow splits in both, and taking water fits the Orme limping home and going down. %>
+    "lost": {
+      "startEvent": "cthulhu_lost_start", "endEvent": "cthulhu_lost", "startedGlobal": "v_lost_started", "doneGlobal": "v_lost_done",
+      "callouts": {
+        "run_up": { "speaker": "Captain", "text": "She's going at him. Brace!" },
+        "hit": { "speaker": "Captain", "text": "Hit! The bow's split." },
+        "standing": { "speaker": "Captain", "text": "He's still standing. We're taking water." }
+      }
+    }
   },
 
   "creditsTheme": "cyber",

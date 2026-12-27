@@ -2,7 +2,8 @@
 // rlyeh_grade, rlyeh_lost_ids and the pq_*_beaten flags are scenario globals, written at the stamp.
 // Best and middle: she gives the turn, and the player's yes lights the posts and starts the fight (v_turned).
 // A post is green when its person is an innocent the player neither locked up nor handed over (not beaten, not lost).
-// Full and fed: no fight; the player's choice starts the closing (r_closing).
+// Full and fed: no fight; the player's choice sets r_lost_go, the handler's mapping starts the lost ram, and its end
+// sets the closing (r_closing).
 VAR rlyeh_grade = ""
 VAR rlyeh_lost_ids = ""
 VAR pq_solheim_beaten = false
@@ -14,6 +15,8 @@ VAR v_turned = false
 VAR v_cthulhu_down = false
 // Synced scenario global: the closing. The handler's mappings set it too after the fight; both mean the same thing.
 VAR r_closing = false
+// Synced scenario global: the player chose to watch (full and fed); the handler's mappings start the lost ram on it.
+VAR r_lost_go = false
 VAR v_lamp_lookout = ""
 VAR v_lamp_sonar = ""
 VAR v_lamp_radio = ""
@@ -26,6 +29,11 @@ VAR r_order_heard = false
 {
 - rlyeh_grade == "best" or rlyeh_grade == "middle":
     -> turn
+- r_lost_go:
+    Captain Abena Owusu: There's nothing more we can do now.
+    + [Leave her.]
+        #exit_conversation
+        -> start
 - rlyeh_grade == "full":
     Captain Abena Owusu: You got at least three of the five wrong. Stay by me.
     -> lost
@@ -105,8 +113,8 @@ Captain Abena Owusu: Go.
 
 === lost ===
 + [Watch the island.]
-    #set_global:r_closing:true
-    ~ r_closing = true
+    #set_global:r_lost_go:true
+    ~ r_lost_go = true
     Captain Abena Owusu: Hold on to the rail.
     #exit_conversation
     -> start
