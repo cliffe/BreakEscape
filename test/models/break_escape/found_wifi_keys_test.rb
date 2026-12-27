@@ -229,6 +229,14 @@ module BreakEscape
       assert_equal 'Note n1', list.first[:where], 'the first authored source wins'
     end
 
+    test 'm5: "found in" names the source whose wording the note holds, else the first with the key' do
+      data = scenario(objects: [note('n1', "Old list: #{KEY_A}"), note('n2', "Guest desk: #{KEY_A}")])
+      read = build_game(data, 'notes' => [{ 'id' => 'x', 'text' => "Note n2\n\nGuest desk: #{KEY_A}" }])
+      assert_equal 'Note n2', read.found_wifi_keys_for_client.sole[:where]
+      bare = build_game(data, 'notes' => [{ 'id' => 'x', 'text' => "I saw #{KEY_A} somewhere" }])
+      assert_equal 'Note n1', bare.found_wifi_keys_for_client.sole[:where]
+    end
+
     test 'a key told in a chat counts once its toldWhen global is true, labelled toldBy' do
       data = scenario(told: { 'toldWhen' => 'told_key', 'toldBy' => 'Priya' })
       assert_equal [], build_game(data).found_wifi_keys_for_client

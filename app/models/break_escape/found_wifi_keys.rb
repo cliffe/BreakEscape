@@ -88,14 +88,9 @@ module BreakEscape
       harvested = harvested_wifi_values(psks)
       out = []
       seen = Set.new
-      wifi_text_sources.each do |src|
-        psks.each_key do |key|
-          next if seen.include?(key) || !src[:text].include?(key)
-          next unless wifi_source_found?(src, key, noted, held_ids)
-
-          seen << key
-          out << wifi_key_entry(key, src, psks[key], harvested.include?(key))
-        end
+      wifi_found_sources(psks, noted, held_ids).each do |key, src|
+        seen << key
+        out << wifi_key_entry(key, src, psks[key], harvested.include?(key))
       end
       # A key an NPC told the player (toldWhen), when no text listed it first
       psks.each do |key, net_ids|
@@ -203,6 +198,36 @@ module BreakEscape
       return ssid if text.include?(ssid)
 
       network_footholds.key?("wifi_#{net_id}") ? ssid : nil
+    end
+
+    # { key => source it was found in }, keys in the order first found. "Found in" names a source
+    # the player read: the first one collected, looked at, or whose own wording a note holds; a
+    # source matched by the bare key only is the fallback (review R1 m5).
+    def wifi_found_sources(psks, noted, held_ids)
+      out = {}
+      sure = Set.new
+      wifi_text_sources.each do |src|
+        psks.each_key do |key|
+          next if sure.include?(key) || !src[:text].include?(key)
+          next unless wifi_source_found?(src, key, noted, held_ids)
+
+          if wifi_source_read?(src, key, noted, held_ids)
+            out[key] = src
+            sure << key
+          else
+            out[key] ||= src
+          end
+        end
+      end
+      out
+    end
+
+    # Better evidence than a note holding the bare key, which may come from any later source.
+    def wifi_source_read?(src, key, noted, held_ids)
+      return true if src[:carried] || src[:in_view] || (src[:item_id] && held_ids.include?(src[:item_id]))
+
+      parts = src[:text].split("\n").map(&:strip).select { |part| part.include?(key) && part != key }
+      noted.any? { |t| parts.any? { |part| t.include?(part) } }
     end
 
     def wifi_source_found?(src, key, noted, held_ids)
