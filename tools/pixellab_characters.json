@@ -14,6 +14,16 @@
       "use": "f58e4444-5db2-47e3-9d17-78aab08e4071"
     }
   },
+  "abena_owusu": {
+    "character_id": "db84d892-e3fd-41c3-a587-81f61fe7e8d3",
+    "name": "Ghanaian British woman of fifty-seven, dark brown ...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "fb8038ab-3cd8-48d7-8511-163c31486a55"
+  },
   "adaeze_okafor": {
     "character_id": "26b563cf-1945-4ac2-a59f-3d7f27bc40db",
     "name": "Make portrait for Adaeze Okafor\nA Nigerian-British...",
@@ -104,6 +114,16 @@
       "use": "7fab1528-e5eb-43ae-ad5d-eefa676c0009"
     }
   },
+  "alf_rudd": {
+    "character_id": "f44b46bc-9cc5-493d-80fe-3b0f610c6731",
+    "name": "White man of seventy-one, broad, weather-beaten, f...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "fb5e8135-4c04-45e6-9892-122dcedd111d"
+  },
   "ama_owusu": {
     "character_id": "c1eb7a48-8af5-4eac-8a00-bec01a6a06e0",
     "name": "Make portrait for Ama Owusu\nA Black British woman ...",
@@ -163,6 +183,16 @@
       "phone": "fd881a9b-bc20-42ee-859a-d5b20986c54d",
       "use": "e5703901-3749-4cc3-a242-63073412a660"
     }
+  },
+  "beatrix_lund": {
+    "character_id": "d5e0d703-ebd3-4ff8-be4c-2359a4b004e0",
+    "name": "White Danish woman of seventy, tall, thin and eleg...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "f01b1359-1444-460a-a980-ab33576fcd81"
   },
   "bernadette_lyons": {
     "character_id": "e48db9da-ad1c-4a04-a128-a527e1caf828",
@@ -244,6 +274,26 @@
       "phone": "94a43167-8d39-48a6-b75f-bb575d05a106",
       "use": "639e4144-f00f-4ea8-b6e8-d378313eb3b2"
     }
+  },
+  "colin_thwaite": {
+    "character_id": "2e9e29a5-d7df-4e50-b881-c8373379bce5",
+    "name": "White man of sixty-six, stocky, ruddy face, thick ...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "65a65dba-f217-4bb7-81cc-5d45ca089834"
+  },
+  "conor_devlin": {
+    "character_id": "743ace7c-9fa0-4f82-bb91-ffef83440b70",
+    "name": "White man of twenty-eight from Belfast, wiry, pale...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "e373f67d-9dd8-4c46-aa91-4ff49cb0df2e"
   },
   "courier_hivis": {
     "character_id": "83b01ba9-5c0e-4135-89d8-8dffe6dcff75",
@@ -394,6 +444,24 @@
     "imported": "2026-12-09",
     "canvas": "auto"
   },
+  "deep_one_nightgown": {
+    "character_id": "46c43cc3-f1b3-400a-9e43-b9d3d4d8b27b",
+    "name": "An adult townsperson who has just turned into a fi...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26"
+  },
+  "deep_one_pyjamas": {
+    "character_id": "f06dbbcc-deb0-4828-876b-c44d0a8e3eb8",
+    "name": "An adult townsperson who has just changed into a f...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26"
+  },
   "delphine_arvanitis": {
     "character_id": "50493701-fdae-49b5-9190-db9ffeaefd5c",
     "name": "Make portrait for Delphine Arvanitis\nA Greek-Briti...",
@@ -408,6 +476,16 @@
       "phone": "0fc96e01-7992-48b0-bb0d-eba0e37a6678",
       "use": "54e85642-fb85-413e-bde5-c60ef8261ccc"
     }
+  },
+  "delphine_oduya": {
+    "character_id": "e6203673-a165-4d00-b243-405182d41552",
+    "name": "British Nigerian woman of forty-seven, dark brown ...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "2acfc848-1e49-4e52-b850-fed5c03bfeeb"
   },
   "derek_lawson": {
     "character_id": "f9fdf0ce-34a5-424e-a4c1-af43aaaa8f37",
@@ -440,6 +518,16 @@
       "use": "ccf5b490-0013-409a-8808-da9720001b65"
     }
   },
+  "dev_raman": {
+    "character_id": "21e530e3-1859-4376-955f-4097e65a7f0d",
+    "name": "British Tamil man of thirty-four, slim and precise...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "72575b34-8f97-4452-999c-2f5ea3aa8946"
+  },
   "eddie_tarrant": {
     "character_id": "ab176efd-8d9b-4b97-acc5-ed1e15e2f5f3",
     "name": "Character portrait from the hips up, body turned i...",
@@ -463,6 +551,16 @@
       "phone": "cd4f07d5-3db6-4dac-a38e-2e628e9724e2",
       "use": "190b3bbd-42a7-4429-9047-fe85e8fcc98d"
     }
+  },
+  "ellis_grant": {
+    "character_id": "6c47fdd0-4acb-442b-a974-5d10d43db037",
+    "name": "Black British man of nineteen, medium brown skin, ...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "8d2fd2f4-f6b7-4316-ab8a-d16aaddf7f0f"
   },
   "ernesto_bautista": {
     "character_id": "530d9d22-1da3-4299-bdab-90db3c8fd025",
@@ -721,6 +819,16 @@
       "use": "ba66a109-4c39-4c6a-a4ad-1f9dddbbdd59"
     }
   },
+  "grace_adeyemi": {
+    "character_id": "91534055-0748-4499-a9d5-572d6baf2a46",
+    "name": "British Nigerian woman of twenty-nine, deep brown ...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "76a995a6-f884-4ab5-910d-3d5bbec42fb3"
+  },
   "graham_reeves": {
     "character_id": "4909ebbd-79c1-47fb-99be-7889d50af44b",
     "name": "A white British man in his early fifties, a plain-...",
@@ -765,6 +873,16 @@
       "phone": "31c591ca-281c-4f32-98cb-3b943e118e09",
       "use": "7a6fa4ce-8858-4d0b-8492-a968e74c77cf"
     }
+  },
+  "gwen_pryce": {
+    "character_id": "19214a8b-35f3-4058-81ab-67e864c5c8ce",
+    "name": "Make portrait for Gwen Pryce\nA white Welsh woman o...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "91bd8c7c-a7b3-4a20-a68d-532bba42d4bb"
   },
   "halina_kowalczyk": {
     "character_id": "a444c74f-b8ea-4d0a-b26e-c9e0eb98c29d",
@@ -836,6 +954,16 @@
       "use": "d2f9cf23-e106-4a12-b081-aa997d4cccfb"
     }
   },
+  "harriet_quayle": {
+    "character_id": "2eb629cb-3d15-4978-9df6-57f85041f472",
+    "name": "Professor Harriet Quayle, an elderly white English...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "37506b85-f1d9-4762-9a49-450a688d2547"
+  },
   "hashchain_guard": {
     "character_id": "429ff98c-3927-4eb8-9d37-0b2abd2c30f5",
     "name": "Make portrait for the Checkpoint Guard\nA stocky Br...",
@@ -894,6 +1022,16 @@
     "idle_from_rotations": true,
     "white_threshold": 185
   },
+  "housekeeper": {
+    "character_id": "9434bbd4-ad27-4ab5-a1c1-39bf60775412",
+    "name": "White Romanian woman of fifty-five, strongly built...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "b8bffe47-46d2-4574-b50e-5d0bd5ea6747"
+  },
   "ibrahim_diallo": {
     "character_id": "2970778d-a8b5-424d-8966-3baabcfd5e76",
     "name": "Make portrait for Ibrahim Diallo\nA French-Senegale...",
@@ -923,6 +1061,16 @@
       "phone": "ceabac3d-2cf4-496c-8d2b-a961e6b2068b",
       "use": "7cfb4684-5a19-4884-9435-b0f06836455e"
     }
+  },
+  "ingrid_solheim": {
+    "character_id": "2b89040e-3be3-4818-8990-8434a139d12d",
+    "name": "White Norwegian woman of fifty-two, tall and rangy...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "64d90890-e1a8-49d3-853f-615014ee54ed"
   },
   "irina_volkova": {
     "character_id": "95fc9762-3a9d-4bff-9892-b1876aa69c95",
@@ -969,6 +1117,16 @@
       "use": "05f364bd-6454-40c4-b7e4-8d0ba52a364d"
     }
   },
+  "joan_kettering": {
+    "character_id": "58ba0122-04bd-4fc2-86f2-52cf7f26ed72",
+    "name": "White woman of sixty-one, stocky and strong, weath...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "156be63c-88a6-45e3-a474-7e155e1e8595"
+  },
   "joanne_pell": {
     "character_id": "c2f1526f-636e-4e98-81da-bbdb6bb220d6",
     "name": "Make portrait for Joanne Pell\nA white British woma...",
@@ -998,6 +1156,16 @@
       "phone": "b3ffd263-b0a6-4f35-8ba6-f2c2eea0166d",
       "use": "0c01489f-bf57-4aa5-8d57-7b6448a86b3f"
     }
+  },
+  "jun_ito": {
+    "character_id": "b736d14a-d80d-410d-980c-9aae97d22105",
+    "name": "Japanese man of twenty-eight, slight, light warm t...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "40edfae7-5bf5-4e7b-bf09-54c44027ca56"
   },
   "jun_watanabe": {
     "character_id": "d9c29050-2563-4f12-bd44-9ad050d06fd3",
@@ -1090,6 +1258,16 @@
       "use": "4fcdd7be-5707-4a42-b824-c41bf7ca642e"
     }
   },
+  "kit_barlow": {
+    "character_id": "4cb5672e-d1ec-4218-bdbb-09c0f143653b",
+    "name": "Young man of twenty-two of mixed white and Black C...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "f5008f30-2e99-4129-97b7-d08de051f83a"
+  },
   "kofi_mensah": {
     "character_id": "321277cb-528e-48f1-9a5b-765080394af2",
     "name": "Make portrait for Kofi Mensah\nA Ghanaian-British m...",
@@ -1099,6 +1277,16 @@
     },
     "imported": "2026-12-03",
     "sit_from": "9b934be3-a775-47bb-ae00-d110377d826d"
+  },
+  "kwame_mensah": {
+    "character_id": "50e5d085-8907-4bb8-a363-87528eb1c386",
+    "name": "Tall athletic Ghanaian British man of forty-one, d...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "bd4ef6a3-7e6a-4b89-970b-876a169b5392"
   },
   "len": {
     "character_id": "d6814179-c356-43a2-87cb-204828ffa6c5",
@@ -1175,6 +1363,16 @@
       "use": "337b8e7a-ccd3-4d5d-90d3-acea7028cfa7"
     }
   },
+  "lorna_petrie": {
+    "character_id": "6c90c020-0a9d-4b1b-bb04-f608a9b4f154",
+    "name": "White Scottish woman of thirty-five, pale freckled...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "cd015b3d-8d75-4dbe-89f9-43afa5dbe120"
+  },
   "lucia_moreno": {
     "character_id": "2f711784-4aa6-402f-a0c4-561babcee9dc",
     "name": "Make portrait for Lucia Moreno\nA Mexican-American ...",
@@ -1189,6 +1387,16 @@
       "phone": "01853b16-ddaa-4f31-ade7-3316fc241110",
       "use": "d2e03265-ce83-4567-b4f6-925ad72f7f19"
     }
+  },
+  "luis_ferreira": {
+    "character_id": "a6d56ee9-8d96-414e-b4e6-730497fa3280",
+    "name": "Azorean Portuguese man of forty-five, round-bellie...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "a1e34785-d062-4a10-981f-8bfdfbf9a40c"
   },
   "lyle_dillard": {
     "character_id": "274429e7-ac0b-476f-a1e9-973922a5cae9",
@@ -1311,6 +1519,16 @@
       "use": "4517ba41-a20e-48af-a161-28c6d6b6c673"
     }
   },
+  "marcus_bell": {
+    "character_id": "df6e43cf-02d5-4bd7-9fa4-12b537c625bb",
+    "name": "White Scottish man of forty-seven, thin and slight...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "a96443c5-b74f-4b65-97c4-7122c7644b47"
+  },
   "marcus_hale": {
     "character_id": "b66f2234-2f20-4cd9-b80b-e8dc80c1547d",
     "name": "Make portrait for Marcus Hale\nA Black British man ...",
@@ -1370,6 +1588,26 @@
       "phone": "5c27d5e7-2c79-4961-ae17-5aeea6fcff66",
       "use": "d31a530d-07e1-44ae-b411-942ebb2a5cca"
     }
+  },
+  "mei_lin_hargreaves": {
+    "character_id": "81d7b0e4-3c1e-40cb-88a8-830288f5b900",
+    "name": "Small, slight British Chinese woman of twenty-four...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "fdbb2f16-63d2-4162-b9f6-9e5f77ffe5f2"
+  },
+  "net_mender": {
+    "character_id": "b93d61dc-9ff9-4e23-9d24-5020df12d55b",
+    "name": "White man of seventy-eight who looks his age, wiry...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "dfd5cf3f-b170-4670-9d3e-51d36e87510b"
   },
   "netherton": {
     "character_id": "37ee8f05-6adf-4c4c-b780-810098d9f00b",
@@ -1596,6 +1834,16 @@
       "use": "eaca9619-faa1-4591-9e49-e9e3dea9ed8b"
     }
   },
+  "pilar_ocampo": {
+    "character_id": "988c2c81-0a25-4ab1-b1f9-aeddc8babc1b",
+    "name": "Filipino woman of fifty-five, short and square-sho...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "0b0e2254-0455-4ae3-bb3e-24381de64edb"
+  },
   "priya_raghavan": {
     "character_id": "33cfa6c3-2dcf-448e-a7a0-7576078b32ce",
     "name": "Make portrait for Priya Raghavan\nA British-Indian ...",
@@ -1641,6 +1889,16 @@
       "use": "9fb5414d-c56c-4967-9b3e-e17b54d9a29f"
     }
   },
+  "ravi_menon": {
+    "character_id": "8f946c62-1782-48b5-b452-395eae68883c",
+    "name": "Slim British Indian man of thirty-four, brown skin...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "ec611d9f-29d6-4992-a3af-393edfd82f2a"
+  },
   "ray_hollis": {
     "character_id": "e2cc0216-9fcd-4d39-bc1f-6212b29c2f9b",
     "name": "Make portrait for Ray Hollis\nA lean, tired-looking...",
@@ -1655,6 +1913,25 @@
       "phone": "298c4d3f-1bcb-45d9-8aa9-8e2518cf0878",
       "use": "b4744162-c29c-4dd7-9b91-c50b8e5c6098"
     }
+  },
+  "rhys_morgan": {
+    "character_id": "afb5743d-c1d3-417e-87c2-62d97b850a2b",
+    "name": "White Welsh man of forty-one, slim, untidy dark cu...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26",
+    "sit_from": "6f3f006e-d34f-4d68-86af-ba4431d9b9b1"
+  },
+  "robed_cultist": {
+    "character_id": "2da987d3-3e52-49ca-904a-ab1db290327e",
+    "name": "Robed cultist (EH art hold)",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26"
   },
   "robert_vance": {
     "character_id": "6edbd770-785c-4f56-91ea-45953f7d1594",
@@ -1710,6 +1987,16 @@
       "phone": "c2996eef-fb79-4d65-8dd8-f4379f12dbab",
       "use": "68fee007-78ad-464c-9d15-0b5a012013b4"
     }
+  },
+  "samira_haddad": {
+    "character_id": "232b07a5-2341-43b8-9af6-519afc716bca",
+    "name": "British Lebanese woman of fifty-eight, sturdy, oli...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "e625d9ec-e8e0-49c6-9006-341787d52202"
   },
   "samira_nawaz": {
     "character_id": "6b736ac4-086c-4e4f-9d12-49b91902d1d4",
@@ -1781,6 +2068,15 @@
       "use": "f13ea27d-09b3-456b-a588-bc052399caaf"
     }
   },
+  "ship_stowaway": {
+    "character_id": "a69d54c6-2f45-47b6-b67d-815257dfbd56",
+    "name": "Ship stowaway",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26"
+  },
   "sidhu_selvarajan": {
     "character_id": "683d2a03-378d-4e03-acf2-3f97b07741b5",
     "name": "Make portrait for a university lecturer character\n...",
@@ -1796,6 +2092,16 @@
       "use": "bbbfb102-b10c-4fab-9d69-ec041cadb826"
     }
   },
+  "siobhan_doyle": {
+    "character_id": "f53938b6-46d4-4245-bdbf-d2c49445cabf",
+    "name": "White Irish woman of thirty-six, pale freckled ski...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-24",
+    "sit_from": "09133055-c3a4-41a3-b092-86c035fb47b3"
+  },
   "sione_fonoti": {
     "character_id": "ebde2b54-3007-40af-aee5-492ecd422626",
     "name": "Make portrait for Sione Fonoti\nA very big, heavy, ...",
@@ -1810,6 +2116,24 @@
       "phone": "b221924f-8dfe-4d0d-882b-0d68fe41979d",
       "use": "3d4a21db-0e4c-4e69-9d86-8fef4fddf0de"
     }
+  },
+  "sleepwalker_nightgown": {
+    "character_id": "f2d648c2-f44b-4c69-8475-fceb74ede059",
+    "name": "Make portrait for a townsperson sleepwalker: a tir...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26"
+  },
+  "sleepwalker_pyjamas": {
+    "character_id": "6c86767e-dfa9-43e5-a655-7d463674cfb6",
+    "name": "Make portrait for a townsperson sleepwalker: a tir...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-26"
   },
   "sofia_marchetti": {
     "character_id": "ec8cba6e-c9ed-4139-b205-bcaaeff49339",
@@ -1944,6 +2268,46 @@
       "phone": "b9de30f1-9c2b-44a1-a730-8c6ea68ae241",
       "use": "60d78923-c6b7-419b-9801-6b81adc0245a"
     }
+  },
+  "tomasz_wrona": {
+    "character_id": "e3799546-7d5d-452c-b58e-1809904fb3ed",
+    "name": "White Polish man of fifty-six, broad and heavy bui...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "0093fb67-e370-4d28-a1ef-2dfbbe644e84"
+  },
+  "town_man": {
+    "character_id": "63a02597-66c4-4961-8992-673b93d6eee3",
+    "name": "Black man of about fifty, heavy-shouldered with a ...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "8cff4eac-d05d-4dc4-b3af-36644b4ac03b"
+  },
+  "town_old_woman": {
+    "character_id": "7c42985b-da46-42fd-9e85-9f7b7f5292e6",
+    "name": "White woman in her late seventies who looks her ag...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "8088e0a7-1a50-48c4-a7ed-13a9f6fb7111"
+  },
+  "town_young_woman": {
+    "character_id": "bce86cd3-b190-43f0-a8b2-0e9d5eab4817",
+    "name": "Woman of about twenty-five of mixed white and Sout...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-25",
+    "sit_from": "8794587b-69c5-4e61-b254-2bf054d09584"
   },
   "victoria_sterling": {
     "character_id": "57297be2-3977-4a1d-a0cc-0a92240f9355",
