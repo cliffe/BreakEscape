@@ -59,7 +59,7 @@ const READY = 'lodge_ready_below';
 const ROUTES = ['pq_seal', 'pq_last_bell', 'pq_all_revealed', 'pq_wrong_ko_finale'];
 const OPEN_WAY = 'lodge_open_way';
 const COMPLETES = new Set(['pq_seal', 'pq_all_revealed']);
-const REFUSAL = "Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.";
+const REFUSAL = "Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.";
 
 for (const fed of [true, false]) {
     test(`the go-below task is authored locked, and the server never completes it, cp_fed ${fed}`, () => {

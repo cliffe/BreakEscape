@@ -103,7 +103,7 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
     assert.match(tc.ring.ringWhile, /^!globalVars\.eh_briefing_done/);
     assert.equal(tc.skipIfGlobal, 'eh_briefing_done');
     assert.equal(trig('t_lodge_brief_answered').on, 'global_variable_changed:eh_briefing_done');
-    // Nothing else in the scenario names the briefing flag
+    // Nothing else in the scenario names the briefing flag, but the turn call's three rows (it rings only after the first call)
     const uses = [];
     const walk = (v, p) => {
         if (typeof v === 'string') { if (v.includes('eh_briefing_done')) uses.push(p); return; }
@@ -115,6 +115,9 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
         '.rooms.lodge_quay.npcs.N.timedConversation.skipIfGlobal',
         '.triggers.N.condition',
         '.triggers.N.on',
+        '.rooms.lodge_quay.npcs.N.eventMappings.N.condition',
+        '.rooms.lodge_quay.npcs.N.eventMappings.N.condition',
+        '.rooms.lodge_quay.npcs.N.eventMappings.N.eventPattern',
     ].sort());
 });
 
@@ -186,9 +189,9 @@ test('the way below opens for a player who never heard the briefing: the thread 
 
 test('a call back after the clocks started does not promise a full hour', () => {
     const hour = (globals) => talk('brief_call', ['Go on'], globals).map((l) => l.text).join(' ');
-    assert.match(hour({}), /You've about an hour before the last bell\./);
+    assert.match(hour({}), /You've got about an hour before the last bell\./);
     const late = hour({ call_is_callback: true, lodge_brief_cut: true, [EVENING]: true });
-    assert.match(late, /You've under an hour now before the last bell\./);
+    assert.match(late, /You've got under an hour before the last bell\./);
     assert.doesNotMatch(late, /about an hour/);
 });
 
