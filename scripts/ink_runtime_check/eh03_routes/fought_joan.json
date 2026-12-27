@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {"note":"joan: a fight the player walked away from, item ready to hand over"},
+  {"talk":"joan"},
+  {"set":{"pq_joan_ready":true}},
+  {"talk":"joan"},
+  {"offered":["Here's"]},
+  {"set":{"s_joan_fought":true,"pq_joan_lost":false}},
+  {"talk":"joan"},
+  {"lines":{"Narrator":0,"Joan Kettering":1}},
+  {"newLine":"Joan Kettering"},
+  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"offered":["let you get on"]},
+  {"talk":"joan"},
+  {"lines":{"*":0}},
+  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"expect":{"pq_joan_handed":false}},
+  {"note":"joan: the same fight before ever talking"},
+  {"set":{"pq_joan_taken":false,"pq_joan_ready":false}},
+  {"talk":"joan","reload":"wipe"},
+  {"lines":{"Narrator":0,"Joan Kettering":1}},
+  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"expect":{"pq_joan_taken":false}}
+ ]
+}

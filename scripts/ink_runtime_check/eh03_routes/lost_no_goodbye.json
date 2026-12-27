@@ -33,9 +33,12 @@
   },
   {
    "lines": {
-    "Narrator": 1,
-    "Dev Raman": 0
+    "Narrator": 0,
+    "Dev Raman": 1
    }
+  },
+  {
+   "newLine": "Dev Raman"
   },
   {
    "talk": "dev",
@@ -48,6 +51,9 @@
     "Narrator": 0,
     "Dev Raman": 1
    }
+  },
+  {
+   "newLine": "Dev Raman"
   },
   {
    "note": "joan: met, then a friendly goodbye before any fight"
@@ -82,9 +88,12 @@
   },
   {
    "lines": {
-    "Narrator": 1,
-    "Joan Kettering": 0
+    "Narrator": 0,
+    "Joan Kettering": 1
    }
+  },
+  {
+   "newLine": "Joan Kettering"
   },
   {
    "talk": "joan",
@@ -97,6 +106,9 @@
     "Narrator": 0,
     "Joan Kettering": 1
    }
+  },
+  {
+   "newLine": "Joan Kettering"
   },
   {
    "note": "conor: met, then a friendly goodbye before any fight"
@@ -131,9 +143,12 @@
   },
   {
    "lines": {
-    "Narrator": 1,
-    "Conor Devlin": 0
+    "Narrator": 0,
+    "Conor Devlin": 1
    }
+  },
+  {
+   "newLine": "Conor Devlin"
   },
   {
    "talk": "conor",
@@ -146,6 +161,9 @@
     "Narrator": 0,
     "Conor Devlin": 1
    }
+  },
+  {
+   "newLine": "Conor Devlin"
   },
   {
    "note": "luis: met, then a friendly goodbye before any fight"
@@ -180,9 +198,12 @@
   },
   {
    "lines": {
-    "Narrator": 1,
-    "Luis Ferreira": 0
+    "Narrator": 0,
+    "Luis Ferreira": 1
    }
+  },
+  {
+   "newLine": "Luis Ferreira"
   },
   {
    "talk": "luis",
@@ -195,6 +216,9 @@
     "Narrator": 0,
     "Luis Ferreira": 1
    }
+  },
+  {
+   "newLine": "Luis Ferreira"
   },
   {
    "note": "beatrix: met, then a friendly goodbye before any fight"
@@ -229,9 +253,12 @@
   },
   {
    "lines": {
-    "Narrator": 1,
-    "Beatrix Lund": 0
+    "Narrator": 0,
+    "Beatrix Lund": 1
    }
+  },
+  {
+   "newLine": "Beatrix Lund"
   },
   {
    "talk": "beatrix",
@@ -244,6 +271,9 @@
     "Narrator": 0,
     "Beatrix Lund": 1
    }
+  },
+  {
+   "newLine": "Beatrix Lund"
   }
  ]
 }

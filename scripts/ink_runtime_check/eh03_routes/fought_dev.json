@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {"note":"dev: a fight the player walked away from, item ready to hand over"},
+  {"talk":"dev"},
+  {"set":{"pq_dev_ready":true}},
+  {"talk":"dev"},
+  {"offered":["Here's"]},
+  {"set":{"s_dev_fought":true,"pq_dev_lost":false}},
+  {"talk":"dev"},
+  {"lines":{"Narrator":0,"Dev Raman":1}},
+  {"newLine":"Dev Raman"},
+  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"offered":["leave you to it"]},
+  {"talk":"dev"},
+  {"lines":{"*":0}},
+  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"expect":{"pq_dev_handed":false}},
+  {"note":"dev: the same fight before ever talking"},
+  {"set":{"pq_dev_taken":false,"pq_dev_ready":false}},
+  {"talk":"dev","reload":"wipe"},
+  {"lines":{"Narrator":0,"Dev Raman":1}},
+  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"expect":{"pq_dev_taken":false}}
+ ]
+}
