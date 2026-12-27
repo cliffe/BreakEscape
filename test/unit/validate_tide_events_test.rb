@@ -142,4 +142,38 @@ class ValidateTideEventsTest < ActiveSupport::TestCase
     game.send(:initialize_player_state)
     assert_equal owned, game.client_unwritable_global_names.map(&:to_s).to_set
   end
+
+  test 'opt-in keys: well-formed ones pass, bad ones are errors' do
+    d = demo
+    npc = { 'id' => 'tq_someone' }
+    d['npcs'] = Array(d['npcs']) + [npc]
+    d['globalVariables'].merge!('tq_cause' => false, 'tq_start' => false)
+    d['social'] = { 'deduction' => { 'quests' => { 's1' => {} } } }
+    d['tideEvents'].merge!('bringForward' => [{ 'when' => 'pq_s1_helped', 'cause' => 'tq_cause' }],
+                           'holdSeconds' => 5, 'graceCapSeconds' => 0, 'fromGlobal' => 'tq_start')
+    d['tideEvents']['pool'][0]['graceNpc'] = 'tq_someone'
+    assert_empty check_tide_events(d)
+
+    d['tideEvents'].merge!('holdSeconds' => -1, 'graceCapSeconds' => '9', 'fromGlobal' => 'nope',
+                           'bringForward' => [{ 'when' => 'pq_s2_helped', 'cause' => 'undeclared' }, { 'when' => 'x' }])
+    d['tideEvents']['pool'][0]['graceNpc'] = 'nobody'
+    ["'tideEvents.holdSeconds'", "'tideEvents.graceCapSeconds'", "'tideEvents.fromGlobal'", "'pq_s2_helped' is neither",
+     'needs "when" and "cause"', "graceNpc 'nobody'", "'undeclared' is not declared"].each { |t| assert_error d, t }
+  end
+
+  test 'questConfirm: shape errors, and a warning for a quest suspect with no kept branch' do
+    root = BreakEscape::Engine.root.to_s
+    data = lambda do |setting|
+      { 'social' => { 'deduction' => { 'roleSets' => { 'rules' => { 'questConfirm' => setting } },
+                                       'quests' => { 'ded_pq_ross' => {} } } },
+        'npcs' => [{ 'id' => 'ded_pq_ross', 'storyPath' => 'scenarios/test_feed_read_quest/ink/ded_pq_ross.json' }] }
+    end
+    assert_empty check_quest_confirm({}, root)
+    ['yes', { 'body' => 'b' }, { 'body' => 'b', 'confirm' => 'c', 'cancel' => 'n', 'role' => 'x' }].each do |bad|
+      assert_includes check_quest_confirm(data.call(bad), root).join, 'ERROR'
+    end
+    warning = check_quest_confirm(data.call('vouch'), root)
+    assert_equal 1, warning.size
+    assert_includes warning[0], 'no "kept" branch'
+  end
 end

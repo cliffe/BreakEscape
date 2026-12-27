@@ -492,6 +492,28 @@ module BreakEscape
       assert_nil globals(game)['pq_seal']
     end
 
+    # B2: tideEvents.bringForward hangs on helped, so it is the cultist hand-in only
+    test 'helped is written on the cultist hand-in only, never for an innocent' do
+      game = handed(VALE, ['pq_slides'])
+      quest(game, VALE)
+      assert_equal true, globals(game)['pq_ded_pq_vale_helped']
+      innocent = handed(ROSS, ['pq_stick'])
+      quest(innocent, ROSS)
+      assert_nil globals(innocent)['pq_ded_pq_ross_helped']
+      assert_nil globals(innocent)['pq_ded_pq_ross_revealed']
+    end
+
+    test 'helped and lost are server-owned: a forged sync does not set them' do
+      game = game_for
+      %w[pq_ded_pq_vale_helped pq_ded_pq_ross_helped pq_ded_pq_vale_lost pq_ded_pq_ross_lost].each do |name|
+        assert game.server_owned_global_name?(name), name
+      end
+      put sync_state_game_url(game), params: { globalVariables: { pq_ded_pq_vale_helped: true, pq_ded_pq_ross_lost: true } },
+                                     as: :json
+      assert_nil globals(game)['pq_ded_pq_vale_helped']
+      assert_nil globals(game)['pq_ded_pq_ross_lost']
+    end
+
     test 'a repeat hand-in replays and runs nothing twice' do
       game = handed(ROSS, ['pq_stick'])
       quest(game, ROSS)
@@ -755,6 +777,43 @@ module BreakEscape
       assert_equal [true, true], steps[VALE]
       assert_equal [true, true], steps[ROSS]
       assert_equal [false, false], steps[NKEM]
+    end
+
+    # B2: roleSets.rules.questConfirm reaches the browser as the author wrote it, and reads the same in every deal
+    def confirm_setting(value)
+      ->(d, _s) { d['roleSets']['rules']['questConfirm'] = value }
+    end
+
+    test 'questConfirm: absent sends nothing; vouch and an own text reach the public view the same in every deal' do
+      assert_nil game_for.deduction_public_view(game_for.deduction_config)['questConfirm']
+      own = { 'heading' => 'Lend <item>?', 'body' => 'Sure?', 'confirm' => 'Lend it', 'cancel' => 'Not now', 'extra' => 'x' }
+      ['vouch', own].each do |setting|
+        views = %w[A B].map do |fx|
+          g = game_for(fixture: fx, mutate: confirm_setting(setting))
+          g.deduction_public_view(g.deduction_config)['questConfirm']
+        end
+        assert_equal views.first, views.last
+        assert_equal(setting == 'vouch' ? 'vouch' : own.except('extra'), views.first)
+      end
+      get scenario_game_url(game_for(mutate: confirm_setting('vouch')))
+      assert_equal 'vouch', response.parsed_body.dig('social', 'deduction', 'questConfirm')
+    end
+
+    test 'questConfirm: a malformed setting sends nothing' do
+      [true, 'yes', [], { 'body' => 'x' }, { 'body' => 'x', 'confirm' => 'y', 'cancel' => '' },
+       { 'body' => 'x', 'confirm' => 'y', 'cancel' => 'z', 'heading' => 3 }].each do |bad|
+        g = game_for(mutate: confirm_setting(bad))
+        assert_nil g.deduction_public_view(g.deduction_config)['questConfirm'], bad.inspect
+      end
+    end
+
+    test 'questConfirm leaves the hand-in route as it was: the server never asks' do
+      game = handed(ROSS, ['pq_stick'])
+      game.scenario_data['social']['deduction']['roleSets']['rules']['questConfirm'] = 'vouch'
+      game.save!
+      quest(game, ROSS)
+      assert_response :ok
+      assert_equal true, globals(game)['pq_ded_pq_ross_handed']
     end
 
     test 'quest_steps on another player\'s game is refused like the other per-game routes, and writes nothing' do

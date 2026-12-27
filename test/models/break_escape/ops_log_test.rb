@@ -50,7 +50,7 @@ module BreakEscape
     # test_tide_deep needs its logSources: the door log is where its case evidence is read (trackLogReads).
     test 'no scenario outside test_ops_* and demo_ops_* declares logSources' do
       root = File.expand_path('../../../scenarios', __dir__)
-      allowed = %w[test_ops_ demo_ops_ showcase_deduction_kit eh_lodge test_mistakes_cost_info test_body_search test_pq_deal test_pq_quests test_feed_read_quest test_pq_finale test_pq_finale_wrongko test_pq_network test_s8_engine_fixes test_phone_form_resume test_vish_keys test_eh_deduce test_tide_deep]
+      allowed = %w[test_ops_ demo_ops_ showcase_deduction_kit eh_lodge test_mistakes_cost_info test_body_search test_pq_deal test_pq_quests test_feed_read_quest test_pq_finale test_pq_finale_wrongko test_pq_network test_s8_engine_fixes test_phone_form_resume test_vish_keys test_eh_deduce test_tide_deep test_quest_doom]
       files = Dir.glob(File.join(root, '*', '**', '*.json{,.erb}')).reject { |f| allowed.any? { |a| File.basename(File.dirname(f)).start_with?(a) } }
       files = files.reject { |f| allowed.any? { |a| f.sub("#{root}/", '').start_with?(a) } }
       assert_operator files.size, :>, 50, 'the scan finds the scenarios'

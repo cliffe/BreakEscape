@@ -602,3 +602,48 @@ export function heldItemIds(items) {
     }
     return out;
 }
+
+/**
+ * The owner-approved hand-over warning (`roleSets.rules.questConfirm: "vouch"`). The same words for every suspect,
+ * "they/them" throughout, so the popup says nothing about a role. <item> and <name> are filled in.
+ */
+export const QUEST_CONFIRM_VOUCH = Object.freeze({
+    heading: 'Give <item> to <name>?',
+    body: "You're vouching for them. This is your final word on them, and you can't take it back. If they're a cultist, you'll have cleared one, and things will get worse.",
+    confirm: 'Hand it over',
+    cancel: 'Keep it for now'
+});
+
+/**
+ * The popup before a quest hand-over, or null when the setting is off or malformed (then no popup, as before).
+ * setting: "vouch" or { heading?, body, confirm, cancel } (author text, shown as plain text). item and name fill
+ * <item> and <name>; nothing here reads a role.
+ * @returns {{ message: string, confirm: string, cancel: string } | null}
+ */
+export function questConfirmPrompt(setting, { item = '', name = '' } = {}) {
+    let t = null;
+    if (setting === 'vouch') t = QUEST_CONFIRM_VOUCH;
+    else if (setting && typeof setting === 'object' && !Array.isArray(setting) &&
+             ['body', 'confirm', 'cancel'].every((k) => typeof setting[k] === 'string' && setting[k].trim() !== '')) {
+        t = { heading: typeof setting.heading === 'string' ? setting.heading : QUEST_CONFIRM_VOUCH.heading,
+              body: setting.body, confirm: setting.confirm, cancel: setting.cancel };
+    }
+    if (!t) return null;
+    const vars = { item: String(item || ''), name: String(name || '') };
+    const heading = fillString(t.heading, vars).trim();
+    const body = fillString(t.body, vars).trim();
+    return { message: heading ? `${heading}\n\n${body}` : body, confirm: fillString(t.confirm, vars), cancel: fillString(t.cancel, vars) };
+}
+
+/** The display name of a held item by id (scenarioData.name, then name), else the id itself. */
+export function heldItemName(items, id) {
+    const list = Array.isArray(items) ? items : [];
+    for (const it of list) {
+        const d = it && (it.scenarioData || it);
+        if (d && (d.id === id || d.type === id)) {
+            const n = (typeof d.name === 'string' && d.name.trim()) || (it && typeof it.name === 'string' && it.name.trim());
+            if (n) return n;
+        }
+    }
+    return String(id || '');
+}
