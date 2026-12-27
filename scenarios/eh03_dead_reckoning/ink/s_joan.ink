@@ -42,7 +42,8 @@ VAR joan_beaten_seen = false
 VAR joan_wronged_seen = false
 VAR joan_found_seen = false
 VAR joan_won_seen = false
-VAR joan_left = false
+// Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
+VAR back = 0
 VAR joan_lost_seen = false
 
 === function joan_done() ===
@@ -51,6 +52,10 @@ VAR joan_lost_seen = false
 // A fight lost or walked away from: no errand offered or taken after it.
 === function joan_fought() ===
 ~ return pq_joan_lost or s_joan_fought
+
+// Fought, or turned the errand down after being accused: no friendly goodbye or return line.
+=== function joan_cold() ===
+~ return joan_fought() or pq_joan_refused == "accused"
 
 === start ===
 { joan_met or joan_done(): -> hub }
@@ -67,10 +72,18 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 -> hub
 
 === hub ===
+// A wordless goodbye passes here at once: it only moves back from 1 to 2 and prints nothing.
+{ back == 1:
+    ~ back = 2
+    -> topics
+}
+~ temp returning = back == 2
+~ back = 0
 { pq_joan_beaten and not joan_beaten_seen: -> after_beaten }
 { pq_joan_wronged and not joan_wronged_seen: -> after_wronged }
 { pq_joan_helped and not joan_found_seen: -> errand_done }
-{ joan_done():
+{
+- joan_done():
     {
     - pq_joan_beaten:
         Joan Kettering: I've said my piece.
@@ -79,41 +92,40 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
     - else:
         Joan Kettering: Don't bother with that panel. It won't listen to you.
     }
-}
-{ joan_fought() and not joan_done() and not joan_lost_seen:
+- joan_fought() and not joan_lost_seen:
     ~ joan_lost_seen = true
-    ~ joan_left = false
     Joan Kettering: After that? I want nothing from you.
-}
-// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
-{ joan_left and not joan_done():
-    ~ joan_left = false
-    Joan Kettering: What is it?
+- returning and not joan_cold():
+    Joan Kettering: {&What is it?|You again. What now?|Make it quick.}
 }
 -> topics
 
 = topics
-+ {not joan_done() and not joan_job_heard} [What does the chief engineer do?] -> job
-+ {not joan_done() and se_intel_joan_n and not joan_asked_n} [About last night and the steering gear.] -> ask_n
-+ {not joan_done() and se_intel_joan_v and not joan_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {not joan_done() and se_intel_joan_p and not joan_asked_p} [About your engine records.] -> ask_p
-+ {not joan_done() and se_intel_joan_r and not joan_asked_r} [About your cabin.] -> ask_r
-+ {not joan_done() and hearsay_dealt and not se_intel_hs_conor_p and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
-+ {not joan_done() and hearsay_dealt and not se_intel_hs_dev_r and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
+* {not joan_done() and not joan_job_heard} [What does the chief engineer do?] -> job
+* {not joan_done() and se_intel_joan_n and not joan_asked_n} [About last night and the steering gear.] -> ask_n
+* {not joan_done() and se_intel_joan_v and not joan_asked_v} [About the handsets on the scanner.] -> ask_v
+* {not joan_done() and se_intel_joan_p and not joan_asked_p} [About your engine records.] -> ask_p
+* {not joan_done() and se_intel_joan_r and not joan_asked_r} [About your cabin.] -> ask_r
+* {not joan_done() and hearsay_dealt and not se_intel_hs_conor_p and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
+* {not joan_done() and hearsay_dealt and not se_intel_hs_dev_r and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
 * {not joan_done() and not joan_fought() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
 + {not joan_done() and not joan_fought() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook.] -> early
 + {not joan_done() and not joan_fought() and not pq_finale and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook.] -> give
 + [I'll let you get on.]
-    ~ joan_left = true
+    // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
+    { joan_cold() and not joan_done():
+        ~ back = 1
+    - else:
+        ~ back = 2
+    }
     #exit_conversation
-    // After a lost fight she has no friendly word: the chat closes without a line.
     {
     - joan_done():
         Joan Kettering: Go on.
-    - not joan_fought():
+    - not joan_cold():
         Joan Kettering: Shut the door behind you. It keeps the noise in.
     }
-    -> hub.topics
+    -> hub
 
 === job ===
 ~ joan_job_heard = true
@@ -124,43 +136,43 @@ Joan Kettering: Twenty years on this engine. I know every noise she makes.
 === ask_n ===
 ~ joan_asked_n = true
 Joan Kettering: What about it?
-+ [You were down in the steering gear room last night.]
+* [You were down in the steering gear room last night.]
     Joan Kettering: It's my steering gear.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Joan Kettering: Check all you like. Just don't get under my feet.
     -> hub.topics
 
 === ask_v ===
 ~ joan_asked_v = true
 Joan Kettering: Well?
-+ [A spare handset by the bridge cabinet paired with your earbuds.]
+* [A spare handset by the bridge cabinet paired with your earbuds.]
     Joan Kettering: It's for the engine software. It won't run on mine.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Joan Kettering: Then go and read Conor's machines, not mine.
     -> hub.topics
 
 === ask_p ===
 ~ joan_asked_p = true
 Joan Kettering: My records are my business. What is it?
-+ [An unlisted laptop sends your engine log to an outside address.]
+* [An unlisted laptop sends your engine log to an outside address.]
     Joan Kettering: The old firm reads the logs. I'm not paying for that.
     -> hub.topics
-+ [Your logbook has two night entries the bridge never asked for.]
+* [Your logbook has two night entries the bridge never asked for.]
     Joan Kettering: I write down what I do, asked or not.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Joan Kettering: Good. They're in better order than the bridge's.
     -> hub.topics
 
 === ask_r ===
 ~ joan_asked_r = true
 Joan Kettering: You've been in my cabin.
-+ [There's a chart with tonight's track to the spot, and a wet oilskin.]
+* [There's a chart with tonight's track to the spot, and a wet oilskin.]
     Joan Kettering: I check the gear at the stern. It's wet down there.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Joan Kettering: Next time, knock.
     -> hub.topics
 
@@ -189,10 +201,10 @@ Joan Kettering: The engine logbook. In the drawer, key on the hook board.
 -> hub.topics
 
 === early ===
+~ back = 2
 #exit_conversation
-~ joan_left = true
 Narrator: You keep hold of it for now. You haven't finished checking up on Joan.
--> hub.topics
+-> hub
 
 === give ===
 Narrator: You hold out the logbook. #quest:joan
@@ -248,6 +260,7 @@ Joan Kettering: I've kept this engine running for twenty years, and that's the t
 // Opened by the engine 5 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
 // or closes without a line if the fight has not settled yet.
 === ko_scene ===
+~ back = 0
 {
 - pq_joan_beaten and not joan_beaten_seen:
     ~ joan_beaten_seen = true
@@ -267,6 +280,7 @@ Joan Kettering: The engine doesn't need me any more. It's set for the spot.
 
 // For the foredeck at a loss, only if the player helped her (C4 places her). W1 first, W2 on a later talk.
 === won_speech ===
+~ back = 0
 { joan_won_seen:
     Joan Kettering: We'll reach the spot at full speed. I made sure of that.
 - else:
@@ -279,6 +293,7 @@ Joan Kettering: The engine doesn't need me any more. It's set for the spot.
 
 // Foredeck, after sign-off, when the player brought her errand and she was not one of them (A1).
 === helped_bow ===
+~ back = 0
 Joan Kettering: Thanks for the logbook. My engine's in steady hands till morning.
 + [Leave her.]
     #exit_conversation

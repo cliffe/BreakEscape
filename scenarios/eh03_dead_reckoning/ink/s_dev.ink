@@ -42,7 +42,8 @@ VAR dev_beaten_seen = false
 VAR dev_wronged_seen = false
 VAR dev_found_seen = false
 VAR dev_won_seen = false
-VAR dev_left = false
+// Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
+VAR back = 0
 VAR dev_lost_seen = false
 
 === function dev_done() ===
@@ -51,6 +52,10 @@ VAR dev_lost_seen = false
 // A fight lost or walked away from: no errand offered or taken after it.
 === function dev_fought() ===
 ~ return pq_dev_lost or s_dev_fought
+
+// Fought, or turned the errand down after being accused: no friendly goodbye or return line.
+=== function dev_cold() ===
+~ return dev_fought() or pq_dev_refused == "accused"
 
 === start ===
 { dev_met or dev_done(): -> hub }
@@ -68,10 +73,18 @@ Dev Raman: I'd like it back before the dawn sight.
 -> hub
 
 === hub ===
+// A wordless goodbye passes here at once: it only moves back from 1 to 2 and prints nothing.
+{ back == 1:
+    ~ back = 2
+    -> topics
+}
+~ temp returning = back == 2
+~ back = 0
 { pq_dev_beaten and not dev_beaten_seen: -> after_beaten }
 { pq_dev_wronged and not dev_wronged_seen: -> after_wronged }
 { pq_dev_helped and not dev_found_seen: -> errand_done }
-{ dev_done():
+{
+- dev_done():
     {
     - pq_dev_beaten:
         Dev Raman: Nothing to say. Watch the compass, if you like.
@@ -80,41 +93,40 @@ Dev Raman: I'd like it back before the dawn sight.
     - else:
         Dev Raman: I've what I need. I'm staying on this bridge till we get there.
     }
-}
-{ dev_fought() and not dev_done() and not dev_lost_seen:
+- dev_fought() and not dev_lost_seen:
     ~ dev_lost_seen = true
-    ~ dev_left = false
     Dev Raman: After that, I'll manage without your help.
-}
-// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
-{ dev_left and not dev_done():
-    ~ dev_left = false
-    Dev Raman: Yes?
+- returning and not dev_cold():
+    Dev Raman: {&Yes?|You again. Go on.|What is it?}
 }
 -> topics
 
 = topics
-+ {not dev_done() and not dev_job_heard} [What does a second officer do?] -> job
-+ {not dev_done() and se_intel_dev_n and not dev_asked_n} [About last night and the steering gear.] -> ask_n
-+ {not dev_done() and se_intel_dev_v and not dev_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {not dev_done() and se_intel_dev_p and not dev_asked_p} [About your phone.] -> ask_p
-+ {not dev_done() and se_intel_dev_r and not dev_asked_r} [About your cabin.] -> ask_r
-+ {not dev_done() and hearsay_dealt and not se_intel_hs_joan_p and not pq_joan_beaten and not pq_joan_wronged} [What's Joan like to work with?] -> rumour_joan
-+ {not dev_done() and hearsay_dealt and not se_intel_hs_beatrix_r and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
+* {not dev_done() and not dev_job_heard} [What does a second officer do?] -> job
+* {not dev_done() and se_intel_dev_n and not dev_asked_n} [About last night and the steering gear.] -> ask_n
+* {not dev_done() and se_intel_dev_v and not dev_asked_v} [About the handsets on the scanner.] -> ask_v
+* {not dev_done() and se_intel_dev_p and not dev_asked_p} [About your phone.] -> ask_p
+* {not dev_done() and se_intel_dev_r and not dev_asked_r} [About your cabin.] -> ask_r
+* {not dev_done() and hearsay_dealt and not se_intel_hs_joan_p and not pq_joan_beaten and not pq_joan_wronged} [What's Joan like to work with?] -> rumour_joan
+* {not dev_done() and hearsay_dealt and not se_intel_hs_beatrix_r and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
 * {not dev_done() and not dev_fought() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
 + {not dev_done() and not dev_fought() and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
 + {not dev_done() and not dev_fought() and not pq_finale and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
 + [I'll leave you to it.]
-    ~ dev_left = true
+    // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
+    { dev_cold() and not dev_done():
+        ~ back = 1
+    - else:
+        ~ back = 2
+    }
     #exit_conversation
-    // After a lost fight he has no friendly word: the chat closes without a line.
     {
     - dev_done():
         Dev Raman: Go on, then.
-    - not dev_fought():
+    - not dev_cold():
         Dev Raman: Mind the step on the way down.
     }
-    -> hub.topics
+    -> hub
 
 === job ===
 ~ dev_job_heard = true
@@ -125,40 +137,40 @@ Dev Raman: The captain calls me a dinosaur. The stars have never needed a softwa
 === ask_n ===
 ~ dev_asked_n = true
 Dev Raman: What about it?
-+ [You were down by the steering gear last night.]
+* [You were down by the steering gear last night.]
     Dev Raman: It groans on the turn. I go and listen.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Dev Raman: Check away. I keep a log of where I am, if you need it.
     -> hub.topics
 
 === ask_v ===
 ~ dev_asked_v = true
 Dev Raman: Go on.
-+ [A spare handset by the bridge cabinet paired with your earbuds.]
+* [A spare handset by the bridge cabinet paired with your earbuds.]
     Dev Raman: The owners sent it for chart updates.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Dev Raman: Fine. One phone is plenty to ignore.
     -> hub.topics
 
 === ask_p ===
 ~ dev_asked_p = true
 Dev Raman: My phone? What about it?
-+ [It paired with the bridge cabinet's maintenance port.]
+* [It paired with the bridge cabinet's maintenance port.]
     Dev Raman: The engineer showed me the port. I check it.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Dev Raman: It makes calls and tells the time. I'm not a gadget man.
     -> hub.topics
 
 === ask_r ===
 ~ dev_asked_r = true
 Dev Raman: You've been through my things, then.
-+ [There's a chart with tonight's track to the spot, and a wet oilskin.]
+* [There's a chart with tonight's track to the spot, and a wet oilskin.]
     Dev Raman: I plot my own track. I was out on the wing.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Dev Raman: Fair enough. I'd have done the same in your shoes.
     -> hub.topics
 
@@ -187,10 +199,10 @@ Dev Raman: My star-sight workbook. Footlocker, crew cabins.
 -> hub.topics
 
 === early ===
+~ back = 2
 #exit_conversation
-~ dev_left = true
 Narrator: You keep hold of it for now. You haven't finished checking up on Dev.
--> hub.topics
+-> hub
 
 === give ===
 Narrator: You hold out the workbook. #quest:dev
@@ -247,6 +259,7 @@ Dev Raman: Get off my bridge.
 // Opened by the engine 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
 // or closes without a line if the fight has not settled yet.
 === ko_scene ===
+~ back = 0
 {
 - pq_dev_beaten and not dev_beaten_seen:
     ~ dev_beaten_seen = true
@@ -266,6 +279,7 @@ Dev Raman: I wanted to be on the bridge when it wakes. Now I'll feel it from in 
 
 // For the foredeck at a loss, only if the player helped him (C4 places him). W1 first, W2 on a later talk.
 === won_speech ===
+~ back = 0
 { dev_won_seen:
     Dev Raman: Look over the bow. That's what I brought her here for.
 - else:
@@ -278,6 +292,7 @@ Dev Raman: I wanted to be on the bridge when it wakes. Now I'll feel it from in 
 
 // Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
 === helped_bow ===
+~ back = 0
 Dev Raman: Thanks for the workbook. I'll have our true position by first light.
 + [Leave him.]
     #exit_conversation

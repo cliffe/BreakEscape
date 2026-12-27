@@ -39,7 +39,7 @@ Text me if you get stuck. You'll get a nudge first, then the method if you ask a
 + {not pq_finale and hx_phone_n < 2} [How do I get into Dev's phone?] -> phone_hint
 + {not pq_finale and hx_errand_n < 2} [How do I check what someone is really after?] -> errand_hint
 + {not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
-+ {not pq_finale} [How does the night end?] -> end_hint
++ {not pq_finale and hx_end_n < 2} [How does the night end?] -> end_hint
 + {pq_finale and not s_on_foredeck} [Where do I go now?] -> deck_hint
 + [(Close.)]
     #exit_conversation

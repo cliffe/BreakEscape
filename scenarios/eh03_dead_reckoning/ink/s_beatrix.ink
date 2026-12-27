@@ -45,7 +45,8 @@ VAR beatrix_beaten_seen = false
 VAR beatrix_wronged_seen = false
 VAR beatrix_found_seen = false
 VAR beatrix_won_seen = false
-VAR beatrix_left = false
+// Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
+VAR back = 0
 VAR beatrix_lost_seen = false
 
 === function beatrix_done() ===
@@ -54,6 +55,10 @@ VAR beatrix_lost_seen = false
 // A fight lost or walked away from: no errand offered or taken after it.
 === function beatrix_fought() ===
 ~ return pq_beatrix_lost or s_beatrix_fought
+
+// Fought, or turned the errand down after being accused: no friendly goodbye or return line.
+=== function beatrix_cold() ===
+~ return beatrix_fought() or pq_beatrix_refused == "accused"
 
 === start ===
 { beatrix_met or beatrix_done(): -> hub }
@@ -70,10 +75,18 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 -> hub
 
 === hub ===
+// A wordless goodbye passes here at once: it only moves back from 1 to 2 and prints nothing.
+{ back == 1:
+    ~ back = 2
+    -> topics
+}
+~ temp returning = back == 2
+~ back = 0
 { pq_beatrix_beaten and not beatrix_beaten_seen: -> after_beaten }
 { pq_beatrix_wronged and not beatrix_wronged_seen: -> after_wronged }
 { pq_beatrix_helped and not beatrix_found_seen: -> errand_done }
-{ beatrix_done():
+{
+- beatrix_done():
     {
     - pq_beatrix_beaten:
         Beatrix Lund: I've nothing more to tell you, dear.
@@ -82,42 +95,41 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
     - else:
         Beatrix Lund: I want a good view. Don't stand in front of me.
     }
-}
-{ beatrix_fought() and not beatrix_done() and not beatrix_lost_seen:
+- beatrix_fought() and not beatrix_lost_seen:
     ~ beatrix_lost_seen = true
-    ~ beatrix_left = false
     Beatrix Lund: Not after that, dear. I'll do without.
-}
-// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
-{ beatrix_left and not beatrix_done():
-    ~ beatrix_left = false
-    Beatrix Lund: Hello again, dear.
+- returning and not beatrix_cold():
+    Beatrix Lund: {&Hello again, dear.|Back again, dear?|Oh, it's you. Come and sit down.}
 }
 -> topics
 
 = topics
-+ {not beatrix_done() and not beatrix_job_heard} [What brings you aboard?] -> job
-+ {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me?] -> check_posts
-+ {not beatrix_done() and se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear.] -> ask_n
-+ {not beatrix_done() and se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {not beatrix_done() and se_intel_beatrix_p and not beatrix_asked_p} [About your posts.] -> ask_p
-+ {not beatrix_done() and se_intel_beatrix_r and not beatrix_asked_r} [About your cabin.] -> ask_r
-+ {not beatrix_done() and hearsay_dealt and not se_intel_hs_dev_p and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
-+ {not beatrix_done() and hearsay_dealt and not se_intel_hs_luis_r and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
+* {not beatrix_done() and not beatrix_job_heard} [What brings you aboard?] -> job
+* {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me?] -> check_posts
+* {not beatrix_done() and se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear.] -> ask_n
+* {not beatrix_done() and se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner.] -> ask_v
+* {not beatrix_done() and se_intel_beatrix_p and not beatrix_asked_p} [About your posts.] -> ask_p
+* {not beatrix_done() and se_intel_beatrix_r and not beatrix_asked_r} [About your cabin.] -> ask_r
+* {not beatrix_done() and hearsay_dealt and not se_intel_hs_dev_p and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
+* {not beatrix_done() and hearsay_dealt and not se_intel_hs_luis_r and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
 * {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and not pq_beatrix_handed and not pq_beatrix_ready and not pq_beatrix_early} [What was it you needed?] -> reminder
 + {not beatrix_done() and not beatrix_fought() and pq_beatrix_taken and pq_beatrix_early and not pq_beatrix_handed} [I've got your camera.] -> early
 + {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_taken and pq_beatrix_ready and not pq_beatrix_handed} [Here's your camera.] -> give
 + [I'll see you later.]
-    ~ beatrix_left = true
+    // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
+    { beatrix_cold() and not beatrix_done():
+        ~ back = 1
+    - else:
+        ~ back = 2
+    }
     #exit_conversation
-    // After a lost fight she has no friendly word: the chat closes without a line.
     {
     - beatrix_done():
         Beatrix Lund: Goodbye.
-    - not beatrix_fought():
+    - not beatrix_cold():
         Beatrix Lund: Mind how you go, dear.
     }
-    -> hub.topics
+    -> hub
 
 // Kits: the technician's use. She signs in on the mess PC, so the keylogger on its lead catches the login.
 === check_posts ===
@@ -135,40 +147,40 @@ Beatrix Lund: I'm not complaining about the food. Luis would hear.
 === ask_n ===
 ~ beatrix_asked_n = true
 Beatrix Lund: Last night, dear?
-+ [You were down in the steering gear room last night.]
+* [You were down in the steering gear room last night.]
     Beatrix Lund: I couldn't sleep. I walk.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Beatrix Lund: Quite right. Somebody ought to.
     -> hub.topics
 
 === ask_v ===
 ~ beatrix_asked_v = true
 Beatrix Lund: The radio-room computer? How clever.
-+ [A spare handset by the bridge cabinet paired with your earbuds.]
+* [A spare handset by the bridge cabinet paired with your earbuds.]
     Beatrix Lund: My husband's old phone. I can't throw it out.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Beatrix Lund: I can barely work one phone, dear.
     -> hub.topics
 
 === ask_p ===
 ~ beatrix_asked_p = true
 Beatrix Lund: You've read my posts? I hope you liked the sunsets.
-+ [You post the ship's position after every change of watch.]
+* [You post the ship's position after every change of watch.]
     Beatrix Lund: The families like to know where I am.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Beatrix Lund: There's a lovely one of the wake from Tuesday.
     -> hub.topics
 
 === ask_r ===
 ~ beatrix_asked_r = true
 Beatrix Lund: My cabin? Oh dear, I left it in a state.
-+ [There's a chart with tonight's track to the spot, and a wet oilskin.]
+* [There's a chart with tonight's track to the spot, and a wet oilskin.]
     Beatrix Lund: I went out at the change. I wanted to see it.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Beatrix Lund: That's all right. Just don't tangle my knitting.
     -> hub.topics
 
@@ -197,10 +209,10 @@ Beatrix Lund: My camera, dear. In my footlocker below.
 -> hub.topics
 
 === early ===
+~ back = 2
 #exit_conversation
-~ beatrix_left = true
 Narrator: You keep hold of it for now. You haven't finished checking up on Beatrix.
--> hub.topics
+-> hub
 
 === give ===
 Narrator: You hold out the camera. #quest:beatrix
@@ -256,6 +268,7 @@ Beatrix Lund: I only wanted to keep a promise to some families. I hope you're pl
 // Opened by the engine 5 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
 // or closes without a line if the fight has not settled yet.
 === ko_scene ===
+~ back = 0
 {
 - pq_beatrix_beaten and not beatrix_beaten_seen:
     ~ beatrix_beaten_seen = true
@@ -275,6 +288,7 @@ Beatrix Lund: I won't see it come up now. The others will, and that's enough.
 
 // For the foredeck at a loss, only if the player helped her (C4 places her). W1 first, W2 on a later talk.
 === won_speech ===
+~ back = 0
 { beatrix_won_seen:
     Beatrix Lund: Stand still, dear. You'll want to remember this.
 - else:
@@ -287,6 +301,7 @@ Beatrix Lund: I won't see it come up now. The others will, and that's enough.
 
 // Foredeck, once something has come up over the bow, if she has not left (C4 places her).
 === twist ===
+~ back = 0
 Beatrix Lund: It came over the bow, dear. I can hear more of them in the water.
 + [Leave her.]
     #exit_conversation
@@ -294,6 +309,7 @@ Beatrix Lund: It came over the bow, dear. I can hear more of them in the water.
 
 // Foredeck, after sign-off, when the player brought her errand and she was not one of them (A1).
 === helped_bow ===
+~ back = 0
 Beatrix Lund: Thanks for my camera, dear. I'll stay out here with you till it's light.
 + [Leave her.]
     #exit_conversation

@@ -2,7 +2,8 @@
 
 VAR cap_range_told = false
 VAR cap_card_given = false
-VAR cap_left = false
+// Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
+VAR back = 0
 
 === start ===
 { cap_range_told: -> hub }
@@ -13,15 +14,17 @@ Captain: Some of my crew answer to something out there. At least one, and not mo
 -> hub
 
 === hub ===
-// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
-{ cap_left:
-    ~ cap_left = false
-    Captain: Anything to report?
+{
+- back == 2:
+    ~ back = 0
+    Captain: {&Anything to report?|What have you found?|Go on.}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
 = topics
-+ {cap_range_told and not cap_card_given} [I'll need to get into the ship's systems.] -> card
+* {cap_range_told and not cap_card_given} [I'll need to get into the ship's systems.] -> card
 + [What if I'm sure about someone?]
     Captain: When you're sure someone's one of them, punch them. You'll be asked to confirm first, and Kit will see they stay down.
     -> hub
@@ -32,10 +35,10 @@ Captain: Some of my crew answer to something out there. At least one, and not mo
     Captain: When you've done what you can, sign off the night's log by the chart table. That ends it.
     -> hub
 + [I'll get on with it.]
-    ~ cap_left = true
+    ~ back = 2
     #exit_conversation
     Captain: Come back if you need me. I'll be here.
-    -> hub.topics
+    -> hub
 
 === card ===
 ~ cap_card_given = true

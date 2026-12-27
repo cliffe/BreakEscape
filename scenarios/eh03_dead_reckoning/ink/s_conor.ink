@@ -42,7 +42,8 @@ VAR conor_beaten_seen = false
 VAR conor_wronged_seen = false
 VAR conor_found_seen = false
 VAR conor_won_seen = false
-VAR conor_left = false
+// Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
+VAR back = 0
 VAR conor_lost_seen = false
 
 === function conor_done() ===
@@ -51,6 +52,10 @@ VAR conor_lost_seen = false
 // A fight lost or walked away from: no errand offered or taken after it.
 === function conor_fought() ===
 ~ return pq_conor_lost or s_conor_fought
+
+// Fought, or turned the errand down after being accused: no friendly goodbye or return line.
+=== function conor_cold() ===
+~ return conor_fought() or pq_conor_refused == "accused"
 
 === start ===
 { conor_met or conor_done(): -> hub }
@@ -67,10 +72,18 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 -> hub
 
 === hub ===
+// A wordless goodbye passes here at once: it only moves back from 1 to 2 and prints nothing.
+{ back == 1:
+    ~ back = 2
+    -> topics
+}
+~ temp returning = back == 2
+~ back = 0
 { pq_conor_beaten and not conor_beaten_seen: -> after_beaten }
 { pq_conor_wronged and not conor_wronged_seen: -> after_wronged }
 { pq_conor_helped and not conor_found_seen: -> errand_done }
-{ conor_done():
+{
+- conor_done():
     {
     - pq_conor_beaten:
         Conor Devlin: Nothing more from me.
@@ -79,41 +92,40 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
     - else:
         Conor Devlin: I'm off the clock. Go and pay for your Wi-Fi somewhere else.
     }
-}
-{ conor_fought() and not conor_done() and not conor_lost_seen:
+- conor_fought() and not conor_lost_seen:
     ~ conor_lost_seen = true
-    ~ conor_left = false
     Conor Devlin: Not after that, mate. I'll sort myself out.
-}
-// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
-{ conor_left and not conor_done():
-    ~ conor_left = false
-    Conor Devlin: All right?
+- returning and not conor_cold():
+    Conor Devlin: {&All right?|Back again?|Go on, what now?}
 }
 -> topics
 
 = topics
-+ {not conor_done() and not conor_job_heard} [What does the electrical officer do?] -> job
-+ {not conor_done() and se_intel_conor_n and not conor_asked_n} [About last night and the steering gear.] -> ask_n
-+ {not conor_done() and se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {not conor_done() and se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet.] -> ask_p
-+ {not conor_done() and se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
-+ {not conor_done() and hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
-+ {not conor_done() and hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged} [What do you make of Joan?] -> rumour_joan
+* {not conor_done() and not conor_job_heard} [What does the electrical officer do?] -> job
+* {not conor_done() and se_intel_conor_n and not conor_asked_n} [About last night and the steering gear.] -> ask_n
+* {not conor_done() and se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner.] -> ask_v
+* {not conor_done() and se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet.] -> ask_p
+* {not conor_done() and se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
+* {not conor_done() and hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
+* {not conor_done() and hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged} [What do you make of Joan?] -> rumour_joan
 * {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
 + {not conor_done() and not conor_fought() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
 + {not conor_done() and not conor_fought() and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
 + [See you later.]
-    ~ conor_left = true
+    // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
+    { conor_cold() and not conor_done():
+        ~ back = 1
+    - else:
+        ~ back = 2
+    }
     #exit_conversation
-    // After a lost fight he has no friendly word: the chat closes without a line.
     {
     - conor_done():
         Conor Devlin: Yeah.
-    - not conor_fought():
+    - not conor_cold():
         Conor Devlin: Cheers. Mind your head on the way out.
     }
-    -> hub.topics
+    -> hub
 
 === job ===
 ~ conor_job_heard = true
@@ -124,40 +136,40 @@ Conor Devlin: And the crew Wi-Fi, which I run on the side. Don't tell the captai
 === ask_n ===
 ~ conor_asked_n = true
 Conor Devlin: Go on, then.
-+ [You were down in the steering gear room last night.]
+* [You were down in the steering gear room last night.]
     Conor Devlin: There's a junction box that trips.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Conor Devlin: Checking. Course you are.
     -> hub.topics
 
 === ask_v ===
 ~ conor_asked_v = true
 Conor Devlin: Ooh, the scanner. What's it say?
-+ [A spare handset by the bridge cabinet paired with your earbuds.]
+* [A spare handset by the bridge cabinet paired with your earbuds.]
     Conor Devlin: It's a test phone. For the Wi-Fi.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Conor Devlin: Shame. I was hoping I'd done something interesting.
     -> hub.topics
 
 === ask_p ===
 ~ conor_asked_p = true
 Conor Devlin: You've been in my toolbox? Bold.
-+ [Network cable and cable ties the colour of the bridge cabinet's.]
+* [Network cable and cable ties the colour of the bridge cabinet's.]
     Conor Devlin: I fix things. Things have cable ties on.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Conor Devlin: Put the screwdrivers back the right way round, yeah?
     -> hub.topics
 
 === ask_r ===
 ~ conor_asked_r = true
 Conor Devlin: My cabin? It's a tip, I know.
-+ [There's a chart with tonight's track to the spot, and a wet oilskin.]
+* [There's a chart with tonight's track to the spot, and a wet oilskin.]
     Conor Devlin: I got soaked on the aerials. The chart's the captain's.
     -> hub.topics
-+ [Nothing. Just checking.]
+* [Nothing. Just checking.]
     Conor Devlin: Fair. Find my other sock while you're in there.
     -> hub.topics
 
@@ -186,10 +198,10 @@ Conor Devlin: My price list. Toolbox, here. Key's on Joan's hook board.
 -> hub.topics
 
 === early ===
+~ back = 2
 #exit_conversation
-~ conor_left = true
 Narrator: You keep hold of it for now. You haven't finished checking up on Conor.
--> hub.topics
+-> hub
 
 === give ===
 Narrator: You hold out the price list. #quest:conor
@@ -245,6 +257,7 @@ Conor Devlin: I overcharge for Wi-Fi. That's it. That's all I ever did.
 // Opened by the engine 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
 // or closes without a line if the fight has not settled yet.
 === ko_scene ===
+~ back = 0
 {
 - pq_conor_beaten and not conor_beaten_seen:
     ~ conor_beaten_seen = true
@@ -264,6 +277,7 @@ Conor Devlin: She gets there on time with or without me.
 
 // For the foredeck at a loss, only if the player helped him (C4 places him). W1 first, W2 on a later talk.
 === won_speech ===
+~ back = 0
 { conor_won_seen:
     Conor Devlin: Wi-Fi's still free, by the way.
 - else:
@@ -276,6 +290,7 @@ Conor Devlin: She gets there on time with or without me.
 
 // Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
 === helped_bow ===
+~ back = 0
 Conor Devlin: Cheers for the price list. I'll keep the radio going till we're clear.
 + [Leave him.]
     #exit_conversation
