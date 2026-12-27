@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PICTURE, cropRows, wholeScale, riseShare, createCthulhuView } from '../../public/break_escape/js/systems/cthulhu-view.js';
 import { resolveFightConfig } from '../../public/break_escape/js/systems/cthulhu-fight.js';
+import { worldEdges } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 
 test('crop rows never below the water or past the picture', () => {
     assert.equal(cropRows(-5), 0);
@@ -135,4 +136,101 @@ test('ending on load: beat(4) is the calm sea at once (camera stays put); beat(1
     vb.beat(1); vb.setState('down');
     for (let e = 0; e < 8800; e += 400) { t += 400; b.sc.handlers.update(); assert.deepEqual(b.offs.at(-1), [3, 105], 'held: the ending runs again'); }
     vb.destroy();
+});
+
+// ---- frame budget and hidden view ------------------------------------------------------------------------------------
+
+/** A scene whose Graphics count their fillRect calls (and record who was drawn on while hidden). */
+function countingScene(width, height) {
+    const tally = { calls: 0 }, handlers = {}, nodes = [];
+    const node = () => {
+        const n = { calls: 0, destroyed: false };
+        const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
+            if (k === 'fillRect') { t.calls++; tally.calls++; }
+            return p;
+        }) });
+        nodes.push(n); return p;
+    };
+    return {
+        tally, handlers, nodes,
+        textures: { exists: () => true },
+        add: { image: node, graphics: node, container: node },
+        make: { graphics: node },
+        events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width, height, flash() {}, shake() {} } }
+    };
+}
+
+/** A view at the start of the ending, with a clock that steps frames. */
+function endingView(width, height, touch) {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320 } } } };
+    const sc = countingScene(width, height);
+    let t = 1000;
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch, now: () => t, viewMetrics: () => ({ viewH: height, hudPx: 58 }) });
+    const step = (ms) => { t += ms; sc.tally.calls = 0; sc.handlers.update(); return sc.tally.calls; };
+    v.setVisible(true); v.damage(2); v.setState('recoil'); v.setHeight(330); v.recoil();
+    for (let i = 0; i < 30; i++) step(16);
+    v.setState('ending');
+    return { sc, v, step };
+}
+
+const BEATS = [2500, 3000, 3500];
+
+test('frame budget: at most 3000 fillRects a frame in every beat, phone and 1080, at 60 and 30 fps', () => {
+    for (const [name, w, h, touch] of [['phone', 844, 390, true], ['1080', 960, 540, false]]) for (const ms of [1000 / 60, 1000 / 30]) {
+        const { v, step } = endingView(w, h, touch);
+        for (const [i, len] of BEATS.entries()) {
+            v.beat(i + 1);
+            let peak = 0, drawn = 0;
+            for (let e = 0; e < len - 0.01; e += ms) { const c = step(ms); peak = Math.max(peak, c); drawn += c; }
+            assert.ok(drawn > 1000, `${name} beat ${i + 1} draws`);
+            assert.ok(peak <= 3000, `${name} beat ${i + 1} at ${Math.round(1000 / ms)} fps: ${peak} fillRects in a frame`);
+        }
+        v.destroy();
+    }
+});
+
+test('a hidden view draws nothing in any beat', () => {
+    for (const [i, len] of BEATS.entries()) {
+        const { v, step } = endingView(844, 390, true);
+        for (let b = 1; b <= i + 1; b++) { v.beat(b); step(b <= i ? BEATS[b - 1] : len * 0.4); }
+        v.setVisible(false);
+        for (let j = 0; j < 4; j++) assert.equal(step(100), 0, `beat ${i + 1}`);
+        v.destroy();
+    }
+});
+
+test('sky and sea cover a very wide view, and are redrawn only when the view outgrows them', () => {
+    const edges = (w, h) => worldEdges({ lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW: w, viewH: h });
+    assert.deepEqual(edges(844, 390), edges(0, 0), 'a phone: the edges it always had');
+    assert.deepEqual(edges(960, 540), edges(0, 0), '1080p: the same');
+    for (const [w, h] of [[2560, 720], [3840, 1080], [390, 844], [1920, 1600]]) {
+        const e = edges(w, h);
+        assert.ok(e.L <= 0 - w / 2 && e.R >= 512 + w / 2 && e.T <= 24 - h / 2 && e.B >= 320 + h - 200, `${w}x${h}`);
+    }
+    const { sc, v, step } = endingView(844, 390, true);
+    const world = sc.nodes[PICTURE.layers.length + 1];   // after his layers and the floating chunk
+    const drawn = world.calls;
+    assert.ok(drawn > 1000, 'the world is painted');
+    sc.cameras.main.width = 960; step(16);
+    assert.equal(world.calls, drawn, 'still covered: not redrawn');
+    sc.cameras.main.width = 3840; step(16);
+    assert.ok(world.calls > drawn, 'wider than the paint: redrawn');
+    const again = world.calls;
+    step(16);
+    assert.equal(world.calls, again, 'once');
+    v.destroy();
+});
+
+test('the full-screen rise is laid out again when the game changes size', () => {
+    const { sc, v } = endingView(844, 390, true);
+    const made = () => sc.nodes.length;
+    v.rise(0.5);
+    const first = made();
+    v.rise(0.55);
+    assert.equal(made(), first, 'same size: the same layer');
+    sc.cameras.main.width = 390; sc.cameras.main.height = 844;
+    v.rise(0.6);
+    assert.ok(made() > first, 'turned: a new layer');
+    v.destroy();
 });
