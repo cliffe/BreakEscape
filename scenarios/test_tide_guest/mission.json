@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Tide events, a guest goes missing",
+  "description": "A dealt tide event: the barman asks after a guest who went out for air. Find her on the quay and talk her out of a lure note, or ignore her and see her carried in hurt.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "tide_events_guest",
+  "test_objective": "Verify the missing-guest tide event: the warning, the talk-down that closes it as handled, a wrong push that can be tried again, and the cost when it is ignored, each surviving a reload"
+}
