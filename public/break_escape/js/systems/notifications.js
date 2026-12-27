@@ -2190,10 +2190,13 @@ export function gameDisplay(message, title = '', options = {}) {
 // answer is "never mind", so the dialog follows the one-X rule (sis02 blind playtest m8).
 // options.safeFirst === true: the cancel (safe) button is placed first, before the confirm button
 // (the deduction first-punch confirm, "Not yet" first; lodge plan §8.1). Focus is on it either way.
+// options.dismissable === true: both named buttons plus a corner X, and a tap on the dimmed backdrop; the X,
+// the backdrop and Esc all resolve false, the same as the cancel button (the quest hand-over warning, B2).
 export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', options = {}) {
     return new Promise(resolve => {
         const plainText = !(options && options.html === true);
         const closeX = plainText && !!(options && options.closeX === true);
+        const dismissable = plainText && !closeX && !!(options && options.dismissable === true);
         const overlay = document.createElement('div');
         overlay.className = 'game-confirm-overlay';
         if (plainText) {
@@ -2205,7 +2208,8 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
                     <button class="game-confirm-btn game-confirm-ok"></button>
                 </div>
             </div>` : `
-            <div class="game-confirm-dialog">
+            <div class="game-confirm-dialog${dismissable ? ' game-confirm-has-x' : ''}">${dismissable ? `
+                <button type="button" class="game-modal-close" aria-label="Close">&times;</button>` : ''}
                 <div class="game-confirm-message" style="white-space: pre-wrap;"></div>
                 <div class="game-confirm-buttons">
                     <button class="game-confirm-btn game-confirm-ok"></button>
@@ -2258,6 +2262,11 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
 
         okBtn.addEventListener('click', () => finish(true));
         cancelBtn.addEventListener('click', () => finish(false));
+        if (dismissable) {
+            overlay.querySelector('.game-modal-close')?.addEventListener('click', () => finish(false));
+            // A tap on the dimmed backdrop itself (never one inside the dialog) closes it as the safe choice
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) finish(false); });
+        }
 
         // Keyboard (UX slice 16 R1 m10): Enter or Space presses the focused button, Tab and the
         // arrows move between the two, and none of these keys reach the game underneath.

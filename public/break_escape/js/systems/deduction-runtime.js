@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast, heldItemIds } from './deduction-strings.js';
+import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -1862,11 +1862,24 @@ export function installDeductionRuntime({
      * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
      */
     const questRunning = new Set();
+    /** True to go on: no questConfirm setting (or no gameConfirm), or the player chose to hand it over. */
+    async function confirmQuest(s) {
+        const q = isObj(deduction.quests) && isObj(deduction.quests[s]) ? deduction.quests[s] : {};
+        const item = typeof q.item === 'string' ? heldItemName(window.inventory?.items, q.item) : '';
+        const prompt = questConfirmPrompt(deduction.questConfirm, { item: item || 'it', name: nameOf(s) });
+        if (!prompt || typeof window.gameConfirm !== 'function') return true;
+        return (await window.gameConfirm(prompt.message, prompt.confirm, prompt.cancel, { safeFirst: true, dismissable: true })) === true;
+    }
     function doQuest(s) {
         if (!installed || !s || questRunning.has(s)) return Promise.resolve({ ok: false, error: 'busy' });
         questRunning.add(s);
         return (async () => {
             try {
+                // roleSets.rules.questConfirm (B2): one popup before every hand-over, the same words for every suspect.
+                // Keep it (the safe button, X, Escape or a tap outside) sends nothing; the quest tag then writes
+                // pq_<s>_refused = "kept". questRunning already holds, so a double tap asks once and sends once.
+                if (!(await confirmQuest(s))) return { ok: false, error: 'kept' };
+                if (!installed) return { ok: false, error: 'busy' };
                 const { answer, error } = await queued('quest', { suspect: s });
                 if (error || !answer) {
                     const code = error && isObj(error.body) && typeof error.body.error === 'string' ? error.body.error : 'request';
