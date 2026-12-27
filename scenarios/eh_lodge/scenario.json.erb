@@ -161,7 +161,7 @@
 %>
 {
   "noticeStyle": "aged",
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite, and the tide drops. The higher the tide when you go below, the stronger Dagon is.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
   "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine" },
   "narrator": {
@@ -260,7 +260,7 @@
       "sprite": "casebook",
       "takeable": true,
       "puzzle_graph_unlocks": "lodge_undercroft",
-      "observations": "Your notes on the five members: the signs of a cultist, and what you've found on each.",
+      "observations": "Your notes on the five members: the four signs, and what you've found on each.",
       "minigameData": {
         "mode": "deduction"
       }
@@ -441,7 +441,7 @@
           "currentKnot": "start",
           "voice": {
             "name": "Charon",
-            "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+            "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
             "language": "en-US"
           },
           "timedConversation": {
@@ -893,7 +893,10 @@
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_wrong_ko_finale", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"_why": "Starting the rite from the phone is telling the handler, so the go-below task is ticked there, locked or not (no New Task toast for something just done). Appended last.", "eventPattern": "global_variable_changed:rite_call", "condition": "value > 0 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.rite_call > 0 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_ready_below"},
-              {"_why": "pq_all_revealed is only written during a report call, which then asks to start the rite, so its live row no longer unlocks the go-below task. A call that ends without starting unlocks it here. Appended last.", "eventPattern": "conversation_closed:ded_l_handler", "condition": "globalVars.pq_all_revealed === true && globalVars.rite_call < 1 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "unlockTask": "lodge_ready_below"}
+              {"_why": "pq_all_revealed is only written during a report call, which then asks to start the rite, so its live row no longer unlocks the go-below task. A call that ends without starting unlocks it here. Appended last.", "eventPattern": "conversation_closed:ded_l_handler", "condition": "globalVars.pq_all_revealed === true && globalVars.rite_call < 1 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "unlockTask": "lodge_ready_below"},
+              {"_why": "The turn call (OPENING_BUILD): Father Dagon is told here, once the first call has been heard and the player is in the foyer. This row: entering the foyer after the first call. The next row: the first call heard late, already inside. The game_loaded twin re-arms a reload inside the delay. lodge_turn_rung (written at the offer, put back if ringWhile drops it) keeps it to one ring; a miss or a hang-up leaves Call back. Appended last.", "eventPattern": "global_variable_changed:lodge_inside", "condition": "value === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
+              {"eventPattern": "global_variable_changed:eh_briefing_done", "condition": "value === true && globalVars.lodge_inside === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_inside === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}}
           ]
         },
         {
@@ -6016,7 +6019,8 @@ CREDITS
             { "text": "Your handler: One of the circle was still free when the rite began. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
             { "text": "Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'costly' && globalVars.pq_altar_waves === 1" },
             { "text": "Your handler: You stopped the rite, but two of the circle were still free when it began. No innocent member was knocked out.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0" },
-            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos !== 0 || globalVars.lodge_grade === 'grim' && globalVars.pq_altar_waves !== 0" }
+            { "text": "Your handler: You stopped the rite, but you got too many calls wrong tonight.", "condition": "globalVars.lodge_grade === 'grim' && globalVars.pq_wrong_kos !== 0 || globalVars.lodge_grade === 'grim' && globalVars.pq_altar_waves !== 0" },
+            { "text": "SAFETYNET has filed it as a blocked storm drain. The council has been asked to check the pumps." }
           ]
         },
         "credits": [
@@ -6033,8 +6037,8 @@ CREDITS
           { "text": "The tide came in early.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
           { "text": "Full tide. It very nearly had you.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 3" },
 <%= member_credits %>
-          { "text": "Your handler: Dagon's gone back down. I'll file him under weather.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
-          { "text": "Your handler: He's gone back down, at least. I'll write that down, and nobody will believe it.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
+          { "text": "Your handler: Dagon's gone back down. Low water helped.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
+          { "text": "Your handler: He's gone back down, at least. It was closer than I'd like.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
           { "text": "Your handler: You walked away from Father Dagon. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" },
           { "section": "WHAT YOU USED", "lines": [
             { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
@@ -6052,7 +6056,7 @@ CREDITS
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           <%# Task lodge_case_solved completes only at go-below with no mistakes, which is exactly grade clean %>
-          { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
+          { "text": "Missed: accuse everyone in on it, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
@@ -6072,7 +6076,8 @@ CREDITS
         "statusText": "LOST",
         "closingCard": {
           "lines": [
-            { "text": "The rite was finished. Father Dagon took the lodge and everything in it." }
+            { "text": "The rite was finished. Father Dagon took the lodge and everything in it." },
+            { "text": "SAFETYNET has filed it as a blocked storm drain. The council has been asked to check the pumps." }
           ]
         },
         "credits": [
@@ -6095,7 +6100,7 @@ CREDITS
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_refused === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
-          { "text": "Missed: accuse every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
+          { "text": "Missed: accuse everyone in on it, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
         ]
       }<% end %>
     ]
@@ -8742,7 +8747,7 @@ CREDITS
         {
           "id": "cultist",
           "label": "Cultist",
-          "text": "Two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link.",
+          "text": "Two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link.",
           "parts": {
             "join": "all",
             "items": [
@@ -8836,13 +8841,13 @@ CREDITS
         "rigidity": "light",
         "wrongNameClosesTalk": true,
         "disclosure": "brief",
-        "briefText": "Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite, and the tide drops. The higher the tide when you go below, the stronger Dagon is.",
+        "briefText": "Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
         "solvedTask": "lodge_case_solved",
         "solvedTaskLost": "verdict",
         "scoreLine": true,
         "retry": 0
       },
-      "closeRoute": "How this case closes: once every cultist is unmasked, the way down to the rite opens.",
+      "closeRoute": "How this case closes: once everyone in on it is unmasked, the way down opens.",
       "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
       "onEarn": {
         "lodge_quayle_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
@@ -8871,8 +8876,8 @@ CREDITS
       "countTip": true,
       "witnesses": ["ded_l_barman"],
       "strings": {
-        "searchNothing": "Nothing on <name> about the cult.",
-        "keyHeading": "The circle's signs",
+        "searchNothing": "Nothing on <name> about the case.",
+        "keyHeading": "The four signs",
         "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
         "legendHeading": "What the icons mean",
         "legendStar": "Star: this kind of find is a sign.",
@@ -9849,6 +9854,9 @@ CREDITS
     "lodge_cloak_bulb": false,
     "lodge_gone_below": false,
     "lodge_inside": false,
+    "lodge_turn_on": true,
+    "lodge_turn_heard": false,
+    "lodge_turn_rung": false,
     "lodge_porch_never": false,
     "eh_by_sea": false,
     "lodge_stair_held": false,
@@ -10355,7 +10363,7 @@ CREDITS
     {
       "aimId": "lodge_members_night",
       "title": "Members' Night",
-      "description": "Work out who belongs to the circle, and deal with them.",
+      "description": "Work out which members are in on it, and deal with them.",
       "status": "active",
       "order": 0,
       "tasks": [
@@ -10373,7 +10381,7 @@ CREDITS
         },
         {
           "taskId": "lodge_open_way",
-          "title": "Unmask every cultist, or do an errand for an honest member",
+          "title": "Unmask everyone in on it, or do an errand for an honest member",
           "type": "manual",
           "status": "active"
         },
@@ -10385,7 +10393,7 @@ CREDITS
         },
         {
           "taskId": "lodge_case_solved",
-          "title": "Accuse every cultist, and no innocent",
+          "title": "Accuse everyone in on it, and no innocent",
           "type": "manual",
           "skippedLabel": "lost",
           "optional": true,

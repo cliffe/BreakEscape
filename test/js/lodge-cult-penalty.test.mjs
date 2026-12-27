@@ -83,7 +83,7 @@ test('(g) the win and LOST endings are exclusive: their conditions never both ho
     assert.ok(!fires(lost, { lodge_fed: false, lodge_lost: true, lodge_ending: false }), 'a forged lodge_lost without the server-written lodge_fed rolls nothing');
     // the LOST screen
     assert.deepEqual([lost.headerText, lost.statusText, lost.outcome, lost.caseClosedLine, lost.fade], ['THE RITE WAS FINISHED', 'LOST', 'active', false, true]);
-    assert.deepEqual(lost.closingCard.lines.map((l) => l.text), ['The rite was finished. Father Dagon took the lodge and everything in it.']);
+    assert.deepEqual(lost.closingCard.lines.map((l) => l.text), ['The rite was finished. Father Dagon took the lodge and everything in it.', 'SAFETYNET has filed it as a blocked storm drain. The council has been asked to check the pumps.']);
     assert.ok(!lost.credits.some((l) => l.text === 'Dagon fed on every mistake.'), 'the member lines are the list (c4r1 m18)');
     assert.deepEqual(lost.credits.slice(0, 2).map((l) => l.text), ["MEMBERS' NIGHT", 'LOST']);
     assert.ok(!lost.credits.some((l) => /^Your handler/.test(l.text)));
@@ -212,7 +212,7 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
     for (const t of [sc.scenario_brief, sc.social.deduction.stakes.briefText]) {
         // PQ 7b R1 M4: the stakes describe the personal-quest case (help, fight, name an innocent), not the old vouch rule.
         assert.match(t, /Name an innocent and the tide comes in sooner\./);
-        assert.match(t, /Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite\./);
+        assert.match(t, /Help a member with their errand and their file fills in, but if they're in on it, you have helped them\./);
     }
     assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the stronger the thing below is.');
     // the stated most is the drift's own cap, (until - start) levels in feet

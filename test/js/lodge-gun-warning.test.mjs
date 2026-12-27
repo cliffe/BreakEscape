@@ -55,11 +55,12 @@ function game(extra = {}) {
     g.take = (id) => fire('item_picked_up:revolver', { itemType: 'revolver', itemId: id, roomId: 'lodge_library' });
     // player-gun.js warnOnce: set_global shot.warnGlobal true unless it is already true
     g.draw = () => { const k = sc.social.deduction.shot.warnGlobal; if (G[k] !== true) g.write(k, true); };
-    // the opening call: globals into the story, run to the end (or `upTo` lines), each line's set_global tags in order
-    g.call = (picks = ['Go on', 'work it out'], upTo = Infinity) => {
+    // the call that carries the warning: the turn call in a game made since it (lodge_turn_on), else the opening call.
+    // Globals into the story, run to the end (or `upTo` lines), each line's set_global tags in order
+    g.call = (picks = ['What does that change', 'work it out'], upTo = Infinity) => {
         const story = new Story(compiled);
         for (const [k, v] of Object.entries(G)) if (inkVars.has(k)) story.variablesState[k] = v;
-        story.ChoosePathString('brief_call');
+        story.ChoosePathString(G.lodge_turn_on ? 'turn_call' : 'brief_call');
         const lines = [];
         const run = () => {
             while (story.canContinue && lines.length < upTo) {
@@ -126,7 +127,7 @@ test('Private Eye: the call says it once, sets both globals, and no text ever fo
 test('Private Eye who hangs up before the warning ends: the first draw brings the text, once', () => {
     reset();
     const g = game({ player_role: 'private_eye' });
-    const lines = g.call(['Go on'], 10); // cut after two of the three warning lines
+    const lines = g.call(['What does that change'], 8); // cut after two of the three warning lines
     assert.equal(gunLines(lines).length, 2, lines.join(' | '));
     assert.equal(g.G.lodge_gun_told, false);
     assert.equal(g.G.lodge_gun_warned, false);
