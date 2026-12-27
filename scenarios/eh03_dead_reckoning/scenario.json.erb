@@ -76,7 +76,7 @@ end
 v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_ship_login}"
 %>
 {
-  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is changing the course, and some of the crew answer to something in the sea. Any two of these four: down by the steering gear at night, a second handset, an errand that does not add up, tonight's track pencilled to the spot. Put down the ones who answer to the sea. Leave the rest alone. When you are done, sign off the night's log on the bridge.",
+  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is changing the course, and at least one of the crew answers to something in the sea. Any two of these four: down by the steering gear at night, a second handset, an errand that does not add up, tonight's track pencilled to the spot. Put down the ones who answer to the sea. Leave the rest alone. When you are done, sign off the night's log on the bridge.",
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -178,6 +178,8 @@ v_roles = [
     "s_gun_warned": false,
     "s_fight_hold": true,
     "s_call_answered": false,
+    "s_water_told": false,
+    "s_entropy_told": false,
     "s_handler_first_wrong": false,
     "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
@@ -754,6 +756,19 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "global_variable_changed:s_gun_warned", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and you won't get more at sea. A shot accuses only the person it hits. Don't fire on a hunch." } },
+<%# OB3: two one-off texts that used to be in the opening call. The water text comes once the opening on the quay has ended, or
+    after it was closed early; waitUntilIdle holds it until no chat or minigame is open, so it never lands on the opening.
+    No bottle can be taken anywhere aboard, so it is ahead of any. s_water_told keeps it to one across both rows and reloads. %>
+            { "eventPattern": "global_variable_changed:s_briefing_done", "condition": "value === true && globalVars.s_water_told !== true", "onceOnly": true,
+              "setGlobal": { "s_water_told": true },
+              "sendTimedMessage": { "delay": 3000, "waitUntilIdle": true, "message": "The hold's full of bottled water from a town called Innsmouth. Don't drink it." } },
+            { "eventPattern": "conversation_closed:handler_quay", "condition": "globalVars.s_call_answered === true && globalVars.s_briefing_done !== true && globalVars.s_water_told !== true", "onceOnly": true,
+              "setGlobal": { "s_water_told": true },
+              "sendTimedMessage": { "delay": 3000, "waitUntilIdle": true, "message": "The hold's full of bottled water from a town called Innsmouth. Don't drink it." } },
+<%# OB3: the ENTROPY text on the first look at the chart table after the opening (held while the chart's note is open). %>
+            { "eventPattern": "object_interacted", "condition": "data.objectId === 'chart_table' && globalVars.s_call_answered === true && globalVars.s_entropy_told !== true", "onceOnly": true,
+              "setGlobal": { "s_entropy_told": true },
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "A gang called ENTROPY stole a seabed survey of the spot and sold it on. They never asked what the buyers wanted it for." } },
 <%# Kits: Dev, Joan and Conor are alone in their rooms when shot, so the handler says it. The mess pair bark (v_shot_barks). %>
             <%= { 'dev' => 'You shot Dev at the wheel. Somebody else will have to steer.',
                   'joan' => 'You shot Joan in her own engine room.',

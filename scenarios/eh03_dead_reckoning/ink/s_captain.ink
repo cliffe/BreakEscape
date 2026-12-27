@@ -10,7 +10,7 @@ VAR back = 0
 #set_global:cap_range_told:true
 ~ cap_range_told = true
 Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's down to you.
-Captain: Some of my crew answer to something out there. At least one, and not more than three, or they'd have the ship already.
+Captain: Not more than three of them, or they'd have the ship already.
 -> hub
 
 === hub ===
