@@ -88,7 +88,8 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 // Once the engine room is read, the hut is the other place left to search: offer it here, not only under "get into".
 + {not pq_finale and not pq_last_bell and any_engine_read() and ask_hut()} [How do I get into the lab hut?] -> hut_hint
 + {not pq_finale and can_get_in()} [Help me get into something.] -> get_in
-+ {not pq_finale and can_remind()} [Remind me how this works.] -> remind
+// After the last bell the calls stand, so the reminders go: it keeps the menu at six with "Go below." on it.
++ {not pq_finale and not pq_last_bell and can_remind()} [Remind me how this works.] -> remind
 + [(Close.)]
     ~ hx_left = true
     #exit_conversation

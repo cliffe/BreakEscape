@@ -26,7 +26,7 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 {
 - back == 2:
     ~ back = 0
-    Captain Abena Owusu: {&What do you need?|Yes? Keep it short, the leg's bad.|Back again. What is it?}
+    Captain Abena Owusu: {&Yes, what is it?|Keep it short. The leg's bad.|You're back. Go ahead.}
 - back == 1:
     ~ back = 2
 }
