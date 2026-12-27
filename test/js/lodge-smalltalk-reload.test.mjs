@@ -41,7 +41,8 @@ for (const [npc, topics] of Object.entries(SCOPE)) {
             const at = lines.findIndex((l) => l.trim() === `=== ${knot} ===`);
             assert.ok(at >= 0, 'knot exists');
             assert.equal(lines[at + 1].trim(), `~ ${flag} = true`, 'first line of the knot sets the flag');
-            const option = lines.find((l) => l.startsWith('+') && l.endsWith(`-> ${knot}`));
+            // Small talk is once-only (`*`) since the sticky-choices pass; accept either marker.
+            const option = lines.find((l) => /^[*+]/.test(l) && l.endsWith(`-> ${knot}`));
             assert.ok(option, 'hub option exists');
             // Cold/Burned also hides the topic (EH1 cold-talk), so the saved flag may be followed by the cold gate.
             assert.ok(option.includes(`{not ${flag}}`) || option.includes(`{not ${flag} and `), 'option gate uses the saved flag');
