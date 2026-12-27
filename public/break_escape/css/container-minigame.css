@@ -387,6 +387,16 @@
     gap: 10px;
 }
 
+.empty-desktop.empty-desktop-remote {
+    width: min(480px, 80%);
+    box-sizing: border-box;
+    padding: 12px;
+    color: #fff;
+    line-height: 1.5;
+    background: #0d1a1e;
+    border: 2px solid #000;
+}
+
 .empty-desktop {
     position: absolute;
     top: 50%;
@@ -1308,3 +1318,525 @@
         width: 128px;
     }
 }
+
+/* Laptop apps (EH1 laptop plan s3): a count of new things on an app's icon, a number in a
+   2px-bordered square, and a short arrival cue on an app that has just appeared. */
+.desktop-icon[data-laptop-app] {
+    position: relative;
+    min-height: 44px;
+}
+
+.desktop-icon .laptop-app-badge {
+    position: absolute;
+    top: 0;
+    right: 16px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    background: #5fcf69;
+    color: #000;
+    border: 2px solid #000;
+    border-radius: 0;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 20px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.desktop-icon.laptop-app-new .desktop-icon-image {
+    outline: 2px solid #5fcf69;
+    animation: laptop-app-arrive 0.6s steps(2) 3;
+}
+
+@keyframes laptop-app-arrive {
+    50% { outline-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .desktop-icon.laptop-app-new .desktop-icon-image {
+        animation: none;
+    }
+}
+
+/* ── The laptop's home screen (EH1, laptop-home.js). Everything here is under .laptop-home, so
+   an ordinary PC is untouched. ─────────────────────────────────────────────────────────── */
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons {
+    min-height: 0;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(3, 128px);
+    grid-auto-rows: minmax(120px, max-content);
+    justify-content: start;
+    gap: 8px 12px;
+}
+
+.laptop-home .desktop-icon {
+    width: auto;
+    min-width: 44px;
+    position: relative;
+    box-sizing: border-box;
+    border: 2px solid transparent;
+    padding-bottom: 2px;
+}
+
+.laptop-home .desktop-icon.laptop-app-new { border-color: #6fcf7a; }
+
+.laptop-app-newtag {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    padding: 0 4px;
+    font: 16px/16px 'GNF', monospace;
+    color: #0d1417;
+    background: #6fcf7a;
+}
+
+.laptop-app-state {
+    max-width: 100%;
+    padding: 0 2px;
+    /* Two lines at most: a network's name wraps under "On" before anything is cut */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-align: center;
+    font: 16px/18px 'GNF', monospace;
+    color: #a9bcc0;
+    background: #000;
+}
+
+/* A copied network or page that is up: said in words, with a pixel "play" mark, and it stays
+   on a phone, where the other state lines go (hence the two-class selector) */
+.laptop-home .laptop-app-running-line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #8ff09a;
+}
+
+.laptop-app-running-mark {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 10px;
+    background: currentColor;
+    clip-path: polygon(0 0, 2px 0, 2px 2px, 4px 2px, 4px 4px, 8px 4px, 8px 6px, 4px 6px, 4px 8px, 2px 8px, 2px 10px, 0 10px);
+}
+
+/* The focused icon: a plain 2px pixel outline around the whole of it */
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icon:focus-visible,
+.laptop-home .desktop-icon:focus-visible {
+    outline: 2px solid #00ff00;
+    outline-offset: -2px;
+    border-radius: 0;
+}
+
+.laptop-news {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px;
+    font: 16px/20px 'GNF', monospace;
+    color: #e9eef0;
+    background: #0f1b20;
+    border-bottom: 2px solid #4d6b70;
+}
+
+.laptop-news-head {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    max-width: 144px;
+}
+
+.laptop-news-title { color: #d2a94c; }
+
+/* The scenario's one first-open line (laptopFirstLine), above the news strip */
+.laptop-first-line {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    border-bottom: 2px solid #4d6b70;
+    color: #d2a94c;
+    text-align: center;
+}
+.laptop-news-count { color: #a9bcc0; }
+
+.laptop-news-cards {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 12px;
+    min-width: 0;
+}
+
+.laptop-card {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    background: #1f3239;
+    border: 2px solid #4d6b70;
+    box-shadow: 3px 3px 0 #000;
+}
+
+.laptop-card-lead {
+    flex-grow: 1.4;
+    background: #241c2c;
+    border-color: #8a6ab0;
+}
+
+.laptop-card-art {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    box-sizing: border-box;
+    object-fit: none;
+    background: #0d1a1e;
+    border: 2px solid #000;
+    image-rendering: pixelated;
+}
+
+.laptop-card-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.laptop-card-kicker { color: #6fcf7a; }
+.laptop-card-lead .laptop-card-kicker { color: #d8c4ff; }
+.laptop-card-count .laptop-card-kicker { color: #ff9a8c; }
+.laptop-card-join .laptop-card-kicker { color: #9fd2ff; }
+
+.laptop-card-name,
+.laptop-card-line {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.laptop-card-name { -webkit-line-clamp: 1; }
+.laptop-card-line { color: #a9bcc0; }
+
+.laptop-card-open,
+.laptop-news-arrow {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    white-space: nowrap;
+    font: 16px/20px 'GNF', monospace;
+    color: #e9eef0;
+    background: #1f3239;
+    border: 2px solid #4d6b70;
+    cursor: pointer;
+}
+
+/* The app's picture: a 64px box, the picture at a whole-number scale inside it */
+.laptop-home .desktop-icon .desktop-icon-image {
+    box-sizing: content-box;
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+/* Red badge with a white edge on the picture's corner: a shape and a number, not colour alone */
+.laptop-home .desktop-icon .laptop-app-badge {
+    top: -2px;
+    right: calc(50% - 40px);
+    color: #fff;
+    background: #e25a4a;
+    border-color: #fff;
+}
+
+/* The notebook's own picture, a 16px notepad at a whole-number scale */
+.laptop-card-art.laptop-card-notepad { object-fit: contain; padding: 6px; }
+
+/* An item's picture: the padding leaves it a whole number of times its own size */
+.laptop-card-art.laptop-card-fit {
+    object-fit: fill;
+    padding: calc((44px - var(--art-h)) / 2) calc((44px - var(--art-w)) / 2);
+}
+
+/* Three cards side by side on a big screen: each button goes under its words */
+@media (min-width: 501px) and (min-height: 451px) {
+    .laptop-news-cards:has(> :nth-child(3)) .laptop-card { flex-wrap: wrap; align-content: center; }
+    .laptop-news-cards:has(> :nth-child(3)) .laptop-card-text { flex-basis: calc(100% - 64px); }
+    .laptop-news-cards:has(> :nth-child(3)) .laptop-card-open { flex: 1 1 100%; }
+}
+
+.laptop-card-open:focus-visible,
+.laptop-news-arrow:focus-visible {
+    outline: 2px solid #00ff00;
+    outline-offset: 2px;
+}
+
+.laptop-news-pager { display: none; }
+
+.laptop-bar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-height: 52px;
+    box-sizing: border-box;
+    font: 16px/20px 'GNF', monospace;
+    color: #a9bcc0;
+    padding: 4px 8px;
+    background: #0f1b20;
+    border-top: 2px solid #4d6b70;
+}
+
+.laptop-net {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 2px 8px;
+    font: 16px/20px 'GNF', monospace;
+    color: #6fcf7a;
+    background: #102117;
+    border: 2px solid #2e5b3a;
+}
+
+.laptop-home .laptop-notice {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 3;
+    margin: 0 8px 4px;
+    padding: 8px 12px;
+    font: 16px/20px 'GNF', monospace;
+    text-align: center;
+    color: #fff;
+    background: #1f3239;
+    border: 2px solid #ffcc44;
+}
+button.laptop-net { margin: 0; cursor: pointer; }
+button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2px; }
+.laptop-net-off { color: #a9bcc0; background: #1f3239; border-color: #4d6b70; }
+.laptop-bar-hint { flex: 1 1 auto; min-width: 0; }
+
+.laptop-net span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.laptop-net img { width: 22px; height: 16px; image-rendering: pixelated; }
+
+/* A short screen (844x390): the cards in one row without headings or their lines, and narrow
+   icons without state lines, so every icon and card button is on screen */
+@media (max-height: 450px) {
+    .laptop-news { gap: 8px; padding: 4px 8px; }
+    /* Three in a row: less space between and no " it" on the buttons, so each keeps its picture */
+    .laptop-news-cards:has(> :nth-child(3)) { gap: 4px; }
+    .laptop-news-cards:has(> :nth-child(3)) .laptop-card-it { display: none; }
+    .laptop-news-cards:has(> :nth-child(3)) .laptop-card-name { -webkit-line-clamp: 2; }
+    .laptop-home .laptop-app-state.laptop-app-state-keep { display: block; }
+    .laptop-news-head,
+    .laptop-card-line,
+    .laptop-app-state { display: none; }
+    .laptop-card { padding: 4px; gap: 4px; }
+    .laptop-card-art { flex-basis: 36px; width: 36px; height: 36px; }
+    .laptop-card-art.laptop-card-fit { padding: calc((32px - var(--art-h-short)) / 2) calc((32px - var(--art-w-short)) / 2); }
+    .laptop-card-text { gap: 2px; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons {
+        grid-template-columns: repeat(auto-fill, 96px);
+        grid-auto-rows: minmax(80px, max-content);
+        padding: 8px;
+        gap: 4px;
+    }
+    .laptop-home .desktop-icon .desktop-icon-image { width: 48px; height: 48px; }
+    .laptop-home .desktop-icon .laptop-app-badge { right: calc(50% - 32px); }
+    .laptop-bar { padding: 2px 8px; min-height: 48px; }
+    .laptop-bar-hint { display: none; }
+    .laptop-bar { justify-content: flex-start; }
+}
+
+/* A narrow screen (390x844): one card at a time */
+@media (max-width: 500px) {
+    .laptop-bar-hint,
+    .laptop-clock { display: none; }
+    .laptop-bar { justify-content: flex-end; }
+    /* A long network name wraps: never cut */
+    .laptop-home .laptop-app-state,
+    .laptop-net span { white-space: normal; overflow-wrap: anywhere; }
+    .laptop-news { flex-direction: column; gap: 8px; padding: 8px 10px; }
+    .laptop-news-head { flex-direction: row; justify-content: space-between; max-width: none; }
+    .laptop-news-cards { flex-direction: column; }
+    .laptop-card { flex: 0 0 auto; flex-wrap: wrap; }
+    .laptop-card-text { flex-basis: calc(100% - 64px); }
+    .laptop-card-open { flex: 1 1 100%; }
+    .laptop-card:not([data-current="true"]) { display: none; }
+    .laptop-news-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #a9bcc0; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons {
+        grid-template-columns: repeat(3, 1fr);
+        grid-auto-rows: minmax(108px, max-content);
+        padding: 8px;
+        gap: 4px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .laptop-home .desktop-icon { transition: none; }
+}
+
+/* ── The Notebook as a spiral notepad on the laptop's desktop (mini-games/notepad.png) ── */
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home > .desktop-background {
+    display: flex;
+    flex-direction: column;
+}
+
+.laptop-home .laptop-news { flex: 0 0 auto; position: relative; z-index: 2; }
+.laptop-home .laptop-desk { position: relative; z-index: 2; display: flex; flex: 1 0 auto; align-items: flex-start; }
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-desk > .desktop-icons { flex: 1 1 0; width: auto; min-width: 0; }
+.laptop-home .desktop-icon[hidden] { display: none; }
+
+.laptop-home .laptop-pad {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 340px;
+    flex-direction: column;
+    gap: 4px;
+    margin: 24px 40px 48px 0;
+    padding: 0 0 0 8px;
+    min-height: 44px;
+    text-align: left;
+    color: #2b2418;
+    background: none;
+    border-style: solid;
+    border-width: 24px 24px 24px 60px;
+    border-image: url('../assets/mini-games/notepad.png') 12 12 12 30 fill / 24px 24px 24px 60px;
+    image-rendering: pixelated;
+    cursor: pointer;
+}
+
+.laptop-pad:focus-visible { outline: 2px solid #00ff00; outline-offset: 2px; }
+
+.laptop-pad-title { font: 16px/24px 'Press Start 2P', monospace; color: #7a2a20; }
+
+.laptop-pad-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 36px;
+    font: 20px/22px 'VT323', monospace;
+}
+
+.laptop-pad-art { flex: 0 0 32px; width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.laptop-pad-name { min-width: 0; overflow-wrap: anywhere; }
+
+.laptop-pad-newtag {
+    flex: 0 0 auto;
+    padding: 0 4px;
+    font: 16px/16px 'GNF', monospace;
+    color: #0d1417;
+    background: #6fcf7a;
+    border: 2px solid #2e5b3a;
+}
+
+.laptop-pad-tape {
+    position: absolute;
+    width: 56px;
+    height: 20px;
+    background: rgba(230, 214, 160, 0.85);
+    border: 2px solid rgba(120, 100, 50, 0.55);
+}
+.laptop-pad-tape-top { top: -30px; right: 8px; }
+.laptop-pad-tape-bottom { bottom: -30px; right: -12px; }
+
+.laptop-pad-tag {
+    position: absolute;
+    left: 16px;
+    bottom: -40px;
+    padding: 0 8px;
+    font: 16px/22px 'GNF', monospace;
+    background: #eadfc4;
+    border: 2px solid #5b4a33;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.laptop-home .laptop-pad .laptop-pad-badge {
+    position: absolute;
+    top: -30px;
+    left: -54px;
+    min-width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    font: 16px/20px 'GNF', monospace;
+    text-align: center;
+    color: #fff;
+    background: #e25a4a;
+    border: 2px solid #fff;
+}
+
+@media (max-height: 450px) {
+    .laptop-home .laptop-pad {
+        flex-basis: 280px;
+        gap: 0;
+        margin: 14px 16px 34px 0;
+        border-width: 12px 12px 12px 30px;
+        border-image-width: 12px 12px 12px 30px;
+    }
+    /* No room for the heading under the What's new strip; without the strip it stays */
+    .desktop-background:has(> .laptop-news) .laptop-pad-title { display: none; }
+    .laptop-pad-line { min-height: 32px; font-size: 16px; line-height: 20px; }
+    .laptop-pad-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .laptop-pad-tape-top { top: -16px; }
+    .laptop-pad-tape-bottom { bottom: -16px; }
+    .laptop-pad-tag { left: 6px; bottom: -34px; }
+    .laptop-home .laptop-pad .laptop-pad-badge { top: -16px; left: -28px; }
+    .laptop-pad .laptop-pad-more { bottom: -34px; }
+}
+
+@media (max-width: 500px) {
+    .laptop-home .laptop-desk { flex-direction: column; align-items: stretch; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-desk > .desktop-icons { flex: 0 0 auto; }
+    .laptop-home .laptop-pad {
+        flex: 0 0 auto;
+        gap: 0;
+        margin: auto 20px 40px 32px;
+        border-width: 12px 12px 12px 30px;
+        border-image-width: 12px 12px 12px 30px;
+    }
+    .laptop-pad-line { min-height: 32px; }
+    .laptop-pad .laptop-pad-more { bottom: -38px; }
+    .laptop-pad-tape-top { top: -16px; }
+    .laptop-pad-tape-bottom { bottom: -16px; }
+    .laptop-pad-tag { bottom: -38px; }
+    .laptop-home .laptop-pad .laptop-pad-badge { top: -16px; left: -28px; }
+}
+
+/* A short or narrow screen: "and N more" is a tag beside the Notebook one, not a fifth line */
+@media (max-height: 450px), (max-width: 500px) {
+    .laptop-pad .laptop-pad-more {
+        position: absolute;
+        right: 48px;
+        min-height: 0;
+        padding: 0 8px;
+        white-space: nowrap;
+        font: 16px/22px 'GNF', monospace;
+        background: #eadfc4;
+        border: 2px solid #5b4a33;
+    }
+}
+
+/* ── The laptop's frame and wallpaper (its own classes: an ordinary PC is untouched) ── */
+.laptop-home .desktop-background.laptop-wallpaper {
+    background-position: 0 0, center 35%;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+}
+
+/* The frame's rules are in css/pc-monitor.css with the rest of the bezel. */

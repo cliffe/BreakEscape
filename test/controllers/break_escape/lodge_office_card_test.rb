@@ -54,7 +54,7 @@ module BreakEscape
 
       get game_path('container/lodge_key_safe')
       assert_response :success, response.body
-      assert_equal %w[lodge_spare_card], response.parsed_body['contents'].map { |c| c['id'] }
+      assert_equal %w[lodge_spare_card card_copier lodge_revolver_case_key], response.parsed_body['contents'].map { |c| c['id'] }
 
       take_card
       assert_response :success, response.body

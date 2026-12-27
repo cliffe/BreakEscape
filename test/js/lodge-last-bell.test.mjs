@@ -1,4 +1,4 @@
-// eh_lodge last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4): the timer pq_last_bell_t starts on eh_briefing_done, sets
+// eh_lodge last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4): the timer pq_last_bell_t starts on lodge_evening_started, sets
 // pq_last_bell after 60 minutes of game time, and does nothing once the finale has started. It is in the timers array of
 // both the cp_fed and the pre-penalty renders; the four lodge_fed_* timers come only with cp_fed.
 // Run with: node test/js/lodge-last-bell.test.mjs
@@ -26,7 +26,7 @@ for (const fed of [true, false]) {
         assert.ok(Array.isArray(sc.timers), 'timers array is always emitted');
         const t = sc.timers.find((x) => x.id === 'pq_last_bell_t');
         assert.ok(t, 'pq_last_bell_t exists');
-        assert.equal(t.startOnGlobal, 'eh_briefing_done');
+        assert.equal(t.startOnGlobal, 'lodge_evening_started');
         assert.equal(t.delayMs, 60 * 60 * 1000);
         assert.deepEqual(t.setGlobal, { pq_last_bell: true });
         assert.match(t.condition, /pq_finale !== true/);
@@ -83,12 +83,26 @@ test('the route mappings are one live and one on load per route then the tide pa
     // The nudge towards Eddie after an early tablet case is appended after everything else
     const nudge = (m) => m.eventPattern === 'global_variable_changed:lodge_wrona_case_opened';
     // The tide's go-below pairs (skip untold, complete with everyone unmasked) were appended after the nudge
-    const late = handler.eventMappings.slice(-4);
+    // The handler's one text after the public clues (three entries) was appended after those
+    const told = (m) => /^global_variable_changed:lodge_public_(mail|prints|coats)$/.test(m.eventPattern);
+    // The laptop pair (9D item 2: laptop_desktop_opened sets lodge_laptop_opened, then the one laptop text) was appended after those
+    // The gun warning's two texts (pickup, first draw) were appended after the laptop pair
+    // The Deep One's warning text (tide slice 5) was appended after the gun warning pair
+    assert.deepEqual(handler.eventMappings.slice(-1).map((m) => m.eventPattern), ['global_variable_changed:tide_deep_warned'], 'the tide warning comes last');
+    const beforeTide = handler.eventMappings.slice(0, -1);
+    assert.deepEqual(beforeTide.slice(-2).map((m) => m.eventPattern), ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned'], 'the gun warning pair comes just before it');
+    const maps = beforeTide.slice(0, -2);
+    assert.deepEqual(maps.slice(-2).map((m) => m.eventPattern),
+        ['laptop_desktop_opened', 'global_variable_changed:lodge_laptop_nudge'], 'the laptop pair comes just before it');
+    const all = maps.slice(0, -2);
+    assert.ok(all.slice(-3).every(told), 'the public-clues text comes just before the laptop pair');
+    const rows = all.slice(0, -3);
+    const late = rows.slice(-4);
     assert.deepEqual(late.map((m) => [m.eventPattern === 'game_loaded', m.skipTask || m.completeTask, m.skipTask ? 'skip' : 'complete']),
         [[false, READY, 'skip'], [true, READY, 'skip'], [false, READY, 'complete'], [true, READY, 'complete']]);
     assert.ok(late.every((m) => m.condition.includes('globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true')));
-    assert.ok(nudge(handler.eventMappings.at(-5)), 'the Eddie nudge comes just before them');
-    const mappings = handler.eventMappings.slice(0, -4).filter((m) => !nudge(m));
+    assert.ok(nudge(rows.at(-5)), 'the Eddie nudge comes just before them');
+    const mappings = rows.slice(0, -4).filter((m) => !nudge(m));
     // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
     const forced = (m) => /lodge_(ready_below|fed_resumed)/.test(JSON.stringify(m)) && !m.unlockTask;
     const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
@@ -125,6 +139,16 @@ test('hidden from the start; the evening opens with a task the player can do', a
     await sim.set('pq_gate_count', 0);
     await sim.fire('game_loaded');
     assert.equal(sim.status(READY), 'locked');
+});
+
+test('a call ended early still leaves both opening tasks doable: the pick-up line and any casebook opening tick them', () => {
+    const board = lodge.triggers.find((t) => t.id === 't_lodge_board_read');
+    assert.equal(board.condition, undefined);
+    const ink = readFileSync(new URL('../../scenarios/eh_lodge/ink/ded_l_handler.ink', import.meta.url), 'utf8');
+    const opening = ink.split('=== brief_call ===')[1].split('+ [')[0];
+    const lines = opening.split('\n').filter((l) => /vestry door open/.test(l));
+    assert.equal(lines.length, 3);
+    for (const l of lines) assert.match(l, /#complete_task:lodge_answer_handler$/);
 });
 
 for (const g of ROUTES) {
@@ -274,7 +298,7 @@ test('an open-way task skipped by one route is completed, not skipped again, whe
     assert.equal(sim.status(OPEN_WAY), 'completed');
 });
 
-test('ready_below goes straight to Go below once a route has opened the way, and refuses before', () => {
+test('ready_below goes straight to the Go below question once a route has opened the way, and refuses before', () => {
     for (const g of ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale']) {
         const story = new Story(handlerJson);
         story.variablesState.eh_briefing_done = true;
@@ -283,8 +307,23 @@ test('ready_below goes straight to Go below once a route has opened the way, and
         story.ChoosePathString('ready_below');
         const lines = [];
         while (story.canContinue) lines.push(story.Continue().trim());
-        assert.ok(lines.includes('Opening the way down. Go when you\'re ready, and not before.'), g);
         assert.ok(!lines.includes(REFUSAL) && !lines.includes('Checking the board.'), g);
+        // She asks first, and nothing opens until the player says yes.
+        assert.deepEqual(lines.filter(Boolean), ["Any cultist you haven't unmasked will be waiting down there. Go now?"], g);
+        assert.equal(story.variablesState.rite_call, 0, g);
+        assert.deepEqual(story.currentChoices.map(c => c.text), ["Yes. I'm going down.", 'Not yet.'], g);
+        const asked = story.state.toJson();
+        story.ChooseChoiceIndex(1);
+        while (story.canContinue) story.Continue();
+        assert.equal(story.variablesState.rite_call, 0, `${g}: Not yet opens nothing`);
+        const menu = story.currentChoices.map(c => c.text);
+        assert.equal(menu[menu.length - 1], 'Go below', `${g}: last in the menu`);
+        story.state.LoadJson(asked);
+        story.ChooseChoiceIndex(0);
+        const after = [];
+        while (story.canContinue) after.push(story.Continue().trim());
+        assert.ok(after.includes('Opening the way down. Go when you\'re ready, and not before.'), g);
+        assert.equal(story.variablesState.rite_call, 1, g);
     }
     const early = new Story(handlerJson);
     early.variablesState.eh_briefing_done = true;
@@ -367,4 +406,28 @@ test('a load with the lost cutscene open ends it within 5 seconds; in play nothi
     Object.assign(ended.globals, { lodge_fed_chat_open: true, lodge_lost: true });
     await ended.fire('game_loaded');
     assert.equal(ended.globals.lodge_fed_resumed, false);
+});
+
+// Build 9C: a thread last left on the kit menu reopens there (the phone re-runs the knot that owns the choices on
+// screen under today's globals). Once the way down is open, Go below is on that menu too, last, with its warning.
+test('the kit menu offers Go below, last, once the way down is open, and asks first', () => {
+    for (const g of ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale']) {
+        const story = new Story(handlerJson);
+        story.variablesState.eh_briefing_done = true;
+        story.variablesState.rite_call = 0;
+        story.ChoosePathString('kit_menu');
+        while (story.canContinue) story.Continue();
+        assert.ok(!story.currentChoices.some((c) => c.text === 'Go below'), `${g}: not before the way opens`);
+        story.variablesState[g] = true;
+        story.ChoosePathString('kit_menu');
+        while (story.canContinue) story.Continue();
+        const menu = story.currentChoices.map((c) => c.text);
+        assert.equal(menu[0], "That's enough for now.", g);
+        assert.equal(menu[menu.length - 1], 'Go below', `${g}: last on the kit menu`);
+        story.ChooseChoiceIndex(menu.length - 1);
+        const lines = [];
+        while (story.canContinue) lines.push(story.Continue().trim());
+        assert.deepEqual(lines.filter(Boolean), ["Any cultist you haven't unmasked will be waiting down there. Go now?"], g);
+        assert.equal(story.variablesState.rite_call, 0, `${g}: nothing opens before yes`);
+    }
 });

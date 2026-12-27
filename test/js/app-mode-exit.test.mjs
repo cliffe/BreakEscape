@@ -40,6 +40,7 @@ copy('core/respawn-checkpoint.js');
 copy('core/resume-spawn.js');
 copy('ui/game-over-screen.js');
 copy('ui/game-menu.js');
+copy('ui/technique-hints-setting.js');
 copy('systems/apply-actions.js');
 
 globalThis.window = {}; // modules touch window at load

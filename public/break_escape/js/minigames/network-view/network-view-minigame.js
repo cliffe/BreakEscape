@@ -85,18 +85,18 @@ import { escapeHtml } from '../../utils/escape-html.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import {
-    pendingKey, refusalText, applyOpsAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
+    pendingKey, refusalText, applyOpsAnswer, applyConfirmAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
-    parseUseTarget, refusalLine, sessionWho, unplugNoticeText
+    parseUseTarget, findTechnique, refusalLine, isWrongPick, opensKind, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
 } from './ops-model.js';
 import {
-    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
+    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
 import { TerminalRenderer } from './network-view-terminal.js';
-import { logFor, dropLog, recordSent, recordResult } from './terminal-format.js';
+import { logFor, dropLog, recordSent, recordResult, recordEarlier } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
@@ -111,7 +111,9 @@ export {
     UNPLUG_TEXT, UNPLUGGING_TEXT, SWEEP_TEXT, SWEEPING_TEXT, SCAN_TEXT, SCANNING_TEXT, CHECK_TEXT,
     CHECKING_TEXT, CONFIRM_TEXT, CONFIRMING_TEXT, NO_FINDINGS_TEXT, TECHNIQUES_HEADING, USE_TEXT,
     USING_TEXT, PICK_HINT_TEXT, CREDENTIAL_GRANT_TEXT, sessionGrantText, pickedText, NEEDS_HEADING,
-    SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT
+    SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, TRY_TECHNIQUE_TEXT, HINT_BUTTON_TEXT, HINT_MARK_TEXT, HINT_NONE_TEXT,
+    FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText, RECORD_GRANT_TEXT, WORKED_TAG_TEXT, RECORD_GAINED_TEXT,
+    PRINT_CARDS_TEXT, workedText, checkedText
 } from './view-texts.js';
 export { displayOrder, downState, hostAction, resourceAction, shareLockable } from './view-controls.js';
 export { NOWRAP_WORD_MAX, wordsHtml, hostnameClass } from './network-view-panels.js';
@@ -262,6 +264,8 @@ export class NetworkViewMinigame extends MinigameScene {
         const later = (fn) => (defer ? Promise.resolve().then(fn) : fn());
         return {
             perform: (offer, echo) => this.dispatch(offer, echo),
+            hintFits: (findingId) => this.hintFits(findingId),
+            showKind: (findingId) => this.showKind(findingId),
             requestClose: () => { later(() => this.complete(false)); },
             requestSkin: (name) => {
                 if (!this.canSwitch(name)) return false;
@@ -294,6 +298,28 @@ export class NetworkViewMinigame extends MinigameScene {
         this.loaded = this.load();
     }
 
+    /** Whether the server says a card can be printed now; null when it gives no answer. */
+    async readCanPrint() {
+        try {
+            const body = await this._api().get('/writable_cards');
+            window.laptopApps?.noteCanPrint?.(body?.canPrint);
+            return typeof body?.canPrint === 'boolean' ? body.canPrint : null;
+        } catch {
+            return null;
+        }
+    }
+
+    /** The answer names no print host: `canPrint` turning true with a use is what says this machine is it. */
+    async notePrinter(findingId) {
+        if (this._printBefore?.get(findingId) !== false) return;
+        const worked = await this.readCanPrint() === true && this.workedBy?.get(findingId);
+        if (!worked) return;
+        worked.also = PRINT_CARDS_TEXT;
+        this.redraw();
+        const alias = findFinding(this.view, findingId)?.finding.alias;
+        this.renderer.scrollIntoViewSoft?.(this.renderer.findingElement?.(alias)?.querySelector?.('.network-finding-worked'));
+    }
+
     /**
      * The scene's own listeners, one set for the life of the view so a redraw adds none: an image
      * settling, a redraw of the list, the pointer-down flag that holds a redraw while a press is in
@@ -312,6 +338,14 @@ export class NetworkViewMinigame extends MinigameScene {
         this.addEventListener(game, 'load', () => this.updateScrollCue(), true);
         // The renderer draws again by itself when a pick changes: look at the scroll cue each time
         this.addEventListener(game, 'network-view-drawn', () => this.afterDraw());
+        // The menu's "Show techniques that fit" switch changed what the server sends: ask again now.
+        // The epoch bump drops a refetch already out, which may hold the old answer
+        if (typeof window !== 'undefined') {
+            this.addEventListener(window, 'be:technique-hints-changed', () => {
+                this._opsEpoch++;
+                this.refetchAfterOps();
+            });
+        }
         // Back to a visible tab: ask now rather than at the next tick (R2 n4)
         if (typeof document !== 'undefined') {
             this.addEventListener(document, 'visibilitychange', () => {
@@ -402,7 +436,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this.showHeader();
             return answer;
         }
-        this.view = answer.view;
+        this.view = keepKinds(answer.view, this.kinds, this.risks);
         this.status = 'ready';
         // Fetched after the sync's time limit (review R2 m3): say so, and fetch once more when
         // that sync lands, if this view is still open by then
@@ -522,6 +556,7 @@ export class NetworkViewMinigame extends MinigameScene {
                 return answer;
             }
             const stale = !!answer.stale;
+            keepKinds(answer.view, this.kinds, this.risks);
             if (JSON.stringify(answer.view) !== JSON.stringify(this.view) || stale !== this.stale) {
                 // A press is in progress in the list: keep the buttons under it. The view is
                 // left as it was, so the next tick sees the difference and draws it (R1 m1)
@@ -628,6 +663,11 @@ export class NetworkViewMinigame extends MinigameScene {
     /** What the scene knows that is neither the view nor an offer, for the renderer's drawing. */
     sceneState() {
         return {
+            knackBy: this.knackBy,
+            // What worked on which finding, while this screen is open (the server sends no such mark)
+            workedBy: (this.workedBy ??= new Map()),
+            // One set for the view's life, so a renderer's kept scene sees later additions
+            kindShown: (this.kindShown ??= new Set()),
             notice: this.notice,
             unplugNotice: this.unplugNotice,
             rowNotice: this.rowNotice,
@@ -647,12 +687,16 @@ export class NetworkViewMinigame extends MinigameScene {
     currentOffers() {
         const list = offers(this.view, { pending: this.pending, unplugJack: this.unplugJack });
         if (!this.hasOps()) return list;
+        const seen = this.terminalView();
         return list.map(o => {
             let command = null;
-            try { command = commandFor(o, this.view); } catch (e) { command = null; }
+            try { command = commandFor(o, seen); } catch (e) { command = null; }
             return { ...o, command: typeof command === 'string' ? command : null };
         });
     }
+
+    /** The view as the Terminal reads it: in 'ask' mode, no finding's class until it has been shown. */
+    terminalView() { return maskKinds(this.view, (this.kindShown ??= new Set())); }
 
     // ----- the two skins -----
 
@@ -681,12 +725,14 @@ export class NetworkViewMinigame extends MinigameScene {
 
     logSent(offer, echo) {
         const log = this.opsLog(true);
-        if (log) recordSent(log, offer, echo, this.view);
+        if (log) recordSent(log, offer, echo, this.terminalView());
     }
 
     logEnded(offer, answer) {
         const log = this.opsLog(true);
-        if (log) recordResult(log, offer, answer, this.view);
+        if (!log) return;
+        const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
+        recordResult(log, offer, said, this.terminalView(), { askMode: !!hintMode(this.view) });
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
@@ -706,6 +752,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // Panels' header lines (status, message, stale, hint, Unplug) are not the Terminal's
             if (this.headerElement) this.headerElement.textContent = '';
             if (this.headerStrip) this.headerStrip.hidden = true;
+            recordEarlier(this.opsLog(true), this.terminalView());
             this.renderer = new TerminalRenderer();
             this.renderer.mount(this.gameContainer, this.rendererCtx({ defer: true }));
         } else {
@@ -911,6 +958,21 @@ export class NetworkViewMinigame extends MinigameScene {
 
     _api() { return window.ApiClient || window.APIClient || null; }
 
+    /** The held cards the server says fit a finding ("Need a hint?"), or null with no answer. */
+    async hintFits(findingId) {
+        try {
+            const body = await this._api().network(this.footholdId, { hint: findingId });
+            const entry = (body?.footholds || []).find(f => f?.id === this.footholdId);
+            const hinted = entry && findFinding(entry, findingId)?.finding;
+            this.noteKind(findingId, hinted?.family, hinted?.severity);
+            this.noteRow(hinted);
+            const fits = hinted?.fits;
+            return Array.isArray(fits) ? fits : null;
+        } catch {
+            return null;
+        }
+    }
+
     /** The request, to the route the action already has. A refusal body comes back as the answer; any other failure throws. */
     async _request(action, target) {
         if (action === 'unplug') return this.links().unplugFromView(target);
@@ -922,6 +984,8 @@ export class NetworkViewMinigame extends MinigameScene {
             if (action === 'confirm') return await this._api().networkConfirm(this.footholdId, { findingId: target });
             if (action === 'use') {
                 const t = parseUseTarget(target);
+                // Only a scenario with blank cards asks: read before the use, to compare with after it
+                if (window.gameScenario?.captureRecheck) (this._printBefore ??= new Map()).set(t.finding, await this.readCanPrint());
                 return await this._api().networkTechnique(this.footholdId, { findingId: t.finding, itemId: techniqueItemId(this.view, t.card) });
             }
             return await this._api().networkScan(this.footholdId, { [action === 'sweep' ? 'networkId' : 'hostId']: target });
@@ -966,8 +1030,17 @@ export class NetworkViewMinigame extends MinigameScene {
         const hostId = this.hostOfOffer(offer);
         if (answer && answer.success !== false) {
             this._opsEpoch++;
-            this.view = applyOpsAnswer(this.view, offer, answer);
-            if (action === 'use') this.noteGrant(hostId, answer);
+            if (action === 'confirm') {
+                // The "confirm it first" line, wherever it was drawn, is out of date now
+                this.notice = '';
+                this.noticeRowId = null;
+                this.noticeKey = null;
+                this.renderer.clearAskReason?.(target);
+            }
+            if (action === 'check' && Array.isArray(answer.findings)) this.renderer.noteCheck?.(target, answer.findings.length);
+            this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds, this.risks);
+            if (action === 'use') { this.noteGrant(hostId, answer); this.noteWorked(target, answer); }
+            if (action === 'check') this.noteKnack(answer);
             // A view that has closed is not drawn again (R1 m3)
             if (this._reported || this._ending) return;
             // Scroll stays, and focus stays with the control's row or the next control (R1 m4): the
@@ -976,14 +1049,80 @@ export class NetworkViewMinigame extends MinigameScene {
             this.renderer.showResult(offer, answer, this.sceneState());
             // A check that held nothing says so; the view records no "checked" mark of its own
             if (action === 'check' && Array.isArray(answer.findings) && !answer.findings.length) this.showNotice(NO_FINDINGS_TEXT, hostId, key);
-            if (action === 'use') this.showNotice(answer.grant === 'credential' ? CREDENTIAL_GRANT_TEXT : sessionGrantText(this.lastGrant?.host, this.lastGrant?.who), hostId);
+            if (action === 'use') {
+                // The finding says it; the screen's notice only where that finding is no longer listed
+                const listed = !!findFinding(this.view, parseUseTarget(target)?.finding);
+                const said = { credential: CREDENTIAL_GRANT_TEXT, record: RECORD_GRANT_TEXT }[answer.grant];
+                this.noticeKey = null;
+                this.showNotice(listed ? null : said ?? sessionGrantText(this.lastGrant?.host, this.lastGrant?.who), hostId);
+            }
             return;
         }
-        this.showNotice(action === 'use' ? refusalLine(answer) : refusalText(answer ? answer.reason : 'no_answer'),
+        // A wrong pick may open that finding's kind (ask mode: the server says when), however it was made
+        if (action === 'use' && isWrongPick(answer)) {
+            const id = parseUseTarget(target)?.finding;
+            this.noteKind(id, answer.family, answer.severity);
+            if (opensKind(this.view, answer)) this.showKind(id);
+            this.noteRow(answer.finding);
+        }
+        this.showNotice(action === 'use' ? refusalLine(answer, this.view, target) : refusalText(answer ? answer.reason : 'no_answer'),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
         if (!this._reported && !this._ending) this.renderer.showResult(offer, answer, this.sceneState());
+    }
+
+    /**
+     * The finding row a hint or an opening refusal sent (with its class and cli), drawn at once.
+     * `fits` and `missing` are the hint's own answer, not part of the row the next fetch brings.
+     */
+    noteRow(finding) {
+        if (!finding || !findFinding(this.view, finding.id)) return;
+        const { fits, missing, ...row } = finding;
+        this._opsEpoch++;
+        this.view = keepKinds(applyConfirmAnswer(this.view, { finding: row }), this.kinds, this.risks);
+        this.redraw();
+    }
+
+    /** A finding's kind as the server said it (a refusal or a hinted row), kept while the window is open. */
+    noteKind(findingId, family, severity) {
+        const id = findFinding(this.view, findingId)?.finding.id;
+        if (!id) return;
+        if (typeof severity === 'string' && severity) (this.risks ??= new Map()).set(id, severity);
+        if (typeof family?.name === 'string' && family.name) (this.kinds ??= new Map()).set(id, family);
+        keepKinds(this.view, this.kinds, this.risks);
+    }
+
+    /** Remember a finding whose kind may be drawn; true when it is new. */
+    showKind(findingId) {
+        const id = findFinding(this.view, findingId)?.finding.id;
+        if (!id || (this.kindShown ??= new Set()).has(id)) return false;
+        this.kindShown.add(id);
+        return true;
+    }
+
+    /** The findings a knack check settled: the card each is put down to, and the ids still to be announced. */
+    noteKnack(answer) {
+        for (const id of Array.isArray(answer?.knackChecked) ? answer.knackChecked : []) {
+            if (typeof id !== 'string' || Object.prototype.hasOwnProperty.call(this.knackBy ??= {}, id)) continue;
+            this.knackBy[id] = typeof answer.knackBy?.[id] === 'string' ? answer.knackBy[id] : '';
+            const status = (Array.isArray(answer.findings) ? answer.findings : []).find(f => f?.id === id)?.status ?? null;
+            (this._knackToAnnounce ??= []).push({ findingId: id, status });
+        }
+    }
+
+    /** What the finding shows once a technique has worked on it: the card's name and what it gave. */
+    noteWorked(target, answer) {
+        const { card, finding } = parseUseTarget(target) || {};
+        if (!finding) return;
+        const grant = answer.grant;
+        const gain = grant === 'credential' ? CREDENTIAL_GRANT_TEXT : grant === 'record' ? RECORD_GAINED_TEXT
+            : sessionGrantText(this.lastGrant?.host, this.lastGrant?.who);
+        if (this.lastGrant) this.lastGrant.findingId = finding;
+        (this.workedBy ??= new Map()).set(finding, {
+            name: findTechnique(this.view, card)?.name || '', grant, gain, access: this.lastGrant?.access
+        });
+        this.printerNoted = this.notePrinter(finding);
     }
 
     /** What a session grant leaves in the Techniques panel: the host, the account and the access level. */
@@ -1070,6 +1209,8 @@ export class NetworkViewMinigame extends MinigameScene {
         else if (action === 'check') {
             const t = parseCheckTarget(target);
             if (t) this._emit('network_service_checked', { hostId: t.hostId, service: t.service }, `${t.hostId}.${t.service}`);
+            // A finding the knack settled counts as confirmed by hand does (the same event and payload)
+            for (const data of (this._knackToAnnounce || []).splice(0)) this._emit('network_finding_confirmed', data, data.findingId);
         } else if (action === 'confirm') {
             this._emit('network_finding_confirmed', { findingId: target, status: answer.finding?.status ?? null }, target);
         } else if (action === 'use') {

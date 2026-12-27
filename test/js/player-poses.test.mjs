@@ -17,7 +17,8 @@ const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true 
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
-const { PlayerPoses, installPlayerPoses, isPhoneScene, playerPoseKey, USE_MS, DRINK_MS, PHONE_CLOSE_MS, PHONE_LEAD_MS } = await imp('systems/player-poses.js');
+const { PlayerPoses, installPlayerPoses, isPhoneScene, playerPoseKey, USE_MS, DRINK_MS, PHONE_CLOSE_MS, PHONE_LEAD_MS,
+    FIRE_MS, FLASH_MS, FIRE_TEXTURES } = await imp('systems/player-poses.js');
 
 const ALL = ['drink', 'use', 'phone'].flatMap(n => ['south', 'north', 'east', 'west', 'north-east', 'north-west', 'south-east', 'south-west'].map(d => `pose_${n}_${d}`));
 
@@ -480,4 +481,112 @@ test('sprite swap with a phone held: the pose ends, the new atlas shows the phon
     assert.equal(r.poses.cur?.name, 'phone');
     assert.equal(r.poses.cur.hold, true);
     assert.equal(r.player.anims.currentAnim.key, 'pose_phone_south');
+});
+
+// ---- the revolver's fire pose ----
+
+const LOOK = 'male_office_worker_v2';
+function gunRig({ anchors = { [LOOK]: { south: [30, 40], north: 'unsuitable' } }, textures = [FIRE_TEXTURES.gun, FIRE_TEXTURES.flash], ...opts } = {}) {
+    const r = rig(opts);
+    const images = [];
+    r.scene.textures = { exists: (k) => textures.includes(k), get: () => ({ has: () => true }) };
+    r.scene.add = { image(x, y, key, frame) {
+        const img = { x, y, key, frame, gone: false, setDepth(d) { this.depth = d; }, setScale() {}, destroy() { this.gone = true; } };
+        images.push(img);
+        return img;
+    } };
+    Object.assign(r.player, { x: 100, y: 200, depth: 5, displayOriginX: 40, displayOriginY: 40 });
+    r.poses.anchors = anchors;
+    r.images = images;
+    r.live = () => images.filter((i) => !i.gone).map((i) => i.key);
+    return r;
+}
+
+test('fire: the use pose with the revolver on the hand point, a short flash, then the idle', () => {
+    const r = gunRig();
+    assert.equal(r.poses.fire(), true);
+    assert.equal(r.player.anims.currentAnim.key, 'pose_use_south');
+    const [gun, flash] = r.images;
+    assert.deepEqual([gun.key, gun.frame, gun.x, gun.y], [FIRE_TEXTURES.gun, 'south', 90, 200]);
+    assert.equal(flash.key, FIRE_TEXTURES.flash);
+    assert.ok(gun.depth > 5 && flash.depth > gun.depth);
+    r.scene.time.now = FLASH_MS;
+    r.poses.update();
+    assert.deepEqual(r.live(), [FIRE_TEXTURES.gun]);
+    r.scene.time.now = FIRE_MS;
+    r.poses.update();
+    assert.deepEqual(r.live(), []);
+    assert.equal(r.player.anims.currentAnim.key, 'idle-down');
+});
+
+test('fire: unsuitable direction, unknown look or no pose shows the idle and the flash only', () => {
+    const cases = [
+        ['unsuitable', () => gunRig(), 'up', 113, 190],
+        ['unknown look', () => gunRig({ anchors: {} }), 'down', 92, 202],
+        ['no pose frames', () => gunRig({ anchors: {}, poseKeys: [] }), 'down', 92, 202]
+    ];
+    for (const [label, make, direction, x, y] of cases) {
+        const r = make();   // one at a time: each rig takes window.player
+        r.player.direction = direction;
+        r.player.anims.currentAnim = { key: 'walk-' + direction };
+        assert.equal(r.poses.fire(), true, label);
+        assert.equal(r.player.anims.currentAnim.key, `idle-${direction}`, label);
+        assert.deepEqual(r.images.map((i) => [i.key, i.x, i.y]), [[FIRE_TEXTURES.flash, x, y]], label);
+        r.scene.time.now = FIRE_MS;
+        r.poses.update();
+        assert.deepEqual(r.live(), [], label);
+        assert.equal(r.poses.cur, null, label);
+    }
+});
+
+test('fire: missing pictures draw nothing and nothing throws', () => {
+    const r = gunRig({ textures: [] });
+    assert.equal(r.poses.fire(), true);
+    assert.equal(r.images.length, 0);
+    delete r.scene.textures;
+    assert.equal(r.poses.fire(), true);
+    const s = gunRig();
+    s.scene.add.image = () => { throw new Error('boom'); };
+    assert.equal(s.poses.fire(), true);
+});
+
+test('fire: the overlay goes when the player moves, on a minigame and when the scene closes', () => {
+    let r = gunRig();
+    r.poses.fire();
+    r.player.body.velocity.x = 80;
+    r.poses.update();
+    assert.deepEqual(r.live(), []);
+    r = gunRig();
+    r.poses.fire();
+    r.poses.onMinigameStart('pin', {}, {});
+    assert.deepEqual(r.live(), []);
+    r = gunRig();
+    const handlers = {};
+    r.scene.events = { once: (n, f) => { handlers[n] = f; }, on() {} };
+    window.playerPoses = null;
+    const inst = installPlayerPoses(r.scene);
+    inst.anchors = r.poses.anchors;
+    inst.fire();
+    assert.equal(r.live().length, 2);
+    handlers.shutdown();
+    assert.deepEqual(r.live(), []);
+});
+
+test('the hand points are fetched only for a mission with a revolver', async () => {
+    const urls = [];
+    window.fetch = async (url) => { urls.push(url); return { ok: true, json: async () => ({ a: 1 }) }; };
+    const r = rig();
+    assert.equal(r.poses.loadAnchors(), null);
+    assert.equal(urls.length, 0);
+    window.gameScenario = { social: { deduction: { shot: {} } } };
+    await r.poses.loadAnchors();
+    await r.poses.loadAnchors();
+    assert.deepEqual(urls, ['/break_escape/assets/characters/gun_anchors.json']);
+    assert.deepEqual(r.poses.anchors, { a: 1 });
+    window.fetch = async () => { throw new Error('offline'); };
+    const off = rig();
+    window.gameScenario = { social: { deduction: { shot: {} } } };
+    await off.poses.loadAnchors();
+    assert.equal(off.poses.anchors, null);
+    delete window.fetch;
 });

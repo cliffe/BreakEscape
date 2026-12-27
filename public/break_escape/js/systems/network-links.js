@@ -318,8 +318,13 @@ export class NetworkLinks {
             this._dropFoothold(footholdId);
             return { ok: false, reason: 'gone' };
         }
-        // The server sends the held cards' `techniques` map beside `footholds`; the view reads it from the stored view
-        const view = body.techniques && typeof body.techniques === 'object' ? { ...entry, techniques: body.techniques } : entry;
+        // The server sends the held cards' `techniques` map and the `techniqueHints` mode ("ask" or
+        // "show", left out when neither) beside `footholds`; the view reads both from the stored view
+        const view = {
+            ...entry,
+            ...(body.techniques && typeof body.techniques === 'object' ? { techniques: body.techniques } : {}),
+            ...(body.techniqueHints ? { techniqueHints: body.techniqueHints } : {})
+        };
         this.views.set(footholdId, view);
         const clean = cleanFoothold(entry);
         if (clean) this.footholds.set(clean.id, { ...(this.footholds.get(clean.id) || {}), ...clean });

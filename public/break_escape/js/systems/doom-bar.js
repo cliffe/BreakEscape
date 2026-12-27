@@ -132,6 +132,7 @@ export function installDoomBar({
     let shown = !showWhen || !!readG(showWhen);
     const heldRises = [];    // { amount, reason }
     const heldMarks = [];    // { id, at, label, toast }
+    const ebbedMarks = [];   // passed, but the level was already back under the mark when its toast was due
     let riseBuf = [];
     let riseTimer = null;
 
@@ -168,6 +169,11 @@ export function installDoomBar({
     function markToast(m, afterCause = false) {
         alertText(m.toast || '', fillDoom(S.passedTitle, { threshold: m.label }), 'warning', 6000, afterCause ? { after: 'held' } : undefined);
     }
+    /** The toast says what is true now: a mark passed and dropped below in one settlement waits for the level to be back at it. */
+    function showMark(m, afterCause = false) {
+        if (view.level < m.at) { ebbedMarks.push(m); return; }
+        markToast(m, afterCause);
+    }
     function refreshShown() {
         if (!installed || shown) return;
         if (showWhen && !readG(showWhen)) return;
@@ -176,7 +182,7 @@ export function installDoomBar({
         const marks = heldMarks.splice(0).sort((a, b) => a.at - b.at);
         foldRises(rises);
         // The silent-after-close rule (as for a live crossing): a mark held past the case closing never toasts.
-        if (readG('deduction_closed') !== true) for (const m of marks) markToast(m);
+        if (readG('deduction_closed') !== true) for (const m of marks) showMark(m);
         emit('doom_shown', { level: view.level });
     }
 
@@ -274,14 +280,18 @@ export function installDoomBar({
         const passed = [...ids].filter((id) => !announced.has(id))
             .sort((a, b) => ((thresholdById.get(a) || {}).at || 0) - ((thresholdById.get(b) || {}).at || 0));
         // H-m7: the rises that caused the mark toast before the mark does; with a chat open the cause is held, so the mark waits behind it
-        const causeToasted = passed.length && shown ? flushRises() > 0 : false;
+        const back = ebbedMarks.some((m) => view.level >= m.at);
+        const causeToasted = (passed.length || back) && shown ? flushRises() > 0 : false;
+        if (shown && ebbedMarks.length && readG('deduction_closed') !== true) {
+            for (const m of ebbedMarks.splice(0)) showMark(m, causeToasted);
+        }
         for (const id of passed) {
             announced.add(id);
             const t = thresholdById.get(id) || { id, at: 0, label: id };
             const m = { id, at: t.at, label: t.label || id, toast: toastFor.get(id) || '' };
             // After the case closes a crossed mark latches silently (lodge plan checklist row 18; live R1 Part 2 step 5):
             // no card, nothing held for later, the events still fire so the mark's own triggers set their globals
-            if (readG('deduction_closed') === true) { /* silent */ } else if (shown) markToast(m, causeToasted); else heldMarks.push(m);
+            if (readG('deduction_closed') === true) { /* silent */ } else if (shown) showMark(m, causeToasted); else heldMarks.push(m);
             emit('doom_threshold', { id, at: m.at, label: m.label, toast: m.toast, held: !shown });
             emit(`doom_threshold:${id}`, { id, at: m.at, label: m.label, toast: m.toast, held: !shown }); // design 4: a top-level trigger can match `on: doom_threshold:<id>`
         }

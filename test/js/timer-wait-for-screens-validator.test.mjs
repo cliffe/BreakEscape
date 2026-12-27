@@ -78,3 +78,32 @@ test('holdCardsUntil: needs quietMs and a declared global; maxMs a whole number 
     const w = limits({ quietMs: 5700, holdCardsUntil: { global: 'fo_ko' } }, { foe_ko: false });
     assert.ok(w.some((x) => x.startsWith('⚠️') && x.includes("'fo_ko' is not a declared global")), JSON.stringify(w));
 });
+
+// Tide events slice 1: talkClosed globals must be declared, phoneMembers must be NPCs; waitOutCombat is a boolean
+function tideIssues(extra) {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(check_engine_limits(JSON.parse(STDIN.read)))`;
+    const sc = { startRoom: 'hall', rooms: { hall: { type: 'room_office', connections: {}, npcs: [{ id: 'ann', npcType: 'person' }] } },
+        npcs: [{ id: 'ann_phone', npcType: 'phone' }], globalVariables: { deep_in: false, deep_clear: false }, ...extra };
+    const r = rubySync(['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop()).filter((s) => s.includes('talkClosed') || s.includes('waitOutCombat'));
+}
+
+test('talkClosed: declared globals and NPC members pass; an undeclared global or unknown member is an error', { skip }, () => {
+    assert.deepEqual(tideIssues({ talkClosed: { whenGlobal: 'deep_in', untilGlobal: 'deep_clear', line: 'Not now.', phoneMembers: ['ann_phone', 'ann'] },
+        timers: [{ id: 'clear', delayMs: 1000, setGlobal: { deep_clear: true } }] }), []);
+    const u = tideIssues({ talkClosed: { whenGlobal: 'deep_inn', line: 'Not now.' } });
+    assert.ok(u.some((s) => s.startsWith('❌') && s.includes("'talkClosed/whenGlobal' names 'deep_inn'")), JSON.stringify(u));
+    const v = tideIssues({ talkClosed: { whenGlobal: 'deep_in', untilGlobal: 'nope' } });
+    assert.ok(v.some((s) => s.startsWith('❌') && s.includes("'talkClosed/untilGlobal' names 'nope'")), JSON.stringify(v));
+    const m = tideIssues({ talkClosed: { whenGlobal: 'deep_in', phoneMembers: ['bob_phone'] } });
+    assert.ok(m.some((s) => s.startsWith('❌') && s.includes("'bob_phone', which is no NPC")), JSON.stringify(m));
+});
+
+test('waitOutCombat: true or false pass; anything else is an error', { skip }, () => {
+    const t = (v) => tideIssues({ timers: [{ id: 't', delayMs: 1000, setGlobal: { deep_in: true }, waitOutCombat: v }] });
+    assert.deepEqual(t(true), []);
+    assert.deepEqual(t(false), []);
+    for (const bad of ['yes', 1]) assert.ok(t(bad).some((s) => s.startsWith('❌') && s.includes('waitOutCombat must be true or false')), String(bad));
+});

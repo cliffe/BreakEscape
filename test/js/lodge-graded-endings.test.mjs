@@ -1,4 +1,4 @@
-// The lodge's graded endings (slice 4): the five closing card lines and their conditions, the new globals and exports,
+// The lodge's graded endings (slice 4): the six closing card lines and their conditions, the new globals and exports,
 // fedAt and grades, and the fed-night fields reworded for a night with mistakes. Failures name ids only.
 // Run with: node test/js/lodge-graded-endings.test.mjs
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
@@ -22,13 +22,14 @@ const G = "globalVars.lodge_grade === ";
 const CARD = [
     ['clean', 'Your handler: The circle is beaten, and no innocent member was knocked out.', `${G}'clean'`],
     ['costly_struck', 'Your handler: One innocent member was knocked out tonight. The circle is beaten.', `${G}'costly' && globalVars.pq_wrong_kos === 1`],
-    ['costly_missed', 'Your handler: One of the circle got away tonight. No innocent member was knocked out.', `${G}'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0`],
+    ['costly_missed', 'Your handler: One of the circle was still free when the rite began. No innocent member was knocked out.', `${G}'costly' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0`],
     ['costly_errand', 'Your handler: You ran an errand for one of the circle tonight. No innocent member was knocked out.', `${G}'costly' && globalVars.pq_altar_waves === 1`],
-    ['grim', 'Your handler: You stopped the rite, but you got too many calls wrong tonight.', `${G}'grim'`],
+    ['grim_missed', 'Your handler: You stopped the rite, but two of the circle were still free when it began. No innocent member was knocked out.', `${G}'grim' && globalVars.pq_wrong_kos === 0 && globalVars.pq_altar_waves === 0`],
+    ['grim', 'Your handler: You stopped the rite, but you got too many calls wrong tonight.', `${G}'grim' && globalVars.pq_wrong_kos !== 0 || ${G}'grim' && globalVars.pq_altar_waves !== 0`],
 ];
 const card = sc.music.events.map((e) => e.closingCard).find((c) => c?.lines.some((l) => l.condition?.includes('lodge_grade')));
 
-test('the win card has the five grade lines with their conditions, and none left on the tide tier', () => {
+test('the win card has the six grade lines with their conditions, and none left on the tide tier', () => {
     assert.ok(card, 'win closingCard');
     for (const [id, text, condition] of CARD) {
         assert.ok(card.lines.filter((l) => l.text === text && l.condition === condition).length === 1, id);
@@ -37,7 +38,8 @@ test('the win card has the five grade lines with their conditions, and none left
 });
 
 test('each won night shows exactly one grade line', () => {
-    const nights = [['clean', 0, 0], ['costly_struck', 1, 0], ['costly_missed', 0, 0], ['costly_errand', 0, 1], ['grim', 1, 1]];
+    const nights = [['clean', 0, 0], ['costly_struck', 1, 0], ['costly_missed', 0, 0], ['costly_errand', 0, 1],
+        ['grim_missed', 0, 0], ['grim', 1, 1], ['grim', 2, 0], ['grim', 0, 2], ['grim', 1, 0], ['grim', 0, 1]];
     for (const [id, wrong, altar] of nights) {
         const g = { lodge_grade: id.split('_')[0], pq_wrong_kos: wrong, pq_altar_waves: altar };
         const shown = CARD.filter(([, text]) => card.lines.some((l) => l.text === text && evaluateActionCondition(l.condition, g))).map(([n]) => n);

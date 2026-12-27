@@ -523,6 +523,33 @@ module BreakEscape
       assert_equal 'all_revealed', call(beaten, :go_below)['trigger']
     end
 
+    test 'once the tide has reached the rite mark, go below stays open when the tide falls again' do
+      game = game_for
+      game.reload.player_state['doom']['added'] = 70 # the case itself starts it at 23
+      game.save!
+      assert_equal 'no_trigger', call(game, :go_below)['reason'], 'below the mark and never crossed'
+      [ROSS, VALE].each do |who| # the innocent takes the tide over the mark, then the cultist brings it back down
+        accuse_and_ko(game, who)
+        call(game, :settle, suspect: who)
+      end
+      assert_includes game.reload.player_state.dig('doom', 'crossed'), 'rite'
+      assert_operator level(game), :<, 100
+      body = call(game, :go_below)
+      assert_response :ok
+      assert_equal 'tide', body['trigger']
+    end
+
+    test 'another crossed mark does not open go below, and Start over closes it again' do
+      game = game_for
+      game.reload.player_state['doom'].merge!('added' => 60, 'crossed' => %w[restless])
+      game.save!
+      assert_equal 'no_trigger', call(game, :go_below)['reason']
+      game.reload.player_state['doom']['crossed'] = ['rite']
+      game.save!
+      game.reset_player_state!
+      assert_equal 'no_trigger', call(game, :go_below)['reason']
+    end
+
     test 'Q3: one wrong KO starts the finale only when wrongKoTriggersFinale is on' do
       off = game_for
       accuse_and_ko(off, ROSS)

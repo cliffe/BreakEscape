@@ -81,11 +81,18 @@ function withOutcome(line, source) {
     return line;
 }
 
-/** The server's per-member credit lines as [{ text, style }]: strings only, in order, capped. */
-export function memberCreditLines(memberCredits) {
+/** Is this figure down now? The fight runs in the browser, after the server stamped the credits. */
+const figureDown = (id) => typeof window !== 'undefined' && window.npcHostileSystem?.isNPCKO?.(id) === true;
+
+/**
+ * The server's per-member credit lines as [{ text, style }]: strings only, in order, capped. An entry with a `figure`
+ * (a member's robed figure at the rite) takes its `downedLine` once that figure has been put down.
+ */
+export function memberCreditLines(memberCredits, isDown = figureDown) {
     const out = [];
     for (const c of Array.isArray(memberCredits) ? memberCredits : []) {
-        const line = typeof c === 'string' ? c : c?.line;
+        const downed = typeof c?.figure === 'string' && hasText(c.downedLine) && isDown(c.figure);
+        const line = typeof c === 'string' ? c : downed ? c.downedLine : c?.line;
         if (hasText(line)) out.push({ text: line.slice(0, MAX_MEMBER_CREDIT_CHARS), style: 'entry' });
         if (out.length >= MAX_MEMBER_CREDITS) break;
     }

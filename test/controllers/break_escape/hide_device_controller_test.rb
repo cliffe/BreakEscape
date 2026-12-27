@@ -62,6 +62,19 @@ module BreakEscape
       assert_equal 1, @game.reload.player_state['plantedItems'].size
     end
 
+    test 'hiding a held item turns its heldItemGlobals flag off' do
+      data = scenario
+      data['globalVariables'] = (data['globalVariables'] || {}).merge('kit_held' => false)
+      data['heldItemGlobals'] = { 'kit_held' => { 'id' => 'kit_rogue_ap' } }
+      setup_game(data)
+      @game.sync_held_item_globals!
+      @game.save!
+      assert_equal true, @game.reload.player_state['globalVariables']['kit_held']
+      hide('pot_a')
+      assert_response :success
+      assert_equal false, @game.reload.player_state['globalVariables']['kit_held']
+    end
+
     test 'a refusal answers 422 with reason and message, and the item stays' do
       setup_game
       body = hide('pot_b')

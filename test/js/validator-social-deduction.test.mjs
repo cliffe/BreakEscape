@@ -2520,6 +2520,21 @@ test('DL11: verdicts.knockouts "fight" skips the attacks-on error, errors with k
   assert.ok(dl11(r[6]).some((s) => s.includes("allowed but disableAttacks is true")), 'attacks off keeps its own error');
 });
 
+test('DL11: accusation.searchBody needs a quests case and attacks on; no message when it is off or valid', { skip }, () => {
+  const attacksOn = (j) => { delete j.disableAttacks; };
+  const r = lintAll([
+    { json: mut((j) => { attacksOn(j); ded(j).accusation = { searchBody: true }; }) },
+    { json: mut((j) => { ded(j).quests = { x: {} }; ded(j).accusation = { searchBody: true }; }) },
+    { json: mut((j) => { attacksOn(j); ded(j).quests = { x: {} }; ded(j).accusation = { searchBody: true }; }) },
+    { json: mut((j) => { attacksOn(j); ded(j).accusation = { searchBody: false }; }) },
+  ]);
+  const search = (iss) => iss.filter((s) => rule(s) === 11 && s.includes('searchBody'));
+  assert.ok(search(r[0]).some((s) => s.includes('needs a quests case')), 'no quests');
+  assert.ok(search(r[1]).some((s) => s.includes('disableAttacks is true')), 'attacks off');
+  assert.deepEqual(search(r[2]), [], 'valid');
+  assert.deepEqual(search(r[3]), [], 'off');
+});
+
 test('DL12: verdicts.closeBeat "story" exempts a global_variable_changed trigger close and a guarded #verdict_close line, and nothing else', { skip }, () => {
   const nair = (from, to) => (dir) => {
     const f = join(dir, 'ded_b_security_manager.ink');

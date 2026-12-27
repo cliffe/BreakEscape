@@ -24,7 +24,7 @@ module BreakEscape
     end
 
     # Top-level scenario keys the bootstrap never ships (section 6).
-    WITHHELD_SCENARIO_KEYS = %w[networks networkLinks resources logSources hosts techniques helpdesks].freeze
+    WITHHELD_SCENARIO_KEYS = %w[networks networkLinks resources logSources hosts techniques helpdesks techniqueFamilies knackMachines].freeze
     # Fields deleted from every object the server sends: membership, and the jack's
     # link name and holder, which arrive on the link item (section 6).
     WITHHELD_OBJECT_FIELDS = %w[
@@ -305,6 +305,7 @@ module BreakEscape
       player_state['inventory'] << link_item_for(foothold_id)
       # A worn device planted in a jack comes off (Wearables)
       release_worn_unless_held!
+      sync_held_item_globals!
       # Ops log L3: one row per plant (an already-planted jack returned above); the save below stores it
       write_log_row!('net_link_up', as: nil, where: { kind: 'jack', id: jack_id })
       save!
@@ -342,6 +343,7 @@ module BreakEscape
       # Keyring K4 (plan 9): a `from` session carries no foothold, so the prune ends one whose
       # source (or the source's own route) went with the foothold, and the answer names it too
       ended += prune_unreachable_sessions!
+      sync_held_item_globals!
       # Ops log L3: one row per unplug (a jack with nothing planted returned above); the save below stores it
       write_log_row!('net_link_down', as: nil, where: { kind: 'jack', id: jack[:object]['id'].to_s })
       save!
@@ -425,6 +427,7 @@ module BreakEscape
         player_state['inventory'] = Array(player_state['inventory'])
         player_state['inventory'] << link_item_for(foothold_id)
       end
+      sync_held_item_globals!
       # Ops log L3: one row per join (a network already held, or a wrong key, returned above)
       write_log_row!('net_wifi_join', as: nil, where: { kind: 'ap', id: ap_object_id })
       save!
@@ -588,6 +591,7 @@ module BreakEscape
       player_state['gainedFootholds'] << pc_id if first
       start_token_clocks!(foothold_id) # keyring K5 (plan 10)
       player_state['inventory'] << link_item_for(foothold_id)
+      sync_held_item_globals!
       save!
 
       # consumedId names the one tray device the session shape removed, so the client reconciles

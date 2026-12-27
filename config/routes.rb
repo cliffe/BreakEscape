@@ -48,12 +48,21 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/quest', to: 'games#deduction_quest', as: 'deduction_quest'      # A personal quest's hand-in (PQ S4)
       post 'deduction/accuse', to: 'games#deduction_accuse', as: 'deduction_accuse'    # Accuse a member to their face (PQ S5)
       post 'deduction/settle', to: 'games#deduction_settle', as: 'deduction_settle'    # Settle a fight's outcome (PQ S5)
+      post 'deduction/shot', to: 'games#deduction_shot', as: 'deduction_shot'          # One revolver round (EH1, T4 4.4)
       post 'deduction/go_below', to: 'games#deduction_go_below', as: 'deduction_go_below' # Go below: the finale stamp (PQ S5)
       post 'deduction/report_in', to: 'games#deduction_report_in', as: 'deduction_report_in' # Report in: the player's opt-in (PQ S7a)
       post 'deduction/rite', to: 'games#deduction_rite', as: 'deduction_rite' # The rite screen's tide causes (PQ S6c, read-only)
       post 'deduction/quest_steps', to: 'games#deduction_quest_steps', as: 'deduction_quest_steps' # Step ticks for the casebook's Quests page (PQ S6b, read-only)
       post 'deduction/reach', to: 'games#deduction_reach', as: 'deduction_reach' # Quiet cells for the casebook (EH1, read-only)
       post 'deduction/finish', to: 'games#deduction_finish', as: 'deduction_finish'    # The debrief's Finish (P10-S3, §5.14)
+      get  'role', to: 'games#role_page', as: 'role_page'     # EH1: "What do you bring?" (read-only once chosen)
+      post 'role', to: 'games#choose_role', as: 'choose_role' # EH1: pick the game's role, once, before any progress
+      get  'writable_cards', to: 'games#writable_cards', as: 'writable_cards' # EH1: the blank card's member list
+      post 'writable_cards', to: 'games#make_writable_card', as: 'make_writable_card' # EH1: write or print a member's card
+      get  'technique_deductions', to: 'games#technique_deductions', as: 'technique_deductions' # EH1: open questions
+      post 'technique_deduction', to: 'games#answer_technique_deduction', as: 'answer_technique_deduction' # EH1: answer one
+      get  'technique_hints', to: 'games#technique_hints', as: 'technique_hints' # EH1: the "Show techniques that fit" switch
+      post 'technique_hints', to: 'games#set_technique_hints', as: 'set_technique_hints' # EH1: set it
       post 'doom/add',  to: 'games#doom_add',  as: 'doom_add'   # Apply a doom source (doom bar, design §3.6)
       post 'doom/tick', to: 'games#doom_tick', as: 'doom_tick'  # Drift tick on the narrow row (design §3.3)
       # S8b unit 13: helpdesk recovery

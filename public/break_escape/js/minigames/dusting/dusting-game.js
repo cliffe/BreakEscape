@@ -19,7 +19,7 @@ import {
 } from './dusting-model.js';
 import { pickLiftMarks, pickDecoyMarks, compareFeatures, featuresOf, mismatchReason, REF_WORDS, pairMarkTags, cropAround, cropSide, fitCropToMarks, markGlyph, describeMarks, uprightMarks, rotateUpright } from './print-features.js';
 import { ART_SLOTS, SURFACE_SLOT, preloadArt, onArtLoaded, drawSlot, artRect, hasArt, slotCanvas, refreshSlotCanvases } from './dusting-art.js';
-import { displayNameForOwner, bestLiftFromObject } from '../../systems/biometric-samples.js';
+import { displayNameForOwner, bestLiftFromObject, liftKeptText } from '../../systems/biometric-samples.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
 import { attachMoreBelowCue, scrollOnWhenTapped } from '../../utils/scroll-cue.js';
@@ -870,7 +870,7 @@ export class DustingMinigame extends MinigameScene {
             return `${head}
             <h3 class="dusting-lift-head">Lift on file</h3>
             <p class="dusting-note" data-lift-result>Lifted: ${Math.round(best.quality * 100)}%, ${escapeHtml(best.rating || ratingFor(best.quality))}.${who}</p>
-            <p class="dusting-note dusting-instr">The lift is kept.</p>
+            <p class="dusting-note dusting-instr">${escapeHtml(liftKeptText(this.data?.fingerprintNote))}</p>
             <div class="dusting-buttons dusting-foot">
                 <button class="dusting-btn" data-action="start">Dust again</button>
                 <button class="dusting-btn" data-action="use-normally">Use normally</button>

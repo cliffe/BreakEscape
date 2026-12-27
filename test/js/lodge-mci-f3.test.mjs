@@ -112,14 +112,18 @@ test('priced thresholds: show +5, gossip +10, Gwen +5, each Siobhan topic +5; be
 test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): a tagged line per stance, a VAR to match, and the caveat every time', () => {
     const wanted = {
         wrona: ['lodge_hs_wrona_quayle_own_name'], steward: ['lodge_hs_gwen_hargreaves_vestry'], secretary: ['lodge_hs_siobhan_menon_deepone', 'lodge_hs_siobhan_oduya_deepone'],
-        barman: ['lodge_hs_kwame_quayle_vestry'], // PQ slice 7: the tattoo, terrace and deepone cards are gone
+        barman: ['lodge_hs_kwame_quayle_vestry'], // PQ slice 7: the tattoo and deepone cards are gone; terrace is fixed (below)
     };
+    // Fixed entries (d74679e7e9): one tagged line, the same in every deal
+    const fixed = { barman: ['lodge_hs_kwame_wrona_terrace'] };
     for (const [s, ids] of Object.entries(wanted)) {
         const t = src(s).replace(/\/\/.*$/gm, '');
         const tags = [...t.matchAll(/#grant_fact:(lodge_hs_\w+)/g)].map((m) => m[1]);
+        const fx = fixed[s] || [];
         // One tagged line for each stance (mark, clean); a run speaks only one (lodge-hearsay-stance-ink).
-        assert.deepEqual(tags.sort(), [...ids, ...ids].sort(), s);
-        for (const id of ids) assert.ok(new RegExp(`^VAR se_intel_${id} = false`, 'm').test(t) && t.includes(`~ se_intel_${id} = true`), `${s} ${id}: VAR and set`);
+        assert.deepEqual(tags.filter((id) => !fx.includes(id)).sort(), [...ids, ...ids].sort(), `${s}: dealt cards`);
+        assert.deepEqual(tags.filter((id) => fx.includes(id)).sort(), [...fx].sort(), `${s}: fixed entries, one line each`);
+        for (const id of [...ids, ...fx]) assert.ok(new RegExp(`^VAR se_intel_${id} = false`, 'm').test(t) && t.includes(`~ se_intel_${id} = true`), `${s} ${id}: VAR and set`);
     }
     const r = REQ[2];
     const g = play('steward', 'gwen_witness', infl(r, 5));

@@ -84,7 +84,7 @@ function refusalText(message) {
 
 export const TRAY_HIDDEN_CLASS = 'tray-hidden';
 const TRAY_BADGE_CLASS = 'tray-badge';
-const TRAY_FIELDS = ['hidden', 'holderId', 'badge'];
+const TRAY_FIELDS = ['hidden', 'holderId', 'badge', 'mark'];
 
 const trayRules = [];
 // Identifiers held at the previous refresh; null until a tray's first refresh,
@@ -136,6 +136,18 @@ function drawTrayBadge(slot, count) {
     badge.textContent = String(n);
 }
 
+// A short mark in the slot's corner (a written card's initial)
+function drawTrayMark(slot, text) {
+    let mark = slot.querySelector(':scope > .tray-mark');
+    if (!text) { mark?.remove(); return; }
+    if (!mark) {
+        mark = document.createElement('span');
+        mark.className = 'tray-mark';
+        slot.appendChild(mark);
+    }
+    mark.textContent = String(text);
+}
+
 function holderName(items, holderId) {
     const holder = items.find(it => it?.scenarioData?.id === holderId);
     return holder?.scenarioData?.name || holderId;
@@ -176,8 +188,11 @@ export function refreshInventoryTray() {
                 if (slot?.classList) {
                     slot.classList.toggle(TRAY_HIDDEN_CLASS, state.hidden === true);
                     drawTrayBadge(slot, state.badge);
+                    drawTrayMark(slot, state.mark);
                     // The worn frame and "(worn)" label of a worn wearable (wearables.js)
                     window.wearables?.decorateSlot?.(item);
+                    // The drawn frame and tag of a drawn revolver (player-gun.js)
+                    window.playerGun?.decorateSlot?.(item);
                 }
                 if (before && key && !before.has(key) && !trayRestored.has(item) && state.holderId) {
                     filedArrivals.push({ item, holderId: state.holderId });
@@ -192,8 +207,23 @@ export function refreshInventoryTray() {
         const name = item.scenarioData?.name || item.scenarioData?.type || 'item';
         window.gameAlert?.(`Added to ${holderName(items, holderId)}: ${name}`, 'info', '', 3000, { low: true });
     }
+    trayPlaceLaptop(items);
     refreshHoveredLabel(items);
     window.eventDispatcher?.emit('inventory_changed', { items });
+}
+
+/**
+ * A held attack laptop (laptopDesktop) sits at the start of the tray, next to the phone,
+ * wherever it was picked up: its slot moves ahead of the other unpinned slots. Only the
+ * slot's place in the strip changes; window.inventory.items keeps its order.
+ */
+function trayPlaceLaptop(items) {
+    const slot = items.find(i => i?.scenarioData?.laptopDesktop === true)?.parentElement;
+    const container = slot?.parentElement;
+    if (typeof container?.querySelectorAll !== 'function' || typeof container.insertBefore !== 'function') return;
+    const pinned = new Set(trayPinnedSlots(container).map(p => p.el));
+    const first = [...container.querySelectorAll(':scope > .inventory-slot')].find(el => !pinned.has(el));
+    if (first && first !== slot) container.insertBefore(slot, first);
 }
 
 // The hover label is set on mouseenter; a change while the pointer rests on the item
@@ -1317,6 +1347,10 @@ export async function addToInventory(sprite) {
             if (existingIdentifier === itemIdentifier) {
                 return true;
             }
+            // Opt-in (scenario data): any held item of this type counts, whatever its id
+            if (itemData.onePerType === true && item.scenarioData.type === itemData.type) {
+                return true;
+            }
             
             // Also check by id/opens_lock if both items have them
             const itemId = itemData.id || window.lockRef(itemData);
@@ -1366,7 +1400,8 @@ export async function addToInventory(sprite) {
             
             // Show notification to player
             if (window.gameAlert) {
-                window.gameAlert('Already in inventory', 'info', itemData.name || 'Item', 2000, { kind: 'feedback' });
+                const message = itemData.onePerType === true ? "You've already got one." : 'Already in inventory';
+                window.gameAlert(message, 'info', itemData.name || 'Item', 2000, { kind: 'feedback' });
             }
 
             // The player holds it, so a caller that owns the source is safe to

@@ -1,0 +1,139 @@
+// 'ask' mode: the Terminal doesn't name a finding's class until a wrong pick or a hint has shown it
+// Run with: node test/js/network-terminal-mask.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { fixtureNames, loadFixture } from './support/network-view-harness.mjs';
+
+const dir = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/minigames/network-view');
+const load = (f) => import(pathToFileURL(join(dir, f)).href);
+const M = await load('ops-model.js');
+const G = await load('terminal-grammar.js');
+const F = await load('terminal-format.js');
+const C = await load('view-controls.js');
+const FW = await load('cli-gen/framework-console.js');
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const SHELL = Object.freeze({ prompt: 'shell', module: null, technique: null });
+const NAMES = [...Object.values(M.CLASS_WORDS), ...Object.keys(M.CLASS_WORDS), ...Object.keys(M.CLASS_WORDS).map(k => k.replace(/_/g, '-'))];
+const clean = (text, what) => { for (const n of NAMES) assert.ok(!text.toLowerCase().includes(n.toLowerCase()), `${what} names ${n}: ${text.split("\n").filter(l => l.toLowerCase().includes(n.toLowerCase())).slice(0, 3).join(" | ")}`); };
+const textOf = (lines) => lines.map(l => l.map(s => s.text).join('')).join('\n');
+
+/** Every fixture with findings, in 'ask' mode, with served cli words that name the class. */
+const views = fixtureNames().flatMap(name => {
+    const body = loadFixture(name);
+    // No held cards: a card's own "works on" line names its class, which says nothing about a finding
+    const v = { ...clone(body.footholds[0]), techniques: {}, techniqueHints: 'ask' };
+    const rows = [...(v.hosts || []), ...(v.networks || []).flatMap(b => b.hosts || [])];
+    const findings = rows.flatMap(r => r.findings || []);
+    for (const f of findings) {
+        f.cli = { title: 'Default login found', module: 'admin_page/default_creds_x', script: 'files-misconfig', advisories: ['unpatched'], output: ['weak_auth'] };
+        f.summary = 'Something to look at.';
+        delete f.falseBecause;
+        f.status = 'unconfirmed'; // a settled finding has earned its class
+    }
+    return findings.length ? [{ name, v }] : [];
+});
+
+/** Everything the Terminal can put on screen for a view. */
+function everything(v, shown) {
+    const seen = M.maskKinds(v, shown);
+    const offers = C.offers(v, {});
+    const mods = G.modulesOf(seen);
+    const out = [textOf(F.formatListing(seen, { kindShown: shown })), textOf(FW.banner()), textOf(FW.search(seen, ''))];
+    out.push(...offers.map(o => G.commandFor(o, seen) ?? ''));
+    for (const m of mods) {
+        const mode = { prompt: 'msf', module: m.findingId, technique: null };
+        out.push(textOf(FW.info(seen, mode)), textOf(FW.showOptions(seen, mode)), FW.promptMark(mode, seen));
+    }
+    out.push(G.complete('use ', offers, seen, { prompt: 'msf', module: null, technique: null }).matches.join(' '));
+    for (const row of [...(seen.hosts || []), ...(seen.networks || []).flatMap(b => b.hosts || [])]) {
+        for (const s of row.services || []) {
+            const answer = { success: true, hostId: row.id, findings: clone(v.hosts?.concat((v.networks || []).flatMap(b => b.hosts || []))
+                .find(r => r.id === row.id)?.findings?.filter(f => f.service === s.name) || []) };
+            const log = { lines: [[{ text: 'x' }]] };
+            F.recordResult(log, { action: 'check', target: `${row.id} ${s.name}`, ids: { hostId: row.id, service: s.name } },
+                M.maskAnswer(v, answer, shown), seen, { askMode: true });
+            out.push(textOf(log.lines));
+        }
+    }
+    return out.join('\n');
+}
+
+test('nothing the Terminal draws names a class before it is shown', () => {
+    assert.ok(views.length > 3);
+    for (const { name, v } of views) clean(everything(v, new Set()), name);
+});
+
+test('a shown finding gets its real words back, and only that one', () => {
+    const { v } = views.find(x => G.modulesOf(x.v).length > 1);
+    const [a, b] = G.modulesOf(M.maskKinds(v, new Set()));
+    const seen = M.maskKinds(v, new Set([a.findingId]));
+    const after = G.modulesOf(seen);
+    assert.equal(after[0].module, 'admin_page/default_creds_x');
+    assert.equal(after[1].module, b.module);
+    assert.match(textOf(FW.info(seen, { prompt: 'msf', module: a.findingId })), /Default login/);
+    clean(textOf(FW.info(seen, { prompt: 'msf', module: b.findingId })), 'the other finding');
+});
+
+test('the neutral module path and check_<alias> work before and after, sending the same offer', () => {
+    let tried = 0;
+    for (const { v } of views) {
+        const offers = C.offers(v, {});
+        for (const offer of offers.filter(o => o.action === 'confirm')) {
+            const id = offer.ids.findingId;
+            const m = G.modulesOf(M.maskKinds(v, new Set())).find(x => x.findingId === id);
+            if (!m) continue;
+            for (const shown of [new Set(), new Set([id])]) {
+                for (const word of [m.module, `check_${m.alias}`]) {
+                    for (const line of [`msf > use ${word}; check`]) {
+                        const r = G.parse(line, offers, M.maskKinds(v, shown), SHELL);
+                        assert.equal(r.kind, 'offer', JSON.stringify(r));
+                        assert.deepEqual(r.offer, offer);
+                        tried += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert.ok(tried > 0);
+});
+
+test("'show' mode and no mode hand back the same view and answer, and take no extra module name", () => {
+    for (const { v } of views) {
+        for (const mode of ['show', undefined]) {
+            const w = { ...v, techniqueHints: mode };
+            assert.equal(M.maskKinds(w, new Set()), w);
+            const answer = { findings: [] };
+            assert.equal(M.maskAnswer(w, answer), answer);
+            assert.ok(G.modulesOf(w).every(m => m.spare.length === 0));
+        }
+        const before = clone(v);
+        M.maskKinds(v, new Set());
+        assert.deepEqual(v, before, 'the view is not changed');
+    }
+});
+
+test('the severity word stands alone', () => {
+    assert.equal(M.findingLabel({ severity: 'high' }), 'High');
+});
+
+test('a finding with no severity has no risk line and no stand-in word', () => {
+    const view = { techniqueHints: 'ask', hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
+        findings: [{ id: 'x1', alias: 'f1', service: 'web', status: 'unconfirmed', summary: 'Something.' }] }] };
+    const seen = M.maskKinds(view, new Set());
+    const out = [textOf(FW.info(seen, { prompt: 'msf', module: 'x1' })), textOf(F.formatListing(seen, { kindShown: new Set() }))].join('\n');
+    assert.ok(!/Risk:|undefined|\bLow\b/.test(out), out);
+});
+
+test('the title names the type and the risk line the severity, never the two together', () => {
+    const view = { techniqueHints: 'ask', hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
+        findings: [{ id: 'x1', alias: 'f1', service: 'web', class: 'default_creds', severity: 'high', status: 'unconfirmed' }] }] };
+    for (const [shown, title] of [[new Set(['x1']), 'Default login on Admin page'], [new Set(), 'Possible weakness on Admin page']]) {
+        const seen = M.maskKinds(view, shown);
+        const lines = textOf(FW.info(seen, { prompt: 'msf', module: 'x1' })).split('\n');
+        assert.ok(lines.includes(`Title: ${title}`), lines.join(' / '));
+        assert.ok(lines.includes('Risk: High'), lines.join(' / '));
+    }
+});

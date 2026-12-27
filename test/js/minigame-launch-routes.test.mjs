@@ -83,6 +83,7 @@ const { handleObjectInteraction } = await import(dataUrl(src));
 const sprite = (data) => ({ name: data.type, objectId: data.id, x: 0, y: 8, scenarioData: data,
     texture: { key: data.type }, frame: { name: '__BASE', cutWidth: 32, cutHeight: 24 } });
 const STARTERS = {
+    'blank_card': 'startBlankCard',
     'case-file': 'startIntelBoardMinigame',
     'osint-workstation': 'startOsintBrowserMinigame',
     'triage-workstation': 'startInboxTriageMinigame',

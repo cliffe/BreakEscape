@@ -30,6 +30,7 @@ export const RITE_STRINGS = Object.freeze({
     restart: 'RESTART THE EVENING',
     restartAsk: 'Start the evening again? Everything you found tonight is lost, and the suspects change.',
     restartYes: 'Start again',
+    later: 'Close this to carry on. Go below is in your handler\'s messages.',
     notYet: 'Not yet.',
     more: '\u25bc more below',
     offline: 'No signal. Try again.',
@@ -224,6 +225,10 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
 
     const note = el('div', 'rite-note');
     note.setAttribute('aria-live', 'polite');
+    // Where there is an X: how to come back, in the line that later says how Go below went
+    const later = () => { note.textContent = view.hasX ? R.later : ''; note.classList.toggle('rite-later', view.hasX); };
+    const say = (text) => { note.textContent = text; note.classList.remove('rite-later'); };
+    later();
 
     // GO BELOW is the full-width main button. RESTART sits apart in its own row under a rule, smaller and grey, so a
     // mis-tap aimed at GO BELOW cannot land on it (testers found the two side by side too easy to confuse); it still asks first.
@@ -246,21 +251,22 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     go.addEventListener('click', async () => {
         if (busy || !open || tooSoon()) return;
         setBusy(true);
-        note.textContent = R.going;
+        say(R.going);
         let res = null;
         try { res = typeof onGoBelow === 'function' ? await onGoBelow() : null; } catch (e) { res = null; }
         if (res && res.ok === true) { close(); return; }
-        note.textContent = res && res.error === 'request' ? R.offline : R.notYet;
+        // Refused: the X is still there, so the way back is said again after the reason
+        say((res && res.error === 'request' ? R.offline : R.notYet) + (view.hasX ? ` ${R.later}` : ''));
         setBusy(false);
     });
     restart.addEventListener('click', async () => {
         if (busy || !open || tooSoon()) return;
         setBusy(true);
-        note.textContent = '';
+        later();
         let yes = false;
         try { yes = typeof confirm === 'function' ? await confirm(R.restartAsk, R.restartYes, '', { closeX: true }) : false; } catch (e) { yes = false; }
         if (yes && typeof onRestart === 'function') {
-            try { await onRestart(); } catch (e) { note.textContent = R.restartFailed; }
+            try { await onRestart(); } catch (e) { say(R.restartFailed); }
         }
         if (open) setBusy(false);
     });
@@ -294,6 +300,8 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         view.hasX = false;
         if (xButton) { try { xButton.remove(); } catch (e) { /* best effort */ } xButton = null; }
         overlay.dataset.trigger = 'tide';
+        if (note.classList.contains('rite-later')) later();
+        updateMore();
         return true;
     };
     return { el: overlay, close, isOpen: () => open, hasX: () => open && view.hasX === true, dropX };

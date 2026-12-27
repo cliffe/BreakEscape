@@ -1,0 +1,72 @@
+require 'test_helper'
+
+module BreakEscape
+  # EH1 lodge slice 4: the four roles and their kits, the kit a game with no role plays with,
+  # and the laptop everyone carries. Drives the real eh_lodge scenario. Prints ids only.
+  class LodgeRolesTest < ActiveSupport::TestCase
+    SCENARIO_PATH = File.expand_path('../../../scenarios/eh_lodge/scenario.json.erb', __dir__)
+    SHARED = %w[card_forum lodge_attack_laptop lodge_casebook].freeze
+    KITS = {
+      'examiner' => %w[lockpick fingerprint_kit technique_card technique_card technique_card],
+      'technician' => %w[entropy_drive_case1 entropy_drive_case1 pc technique_card technique_card technique_card],
+      'con_artist' => %w[rfid_cloner blank_card blank_card technique_card technique_card technique_card],
+      'private_eye' => %w[revolver fingerprint_kit technique_card technique_card technique_card]
+    }.freeze
+
+    def new_game
+      data = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+      Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                   scenario_data: data)
+    end
+
+    def held(game)
+      game.reload.player_state['inventory']
+    end
+
+    def types(items)
+      items.map { |i| i['type'] }
+    end
+
+    test 'a game with no role has the shared items only: phone, casebook, laptop and the field note' do
+      items = held(new_game)
+      assert_equal SHARED, items.map { |i| i['id'] }.compact.sort
+      assert_includes types(items), 'phone'
+      assert_equal 4, items.size
+    end
+
+    test 'each role adds its own kit to the shared items' do
+      shared = held(new_game).size
+      KITS.each do |role, kit|
+        game = new_game
+        assert_equal :ok, game.choose_player_role!(role)[:status], role
+        items = held(game)
+        assert_equal shared + kit.size, items.size, role
+        assert_equal kit.sort, types(items.last(kit.size)).sort, role
+        assert_equal role, game.player_state.dig('globalVariables', 'player_role')
+      end
+    end
+
+    test 'the con artist starts with two blanks of one id' do
+      game = new_game
+      game.choose_player_role!('con_artist')
+      assert_equal 2, held(game).count { |i| i['id'] == 'lodge_blank_card' }
+      assert_equal 2, game.writable_cards_view.dig(:body, :blankHeld)
+    end
+
+    test 'the laptop has its apps in order and holds catches' do
+      laptop = held(new_game).find { |i| i['id'] == 'lodge_attack_laptop' }
+      assert_equal true, laptop.dig('holds', 'captures')
+      assert_equal %w[networks notebook capture-log osint-browser cracker blank-card],
+                   laptop['contents'].map { |app| app.dig('laptopApp', 'kind') }
+    end
+
+    test 'both desk docks take either keylogger of the technician and the one Kwame gives' do
+      objects = new_game.scenario_data['rooms'].values.flat_map { |room| room['objects'] || [] }
+      docks = objects.select { |o| Array(o['requiresItem']).include?('lodge_keylogger_a') }
+      assert_equal 2, docks.size
+      docks.each do |dock|
+        assert_includes dock['requiresItem'], 'lodge_kwame_keylogger', dock['id']
+      end
+    end
+  end
+end

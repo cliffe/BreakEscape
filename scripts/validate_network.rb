@@ -388,9 +388,12 @@ def check_network_model(json_data, scenario_dir = nil)
   host_on = ->(net) { nm.sign_in_objects_on(net, json_data).any? }
   # `carries` also counts a `hosts` device (N13); `host_on` does not: a device has no session to pivot through.
   carries = ->(net) { host_on.call(net) || nm.resources_on(net, json_data).any? || nm.hosts_on(net, json_data).any? }
+  # An access point is a direct way in too: the player joins it, with no pivot.
+  ap_nets = all_objects.select { |e| e[:object]['wifiAp'] == true }
+                   .map { |e| nm.network_of(e[:object], rooms[e[:room]]) }.compact.to_set
   # A network reachable only through a pivot but with no host to open the pivot session.
   networks.each_key do |net_id|
-    next if jacked_nets.include?(net_id) || !carries.call(net_id)
+    next if jacked_nets.include?(net_id) || ap_nets.include?(net_id) || !carries.call(net_id)
 
     paths = jacked_nets.flat_map { |src| nm.all_reach_paths(json_data, src, net_id) }
     next if paths.empty? # unreachable by a pivot too: the no-jack info line covers it

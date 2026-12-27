@@ -211,7 +211,7 @@ export function objectOf(ix, route, cell) {
     }
 }
 
-function setsGlobal(node, key) {
+export function setsGlobal(node, key) {
     let found = false;
     (function walk(x) {
         if (found) return;

@@ -104,7 +104,7 @@ function compareGame({ identified }) {
     MinigameScene.prototype.complete = function (success) { onComplete(success, this.gameResult); };
     return g;
 }
-function setup() {
+function setup(extra = {}) {
     toasts = [];
     globalThis.window.showNotification = (...a) => toasts.push(['showNotification', ...a]);
     globalThis.window.gameAlert = (...a) => toasts.push(['gameAlert', ...a]);
@@ -115,7 +115,7 @@ function setup() {
         mainGameScene: {},
         startMinigame(_n, _c, opts) { onComplete = opts.onComplete; onForcedEnd = opts.onForcedEnd; }
     };
-    startDustingMinigame({ scenarioData: { id: 'o1', name: 'Mug', fingerprintOwner: 'Robert Vance' } });
+    startDustingMinigame({ scenarioData: { id: 'o1', name: 'Mug', fingerprintOwner: 'Robert Vance', ...extra } });
 }
 
 test('close after the peel gives exactly one toast, titled Print Logged, and still records', () => {
@@ -129,6 +129,23 @@ test('close after the peel gives exactly one toast, titled Print Logged, and sti
     assert.equal(window.gameState.biometricSamples.length, 1);
     g.complete(false); // a second close call must not toast again
     assert.equal(toasts.length, 1);
+});
+
+test('both lift toasts say where the print is, then the fingerprintNote as plain text', () => {
+    const note = 'It opens the <b>study</b> safe. <img src=x onerror=alert(1)>';
+    for (const identified of [false, true]) {
+        setup({ fingerprintNote: note });
+        window.hintToastMs = () => 9000;
+        compareGame({ identified }).complete(false);
+        assert.ok(toasts[0][1].endsWith(`It's in your fingerprint kit. ${note}`), toasts[0][1]);
+        assert.equal(toasts[0][4], 9000, 'time to read it');
+        assert.equal(toasts[0][5].html, false, 'shown through textContent');
+        delete window.hintToastMs;
+    }
+    setup();
+    compareGame({ identified: false }).complete(false);
+    assert.ok(toasts[0][1].endsWith("It's in your fingerprint kit."), toasts[0][1]);
+    assert.equal(toasts[0][4], 4000);
 });
 
 test('Log the print then close gives one toast, titled Print Lifted as today', () => {

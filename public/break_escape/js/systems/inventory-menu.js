@@ -173,6 +173,9 @@ function baseInventoryMenuFor(sprite, ctx = {}) {
 
     const items = ctx.inventoryItems ?? (typeof window !== 'undefined' ? window.inventory?.items : undefined);
     const ctxWindow = ctx.window ?? (typeof window !== 'undefined' ? window : {});
+    // The revolver (player-gun.js, social.deduction.shot only): "Use" draws it; drawn, the entry reads "Holster"
+    const gun = ctxWindow.playerGun;
+    if (gun?.ownsItem?.(data)) return [{ id: 'gun', label: gun.isDrawn() ? 'Holster' : 'Use' }, { id: 'examine', label: 'Examine' }];
     const crack = crackMenuEntry(sprite, ctxWindow);
     if (crack) {
         const out = [crack];
@@ -372,6 +375,7 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
             (deps.dropInventoryItem ?? dropInventoryItem)(el);
         },
         examine: () => w.examineHeldItem?.(el),
+        gun: () => w.playerGun?.toggle?.(),
         // ca20 E1: the held item's own Wi-Fi panel (apply-actions open_wifi_panel)
         wifi: () => w.applyActions?.([{ type: 'open_wifi_panel', objectId: el.scenarioData?.id }]),
         // Keyring K3b (plan 8.2): the entry is greyed while one runs, and connect() ignores a second

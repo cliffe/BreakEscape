@@ -1,0 +1,13 @@
+{
+  "key": "168818e1ee07cf85eac4ae9534d27da9",
+  "npc": "gwen_pryce",
+  "text": "Mind the step.",
+  "voice": "Kore",
+  "style": "A house steward in her fifties, from Wales. Warm, dry and unhurried, with a light Welsh accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_gwen_pryce",
+  "source": "generate",
+  "generated": "2026-12-24",
+  "recorded_at": "2026-12-24T22:57:50Z"
+}

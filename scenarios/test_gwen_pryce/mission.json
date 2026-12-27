@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Gwen Pryce",
+  "description": "Look test for the lodge steward's own character: Gwen sits at a desk, walks to the coffee and back, and talks with lip sync, beside two office workers for height.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "character_look",
+  "test_objective": "See Gwen Pryce walk, sit and talk in a running game, at phone and laptop size"
+}

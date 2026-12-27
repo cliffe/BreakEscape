@@ -769,6 +769,24 @@ body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::aft
     pointer-events: none;
 }
 
+/* A written card's initial (blank-card-minigame.js): bottom left, clear of the count badge */
+.inventory-slot > .tray-mark {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    min-width: 16px;
+    padding: 0 2px;
+    background: #fff;
+    color: #000;
+    border: 2px solid #000;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 10;
+}
+
 /* A filed item's slot (systems/inventory.js refreshInventoryTray): hidden, but its
    element stays in window.inventory.items so "does the player hold X" still finds it */
 .inventory-slot.tray-hidden {
@@ -1594,6 +1612,7 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
 .rite-member { color: #e8f0e8; }
 .rite-sentence { color: #9fb4a0; }
 .rite-note { flex: 1 1 100%; min-height: 22px; color: #ff8a80; }
+.rite-note.rite-later { color: #b8b8c8; }
 /* GO BELOW stays at the foot of the card while the rest scrolls (a phone held sideways showed it below the fold). The
    negative offsets cover the card's 14px bottom padding, so no line shows under it. */
 .rite-buttons { display: flex; gap: 6px 10px; flex-wrap: wrap; position: sticky; bottom: -14px; margin-bottom: -14px; padding-bottom: 14px; background: #14141f; }
@@ -1718,4 +1737,40 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
     padding: 6px 10px;
     background: rgba(26, 16, 38, 0.92);
     border: 2px solid #ffcc00;
+}
+
+/* The revolver drawn (systems/player-gun.js, social.deduction.shot only): a red frame on its tray slot and a
+   "DRAWN n" tag above it (n = rounds left), so a phone player sees the drawn state at a glance.
+   2px borders, square corners, GNF at 16px. */
+.inventory-slot.tray-gun-drawn,
+#inventory-container .inventory-slot.tray-gun-drawn {
+    outline: 2px solid #e8352b;
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 2px #000;
+}
+.inventory-slot .tray-gun-label {
+    position: absolute;
+    left: 50%;
+    top: -22px;
+    transform: translateX(-50%);
+    background: #e8352b;
+    color: #fff;
+    border: 2px solid #000;
+    padding: 0 3px;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 16px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 10;
+    border-radius: 0;
+}
+/* Phones held upright: Punch and Block sit just above the strip, and a tag above the slot covered the Block
+   caption (390x844). The tag sits inside the slot along its foot there instead, over the item, never above the strip. */
+@media (max-width: 899.98px) and (orientation: portrait),
+       (max-width: 899.98px) and (min-height: 500.02px) {
+  .inventory-slot .tray-gun-label {
+    top: auto;
+    bottom: 0;
+  }
 }

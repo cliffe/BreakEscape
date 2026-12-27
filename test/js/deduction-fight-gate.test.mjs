@@ -23,6 +23,7 @@ const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
 const idleUrl = dataUrl(read('systems/player-idle.js'));
 const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
 const RT = await import(dataUrl(read('systems/deduction-runtime.js')
+    .split("'./body-search.js'").join(`'${dataUrl(read('systems/body-search.js'))}'`)
     .split("'./social-deduction.js'").join(`'${evalUrl}'`)
     .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
     .split("'./player-idle.js'").join(`'${idleUrl}'`)

@@ -107,3 +107,25 @@ test('a refusal with no message reads the same as one with a message', async () 
     const some = await refusalShown('Item not found in scenario: office-misc-cup', cup);
     assert.deepEqual(none.toasts, some.toasts);
 });
+
+async function toastForSecond(held, scenarioData) {
+    refuseWith('unused');
+    globalThis.fetch = async () => { throw new Error('a copy already held never reaches the server'); };
+    window.inventory.items = [{ scenarioData: held }];
+    const toasts = [];
+    window.gameAlert = (...a) => toasts.push(a[0]);
+    const r = await addToInventory({ name: scenarioData.type, objectId: scenarioData.id, scenarioData });
+    assert.equal(r.reason, 'already');
+    return toasts;
+}
+
+test("a second one-per-type item says You've already got one", async () => {
+    const toasts = await toastForSecond({ id: 'kit_gun', type: 'revolver' },
+        { id: 'case_gun', type: 'revolver', name: 'Service revolver', onePerType: true });
+    assert.deepEqual(toasts, ["You've already got one."]);
+});
+
+test('other duplicates keep the old words', async () => {
+    const toasts = await toastForSecond({ id: 'n1', type: 'notes' }, { id: 'n1', type: 'notes', name: 'Note' });
+    assert.deepEqual(toasts, ['Already in inventory']);
+});

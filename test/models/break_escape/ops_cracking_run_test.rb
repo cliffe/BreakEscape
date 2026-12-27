@@ -93,6 +93,7 @@ module BreakEscape
     test 'common yields on the first run and the password row appears' do
       out = crack('common__hash')
       assert_equal 'cracked', out[:status]
+      assert_equal 'common', out[:why]
       assert_equal 'cal', out[:accountId]
       assert_equal ['cal.cracked'], out[:credentialIds]
       assert_equal 'cracked', row('common__hash')['status']
@@ -111,6 +112,7 @@ module BreakEscape
 
     test 'guessable: the exact set yields, any other set misses' do
       earn('pet', 'year', 'town')
+      refute crack('guess_hash', %w[pet]).key?(:why), 'a miss never names the kind of password'
       assert_equal 'nomatch', crack('guess_hash', %w[pet])[:status]
       assert_equal 'nomatch', crack('guess_hash', %w[pet year town])[:status]
       assert_equal 'cracked', crack('guess_hash', %w[year pet])[:status]
@@ -119,13 +121,16 @@ module BreakEscape
     test 'reused yields only when another account is held with an equal password' do
       assert_equal 'nomatch', crack('reuse_hash')[:status]
       @game.player_state['crackedAccounts'] = ['twin']
-      assert_equal 'cracked', crack('reuse_hash', [])[:status]
+      out = crack('reuse_hash', [])
+      assert_equal %w[cracked reused], out.values_at(:status, :why)
     end
 
     test 'a row held from any source reads cracked, and a run answers cracked with no change' do
       @game.player_state['crackedAccounts'] = ['sam']
       assert_equal 'cracked', row('strong_hash')['status']
-      assert_equal 'cracked', crack('strong_hash')[:status]
+      out = crack('strong_hash')
+      assert_equal 'cracked', out[:status]
+      refute out.key?(:why), 'an already held password gives no reason'
       assert_empty @game.player_state['crackRuns']
     end
 
@@ -158,6 +163,7 @@ module BreakEscape
       out = crack('lena_hash')
       assert_equal 'lena', out[:accountId]
       assert_equal %w[held lena], out[:credentialIds].map { |c| c.delete_suffix('.cracked') }.sort
+      assert_includes %w[common guessable reused], out[:why], 'a batch gives one reason, for the account that was run'
       assert_equal %w[held lena], @game.player_state['crackedAccounts'].sort
       assert_nil row('jake.cracked')
     end
@@ -173,7 +179,7 @@ module BreakEscape
       assert_equal({ status: 'running', readyInSeconds: 40 }, crack('guess_hash', %w[town]))
       assert_empty @game.player_state['crackedAccounts']
       travel 41.seconds
-      assert_equal 'cracked', crack('guess_hash', %w[town])[:status]
+      assert_equal %w[cracked guessable], crack('guess_hash', %w[town]).values_at(:status, :why)
       assert_equal ['gus'], @game.player_state['crackedAccounts']
       assert_empty @game.player_state['crackStarted']
     end

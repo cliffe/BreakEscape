@@ -1,0 +1,10 @@
+{
+  "female_scientist_v2": {"north": "unsuitable", "north-east": "unsuitable", "east": "unsuitable", "south-east": "unsuitable", "south": "unsuitable", "south-west": "unsuitable", "west": "unsuitable", "north-west": "unsuitable"},
+  "female_security_guard_v2": {"north": "unsuitable", "north-east": "unsuitable", "east": "unsuitable", "south-east": "unsuitable", "south": "unsuitable", "south-west": "unsuitable", "west": "unsuitable", "north-west": "unsuitable"},
+  "male_hacker_hood_down_v2": {"east": [54, 40], "south-east": [45, 43], "south-west": [35, 43]},
+  "male_nerd_v2": {"west": [25, 39]},
+  "male_office_worker_v2": {"north": "unsuitable"},
+  "male_security_guard_v2": {"north": "unsuitable", "north-east": "unsuitable", "east": "unsuitable", "south-east": "unsuitable", "south": "unsuitable", "south-west": "unsuitable", "west": "unsuitable", "north-west": "unsuitable"},
+  "male_spy_v2": {"east": [54, 42]},
+  "male_telecom_v2": {"north": "unsuitable", "north-east": "unsuitable", "east": "unsuitable", "south-east": "unsuitable", "south": "unsuitable", "south-west": "unsuitable", "west": "unsuitable", "north-west": "unsuitable"}
+}
