@@ -21,7 +21,7 @@
  *                                          // (raised to 100 by the clamp), gapMs [2500, 8500], depth 0.45
  *     "ambient": "#dfe3ec", "darkAmbient": "#101424",
  *     "panels": false,                     // no ceiling panel pools
- *     "lights": [{ "x": 5, "y": 4, "color": "#ffd9a0", "radius": 80, "intensity": 0.8 }],  // tile coords
+ *     "lights": [{ "x": 5, "y": 4, "color": "#ffd9a0", "radius": 80, "intensity": 0.8 }],  // tile coords; "switched": true goes off with the room
  *     "emitters": {                        // per-room glow changes, keyed by object id or texture-key prefix
  *       "alarm_panel": [                   // first variant whose condition holds wins; none: the EMITTERS entry
  *         { "condition": "globalVars.alarm", "color": "#ff5050", "radius": 24, "intensity": 0.5, "effect": "pulse" },
@@ -1402,6 +1402,14 @@ function playerWantsSteady() {
   return window.beRoomLighting === 'steady' || (window.beRoomLighting === 'off' && !lightingForcedOn());
 }
 
+/**
+ * How much of an extra light ("lights" in a room's lighting block) shows. A "switched" light is on the room's switch, so
+ * it fades out with the room (level 1 lit, 0 dark); any other light stays at 60% while the room is off. Pure.
+ */
+export function extraLightLevel(light, on, level) {
+  return light?.switched ? level : on ? 1 : 0.6;
+}
+
 export class LightingSystem {
   constructor(scene, config = {}) {
     this.scene = scene;
@@ -1964,6 +1972,7 @@ export class LightingSystem {
         color: parseColor(l.color, panelColorFor(litAmbient)),
         radius: l.radius || 80,
         intensity: l.intensity ?? 0.8,
+        switched: !!l.switched,
       })),
     });
     // Only rooms that ask for it (or had it before a variant change) build any atmosphere.
@@ -2705,7 +2714,7 @@ export class LightingSystem {
       poolCount = faceMode ? 0 : -1;
       for (const p of state.panels) stamp(p.x, p.y, p.radius, state.panelColor, state.panelAdd * p.level * dip);
       for (const l of state.extraLights) {
-        const a = l.intensity * (state.on ? 1 : 0.6) * dip;
+        const a = l.intensity * extraLightLevel(l, state.on, state.level) * dip;
         if (faceMode && l.y < wallY) defer(false, l.x, l.y, l.radius, l.color, a);
         else stamp(l.x, l.y, l.radius, l.color, a);
       }

@@ -10,6 +10,7 @@ require 'json'
 require_relative '../lib/break_escape/access_work' unless defined?(BreakEscape::AccessWork)
 require_relative '../lib/break_escape/server_evidence' unless defined?(BreakEscape::ServerEvidence)
 require_relative 'server_owned_globals'
+require_relative 'room_loader_art_sets'
 require_relative 'validate_room_preload'
 
 module ValidateNpcNeeds
@@ -884,7 +885,9 @@ module ValidateNpcNeeds
     @room_maps ||= {}
     return @room_maps[type] if @room_maps.key?(type)
 
-    @tilemaps ||= File.exist?(GAME_JS) ? File.read(GAME_JS).scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/).to_h : {}
+    game_js = File.exist?(GAME_JS) ? File.read(GAME_JS) : ''
+    @tilemaps ||= "#{game_js}\n#{art_sets_loader_source(File.expand_path('..', __dir__))}"
+                  .scan(/tilemapTiledJSON\('([^']+)',\s*'rooms\/([^']+)'\)/).to_h
     file = @tilemaps[type]
     path = file && File.expand_path("../public/break_escape/assets/rooms/#{file}", __dir__)
     tj = path && File.exist?(path) ? (JSON.parse(File.read(path)) rescue nil) : nil

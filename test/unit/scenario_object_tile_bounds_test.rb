@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require_relative '../../scripts/room_loader_art_sets'
 require 'json'
 
 module BreakEscape
@@ -18,13 +19,14 @@ module BreakEscape
   class ScenarioObjectTileBoundsTest < ActiveSupport::TestCase
     ROOT = BreakEscape::Engine.root
     # The runtime asks Phaser for the room type as an exact key, so build the lookup from the
-    # `tilemapTiledJSON('<key>', '<file>')` pairs in game.js and match the type exactly (no case folding).
+    # `tilemapTiledJSON('<key>', '<file>')` pairs in game.js and art-sets.js and match the type exactly (no case folding).
     SIZES = Dir[ROOT.join('public/break_escape/assets/rooms/*.json').to_s].each_with_object({}) do |f, h|
       j = JSON.parse(File.read(f)) rescue nil # rubocop:disable Style/RescueModifier
       h[File.basename(f)] = [j['width'], j['height']] if j.is_a?(Hash) && j['width'] && j['height']
     end
-    GAME_JS = ROOT.join('public/break_escape/js/core/game.js').read
-    MAPS = GAME_JS.scan(%r{tilemapTiledJSON\('([^']+)',\s*'rooms/([^']+)'\)}).each_with_object({}) do |(key, file), h|
+    # Held art sets register their maps in systems/art-sets.js, the same way (its comments are ignored)
+    LOADER_JS = "#{ROOT.join('public/break_escape/js/core/game.js').read}\n#{art_sets_loader_source(ROOT.to_s)}"
+    MAPS = LOADER_JS.scan(%r{tilemapTiledJSON\('([^']+)',\s*'rooms/([^']+)'\)}).each_with_object({}) do |(key, file), h|
       h[key] = SIZES[file] if SIZES[file]
     end
     # Hacktivity loads these two from here, so they are report-only.

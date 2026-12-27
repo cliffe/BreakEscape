@@ -128,7 +128,11 @@ module BreakEscape
       [game.total_tasks, game.total_aims]
     end
 
-    test 'every scenario keeps its aim and task totals, except m07' do
+    # Aim-level `scored: false` changes a total only in these: each scores one aim fewer than the old rule.
+    # test_tide_queue is the tide-events demo, whose bonus aim is unscored.
+    ONE_AIM_FEWER = %w[m07_architects_gambit test_tide_queue].freeze
+
+    test 'every scenario keeps its aim and task totals, except those with an unscored aim' do
       root = Engine.root.join('scenarios')
       paths = Dir[root.join('*/scenario.json.erb').to_s].sort
       checked = 0
@@ -150,12 +154,12 @@ module BreakEscape
 
         changed << name
         puts "#{name}: tasks #{old[0]} -> #{now[0]}, aims #{old[1]} -> #{now[1]}"
-        # m07: one aim fewer. Its task's own scored: false (also new) is already in the old task rule here, so the
-        # task total matches it; the separate m07 test checks that key is there (19 tasks before this change).
-        assert_equal [old[0], old[1] - 1], now, name if name == 'm07_architects_gambit'
+        # One aim fewer. A task's own scored: false is already in the old task rule here, so the task total
+        # matches it; the separate m07 test checks that key is there (19 tasks before this change).
+        assert_equal [old[0], old[1] - 1], now, name if ONE_AIM_FEWER.include?(name)
       end
       puts "aim totals: #{checked} scenarios checked, changed: #{changed.join(', ')}; not rendered: #{unrendered.size}"
-      assert_equal ['m07_architects_gambit'], changed
+      assert_equal ONE_AIM_FEWER, changed
       assert_operator checked, :>, 20
     end
 
