@@ -425,6 +425,28 @@ module BreakEscape
       assert_nil globals(game)['pq_seal']
     end
 
+    # B2: tideEvents.bringForward hangs on helped, so it is the cultist hand-in only
+    test 'helped is written on the cultist hand-in only, never for an innocent' do
+      game = handed(VALE, ['pq_slides'])
+      quest(game, VALE)
+      assert_equal true, globals(game)['pq_ded_pq_vale_helped']
+      innocent = handed(ROSS, ['pq_stick'])
+      quest(innocent, ROSS)
+      assert_nil globals(innocent)['pq_ded_pq_ross_helped']
+      assert_nil globals(innocent)['pq_ded_pq_ross_revealed']
+    end
+
+    test 'helped and lost are server-owned: a forged sync does not set them' do
+      game = game_for
+      %w[pq_ded_pq_vale_helped pq_ded_pq_ross_helped pq_ded_pq_vale_lost pq_ded_pq_ross_lost].each do |name|
+        assert game.server_owned_global_name?(name), name
+      end
+      put sync_state_game_url(game), params: { globalVariables: { pq_ded_pq_vale_helped: true, pq_ded_pq_ross_lost: true } },
+                                     as: :json
+      assert_nil globals(game)['pq_ded_pq_vale_helped']
+      assert_nil globals(game)['pq_ded_pq_ross_lost']
+    end
+
     test 'a repeat hand-in replays and runs nothing twice' do
       game = handed(ROSS, ['pq_stick'])
       quest(game, ROSS)
