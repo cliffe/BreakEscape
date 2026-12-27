@@ -43,10 +43,14 @@ v_voices = {
   'colin'  => ['Umbriel', 'An angler of about seventy. Easy-going and matter-of-fact, in no hurry.']
 }
 v_voice = ->(g) { name, style = v_voices.fetch(g); { 'name' => name, 'style' => style, 'language' => 'en-GB' }.to_json }
+# Laptop slice: the two guests whose errand clue is on a sign-in PC have an account there. The password is the one
+# their note already gives; no habits.writesDown, so no sticky note is served. staff false: no implicit staff role.
+v_logins = { 'samira' => v_samira_mail, 'grace' => v_grace_laptop }
+v_creds = ->(g) { v_logins.key?(g) ? %("creds": #{{ 'username' => g, 'password' => v_logins[g] }.to_json}, "staff": false,) : '' }
 v_guest = lambda do |g, name, sprite, x, y|
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
-      "voice": #{v_voice.call(g)},
+      "voice": #{v_voice.call(g)}, #{v_creds.call(g)}
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
       "behavior": #{v_fight},
       "eventMappings": [
