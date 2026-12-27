@@ -1,0 +1,11 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"quayle, topic mode: show-me grants the belongings cell, not the old fact, and closes"},
+ {"set":{"ded_l_quayle_influence":10}},
+ {"talk":"quayle","knot":"hub","picks":["cuff pocket"]},
+ {"facts":["tc_ded_l_quayle_belongings_1"]},
+ {"said":["turns out her cuff pocket"]},
+ {"talk":"quayle","knot":"hub","picks":[]},
+ {"notSaid":["[choice] What's in your cuff pocket?"]},
+ {"maxRun":9}
+]}

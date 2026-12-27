@@ -675,7 +675,7 @@ Prof. Harriet Quayle: Who did you have in mind?
 - pq_ded_l_quayle_wants == "int_bottles":
     Prof. Harriet Quayle: There's a three-master in a green bottle about the place. Bring it to me if you see it. My grandfather built them.
 - pq_ded_l_quayle_wants == "int_lighthouses":
-    Prof. Harriet Quayle: The lodge has an album of photographs from the old lamp rooms. Find it for me, would you? Nobody's opened it in years.
+    Prof. Harriet Quayle: The lodge has an album of photographs from the old lighthouses. Find it for me, would you? Nobody's opened it in years.
 - pq_ded_l_quayle_wants == "int_charts":
     Prof. Harriet Quayle: There's a chart of the bay from 1801 in this building. If you find it, I'd very much like to see it.
 - else:
@@ -699,17 +699,17 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 - pq_ded_l_quayle_wants == "key_bells":
     Prof. Harriet Quayle: The Saltings bell. Thank you. It's heavier than I'd imagined.
 - pq_ded_l_quayle_wants == "key_towns":
-    Prof. Harriet Quayle: Old Ravensey. Thank you. I owe you that sherry.
+    Prof. Harriet Quayle: Old Ravensey! Thank you. I owe you that sherry.
 - pq_ded_l_quayle_wants == "int_diving":
     Prof. Harriet Quayle: The faceplate. Thank you. That should keep my audience awake.
 - pq_ded_l_quayle_wants == "int_songs":
     Prof. Harriet Quayle: Oh, the concertina. Thank you, that's my evening sorted.
 - pq_ded_l_quayle_wants == "int_finds":
-    Prof. Harriet Quayle: The jar handle. Thank you. And yes, the tag is wrong.
+    Prof. Harriet Quayle: The jar handle, thank you. And yes, the tag is wrong.
 - pq_ded_l_quayle_wants == "int_bottles":
-    Prof. Harriet Quayle: Look at that rigging. Thank you. My grandfather would have approved.
+    Prof. Harriet Quayle: Look at that rigging. My grandfather would have approved. Thank you.
 - pq_ded_l_quayle_wants == "int_lighthouses":
-    Prof. Harriet Quayle: The lamp-room album. Thank you. I'll find a quiet corner for this.
+    Prof. Harriet Quayle: The lighthouse album. Thank you. I'll find a quiet corner for this.
 - pq_ded_l_quayle_wants == "int_charts":
     Prof. Harriet Quayle: The 1801 chart. Thank you. Foxed at the corners, but every sounding is there.
 - else:
