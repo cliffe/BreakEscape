@@ -109,6 +109,8 @@ VAR pq_ded_l_wrona_wronged = false // Synced scenario global, server-written: th
 VAR pq_ded_l_wrona_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
+VAR lodge_turn_on = false // Scenario global, true in every game made since the handler's turn call
+VAR lodge_turn_heard = false // Synced scenario global: the turn call ran to its end (Father Dagon has been told)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -301,7 +303,13 @@ Gwen Pryce: What was that noise in the cloakroom?
 }
 Gwen Pryce: Busy! Full house, one speaker, and a cloak hatch that sticks if you look at it wrong.
 Gwen Pryce: No ticket, no coat. Show me a ticket and I'll fetch whatever's on it.
-Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
+// Father Dagon is the handler's turn call to tell: before it (a game made since the call), her nan's saying stays vague
+{
+- lodge_turn_heard or not lodge_turn_on:
+    Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
+- else:
+    Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan always said it meant trouble. Gives me the shivers. #delivery: cheerful, a little spooked
+}
 -> gwen_favours
 
 // The talk technique options: after her news, and from the same hub question while one is usable.
@@ -442,7 +450,7 @@ Gwen Pryce: Oh, all right, love. A ticket's a ticket. #delivery: reluctant
 // The page in the bag is dealt (roleSets.texts): the scene shows the fact, she does not say it. The give is gated on the ticket being held.
 ~ steward_trick_won = true
 Gwen Pryce: Number twenty-seven. One carrier bag, coming up.
-Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Society forum. You copy it down and pass the bag back for Delphine to collect. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
+Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Athenaeum forum. You copy it down and pass the bag back for Delphine to collect. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
 -> gwen_push_close
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out

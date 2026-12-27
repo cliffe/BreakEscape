@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '../../public/break_escape/js/minigames/title-screen/title-screen-input.js');
@@ -153,3 +154,58 @@ test('a game with no saved progress says Start?, not Continue?', async () => {
     assert.equal(continueHintText(touch(false)), 'Tap to start');
     assert.equal(continueHintText(touch(true)), 'Tap to continue');
 });
+
+test('titleScreenSubtitle gives the trimmed string, or nothing', async () => {
+    const { titleScreenSubtitle } = await import(pathToFileURL(join(dir, 'input.mjs')).href);
+    assert.equal(titleScreenSubtitle({ missionTitleSubtitle: '  The Lodge ' }), 'The Lodge');
+    for (const c of [undefined, null, {}, { missionTitleSubtitle: '   ' }, { missionTitleSubtitle: 5 },
+        { missionTitleSubtitle: ['x'] }, { missionTitleSubtitle: {} }]) {
+        assert.equal(titleScreenSubtitle(c), '', JSON.stringify(c));
+    }
+});
+
+// The real minigame module, with its two browser-bound imports swapped for stubs.
+async function titleScreen(config, desktop) {
+    const base = join(here, '../../public/break_escape/js/minigames/title-screen');
+    const out = mkdtempSync(join(tmpdir(), 'title-screen-mg-'));
+    writeFileSync(join(out, 'base.mjs'), 'export class MinigameScene { constructor(c) { this.container = c; } }');
+    writeFileSync(join(out, 'desktop.mjs'), `export const isDesktopApp = () => ${desktop};`);
+    writeFileSync(join(out, 'mg.mjs'), readFileSync(join(base, 'title-screen-minigame.js'), 'utf8')
+        .replace('../framework/base-minigame.js', './base.mjs')
+        .replace('../../utils/desktop-app.js', './desktop.mjs')
+        .replace('./title-screen-input.js', pathToFileURL(join(dir, 'input.mjs')).href));
+    const dom = new JSDOM('<!doctype html><body><div id="t"></div></body>');
+    globalThis.window = dom.window;
+    globalThis.document = dom.window.document;
+    dom.window.breakEscapeConfig = config;
+    const { TitleScreenMinigame } = await import(pathToFileURL(join(out, 'mg.mjs')).href);
+    const mg = new TitleScreenMinigame(dom.window.document.getElementById('t'), {});
+    mg.init();
+    return mg;
+}
+
+for (const desktop of [false, true]) {
+    test(`subtitle is hidden until the name is typed, and stays text (desktop app: ${desktop})`, async () => {
+        const evil = '<img src=x onerror=alert(1)>';
+        const mg = await titleScreen({ missionDisplayName: 'x', missionTitleSubtitle: evil }, desktop);
+        const el = mg.container.querySelector('.title-screen-subtitle');
+        assert.equal(el.previousElementSibling.className, 'title-screen-title');
+        assert.equal(el.textContent, evil);
+        assert.equal(el.children.length, 0);
+        assert.equal(mg.container.querySelectorAll('img[onerror]').length, 0);
+        assert.equal(el.style.visibility, 'hidden');
+        mg._onTypingComplete(mg.container.querySelector('.title-screen-prompt'));
+        assert.equal(el.style.visibility, 'visible');
+        mg._detachContinue?.();
+    });
+}
+
+test('no subtitle field, no element', async () => {
+    for (const extra of [{}, { missionTitleSubtitle: '  ' }]) {
+        const mg = await titleScreen({ missionDisplayName: 'x', ...extra }, false);
+        assert.equal(mg.container.querySelector('.title-screen-subtitle'), null);
+        mg._onTypingComplete(mg.container.querySelector('.title-screen-prompt'));
+        mg._detachContinue?.();
+    }
+});
+

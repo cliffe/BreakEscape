@@ -1888,9 +1888,13 @@ export function installDeductionRuntime({
         const steps = answer?.steps?.[s];
         return Array.isArray(steps) && !met(steps);
     }
-    /** True to go on: no questConfirm setting (or no gameConfirm), or the player chose to hand it over. */
+    /**
+     * True to go on: no questConfirm setting (or no gameConfirm), a quest with no item (a staff errand handed in by
+     * word, so there is nothing to keep), or the player chose to hand it over.
+     */
     async function confirmQuest(s) {
         const q = isObj(deduction.quests) && isObj(deduction.quests[s]) ? deduction.quests[s] : {};
+        if (typeof q.item !== 'string' || !q.item) return true;
         const item = typeof q.item === 'string' ? heldItemName(window.inventory?.items, q.item) : '';
         const prompt = questConfirmPrompt(deduction.questConfirm, { item: item || 'it', name: nameOf(s) });
         if (!prompt || typeof window.gameConfirm !== 'function') return true;

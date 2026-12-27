@@ -501,9 +501,8 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     Tomasz Wrona: You got me in already. I have my tide now. My thanks.
     -> hub.topics
 }
-Narrator: Give Tomasz the tide table? If he's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give him the tide table.] -> wrona_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> wrona_give
 
 === wrona_give ===
 Narrator: You hand him the tide table, copied off his tablet. #quest:ded_l_wrona
@@ -524,6 +523,8 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
     Tomasz Wrona: Not yet. The case is shut and the tablet locked. Come back when both are open.
 - pq_ded_l_wrona_refused == "item not held":
     Tomasz Wrona: Where is the tide table? Come back when you have it.
+- pq_ded_l_wrona_refused == "kept":
+    Tomasz Wrona: Keep it, then. But I need that tide before the night is out.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

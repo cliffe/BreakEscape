@@ -24,10 +24,7 @@
   {
    "talk": "quayle",
    "picks": [
-    "I've brought your slides",
-    "Give her the slides",
-    "I've brought your slides",
-    "Not yet"
+    "I've brought your slides"
    ]
   },
   {
@@ -35,6 +32,37 @@
     "Dagon",
     "circle has waited"
    ]
+  },
+  {
+   "note": "Keep it on the questConfirm popup: quayle answers the same in every deal, and the errand stays open"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_quayle_refused": "kept"
+    }
+   }
+  },
+  {
+   "talk": "quayle",
+   "picks": [
+    "I've brought your slides"
+   ]
+  },
+  {
+   "said": [
+    "Hang on to them, then"
+   ],
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_quayle_handed": false,
+    "pq_ded_l_quayle_refused": "kept"
+   }
   },
   {
    "answer": {
@@ -46,8 +74,7 @@
   {
    "talk": "quayle",
    "picks": [
-    "I've brought your slides",
-    "Give her the slides"
+    "I've brought your slides"
    ]
   },
   {
@@ -77,7 +104,7 @@
   },
   {
    "notSaid": [
-    "Give her the slides"
+    "I've brought your slides"
    ]
   },
   {

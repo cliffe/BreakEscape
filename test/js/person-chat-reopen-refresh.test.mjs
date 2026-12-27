@@ -562,7 +562,7 @@ test('R1 barman: a reopen never charges se_influence (the dry-run stub returns 0
 });
 
 test('reopen keeps hargreaves_went_cold: the cold-gated topics stay shut over two reopens', async () => {
-    const coldGated = [/join the Society/, /make of the lodge/, /in the tote/];
+    const coldGated = [/join the Athenaeum/, /make of the lodge/, /in the tote/];
     // control: the old path (re-run the knot top) clears went_cold and reopens the topics
     const control = await hargreavesAtTopics();
     control.story.variablesState.hargreaves_went_cold = true;
