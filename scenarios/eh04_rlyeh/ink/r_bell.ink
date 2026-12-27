@@ -79,7 +79,8 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
     Dr Marcus Bell: What do you want?
 - back == 2:
     ~ back = 0
-    Dr Marcus Bell: {&Ah, yes. How can I help?|Hello again. Between soundings, if you're quick.|Ah, it's you. What can I do?}
+    // Once a finding has been put to him, the warm first opener turns cool.
+    Dr Marcus Bell: {&{bell_accused():Oh. It's you.|Ah, yes. How can I help?}|Between soundings, if you're quick.|Oh, hello. What can I do?}
 - back == 1:
     ~ back = 2
 }
@@ -96,8 +97,8 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 + {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted?] -> reminder
 * {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop?] -> password
 * {not bell_done() and not bell_job_heard} [What are you surveying?] -> job
-+ {not bell_done() and marks_open()} [Ask about what I've found.] -> marks
-+ {not bell_done() and rumours_open()} [Ask about the others.] -> rumours
++ {not bell_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
++ {not bell_done() and rumours_open()} [What do you make of the others?] -> rumours
 + [I'll leave you to it.]
     {
     - bell_done():
@@ -112,20 +113,28 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
         -> hub
     }
 
+// A mark question stays (+) until its finding has been said: backing out with "Nothing. Just checking."
+// leaves it open. bell_asked_X is set on the finding choice. Saying a finding grants nothing.
 = marks
-* {se_intel_bell_e and not bell_asked_e} [About the engine room.] -> ask_e
-* {se_intel_bell_c and not bell_asked_c} [About the camp ashore.] -> ask_c
-* {se_intel_bell_p and not bell_asked_p} [About the chart on your laptop.] -> ask_p
-* {se_intel_bell_k and not bell_asked_k} [About your kit bag.] -> ask_k
+{ not marks_open(): -> topics }
++ {se_intel_bell_e and not bell_asked_e} [About the engine room.] -> ask_e
++ {se_intel_bell_c and not bell_asked_c} [About the camp ashore.] -> ask_c
++ {se_intel_bell_p and not bell_asked_p} [About the chart on your laptop.] -> ask_p
++ {se_intel_bell_k and not bell_asked_k} [About your kit bag.] -> ask_k
 + [Something else.] -> topics
 
+// Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
+{ not rumours_open(): -> topics }
 * {hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
 * {hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's the engineer, Aaliyah, like?] -> rumour_brooks
 + [Something else.] -> topics
 
 === function marks_open() ===
 ~ return (se_intel_bell_e and not bell_asked_e) or (se_intel_bell_c and not bell_asked_c) or (se_intel_bell_p and not bell_asked_p) or (se_intel_bell_k and not bell_asked_k)
+
+=== function bell_accused() ===
+~ return bell_asked_e or bell_asked_c or bell_asked_p or bell_asked_k
 
 === function rumours_open() ===
 ~ return hearsay_dealt and ((not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged) or (not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged))
@@ -171,41 +180,41 @@ Dr Marcus Bell: The file is dated before the city rose. It came from the charter
 -> hub.topics
 
 === ask_e ===
-~ bell_asked_e = true
 Dr Marcus Bell: The engine room? I'm not much of an engine man.
 + [Your card opened it just before a setting changed.]
+    ~ bell_asked_e = true
     Dr Marcus Bell: The depth log runs through there.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Dr Marcus Bell: Of course. Be thorough. I would.
     -> hub.topics
 
 === ask_c ===
-~ bell_asked_c = true
 Dr Marcus Bell: The people in the huts? Go on.
 + [The camp has your name and your job aboard.]
+    ~ bell_asked_c = true
     Dr Marcus Bell: They had my survey contract.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Dr Marcus Bell: I've no idea who they are, and I'd like to keep it that way.
     -> hub.topics
 
 === ask_p ===
-~ bell_asked_p = true
 Dr Marcus Bell: My chart. Yes?
 + [Your laptop sent the city chart to an address at the camp.]
+    ~ bell_asked_p = true
     Dr Marcus Bell: It's my chart. I send my charts.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Dr Marcus Bell: When you find who made it, I'd like a word with them.
     -> hub.topics
 
 === ask_k ===
-~ bell_asked_k = true
 Dr Marcus Bell: Oh. You've been through my bag.
 + [There's a map of this basin in it.]
+    ~ bell_asked_k = true
     Dr Marcus Bell: It's my survey. I make maps.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Dr Marcus Bell: I hope you found my spare glasses. I've been looking for them.
     -> hub.topics
@@ -218,7 +227,7 @@ Dr Marcus Bell: Jun is very good. He hears a ship before the radar shows it.
 - else:
     Dr Marcus Bell: Jun was on the radio at dawn, talking to a little girl. #grant_fact:hs_ito_p
 }
--> hub.topics
+-> hub.rumours
 
 === rumour_brooks ===
 ~ se_intel_hs_brooks_k = true
@@ -228,7 +237,7 @@ Dr Marcus Bell: Aaliyah is the most practical person I've ever met. I mean that 
 - else:
     Dr Marcus Bell: Aaliyah's bag fell open on the mud. Just spare clothes. #grant_fact:hs_brooks_k
 }
--> hub.topics
+-> hub.rumours
 
 === reminder ===
 Dr Marcus Bell: The USB stick with my ranges. It's by the laptop.

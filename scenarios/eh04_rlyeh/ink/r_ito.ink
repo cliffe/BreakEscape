@@ -36,6 +36,9 @@ VAR ito_asked_e = false
 VAR ito_asked_c = false
 VAR ito_asked_p = false
 VAR ito_asked_k = false
+// The messages topic has two findings (sent list, router); each goes once said, the topic once both are.
+VAR ito_said_p_sent = false
+VAR ito_said_p_router = false
 VAR ito_beaten_seen = false
 VAR ito_wronged_seen = false
 VAR ito_found_seen = false
@@ -79,7 +82,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
     Jun Ito: What do you want?
 - back == 2:
     ~ back = 0
-    Jun Ito: {&Hello again. What's up?|Hi. One ear on the set, sorry. Yes?|Oh, you're back. What is it?}
+    Jun Ito: {&Hello again. What's up?|Hi. One ear on the set, sorry. Yes?|Oh, hi. Go ahead.}
 - back == 1:
     ~ back = 2
 }
@@ -96,8 +99,8 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 + {not ito_done() and not pq_ito_lost and pq_ito_taken and not pq_ito_handed and not pq_ito_ready and not pq_ito_early} [What was it you wanted?] -> reminder
 * {pq_ito_taken and not ito_key_given} [How do I get into that drawer?] -> key
 * {not ito_done() and not ito_job_heard} [Who are you talking to out here?] -> job
-+ {not ito_done() and marks_open()} [Ask about what I've found.] -> marks
-+ {not ito_done() and rumours_open()} [Ask about the others.] -> rumours
++ {not ito_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
++ {not ito_done() and rumours_open()} [What do you make of the others?] -> rumours
 + [I'll leave you to it.]
     {
     - ito_done():
@@ -112,14 +115,20 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
         -> hub
     }
 
+// A mark question stays (+) until its finding has been said: backing out with "Nothing. Just checking."
+// leaves it open. ito_asked_X is set on the finding choice (messages: once both findings are said).
+// Saying a finding grants nothing.
 = marks
-* {se_intel_ito_e and not ito_asked_e} [About the engine room.] -> ask_e
-* {se_intel_ito_c and not ito_asked_c} [About the camp ashore.] -> ask_c
-* {se_intel_ito_p and not ito_asked_p} [About your messages.] -> ask_p
-* {se_intel_ito_k and not ito_asked_k} [About your kit bag.] -> ask_k
+{ not marks_open(): -> topics }
++ {se_intel_ito_e and not ito_asked_e} [About the engine room.] -> ask_e
++ {se_intel_ito_c and not ito_asked_c} [About the camp ashore.] -> ask_c
++ {se_intel_ito_p and not ito_asked_p} [About your messages.] -> ask_p
++ {se_intel_ito_k and not ito_asked_k} [About your kit bag.] -> ask_k
 + [Something else.] -> topics
 
+// Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
+{ not rumours_open(): -> topics }
 * {hearsay_dealt and not se_intel_hs_karimi_p and not pq_karimi_beaten and not pq_karimi_wronged} [Do you know Hamid, the lookout?] -> rumour_karimi
 * {hearsay_dealt and not se_intel_hs_bell_k and not pq_bell_beaten and not pq_bell_wronged} [How do you get on with Dr Bell, the surveyor?] -> rumour_bell
 + [Something else.] -> topics
@@ -170,44 +179,47 @@ Jun Ito: I don't log those calls. I pay for the channel myself, so the captain l
 -> hub.topics
 
 === ask_e ===
-~ ito_asked_e = true
 Jun Ito: The engine room? What about it?
 + [Your card opened it just before a setting changed.]
+    ~ ito_asked_e = true
     Jun Ito: The radio's power runs through there.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Jun Ito: OK. I'd check me too.
     -> hub.topics
 
 === ask_c ===
-~ ito_asked_c = true
 Jun Ito: The camp? Sure, what?
 + [The camp has your name and your job aboard.]
+    ~ ito_asked_c = true
     Jun Ito: I talk to everyone on the radio.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Jun Ito: Never heard a word from them. Odd, that.
     -> hub.topics
 
 === ask_p ===
-~ ito_asked_p = true
 Jun Ito: My messages? Go on.
-+ [Two of your unlogged messages went to the supply ship.]
++ {not ito_said_p_sent} [Two of your unlogged messages went to the supply ship.]
+    ~ ito_said_p_sent = true
+    ~ ito_asked_p = ito_said_p_router
     Jun Ito: I don't log my family.
-    -> hub.topics
-+ [Your handset joined the camp router by itself at first light.]
+    -> hub.marks
++ {not ito_said_p_router} [Your handset joined the camp router by itself at first light.]
+    ~ ito_said_p_router = true
+    ~ ito_asked_p = ito_said_p_sent
     Jun Ito: I sold their clerk my old phone. Ask him.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Jun Ito: Fine. Don't tell the captain how many I send.
     -> hub.topics
 
 === ask_k ===
-~ ito_asked_k = true
 Jun Ito: You opened my bag?
 + [There's a map of this basin in it.]
+    ~ ito_asked_k = true
     Jun Ito: Somebody gave it to me at the gangway.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Jun Ito: There's a drawing from Hana in there. Don't crease it.
     -> hub.topics
@@ -220,7 +232,7 @@ Jun Ito: Hamid doesn't say much. He listens, though.
 - else:
     Jun Ito: Hamid showed me his posts. Hundreds dreamed that skyline. #grant_fact:hs_karimi_p
 }
--> hub.topics
+-> hub.rumours
 
 === rumour_bell ===
 ~ se_intel_hs_bell_k = true
@@ -230,7 +242,7 @@ Jun Ito: Dr Bell lent me his gloves on the mud. Nice man.
 - else:
     Jun Ito: I carried Bell's bag over the mud. Only his overalls in it. #grant_fact:hs_bell_k
 }
--> hub.topics
+-> hub.rumours
 
 === reminder ===
 Jun Ito: The spare handset. Spares drawer, right there.

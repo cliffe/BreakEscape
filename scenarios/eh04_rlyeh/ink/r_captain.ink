@@ -18,15 +18,22 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
     -> hub
 }
 { back == 0 and cap_rules_told:
-    Captain Abena Owusu: Put them down, or vouch for them. Then the muster.
+    Captain Abena Owusu: Knock out the ones you're sure of. Vouch for the rest. Then the muster.
 }
 -> hub
 
+// Every topic used: only the goodbye is left, so she says what to do instead of asking.
+=== function cap_spent() ===
+~ return cap_rules_told and cap_asked_night and cap_key_given and cap_asked_engine and cap_pin_given and cap_login_given
+
 === hub ===
 {
+- back == 2 and cap_spent():
+    ~ back = 0
+    Captain Abena Owusu: Knock out the ones you're sure of, vouch for the rest, then call the muster from the bridge.
 - back == 2:
     ~ back = 0
-    Captain Abena Owusu: {&Yes, what is it?|Keep it short. The leg's bad.|You're back. Go ahead.}
+    Captain Abena Owusu: {&Yes, what is it?|Keep it short. The leg's bad.|Sit if you like. What do you need?}
 - back == 1:
     ~ back = 2
 }

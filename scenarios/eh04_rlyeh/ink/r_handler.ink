@@ -78,7 +78,7 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 // At most six choices at once, the exit included. Hints for where the player is come first;
 // the rest sit in two sub-menus.
 = topics
-+ {pq_last_bell and not pq_finale} [Go below.] -> go_below_now
++ {pq_last_bell and not pq_finale} [I'm going below.] -> go_below_now
 * {not pq_finale and not cap_rules_told and not pq_last_bell} [Where do I start?] -> start_hint
 * {not pq_finale and under_way() and not r_in_engine_room} [How do I get into the engine room?] -> engine_door_hint
 * {not pq_finale and r_in_engine_room and not any_engine_read()} [What about the engine controller?] -> controller_hint
@@ -88,7 +88,7 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 // Once the engine room is read, the hut is the other place left to search: offer it here, not only under "get into".
 + {not pq_finale and not pq_last_bell and any_engine_read() and ask_hut()} [How do I get into the lab hut?] -> hut_hint
 + {not pq_finale and can_get_in()} [Help me get into something.] -> get_in
-// After the last bell the calls stand, so the reminders go: it keeps the menu at six with "Go below." on it.
+// After the last bell the calls stand, so the reminders go: it keeps the menu at six with "I'm going below." on it.
 + {not pq_finale and not pq_last_bell and can_remind()} [Remind me how this works.] -> remind
 + [(Close.)]
     ~ hx_left = true
@@ -108,7 +108,7 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 + [Something else.] -> hub.topics
 
 === go_below_now ===
-Handler: Right. The muster's sounded, so your calls stand.
+Handler: Right. Your calls stand now.
 #exit_conversation
 ~ rite_call += 1
 -> hub
@@ -157,7 +157,7 @@ Handler: The captain. Her cabin's the door on the east side of the bridge.
 ~ hx_hut_n += 1
 { hx_hut_n:
 - 1: Handler: The hut's door is the gap in the square's east wall. Its key's in the code box by the door. Read the tag on the box.
-- else: Handler: The bridge radio reaches the supply ship. Call as a ship they'd trust, and have its call sign ready. Or freeze the lock with something from the engine room.
+- else: Handler: The bridge radio reaches the supply ship. Call as a ship they'd trust. A ship's papers carry its call sign. Or freeze the lock with something from the engine room.
 }
 -> hub
 

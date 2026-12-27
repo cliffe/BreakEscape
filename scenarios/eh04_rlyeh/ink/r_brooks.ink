@@ -79,7 +79,7 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
     Aaliyah Brooks: What do you want?
 - back == 2:
     ~ back = 0
-    Aaliyah Brooks: {&You again. What is it this time?|Mind the door. What's up?|Still here, still minding it. What now?}
+    Aaliyah Brooks: {&You again. What is it this time?|Don't touch the door. What's up?|Still on this door. Go on, then.}
 - back == 1:
     ~ back = 2
 }
@@ -94,8 +94,8 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 + {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed and not pq_finale} [Here's your email.] -> give
 + {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted?] -> reminder
 * {not brooks_done() and not brooks_job_heard} [What's wrong with the engine?] -> job
-+ {not brooks_done() and marks_open()} [Ask about what I've found.] -> marks
-+ {not brooks_done() and rumours_open()} [Ask about the others.] -> rumours
++ {not brooks_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
++ {not brooks_done() and rumours_open()} [What do you make of the others?] -> rumours
 + [I'll leave you to it.]
     {
     - brooks_done():
@@ -110,14 +110,19 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
         -> hub
     }
 
+// A mark question stays (+) until its finding has been said: backing out with "Nothing. Just checking."
+// leaves it open. brooks_asked_X is set on the finding choice. Saying a finding grants nothing.
 = marks
-* {se_intel_brooks_e and not brooks_asked_e} [About the engine room.] -> ask_e
-* {se_intel_brooks_c and not brooks_asked_c} [About the camp ashore.] -> ask_c
-* {se_intel_brooks_p and not brooks_asked_p} [About the 08:40 email.] -> ask_p
-* {se_intel_brooks_k and not brooks_asked_k} [About your kit bag.] -> ask_k
+{ not marks_open(): -> topics }
++ {se_intel_brooks_e and not brooks_asked_e} [About the engine room.] -> ask_e
++ {se_intel_brooks_c and not brooks_asked_c} [About the camp ashore.] -> ask_c
++ {se_intel_brooks_p and not brooks_asked_p} [About the 08:40 email.] -> ask_p
++ {se_intel_brooks_k and not brooks_asked_k} [About your kit bag.] -> ask_k
 + [Something else.] -> topics
 
+// Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
+{ not rumours_open(): -> topics }
 * {hearsay_dealt and not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged} [What's Dr Bell, the surveyor, like?] -> rumour_bell
 * {hearsay_dealt and not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged} [How well do you know Ingrid, at the wheel?] -> rumour_solheim
 + [Something else.] -> topics
@@ -158,41 +163,41 @@ Aaliyah Brooks: Seven people asked me for it. I complained twice. Nobody listens
 -> hub.topics
 
 === ask_e ===
-~ brooks_asked_e = true
 Aaliyah Brooks: Go on.
 + [Your card opened it just before a setting changed.]
+    ~ brooks_asked_e = true
     Aaliyah Brooks: It's my engine room.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Aaliyah Brooks: Check all you like. I'll be here.
     -> hub.topics
 
 === ask_c ===
-~ brooks_asked_c = true
 Aaliyah Brooks: That lot? What about them?
 + [The camp has your name and your job aboard.]
+    ~ brooks_asked_c = true
     Aaliyah Brooks: They rang the Skerry for spares once.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Aaliyah Brooks: Never met them. Don't want to.
     -> hub.topics
 
 === ask_p ===
-~ brooks_asked_p = true
 Aaliyah Brooks: The email. Right.
 + [It came from a fake charter address. You answered with the alarm codes.]
+    ~ brooks_asked_p = true
     Aaliyah Brooks: I answer my email. That's my job.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Aaliyah Brooks: If you find out who sent it, tell me first.
     -> hub.topics
 
 === ask_k ===
-~ brooks_asked_k = true
 Aaliyah Brooks: You've had my bag open.
 + [There's a map of this basin in it.]
+    ~ brooks_asked_k = true
     Aaliyah Brooks: It came in the survey pack.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Aaliyah Brooks: Then zip it back up, please.
     -> hub.topics
@@ -205,7 +210,7 @@ Aaliyah Brooks: Bell's all right. Talks to that laptop more than to us.
 - else:
     Aaliyah Brooks: Bell's laptop sat idle all morning. Not one blink. #grant_fact:hs_bell_p
 }
--> hub.topics
+-> hub.rumours
 
 === rumour_solheim ===
 ~ se_intel_hs_solheim_k = true
@@ -215,7 +220,7 @@ Aaliyah Brooks: Ingrid keeps herself to herself. Good sailor, mind.
 - else:
     Aaliyah Brooks: I watched Ingrid pack. Clothes and a torch, that's it. #grant_fact:hs_solheim_k
 }
--> hub.topics
+-> hub.rumours
 
 === reminder ===
 Aaliyah Brooks: The 08:40 email, printed. The bridge PC's got it.

@@ -79,7 +79,7 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
     Hamid Karimi: What do you want?
 - back == 2:
     ~ back = 0
-    Hamid Karimi: {&Yes? I'm listening.|Mind the rail. What is it?|I've still got my eyes on the water. Ask.}
+    Hamid Karimi: {&Yes? I'm listening.|Mm. What is it?|I'm still watching the water. Ask away.}
 - back == 1:
     ~ back = 2
 }
@@ -96,8 +96,8 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 + {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted?] -> reminder
 * {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key?] -> key
 * {not karimi_done() and not karimi_job_heard} [What brought you out here?] -> job
-+ {not karimi_done() and marks_open()} [Ask about what I've found.] -> marks
-+ {not karimi_done() and rumours_open()} [Ask about the others.] -> rumours
++ {not karimi_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
++ {not karimi_done() and rumours_open()} [What do you make of the others?] -> rumours
 + [I'll leave you to it.]
     {
     - karimi_done():
@@ -112,14 +112,19 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
         -> hub
     }
 
+// A mark question stays (+) until its finding has been said: backing out with "Nothing. Just checking."
+// leaves it open. karimi_asked_X is set on the finding choice. Saying a finding grants nothing.
 = marks
-* {se_intel_karimi_e and not karimi_asked_e} [About the engine room.] -> ask_e
-* {se_intel_karimi_c and not karimi_asked_c} [About the camp ashore.] -> ask_c
-* {se_intel_karimi_p and not karimi_asked_p} [About your posts online.] -> ask_p
-* {se_intel_karimi_k and not karimi_asked_k} [About your kit bag.] -> ask_k
+{ not marks_open(): -> topics }
++ {se_intel_karimi_e and not karimi_asked_e} [About the engine room.] -> ask_e
++ {se_intel_karimi_c and not karimi_asked_c} [About the camp ashore.] -> ask_c
++ {se_intel_karimi_p and not karimi_asked_p} [About your posts online.] -> ask_p
++ {se_intel_karimi_k and not karimi_asked_k} [About your kit bag.] -> ask_k
 + [Something else.] -> topics
 
+// Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
+{ not rumours_open(): -> topics }
 * {hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid, at the wheel?] -> rumour_solheim
 * {hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer?] -> rumour_ito
 + [Something else.] -> topics
@@ -170,41 +175,41 @@ Hamid Karimi: Now I want to see it with my own eyes.
 -> hub.topics
 
 === ask_e ===
-~ karimi_asked_e = true
 Hamid Karimi: The engine room. Yes?
 + [Your card opened it just before a setting changed.]
+    ~ karimi_asked_e = true
     Hamid Karimi: It's warm in there. I was cold.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Hamid Karimi: All right.
     -> hub.topics
 
 === ask_c ===
-~ karimi_asked_c = true
 Hamid Karimi: The huts. What about them?
 + [The camp has your name and your job aboard.]
+    ~ karimi_asked_c = true
     Hamid Karimi: Everybody knows who carved it.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Hamid Karimi: I've only seen the camp from out here.
     -> hub.topics
 
 === ask_p ===
-~ karimi_asked_p = true
 Hamid Karimi: My posts. Go on.
 + [You thanked "the friends of the Door" for a commission.]
+    ~ karimi_asked_p = true
     Hamid Karimi: People paid for my work. I took it.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Hamid Karimi: Read them. Everyone there dreamed the same thing.
     -> hub.topics
 
 === ask_k ===
-~ karimi_asked_k = true
 Hamid Karimi: You've been in my bag.
 + [There's a map of this basin in it.]
+    ~ karimi_asked_k = true
     Hamid Karimi: I draw it every night. I can't stop.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Hamid Karimi: There's nothing in there worth taking.
     -> hub.topics
@@ -217,7 +222,7 @@ Hamid Karimi: Ingrid takes the sea seriously. More than the rest of us.
 - else:
     Hamid Karimi: Last night Ingrid was shouting that the alarm was dead. #grant_fact:hs_solheim_p
 }
--> hub.topics
+-> hub.rumours
 
 === rumour_ito ===
 ~ se_intel_hs_ito_k = true
@@ -227,7 +232,7 @@ Hamid Karimi: Jun is kind. He shared his food on the mud.
 - else:
     Hamid Karimi: Jun's bag was light. Wet clothes and a torch, he said. #grant_fact:hs_ito_k
 }
--> hub.topics
+-> hub.rumours
 
 === reminder ===
 Hamid Karimi: The signal lamp. Distress locker, on the bridge.

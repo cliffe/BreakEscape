@@ -6,6 +6,7 @@ VAR pilar_asked_locker = false
 VAR pilar_ring_given = false
 VAR pilar_key_given = false
 VAR pilar_met = false
+VAR pilar_asked_five = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 
 === start ===
@@ -15,11 +16,18 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 }
 -> hub
 
+// Every topic used: only the goodbye is left, so she says so instead of asking.
+=== function pilar_spent() ===
+~ return pilar_asked_bags and pilar_ring_given and pilar_asked_locker and pilar_key_given and pilar_asked_five
+
 === hub ===
 {
+- back == 2 and pilar_spent():
+    ~ back = 0
+    Pilar Ocampo: Brig's still empty. That's all I've got for you.
 - back == 2:
     ~ back = 0
-    Pilar Ocampo: {&Back again.|What now?|Brig's still empty. What is it?}
+    Pilar Ocampo: {&You're back.|Need something from the brig?|Brig's still empty. What is it?}
 - back == 1:
     ~ back = 2
 }
@@ -31,6 +39,7 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 * {not pilar_asked_locker} [What's in the incident locker?] -> locker
 * {pilar_asked_locker and not pilar_key_given} [Can I open the incident locker?] -> key
 * [What do you make of the five?]
+    ~ pilar_asked_five = true
     Pilar Ocampo: They're crew. I've eaten with all of them for a week. That's all I can tell you, and it's not much.
     -> hub
 + [Thanks.]

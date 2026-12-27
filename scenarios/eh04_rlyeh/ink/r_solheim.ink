@@ -82,7 +82,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
     Ingrid Solheim: What do you want?
 - back == 2:
     ~ back = 0
-    Ingrid Solheim: {&Say what you need.|Quick. I'm steering.|You again. Keep it short.}
+    Ingrid Solheim: {&Say what you need.|Quick. I'm steering.|You again. Talk while I steer.}
 - back == 1:
     ~ back = 2
 }
@@ -98,8 +98,8 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
 * {not solheim_done() and not solheim_job_heard} [What happened on the Skerry?] -> job
 * {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me?] -> check_log
-+ {not solheim_done() and marks_open()} [Ask about what I've found.] -> marks
-+ {not solheim_done() and rumours_open()} [Ask about the others.] -> rumours
++ {not solheim_done() and marks_open()} [Can I ask about a few things I've found?] -> marks
++ {not solheim_done() and rumours_open()} [What do you make of the others?] -> rumours
 + [I'll leave you to it.]
     {
     - solheim_done():
@@ -114,14 +114,19 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
         -> hub
     }
 
+// A mark question stays (+) until its finding has been said: backing out with "Nothing. Just checking."
+// leaves it open. solheim_asked_X is set on the finding choice. Saying a finding grants nothing.
 = marks
-* {se_intel_solheim_e and not solheim_asked_e} [About the engine room.] -> ask_e
-* {se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
-* {se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm.] -> ask_p
-* {se_intel_solheim_k and not solheim_asked_k} [About your kit bag.] -> ask_k
+{ not marks_open(): -> topics }
++ {se_intel_solheim_e and not solheim_asked_e} [About the engine room.] -> ask_e
++ {se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
++ {se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm.] -> ask_p
++ {se_intel_solheim_k and not solheim_asked_k} [About your kit bag.] -> ask_k
 + [Something else.] -> topics
 
+// Rumours go into the casebook (grant_fact), so each is heard once.
 = rumours
+{ not rumours_open(): -> topics }
 * {hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah, the engineer, getting on?] -> rumour_brooks
 * {hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid, the lookout?] -> rumour_karimi
 + [Something else.] -> topics
@@ -170,41 +175,41 @@ Ingrid Solheim: There. Nothing in that log I didn't know. Back to the wheel.
 -> hub.topics
 
 === ask_e ===
-~ solheim_asked_e = true
 Ingrid Solheim: The engine room? What about it?
 + [Your card opened it just before a setting changed.]
+    ~ solheim_asked_e = true
     Ingrid Solheim: I was looking for the coffee.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Ingrid Solheim: Then let me steer.
     -> hub.topics
 
 === ask_c ===
-~ solheim_asked_c = true
 Ingrid Solheim: The camp. Yes?
 + [The camp has your name and your job aboard.]
+    ~ solheim_asked_c = true
     Ingrid Solheim: I called them about the weather. Everyone did.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Ingrid Solheim: I've never set foot in it.
     -> hub.topics
 
 === ask_p ===
-~ solheim_asked_p = true
 Ingrid Solheim: Say it.
 + [It was muted from your wheel panel, in your watch.]
+    ~ solheim_asked_p = true
     Ingrid Solheim: I never touched that panel.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Ingrid Solheim: I'll be asking myself about that alarm for a long time.
     -> hub.topics
 
 === ask_k ===
-~ solheim_asked_k = true
 Ingrid Solheim: You've been in my bag.
 + [There's a map of this basin in it.]
+    ~ solheim_asked_k = true
     Ingrid Solheim: I drew it off our sounder before we crossed.
-    -> hub.topics
+    -> hub.marks
 + [Nothing. Just checking.]
     Ingrid Solheim: Fine. Put it back how you found it.
     -> hub.topics
@@ -217,7 +222,7 @@ Ingrid Solheim: Aaliyah fixes anything, once she's finished complaining about it
 - else:
     Ingrid Solheim: Aaliyah took an email straight up to the captain. #grant_fact:hs_brooks_p
 }
--> hub.topics
+-> hub.rumours
 
 === rumour_karimi ===
 ~ se_intel_hs_karimi_k = true
@@ -227,7 +232,7 @@ Ingrid Solheim: Hamid has the best eyes on either ship.
 - else:
     Ingrid Solheim: Hamid packed wet clothes and a torch. Nothing else. #grant_fact:hs_karimi_k
 }
--> hub.topics
+-> hub.rumours
 
 === reminder ===
 Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
