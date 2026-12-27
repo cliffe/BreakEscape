@@ -3,9 +3,9 @@
 module BreakEscape
   # Personal quests, step evidence (docs: tmp/handover/eh/plans/PERSONAL_QUESTS_PLAN.md, 1.3).
   #
-  # A quest step is ticked when the server already holds its evidence. Nothing is ticked from a cell
-  # claim. This concern is the one reader of that evidence: `quest_evidence_met?(kind, id)` answers for
-  # the nine kinds, from records the server wrote itself, and stores nothing. It is read-only, so the
+  # A quest step is ticked when the server already holds its evidence. A browser's cell claim alone ticks
+  # nothing: the server records a claimed cell as earned only after checking its route. This concern is the one reader of that evidence: `quest_evidence_met?(kind, id)` answers for
+  # the ten kinds, from records the server wrote itself, and stores nothing. It is read-only, so the
   # tick is computed when the case is read and adds no state.
   #
   # It also owns the one new record, `logsRead` (POST /log_read), written by `record_log_read!`.
@@ -20,10 +20,11 @@ module BreakEscape
   #   log_read        logsRead                                                 hard
   #   feed_fact       feedRevealed (served), then tapped (se_intel_) or shown (se_feed_read_)  hard on the serve, best-effort on the read
   #   talked          an ink-set global                                        best-effort (cheat policy)
+  #   cell            the case record's earned list                            as hard as the route that earned the cell
   module QuestEvidence
     extend ActiveSupport::Concern
 
-    EVIDENCE_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked].freeze
+    EVIDENCE_KINDS = %w[signed_in helpdesk_reset capture cracked unlocked held log_read feed_fact talked cell].freeze
     # Item types a bare-object `capture` step accepts as a capture device (a keylogger or a USB drop).
     CAPTURE_DEVICE_TYPES = %w[keylogger usb].freeze
 
@@ -78,6 +79,7 @@ module BreakEscape
       when 'log_read' then logs_read.include?(id)
       when 'feed_fact' then quest_feed_fact?(id)
       when 'talked' then global_true?(id) # the stored value: a scenario default of true must not tick at the start
+      when 'cell' then deduction_case? && deduction_earned_cells.include?(id)
       else false
       end
     end

@@ -73,7 +73,8 @@ module BreakEscape
                 'cracked' => ['crackedAccounts', ['x1']], 'log_read' => ['logsRead', ['x1']],
                 'helpdesk_reset' => ['accountResets', { 'x1' => { 'password' => true } }],
                 'capture' => ['seCaptures', { 'x1' => { 'targetId' => 'x1', 'proven' => true } }],
-                'held' => ['inventory', [ITEM.call('x1')]] }
+                'held' => ['inventory', [ITEM.call('x1')]],
+                'cell' => ['deduction', { 'earned' => ['x1'] }] }
       kinds.each do |kind, (key, value)|
         step = { 'kind' => kind, 'id' => 'x1' }
         assert_not game.deduction_quest_step_ticked?(step), "#{kind} before"
@@ -159,13 +160,14 @@ module BreakEscape
     test 'deduction_quest_step_ticked? and quest_evidence_met? agree for every kind in every state' do
       ids = { 'signed_in' => 'pq_laptop', 'helpdesk_reset' => ROSS, 'capture' => 'cap_x', 'cracked' => 'acct_x',
               'unlocked' => 'pq_case', 'held' => 'pq_ross_key', 'log_read' => 'pq_door_log',
-              'feed_fact' => 'pq_feed_x', 'talked' => 'pq_ross_talked' }
+              'feed_fact' => 'pq_feed_x', 'talked' => 'pq_ross_talked',
+              'cell' => 'pq_vale_w' }
       assert_equal QuestEvidence::EVIDENCE_KINDS.sort, ids.keys.sort
       assert_equal QuestEvidence::EVIDENCE_KINDS, DeductionQuests::STEP_KINDS
       states = [
         {},
         { 'signedInPcs' => ['pq_laptop'], 'unlockedObjects' => ['pq_case'], 'crackedAccounts' => ['acct_x'],
-          'logsRead' => ['pq_door_log'] },
+          'logsRead' => ['pq_door_log'], 'deduction' => { 'v' => 1, 'earned' => ['pq_vale_w'] } },
         { 'inventory' => [ITEM.call('pq_ross_key')], 'globalVariables' => { 'pq_ross_talked' => true, 'se_feed_read_pq_feed_x' => true },
           'accountResets' => { ROSS => { 'password' => true } }, 'seCaptures' => { 'cap_x' => { 'proven' => true } } },
         { 'inventory' => [ITEM.call('pq_ross_key').merge('clientAdded' => true)], 'accountResets' => { ROSS => { 'typed' => true } },
@@ -179,6 +181,71 @@ module BreakEscape
                        "#{kind} in #{state.keys}"
         end
       end
+    end
+
+    # `cell` steps: pq_vale_w is given two talk routes, from Nkem and from Ross.
+    def cell_game
+      mutate = lambda do |deduction, s|
+        s['social']['intelFacts']['pq_vale_w']['deduction']['routes'] =
+          [{ 'via' => 'npc', 'id' => NKEM }, { 'via' => 'npc', 'id' => ROSS }]
+        deduction['quests'][ROSS]['steps'][0] = { 'kind' => 'cell', 'id' => 'pq_vale_w', 'label' => 'x' }
+      end
+      game_for(mutate: mutate)
+    end
+
+    def claim_cell(game, fact, npc)
+      post deduction_fact_game_url(game), params: { fact: fact, via: 'npc', id: npc }, as: :json
+      assert_response :success
+      game.reload
+      response.parsed_body['granted']
+    end
+
+    test 'a cell step is unticked until the cell is earned, and ticks when it is earned by either of two routes' do
+      [NKEM, ROSS].each do |npc|
+        game = cell_game
+        assert_not game.quest_evidence_met?('cell', 'pq_vale_w')
+        assert_not game.deduction_quest_steps(ROSS).first
+        assert claim_cell(game, 'pq_vale_w', npc), npc
+        assert game.quest_evidence_met?('cell', 'pq_vale_w'), npc
+        assert game.deduction_quest_steps(ROSS).first, npc
+      end
+    end
+
+    test 'a refused claim, a hearsay claim and an unknown id tick no cell step' do
+      game = cell_game
+      assert_not claim_cell(game, 'pq_vale_w', VALE), 'no route from Vale'
+      assert_not game.quest_evidence_met?('cell', 'pq_vale_w')
+
+      assert claim_cell(game, 'pq_hs_vale_w', NKEM)
+      assert_includes game.player_state['earnedFacts'], 'pq_hs_vale_w'
+      assert_not game.quest_evidence_met?('cell', 'pq_hs_vale_w'), 'hearsay goes to earnedFacts only'
+
+      game.player_state['earnedFacts'] += %w[pq_vale_w nope]
+      assert_not game.quest_evidence_met?('cell', 'pq_vale_w'), 'earnedFacts is not the case record'
+      assert_not game.quest_evidence_met?('cell', 'nope')
+    end
+
+    test 'a cell step in a game with no deduction case is false and does not raise' do
+      game = Game.new(scenario_data: { 'rooms' => {} }, player_state: { 'deduction' => { 'earned' => ['x1'] } })
+      assert_not game.quest_evidence_met?('cell', 'x1')
+      assert_not game.deduction_quest_step_ticked?('kind' => 'cell', 'id' => 'x1')
+    end
+
+    test 'a cell step works as either side of `or`' do
+      game = cell_game
+      steps = [{ 'kind' => 'cell', 'id' => 'pq_vale_w', 'or' => { 'kind' => 'unlocked', 'id' => 'pq_case' } },
+               { 'kind' => 'unlocked', 'id' => 'none', 'or' => { 'kind' => 'cell', 'id' => 'pq_vale_w' } }]
+      steps.each { |step| assert_not game.deduction_quest_step_ticked?(step), step.inspect }
+      assert claim_cell(game, 'pq_vale_w', NKEM)
+      steps.each { |step| assert game.deduction_quest_step_ticked?(step), step.inspect }
+    end
+
+    test 'the client quest view and the step reads never name a cell step' do
+      game = cell_game
+      assert_not_includes JSON.generate(game.deduction_public_view(game.deduction_config)['quests']), 'pq_vale_w'
+      post deduction_quest_steps_game_url(game), as: :json
+      assert_response :success
+      assert_not_includes response.body, 'pq_vale_w'
     end
 
     test 'a client-forged item no longer ticks a held step, and a start item matches by id only' do
@@ -423,6 +490,28 @@ module BreakEscape
       assert_equal true, globals(game)['pq_ded_pq_vale_revealed']
       assert_equal 0, globals(game)['pq_gate_count']
       assert_nil globals(game)['pq_seal']
+    end
+
+    # B2: tideEvents.bringForward hangs on helped, so it is the cultist hand-in only
+    test 'helped is written on the cultist hand-in only, never for an innocent' do
+      game = handed(VALE, ['pq_slides'])
+      quest(game, VALE)
+      assert_equal true, globals(game)['pq_ded_pq_vale_helped']
+      innocent = handed(ROSS, ['pq_stick'])
+      quest(innocent, ROSS)
+      assert_nil globals(innocent)['pq_ded_pq_ross_helped']
+      assert_nil globals(innocent)['pq_ded_pq_ross_revealed']
+    end
+
+    test 'helped and lost are server-owned: a forged sync does not set them' do
+      game = game_for
+      %w[pq_ded_pq_vale_helped pq_ded_pq_ross_helped pq_ded_pq_vale_lost pq_ded_pq_ross_lost].each do |name|
+        assert game.server_owned_global_name?(name), name
+      end
+      put sync_state_game_url(game), params: { globalVariables: { pq_ded_pq_vale_helped: true, pq_ded_pq_ross_lost: true } },
+                                     as: :json
+      assert_nil globals(game)['pq_ded_pq_vale_helped']
+      assert_nil globals(game)['pq_ded_pq_ross_lost']
     end
 
     test 'a repeat hand-in replays and runs nothing twice' do
@@ -688,6 +777,43 @@ module BreakEscape
       assert_equal [true, true], steps[VALE]
       assert_equal [true, true], steps[ROSS]
       assert_equal [false, false], steps[NKEM]
+    end
+
+    # B2: roleSets.rules.questConfirm reaches the browser as the author wrote it, and reads the same in every deal
+    def confirm_setting(value)
+      ->(d, _s) { d['roleSets']['rules']['questConfirm'] = value }
+    end
+
+    test 'questConfirm: absent sends nothing; vouch and an own text reach the public view the same in every deal' do
+      assert_nil game_for.deduction_public_view(game_for.deduction_config)['questConfirm']
+      own = { 'heading' => 'Lend <item>?', 'body' => 'Sure?', 'confirm' => 'Lend it', 'cancel' => 'Not now', 'extra' => 'x' }
+      ['vouch', own].each do |setting|
+        views = %w[A B].map do |fx|
+          g = game_for(fixture: fx, mutate: confirm_setting(setting))
+          g.deduction_public_view(g.deduction_config)['questConfirm']
+        end
+        assert_equal views.first, views.last
+        assert_equal(setting == 'vouch' ? 'vouch' : own.except('extra'), views.first)
+      end
+      get scenario_game_url(game_for(mutate: confirm_setting('vouch')))
+      assert_equal 'vouch', response.parsed_body.dig('social', 'deduction', 'questConfirm')
+    end
+
+    test 'questConfirm: a malformed setting sends nothing' do
+      [true, 'yes', [], { 'body' => 'x' }, { 'body' => 'x', 'confirm' => 'y', 'cancel' => '' },
+       { 'body' => 'x', 'confirm' => 'y', 'cancel' => 'z', 'heading' => 3 }].each do |bad|
+        g = game_for(mutate: confirm_setting(bad))
+        assert_nil g.deduction_public_view(g.deduction_config)['questConfirm'], bad.inspect
+      end
+    end
+
+    test 'questConfirm leaves the hand-in route as it was: the server never asks' do
+      game = handed(ROSS, ['pq_stick'])
+      game.scenario_data['social']['deduction']['roleSets']['rules']['questConfirm'] = 'vouch'
+      game.save!
+      quest(game, ROSS)
+      assert_response :ok
+      assert_equal true, globals(game)['pq_ded_pq_ross_handed']
     end
 
     test 'quest_steps on another player\'s game is refused like the other per-game routes, and writes nothing' do

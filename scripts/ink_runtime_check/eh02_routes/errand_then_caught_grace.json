@@ -1,0 +1,13 @@
+{ "steps": [
+  {"note":"hand-in reveal, then knocked out: each speech once"},
+  {"talk":"grace","picks":[]},
+  {"set":{"pq_v_grace_taken":true,"pq_v_grace_ready":true}},
+  {"answer":{"pq_v_grace_handed":true,"pq_v_grace_revealed":true}},
+  {"talk":"grace","picks":["Here's your sealed","It's yours"]},
+  {"visits":{"quest_speech":1,"caught_speech":0}},
+  {"set":{"pq_v_grace_beaten":true}},
+  {"talk":"grace"},
+  {"visits":{"quest_speech":1,"caught_speech":1}},
+  {"talk":"grace"},
+  {"visits":{"quest_speech":1,"caught_speech":1}}
+] }

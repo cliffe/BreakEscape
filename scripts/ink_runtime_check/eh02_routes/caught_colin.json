@@ -1,0 +1,12 @@
+{ "steps": [
+  {"note":"knocked out as one of them"},
+  {"talk":"colin","picks":["eye out"]},
+  {"set":{"pq_v_colin_beaten":true}},
+  {"talk":"colin"},
+  {"visits":{"after_beaten":1,"caught_speech":1,"quest_speech":0}},
+  {"talk":"colin"},
+  {"visits":{"caught_speech":1}},
+  {"talk":"colin","reload":"page"},
+  {"visits":{"caught_speech":1}},
+  {"expect":{"v_colin_saw_ko":false}}
+] }

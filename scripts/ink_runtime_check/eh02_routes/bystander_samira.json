@@ -1,0 +1,16 @@
+{ "steps": [
+  {"note":"one line after someone else goes down, once only"},
+  {"talk":"samira","picks":[]},
+  {"visits":{"saw_ko":0}},
+  {"set":{"pq_v_rhys_beaten":true}},
+  {"talk":"samira"},
+  {"visits":{"saw_ko":1}},
+  {"expect":{"v_samira_saw_ko":true}},
+  {"talk":"samira"},
+  {"visits":{"saw_ko":1}},
+  {"set":{"pq_v_samira_wronged":false,"pq_v_colin_beaten":true}},
+  {"talk":"samira"},
+  {"visits":{"saw_ko":1}},
+  {"talk":"samira","reload":"wipe"},
+  {"visits":{"saw_ko":1}}
+] }

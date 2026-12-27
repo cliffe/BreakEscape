@@ -1,0 +1,11 @@
+{ "steps": [
+  {"note":"already holding the item: the offer is hidden and the hand-in shows"},
+  {"set":{"pq_v_rhys_ready":true}},
+  {"talk":"rhys","picks":[]},
+  {"notOffered":["Lost something"]},
+  {"offered":["got your memory card"]},
+  {"set":{"pq_v_rhys_ready":false,"pq_v_rhys_early":true}},
+  {"talk":"rhys","picks":[]},
+  {"notOffered":["Lost something"]},
+  {"offered":["found your memory card"]}
+] }

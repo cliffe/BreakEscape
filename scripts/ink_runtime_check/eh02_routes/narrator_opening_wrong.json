@@ -1,0 +1,6 @@
+{ "steps": [
+  {"talk":"hax","knot":"opening_call","picks":["get it wrong"]},
+  {"lines":{"Narrator":2}},
+  {"visits":{"opening_call.opening_end":1}},
+  {"expect":{"v_briefing_done":true}}
+] }

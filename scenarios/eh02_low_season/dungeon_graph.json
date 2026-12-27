@@ -1,0 +1,292 @@
+{
+  "scenario": "eh02_low_season",
+  "start_room": "lobby",
+  "nodes": [
+    {
+      "id": "door_staff_room",
+      "label": "Staff Only<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "staff_room",
+      "label": "Staff Only",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_room_15",
+      "label": "15<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "room_15",
+      "label": "15",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_room_16",
+      "label": "16<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "room_16",
+      "label": "16",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_room_17",
+      "label": "17<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "room_17",
+      "label": "17",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_room_18",
+      "label": "18<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "room_18",
+      "label": "18",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_promenade",
+      "label": "Promenade<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "promenade",
+      "label": "Promenade",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_desk_pc",
+      "label": "Office PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_stills_pc",
+      "label": "Camera recorder<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_samira_mail",
+      "label": "Guest PC: tour inbox<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_rhys_phone",
+      "label": "Rhys's phone<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_grace_laptop",
+      "label": "Grace's laptop<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_key_safe",
+      "label": "Key safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kitchen_hatch",
+      "label": "Hatch cupboard<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_tackle_box",
+      "label": "Tackle box<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lobby",
+      "label": "Guest House",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "back_office",
+      "label": "Back Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "landing_1",
+      "label": "Landing",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lounge",
+      "label": "Guest Lounge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "laundry",
+      "label": "Laundry",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "landing_2",
+      "label": "Landing",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "room_12",
+      "label": "12 (yours)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "landing_3",
+      "label": "Back Stairs",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_staff_room",
+      "to": "staff_room",
+      "soft": false
+    },
+    {
+      "from": "door_room_15",
+      "to": "room_15",
+      "soft": false
+    },
+    {
+      "from": "door_room_16",
+      "to": "room_16",
+      "soft": false
+    },
+    {
+      "from": "door_room_17",
+      "to": "room_17",
+      "soft": false
+    },
+    {
+      "from": "door_room_18",
+      "to": "room_18",
+      "soft": false
+    },
+    {
+      "from": "door_promenade",
+      "to": "promenade",
+      "soft": false
+    },
+    {
+      "from": "back_office",
+      "to": "lock_desk_pc",
+      "soft": false
+    },
+    {
+      "from": "back_office",
+      "to": "lock_stills_pc",
+      "soft": false
+    },
+    {
+      "from": "lounge",
+      "to": "lock_samira_mail",
+      "soft": false
+    },
+    {
+      "from": "lounge",
+      "to": "lock_rhys_phone",
+      "soft": false
+    },
+    {
+      "from": "lounge",
+      "to": "lock_grace_laptop",
+      "soft": false
+    },
+    {
+      "from": "kitchen",
+      "to": "lock_key_safe",
+      "soft": false
+    },
+    {
+      "from": "kitchen",
+      "to": "lock_kitchen_hatch",
+      "soft": false
+    },
+    {
+      "from": "laundry",
+      "to": "lock_tackle_box",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "back_office",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "landing_1",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lounge",
+      "soft": false
+    },
+    {
+      "from": "lounge",
+      "to": "kitchen",
+      "soft": false
+    },
+    {
+      "from": "kitchen",
+      "to": "laundry",
+      "soft": false
+    },
+    {
+      "from": "landing_1",
+      "to": "landing_2",
+      "soft": false
+    },
+    {
+      "from": "landing_1",
+      "to": "room_12",
+      "soft": false
+    },
+    {
+      "from": "landing_2",
+      "to": "landing_3",
+      "soft": false
+    }
+  ]
+}

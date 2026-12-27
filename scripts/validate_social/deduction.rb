@@ -2341,6 +2341,8 @@ module ValidateSocial
         fg = config.dig('accusation', 'finaleGlobals')
         fg.each_key { |k| globals << k.to_s } if fg.is_a?(Hash)
         quests.each_key { |s| globals.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
+        # B2: a cultist's hand-in and a lost fight
+        quests.each_key { |s| globals.push("pq_#{s}_helped", "pq_#{s}_lost") }
       end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
       # EH1 revolver (DeductionAccusation.shot_rounds_global): the rounds count, written only by the shot route
@@ -5179,10 +5181,10 @@ module ValidateSocial
 
     # DL51 (personal quests plan 4.6, "Fight behaviour"): nothing a member does in a fight may read a role. A member's
     # NPC record (hostile block, barks, chatter, event mappings, anything but the ink path and start knot) names no
-    # role global (`pq_*_revealed|beaten|wronged`, `pq_finale`) and no role word; the dealer writes none of these, and a
+    # role global (`pq_*_revealed|beaten|wronged|helped|lost`, `pq_finale`) and no role word; the dealer writes none of these, and a
     # fight cue that read one would show the role before the KO. The ink itself may read `_revealed`: it is true only
     # after the member's own reveal, which is public.
-    FIGHT_ROLE_READ = /pq_[a-z0-9_]*(?:revealed|beaten|wronged)|pq_finale|pq_wrong_ko_finale|roleSets|\b(?:cultist|guilty|innocent|dealt)\b/i.freeze
+    FIGHT_ROLE_READ = /pq_[a-z0-9_]*(?:revealed|beaten|wronged|helped|lost)|pq_finale|pq_wrong_ko_finale|roleSets|\b(?:cultist|guilty|innocent|dealt)\b/i.freeze
 
     def self.dl51(d)
       return [] unless d.ded['quests'].is_a?(Hash)

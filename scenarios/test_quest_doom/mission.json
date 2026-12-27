@@ -1,0 +1,10 @@
+{
+  "display_name": "Test: Quest hand-over and doom",
+  "description": "Three quests with their items already in your bag, the hand-over popup, an event brought forward by helping a cultist, deadlines held only by the Bell watcher's chat, and a lost fight.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "playtest": "not_ready",
+  "estimated_duration_minutes": 15,
+  "test_type": "quest_doom",
+  "test_objective": "Check questConfirm, bringForward, graceNpc and the pq_<s>_lost record in a browser"
+}

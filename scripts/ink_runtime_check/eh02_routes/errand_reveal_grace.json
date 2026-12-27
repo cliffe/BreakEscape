@@ -1,0 +1,14 @@
+{ "steps": [
+  {"note":"errand done, the hand-in reveals them"},
+  {"talk":"grace","picks":[]},
+  {"set":{"pq_v_grace_taken":true,"pq_v_grace_ready":true}},
+  {"answer":{"pq_v_grace_handed":true,"pq_v_grace_revealed":true}},
+  {"talk":"grace","picks":["Here's your sealed","It's yours"]},
+  {"tags":{"quest:v_grace":1}},
+  {"expect":{"pq_v_grace_handed":true,"pq_v_grace_revealed":true}},
+  {"visits":{"quest_speech":1,"found_out_lines":1}},
+  {"talk":"grace"},
+  {"visits":{"quest_speech":1}},
+  {"talk":"grace","reload":"page"},
+  {"visits":{"quest_speech":1}}
+] }

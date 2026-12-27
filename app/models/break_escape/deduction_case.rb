@@ -240,6 +240,17 @@ module BreakEscape
       filtered
     end
 
+    # roleSets.rules.questConfirm: "vouch", or { body, confirm, cancel } strings with an optional heading. Anything
+    # else is nil (no popup, as before). Only these keys reach the browser.
+    def self.quest_confirm_setting(config)
+      qc = config.is_a?(Hash) ? config.dig('roleSets', 'rules', 'questConfirm') : nil
+      return 'vouch' if qc == 'vouch'
+      return nil unless qc.is_a?(Hash) && %w[body confirm cancel].all? { |k| qc[k].is_a?(String) && qc[k].strip != '' }
+      return nil if qc.key?('heading') && !qc['heading'].is_a?(String)
+
+      qc.slice('heading', 'body', 'confirm', 'cancel')
+    end
+
     def deduction_public_view(config)
       view = config.slice(*PUBLIC_KEYS).deep_dup
       if config['stakes'].is_a?(Hash)
@@ -262,6 +273,9 @@ module BreakEscape
           pub
         end
       end
+      # B2: the hand-over warning. The scenario's own setting, the same for every suspect, so it names no role.
+      qc = DeductionCase.quest_confirm_setting(config)
+      view['questConfirm'] = qc unless qc.nil?
       view['skeleton'] = deduction_skeleton
       # A constant flag, never an id, because an id names the deal: each game holds only its own deal's hearsay card.
       # It follows roleSets being declared, so it reads the same in every deal of a scenario. With it, #grant_fact on a
@@ -621,6 +635,8 @@ module BreakEscape
           fg = config.dig('accusation', 'finaleGlobals')
           fg.each_key { |k| names << k.to_s } if fg.is_a?(Hash)
           config['quests'].each_key { |s| names.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
+          # B2: a cultist's hand-in (deduction_complete_quest!) and a lost fight (apply_lost_fight!)
+          config['quests'].each_key { |s| names.push("pq_#{s}_helped", "pq_#{s}_lost") }
         end
         deduction_actions_of_type(config, 'set_global').each { |a| names << a['key'].to_s if a['key'].present? }
         # EH1 revolver: the rounds count, written only by the shot route and the run's seed

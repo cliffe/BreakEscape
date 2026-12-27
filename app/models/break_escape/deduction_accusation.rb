@@ -784,6 +784,8 @@ module BreakEscape
       earn_cells!(cells, fade_check: false) if cells.any?
       globals = { "pq_#{suspect}_#{guilty ? 'beaten' : 'wronged'}" => true }
       globals["pq_#{suspect}_revealed"] = true if guilty
+      # A fight lost earlier is superseded in the same save: at most one of lost, beaten and wronged is true
+      globals["pq_#{suspect}_lost"] = false if global_true?("pq_#{suspect}_lost")
       globals['pq_wrong_ko_finale'] = true if !guilty && deduction_accusation_config['wrongKoTriggersFinale'] == true
       write_server_globals!(globals)
       quest = deduction_quests[suspect]
@@ -816,6 +818,8 @@ module BreakEscape
 
       token = lost_token(suspect)
       deduction_accusations[suspect]['lostToken'] = token
+      # B2: a record of the loss only, for the ink; the accusation and every call stay as the lost state leaves them
+      write_server_globals!("pq_#{suspect}_lost" => true)
       effects = run_deduction_actions!(Array(deduction_accusation_config['onLost']), token)
       save!
       { status: :ok, body: { ok: true, lost: true, case: deduction_client_case, effects: effects } }
