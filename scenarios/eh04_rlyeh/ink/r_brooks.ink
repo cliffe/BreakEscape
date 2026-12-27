@@ -41,6 +41,7 @@ VAR brooks_found_seen = false
 
 VAR brooks_left = false
 VAR brooks_lost_seen = false
+VAR brooks_errand_heard = false
 VAR pq_finale = false
 
 === function brooks_done() ===
@@ -79,7 +80,8 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 -> topics
 
 = topics
-+ {not pq_brooks_taken and not pq_brooks_lost} [Is there anything you need?] -> errand
++ {not pq_brooks_taken and not pq_brooks_lost and not brooks_errand_heard} [Is there anything you need?] -> errand
++ {not pq_brooks_taken and not pq_brooks_lost and brooks_errand_heard} [About the printout.] -> errand
 + {not brooks_done() and not brooks_job_heard} [What's wrong with the engine?] -> job
 + {not brooks_done() and se_intel_brooks_e and not brooks_asked_e} [About the engine room.] -> ask_e
 + {not brooks_done() and se_intel_brooks_c and not brooks_asked_c} [About the camp ashore.] -> ask_c
@@ -93,23 +95,36 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 + [I'll leave you to it.]
     ~ brooks_left = true
     #exit_conversation
-    { brooks_done():
+    {
+    - brooks_done():
         Aaliyah Brooks: Off you go.
-    - else:
+    - not pq_brooks_lost:
         Aaliyah Brooks: Ta. Shout if anything starts smoking.
     }
     -> hub.topics
 
+// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the printout.
 === errand ===
-#set_global:pq_brooks_taken:true
-~ pq_brooks_taken = true
 { pq_brooks_early or pq_brooks_ready:
+    #set_global:pq_brooks_taken:true
+    ~ pq_brooks_taken = true
     Aaliyah Brooks: That's the email with the engine login. I want that in front of me.
     -> hub.topics
 }
-Aaliyah Brooks: The 08:40 email reset the engine login, and I never wrote the new one down.
-Aaliyah Brooks: It prints from the bridge PC. I'm not leaving this door, so bring it me on paper.
--> hub.topics
+{ brooks_errand_heard:
+    Aaliyah Brooks: The 08:40 email, printed. The bridge PC's got it.
+- else:
+    ~ brooks_errand_heard = true
+    Aaliyah Brooks: The 08:40 email reset the engine login, and I never wrote the new one down.
+    Aaliyah Brooks: It prints from the bridge PC. I'm not leaving this door, so bring it me on paper.
+}
++ [I'll bring it.]
+    #set_global:pq_brooks_taken:true
+    ~ pq_brooks_taken = true
+    Aaliyah Brooks: Ta. You know where I'll be.
+    -> hub.topics
++ [Maybe later.]
+    -> hub.topics
 
 === job ===
 ~ brooks_job_heard = true
@@ -240,10 +255,27 @@ Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === after_wronged ===
+-> wronged_speech ->
+-> hub.topics
+
+=== wronged_speech ===
 ~ brooks_wronged_seen = true
 Aaliyah Brooks: Seven people had that login, and you picked me.
 Aaliyah Brooks: When the engine plays up, don't come asking.
--> hub.topics
+->->
+
+// Opened 5 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// closes silently if the fight has not settled either way.
+=== ko_scene ===
+{
+- pq_brooks_beaten and not brooks_beaten_seen:
+    ~ brooks_beaten_seen = true
+    -> caught_speech ->
+- pq_brooks_wronged and not brooks_wronged_seen:
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // Her speech once she is put down as one of them (LORE_LINES_EH04 4.2).
 === caught_speech ===

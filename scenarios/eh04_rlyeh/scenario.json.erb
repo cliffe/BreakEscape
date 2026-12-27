@@ -534,6 +534,15 @@ v_objs = {
                v_slips_in.call('contact_sheet'))
   ]
 }
+# K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 5 s later, once. No condition:
+# the beaten or wronged global is written after the fight settles, and ko_scene closes silently if neither is set.
+v_ko = lambda do |npc|
+  h = npc.is_a?(String) ? JSON.parse(npc) : npc
+  h['eventMappings'] = (h['eventMappings'] || []) +
+                       [{ 'eventPattern' => "npc_ko:#{h['id']}", 'onceOnly' => true, 'delayMs' => 5000,
+                          'conversationMode' => 'person-chat', 'targetKnot' => 'ko_scene' }]
+  JSON.generate(h)
+end
 %>
 
   "rooms": {
@@ -541,10 +550,10 @@ v_objs = {
       "type": "room_aes_ops", "door_sign": "Bridge",
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
-        <%= v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3.25, 4) %>,
-        <%= v_crew.call('ito', 'Jun Ito', 'jun_ito', 7, 4,
+        <%= v_ko.call(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3.25, 4)) %>,
+        <%= v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 7, 4,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
-                 'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }]) %>,
+                 'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }])) %>,
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
@@ -604,11 +613,11 @@ v_objs = {
       "type": "room_lw_kitchen", "door_sign": "Mess",
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
-        <%= v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 7, 5) %>,
-        <%= v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 3, 4,
+        <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 7, 5)) %>,
+        <%= v_ko.call(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 3, 4,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.',
-                 'text' => "Survey laptop: #{v_bell_password}" }]) %>,
+                 'text' => "Survey laptop: #{v_bell_password}" }])) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 7, "y": 7.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit') %>,
@@ -649,9 +658,9 @@ v_objs = {
       "outdoor": { "openSides": ["south"] },
       "connections": { "east": "bridge", "west": "basin", "north": "run_deck" },
       "npcs": [
-        <%= v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 5, 5,
+        <%= v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 5, 5,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
-                 'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' }]) %>
+                 'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' }])) %>
       ],
       "objects": <%= v_objs["open_deck"].to_json %>
     },

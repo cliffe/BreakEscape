@@ -41,6 +41,7 @@ VAR bell_wronged_seen = false
 VAR bell_found_seen = false
 VAR bell_left = false
 VAR bell_lost_seen = false
+VAR bell_errand_heard = false
 VAR pq_finale = false
 
 === function bell_done() ===
@@ -79,7 +80,8 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
 -> topics
 
 = topics
-+ {not pq_bell_taken and not pq_bell_lost} [Is there anything you need?] -> errand
++ {not pq_bell_taken and not pq_bell_lost and not bell_errand_heard} [Is there anything you need?] -> errand
++ {not pq_bell_taken and not pq_bell_lost and bell_errand_heard} [About your survey stick.] -> errand
 + {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop?] -> password
 + {not bell_done() and not bell_job_heard} [What are you surveying?] -> job
 + {not bell_done() and se_intel_bell_e and not bell_asked_e} [About the engine room.] -> ask_e
@@ -94,23 +96,36 @@ Dr Marcus Bell: Marcus Bell, surveyor. I'm calling the depths up to the bridge, 
 + [I'll leave you to it.]
     ~ bell_left = true
     #exit_conversation
-    { bell_done():
+    {
+    - bell_done():
         Dr Marcus Bell: Goodbye.
-    - else:
+    - not pq_bell_lost:
         Dr Marcus Bell: Thank you. Mind the cables.
     }
     -> hub.topics
 
+// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the stick.
 === errand ===
-#set_global:pq_bell_taken:true
-~ pq_bell_taken = true
 { pq_bell_early or pq_bell_ready:
+    #set_global:pq_bell_taken:true
+    ~ pq_bell_taken = true
     Dr Marcus Bell: Is that my survey stick? Those are my ranges. I'd like them back, please.
     -> hub.topics
 }
-Dr Marcus Bell: The bridge wants a depth from me every half minute. If I stop, I lose the count.
-Dr Marcus Bell: My ranges are on a USB stick by my laptop. Could you pass it to me?
--> hub.topics
+{ bell_errand_heard:
+    Dr Marcus Bell: The USB stick with my ranges. It's by the laptop.
+- else:
+    ~ bell_errand_heard = true
+    Dr Marcus Bell: The bridge wants a depth from me every half minute. If I stop, I lose the count.
+    Dr Marcus Bell: My ranges are on a USB stick by my laptop. Could you pass it to me?
+}
++ [I'll bring it.]
+    #set_global:pq_bell_taken:true
+    ~ pq_bell_taken = true
+    Dr Marcus Bell: Thank you. I'll keep counting.
+    -> hub.topics
++ [Maybe later.]
+    -> hub.topics
 
 === password ===
 #set_global:bell_pw_given:true
@@ -248,10 +263,27 @@ Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === after_wronged ===
+-> wronged_speech ->
+-> hub.topics
+
+=== wronged_speech ===
 ~ bell_wronged_seen = true
 Dr Marcus Bell: I was sent a chart, and I didn't trust it. That's all I did.
 Dr Marcus Bell: I hope your soundings are better than your judgement.
--> hub.topics
+->->
+
+// Opened 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
+// closes silently if the fight has not settled either way.
+=== ko_scene ===
+{
+- pq_bell_beaten and not bell_beaten_seen:
+    ~ bell_beaten_seen = true
+    -> caught_speech ->
+- pq_bell_wronged and not bell_wronged_seen:
+    -> wronged_speech ->
+}
+#exit_conversation
+-> END
 
 // His speech once he is put down as one of them (LORE_LINES_EH04 4.3).
 === caught_speech ===
