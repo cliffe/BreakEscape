@@ -15,7 +15,7 @@
  */
 import { glimpseDepth } from './glimpse.js';
 import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, clipBelow, drawFoam, drawSky, drawSeaSpecks,
-    drawPuff, stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, replayMist, dustAt, drawGateway, drawFoamRing } from './cthulhu-scenery.js';
+    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, replayMist, dustAt, drawGateway, drawFoamRing } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
@@ -385,9 +385,13 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (!visible) return { iL, iR, sink, gone };
         if (!shut) {
             drawGateway(vault, gL, gR, lineY, 1, { glow: 0.75 * (1 - smooth(k / 0.3)) });
-            if (aEye > 0 && aBody < 1) {   // the eye shows first, lit, in the black
-                const e = PICTURE.eyeRight;
-                drawPuff(g, left + e.x + e.w / 2, top + e.y + e.h / 2, 14, C.eye, 0.35 * aEye * (1 - aBody));
+            if (aEye > 0) {   // his own eye (the eye_right layer) shows first in the black, with a small dim glow round it
+                const e = PICTURE.eyeRight, x0 = left + e.x - 4, y0 = top + e.y - 4, x1 = left + e.x + e.w + 4, y1 = top + e.y + e.h + 4;
+                g.fillStyle(C.eye, 0.16 * aEye * (1 - 0.5 * aBody));
+                for (let y = y0 - (y0 & 1); y < y1; y += 2) for (let x = x0 - (x0 & 1); x < x1; x += 2) {
+                    const edge = x < x0 + 4 || x >= x1 - 4 || y < y0 + 4 || y >= y1 - 4;
+                    if (edge && ((x + y) >> 1) & 1 && y < lineY - 2) g.fillRect(x, y, 2, 2);
+                }
             }
             drawFoam(g, iL, iR, lineY, t, { reduced, alpha: 0.8 });
         }
