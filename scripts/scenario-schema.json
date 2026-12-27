@@ -1882,6 +1882,17 @@
             "default": false,
             "description": "Opt out of the knockout hold. By default a timer that comes due while the player is knocked out (or Respawn is under way) waits, its clock reading 00:00, and fires once the player is up, the Mission Brief has closed and no chat, notes screen, modal or VM view is open (a timer restored overdue by a reload waits the same way). True fires on time under the KO card, as before (a timer that must end the run while the player is down)."
           },
+          "resumeNote": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["actions"],
+            "properties": {
+              "actions": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/action" }, "description": "Run once (applyActions), usually a hint saying what is still pending." },
+              "condition": { "type": "string", "description": "Also needed (globalVars form), besides the timer's own condition." },
+              "minRemainingMs": { "type": "integer", "minimum": 0, "default": 0, "description": "Sent only if the timer has at least this long left; closer than that, the timer's own beat speaks instead." }
+            },
+            "description": "After a reload that restored this timer still counting, say so once: on the first frame a held beat could fire (Mission Brief closed, player up and not busy), after the timers, only if the timer has not fired or been cancelled and its condition holds. A timer restored overdue, or one that came due under the brief, fires instead and the note is dropped, so the two never contradict. Memory only."
+          },
           "idleForMs": {
             "type": "integer",
             "minimum": 1,
