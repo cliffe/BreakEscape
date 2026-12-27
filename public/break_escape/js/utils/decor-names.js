@@ -3,11 +3,11 @@
 // toast title. Both read the asset key through decorWords, so title and text agree.
 
 // Room-set codes that lead an asset key ("aes_tool_trolley1"): dropped, they are not nouns.
-// lw_/aw_/se_ and m09_/m10_ (any m plus two digits) are mission and set codes; camp_<letter>_ is a campaign art set. The prefix needs
+// lw_/aw_/se_ and m09_/m10_ (any m plus two digits) are mission and set codes; camp_<letter>_ is a campaign art set, eh03_/eh03a_ a ship room set. The prefix needs
 // its underscore, so security_monitor1 and server_rack1 are not eaten by se_. "lodge" (lodge_cable1) is a real word, so it is left alone.
 // "office-misc-" (office-misc-fan2, also with underscores) is a set prefix too. "lodge_gb_" is the lodge tileset prefix
 // (lodge_gb_coat_hooks1); plain "lodge_" stays because the lodge is part of the name there.
-export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2}|camp_[a-z])_|lodge_gb_|office[_-]misc[_-])/i;
+export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2}|eh\d{2}[a-z]?|camp_[a-z])_|lodge_gb_|office[_-]misc[_-])/i;
 
 // Facing words anywhere after the first word ("hospital_chair_north", "aw_chair_north_slate1").
 // Left/right/side mirror one prop ("torch_left", "chair_waiting_right"); one-to-ten and alpha/beta/gamma
@@ -193,6 +193,73 @@ const DECOR_KEY_OVERRIDE = {
     camp_t_cups: 'cup dispenser',
     camp_t_linen_parked: 'linen cart',
     camp_t_screen: 'privacy screen',
+    // eh03 ship rooms: whole keys (lower case, trailing digits gone), named for what the sprite shows
+    eh03_helm: "ship's wheel", eh03_red_bulkhead: 'red bulkhead lamp', eh03g_bulkhead: 'bulkhead lamp',
+    eh03a_captain_armchair: "captain's armchair", eh03a_captain_basin: "captain's washbasin",
+    eh03a_captain_books: "captain's bookcase", eh03a_captain_bucket: 'bucket', eh03a_captain_bunk: "captain's bunk",
+    eh03a_captain_chair: "captain's chair", eh03a_captain_charts: 'charts', eh03a_captain_clock: 'clock',
+    eh03a_captain_crate: 'crate with a bottle and mug', eh03a_captain_desk: "captain's desk",
+    eh03a_captain_duffel: 'duffel bag', eh03a_captain_floorbooks: 'pile of books', eh03a_captain_greatcoat: 'greatcoat',
+    eh03a_captain_lifejacket: 'lifejacket', eh03a_captain_locker: "captain's locker",
+    eh03a_captain_newspaper: 'newspaper', eh03a_captain_oilskin: 'oilskin coat', eh03a_captain_seaboots: 'sea boots',
+    eh03a_captain_seachest: 'sea chest', eh03a_captain_sickstool: 'stool with a bottle and glass',
+    eh03a_captain_slippers: 'slippers', eh03a_radio_bench: 'radio workbench', eh03a_radio_boxbig: 'large cardboard box',
+    eh03a_radio_boxsmall: 'small cardboard box', eh03a_radio_bucket: 'bucket', eh03a_radio_chair: 'chair',
+    eh03a_radio_clock: 'clock', eh03a_radio_crate: 'crate with a flask and mug', eh03a_radio_floorcoil: 'coil of cable',
+    eh03a_radio_headset: 'headset', eh03a_radio_manuals: 'manuals', eh03a_radio_papers: 'papers',
+    eh03a_radio_parts: 'box of parts', eh03a_radio_roster: 'duty roster', eh03a_radio_sparecoil: 'spare cable',
+    eh03a_radio_spares: 'spares shelves', eh03a_radio_spool: 'cable spool', eh03a_radio_toolbox: 'toolbox',
+    eh03b_bitts: 'mooring bollards', eh03b_chain_heap: 'heap of chain', eh03b_crates: 'covered crates',
+    eh03b_drums: 'strapped drums', eh03b_lifejackets: 'stack of lifejackets',
+    eh03b_mooring_coil: 'coil of mooring rope', eh03b_vent_cowl: 'air vent', eh03b_vent_mushroom: 'air vent',
+    eh03b_winch_angled: 'winch', eh03c_bucket_water: 'bucket of water', eh03c_chest_wood: 'wooden chest',
+    eh03c_corridor_boots: 'boots', eh03c_corridor_breaker: 'breaker box', eh03c_corridor_cabledrum: 'cable drum',
+    eh03c_corridor_coat_a: 'coat', eh03c_corridor_coat_b: 'coat', eh03c_corridor_crate: 'metal case on a crate',
+    eh03c_corridor_extinguisher: 'fire extinguisher', eh03c_corridor_firebuckets: 'fire buckets',
+    eh03c_corridor_hose: 'coiled hose', eh03c_corridor_hosereel: 'hose reel', eh03c_corridor_kitbag: 'kitbag',
+    eh03c_corridor_lamp: 'wall lamp', eh03c_corridor_lantern: 'lantern', eh03c_corridor_lifejacket: 'lifejacket',
+    eh03c_corridor_lockers: 'lockers', eh03c_corridor_mop: 'mop', eh03c_corridor_mopbucket: 'mop bucket',
+    eh03c_corridor_rucksack: 'rucksack', eh03c_corridor_souwester: "sou'wester",
+    eh03c_corridor_thermometer: 'thermometer', eh03c_corridor_ventfan: 'vent fan',
+    eh03c_engine_bench: 'engine room workbench', eh03c_engine_bucket: 'bucket',
+    eh03c_engine_console: 'engine control panel', eh03c_engine_diesel_a: 'diesel engine',
+    eh03c_engine_diesel_b: 'diesel engine', eh03c_engine_drums: 'oil drums',
+    eh03c_engine_extinguisher: 'fire extinguisher', eh03c_engine_filters: 'filters',
+    eh03c_engine_generator: 'generator', eh03c_engine_gloves: 'work gloves', eh03c_engine_hardhat: 'hard hat',
+    eh03c_engine_hosecoil: 'coiled hose', eh03c_engine_manifold: 'pipes and valves', eh03c_engine_pump: 'pump',
+    eh03c_engine_rags: 'rags', eh03c_engine_receiver: 'air tank', eh03c_engine_spares: 'spare parts rack',
+    eh03c_engine_switchgear: 'switchgear', eh03c_engine_thermos: 'thermos flask',
+    eh03c_engine_toolbench: 'tool cabinet', eh03c_engine_toolbox: 'toolbox', eh03d_bitts: 'mooring bollards',
+    eh03d_container: 'shipping container', eh03d_container_b: 'shipping container', eh03d_mast: 'floodlight mast',
+    eh03d_mast_m: 'floodlight mast', eh03d_vent: 'air vent', eh03d_vent_m: 'air vent', eh03d_windlass: 'anchor winch',
+    eh03d_windlass_m: 'anchor winch', eh03e_mess_bench_an: 'bench', eh03e_mess_bench_as: 'bench',
+    eh03e_mess_bench_bn: 'bench', eh03e_mess_bench_bs: 'bench', eh03e_mess_boots: 'boots',
+    eh03e_mess_boxes: 'cardboard boxes', eh03e_mess_bucket: 'bucket', eh03e_mess_calendar: 'calendar',
+    eh03e_mess_clock: 'clock', eh03e_mess_coat_a: 'coat', eh03e_mess_coat_b: 'coat', eh03e_mess_coat_c: 'coat',
+    eh03e_mess_cot: 'bench with folded cloths', eh03e_mess_cotbottle: 'bottle', eh03e_mess_counter: 'galley counter',
+    eh03e_mess_extinguisher: 'fire extinguisher', eh03e_mess_fridge: 'fridge',
+    eh03e_mess_lifebuoy: 'weathered lifebuoy', eh03e_mess_newspaper: 'newspaper', eh03e_mess_noticeboard: 'noticeboard',
+    eh03e_mess_potatoes: 'bowl of potatoes', eh03e_mess_shelving: 'shelving', eh03e_mess_slippers: 'slippers',
+    eh03e_mess_stool: 'stool with a bowl and mug', eh03e_mess_table_a: 'mess table', eh03e_mess_table_b: 'mess table',
+    eh03f_beatrix_book_floor: "Beatrix's book", eh03f_beatrix_books_floor: "Beatrix's books",
+    eh03f_beatrix_boots: "Beatrix's boots", eh03f_beatrix_bunk: "Beatrix's bunk", eh03f_beatrix_desk: "Beatrix's desk",
+    eh03f_beatrix_kettle: "Beatrix's kettle", eh03f_beatrix_locker: "Beatrix's locker",
+    eh03f_conor_bottle: "Conor's water bottle", eh03f_conor_bunk: "Conor's bunk", eh03f_conor_chest: "Conor's chest",
+    eh03f_conor_dumbbell_a: "Conor's dumbbell", eh03f_conor_dumbbell_b: "Conor's dumbbell",
+    eh03f_conor_locker: "Conor's locker", eh03f_conor_rucksack: "Conor's rucksack", eh03f_conor_socks: "Conor's socks",
+    eh03f_conor_trainers: "Conor's trainers", eh03f_dev_amp: "Dev's amplifier", eh03f_dev_bedroll: "Dev's bedroll",
+    eh03f_dev_book: "Dev's book", eh03f_dev_bunk: "Dev's bunk", eh03f_dev_chest: "Dev's chest",
+    eh03f_dev_locker: "Dev's locker", eh03f_dev_socks: "Dev's socks", eh03f_dev_trainers: "Dev's trainers",
+    eh03f_joan_bunk: "Joan's bunk", eh03f_joan_chest: "Joan's chest", eh03f_joan_locker: "Joan's locker",
+    eh03f_joan_slippers: "Joan's slippers", eh03f_joan_stool: "Joan's stool", eh03f_joan_wool: "Joan's wool",
+    eh03f_luis_boots: "Luis's boots", eh03f_luis_bunk: "Luis's bunk", eh03f_luis_desk: "Luis's desk",
+    eh03f_luis_kitbag: "Luis's kitbag", eh03f_luis_locker: "Luis's locker", eh03f_luis_plate: "Luis's plate",
+    eh03f_luis_souwester: "Luis's sou'wester", eh03g_chain: 'hanging chain', eh03g_fenders: 'tyre fenders',
+    eh03g_hoist: 'chain hoist', eh03g_netted: 'netted cargo', eh03g_sheeted: 'sheeted cargo', eh03h_boots: 'boots',
+    eh03h_bucket: 'bucket of water', eh03h_chart_bin: 'chart holder', eh03h_clock: 'clock',
+    eh03h_console: 'control panel', eh03h_crate: 'crate with a flask and mug', eh03h_extinguisher: 'fire extinguisher',
+    eh03h_kitbag: 'kitbag', eh03h_lantern: 'lantern', eh03h_lifejackets: 'stack of lifejackets', eh03h_locker: 'locker',
+    eh03h_logs: 'log books', eh03h_parka_chair: 'chair with a parka',
 };
 
 // lodge_gb_* keys: the tileset prefix is dropped, and where the bare word says little the name says what the sprite shows
@@ -308,26 +375,27 @@ export function decorTypeKey(imageName) {
 // A trailing facing or variant letter is dropped too: "hospital_chair_north" -> "A hospital chair."
 export function describeDecor(name) {
     const words = decorWords(name) || 'object';
-    // "Mr Ahmed's bed." names its owner, so it takes no article.
-    if (/^(Mr|Mrs|Ms|Dr) [^ ]+'s /.test(words)) return `${words}.`;
+    // "Mr Ahmed's bed." and "Joan's bunk." name their owner, so they take no article.
+    if (/^((Mr|Mrs|Ms|Dr) [^ ]+|Beatrix|Conor|Dev|Joan|Luis)'s /.test(words)) return `${words}.`;
     return `${decorArticle(words)} ${words}.`;
 }
 
 // Singular -s words, and abbreviations that end in s ("ups cabinet" is one cabinet).
 const SINGULAR_S = /^(ups|ats|bms|hvs|pcs|gas|glass|canvas|class|bus|news|chassis|mattress|dress|press|cross|hss|ms|mrs|ss|us|iris|lens|oasis|virus)$/i;
 // Mass nouns and pair nouns that have no "a"/"an".
-const MASS_WORD = /^(ash|shelving|switchgear|property|bunting|stationery|equipment|rubbish|litter|hardware|furniture|luggage|paperwork|cutlery|glassware|foliage|scissors|pliers|tongs|binoculars|spectacles|sunglasses|trousers|jeans)$/i;
+const MASS_WORD = /^(ash|shelving|switchgear|property|bunting|cargo|wool|stationery|equipment|rubbish|litter|hardware|furniture|luggage|paperwork|cutlery|glassware|foliage|scissors|pliers|tongs|binoculars|spectacles|sunglasses|trousers|jeans)$/i;
 const LABELLED_FIRST_WORD = /^(sign|poster|whiteboard|room|notice|banner|plaque|label)$/i;
 function isPluralWord(w) {
     return /[a-z]{2}s$/i.test(w) && !/(ss|us|is)$/i.test(w) && !SINGULAR_S.test(w);
 }
 
 // "A"/"An" for one thing, "Some" for plurals and mass nouns ("Some pens.", "Some scissors.").
-// The head noun is the last word ("coat hooks", "pegboard tools"). Authored text never goes
+// The head noun is the last word ("coat hooks", "pegboard tools"), or the last before "of"/"with" ("bowl of potatoes"). Authored text never goes
 // through here, so a scenario that wants another article writes its own observation.
 export function decorArticle(words) {
     const list = String(words).trim().split(/\s+/);
-    const last = list[list.length - 1];
+    const head = String(words).trim().split(/\s+(?:of|with)\s+/)[0].split(/\s+/);
+    const last = head[head.length - 1];
     // "sign accounts", "poster ears", "room hq servers": the first word is the one thing, the rest labels it
     if (list.length > 1 && LABELLED_FIRST_WORD.test(list[0])) return startsWithVowelSound(list[0]) ? 'An' : 'A';
     // The head noun is the last word: "flowers bed" is a bed ("A flowers bed."), "coat hooks" are hooks.
