@@ -1,0 +1,10 @@
+{
+  "display_name": "Eldritch Hacker: Low Season",
+  "description": "A boarding house in a seaside town out of season. Some of the guests answer to something in the sea. Find out who before you go to bed.",
+  "difficulty_level": 2,
+  "secgen_scenario": null,
+  "collection": "eldritch_hacker",
+  "ui_theme": "eldritch",
+  "playtest": "not_ready",
+  "scoring": "tasks"
+}
