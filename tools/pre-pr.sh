@@ -9,6 +9,7 @@
 #   tools/pre-pr.sh --picks      print the plan and the JS and Rails tests it would run, then
 #                                exit 0; runs no test (it does run scenario-tests.rb)
 #   tools/pre-pr.sh --quick      static checks, plus the few JS tests that name a changed scenario folder
+#                                and the T5 goldens of a changed mission that has them
 #   tools/pre-pr.sh --apply      same as the default (accepted for callers that
 #                                treat a dry run as the default of other scripts)
 #   tools/pre-pr.sh --base REF   compare against REF (default origin/main)
@@ -60,13 +61,18 @@
 #                    combat JS or the golden itself changed
 #
 # --quick still runs the static gates (validator, routes, drift, graphs, rubocop,
-# golden, trailer scan, test greps) and skips the Rails tests and the JS picks above. When a file under
+# golden, trailer scan, test greps) and skips the Rails tests (bar the T5 goldens below) and the JS picks above. When a file under
 # scenarios/<folder>/ changed (not scenarios/ink or scenarios/compiled) it still runs the test/js files that
 # name that folder, plus ops-unchanged-validator.test.mjs and the quick tests that read every scenario
 # (QUICK_ALWAYS), one at a time with plain node, and prints which. Those tests quote a scenario's text or
 # count its warnings, so a wording change can fail them. At most PRE_PR_QUICK_JS_CAP
 # files run: the ones that name the folder most often first, the slow ones (tools/test-js-slow-first.txt)
 # last. If it stops short, the js-tests row is a WARN and a "stopped short" line names what was left out.
+#
+# --quick also runs the saved "T5" goldens (row t5-goldens) when a changed scenario folder is listed in
+# DeductionT5::SCENARIOS (read from test/support/deduction_t5.rb, never copied here): the T5 tests for those
+# ids only, by name filter, in deduction_room_data_test.rb and deduction_bootstrap_test.rb. Other missions,
+# and a change to only mission.json or dungeon_graph.*, run nothing extra. A list that cannot be read, or a filter that runs no test, is a WARN.
 #
 # The ink routes, JS tests and Rails tests each run through tools/heavy-slot.sh, which lets two heavy
 # commands run at once on this machine, across all worktrees. A run that has to wait says so in one line.
@@ -545,9 +551,41 @@ print_quick_js() {
     printf '  not run: %s\n' "${QUICK_LEFT[@]}"
   fi
 }
+# ---- --quick: the saved T5 goldens of a changed mission ----
+T5_LIST=test/support/deduction_t5.rb
+T5_TESTS=(test/controllers/break_escape/deduction_room_data_test.rb
+  test/controllers/break_escape/deduction_bootstrap_test.rb)
+T5_CHANGED=()
+T5_IDS=()
+T5_UNREAD=0
+pick_t5() {
+  local list id f
+  # The generated dungeon_graph.* and mission.json are in no golden: the answers they hold never read them.
+  for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+    case "$f" in scenarios/ink/* | scenarios/compiled/*) continue ;; esac
+    [[ "$f" =~ ^scenarios/([^/]+)/ ]] || continue
+    id="${BASH_REMATCH[1]}"
+    case "${f##*/}" in dungeon_graph.json | dungeon_graph.md | dungeon_graph.html | mission.json) continue ;; esac
+    T5_CHANGED+=("$id")
+  done
+  [ "${#T5_CHANGED[@]}" -gt 0 ] || return 0
+  mapfile -t T5_CHANGED < <(printf '%s\n' "${T5_CHANGED[@]}" | sort -u)
+  if ! list="$("$PRE_RUBY" -e 'load ARGV[0]; l = DeductionT5::SCENARIOS; abort if l.empty?; puts l' "$ROOT/$T5_LIST" 2>/dev/null)"; then
+    T5_UNREAD=1
+    return 0
+  fi
+  for id in "${T5_CHANGED[@]}"; do
+    grep -qxF -e "$id" <<< "$list" && T5_IDS+=("$id")
+  done
+  return 0
+}
+t5_filter() { local IFS='|'; echo "/^test_T5_($*):_/"; }
 if [ "$QUICK" = 1 ]; then
   pick_quick_js
   [ "${#QUICK_JS[@]}" -gt 0 ] && PLAN+=("js-tests (${#QUICK_JS[@]} naming ${QUICK_IDS[*]})")
+  pick_t5
+  [ "${#T5_IDS[@]}" -gt 0 ] && PLAN+=("t5-goldens ${T5_IDS[*]}")
+  [ "$T5_UNREAD" = 1 ] && PLAN+=("t5-goldens WARN: cannot read DeductionT5::SCENARIOS from $T5_LIST")
 else
   if [ "${#JS_ENGINE[@]}" -gt 0 ] || [ "${#JS_TESTS_CHANGED[@]}" -gt 0 ] || [ "$NEED_INK" = 1 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
     PLAN+=("js-tests")
@@ -1057,6 +1095,42 @@ if [ "$QUICK" = 1 ]; then
       grep -E '^Failed: |FAIL|not ok' "$WORKDIR/js.txt" | head -20 || true
     fi
   fi
+  # ---- T5 goldens ----
+  if [ "$T5_UNREAD" = 1 ]; then
+    record t5-goldens WARN "cannot read DeductionT5::SCENARIOS from $T5_LIST; goldens not checked"
+    echo "WARN t5-goldens: cannot read DeductionT5::SCENARIOS from $T5_LIST; goldens not checked for ${T5_CHANGED[*]}"
+  elif [ "${#T5_IDS[@]}" -gt 0 ]; then
+    if [ -z "${BUNDLE_PATH:-}" ] && [ ! -f "$ROOT/.bundle/config" ] && [ ! -d "$ROOT/vendor/bundle" ]; then
+      record t5-goldens FAIL "BUNDLE_PATH unset and no vendor/bundle"
+    else
+      t5_t0=$SECONDS
+      heavy t5-goldens "$WORKDIR/t5.txt" --mem-need 3 \
+        env RBENV_VERSION="${RBENV_VERSION:-2.7.8}" bin/rails test "${T5_TESTS[@]}" -n "$(t5_filter "${T5_IDS[@]}")"
+      rc=$?
+      last="$(grep -E '^[0-9]+ runs, ' "$WORKDIR/t5.txt" | tail -1 || true)"
+      t5_note="${T5_IDS[*]}, $((SECONDS - t5_t0)) s with any wait for a slot; ${last:-no summary, exit $rc}"
+      if [ "$rc" -eq 0 ] && [[ "$last" =~ ^[1-9] ]]; then
+        record t5-goldens PASS "$t5_note"
+      elif [ "$rc" -eq 0 ]; then
+        record t5-goldens WARN "$t5_note"
+        echo "WARN t5-goldens: no T5 test ran for ${T5_IDS[*]}; check the test names against the filter"
+      else
+        record t5-goldens FAIL "$t5_note"
+        echo "FAIL t5-goldens"
+        tail -30 "$WORKDIR/t5.txt"
+        t5_bad=0
+        for id in "${T5_IDS[@]}"; do
+          grep -qF -e "#test_T5_${id}:_" "$WORKDIR/t5.txt" || continue
+          t5_bad=1
+          echo "FAIL t5-goldens: the saved golden for $id differs (or its test errored; see above)."
+          echo "  If the change is intended, re-record $id only:"
+          echo "    DEDUCTION_T5_WRITE=1 bin/rails test ${T5_TESTS[*]} -n '$(t5_filter "$id")'"
+          echo "  then check the difference and add a dated note in $T5_LIST."
+        done
+        [ "$t5_bad" = 1 ] || echo "FAIL t5-goldens: the tests did not get as far as comparing a golden (${T5_IDS[*]})"
+      fi
+    fi
+  fi
 else
   mapfile -t JS_PICK < <(pick_js_tests)
   if [ "${#JS_PICK[@]}" -eq 0 ]; then
@@ -1117,7 +1191,7 @@ fi
 echo
 echo "check            result  detail"
 echo "---------------  ------  ------"
-for name in trailers backlog-doubles foreign-graphs route-folders ink-routes validator mapping-drift dungeon-graph test-grep rubocop combat-golden copy-lists js-tests rails-tests; do
+for name in trailers backlog-doubles foreign-graphs route-folders ink-routes validator mapping-drift dungeon-graph test-grep rubocop combat-golden copy-lists js-tests t5-goldens rails-tests; do
   [ -n "${RESULT[$name]:-}" ] || continue
   printf '%-15s  %-6s  %s\n' "$name" "${RESULT[$name]}" "${DETAIL[$name]}"
 done

@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast, heldItemIds } from './deduction-strings.js';
+import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -1542,7 +1542,11 @@ export function installDeductionRuntime({
         try {
             let yes = false;
             // The corner X is the way out (one-X rule): one named button, no Cancel
-            try { yes = await ask(fillString(S.accuseConfirm, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
+            // the errand is mentioned only when one was taken and not handed over; a mission's own accuseConfirm covers both
+            const errand = readG(`pq_${s}_taken`) === true && readG(`pq_${s}_handed`) !== true;
+            const own = (k) => typeof deduction.strings?.[k] === 'string' && deduction.strings[k].trim() !== ''; // as the strings table
+            const question = errand || (own('accuseConfirm') && !own('accuseConfirmNoErrand')) ? S.accuseConfirm : S.accuseConfirmNoErrand;
+            try { yes = await ask(fillString(question, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
             if (yes !== true) return { started: false, reason: 'not yet' };
             if (hostileNow(s)) return { started: false, reason: 'hostile' };
             if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) { warn(S.fightRefused); return { started: false, reason: 'offline' }; }
@@ -1923,7 +1927,7 @@ export function installDeductionRuntime({
     function nudgeText(s) {
         let ev = null;
         try { ev = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()); } catch (e) { ev = null; }
-        const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues) || S.nudgeHowCount];
+        const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues, builtBoardView(S, deduction)) || S.nudgeHowCount];
         return parts.join(' ');
     }
     function showNudge(s) {

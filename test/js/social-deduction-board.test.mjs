@@ -368,7 +368,7 @@ test('the nudge and its how line only when on and decidable; "Verdict given" tex
     const nudges = card(scene, 'ded_b_okoro').querySelectorAll('.ded-nudge');
     assert.equal(nudges.length, 2);
     assert.equal(nudges[0].textContent, 'You have enough to decide about Ngozi Okoro.');
-    assert.match(nudges[1].textContent, /^Check (the counts(: .+)?|what's on their card against the profiles|how many there are)\.$/);
+    assert.match(nudges[1].textContent, /^Check (the counts(: .+)?|what's on their card against ‘What to look for’|how many there are)\.$/);
     // R3-1.4: the nudge lines sit above the clue slots, and outside the marks row
     const kids = [...card(scene, 'ded_b_okoro').children];
     const firstNudge = kids.findIndex((k) => k.classList.contains('ded-nudge'));
