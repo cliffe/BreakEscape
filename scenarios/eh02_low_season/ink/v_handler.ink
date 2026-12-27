@@ -93,7 +93,7 @@ All right. Lights out. This is where the evening ends.
 === favour_hint ===
 ~ hx_favour_n += 1
 { hx_favour_n:
-- 1: Doing a guest a favour tells you who they are. It also helps them, whoever they are.
+- 1: Yes, once you've checked them. What they do with it settles which side they're on.
 - else: Check their errand and their room before you hand anything over. If you're still not sure, keep it.
 }
 -> hub
@@ -106,7 +106,7 @@ Housekeeping looks after the key safe. Staff who open it every day usually write
 === calls_hint ===
 ~ hx_calls_n += 1
 { hx_calls_n:
-- 1: One sign on its own doesn't prove anything. Two of the four means a cultist.
+- 1: One sign on its own doesn't prove anything. Two you've found yourself, not just heard about, means a cultist.
 - else: Check the casebook. Knock out only the ones with two marks. Leave the rest alone.
 }
 -> hub
