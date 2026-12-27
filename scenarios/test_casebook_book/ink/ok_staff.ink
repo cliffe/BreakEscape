@@ -12,7 +12,7 @@ Busy morning. What do you need?
 + [That's all.] -> marlow_leave
 
 = marlow_about
-Ravi? He had the store-room key last night, I'd say. #grant_fact:ok_hs_sethi_key
+Ravi? She had the store-room key last night, I'd say. #grant_fact:ok_hs_sethi_key
 -> marlow_topics
 
 = marlow_leave
