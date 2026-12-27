@@ -876,7 +876,8 @@
               {"eventPattern": "global_variable_changed:tide_deep_clear", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_sleeper_deep_live": false}},
               {"_why": "A server write or an older save: repair tide_sleeper_deep_live on load, both ways.", "eventPattern": "game_loaded", "condition": "globalVars.tide_deep_due && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_sleeper_deep_live": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.tide_sleeper_deep_live && !globalVars.tide_deep_due", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_sleeper_deep_live": false}},
-              {"eventPattern": "game_loaded", "condition": "globalVars.tide_sleeper_deep_live && globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_sleeper_deep_live": false}}
+              {"eventPattern": "game_loaded", "condition": "globalVars.tide_sleeper_deep_live && globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_sleeper_deep_live": false}},
+              {"_why": "T5 missing guest: the handler texts the warning too, as the barman's toast is missed from another room or a screen. Appended last.", "eventPattern": "global_variable_changed:tide_guest_warned", "condition": "value === true && !globalVars.tide_guest_safe && !globalVars.tide_guest_left && !globalVars.tide_guest_cost && !globalVars.pq_finale", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Urgent: one of the guests, a Mrs Tregear, has gone missing. Last seen heading for the terrace. Find her, quickly.", "waitUntilIdle": true, "maxWaitMs": 30000, "skipIfGlobal": "tide_guest_safe"}}
           ]
         },
         {

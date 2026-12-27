@@ -62,7 +62,7 @@ function game() {
     const vis = new Map();
     const used = new Set();
     const loaded = new Set(); // rooms whose NPC mappings listen; the start room always does
-    const log = { walkIns: {}, barks: 0, texts: 0 };
+    const log = { walkIns: {}, barks: 0, texts: 0, warnings: 0 }; // texts: every handler text but the warning
     let timers = null;
     let pending = [];
     let leaving = false;
@@ -80,7 +80,7 @@ function game() {
         fire(`global_variable_changed:${key}`, { name: key, value, oldValue });
     }
     function apply(id, m) {
-        if (m.sendTimedMessage) log.texts++;
+        if (m.sendTimedMessage) log[m.sendTimedMessage.message.startsWith('Urgent:') ? 'warnings' : 'texts']++;
         if (m.bark) log.barks++;
         for (const [k, v] of Object.entries(m.setGlobal || {})) set(k, v);
         if (m.setVisible !== undefined) vis.set(id, m.setVisible);
@@ -204,7 +204,7 @@ test('warned: she is on the terrace only, the barman barks once, and a reload ke
     g.enter('lodge_bar');
     g.enter('lodge_terrace');
     g.wait(2000);
-    assert.deepEqual([g.seen(), g.log.barks, g.log.texts], [[TERRACE], 1, 0]);
+    assert.deepEqual([g.seen(), g.log.barks, g.log.texts, g.log.warnings], [[TERRACE], 1, 0, 1], 'one toast, one handler warning');
 });
 
 test('handled: the trap choice needs both questions; she walks in, and only the bar copy shows', () => {
