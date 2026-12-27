@@ -116,6 +116,7 @@ function showTip(root, st, anchor, rerender, S, pinned) {
         if (!st.looked) st.looked = new Set();
         st.looked.add(anchor.dataset.fact);
         delete anchor.dataset.new;
+        if (anchor.dataset.tipPlain) { anchor.dataset.tipText = anchor.dataset.tipPlain; delete anchor.dataset.tipPlain; }
         for (const el of anchor.querySelectorAll('.ded-book-new, .ded-new')) el.remove();
     }
     placeTip(tip, anchor);
@@ -175,7 +176,11 @@ function tileEl(t, i, s, tp, ctx) {
             b.append(h('span', { class: 'ded-book-new', 'aria-hidden': 'true' }), sr('ded-new', ctx.model.labels.cellNew));
         }
         if (t.badges.includes('marked')) b.append(badgeImg('star', BASE), h('span', { class: 'ded-sr ded-marked', text: ctx.model.labels.markedWord }));
-        return clueAnchor(b, `${s}:t${i}`, clueText(t, ctx.S), ctx);
+        const words = clueText(t, ctx.S);
+        if (b.dataset.new !== 'true') return clueAnchor(b, `${s}:t${i}`, words, ctx);
+        // while new, its card says so; showTip drops the word once it has been seen (dataset.tipPlain)
+        b.dataset.tipPlain = words;
+        return clueAnchor(b, `${s}:t${i}`, `${ctx.model.labels.cellNew}. ${words}`, ctx);
     }
     // not found: only the topic's type icon, faded, and the public words (no clue, no clue art)
     const ty = typeIcon(tp, 'ded-book-type ded-book-empty-ic');
@@ -283,7 +288,8 @@ function ledger(book, ctx, msgs) {
         const card = h('li', { class: `ded-card ded-book-row${open ? ' is-open' : ''}`, 'data-suspect': s, 'data-full': String(!!r.full) });
         const who = h('button', { type: 'button', class: 'ded-book-who', 'data-control': `person-${s}`, 'aria-pressed': String(open) },
             headshot(s, handlers.social, BIG_FACE), h('span', { class: 'ded-card-who' }, h('span', { class: 'ded-name', text: sx.name }), sx.role ? h('span', { class: 'ded-role', text: sx.role }) : null));
-        who.addEventListener('click', () => { ctx.bs.person = s; ctx.bs.page = 'person'; ctx.bs.phone = 'person'; st.keyOpen = false; st.clueTip = null; st.focusHead = narrowNow(); ctx.rerender(); });
+        // opening a person's page is looking at their clues: their "new" marks go (ded_seen is still written when the board closes)
+        who.addEventListener('click', () => { for (const t of br.tiles) if (t.entry) lookedOf(ctx).add(t.fact); ctx.bs.person = s; ctx.bs.page = 'person'; ctx.bs.phone = 'person'; st.keyOpen = false; st.clueTip = null; st.focusHead = narrowNow(); ctx.rerender(); });
         card.appendChild(who);
         const tiles = h('div', { class: 'ded-book-tiles' });
         const placed = ledgerPlaces(br);

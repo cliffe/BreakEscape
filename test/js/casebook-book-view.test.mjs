@@ -150,7 +150,7 @@ test('hearsay takes the place of an empty tile of its topic, not a sixth box', a
 });
 
 test('hover and tap on a ledger clue show its words and where it came from', async () => {
-    const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD });
+    const { scene } = await openBook(['a_okafor_pass'], { heard: HEARD, seen: ['a_okafor_pass'] });
     const [found, heard] = boxes(scene, 'okafor');
     hover(found);
     assert.equal(tipOf(scene).querySelector('.ded-cluetip-text').textContent, 'Certain: Okafor: In the lecture hall. From the pass notes in the hall.');
@@ -223,6 +223,7 @@ test('a clue only someone told you is hearsay in pencil, never Certain, and the 
     const f = bookFx();
     f.intelFacts.a_okafor_want.origin = { how: 'talk', from: `${A}venn` };
     const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want'], null, f);
+    globals['ded_seen:a_okafor_pass'] = true; globals['ded_seen:a_okafor_want'] = true;
     const { scene } = await open({ social, globals, heard: HEARD });
     const b = boxes(scene, 'okafor');
     const told = b.find((x) => x.dataset.fact === 'a_okafor_want');
@@ -565,4 +566,19 @@ test('"x1" shows only where a count can be more than one; "none in play" always 
     click(scene.container.querySelector('[data-control="book-counts"]'));
     assert.ok(!/x1/.test(scene.container.querySelector('.ded-book-counts').textContent), 'the counts page has no x1');
     assert.ok(![...scene.container.querySelectorAll('.ded-copies')].some((x) => x.textContent === 'x1'), 'nor the key or the person page');
+});
+
+test('a new clue\'s card says "New" while it is new; opening that person\'s page clears their new marks', async () => {
+    const { scene } = await openBook(['a_okafor_pass', 'a_okafor_carry_1'], { seen: ['a_okafor_pass'] });
+    const tile = rowOf(scene, 'okafor').querySelector('.ded-book-new').closest('.ded-book-tile');
+    hover(tile);
+    assert.match(tipOf(scene).querySelector('.ded-cluetip-text').textContent, /^New\. /, 'the card says New');
+    leave(tile);
+    hover(tile);
+    assert.doesNotMatch(tipOf(scene).querySelector('.ded-cluetip-text').textContent, /^New/, 'once seen, the word goes');
+    leave(tile);
+    const again = await openBook(['a_okafor_pass', 'a_okafor_carry_1'], { seen: ['a_okafor_pass'] });
+    assert.ok(rowOf(again.scene, 'okafor').querySelector('.ded-book-new'));
+    click(again.scene.container.querySelector(`[data-control="person-${A}okafor"]`));
+    assert.equal(rowOf(again.scene, 'okafor').querySelector('.ded-book-new'), null, 'their page was looked at');
 });
