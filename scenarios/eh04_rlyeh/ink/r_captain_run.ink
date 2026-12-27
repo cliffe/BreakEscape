@@ -19,6 +19,8 @@ VAR v_lamp_sonar = ""
 VAR v_lamp_radio = ""
 VAR v_lamp_engine = ""
 VAR v_lamp_wheel = ""
+// Local: the full order has been given once; from then on she gives the short one.
+VAR r_order_heard = false
 
 === start ===
 {
@@ -50,6 +52,9 @@ VAR v_lamp_wheel = ""
         Captain Abena Owusu: Go.
         #exit_conversation
         -> start
+- r_order_heard:
+    Captain Abena Owusu: He's coming up. Take the wheel, full ahead when he's low.
+    -> choose
 - rlyeh_grade == "best":
     Captain Abena Owusu: Thank you. Everyone we can trust is at a post.
     -> order
@@ -59,7 +64,11 @@ VAR v_lamp_wheel = ""
 }
 
 = order
+~ r_order_heard = true
 Captain Abena Owusu: He's coming up. We ram him. Take the wheel, head straight at him, and go full ahead when he's low.
+-> choose
+
+= choose
 + [Take the wheel.]
     -> lamps
 + [Not yet.]

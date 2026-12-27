@@ -768,13 +768,13 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
           "triggerOnInteract": [{ "type": "emit_event", "event_name": "cthulhu_wheel" }] },
         { "type": "eh04k_lookout", "id": "post_lookout", "name": "Lookout post", "takeable": false,
           "position": { "x": 10, "y": 2.6 },
-          "observations": "The lookout post. With someone on it, you hear which side a slam is coming from." },
+          "observations": "Lookout post: a lit lamp means someone's on it, calling which side a slam is coming from." },
         { "type": "eh04k_sonar", "id": "post_sonar", "name": "Sonar post", "takeable": false,
-          "observations": "The sonar post. With someone on it, you hear when he is about to sink." },
+          "observations": "Sonar post: a lit lamp means someone's on it, calling when he's about to sink." },
         { "type": "eh04k_radio", "id": "post_radio", "name": "Radio post", "takeable": false,
-          "observations": "The radio post. With someone on it, the foghorn can drive back one slam." },
+          "observations": "Radio post: a lit lamp means someone's on it, and the foghorn can drive back one slam." },
         { "type": "eh04k_engine", "id": "post_engine", "name": "Engine post", "takeable": false,
-          "observations": "The engine post. With someone on it, the ship gets up speed faster." }
+          "observations": "Engine post: a lit lamp means someone's on it, and the ship gets up speed faster." }
       ]
     }
   },
@@ -785,6 +785,10 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     "room": "run_deck",
     "wheelEvent": "cthulhu_wheel",
     "endEvent": "cthulhu_down",
+    "postLamps": {
+      "lookout": "post_lookout", "sonar": "post_sonar", "radio": "post_radio", "engine": "post_engine",
+      "wheel": { "object": "ship_wheel", "dy": 37 }
+    },
     "callouts": {
       "miss": { "speaker": "Captain", "text": "Too early. He's still up. Coming about." },
       "sonar": { "speaker": "Dr Bell", "text": "He's about to sink. Go now." },
@@ -794,6 +798,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "hit1": { "speaker": "Captain", "text": "Hit! Two more." },
       "hit2": { "speaker": "Captain", "text": "Hit! One more." },
       "hit3": { "speaker": "Captain", "text": "Third hit. He is going down." },
+      "respawn": { "speaker": "Captain", "text": "Take the wheel again. Full ahead when he's low." },
       "ending_mist": { "speaker": "Captain", "text": "The fog's going back into the doorway." },
       "ending_reform": { "speaker": "Captain", "text": "He's coming back together." },
       "ending_shut": { "speaker": "Captain", "text": "The door's shut on him." }
