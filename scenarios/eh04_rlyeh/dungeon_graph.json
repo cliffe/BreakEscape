@@ -39,6 +39,72 @@
       "optional": false
     },
     {
+      "id": "bridge",
+      "label": "Bridge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lockpick_set_forensic_examiner_only",
+      "label": "Lockpick set (Forensic examiner only)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_spares_drawer",
+      "label": "Spares Drawer",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_distress_locker",
+      "label": "Distress Locker",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lifejacket_locker",
+      "label": "Lifejacket Locker",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_comms_box",
+      "label": "Comms Box",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_solheim",
+      "label": "Kit Bag Solheim",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_brooks",
+      "label": "Kit Bag Brooks",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_bell",
+      "label": "Kit Bag Bell",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_ito",
+      "label": "Kit Bag Ito",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_karimi",
+      "label": "Kit Bag Karimi",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_bridge_pc",
       "label": "Bridge PC<br/>Password lock",
       "kind": "lock",
@@ -57,18 +123,6 @@
       "optional": false
     },
     {
-      "id": "lock_spares_drawer",
-      "label": "Radio spares drawer<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_distress_locker",
-      "label": "Distress locker<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "lock_captain_safe",
       "label": "Captain's safe<br/>PIN lock",
       "kind": "lock",
@@ -82,7 +136,7 @@
     },
     {
       "id": "lock_bell_laptop",
-      "label": "Bell's laptop<br/>Password lock",
+      "label": "Survey laptop<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -93,57 +147,45 @@
       "optional": false
     },
     {
-      "id": "lock_kit_bag_solheim",
-      "label": "Ingrid's kit bag<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_kit_bag_brooks",
-      "label": "Aaliyah's kit bag<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_kit_bag_bell",
-      "label": "Marcus's kit bag<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_kit_bag_ito",
-      "label": "Jun's kit bag<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_kit_bag_karimi",
-      "label": "Hamid's kit bag<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_lifejacket_locker",
-      "label": "Lifejacket locker<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_comms_box",
-      "label": "Comms box<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "lock_hut_key_box",
       "label": "Key box<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "bridge",
-      "label": "Bridge",
+      "id": "card_rlyeh_bosun_03",
+      "label": "Engine room card<br/>(Kit Barlow)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "mess",
+      "label": "Mess",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_bell",
+      "label": "Dr Marcus Bell sign-in<br/>(marcus)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "net_ship_wifi",
+      "label": "Ship Wi-Fi<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_bell_laptop_remote_old_remote",
+      "label": "Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium<br/>fixed if lap_bell_laptop_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wifiap_ship_ap",
+      "label": "Ship Wi-Fi box<br/>Wi-Fi access point",
+      "kind": "lock",
       "optional": false
     },
     {
@@ -155,12 +197,6 @@
     {
       "id": "captain_cabin",
       "label": "Captain",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "mess",
-      "label": "Mess",
       "kind": "room",
       "optional": false
     },
@@ -187,6 +223,54 @@
       "label": "Square",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "tech_no_password",
+      "label": "No password set",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_no_password",
+      "label": "Technique: No password set",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_default_logins",
+      "label": "Default logins",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_default_logins",
+      "label": "Technique: Default logins",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_shared_accounts",
+      "label": "Shared accounts",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_shared_accounts",
+      "label": "Technique: Shared accounts",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_missing_updates",
+      "label": "Missing updates",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_missing_updates",
+      "label": "Technique: Missing updates",
+      "kind": "item",
+      "optional": false
     }
   ],
   "edges": [
@@ -203,6 +287,56 @@
     {
       "from": "door_run_deck",
       "to": "run_deck",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "lockpick_set_forensic_examiner_only",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_spares_drawer",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_distress_locker",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_lifejacket_locker",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_comms_box",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_kit_bag_solheim",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_kit_bag_brooks",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_kit_bag_bell",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_kit_bag_ito",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_kit_bag_karimi",
       "soft": false
     },
     {
@@ -291,6 +425,48 @@
       "soft": false
     },
     {
+      "from": "mess",
+      "to": "card_rlyeh_bosun_03",
+      "soft": false
+    },
+    {
+      "from": "card_rlyeh_bosun_03",
+      "to": "door_engine_room",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "signin_bell",
+      "soft": false
+    },
+    {
+      "from": "signin_bell",
+      "to": "lock_bell_laptop",
+      "soft": false
+    },
+    {
+      "from": "net_ship_wifi",
+      "to": "lock_bell_laptop",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_ship_wifi",
+      "to": "weak_bell_laptop_remote_old_remote",
+      "soft": false,
+      "label": "remote"
+    },
+    {
+      "from": "bridge",
+      "to": "wifiap_ship_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_ship_ap",
+      "to": "net_ship_wifi",
+      "soft": false
+    },
+    {
       "from": "bridge",
       "to": "open_deck",
       "soft": false
@@ -324,6 +500,37 @@
       "from": "basin",
       "to": "square",
       "soft": false
+    },
+    {
+      "from": "cred_src_card_no_password",
+      "to": "tech_no_password",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_default_logins",
+      "to": "tech_default_logins",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_shared_accounts",
+      "to": "tech_shared_accounts",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_missing_updates",
+      "to": "tech_missing_updates",
+      "soft": false
+    },
+    {
+      "from": "tech_missing_updates",
+      "to": "weak_bell_laptop_remote_old_remote",
+      "soft": false
+    },
+    {
+      "from": "weak_bell_laptop_remote_old_remote",
+      "to": "lock_bell_laptop",
+      "soft": false,
+      "label": "grants session"
     }
   ]
 }
