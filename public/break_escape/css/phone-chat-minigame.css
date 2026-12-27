@@ -551,21 +551,26 @@
     background: rgba(0, 0, 0, 0.3);
 }
 
-/* Choice kinds (js/minigames/helpers/choice-kinds.js): a 16px icon at 2x left of the text when the
-   menu has any `#kind:` choice; an untagged choice in that menu keeps the empty slot so the text
-   lines up. The icon sits in the padding (negative block margin), so a one-line choice keeps its height. */
+/* Choice kinds (js/minigames/helpers/choice-kinds.js). When the menu has any `#kind:` choice, a 48px
+   column left of the text holds the kind's 16px icon at 2x with its one word under it ("Ask", "Device":
+   Press Start 2P on its 8px grid, quieter than the choice text). The word is CSS content from data-word
+   on an aria-hidden span, so no script reads it as the choice's text. An untagged choice in that menu
+   keeps the empty column so the text lines up. The column is 42px tall, so a tagged menu's one-line rows
+   are taller than an untagged menu's; nothing reaches past the padding into the border at any size. */
 .choice-button.choice-kind-row {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 8px;
 }
 
 .choice-button .choice-kind-slot {
-    flex: 0 0 32px;
+    flex: 0 0 48px;
+    width: 48px;
     order: -1;
-    width: 32px;
-    height: 32px;
-    margin: -5px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
 }
 
 .choice-button .choice-kind-icon {
@@ -577,10 +582,23 @@
     pointer-events: none;
 }
 
+.choice-button .choice-kind-word {
+    display: block;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 8px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    opacity: 0.75;
+}
+
+.choice-button .choice-kind-word::before {
+    content: attr(data-word);
+}
+
 .choice-button .choice-kind-text {
     flex: 1 1 auto;
     min-width: 0;
-    align-self: center;
 }
 
 /* "More choices" cue: pinned to the bottom of the list while choices are hidden below */
@@ -1127,6 +1145,23 @@
 }
 
 .phone-terminal-theme .choice-button::after {
+    content: ' ]';
+    opacity: 0.6;
+}
+
+/* A menu with choice kinds (choice-kinds.js): the brackets move onto the text span, so they hug the
+   text and the kind column sits before them: icon [ 1. text ] */
+.phone-terminal-theme .choice-button.choice-kind-row::before,
+.phone-terminal-theme .choice-button.choice-kind-row::after {
+    content: none;
+}
+
+.phone-terminal-theme .choice-button.choice-kind-row .choice-kind-text::before {
+    content: '[ ';
+    opacity: 0.6;
+}
+
+.phone-terminal-theme .choice-button.choice-kind-row .choice-kind-text::after {
     content: ' ]';
     opacity: 0.6;
 }

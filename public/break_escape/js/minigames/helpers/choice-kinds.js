@@ -8,7 +8,11 @@
  * The icon says the kind only. It must never hint whether a choice is right, risky or leads to a clue.
  *
  * A menu with no tagged choice renders exactly as before. In a menu where any choice is tagged,
- * every button gets the icon slot (empty for an untagged choice) so the text lines up.
+ * every button gets the kind slot (empty for an untagged choice) so the text lines up. The slot holds
+ * the icon and, under it, the kind's one word ("Ask", "Device"), visible on touch and desktop alike.
+ * The word is drawn by CSS from a data attribute on an aria-hidden span, so it is in no text a script
+ * reads (textContent, innerText, dataset.text) and never reaches history or voice; a screen reader
+ * hears the kind once, from the icon's alt.
  * An unknown kind shows no icon; dialoguelint reports it (rule unknown-choice-kind).
  *
  * Used by person chat (person-chat-ui showChoices) and phone chat (phone-chat-ui addChoices).
@@ -19,14 +23,15 @@
 
 const ICON_DIR = '/break_escape/assets/icons/';
 
-/** kind → { label: one word for the tooltip and accessible name, icon: file under assets/icons } */
+/** kind → { label: the one word shown under the icon (and the icon's alt), icon: file under assets/icons } */
 export const CHOICE_KINDS = Object.freeze({
     ask:    Object.freeze({ label: 'Ask',    icon: 'mark-question.png' }),
     trick:  Object.freeze({ label: 'Trick',  icon: 'choice-trick.png' }),
     help:   Object.freeze({ label: 'Help',   icon: 'choice-help.png' }),
-    show:   Object.freeze({ label: 'Show',   icon: 'npc-printout.png' }),
+    show:   Object.freeze({ label: 'Show',   icon: 'choice-show.png' }),
     accuse: Object.freeze({ label: 'Accuse', icon: 'choice-accuse.png' }),
-    tech:   Object.freeze({ label: 'Tech',   icon: 'pc-desktop.png' }),
+    tech:   Object.freeze({ label: 'Device', icon: 'pc-desktop.png' }),
+    say:    Object.freeze({ label: 'Say',    icon: 'choice-say.png' }),
     leave:  Object.freeze({ label: 'Leave',  icon: 'pc-sign-out.png' })
 });
 
@@ -65,9 +70,10 @@ export function menuHasKinds(choices) {
 }
 
 /**
- * Fill a choice button for a menu that shows kinds: an icon slot, then the text in its own span.
- * button.textContent stays exactly `text` (the image has no text), so code that reads the
- * button's text (test bridge, reopen echo, tap guards) sees what it saw before.
+ * Fill a choice button for a menu that shows kinds: a kind slot (icon over its one word), then the
+ * text in its own span. button.textContent stays exactly `text` (the image and the CSS-drawn word add
+ * no text), so code that reads the button's text (test bridge, reopen echo, tap guards) sees what it
+ * saw before.
  *
  * @param {HTMLElement} button - the choice button, empty
  * @param {string} text - the text the button shows (with its "1. " prefix when it has one)
@@ -85,12 +91,16 @@ export function fillKindButton(button, text, tags, doc = button.ownerDocument) {
         const img = doc.createElement('img');
         img.className = 'choice-kind-icon';
         img.src = ICON_DIR + icon;
-        img.alt = label;
-        img.title = label;
+        img.alt = label;          // the one place assistive tech hears the kind
         img.width = 32;
         img.height = 32;
         img.draggable = false;
-        slot.appendChild(img);
+        // The visible word: CSS draws attr(data-word) in ::before, so the span has no text
+        const word = doc.createElement('span');
+        word.className = 'choice-kind-word';
+        word.dataset.word = label;
+        word.setAttribute('aria-hidden', 'true');
+        slot.append(img, word);
     } else {
         slot.setAttribute('aria-hidden', 'true');
     }
