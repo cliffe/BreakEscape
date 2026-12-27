@@ -1,11 +1,14 @@
 {
  "steps": [
   {
-   "note": "visit-count gates -> saved VARs: each suspect's bag refusal is heard once; after a page reload the bag option is not offered again"
+   "note": "visit-count gates -> saved VARs: each suspect's bag refusal is heard once; after a page reload the bag option is not offered again; the bag question follows the three small-talk topics"
   },
   {
    "talk": "hargreaves",
    "picks": [
+    "studying",
+    "join the Athenaeum",
+    "make of the lodge",
     "in the tote"
    ]
   },
@@ -28,6 +31,9 @@
    "talk": "menon",
    "picks": [
     "Yes, I'll get it",
+    "lecture going",
+    "website",
+    "door system",
     "in the laptop bag"
    ]
   },
@@ -50,6 +56,9 @@
    "talk": "oduya",
    "picks": [
     "trace them",
+    "book trade",
+    "catch the lecture",
+    "dealer to a learned",
     "in the briefcase"
    ]
   },
@@ -71,6 +80,9 @@
   {
    "talk": "wrona",
    "picks": [
+    "harbour pilot",
+    "working tonight",
+    "pipe in",
     "in the duffel"
    ]
   },

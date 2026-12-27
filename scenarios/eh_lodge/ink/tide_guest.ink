@@ -40,12 +40,12 @@ Mrs Tregear: It's signed J. Trevail, the boatman.
 * [Who brought you the note?]
     Mrs Tregear: It was under my door. I never saw who left it.
     -> choices
-* [Why would a boatman want you on your own?]
+* {not asked_alone} [Why would a boatman want you on your own?]
     ~ asked_alone = true
     Mrs Tregear: I don't know. Maybe he doesn't want a fuss.
     Mrs Tregear: Though a boat in trouble is a fuss already, isn't it?
     -> choices
-* [If her boat's in trouble, why not ring the coastguard?]
+* {not asked_rush} [If her boat's in trouble, why not ring the coastguard?]
     ~ asked_rush = true
     Mrs Tregear: It said now, and I didn't stop to think.
     Mrs Tregear: The coastguard would be far quicker than me, wouldn't they?
