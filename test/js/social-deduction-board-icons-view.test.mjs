@@ -1165,3 +1165,43 @@ test('casebook: the stylesheet draws the pip, out tile and leads square (2px bor
     assert.ok(!/border-radius\s*:\s*[1-9]/.test(tail), 'no rounding');
     assert.ok(/border:\s*2px/.test(tail));
 });
+
+// openKey: an opening shows the key sheet with no tap (phone layout only).
+async function openKeyBoard(params, compact) {
+    document.body.classList.toggle('hud-compact', compact);
+    const { social, globals } = pub(['a_okafor_pass']);
+    return (await open({ social, globals, params })).scene;
+}
+const keyShut = (scene) => !scene.container.querySelector('.ded-key').classList.contains('is-open');
+
+test('openKey: the key sheet is open on the first draw of a narrow board', async () => {
+    try {
+        const scene = await openKeyBoard({ openKey: true }, true);
+        assert.ok(scene.container.querySelector('.ded-icons.ded-narrow'));
+        assert.equal(keyShut(scene), false);
+    } finally { document.body.classList.remove('hud-compact'); }
+});
+
+test('openKey: absent, false or "false" leaves the sheet shut', async () => {
+    try {
+        for (const params of [{}, { openKey: false }, { openKey: 'false' }]) {
+            assert.equal(keyShut(await openKeyBoard(params, true)), true, JSON.stringify(params));
+        }
+    } finally { document.body.classList.remove('hud-compact'); }
+});
+
+test('openKey: a wide board does not keep the sheet open', async () => {
+    const scene = await openKeyBoard({ openKey: true }, false);
+    assert.equal(scene.container.querySelector('.ded-icons.ded-narrow'), null);
+    assert.equal(keyShut(scene), true);
+});
+
+test('openKey: once the player closes the key, a redraw leaves it closed', async () => {
+    try {
+        const scene = await openKeyBoard({ openKey: true }, true);
+        click(scene.container.querySelector('[data-control="key-close"]'));
+        assert.equal(keyShut(scene), true);
+        scene._deduction.render();
+        assert.equal(keyShut(scene), true);
+    } finally { document.body.classList.remove('hud-compact'); }
+});
