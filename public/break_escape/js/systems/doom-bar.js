@@ -405,7 +405,9 @@ export function installDoomBar({
     function openChatNpc() {
         const m = framework();
         if (!m || m._ending || !isChat(m)) return null;
-        // The minigame's own id only: the phone's contact list has none, though the window global keeps the last one.
+        // The phone on its contact list is no chat, whatever id it still holds (a contact that fell back to the list).
+        if (m.ui?.getCurrentView?.() === 'contact-list') return null;
+        // The minigame's own id only, never the window global, which keeps the last one.
         const id = m.npcId || m.currentNPCId;
         return typeof id === 'string' && id ? id : null;
     }
