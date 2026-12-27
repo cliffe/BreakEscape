@@ -12,6 +12,7 @@ VAR s_debrief_go = false
 VAR pq_last_bell = false
 VAR rite_call = 0
 VAR cap_range_told = false
+VAR s_call_answered = false
 
 VAR hx_start_n = 0
 VAR hx_end_n = 0
@@ -78,7 +79,7 @@ All right. The log's signed. This is where the night ends.
 ~ hx_locks_n += 1
 { hx_locks_n:
 - 1: Kit's the bosun. He deals with every lock on this ship, so ask him.
-- else: Kit keeps a pick set in the bosun's locker in the mess. Or ask him about the cabins, then about his reports, and he'll lend you a key.
+- else: Kit keeps a pick set in the bosun's locker in the mess. Once you've seen the captain, ask him about his cabin reports and he'll lend you a key.
 }
 -> hub
 
@@ -120,6 +121,8 @@ Through the mess, out of the east door and across the open deck to the foredeck.
 
 === opening_call ===
 // lint: call-knot
+// Kits: answering lifts the hold on fights once the call closes (t_s_hold_on_close).
+~ s_call_answered = true
 Handler: SAFETYNET calling. You're aboard the Patience Orme, an old cargo ship a long way from land. Her captain, Abena Owusu, asked for you.
 Handler: Someone aboard is changing the ship's course, a little each watch. The captain wants to know who.
 Handler: Her hold is full of bottled water from Innsmouth. Don't drink it. Nothing from that town is safe.

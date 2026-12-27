@@ -4,6 +4,10 @@ VAR kit_asked_cabins = false
 VAR kit_key_given = false
 VAR kit_picks_told = false
 VAR kit_left = false
+// Scenario globals (synced): the captain's first talk, and a card copier in hand (con artist, or found).
+VAR cap_range_told = false
+VAR s_has_copier = false
+VAR kit_card_copied = false
 
 === start ===
 Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before the weather turns.
@@ -15,7 +19,11 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
     Kit: Back again?
 }
 + {not kit_asked_cabins} [Do you keep an eye on the cabins?] -> cabins
-+ {kit_asked_cabins and not kit_key_given} [Can I read your cabin reports?] -> key
++ {kit_asked_cabins and not kit_key_given and cap_range_told} [Can I read your cabin reports?] -> key
++ {kit_asked_cabins and not cap_range_told} [Can I read your cabin reports?]
+    Kit: Not without the captain's say-so. Have a word with her first. She's in her cabin.
+    -> hub
++ {s_has_copier and not kit_card_copied} [Can I see your key card a second?] -> copy_card
 + {not kit_picks_told} [Have you got any lock picks?]
     ~ kit_picks_told = true
     Kit: My pick set lives in the bosun's locker, over there. Half the deck padlocks are seized with salt, so borrow it if you like. Just put it back after.
@@ -39,4 +47,11 @@ Kit: I go through every cabin each morning and write it up. The captain files my
 ~ kit_key_given = true
 #give_item:key:cabinet_key
 Kit: Here's my key to her cabinet. Read what you like, then lock it again.
+-> hub
+
+// Kits: the card copier's use (con artist, or anyone who found one). Kit's card opens the engine room only.
+=== copy_card ===
+~ kit_card_copied = true
+Kit: My card? Sure. It only does the engine room, mind.
+#clone_keycard:SHIP-ENG-02
 -> hub

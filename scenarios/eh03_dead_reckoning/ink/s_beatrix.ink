@@ -17,6 +17,9 @@ VAR pq_beatrix_early = false
 VAR pq_beatrix_refused = ""
 // Mission global: set when a fight with her ends in a walk-away calm (npc_calmed mapping).
 VAR s_beatrix_fought = false
+// Kits: the technician's keylogger on the mess PC lead (scenario globals).
+VAR s_mess_pc_bugged = false
+VAR s_mess_pc_captured = false
 VAR se_intel_beatrix_n = false
 VAR se_intel_beatrix_v = false
 VAR se_intel_beatrix_p = false
@@ -94,6 +97,7 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
 
 = topics
 + {not beatrix_done() and not beatrix_job_heard} [What brings you aboard?] -> job
++ {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me?] -> check_posts
 + {not beatrix_done() and se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear.] -> ask_n
 + {not beatrix_done() and se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner.] -> ask_v
 + {not beatrix_done() and se_intel_beatrix_p and not beatrix_asked_p} [About your posts.] -> ask_p
@@ -114,6 +118,13 @@ Beatrix Lund: Would you fetch my camera? It's in my footlocker below, and I don'
         Beatrix Lund: Mind how you go, dear.
     }
     -> hub.topics
+
+// Kits: the technician's use. She signs in on the mess PC, so the keylogger on its lead catches the login.
+=== check_posts ===
+~ s_mess_pc_captured = true
+Beatrix Lund: Of course, dear. There, I'm in.
+Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
+-> hub.topics
 
 === job ===
 ~ beatrix_job_heard = true
