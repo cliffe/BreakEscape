@@ -550,20 +550,25 @@ And yes, the gauge is the difficulty setting. #delivery: dry
 ~ lodge_lesson_quiet = true
 #set_global:lodge_lesson_quiet:true
 #set_global:lodge_lesson_waiting:false
-New on {lodge_lesson_who}'s row: the {lodge_lesson_what} tile. You've already settled that row, so it changes nothing.
+{ lodge_topic_mode:
+    New on {lodge_lesson_who}'s row: the {lodge_lesson_what} card. You've already settled that row, so it changes nothing.
+- else:
+    New on {lodge_lesson_who}'s row: the {lodge_lesson_what} tile. You've already settled that row, so it changes nothing.
+}
 -> hub.choices
 
 === lesson ===
 // Thread text, unvoiced. The knot top only shows text; the writes are in the answers (R1 M2).
-New on {lodge_lesson_who}'s row in your casebook: the {lodge_lesson_what} tile.
 // Topic mode: no star icons; the question is whether the row now matches a line of the three-line key
 { lodge_topic_mode:
+    New on {lodge_lesson_who}'s row in your casebook: the {lodge_lesson_what} card.
     { lodge_lesson_n == 0:
         Put their row beside the key on your board.
     }
     Does their row match a line of the key now?
     -> topic_ask
 }
+New on {lodge_lesson_who}'s row in your casebook: the {lodge_lesson_what} tile.
 { lodge_lesson_n == 0:
     Look at "What the icons mean" in your casebook. A picture with a star is a sign. Any other is only a fact.
 }
