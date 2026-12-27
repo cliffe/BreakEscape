@@ -707,7 +707,7 @@ export class PasswordMinigame extends MinigameScene {
         if (this.join) {
             this.headerElement.innerHTML = `
                 <h3>${escapeHtml(displayDashes(`Join Wi-Fi: ${this.join.apName || ''}`))}</h3>
-                <p>Enter the network key</p>
+                <p>Enter the Wi-Fi password</p>
             `;
             this.setupPasswordInterface();
             this.setupEventListeners();
@@ -983,7 +983,7 @@ export class PasswordMinigame extends MinigameScene {
         // Vault"); the framework hides the header, so it read just "Password:" (m07 #5)
         // In the PC monitor the bezel names the PC, so the label is the sign-in form's plain
         // "Password:" (UX slice 2c R2 M1)
-        const fieldLabel = this.join ? 'Network key' : (this.pcMonitor ? 'Password:' : passwordFieldLabel(this.params.title));
+        const fieldLabel = this.join ? 'Wi-Fi password' : (this.pcMonitor ? 'Password:' : passwordFieldLabel(this.params.title));
         const kind = passwordScreenKind({ join: this.join, lockable: this.params.lockable || this.params.sprite });
         // The framework hides the header, so a Wi-Fi prompt names its network on the panel
         const promptTitle = this.join ? `Join Wi-Fi: ${this.join.apName || 'network'}` : '';
@@ -1029,7 +1029,7 @@ export class PasswordMinigame extends MinigameScene {
                                 <input type="${this.gameData.showPassword ? 'text' : 'password'}" 
                                        id="password-field" 
                                        class="password-field"
-                                       placeholder="${this.join ? 'Enter key...' : 'Enter password...'}"
+                                       placeholder="${'Enter password...'}"
                                        maxlength="50">
                                 <button type="button" class="toggle-password-btn${inMonitor ? ' pc-os-btn pc-os-icon-btn' : ''}" id="toggle-password">
                                     <img class="icon-small" src="/break_escape/assets/icons/${this.gameData.showPassword ? 'visible.png' : 'hidden.png'}" alt="Toggle password visibility">
@@ -1436,7 +1436,7 @@ export class PasswordMinigame extends MinigameScene {
             this.showSuccess('Connected.', true, 900);
             this.gameResult = { success: true, join: result };
         } else if (result.action === 'wrong_key') {
-            this.joinMessage = 'That key was not accepted.';
+            this.joinMessage = 'That password was not accepted.';
             if (window.playUISound) window.playUISound('reject');
             this.showScreenMessage(this.joinMessage);
             this.passwordField.value = '';
