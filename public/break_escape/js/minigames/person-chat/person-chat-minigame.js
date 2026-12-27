@@ -23,7 +23,7 @@ import npcConversationStateManager from '../../systems/npc-conversation-state.js
 import { ensureHearsayStances } from '../../systems/hearsay-stances.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine, noteChatLeft, freshVisitForStaleRest, staleEndOnReopen } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, saidGoodbyeWithWords, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine, noteChatLeft, freshVisitForStaleRest, staleEndOnReopen } from './person-chat-reopen.js';
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor, storyBackground } from './person-chat-background.js';
@@ -837,7 +837,7 @@ export class PersonChatMinigame extends MinigameScene {
                 }
                 // The event's knot replaces the seeded position's knots and line; only its exit flag counts
                 const seeded = npcConversationStateManager.consumeSeededRestore?.(this.npcId);
-                if (seeded?.x === true) markClosedByExit(this.npcId);
+                if (seeded?.x === true) markClosedByExit(this.npcId, seeded.w === true);
             } else {
                 // Otherwise, restore previous conversation state if it exists.
                 // Read first: a state seeded from the server on load has no position.
@@ -1842,6 +1842,7 @@ export class PersonChatMinigame extends MinigameScene {
                 k: this.npc?.lastEnteredKnot,
                 c: this.npc?.currentKnot,
                 x: closedByExit(this.npcId),
+                w: saidGoodbyeWithWords(this.npcId),
                 rest: Number.isInteger(rest) ? rest : undefined,
                 sync
             });
@@ -2003,7 +2004,7 @@ export class PersonChatMinigame extends MinigameScene {
     _applySeededRestore() {
         const seeded = npcConversationStateManager.consumeSeededRestore?.(this.npcId);
         if (!seeded) return;
-        if (seeded.x === true) markClosedByExit(this.npcId);
+        if (seeded.x === true) markClosedByExit(this.npcId, seeded.w === true);
         const npc = this.npc;
         if (npc && npc.lastEnteredKnot === undefined && typeof seeded.k === 'string') {
             npc.lastEnteredKnot = seeded.k;
@@ -2016,9 +2017,9 @@ export class PersonChatMinigame extends MinigameScene {
         }
         const story = this.inkEngine?.story;
         const state = story?.state;
-        // Closed by an exit: no line at all. The goodbye can rest without its exit tag (a tag
+        // Closed on a goodbye with words: no line at all. It can rest without its exit tag (a tag
         // written above the words), and an older stored line must not stand in for it
-        this._seededContext = state && seeded.x !== true ? { text: state.currentText, tags: state.currentTags || [],
+        this._seededContext = state && !(seeded.x === true && seeded.w === true) ? { text: state.currentText, tags: state.currentTags || [],
             parseLine: line => this.parseDialogueLine(line),
             speakerFromTags: tags => this.determineSpeaker({ text: '', tags }),
             isChoiceEcho: choiceEchoMatcher(() => story.__beSource) } : null;

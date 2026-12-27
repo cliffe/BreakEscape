@@ -19,11 +19,16 @@
 const lastNpcLines = new Map();
 // Conversations whose remembered line came after the player's last choice: a tags-only exit read now was its goodbye
 const saidSinceChoice = new Set();
+// Conversations closed on a goodbye that had words: no line at all after a reload
+const goodbyesWithWords = new Set();
+export const saidGoodbyeWithWords = npcId => goodbyesWithWords.has(npcId);
 
 /** Mark the remembered line as a goodbye, unless the player has chosen something since it was said. */
 function markGoodbye(npcId) {
     const line = lastNpcLines.get(npcId);
-    if (line && saidSinceChoice.has(npcId)) lastNpcLines.set(npcId, { ...line, exit: true });
+    if (!line || !saidSinceChoice.has(npcId)) return;
+    lastNpcLines.set(npcId, { ...line, exit: true });
+    goodbyesWithWords.add(npcId);
 }
 
 /**
@@ -41,6 +46,8 @@ export function rememberNpcLine(npcId, line) {
     if (line.isNarrator) return;
     lastNpcLines.set(npcId, { text, speaker: line.speaker, ...(line.exit ? { exit: true } : {}) });
     saidSinceChoice.add(npcId);
+    if (line.exit) goodbyesWithWords.add(npcId);
+    else goodbyesWithWords.delete(npcId);
 }
 
 /**
@@ -52,8 +59,8 @@ export function getRememberedNpcLine(npcId) {
 }
 
 export function forgetNpcLine(npcId) {
-    if (npcId === undefined) lastNpcLines.clear();
-    else lastNpcLines.delete(npcId);
+    if (npcId === undefined) { lastNpcLines.clear(); goodbyesWithWords.clear(); }
+    else { lastNpcLines.delete(npcId); goodbyesWithWords.delete(npcId); }
 }
 
 const restLineKey = (gameId, npcId) => `be:restline:${gameId}:${npcId}`;
@@ -165,16 +172,22 @@ export function rememberShownText(npcId, text, tags) {
 export function rememberPlayerChoice(npcId) {
     if (!npcId) return;
     saidSinceChoice.delete(npcId);
+    goodbyesWithWords.delete(npcId);
     const rec = shownLines.get(npcId);
     if (!rec || !rec.list.length) return;
     rec.list.push(CHOICE_MARK);
     rec.list = rec.list.slice(-MAX_SHOWN);
 }
 
-/** The chat closed on an exit_conversation that was not recorded with a line (tags-only step). */
-export function markClosedByExit(npcId) {
+/**
+ * The chat closed on an exit_conversation that was not recorded with a line (tags-only step).
+ * @param {string} npcId
+ * @param {boolean} [withWords] - a restored save says its goodbye had words; kept for the next save
+ */
+export function markClosedByExit(npcId, withWords = false) {
     if (!npcId) return;
     markGoodbye(npcId);
+    if (withWords) goodbyesWithWords.add(npcId);
     const rec = shownLines.get(npcId) || { list: [], exit: false };
     rec.exit = true;
     shownLines.set(npcId, rec);

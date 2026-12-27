@@ -1,7 +1,8 @@
 // The line above the choices after a reload. The server's settled position often rests on a
-// tag-only step (a topic answer ending `#influence_increased`) with no text, and a lab menu prints nothing on re-entry, so the box was blank. The line last
+// tag-only step (a topic answer ending `#influence_increased`, a goodbye's `#exit_conversation`)
+// with no text, and a lab menu prints nothing on re-entry, so the box was blank. The line last
 // shown is now kept in localStorage with the choices it sat above (person-chat-reopen.js).
-// A chat closed by an exit shows no line at all after a reload, only the NPC's name.
+// A chat closed on a goodbye with words shows no line after a reload, only the NPC's name.
 // Drives the real PersonChatMinigame and state manager over the compiled lab_scanning ink.
 // Run with: node test/js/person-chat-restline.test.mjs
 import test from 'node:test';
@@ -117,7 +118,7 @@ test('a reload after an answer ending in a reward tag shows the answer\'s last l
     assert.deepEqual(second.view.screen, { text: LEGAL, speaker: ID });
 });
 
-test('a reload after a goodbye shows no older line, and nor does talking again', async () => {
+test('a reload after a goodbye shows the line, and so does talking again', async () => {
     freshGame();
     const first = chat();
     await first.open();
@@ -126,10 +127,10 @@ test('a reload after a goodbye shows no older line, and nor does talking again',
     reload();
     const second = chat();
     await second.open();
-    assert.deepEqual(second.view.screen, { text: '', speaker: ID });
+    assert.deepEqual(second.view.screen, { text: HUB, speaker: ID });
     const third = chat();
     await third.open();
-    assert.deepEqual(third.view.screen, { text: '', speaker: ID });
+    assert.deepEqual(third.view.screen, { text: HUB, speaker: ID });
 });
 
 test('order: the line remembered in this page load beats the stored one', async () => {
@@ -265,11 +266,31 @@ test('a goodbye whose exit tag sits above a conditional line is not shown again 
     await first.pick('Question');
     await first.pick('Bye');
     assert.equal(first.view.screen.text, 'I am here if wanted.');
-    for (const when of ['after a reload', 'again']) {
-        if (when === 'after a reload') reload();
+    for (const when of ['after a reload', 'again', 'after a second reload']) {
+        if (when !== 'again') reload();
         const next = chat(story);
         await next.open();
         assert.deepEqual(next.view.choices, ['Question', 'Bye'], when);
         assert.deepEqual(next.view.screen, { text: '', speaker: ID }, when);
     }
+});
+
+test('a save with x but no w (made before the flag) restores as before, without an error', async () => {
+    freshGame();
+    const story = compileInk(TAG_FIRST_INK);
+    const first = chat(story);
+    await first.open();
+    await first.pick('Question');
+    await first.pick('Bye');
+    const saved = JSON.parse(JSON.stringify(manager.exportNpcStoryStates()));
+    assert.equal(saved[ID].w, true);
+    delete saved[ID].w;
+    manager.clearNPCState(ID);
+    forgetNpcLine();
+    forgetShownText();
+    manager.importNpcStoryStates(saved);
+    const next = chat(story);
+    await next.open();
+    assert.deepEqual(next.view.choices, ['Question', 'Bye']);
+    assert.equal(next.view.screen.text, 'I am here if wanted.');
 });

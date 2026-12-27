@@ -8500,6 +8500,7 @@ module BreakEscape
         clean[key] = value[key] if npc_story_text?(value[key]) && value[key].match?(NPC_STORY_KNOT)
       end
       clean['x'] = true if value['x'] == true
+      clean['w'] = true if clean['x'] && value['w'] == true
       clean['d'] = delta unless delta.empty?
       clean['at'] = value['at'] if npc_story_number?(value['at'])
       npc_story_weight(clean) > MAX_NPC_STORY_STATE_BYTES ? nil : clean
