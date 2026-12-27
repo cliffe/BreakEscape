@@ -133,6 +133,12 @@
     font-size: 16px;
     line-height: 16px;
     color: #d8d8d8;
+    /* the whole strip up to the X: the webcam goes, as on a phone */
+    max-width: calc(100% - 2 * var(--pc-bezel-side, 20px) - 48px);
+}
+
+.pc-monitor.pc-monitor-remote-session .pc-monitor-cam {
+    display: none;
 }
 
 .pc-monitor[data-narrow] .pc-monitor-cam {
@@ -492,7 +498,7 @@
 }
 
 /* A Start menu with nothing in it but this desktop is left out (finding 35) */
-.pc-monitor .pc-taskbar > .pc-start-btn[hidden] {
+.pc-monitor .pc-taskbar > button.pc-os-btn.pc-start-btn[hidden] {
     display: none;
 }
 
