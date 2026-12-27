@@ -46,6 +46,8 @@ export const OVERRIDABLE_KEYS = [
     'moodFriendly', 'moodCool', 'moodCold', 'moodBurned', 'moodWary', 'moodRefuses', 'moodReported', 'moodLabel', 'outOfReach', 'cardOutOfReach', 'footerReach', 'alreadyInCasebook', 'leadsHeading', 'witnessesHeading', 'debriefOutOfReach', 'tileOutOfReach',
     // EH1: a cell that has lost a route (no number, no route named)
     'quietShort', 'tileQuiet', 'cellQuiet', 'cardQuiet',
+    // the same tile when the server sent the closed route's own words (closedText): <why>
+    'tileQuietText',
     // KO rule: searching a knocked-out member (accusation.searchBody)
     'searchLabel', 'searching', 'searchNothing', 'searchPockets',
     // KO4: a search of a cultist whose cells the player already holds
@@ -240,6 +242,7 @@ const TABLE = {
     cardOutOfReach: ' <k> out of reach.',
     quietShort: 'Gone quiet',
     tileQuiet: '<slot label>: not found yet. You can still find it, though one way has closed.',
+    tileQuietText: '<slot label>: not found yet. <why> You can still find it another way.',
     cellQuiet: 'Gone quiet',
     cardQuiet: ' A source has gone quiet.',
     footerReach: 'Found <n> of <total>. Out of reach: <k>.',

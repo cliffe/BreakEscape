@@ -148,6 +148,9 @@ module BreakEscape
         # EH1 "gone quiet": cell ids only, left out when empty so a case with nothing closed carries no new key
         reach = deduction_reach_cells
         view['quiet'] = reach[:quiet] if reach[:quiet].any?
+        # Beside it: cell id => the authored closedText of the routes closed now, for a quiet cell that still has an open
+        # route. Never an open route's text, a route id, global or NPC id. Left out when empty.
+        view['quietText'] = reach[:text] if reach[:text].any?
         # `closed` is already the case-closed flag, so the cell list is `closedCells`: every route closed, shown as "Out of reach"
         view['closedCells'] = reach[:closed] if reach[:closed].any?
         if deduction_config&.dig('quests').is_a?(Hash) # personal quests (S4): handed ids; S5: accused members and the finale stamp (no role, no state)
@@ -1081,14 +1084,17 @@ module BreakEscape
       deduction_reach_cells[:closed]
     end
 
-    # { quiet:, closed: } in one pass over the cells, so a caller that needs both walks the routes once.
+    # { quiet:, closed:, text: } in one pass over the cells, so a caller that needs both walks the routes once. `text` holds,
+    # for a quiet cell that is not fully closed, the closed routes' authored closedText (deduped, at most two, in route
+    # order, joined by a space). A route still open never contributes its text.
     def deduction_reach_cells
-      return { quiet: [], closed: [] } unless deduction_case?
+      return { quiet: [], closed: [], text: {} } unless deduction_case?
 
       facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
       held = deduction_earned_cells
       quiet = []
       closed = []
+      text = {}
       deduction_cell_ids.each do |id|
         next if held.include?(id) || deduction_cell_faded?(id) || deduction_cell_faded_alt?(id)
 
@@ -1098,8 +1104,24 @@ module BreakEscape
         shut = routes.map { |r| deduction_route_closed?(r) }
         quiet << id if shut.any?
         closed << id if shut.all?
+        next if shut.all? || shut.none?
+
+        lines = routes.each_with_index.filter_map { |r, i| deduction_route_closed_text(r) if shut[i] }.uniq.first(QUIET_TEXT_MAX_LINES)
+        text[id] = lines.join(' ') if lines.any?
       end
-      { quiet: quiet.sort, closed: closed.sort }
+      { quiet: quiet.sort, closed: closed.sort, text: text.sort.to_h }
+    end
+
+    QUIET_TEXT_MAX_LINES = 2
+    QUIET_TEXT_MAX_LENGTH = 120
+
+    # A route's authored closedText, stripped, or nil when absent or malformed (not a string, blank, too long).
+    def deduction_route_closed_text(route)
+      t = route.is_a?(Hash) ? route['closedText'] : nil
+      return nil unless t.is_a?(String)
+
+      t = t.strip
+      t.empty? || t.length > QUIET_TEXT_MAX_LENGTH ? nil : t
     end
 
     # The browser's isFaded also reads `ded_faded:<id>`; honour both spellings so the two sides agree on a faded cell.
