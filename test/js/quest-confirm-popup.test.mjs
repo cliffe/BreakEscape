@@ -1,0 +1,89 @@
+// The quest hand-over popup (roleSets.rules.questConfirm): the prompt text, and the real gameConfirm's `dismissable`
+// option against jsdom. X, the backdrop and Esc mean "keep"; a confirm without the option is unchanged.
+// Run with: bin/test-js test/js/quest-confirm-popup.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
+
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+window.gameState = { globalVariables: {} };
+
+const { gameConfirm } = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
+const { openModalCount } = await import(pathToFileURL(join(js, 'ui/modal-stack.js')).href);
+const { questConfirmPrompt, heldItemName, QUEST_CONFIRM_VOUCH } = await import(pathToFileURL(join(js, 'systems/deduction-strings.js')).href);
+
+const q = (sel) => document.querySelector(sel);
+const click = (el) => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+const escape = () => document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+const ask = (options = { safeFirst: true, dismissable: true }) => gameConfirm('Heading\n\nBody', 'Hand it over', 'Keep it for now', options);
+const closed = () => { assert.equal(q('.game-confirm-overlay'), null); assert.equal(openModalCount(), 0); };
+
+test('prompt: the owner-approved text for "vouch", with the item and name filled in; off or malformed is null', () => {
+    const p = questConfirmPrompt('vouch', { item: 'the locket', name: 'Ada' });
+    assert.equal(p.message, `Give the locket to Ada?\n\n${QUEST_CONFIRM_VOUCH.body}`);
+    assert.deepEqual([p.confirm, p.cancel], ['Hand it over', 'Keep it for now']);
+    for (const bad of [undefined, null, false, true, 'yes', [], {}, { body: 'b', confirm: 'c' }, { body: ' ', confirm: 'c', cancel: 'n' }]) {
+        assert.equal(questConfirmPrompt(bad, { item: 'i', name: 'n' }), null, JSON.stringify(bad));
+    }
+    const custom = questConfirmPrompt({ body: '<name> and <item>', confirm: 'Y', cancel: 'N' }, { item: 'i', name: 'Bo' });
+    assert.equal(custom.message, 'Give i to Bo?\n\nBo and i');
+});
+
+test('heldItemName: the held item\'s name by id, else the id', () => {
+    const items = [{ scenarioData: { id: 'a', name: 'Brass key' } }, { id: 'b', name: 'Ledger' }];
+    assert.equal(heldItemName(items, 'a'), 'Brass key');
+    assert.equal(heldItemName(items, 'b'), 'Ledger');
+    assert.equal(heldItemName(items, 'zz'), 'zz');
+    assert.equal(heldItemName(undefined, 'zz'), 'zz');
+});
+
+test('dismissable: keep is first and focused; keep, X, the backdrop and Escape resolve false', async () => {
+    const ways = {
+        keep: () => click(q('.game-confirm-cancel')),
+        x: () => click(q('.game-confirm-overlay .game-modal-close')),
+        backdrop: () => click(q('.game-confirm-overlay')),
+        escape
+    };
+    for (const [name, way] of Object.entries(ways)) {
+        const p = ask();
+        const buttons = [...document.querySelectorAll('.game-confirm-buttons button')];
+        assert.equal(buttons[0].textContent, 'Keep it for now', name);
+        assert.equal(document.activeElement, buttons[0], name);
+        way();
+        assert.equal(await p, false, name);
+        closed();
+    }
+});
+
+test('dismissable: a tap inside the dialog keeps it open; confirm resolves true once, a second tap does nothing', async () => {
+    let resolved = 0;
+    const p = ask().then((v) => { resolved += 1; return v; });
+    click(q('.game-confirm-message'));
+    click(q('.game-confirm-dialog'));
+    assert.ok(q('.game-confirm-overlay'));
+    const ok = q('.game-confirm-ok');
+    click(ok);
+    click(ok);
+    assert.equal(await p, true);
+    assert.equal(resolved, 1);
+    closed();
+});
+
+test('without dismissable: no X and a backdrop tap does nothing; Escape still cancels', async () => {
+    for (const options of [{}, { safeFirst: true }]) {
+        const p = ask(options);
+        assert.equal(q('.game-confirm-overlay .game-modal-close'), null);
+        click(q('.game-confirm-overlay'));
+        assert.ok(q('.game-confirm-overlay'), 'still open');
+        escape();
+        assert.equal(await p, false);
+        closed();
+    }
+});

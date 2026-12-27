@@ -297,6 +297,16 @@ test('a refused #quest reports failure without throwing; without the runtime it 
     assert.notEqual(none[0].success, true);
 });
 
+test('a #quest the player kept writes pq_<s>_refused = kept, and the next landed one clears it', async () => {
+    setup();
+    window.deductionRuntime.questAnswer = { ok: false, error: 'kept' };
+    await run(['quest:s3']);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, 'kept');
+    window.deductionRuntime.questAnswer = { ok: true };
+    await run(['quest:s3']);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, '');
+});
+
 test('a #quest with no board to run it writes pq_<s>_refused = ignored, so the ink never plays the success line', async () => {
     setup({ runtime: false });
     const results = await run(['quest:s3']);
