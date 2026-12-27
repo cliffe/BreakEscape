@@ -270,7 +270,7 @@ v_case = {
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
                { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Deckhand' },
                { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => 'Master-at-arms' },
-               { 'id' => 'clerk', 'name' => 'Harbour clerk', 'role' => 'On the radio' }],
+               { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
   'intelFacts' => v_facts,
   'deduction' => {
     'title' => 'Who answers to the island?',
@@ -372,7 +372,7 @@ v_case = {
       item, title, want, room, look_p, look_k = {
         'solheim' => ['solheim_recorder', "Ingrid's recorder", "Ingrid's errand: bring her the recorder from the radio spares drawer.", 'bridge', 'Check her errand', 'Look in her kit bag'],
         'brooks' => ['brooks_email_print', "Aaliyah's printout", "Aaliyah's errand: bring her the email from the bridge printer.", 'mess', 'Check her errand', 'Look in her kit bag'],
-        'bell' => ['bell_survey_stick', "Marcus's survey stick", "Marcus's errand: bring him the survey stick.", 'mess', 'Check his errand', 'Look in his kit bag'],
+        'bell' => ['bell_survey_stick', "Marcus's survey USB stick", "Marcus's errand: bring him his survey USB stick.", 'mess', 'Check his errand', 'Look in his kit bag'],
         'ito' => ['ito_handset', "Jun's handset", "Jun's errand: bring him the handset from the radio spares drawer.", 'bridge', 'Check his errand', 'Look in his kit bag'],
         'karimi' => ['karimi_lamp', "Hamid's lamp", "Hamid's errand: bring him the lamp from the distress locker.", 'open_deck', 'Check his errand', 'Look in his kit bag']
       }.fetch(s)
@@ -422,8 +422,8 @@ v_items = {
   'solheim_recorder' => v_item.call('solheim_recorder', 'Voyage recorder', 'hq_recorder1',
                                     "A voyage recorder in a padded case. SKERRY on the label.", "The Skerry's voyage recorder."),
   'brooks_email_print' => v_item.call('brooks_email_print', 'Printed email', 'notes_clip1', v_engine_mail, 'The 08:40 email, printed.'),
-  'bell_survey_stick' => v_item.call('bell_survey_stick', 'Survey stick', 'lodge_gb_cane1',
-                                     'A survey stick, marked in tenths. M. BELL burned into the handle.', "Bell's survey stick."),
+  'bell_survey_stick' => v_item.call('bell_survey_stick', 'Survey USB stick', 'usb_storage_swivel',
+                                     "A USB stick holding the Skerry's depth ranges. M. BELL on the label.", "Bell's survey USB stick."),
   'ito_handset' => v_item.call('ito_handset', 'Radio handset', 'phone4', 'A spare radio handset. J. ITO on tape.', "Jun's spare handset."),
   'karimi_lamp' => v_item.call('karimi_lamp', 'Signal lamp', 'eh_lodge_storm_lantern', 'A lookout\'s signal lamp. H.K. scratched on the base.', "Hamid's signal lamp.")
 }
@@ -514,7 +514,7 @@ v_objs = {
         { "id": "hax", "displayName": "Agent HaX", "npcType": "phone", "avatar": "assets/characters/agent_hax_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('hax').to_json %>, "currentKnot": "start",
           "timedConversation": { "delay": 1500, "waitForEvent": "game_loaded", "targetKnot": "opening_call", "ring": { "untilAnswered": true, "onMissed": "callback" }, "callLabel": "Agent HaX" } },
-        { "id": "clerk", "displayName": "Harbour clerk", "npcType": "phone", "phoneId": "bridge_radio",
+        { "id": "clerk", "displayName": "Radio clerk", "npcType": "phone", "phoneId": "bridge_radio",
           "storyPath": <%= v_ink.call('clerk').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
             { "type": "notes", "id": "hut_box_code_note", "name": "Key box code", "takeable": true, "readable": true,
@@ -536,7 +536,7 @@ v_objs = {
           ] },
         { "type": "phone", "id": "bridge_radio", "name": "Bridge radio", "phoneId": "bridge_radio",
           "npcIds": ["clerk"], "position": { "x": 7, "y": 3 }, "takeable": false,
-          "observations": "The ship's radio. The harbour office is on channel." },
+          "observations": "The ship's radio. The supply ship's radio clerk is on channel." },
         <%= v_objs['bridge'].map(&:to_json).join(",\n        ") %>
       ]
     },

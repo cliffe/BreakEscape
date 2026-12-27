@@ -1,4 +1,4 @@
-// Harbour clerk: the radio clerk on the camp's supply ship, heard on the bridge radio. Bored,
+// Radio clerk: the radio clerk on the camp's supply ship, heard on the bridge radio. Bored,
 // pedantic. The con: call as the Skerry with her call sign (fixed, on `skerry_card` in the
 // chart-table locker). It gives the hut key box code and nothing else. Keep the conditions and
 // tags on `con` and `code`.
@@ -8,10 +8,10 @@ VAR clerk_code_given = false
 
 === start ===
 { clerk_code_given:
-    Harbour clerk: You again. You've had your code.
+    Radio clerk: You again. You've had your code.
     -> hub
 }
-Harbour clerk: Harbour office. Go ahead.
+Radio clerk: Supply ship, radio room. Go ahead.
 -> hub
 
 === hub ===
@@ -19,45 +19,45 @@ Harbour clerk: Harbour office. Go ahead.
 + {clerk_con_won and not clerk_code_given} [What's the code for the key box at the lab hut?] -> code
 + [Over and out.]
     #exit_conversation
-    Harbour clerk: Out.
+    Radio clerk: Out.
     -> hub
 
 === who ===
 + [This is the Patience Orme.]
     #exit_conversation
-    Harbour clerk: The Orme? We don't talk to the Orme. Out.
+    Radio clerk: The Orme? We don't talk to the Orme. Out.
     -> hub
 + [This is the Skerry.]
-    Harbour clerk: Is it. Call sign?
+    Radio clerk: Is it. Call sign?
     -> call_sign
 + [This is the charterer.]
     #exit_conversation
-    Harbour clerk: We don't talk to the charterer. Out.
+    Radio clerk: We don't talk to the charterer. Out.
     -> hub
 
 === call_sign ===
-+ [Two Sierra Kilo Romeo.] -> con
 + [Two Sierra Kilo Yankee.] -> wrong_sign
 + [Two Sierra Romeo Kilo.] -> wrong_sign
++ [Two Sierra Kilo Romeo.] -> con
 + [I don't have it to hand.]
     #exit_conversation
-    Harbour clerk: Then you're not the Skerry, are you. Out.
+    Radio clerk: Then you're not the Skerry, are you. Out.
     -> hub
 
 === wrong_sign ===
 #exit_conversation
-Harbour clerk: That's not the Skerry's call sign. Get it right and call back. Out.
+Radio clerk: Sorry, that's not the call sign I have for the Skerry. Check it and call me back. Out.
 -> hub
 
 === con ===
 #set_global:clerk_con_won:true
 ~ clerk_con_won = true
-Harbour clerk: Two Sierra Kilo Romeo. Fine. Thought you'd sunk. What is it?
+Radio clerk: Two Sierra Kilo Romeo. Fine. Thought you'd sunk. What is it?
 -> hub
 
 === code ===
 #set_global:clerk_code_given:true
 ~ clerk_code_given = true
 #give_item:notes:hut_box_code_note
-Harbour clerk: Locked yourselves out, have you. Here's the code. Don't make me read it twice.
+Radio clerk: Locked yourselves out, have you. Here's the code. Don't make me read it twice.
 -> hub
