@@ -308,7 +308,7 @@ Delphine Oduya: I've had practice. I've sat through a great many lectures I paid
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
 }
-Delphine Oduya: The members buy books, and the library sells off duplicates. Most of them think the old sea stories are charming nonsense.
+Delphine Oduya: The members buy books, and the library sells off duplicates. Most of them think the old sea stories are charming nonsense. They still buy them.
 Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coast.
 -> hub.topics
 
@@ -519,9 +519,8 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     -> hub.topics
 }
 Delphine Oduya: You found who's posting in my name? Show me.
-Narrator: Give Delphine the trace? If she's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give her the trace.] -> oduya_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> oduya_give
 
 === oduya_give ===
 Narrator: You hand her the trace. #quest:ded_l_oduya
@@ -541,6 +540,8 @@ Delphine Oduya: My briefcase is open, on the bar stool. There's a note in it abo
     Delphine Oduya: You've not traced it yet. Read the mail relay panel, in the relay cabinet in the foyer, then find the name. Come back when you have it.
 - pq_ded_l_oduya_refused == "item not held":
     Delphine Oduya: Where's the trace? Come back when you've got it.
+- pq_ded_l_oduya_refused == "kept":
+    Delphine Oduya: You'd rather hold on to it? Very well. I'll still want that name.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

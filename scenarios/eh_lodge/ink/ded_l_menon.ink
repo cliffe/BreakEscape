@@ -491,9 +491,8 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     -> hub.topics
 }
 Ravi Menon: You got it out? Let me see.
-Narrator: Give Ravi the stick? If he's in the circle, this helps the rite.
-+ [Not yet.] -> hub.topics
-+ [Give him the stick.] -> menon_give
+// The questConfirm popup (roleSets.rules) asks before the #quest tag sends, so the ink asks nothing here.
+-> menon_give
 
 === menon_give ===
 Narrator: You hold out the stick. #quest:ded_l_menon
@@ -517,6 +516,8 @@ Ravi Menon: I've unlocked my flight case, by the desk. The rack label sheet in i
     }
 - pq_ded_l_menon_refused == "item not held":
     Ravi Menon: Where's the stick? Come back when you've got it.
+- pq_ded_l_menon_refused == "kept":
+    Ravi Menon: Keeping it for now? Fine. Just don't lose it. Slide nine lives on there.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

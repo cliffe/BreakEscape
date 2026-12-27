@@ -929,7 +929,7 @@
               "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
               "eventPattern": "npc_shrugged_off:ded_l_netmender",
               "onceOnly": true,
-              "bark": "I mend nets. I'm not in your Athenaeum, mate."
+              "bark": "I mend nets, mate. I'm not one of your lodge lot."
             }
           ],
           "behavior": {
@@ -3562,7 +3562,7 @@
       },
       "npcs": [
           { "id": "tide_sleeper_walker", "displayName": "Sleepwalker", "npcType": "person", "position": { "x": 5.5, "y": 8.3 }, "spriteSheet": "sleepwalker_pyjamas",
-            "spriteTalk": "assets/characters/sleepwalker_pyjamas_headshot.png", "unlockableAvatar": false,
+            "spriteTalk": "assets/characters/sleepwalker_pyjamas_talk.png", "spriteVisemes": "assets/characters/sleepwalker_pyjamas_visemes.png", "unlockableAvatar": false,
             "storyPath": "scenarios/eh_lodge/ink/tide_sleeper.json", "currentKnot": "start",
             "_why": "T5 sleepwalker (pool sleeper): a nameless extra in striped pyjamas, never a suspect. Walks in from the bar to the terrace edge on tide_sleeper_warned and stands there until talked back to bed (tide_sleeper_home) or the server writes tide_sleeper_cost, when they step off into the sea.",
             "nonCombatant": true,
@@ -6023,8 +6023,8 @@ CREDITS
           { "text": "CASE CLOSED", "style": "title" },
           { "text": "MEMBERS' NIGHT", "style": "subtitle" },
           { "text": "" },
-          { "text": "Words are cut into the wall over the font: THE ESOTERIC ORDER OF SUNKEN STARS.", "style": "entry", "condition": "globalVars.lodge_order_named !== true && globalVars.lodge_fed !== true" },
-          { "text": "The Order of Sunken Stars lost its rite tonight.", "style": "entry", "condition": "globalVars.lodge_fed !== true" },
+          { "text": "The plaque over the font read: THE ESOTERIC ORDER OF SUNKEN STARS.", "style": "entry", "condition": "globalVars.lodge_order_named !== true && globalVars.lodge_fed !== true" },
+          { "text": "The Order's rite failed tonight.", "style": "entry", "condition": "globalVars.lodge_fed !== true" },
           { "text": "The circle was too few, and the sea took Dagon back.", "style": "entry", "condition": "globalVars.eh_lodge_missed === 0" },
           { "text": "The circle still had voices to spare.", "style": "warning", "condition": "globalVars.eh_lodge_missed !== 0" },
           { "text": "What would have stopped the forum lure: MFA on the forum host, and not sharing the admin login.", "style": "entry", "condition": "globalVars.lodge_lure_forum_landed === true" },
@@ -6079,7 +6079,7 @@ CREDITS
           { "text": "MEMBERS' NIGHT", "style": "title" },
           { "text": "LOST", "style": "subtitle" },
           { "text": "" },
-          { "text": "Under the Athenaeum, the Esoteric Order of Sunken Stars finished its rite.", "style": "entry" },
+          { "text": "The circle under the Athenaeum called itself the Esoteric Order of Sunken Stars.", "style": "entry" },
 <%= member_credits.sub(/,\z/, '') %>
           ,{ "section": "WHAT YOU USED", "lines": [
             { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
@@ -7441,7 +7441,13 @@ CREDITS
           "maxRangeProven": [
             1,
             2
-          ]
+          ],
+          "questConfirm": {
+            "heading": "",
+            "body": "Give <item> to <name>? You can't take it back. If they're in the circle, this helps the rite.",
+            "confirm": "Hand it over",
+            "cancel": "Keep it"
+          }
         },
         "tide": {
           "reveal": 20,
@@ -12471,6 +12477,6 @@ CREDITS
         way to arm the tide gate, so every route to the gate passes here, a skipped fight included. It waits out any fight still going, open
         screens and chats; a fed game never gets it (it never has Dagon down, and the condition says so). Saved as fired, and lodge_order_named
         guards a replay after a reload. A player who closes the gate first gets the words in the win credits instead (lodge_order_named !== true). %>
-    {"id": "lodge_order_words_t", "startOnGlobal": "lodge_dreamer_down", "delayMs": 1500, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 1500, "waitOutCombat": true, "cancelOnGlobal": "lodge_gate_closed", "condition": "globalVars.lodge_fed !== true && globalVars.lodge_order_named !== true && globalVars.lodge_gate_closed !== true", "setGlobal": {"lodge_order_named": true}, "actions": [{"type": "hint", "title": "", "message": "Words are cut into the wall over the font: THE ESOTERIC ORDER OF SUNKEN STARS. So that's who meets under the Athenaeum."}]}
+    {"id": "lodge_order_words_t", "startOnGlobal": "lodge_dreamer_down", "delayMs": 1500, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 1500, "waitOutCombat": true, "cancelOnGlobal": "lodge_gate_closed", "condition": "globalVars.lodge_fed !== true && globalVars.lodge_order_named !== true && globalVars.lodge_gate_closed !== true", "setGlobal": {"lodge_order_named": true}, "actions": [{"type": "hint", "title": "", "message": "Now it's quiet, you can read the worn plaque over the font: THE ESOTERIC ORDER OF SUNKEN STARS. So that's who meets under the Athenaeum."}]}
   ]
 }

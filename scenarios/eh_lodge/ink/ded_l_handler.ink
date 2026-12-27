@@ -315,6 +315,8 @@ At least one cultist hasn't been unmasked yet. Look again at anyone you haven't 
 That's every cultist unmasked. Say when and the rite starts.
 + [Start the rite.]
     ~ rite_call = rite_call + 1
+    // The phone closes by itself (a text thread's #exit_conversation): the rite opens once it is down
+    #exit_conversation
     -> END
 + [Not yet.]
     Fine. Call me back when you're ready. #exit_conversation
@@ -356,7 +358,8 @@ Any cultist you haven't unmasked will be waiting down there. Go now?
     -> hub.choices
 
 === go_below_now ===
-Opening the way down. Go when you're ready, and not before.
+// #exit_conversation: the phone closes by itself once the line has had time to be read, and the rite opens behind it
+Opening the way down. Go when you're ready, and not before. #exit_conversation
 ~ rite_call = rite_call + 1
 -> END
 
