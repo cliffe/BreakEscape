@@ -20,7 +20,7 @@
 // snapshot taken at close: a route that closed after the call reads as closed (plan §6.2).
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
 
-import { factOrigin, originLine, factText } from './casebook-entries.js';
+import { factOrigin, factTold, originLine, factText } from './casebook-entries.js';
 import * as D from '../../systems/social-deduction.js';
 import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, belowNowView, questStampIds, questActCounts, builtBoardView, iconKeyLines, iconTerm, altSentence } from '../../systems/deduction-strings.js';
 export { iconAlts } from '../../systems/deduction-strings.js';
@@ -183,7 +183,10 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
     const cellList = D.cellsOf(ded, intel);
-    const hearsayBy = hearsayView(ded, intel, S, peopleOf(social), held, D.buildContext(held, ded, intel));
+    // the book: a clue only someone told you backs or strikes no hearsay (the solver, fits and counts keep the full held)
+    const bookMode = ded.casebook === 'book';
+    const provedBy = bookMode ? new Set([...held].filter((f) => !factTold(intel[f]))) : held;
+    const hearsayBy = hearsayView(ded, intel, S, peopleOf(social), held, D.buildContext(provedBy, ded, intel));
     const heldCells = cellList.filter((c) => held.has(c.fact));
 
     const recovered = cellList.filter((c) => held.has(c.fact) && isFaded(g, c.fact)).map((c) => c.fact);
@@ -1061,7 +1064,7 @@ function buildIconBoard(a) {
                     // the book's hover text (casebook-entries.js): the fact's sentence and its origin line (the record, else one agreed route)
                     const fx = intel[c.fact];
                     tiles.push({ slot: y.id, state: 'found', fact: c.fact, clue: c.clue, icon: def.icon, alt: c.label, short: (typeof def.short === 'string' && def.short) || c.label, aria, badges,
-                        text: factText(fx, c.label), origin: factOrigin(S, fx, peopleOf(a.social)) });
+                        text: factText(fx, c.label), origin: factOrigin(S, fx, peopleOf(a.social)), ...(ded.casebook === 'book' && factTold(fx) ? { told: factTold(fx) } : {}) });
                 } else {
                     const destroyed = c.state === 'destroyed';
                     const out = !destroyed && c.outOfReach === true;

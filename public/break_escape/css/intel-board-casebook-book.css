@@ -97,6 +97,9 @@
 :root .ded-root[data-casebook="book"] .ded-book-hs::after { content: ''; position: absolute; inset: 0; border: 6px solid transparent; pointer-events: none;
     border-image: url('../assets/ui/casebook_frame_ink.png') 6 repeat; image-rendering: pixelated; }
 :root .ded-root[data-casebook="book"] .ded-book-hs { background: rgba(255, 255, 255, 0.25); }
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-book-told { background: rgba(255, 255, 255, 0.25); }
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-book-told::after { border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-book-told .ded-glyph-img { filter: saturate(0.35); }
 :root .ded-root[data-casebook="book"] .ded-book-hs::after { border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
 :root .ded-root[data-casebook="book"] .ded-book-hs .ded-hs-icon { filter: saturate(0.35); }
 :root .ded-root[data-casebook="book"] .ded-book-hs.ded-hs-struck .ded-hs-icon { opacity: 0.45; }

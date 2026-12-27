@@ -152,8 +152,11 @@ function tileEl(t, i, s, tp, ctx) {
         'data-control': `tile-${i}`, 'data-suspect': s, 'data-tile': i, 'aria-label': t.aria || t.alt || '' });
     if (t.state === 'found') {
         b.setAttribute('data-fact', t.fact);
-        b.classList.add('ded-ink');
+        // a clue someone only told you is drawn in pencil (hearsay) until something found backs it
+        const told = !!(t.entry && t.entry.told);
+        b.classList.add(told ? 'ded-book-told' : 'ded-ink');
         b.appendChild(glyph(t.icon) || h('span', { class: 'ded-q', 'aria-hidden': 'true', text: '?' }));
+        if (told) b.appendChild(h('img', { class: 'ded-book-pencil', src: `${UI}casebook_pencil.png`, alt: '', 'aria-hidden': 'true' }));
         // "new": a clue that came in since the player last looked (the runtime's ded_seen, written when the board closes), and
         // not yet looked at in this sitting (hover, focus or tap): a small red mark in the tile's corner, never on an empty tile
         if (t.badges.includes('new') && !lookedOf(ctx).has(t.fact)) {
@@ -219,7 +222,8 @@ function verdictEl(model, s, sx, row, handlers, pop, st, msgs, ctx) {
 export function ledgerPlaces(br) {
     const out = new Map();
     br.hearsay.forEach((x, k) => {
-        if (x.state !== 'pencil') return;
+        // a pencil item whose clue already has a found tile in the row (told by someone else) adds nothing to the ledger
+        if (x.state !== 'pencil' || br.tiles.some((t) => t.state === 'found' && t.clue === x.clue)) return;
         const free = (ok) => br.tiles.findIndex((t, j) => t.slot === x.slot && ok(t.state) && !out.has(j));
         let i = free((v) => v === 'unknown');
         if (i < 0) i = free((v) => v !== 'found' && v !== 'destroyed');
@@ -330,7 +334,8 @@ function personPage(book, ctx, msgs) {
         br.hearsay.forEach((x, k) => { if (x.slot === tp.id) items.push(['h', x, k]); });
         for (const [kind, x, i] of items) {
             const known = kind === 'h' || x.state === 'found';
-            const li = h('li', { class: `ded-book-clue ${kind === 'h' ? `is-pencil ded-hs-${x.state}` : known ? 'is-ink' : 'is-empty'}`, 'data-slot': tp.id });
+            const told = kind === 't' && !!(x.entry && x.entry.told);
+            const li = h('li', { class: `ded-book-clue ${kind === 'h' ? `is-pencil ded-hs-${x.state}` : told ? 'is-pencil ded-book-told' : known ? 'is-ink' : 'is-empty'}`, 'data-slot': tp.id });
             if (!known) {
                 // an empty clue: the topic's type icon and what to do, nothing about the clue
                 li.append(h('span', { class: 'ded-book-clueart is-empty' }, typeIcon(tp)), h('div', { class: 'ded-book-cluewords' },
@@ -339,8 +344,8 @@ function personPage(book, ctx, msgs) {
                 continue;
             }
             const art = h('span', { class: 'ded-book-clueart' }, glyph(x.icon) || h('span', { class: 'ded-q', text: '?' }), typeIcon(tp, 'ded-book-type ded-book-corner'));
-            const how = kind === 'h'
-                ? h('p', { class: 'ded-book-cluehow' }, headshot(x.source, handlers.social, BIG_FACE), h('span', { text: `${S.bookHearsay}. ${x.heard}` }))
+            const how = kind === 'h' || told
+                ? h('p', { class: 'ded-book-cluehow' }, x.source ? headshot(x.source, handlers.social, BIG_FACE) : null, h('span', { text: x.heard ? `${S.bookHearsay}. ${x.heard}` : `${S.bookHearsay}.` }))
                 : h('p', { class: 'ded-book-cluehow' }, h('img', { class: 'ded-book-tick', src: `${UI}casebook_tick.png`, alt: '', 'aria-hidden': 'true' }),
                     h('span', { text: x.entry.origin ? `${S.bookCertain}. ${x.entry.origin}` : S.bookCertain }));
             const base = x.icon ? String(x.icon).split('/')[0] : null;

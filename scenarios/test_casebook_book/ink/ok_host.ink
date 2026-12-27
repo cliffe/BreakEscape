@@ -1,7 +1,7 @@
 // test_casebook_book: the opening chat (timedConversation at game_loaded, skipIfGlobal ok_opening_done).
 // The tags go on their own line after the last spoken one: on that line itself the chat closes without showing it.
 // They set the done flag and close the chat; the host's conversation_closed mapping then
-// opens the casebook with its key showing (openKey). Later chats go to `after`, which gives one certain clue.
+// opens the casebook with its key showing (openKey). Later chats go to `after`, which gives one clue told by a person (the book keeps it as hearsay).
 VAR ok_opening_done = false
 VAR se_intel_ok_sethi_has = false
 

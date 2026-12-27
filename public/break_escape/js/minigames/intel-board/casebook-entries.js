@@ -18,7 +18,7 @@ const nameOf = (people, id) => (people && people[id] && str(people[id].name)) ||
 
 // The source lines and the proof sentences. Each has to read well whatever the source is called.
 const WORDS = {
-    from: 'From <place>.', room: 'Seen in <place>.', breakin: 'Found in <place>.', said: '<name> said so<where>.',
+    from: 'From <place>.', online: 'In <place>.', room: 'Seen in <place>.', breakin: 'Found in <place>.', said: '<name> said so<where>.',
     errand: "From <name>'s errand.", favour: 'From a favour <name> did you.', search: 'Found when you searched <name>.',
     foundAny: 'You found this yourself.', breakinAny: 'Found in their things.', research: 'From your research.', hack: 'From a hack.',
     mail: 'From your mail.', errandAny: 'From an errand.', favourAny: 'From a favour.', searchAny: 'Found in a search.',
@@ -57,7 +57,7 @@ export function originLine(S, origin, people) {
     case 'breakin': return placed(WORDS.breakin, WORDS.breakinAny);
     case 'talk':
     case 'heard': return fill(WORDS.said, { name: name || WORDS.someone, where: channelPart(S, origin) });
-    case 'osint': return placed(WORDS.from, WORDS.research);
+    case 'osint': return placed(place && /\bonline$/i.test(place) ? WORDS.online : WORDS.from, WORDS.research);
     case 'hack': return placed(WORDS.from, WORDS.hack);
     case 'mail': return placed(WORDS.from, WORDS.mail);
     case 'errand': return named(WORDS.errand, WORDS.errandAny);
@@ -85,6 +85,25 @@ export function factOrigin(S, fact, people) {
     return lines.every((x) => x && x === lines[0]) ? lines[0] : null;
 }
 
+// the hows that are someone's words: talk, heard (phone too) and mail; every other origin is something the player found
+const WORDS_HOW = new Set(['talk', 'heard', 'mail']);
+
+/**
+ * Whether a held fact came only from someone's words (the owner's rule: anything told is hearsay until something found
+ * backs it). Returns { from } (the speaker's id, or null when the routes name no one person) or null when it is certain.
+ * With a record, its `how` decides; without one, every route has to be words (via npc or mail).
+ */
+export function factTold(fact) {
+    if (!fact || typeof fact !== 'object') return null;
+    if (fact.origin && typeof fact.origin === 'object') {
+        return WORDS_HOW.has(fact.origin.how) ? { from: str(fact.origin.from) } : null;
+    }
+    const routes = fact.deduction && Array.isArray(fact.deduction.routes) ? fact.deduction.routes : [];
+    if (!routes.length || !routes.every((r) => r && (r.via === 'npc' || r.via === 'mail'))) return null;
+    const ids = [...new Set(routes.map((r) => (r.via === 'npc' ? str(r.id) : null)))];
+    return { from: ids.length === 1 ? ids[0] : null };
+}
+
 /** The text of a fact for the book: its own sentence, else its label. */
 export function factText(fact, label) {
     return str(fact && fact.text) || str(label) || '';
@@ -101,7 +120,7 @@ const PROOF_SOURCES = [
     [/^From a flag you submitted\.$/, 'shows', () => 'your flag'],
     [/^From (?:an errand|a favour|a hack|your research|your mail)\.$/, 'shows', () => null],
     [/^Found in their things\.$/, 'in', () => 'their things'],
-    [/^(?:From|Seen in|Found in) (.+)\.$/, 'in', (x) => x]
+    [/^(?:From|Seen in|Found in|In) (.+)\.$/, 'in', (x) => x]
 ];
 
 /** One proof: { kind: 'in' | 'told' | 'shows', name } from a found tile's source line; name null when it has none. */
@@ -140,21 +159,31 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
     const topics = ib.heads.map((hd) => ({ id: hd.slot, icon: hd.icon, label: hd.label, short: hd.short }));
     const list = Array.isArray(heard) ? heard.filter((e) => e && typeof e === 'object').slice().sort((a, b) => a.n - b.n) : [];
     const rows = ib.rows.map((r) => {
-        const tiles = r.tiles.map((t) => (t.state === 'found'
-            ? { ...t, entry: { certain: true, text: t.text || t.alt || '', label: t.alt || '', origin: t.origin || null } }
-            : { ...t, entry: null }));
-        const found = tiles.filter((t) => t.entry);
+        // a found tile that came only from someone's words (t.told, deduction-model.js) is hearsay: "Heard from <name>", never Certain
+        const tiles = r.tiles.map((t) => {
+            if (t.state !== 'found') return { ...t, entry: null };
+            const text = t.text || t.alt || '';
+            if (!t.told) return { ...t, entry: { certain: true, text, label: t.alt || '', origin: t.origin || null } };
+            const sourceName = t.told.from ? nameOf(people, t.told.from) : '';
+            const heardWord = sourceName ? fillString(S.hearsayHeard, { source: sourceName }) : null;
+            return { ...t, source: t.told.from || null, sourceName, heard: heardWord, entry: { certain: false, told: true, text, label: t.alt || '', origin: heardWord } };
+        });
+        // only what was found proves or strikes anything
+        const found = tiles.filter((t) => t.entry && t.entry.certain);
         const cellsIn = (topic) => tiles.filter((t) => t.slot === topic);
-        const today = (r.hearsay || []).map((x) => {
+        // the same clue from the same person shows once: as the told tile, else as its first hearsay item
+        const seen = new Set(tiles.filter((t) => t.entry && t.entry.told).map((t) => `${t.clue}|${t.source || ''}`));
+        const once = (x) => { const k = `${x.clue}|${x.source || ''}`; if (seen.has(k)) return false; seen.add(k); return true; };
+        const today = (r.hearsay || []).filter(once).map((x) => {
             const same = found.filter((t) => t.slot === x.slot);
             const by = x.state === 'inked' ? same.filter((t) => t.clue === x.clue).map((t) => proofOf(t))
                 : x.state === 'struck' ? same.map((t) => proofOf(t)) : [];
             const text = x.said ? `"${x.said}"` : (x.text || x.label || '');
             return { ...x, by, entry: { certain: false, text, label: x.label || '', origin: x.origin || originLine(S, { how: 'heard', from: x.source }, { [x.source]: { name: x.sourceName } }) } };
         });
-        const fresh = list.filter((e) => e.about === r.suspect).map((e) => {
+        const fresh = list.filter((e) => e.about === r.suspect && once({ clue: e.clue, source: e.from })).map((e) => {
             const inTopic = cellsIn(e.topic);
-            const held = inTopic.filter((t) => t.entry);
+            const held = inTopic.filter((t) => t.entry && t.entry.certain);
             const backed = held.filter((t) => t.clue === e.clue);
             const state = backed.length ? 'inked' : (inTopic.length && held.length === inTopic.length ? 'struck' : 'pencil');
             const by = (state === 'inked' ? backed : state === 'struck' ? held : []).map((t) => proofOf(t));

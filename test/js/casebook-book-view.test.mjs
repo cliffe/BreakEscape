@@ -215,3 +215,23 @@ test('the person page has no pop-up: the row says it, with what proved a hearsay
     assert.equal(tipOf(scene), null);
     assert.ok(page.querySelector('.ded-book-proof').textContent.length > 0);
 });
+
+test('a clue only someone told you is hearsay in pencil, never Certain, and the same clue from them shows once', async () => {
+    const f = bookFx();
+    f.intelFacts.a_okafor_want.origin = { how: 'talk', from: `${A}venn` };
+    const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want'], null, f);
+    const { scene } = await open({ social, globals, heard: HEARD });
+    const b = boxes(scene, 'okafor');
+    const told = b.find((x) => x.dataset.fact === 'a_okafor_want');
+    assert.ok(told.classList.contains('ded-book-told') && !told.classList.contains('ded-ink'));
+    assert.ok(told.querySelector('.ded-book-pencil'), 'the pencil mark');
+    assert.equal(b.filter((x) => x.classList.contains('ded-book-hs')).length, 0, "Venn's same clue is not drawn again");
+    hover(told);
+    assert.equal(tipOf(scene).querySelector('.ded-cluetip-text').textContent, 'Hearsay: Okafor: wants the Codex. Heard from Helen Venn.');
+    leave(told);
+    const page = scene.container.querySelector('.ded-book-person');
+    assert.doesNotMatch(page.textContent, /Certain\. Helen Venn|Helen Venn said so/);
+    const rows = [...page.querySelectorAll('.ded-book-clue.is-pencil')].filter((li) => /wants the Codex/.test(li.textContent));
+    assert.equal(rows.length, 1, 'one row for the clue Venn told you');
+    assert.match(rows[0].textContent, /Hearsay\. Heard from Helen Venn/);
+});

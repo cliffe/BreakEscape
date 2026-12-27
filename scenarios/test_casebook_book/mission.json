@@ -1,9 +1,9 @@
 {
   "display_name": "Test: Casebook As A Book",
-  "description": "Test of the casebook drawn as a book (casebook: \"book\"). One room: a rota and a key log to read, three people to talk to. Two certain clues come from different places, and two things said are hearsay, one later proved false and one backed. Nothing to solve.",
+  "description": "Test of the casebook drawn as a book (casebook: \"book\"). One room: a rota and a key log to read, three people to talk to. One clue is certain because you find it in a place; one told by a person stays hearsay (pencil, \"Heard from Ines Calder\"); of the two things people say about each other, one is later proved false. Nothing to solve.",
   "difficulty_level": 1,
   "collection": "test_scenarios",
   "estimated_duration_minutes": 5,
   "test_type": "casebook_book",
-  "test_objective": "In under two minutes hold a certain clue from an object with a place and one told by a person, plus one hearsay item a found clue proves false and one a found clue backs, then read each clue's text and origin in the book on desktop and phone"
+  "test_objective": "In under two minutes hold a certain clue from an object with a place, a clue told by a person that the book draws as hearsay and never as certain, and one hearsay item a found clue proves false, then read each clue's text and origin in the book on desktop and phone"
 }

@@ -33,7 +33,7 @@ test('originLine: every how of §4.4, with and without place words', () => {
     assert.equal(o({ how: 'talk' }), 'Someone said so.');
     assert.equal(o({ how: 'heard', from: 'lin', channel: 'phone' }), 'Lin Pascoe said so, by phone.');
     assert.equal(o({ how: 'heard', from: 'lin', channel: 'email', place: 'ignored' }), 'Lin Pascoe said so, by email.');
-    assert.equal(o({ how: 'osint', place: 'Harbour photos, online' }), 'From Harbour photos, online.');
+    assert.equal(o({ how: 'osint', place: 'Harbour photos, online' }), 'In Harbour photos, online.');
     assert.equal(o({ how: 'osint' }), 'From your research.');
     assert.equal(o({ how: 'hack', place: 'The door log' }), 'From the door log.');
     assert.equal(o({ how: 'hack', place: 'The Gazette' }), 'From The Gazette.');
@@ -143,4 +143,37 @@ test('proof sentences: every kind of source, a missing place or speaker, never "
     }
     assert.equal(say('struck', [null], ''), 'That was wrong: what you found shows otherwise.');
     assert.equal(say('inked', [rota], ''), 'The corridor rota backs it up.');
+});
+
+test('words only (talk, phone, email) is hearsay, never Certain; anything found is certain', () => {
+    const f = (routes, origin) => ({ deduction: { routes }, ...(origin ? { origin } : {}) });
+    assert.deepEqual(C.factTold(f([{ via: 'npc', id: 'lin' }])), { from: 'lin' });
+    assert.deepEqual(C.factTold(f([{ via: 'npc', id: 'lin' }, { via: 'npc', id: 'ines' }])), { from: null }, 'two speakers: plain Hearsay');
+    assert.deepEqual(C.factTold(f([{ via: 'mail' }])), { from: null });
+    assert.equal(C.factTold(f([{ via: 'npc', id: 'lin' }, { via: 'object', place: 'the quay' }])), null, 'a route to find it: certain');
+    assert.equal(C.factTold(f([{ via: 'osint', place: 'the harbour photo, online' }])), null, 'a page online is found');
+    assert.deepEqual(C.factTold(f([], { how: 'heard', from: 'lin', channel: 'phone' })), { from: 'lin' });
+    assert.equal(C.factTold(f([{ via: 'npc', id: 'lin' }], { how: 'found', place: 'her locker' })), null, 'the record decides');
+    for (const how of ['favour', 'search', 'flag', 'story', 'hack', 'breakin']) assert.equal(C.factTold(f([], { how })), null, how);
+    assert.equal(C.factTold(f([])), null);
+
+    const ib = {
+        heads: [{ slot: 'where', icon: 'slot-where', label: 'Where', short: 'Where' }],
+        rows: [{
+            suspect: 'bryony',
+            tiles: [
+                { slot: 'where', state: 'found', fact: 'f1', clue: 'weir', alt: 'The weir', text: 'Walks to the weir.', origin: 'Lin Pascoe said so.', told: { from: 'lin' }, badges: [] },
+                { slot: 'where', state: 'found', fact: 'f2', clue: 'quay', alt: 'The quay', text: '', origin: 'Lin Pascoe said so.', told: { from: null }, badges: [] },
+            ],
+            hearsay: [{ fact: 'h1', clue: 'weir', slot: 'where', source: 'lin', sourceName: 'Lin Pascoe', label: 'The weir', text: 'Lin says the weir.', state: 'pencil', heard: 'Heard from Lin Pascoe' }]
+        }]
+    };
+    const heard = [{ n: 1, about: 'bryony', topic: 'where', clue: 'weir', from: 'lin' }, { n: 2, about: 'bryony', topic: 'where', clue: 'mill', from: 'lin' }];
+    const r = C.bookRows(ib, S, { heard, people: { lin: { name: 'Lin Pascoe' } } }).rows[0];
+    assert.equal(r.tiles[0].entry.certain, false);
+    assert.equal(C.clueText(r.tiles[0], S), 'Hearsay: Walks to the weir. Heard from Lin Pascoe.');
+    assert.doesNotMatch(C.clueText(r.tiles[0], S), /Certain/);
+    assert.equal(C.clueText(r.tiles[1], S), 'Hearsay: The quay.', 'no one speaker: plain Hearsay');
+    assert.deepEqual(r.hearsay.map((x) => x.clue), ['mill'], 'the weir from Lin shows once, as the told tile');
+    assert.equal(r.hearsay[0].state, 'pencil', 'told tiles fill the topic but strike nothing');
 });
