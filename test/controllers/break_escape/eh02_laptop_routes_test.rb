@@ -6,7 +6,7 @@ require 'test_helper'
 # signed in to at its keyboard. Each target row gets the same cases. Ids and secrets are read from the rendered
 # scenario at runtime; no password is printed. Add a mission by adding rows to TARGETS.
 module BreakEscape
-  class EhLaptopRoutesTest < ActionDispatch::IntegrationTest
+  class Eh02LaptopRoutesTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
     # [scenario folder, finding id (pc.service.weakness)]
