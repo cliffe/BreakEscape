@@ -577,7 +577,12 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             return;
         }
         if (wait) { try { ui.hideButton(); } catch (e) { /* none */ } return; }
-        if (state === S.KO) { resume(); return; }
+        if (state === S.KO) {
+            // All rams landed before the knock-out: play the ending, never a new cycle.
+            if (rams >= cfg.rams) { view?.damage?.(2); setCombatHidden(true); toEnding(); return; }
+            resume();
+            return;
+        }
 
         // Off the wheel once the player has walked away from it.
         const p = env.player();
