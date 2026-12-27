@@ -454,8 +454,8 @@ v_case = {
     ],
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
-    # Kits: the revolver. Six rounds in all, and a shot accuses only the one it hits.
-    'shot' => { 'roundsGlobal' => 's_rounds', 'rounds' => 6, 'warnGlobal' => 's_gun_warned', 'accuses' => 'target' },
+    # Kits: the revolver. Six rounds in all; a shot accuses its target and every calm member in the room.
+    'shot' => { 'roundsGlobal' => 's_rounds', 'rounds' => 6, 'warnGlobal' => 's_gun_warned' },
     'solution' => v_s.to_h { |s| [s, s == 'dev' ? 'cultist' : nil] },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the ones who answer to the sea. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => "Put down anyone you are sure of. When you are done, sign off the night's log by the chart table.",
@@ -756,7 +756,7 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "global_variable_changed:s_gun_warned", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and you won't get more at sea. A shot accuses only the person it hits. Don't fire on a hunch." } },
+              "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and you won't get more at sea. A shot accuses whoever you aim at, and any of the five in the room. Don't fire on a hunch." } },
 <%# OB3: two one-off texts that used to be in the opening call. The water text comes once the opening on the quay has ended, or
     after it was closed early; waitUntilIdle holds it until no chat or minigame is open, so it never lands on the opening.
     No bottle can be taken anywhere aboard, so it is ahead of any. s_water_told keeps it to one across both rows and reloads. %>
@@ -1006,8 +1006,8 @@ v_fore << v_cap
   "objectives": [
     { "aimId": "s_watch", "title": "The night watch", "description": "Decide who is changing the course, then sign off the night.", "status": "active", "order": 1,
       "tasks": [
-        { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "optional": true, "scored": false, "endingCheck": false },
-        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is changing the course", "type": "manual", "status": "active", "optional": true, "scored": false, "endingCheck": false },
+        { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false },
+        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is changing the course", "type": "manual", "status": "active", "optional": true, "endingCheck": false },
         { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_go_below" } },
         { "taskId": "s_go_below", "title": "Go below (your handler's messages)", "type": "manual", "status": "locked", "scored": false }
       ] },
