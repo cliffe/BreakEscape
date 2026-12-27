@@ -1,6 +1,10 @@
 {
   "scenario": "test_art_relics_dark",
   "start_room": "room",
-  "nodes": [],
-  "edges": []
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
 }

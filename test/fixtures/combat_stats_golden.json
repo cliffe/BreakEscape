@@ -5775,6 +5775,16 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_art_relics": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_art_relics_dark": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_art_rlyeh": {
    "fightDifficulty": "story",
    "hostile": {},

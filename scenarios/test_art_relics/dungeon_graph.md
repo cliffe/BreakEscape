@@ -196,29 +196,15 @@ flowchart TD
   rc_obj2_2{"Village"}
   rc_obj3_3{"Helmet"}
   rc_obj4_4{"Concertina"}
-  rc_obj5_5{"Amphora"}
-  rc_obj6_6{"Bottle ship"}
-  rc_obj7_7{"Lighthouse"}
-  rc_obj8_8{"Chart"}
-  rc_obj9_9{"Satchel closed"}
-  rc_obj10_10{"Satchel open"}
-  rc_obj11_11{"Coat closed"}
-  rc_obj12_12{"Coat open"}
-  rc_obj13_13{"Locker closed"}
-  rc_obj14_14{"Locker open"}
-  rc_obj15_15{"Sea chest closed"}
-  rc_obj16_16{"Sea chest open"}
-  rc_obj17_17{"Table"}
-  rc_obj18_18{"Table"}
-  rc_obj19_19{"Shelf"}
-  rc_obj20_20{"Bell"}
-  rc_obj21_21{"Village"}
-  rc_obj22_22{"Shelf"}
-  rc_obj23_23{"Helmet"}
-  rc_obj24_24{"Amphora"}
-  rc_obj25_25{"Shelf"}
-  rc_obj26_26{"Bottle ship"}
-  rc_obj27_27{"Lighthouse"}
+  rc_obj5_5{"Table"}
+  rc_obj6_6{"Satchel closed"}
+  rc_obj7_7{"Satchel open"}
+  rc_obj8_8{"Coat closed"}
+  rc_obj9_9{"Coat open"}
+  rc_obj10_10{"Locker closed"}
+  rc_obj11_11{"Locker open"}
+  rc_obj12_12{"Sea chest closed"}
+  rc_obj13_13{"Sea chest open"}
 
   room --> rc_obj1_1
   room --> rc_obj2_2
@@ -233,22 +219,8 @@ flowchart TD
   room --> rc_obj11_11
   room --> rc_obj12_12
   room --> rc_obj13_13
-  room --> rc_obj14_14
-  room --> rc_obj15_15
-  room --> rc_obj16_16
-  room --> rc_obj17_17
-  room --> rc_obj18_18
-  room --> rc_obj19_19
-  room --> rc_obj20_20
-  room --> rc_obj21_21
-  room --> rc_obj22_22
-  room --> rc_obj23_23
-  room --> rc_obj24_24
-  room --> rc_obj25_25
-  room --> rc_obj26_26
-  room --> rc_obj27_27
 
   class room room
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20,rc_obj21_21,rc_obj22_22,rc_obj23_23,rc_obj24_24,rc_obj25_25,rc_obj26_26,rc_obj27_27 item
+  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj6_6,rc_obj7_7,rc_obj8_8,rc_obj9_9,rc_obj10_10,rc_obj11_11,rc_obj12_12,rc_obj13_13 item
   class node_start start
 ```
