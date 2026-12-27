@@ -34,7 +34,7 @@ end
 v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_ship_login}"
 %>
 {
-  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is changing the course, and some of the crew answer to something in the sea. Look for any two of these four: down by the steering gear at night, a second handset, an errand that does not add up, tonight's track pencilled on a chart. Put down the ones who answer to the sea. Leave the rest alone. When you are done, sign off the night's log on the bridge.",
+  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is changing the course, and some of the crew answer to something in the sea. Any two of these four: down by the steering gear at night, a second handset, an errand that does not add up, tonight's track pencilled to the spot. Put down the ones who answer to the sea. Leave the rest alone. When you are done, sign off the night's log on the bridge.",
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -180,7 +180,7 @@ v_case = {
         'luis' => ['ninth_tray', 'The ninth tray', "Luis's errand: bring him the ninth tray, covered.", 'mess', 'Check the hold log', 'Look in his footlocker'],
         'beatrix' => ['beatrix_camera', "Beatrix's camera", "Beatrix's errand: bring her the camera.", 'mess', 'Check her posts', 'Look in her footlocker']
       }.fetch(s)
-      [s, { 'title' => title, 'want' => want, 'room' => room, 'item' => item, 'gate' => 0,
+      [s, { 'title' => title, 'want' => want, 'room' => room, 'item' => item,
             'steps' => [{ 'kind' => 'cell', 'id' => "#{s}_p", 'label' => look_p },
                         { 'kind' => 'cell', 'id' => "#{s}_r", 'label' => look_r }],
             'cells' => { '0' => ['P'], '1' => ['R'] }, 'reward' => [],
