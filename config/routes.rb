@@ -41,6 +41,7 @@ BreakEscape::Engine.routes.draw do
       get  'mfa/phone',      to: 'games#mfa_phone', as: 'mfa_phone'     # Requests waiting on a held phone (S8a)
       post 'mfa/approve',    to: 'games#mfa_approve', as: 'mfa_approve' # Approve or deny from a held phone (S8a)
       post 'deduction/fact', to: 'games#deduction_fact', as: 'deduction_fact' # Earn a deduction cell (P10-S1, deduction plan §5.14)
+      post 'deduction/ask', to: 'games#deduction_ask', as: 'deduction_ask' # Ask one person about another on a topic (clue rules, plan B 3.2)
       post 'deduction/verdict', to: 'games#deduction_verdict', as: 'deduction_verdict' # Record a verdict (P10-S2, §5.14)
       post 'deduction/close', to: 'games#deduction_close', as: 'deduction_close'       # Close the case (P10-S2, §5.14)
       post 'deduction/retry', to: 'games#deduction_retry', as: 'deduction_retry'       # Retry or decline (P10-S2, §5.14)

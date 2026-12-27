@@ -67,6 +67,7 @@ module BreakEscape
         added << id
         record_deduction_origin!(id, origin) if origin
       end
+      refresh_topic_clue_globals! if added.any? # a story mark or opener fact (clue rules 5.7; no-op without topicClues)
       earned_cells + added
     end
 

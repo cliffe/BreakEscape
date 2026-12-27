@@ -95,6 +95,7 @@ module BreakEscape
         record_deduction_origin!(id, origin) if origin
       end
       added.each { |id| run_on_earn!(id) }
+      refresh_topic_clue_globals! if added.any? # clue rules 5.7: the engine-set ink values (no-op without topicClues)
       added
     end
 
@@ -168,6 +169,8 @@ module BreakEscape
           # KO rule: the browser lays a search spot on a knocked-out member (the same for either role)
           view['searchBody'] = true if deduction_search_body?
         end
+        # Clues by topic (4.3): everything the player has been told, in order. Never says whether an entry is true.
+        view['heard'] = topic_heard.deep_dup if BreakEscape::TopicClues.on?(scenario_data)
       end
     end
 
@@ -699,6 +702,8 @@ module BreakEscape
         # EH1 revolver: the rounds count, written only by the shot route and the run's seed
         rounds = BreakEscape::DeductionAccusation.shot_rounds_global(config['shot'])
         names << rounds if rounds
+        # Clues by topic (plan B 5.7): the engine-set ink values, written only by the server
+        names.concat(BreakEscape::TopicClues.ink_var_names(data))
         names.uniq.sort
       end
 

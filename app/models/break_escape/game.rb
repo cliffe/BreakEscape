@@ -14,6 +14,8 @@ module BreakEscape
     include FoundMail # found-account mailboxes: withheld until the account is found
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
     include DeductionOrigins # clue rules 4.1: how and where each clue was first earned (written by the earn points)
+    include TopicClueGlobals # clue rules 5.7: engine-set ink values of a topic-clue case (no-op without topicClues)
+    include TopicAsk # clue rules: POST deduction/ask, the heard list (no-op without topicClues)
     include DeductionQuests # personal quests slice 4: deduction/quest hand-ins (no-op without social.deduction.quests)
     include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
     include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
