@@ -98,10 +98,9 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
     const errand = handler.eventMappings.find((m) => m.eventPattern === 'npc_picked_up:*');
     assert.match(errand.condition, /globalVars\.lodge_evening_started === true/);
     assert.doesNotMatch(errand.condition, /eh_briefing_done/);
-    // The call rings, is skipped and ticks its task on the whole briefing only
-    const tc = handler.timedConversation;
-    assert.match(tc.ring.ringWhile, /^!globalVars\.eh_briefing_done/);
-    assert.equal(tc.skipIfGlobal, 'eh_briefing_done');
+    // In-person opening (27 Dec): no call rings; the opening's closing step sets the briefing flag and the evening
+    // together, as the call's last line did, and the task still ticks on the briefing flag
+    assert.equal(handler.timedConversation, undefined);
     assert.equal(trig('t_lodge_brief_answered').on, 'global_variable_changed:eh_briefing_done');
     // Nothing else in the scenario names the briefing flag, but the turn call's three rows (it rings only after the first call)
     // and the narrator line's row, which fires on it
@@ -112,8 +111,6 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
     };
     walk(sc, '');
     assert.deepEqual(uses.map((p) => p.replace(/\.\d+\./g, '.N.')).sort(), [
-        '.rooms.lodge_quay.npcs.N.timedConversation.ring.ringWhile',
-        '.rooms.lodge_quay.npcs.N.timedConversation.skipIfGlobal',
         '.triggers.N.condition',
         '.triggers.N.on',
         '.rooms.lodge_quay.npcs.N.eventMappings.N.condition',

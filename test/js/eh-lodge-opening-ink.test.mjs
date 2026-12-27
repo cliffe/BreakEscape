@@ -80,3 +80,19 @@ test('every picture exists and the opening names nothing it must not', () => {
   assert.match(text, /SAFETYNET/);
   assert.match(text, /The Athenaeum of Maritime Antiquities/);
 });
+
+test('the closing step also sets what the old phone brief set at its end (task, clocks, turn call)', () => {
+  for (const pick of [0, 1]) {
+    const tags = play(pick).lines.at(-1).tags;
+    for (const g of ['eh_briefing_done', 'lodge_evening_started']) assert.ok(tags.includes(`set_global:${g}:true`), g);
+  }
+});
+
+test('a re-talk after the opening does not replay it', () => {
+  const story = new Story(compiled);
+  story.variablesState.ded_l_opening_done = true;
+  const said = [];
+  while (story.canContinue) said.push(story.Continue().trim());
+  assert.equal(said.filter(Boolean).length, 1);
+  assert.ok(!said.join(' ').includes('SAFETYNET'));
+});

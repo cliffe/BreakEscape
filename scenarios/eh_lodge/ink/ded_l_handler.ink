@@ -87,6 +87,10 @@ VAR lodge_keylogger_held = false
 VAR lodge_card_copier_held = false
 VAR lodge_blank_held = false
 VAR fake_page_given = false // Handler-local: the Fake sign-in page card is handed over once
+// In-person opening (27 Dec): in a game made since, the handler briefs the player in person (ded_l_opening.ink) and
+// brief_call never rings. The thread's first open says where he is now; the turn call doesn't introduce the cult again.
+VAR lodge_inperson_on = false // Scenario global, true in every game made since the in-person opening
+VAR handler_phone_hello = false // Handler-local: the thread's first line after the in-person opening, said once
 // The gun warning (T4 2.1): the Private Eye hears it in the opening call. lodge_gun_told is set only on its last line,
 // so a hang-up before then leaves it false and the text (scenario mappings, first draw) still comes.
 VAR player_role = "" // Synced scenario global: the role id, set by the role pick
@@ -232,8 +236,14 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
     An update. ENTROPY's only part was a sale: stolen survey data about the sea floor. They never asked what it was for.
 - else: An update. ENTROPY's only part was a sale: stolen survey data about the sea floor. They never asked what it was for.
 }
-The buyers are a circle who think a sea god, Father Dagon, sleeps under the lodge.
-Tonight's rite is to wake him, and the water rises with him.
+// In person, the opening has already said there's a cult and a rite at high tide: here they get a name and a purpose
+{ lodge_inperson_on:
+    The buyers are the cult. They think a sea god, Father Dagon, sleeps under the lodge.
+    The rite is meant to wake him, and the water rises with him.
+- else:
+    The buyers are a circle who think a sea god, Father Dagon, sleeps under the lodge.
+    Tonight's rite is to wake him, and the water rises with him.
+}
 + [A sea god. Seriously?]
     I've seen the tide gauge. Tonight, I'm taking him seriously.
 + [What does that change?]
@@ -269,6 +279,10 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     -> after_finale
 }
 { eh_briefing_done:
+    { lodge_inperson_on and not handler_phone_hello:
+        ~ handler_phone_hello = true
+        I'm back at the desk. Message me if you get stuck.
+    }
     // The turn call is ringing or left as Call back: a pointer, then the menu (Father Dagon is told only in the call)
     { lodge_turn_on and lodge_inside and not lodge_turn_heard and not (pq_seal or pq_last_bell or pq_wrong_ko_finale):
         Answer my call, or call me back. There's an update on the case.
