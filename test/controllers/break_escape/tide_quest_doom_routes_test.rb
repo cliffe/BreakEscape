@@ -85,7 +85,7 @@ module BreakEscape
     # --- fromGlobal ---
 
     test 'fromGlobal: no event before the global turns true; the minutes then count from that tick' do
-      game = game_for(tide_block('fromGlobal' => 'clock_go'))
+      game = game_for(tide_block({ 'fromGlobal' => 'clock_go' }))
       start_drift(game)
       [30, 61, 90].each { |s| at(s) { assert_nil tick(game) } }
       refute stored(game).dig('globalVariables', 'b_due')
@@ -109,7 +109,7 @@ module BreakEscape
     # --- bringForward ---
 
     def forward_block
-      tide_block('bringForward' => [{ 'when' => 'helped_x', 'cause' => 'fw_cause' }], 'holdSeconds' => 20)
+      tide_block({ 'bringForward' => [{ 'when' => 'helped_x', 'cause' => 'fw_cause' }], 'holdSeconds' => 20 })
     end
 
     test 'bringForward: the next event comes after the hold, its cause first; both survive a reload' do
