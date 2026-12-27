@@ -320,9 +320,9 @@
     flex-direction: row;
     align-items: center;
     gap: 4px;
-    /* The 32px icon sits partly in the button's padding (6px at least at every size), so a one-line
-       row is only 2px taller than an untagged one. It never reaches the frame. */
-    margin: -6px 0;
+    /* The 32px icon sits 4px into the button's padding top and bottom, so it takes 24px of the row.
+       The smallest vertical padding is 6px (short screens), which leaves 2px clear of the frame. */
+    margin: -4px 0;
 }
 
 .person-chat-choice-button .choice-kind-icon {

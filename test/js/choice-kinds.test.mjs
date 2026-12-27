@@ -234,3 +234,21 @@ test('lint: the test scenario inks are clean', () => {
         assert.deepEqual(lint.structureFindings(src).filter((x) => /kind/.test(x.rule)), [], f);
     }
 });
+
+test('tags: every tag list treats kind: as presentation, never as an action', async () => {
+    const tags = ['kind:ask', 'give_item:key'];
+    const H = await imp('minigames/helpers/chat-helpers.js');
+    const P = await imp('minigames/person-chat/person-chat-pending-reply.js');
+    const R = await imp('minigames/person-chat/person-chat-reopen.js');
+    assert.deepEqual(H.getActionTags(tags), ['give_item:key']);
+    window.NPCGameBridge = {};
+    assert.deepEqual(await H.processGameActionTags(['kind:ask'], {}), []);
+    delete window.NPCGameBridge;
+    assert.deepEqual(P.splitReplyTags(tags), { state: ['give_item:key'], presentation: ['kind:ask'] });
+    assert.equal(R.isPresentationTag('kind:ask'), true);
+    assert.equal(R.hasStateTag(['kind:ask']), false);
+    // The phone's list is local to _savedChoicesAreExits, so read it from the source
+    const src = readFileSync(join(js, 'minigames/phone-chat/phone-chat-conversation.js'), 'utf8');
+    const list = src.match(/const silentTag = t => \/\^\(([^)]*)\)\$\/i/)[1].split('|');
+    assert.ok(list.includes('kind'), 'phone silentTag list');
+});
