@@ -36,8 +36,17 @@ class ValidateWifiToldWhenTest < ActiveSupport::TestCase
     assert_empty issues({ 'toldWhen' => 'unset' }, nil, action)
     Dir.mktmpdir do |dir|
       FileUtils.mkdir_p(File.join(dir, 'ink'))
-      File.write(File.join(dir, 'ink', 'priya.ink'), "Key is on the card. #set_global:unset:true\n")
+      File.write(File.join(dir, 'ink', 'priya.ink'), "The key is Key-12345. #set_global:unset:true\n")
       assert_empty issues({ 'toldWhen' => 'unset' }, dir)
+    end
+  end
+
+  test 'the psk must be spoken in the ink that sets the global' do
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, 'priya.ink'), "Ask me later. #set_global:unset:true\n")
+      File.write(File.join(dir, 'other.ink'), "Key-12345\n")
+      assert_match(/spoken in ink/, issues({ 'toldWhen' => 'unset' }, dir).sole.last)
+      assert_match(/spoken in ink/, issues({ 'toldWhen' => 'told' }, dir).sole.last, 'set by an action only')
     end
   end
 

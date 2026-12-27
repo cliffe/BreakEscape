@@ -43,6 +43,8 @@ end
 # Found Wi-Fi keys: networks.<id>.wifi.toldWhen names the global set when an NPC tells the key.
 # It must be declared in globalVariables, start false, and be one the scenario can set: an action
 # (setVariable, set_global) in the scenario, or a "#set_global:<name>" tag or "~ <name> =" line in its ink.
+# It is for keys spoken in ink only (the global is client-writable, and GET /ink already serves the
+# story): the ink file that sets it must hold the psk, else a forged global could list a held-back key.
 def wifi_told_when_issues(json_data, scenario_dir, net_id, wifi)
   where = "'networks/#{net_id}/wifi'"
   told = wifi['toldWhen']
@@ -66,7 +68,21 @@ def wifi_told_when_issues(json_data, scenario_dir, net_id, wifi)
   end
   out << [:err, "#{where} toldWhen '#{told}' is never set by the scenario (no setVariable, set_global, " \
                 '#set_global tag or ink assignment), so the key is never listed as found.'] unless wifi_global_set_anywhere?(json_data, scenario_dir, told)
+  psk = wifi['psk']
+  if scenario_dir && psk.is_a?(String) && !psk.strip.empty? && wifi_global_set_anywhere?(json_data, scenario_dir, told) &&
+     wifi_setting_inks(scenario_dir, told).none? { |text| text.include?(psk) }
+    out << [:err, "#{where} toldWhen '#{told}' is for a key spoken in ink: the psk must appear in the ink file " \
+                  'that sets the global (#set_global tag or assignment).']
+  end
   out
+end
+
+# The text of each ink file under the scenario that sets the global.
+def wifi_setting_inks(scenario_dir, name)
+  return [] unless scenario_dir && Dir.exist?(scenario_dir.to_s)
+
+  pattern = /(?:#\s*set_global:#{Regexp.escape(name)}\b|~\s*#{Regexp.escape(name)}\s*=)/
+  Dir.glob(File.join(scenario_dir.to_s, '**', '*.ink')).map { |f| File.read(f) }.grep(pattern)
 end
 
 def wifi_global_set_anywhere?(json_data, scenario_dir, name)
@@ -83,10 +99,7 @@ def wifi_global_set_anywhere?(json_data, scenario_dir, name)
   end
   walk.call(json_data)
   return true if found
-  return false unless scenario_dir && Dir.exist?(scenario_dir.to_s)
-
-  pattern = /(?:#\s*set_global:#{Regexp.escape(name)}\b|~\s*#{Regexp.escape(name)}\s*=)/
-  Dir.glob(File.join(scenario_dir.to_s, '**', '*.ink')).any? { |f| File.read(f).match?(pattern) }
+  wifi_setting_inks(scenario_dir, name).any?
 end
 
 def check_network_model(json_data, scenario_dir = nil)
