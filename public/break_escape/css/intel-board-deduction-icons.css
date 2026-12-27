@@ -265,7 +265,12 @@
 .ded-root .ded-icons .ded-cell .ded-badge ~ .ded-badge { top: auto; bottom: -4px; }
 .ded-root .ded-icons .ded-cell.is-fit { outline: 2px solid var(--ded-accent); outline-offset: 1px; }
 /* a caption under a tile is 80 px: an ordinary word ("unopened" is 75 px) stays whole, and the tiles stand apart to match */
-.ded-root .ded-words-on .ded-cell { margin-bottom: 20px; margin-inline: max(0px, calc((80px - var(--ded-tile-size)) / 2)); }
+.ded-root .ded-words-on .ded-cell { margin-inline: max(0px, calc((80px - var(--ded-tile-size)) / 2)); }
+/* the caption is absolute, so the tile's box holds a hidden copy of it (same width and line height) to take its height:
+   whatever wraps below (a hearsay card, another tile, the stamps) starts under the words */
+.ded-root .ded-tilebox { display: inline-flex; flex-direction: column; align-items: center; align-self: flex-start; }
+.ded-root .ded-words-on .ded-tilebox { margin-bottom: 4px; }
+.ded-root .ded-words-on .ded-tilebox::after { content: attr(data-cap); visibility: hidden; width: 80px; font-size: 16px; line-height: 16px; overflow-wrap: break-word; text-align: center; }
 .ded-root .ded-words-on .ded-cell .ded-cap { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: 80px; max-width: 80px; }
 
 .ded-root .ded-fits {
@@ -500,9 +505,6 @@
 .ded-root .ded-icons.ded-narrow .ded-tilegroup .ded-slot-mini { display: inline-block; }
 .ded-root .ded-icons.ded-narrow .ded-tilepop { left: 0; right: 0; }
 .ded-root .ded-icons.ded-narrow .ded-markcell { flex: 1 1 100%; }
-/* the caption hangs below its tile and takes no height of its own: on a phone a long one wraps to two 16 px lines, so keep
-   room for both, or it runs under the stamps below */
-.ded-root .ded-icons.ded-narrow.ded-words-on .ded-cell { margin-bottom: 36px; }
 .ded-root .ded-icons.ded-narrow .ded-icon-row .ded-radios { flex-wrap: wrap; }
 
 /* hearsay pencils (mistakes-cost plan 6.3): a tile you were told about, not one you hold. Dark text on the cream row, 2px

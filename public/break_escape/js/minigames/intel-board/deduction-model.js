@@ -21,7 +21,8 @@
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
 
 import * as D from '../../systems/social-deduction.js';
-import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, belowNowView, questStampIds, questActCounts } from '../../systems/deduction-strings.js';
+import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, belowNowView, questStampIds, questActCounts, builtBoardView, iconKeyLines, iconTerm, altSentence } from '../../systems/deduction-strings.js';
+export { iconAlts } from '../../systems/deduction-strings.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 
 const cap = (s) => (typeof s === 'string' && s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -288,7 +289,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         const decidable = ev.status !== D.STATUS.OPEN;
         const nudge = decidable && nudgeOn && !locked && !closed;
         const nudgeHow = nudge ? ev.decidedBy : null;
-        const howLine = nudge ? nudgeHowLine(S, ev, ded.clues) : null;
+        const howLine = nudge ? nudgeHowLine(S, ev, ded.clues, builtBoardView(S, ded)) : null;
         const nudgeLines = nudge ? [fillString(S.nudge, { name: info[s].name }), howLine].filter(Boolean) : [];
         const name = info[s].name;
         const noun = mark === 'guilty' ? nouns.guilty : mark === 'clear' ? nouns.clear : '';
@@ -855,80 +856,6 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 // Everything below reads held cells, the case view, in-session memory passed in by the caller and the doom view the
 // caller passes in. It never calls truth, grade or gradeVerdict, and writes nothing.
 
-const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-
-/** One Term of §9 for a leaf rule, or null when it cannot be drawn. */
-function iconTerm(S, ded, leaf) {
-    const clues = ded.clues || {};
-    if (!isObj(leaf)) return null;
-    const k = keyOf(leaf);
-    if (k === 'has' || (k === 'not' && isObj(leaf.not) && keyOf(leaf.not) === 'has')) {
-        const c = k === 'has' ? leaf.has : leaf.not.has;
-        const def = hasKey(clues, c) ? clues[c] : null;
-        if (!def || typeof def.icon !== 'string' || !def.icon) return null;
-        if (k === 'has') return { kind: 'has', clue: c, icon: def.icon, alt: def.label || '', clause: def.clause || def.label || '' };
-        const none = fillString(S.whyNoClue, { label: def.label || '' });
-        return { kind: 'not', clue: c, icon: def.icon, alt: none, clause: def.notClause || none };
-    }
-    if (k === 'markedAtLeast' && Number.isInteger(leaf.markedAtLeast)) {
-        const alt = fillString(S.markedAtLeastAlt, { n: leaf.markedAtLeast, 'marked label': ded.markedLabel || S.markedWord });
-        return { kind: 'marked', icon: 'star', alt, n: leaf.markedAtLeast, clause: alt };
-    }
-    return null;
-}
-
-/** §2.2 grammar: the rule as alternative lines of terms ([[Term]]), or null when it cannot be drawn. */
-export function iconAlts(S, ded, rule) {
-    if (!isObj(rule)) return null;
-    const k = keyOf(rule);
-    const allOf = (r) => { // AllOfTerms or a Term, as one line of terms
-        if (isObj(r) && keyOf(r) === 'all' && Array.isArray(r.all) && r.all.length) {
-            const ts = r.all.map((x) => iconTerm(S, ded, x));
-            return ts.every(Boolean) ? ts : null;
-        }
-        const t = iconTerm(S, ded, r);
-        return t ? [t] : null;
-    };
-    if (k === 'any') {
-        if (!Array.isArray(rule.any) || !rule.any.length) return null;
-        const alts = rule.any.map(allOf);
-        return alts.every(Boolean) ? alts : null;
-    }
-    if (k === 'all') {
-        if (!Array.isArray(rule.all) || !rule.all.length) return null;
-        const line = [];
-        for (const item of rule.all) {
-            if (isObj(item) && keyOf(item) === 'any') {
-                if (!Array.isArray(item.any) || !item.any.length) return null;
-                const of = item.any.map(allOf);
-                if (!of.every(Boolean)) return null;
-                line.push({ kind: 'anyOf', of });
-            } else {
-                const t = iconTerm(S, ded, item);
-                if (!t) return null;
-                line.push(t);
-            }
-        }
-        return [line];
-    }
-    const t = iconTerm(S, ded, rule);
-    return t ? [[t]] : null;
-}
-
-const termSentence = (S, t) => (t.kind === 'anyOf' ? t.of.map((alt) => altSentence(S, alt)).join(` ${S.partsOr} `) : t.clause);
-const altSentence = (S, alt) => alt.map((t) => termSentence(S, t)).join(` ${S.partsAnd} `);
-
-/** The key lines, or null when any profile's rule cannot be drawn (the board then falls back to the text view). */
-function iconKeyLines(S, ded) {
-    const out = [];
-    for (const p of ded.profiles || []) {
-        const alts = iconAlts(S, ded, p.rule);
-        if (!alts) return null;
-        out.push({ profile: p.id, label: p.label, icon: (typeof p.icon === 'string' && p.icon) || 'suspect-guilty', aria: `${p.label}: ${alts.map((a) => altSentence(S, a)).join(` ${S.partsOr} `)}`, alts });
-    }
-    return out;
-}
-
 /** The leaf rules (has, not has, markedAtLeast) of a rule, in order. With `isTrue`, an `any` shows only its first true branch. */
 function ruleLeaves(rule, isTrue) {
     const k = isObj(rule) ? keyOf(rule) : null;
@@ -1037,16 +964,18 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         if (handed || stamps.length || shut) state = 'closed';
         else if (done === 2 && itemOk) state = 'ready';
         const stampWord = { circle: Q.stampCircle, helped: Q.stampHelped, beaten: Q.stampBeaten, wronged: Q.stampWronged };
+        // a knock-out settles an errand not handed in: there is nothing left to do, so no ticks, step names or reminders
+        const settled = !handed && (stamps.includes('beaten') || stamps.includes('wronged'));
         rows.push({
             id: s, name: who.name || titled || s, role: who.role || '', staff: !info[s], title: titled,
-            want: typeof q.want === 'string' ? q.want : '', ticks: t, state,
+            want: typeof q.want === 'string' ? q.want : '', ticks: settled ? null : t, state,
             // strike lost steps whenever the row is shut (burned, accused, case over or closedBy); never a handed or
             // stamped quest, since shut already excludes those (Helped must never look failed)
             lost: shut,
             // optional plain-words step names (scenario step.label via the public view); null when none is authored
-            stepLabels: Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
+            stepLabels: !settled && Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
                 ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,
-            progress: handed ? Q.handed : done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
+            progress: handed ? Q.handed : settled || done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
             readyLine: state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? bringLine(s) : null),
             stamps: stamps.map((id) => ({ id, word: stampWord[id] })),
             // handed in, not beaten, and the reveal chat over (`_seen` also takes the member out of the room): say where they went
@@ -1087,10 +1016,8 @@ function legendOf(S, heads) {
 function buildIconBoard(a) {
     const { ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, keyStarOn, settleN, cardsWithClue, unmarkedN } = a;
     const questsOn = isQuestsCase(ded);
-    if (ded.boardView !== 'icons') return null;
+    if (builtBoardView(S, ded) !== 'icons') return null;
     const keyLines = iconKeyLines(S, ded);
-    if (!keyLines) return null;
-    if (Object.values(clues).some((c) => !c || typeof c.icon !== 'string' || !c.icon)) return null;
     const session = isObj(a.iconSession) ? a.iconSession : {};
     const lastVerdicts = isObj(a.lastVerdicts) ? a.lastVerdicts : {};
     const lineOf = (id) => keyLines.find((l) => l.profile === id) || null;
