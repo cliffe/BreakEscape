@@ -110,7 +110,6 @@ const TABLE = {
     nudgeHowGuiltyCount: 'Check how many there are.',
     // <list> is the board's own heading for that list: keyHeading (icon board) or profilesHeading (text board)
     nudgeHowCard: "Check what's on their card against ‘<list>’.",
-    nudgeMarked: 'Check your mark against ‘<list>’.',
     nudgeSummary: 'You could settle <n> more of them now.',
     // marks as notes: the board cannot make the call (no allowSubmit, or calls are made in the world)
     boardIntroNotes: 'Check each suspect against what to look for.',
