@@ -23,7 +23,7 @@ v_master_card   = 'SHIP-MASTER-01'
 # The foredeck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
 v_foredeck      = SecureRandom.hex(8)
 
-v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100 } }.to_json
+v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'calmAfterLeashMs' => 6000, 'maxHP' => 100 } }.to_json
 v_ink = ->(n) { "scenarios/eh03_dead_reckoning/ink/s_#{n}.json" }
 # Nobody is in two places: whoever the foredeck shows is gone from their own room, unless they fell there.
 # hiddenIf covers a room loaded later, the mapping one already loaded (both take && only).
@@ -748,8 +748,10 @@ v_fore << v_cap
             { "text": "You hurt three or more innocent people.", "condition": "globalVars.s_wronged_n >= 3" },
             { "text": "One cultist is still free aboard.", "condition": "globalVars.s_standing_n === 1" },
             { "text": "At least two cultists are still free aboard.", "condition": "globalVars.s_standing_n >= 2" },
-            { "text": "You did a favour for one cultist.", "condition": "globalVars.s_altar_n === 1" },
-            { "text": "You did favours for two or more cultists.", "condition": "globalVars.s_altar_n >= 2" },
+<%# One line per cultist whose errand the player did: pq_<s>_helped is that hand-in only (deduction_quests.rb). %>
+<% { 'dev' => 'He', 'joan' => 'She', 'conor' => 'He', 'luis' => 'He', 'beatrix' => 'She' }.each do |s, pron| %>
+            { "text": <%= "You did #{v_first[s]}'s errand. #{pron} was one of them.".to_json %>, "condition": "globalVars.pq_<%= s %>_helped === true" },
+<% end %>
             { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." }
           ]
         },
@@ -764,8 +766,8 @@ v_fore << v_cap
   "objectives": [
     { "aimId": "s_watch", "title": "The night watch", "description": "Decide who is changing the course, then sign off the night.", "status": "active", "order": 1,
       "tasks": [
-        { "taskId": "s_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_find_changer" } },
-        { "taskId": "s_find_changer", "title": "Decide who is changing the course", "type": "manual", "status": "locked" },
+        { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_find_changer" } },
+        { "taskId": "s_find_changer", "title": "Put down anyone you are sure of", "type": "manual", "status": "locked" },
         { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active" }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2,
@@ -790,8 +792,7 @@ v_fore << v_cap
       "actions": [ { "type": "complete_task", "taskId": "s_take_debrief" } ] },
     { "id": "t_s_foredeck", "on": "room_entered:foredeck", "once": true,
       "actions": [ { "type": "set_global", "key": "s_on_foredeck", "value": true },
-        { "type": "set_global", "key": "s_beatrix_forward", "value": true,
-          "condition": "globalVars.pq_beatrix_beaten !== true && globalVars.pq_beatrix_wronged !== true" },
+<%# Beatrix leaves the mess only through the relay of whichever foredeck figure of hers shows (v_bow): an innocent Beatrix the player never helped stays put. %>
 <% %w[dev joan conor luis].each do |s| %>
         { "type": "set_global", "key": "s_<%= s %>_forward", "value": true, "condition": "globalVars.pq_<%= s %>_helped === true" },
 <% end %>
