@@ -185,21 +185,25 @@ export function doorParts(styleSpec, axis) {
     return out;
 }
 
-/** Build every catalogue animation. The default names (door_open, door_top, door_side_open) are unchanged. */
+/**
+ * Build every catalogue animation whose sheet has loaded. The default names (door_open, door_top, door_side_open) are
+ * unchanged. Safe to call again after a lazy style loads late: an animation that exists already is not made twice.
+ */
 export function createAnimations(scene) {
     const seen = new Set();
+    const made = (key) => scene.anims.exists?.(key) === true;
     // A sheet that failed to load makes no animation (its style draws the default door, see doors.js); a scene
     // without a texture manager (node fakes) builds everything.
     const loaded = (key) => typeof scene.textures?.exists !== 'function' || scene.textures.exists(key);
     for (const entry of Object.values(DOOR_STYLES)) {
         const ns = entry.ns;
-        if (ns && !seen.has(ns.openAnim) && loaded(ns.sheet)) {
+        if (ns && !seen.has(ns.openAnim) && !made(ns.openAnim) && loaded(ns.sheet)) {
             seen.add(ns.openAnim);
             scene.anims.create({ key: ns.openAnim, frames: scene.anims.generateFrameNumbers(ns.sheet, { start: 0, end: 4 }), frameRate: 8, repeat: 0 });
             scene.anims.create({ key: ns.topAnim, frames: [{ key: ns.sheet, frame: 5 }], frameRate: 1, repeat: 0 });
         }
         const side = entry.side;
-        if (side && !seen.has(side.openAnim) && loaded(side.sheet)) {
+        if (side && !seen.has(side.openAnim) && !made(side.openAnim) && loaded(side.sheet)) {
             seen.add(side.openAnim);
             // frames 1-4: frame 0 is the shut door
             scene.anims.create({ key: side.openAnim, frames: scene.anims.generateFrameNumbers(side.sheet, { start: 1, end: side.openFrame }), frameRate: 8, repeat: 0 });
@@ -580,19 +584,36 @@ export const GAME_JS_DOOR_KEYS = new Set([
     'door_sd2_square_light', 'door_eh_lodge_ns', 'door_eh_lodge_light_ns'
 ]);
 
-/** The files of the catalogue: { key, kind: 'sheet' | 'image' } for every texture key a style names that game.js does not load, once each. */
+function addStyleTextures(entry, out) {
+    for (const p of [entry.ns, entry.side]) {
+        if (!p) continue;
+        // `closed` is a still image only on the default door (door_32), loaded by game.js; elsewhere it equals `sheet`
+        for (const key of [p.sheet, p.leaf]) {
+            if (key && !GAME_JS_DOOR_KEYS.has(key)) out.set(key, { kind: 'sheet', height: p.kind === 'flat' ? 32 : 64 });
+        }
+        if (p.square && !GAME_JS_DOOR_KEYS.has(p.square)) out.set(p.square, { kind: 'image' });
+    }
+}
+
+/**
+ * The files of the catalogue: { key, kind: 'sheet' | 'image' } for every texture key a style names that game.js does not
+ * load, once each. A style marked `lazy: true` is left out: an art set (systems/art-sets.js) loads it only for a
+ * scenario that uses it.
+ */
 export function catalogueTextures() {
     const out = new Map();
     for (const entry of Object.values(DOOR_STYLES)) {
-        for (const p of [entry.ns, entry.side]) {
-            if (!p) continue;
-            // `closed` is a still image only on the default door (door_32), loaded by game.js; elsewhere it equals `sheet`
-            for (const key of [p.sheet, p.leaf]) {
-                if (key && !GAME_JS_DOOR_KEYS.has(key)) out.set(key, { kind: 'sheet', height: p.kind === 'flat' ? 32 : 64 });
-            }
-            if (p.square && !GAME_JS_DOOR_KEYS.has(p.square)) out.set(p.square, { kind: 'image' });
-        }
+        if (!entry.lazy) addStyleTextures(entry, out);
     }
+    return [...out].map(([key, t]) => ({ key, ...t }));
+}
+
+/** The files of one style, lazy or not, in catalogueTextures' shape ([] for an unknown id). Files are tiles/<key>.png. */
+export function styleTextures(id) {
+    const entry = Object.prototype.hasOwnProperty.call(DOOR_STYLES, id) ? DOOR_STYLES[id] : null;
+    if (!entry) return [];
+    const out = new Map();
+    addStyleTextures(entry, out);
     return [...out].map(([key, t]) => ({ key, ...t }));
 }
 
@@ -621,7 +642,7 @@ export function queueDoorStyleLoads(scene) {
 if (typeof window !== 'undefined') {
     window.queueDoorStyleLoads = queueDoorStyleLoads;
     window.DoorStyles = {
-        sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, resolveDoorStyle, flatFallbackStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
+        sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, styleTextures, resolveDoorStyle, flatFallbackStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         slopedWallTopSpan, wallTopStripClearRects, BACK_WALL_PX,
         SD2_FRAME_TOP_ROWS, SD2_FRAME_TOP_INTO, SD2_FRAME_BOTTOM_ROWS, frameTopRects, frameJambRects, frameTopTones, tintTone, lintelRect,

@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 globalThis.window = {};
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const src = readFileSync(join(js, 'systems/door-styles.js'), 'utf8');
-const { resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations, DOOR_STYLES, TINT_RE, queueDoorStyleLoads, catalogueTextures, GAME_JS_DOOR_KEYS } =
+const { resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations, DOOR_STYLES, TINT_RE, queueDoorStyleLoads, catalogueTextures, styleTextures, GAME_JS_DOOR_KEYS } =
     await import('../../public/break_escape/js/systems/door-styles.js');
 
 const DEF = { style: 'default', tint: null };
@@ -236,21 +236,40 @@ test('the lodge styles resolve their parts: oak ns for both, flat oak side for e
     assert.equal(doorParts('sd2', 'ns').closed, 'door_32');
 });
 
-test('every sheet path the catalogue names exists on disk and is loaded by game.js', () => {
+/** Every texture of one style is loaded by game.js, queueDoorStyleLoads or (lazy) its art set, and is on disk. */
+function assertStyleLoads(id, entry) {
     const tiles = join(js, '../assets/tiles');
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
-    for (const [id, entry] of Object.entries(DOOR_STYLES)) {
-        for (const part of [entry.ns, entry.side]) {
-            if (!part) continue;
-            for (const key of [part.closed, part.sheet, part.leaf, part.square].filter(Boolean)) {
-                const m = game.match(new RegExp(`this\\.load\\.(?:image|spritesheet)\\('${key}', '([^']+)'`));
-                // the newer styles load through queueDoorStyleLoads (tiles/<key>.png), not a game.js line
-                const file = m ? m[1] : (catalogueTextures().some(t => t.key === key) ? `tiles/${key}.png` : null);
-                assert.ok(file, `${id}: neither game.js nor queueDoorStyleLoads loads ${key}`);
-                assert.ok(existsSync(join(tiles, '..', file.startsWith('tiles/') ? file : `tiles/${file}`)), `${id}: ${file} is missing`);
-            }
+    for (const part of [entry.ns, entry.side]) {
+        if (!part) continue;
+        for (const key of [part.closed, part.sheet, part.leaf, part.square].filter(Boolean)) {
+            const m = game.match(new RegExp(`this\\.load\\.(?:image|spritesheet)\\('${key}', '([^']+)'`));
+            // the newer styles load through queueDoorStyleLoads, lazy ones through art-sets.js (both tiles/<key>.png)
+            const queued = entry.lazy ? styleTextures(id) : catalogueTextures();
+            const file = m ? m[1] : (queued.some(t => t.key === key) ? `tiles/${key}.png` : null);
+            assert.ok(file, `${id}: neither game.js nor ${entry.lazy ? 'its art set' : 'queueDoorStyleLoads'} loads ${key}`);
+            assert.ok(existsSync(join(tiles, '..', file.startsWith('tiles/') ? file : `tiles/${file}`)), `${id}: ${file} is missing`);
         }
     }
+}
+
+test('a lazy style passes the load check though catalogueTextures leaves its sheets out', () => {
+    // make a style with a sheet of its own lazy for the length of the test
+    const uses = (key) => Object.values(DOOR_STYLES).filter(e => [e.ns, e.side].some(p => p && [p.sheet, p.leaf, p.square].includes(key))).length;
+    const found = Object.entries(DOOR_STYLES).find(([id, e]) => !e.lazy && styleTextures(id).some(t => uses(t.key) === 1));
+    assert.ok(found, 'a style with a sheet no other style names');
+    const [id, entry] = found;
+    const own = styleTextures(id).find(t => uses(t.key) === 1).key;
+    entry.lazy = true;
+    try {
+        assert.ok(!catalogueTextures().some(t => t.key === own));
+        assertStyleLoads(id, entry);
+    } finally { delete entry.lazy; }
+});
+
+test('every sheet path the catalogue names exists on disk and is loaded by game.js', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    for (const [id, entry] of Object.entries(DOOR_STYLES)) assertStyleLoads(id, entry);
     // preload must call the hook after the last older door load, or the new styles never load and fall back to default
     const lastLoad = game.lastIndexOf("this.load.spritesheet('door_eh_lodge_light_ns'");
     assert.ok(lastLoad > 0, 'the last older door load line is in game.js');

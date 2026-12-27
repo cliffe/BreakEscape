@@ -2,6 +2,7 @@
 
 require 'json'
 require 'set'
+require_relative 'room_loader_art_sets'
 
 # Atmosphere effects (EH2 slice A1; public/break_escape/js/systems/atmosphere/). One entry point,
 # check_atmosphere, called by scripts/validate_scenario.rb. The schema (scenario-schema.json,
@@ -38,7 +39,8 @@ def atmosphere_room_size(type)
   @atmosphere_room_sizes ||= {}
   return @atmosphere_room_sizes[type] if @atmosphere_room_sizes.key?(type)
 
-  file = File.read(ATMOSPHERE_GAME_JS)[/tilemapTiledJSON\('#{Regexp.escape(type.to_s)}',\s*'rooms\/([\w.-]+)'/, 1]
+  @atmosphere_loader_source ||= "#{File.read(ATMOSPHERE_GAME_JS)}\n#{art_sets_loader_source(File.expand_path('..', __dir__))}"
+  file = @atmosphere_loader_source[/tilemapTiledJSON\('#{Regexp.escape(type.to_s)}',\s*'rooms\/([\w.-]+)'/, 1]
   path = file && File.join(ATMOSPHERE_ROOMS_DIR, file)
   size = nil
   if path && File.exist?(path)
