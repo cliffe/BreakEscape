@@ -17,8 +17,8 @@ Eddie Tarrant: Eddie Tarrant. I do the boiler and the gutters. Mind that jug, it
 -> topics
 
 === topics ===
-+ {not eddie_jug_asked} [All of it?] -> jug
-+ {not eddie_members_asked} [What do you make of the members?] -> members
+* {not eddie_jug_asked} [All of it?] -> jug
+* {not eddie_members_asked} [What do you make of the members?] -> members
 + [I'll let you get on.] -> leave
 
 === jug ===

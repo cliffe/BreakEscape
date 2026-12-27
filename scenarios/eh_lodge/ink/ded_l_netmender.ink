@@ -16,8 +16,8 @@ Net-mender: Still here? Nets don't mend themselves.
 -> topics
 
 = topics
-+ [What's the tide doing?] -> tide
-+ [Tell me about the chapel.] -> chapel
+* [What's the tide doing?] -> tide
+* [Tell me about the chapel.] -> chapel
 + [I'll let you work.] -> leave
 
 === tide ===

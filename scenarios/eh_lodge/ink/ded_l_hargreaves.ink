@@ -264,17 +264,17 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 -> topics
 
 = topics
-+ {not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What are you studying?] -> hargreaves_talk_thesis
-+ {not hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Athenaeum?] -> hargreaves_talk_joining
-+ {not hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What do you make of the lodge?] -> hargreaves_talk_lodge
+* {not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What are you studying?] -> hargreaves_talk_thesis
+* {not hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Athenaeum?] -> hargreaves_talk_joining
+* {not hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What do you make of the lodge?] -> hargreaves_talk_lodge
 + {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
 // The topic holds only the dealt codex claim: hidden until a stance is known (hearsay_dealt).
 + {hearsay_dealt and not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_codex and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Seen anyone with the Codex?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
-+ {not hargreaves_bag_asked and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What's in the tote?] -> hargreaves_bag
+* {not hargreaves_bag_asked and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What's in the tote?] -> hargreaves_bag
 + {pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
-+ {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
+* {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
 + [I'll let you get back to it.] -> hargreaves_leave
 
 // The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
@@ -570,10 +570,10 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 }
 Mei Lin Hargreaves: Who do you want to know about?
 + [Never mind.] -> hub.topics
-+ {not hargreaves_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> hargreaves_ask_quayle
-+ {not hargreaves_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> hargreaves_ask_menon
-+ {not hargreaves_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> hargreaves_ask_oduya
-+ {not hargreaves_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona.] -> hargreaves_ask_wrona
+* {not hargreaves_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> hargreaves_ask_quayle
+* {not hargreaves_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> hargreaves_ask_menon
+* {not hargreaves_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> hargreaves_ask_oduya
+* {not hargreaves_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona.] -> hargreaves_ask_wrona
 
 === hargreaves_ask_quayle ===
 ~ hargreaves_asked_quayle = true

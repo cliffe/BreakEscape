@@ -143,9 +143,9 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, odd or damp, I've probably sold it.
 ~ pq_ded_l_oduya_taken = true
 Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices in my name on the forum. Could you trace who? #set_global:pq_ded_l_oduya_taken:true
-+ [Yes, I'll trace them for you.]
+* [Yes, I'll trace them for you.]
     Delphine Oduya: Thank you. I'd be glad to know who it is.
-+ [I'll see what I can do. No promises.]
+* [I'll see what I can do. No promises.]
     Delphine Oduya: Of course. If you come across it, then.
 - { ded_l_oduya_cascade_heard and not oduya_cascade_noted and not ded_l_oduya_burned: -> hub }
 { ded_l_oduya_heard and not oduya_heard_noted: -> hub }
@@ -256,9 +256,9 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 -> topics
 
 = topics
-+ {not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [How's the book trade?] -> oduya_talk_trade
-+ {not oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [Did you catch the lecture?] -> oduya_talk_lecture
-+ {not oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society?] -> oduya_talk_society
+* {not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [How's the book trade?] -> oduya_talk_trade
+* {not oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [Did you catch the lecture?] -> oduya_talk_lecture
+* {not oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society?] -> oduya_talk_society
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
 + {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Anyone here dealing in rare books?] -> oduya_gossip
 // Follow-up, offered once: the codex answer was paid for but played with no stance known yet (slow or failed fetch).
@@ -266,9 +266,9 @@ Delphine Oduya: Something's bothering me tonight. Someone's posting sale notices
 + {hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone} [Anything else about Mei Lin?] -> oduya_forum_followup
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged} [I collect sea charts. Is there a name I can message you under?] -> oduya_trick
-+ {not oduya_bag_asked and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase?] -> oduya_bag
+* {not oduya_bag_asked and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase?] -> oduya_bag
 + {pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_hand_over
-+ {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_early
+* {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_early
 + [I'll leave you to your drink.] -> oduya_leave
 
 // The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
@@ -590,10 +590,10 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the At
 }
 Delphine Oduya: Whom do you mean?
 + [Never mind.] -> hub.topics
-+ {not oduya_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> oduya_ask_quayle
-+ {not oduya_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> oduya_ask_menon
-+ {not oduya_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona.] -> oduya_ask_wrona
-+ {not oduya_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> oduya_ask_hargreaves
+* {not oduya_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> oduya_ask_quayle
+* {not oduya_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> oduya_ask_menon
+* {not oduya_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona.] -> oduya_ask_wrona
+* {not oduya_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> oduya_ask_hargreaves
 
 === oduya_ask_quayle ===
 ~ oduya_asked_quayle = true

@@ -258,17 +258,17 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 -> topics
 
 = topics
-+ {not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold} [What does a harbour pilot actually do?] -> wrona_talk_job
-+ {not wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold} [Are you working tonight?] -> wrona_talk_night
-+ {not wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold} [Is that a pipe in your pocket?] -> wrona_talk_pipe
+* {not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold} [What does a harbour pilot actually do?] -> wrona_talk_job
+* {not wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold} [Are you working tonight?] -> wrona_talk_night
+* {not wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold} [Is that a pipe in your pocket?] -> wrona_talk_pipe
 + {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea?] -> wrona_show
 + {hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Did you get the "rite moved" email?] -> wrona_gossip
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged} [Morwenna Treloar at the harbour office asked me to check your log for tonight.] -> wrona_trick
-+ {not wrona_bag_asked and not ded_l_wrona_cold and not wrona_went_cold} [What's in the duffel?] -> wrona_bag
-+ {lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()} [Eddie Tarrant turned into something, out by your bench.] -> wrona_eddie
+* {not wrona_bag_asked and not ded_l_wrona_cold and not wrona_went_cold} [What's in the duffel?] -> wrona_bag
+* {lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()} [Eddie Tarrant turned into something, out by your bench.] -> wrona_eddie
 + {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_hand_over
-+ {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
+* {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
 + [I'll let you get back to your drink.] -> wrona_leave
 
 // The settle lines (the hub's wrona_done() branch, and a bark at a body search the player tapped:
@@ -573,10 +573,10 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
 }
 Tomasz Wrona: Who?
 + [Never mind.] -> hub.topics
-+ {not wrona_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> wrona_ask_quayle
-+ {not wrona_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> wrona_ask_menon
-+ {not wrona_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> wrona_ask_oduya
-+ {not wrona_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> wrona_ask_hargreaves
+* {not wrona_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> wrona_ask_quayle
+* {not wrona_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> wrona_ask_menon
+* {not wrona_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> wrona_ask_oduya
+* {not wrona_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> wrona_ask_hargreaves
 
 === wrona_ask_quayle ===
 ~ wrona_asked_quayle = true

@@ -154,15 +154,15 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 
 = topics
 + {not kwame_talk_bar_done or (tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported) or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
-+ {kwame_talk_bar_done and not kwame_regulars_heard} [You must hear a lot behind the bar.] -> kwame_regulars
-+ {kwame_regulars_heard and not kwame_tryon_heard} [Anyone ever try it on with you?] -> kwame_tryon
+* {kwame_talk_bar_done and not kwame_regulars_heard} [You must hear a lot behind the bar.] -> kwame_regulars
+* {kwame_regulars_heard and not kwame_tryon_heard} [Anyone ever try it on with you?] -> kwame_tryon
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
-+ {not kwame_till_asked} [What about the till?] -> kwame_till
-+ {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
+* {not kwame_till_asked} [What about the till?] -> kwame_till
+* {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
-+ {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
+* {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
 // Hidden while no stance is known (slow or failed fetch) and the claim is not yet given: the push pays in the dealt
 // claim, so it waits for a talk where the claim can be given. No influence is spent and no false "that's all" is said.
 + {not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
@@ -201,7 +201,7 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
     Kwame Mensah: Still heaving in here.
 }
 ~ kwame_offer_seen = true
-+ [(Cover story) I'm from the alarm firm. Did our engineer leave anything behind after the test?] -> kwame_cover_story
+* [(Cover story) I'm from the alarm firm. Did our engineer leave anything behind after the test?] -> kwame_cover_story
 + [Just a drink, thanks.]
     ~ kwame_offer_passed = true
     Kwame Mensah: Coming up.
@@ -359,12 +359,12 @@ Kwame Mensah: Lost property lives under the bar. Whose?
 
 === kwame_lp_menu ===
 + [Never mind.] -> hub.topics
-+ {not kwame_lp_quayle} [Anything of Professor Quayle's?] -> kwame_lp_quayle_give
-+ {not kwame_lp_menon} [Anything of Ravi Menon's?] -> kwame_lp_menon_give
-+ {not kwame_lp_oduya} [Anything of Delphine Oduya's?] -> kwame_lp_oduya_give
-+ {not kwame_lp_wrona} [Anything of Tomasz Wrona's?] -> kwame_lp_wrona_give
-+ {not kwame_lp_hargreaves} [Anything of Mei Lin Hargreaves's?] -> kwame_lp_hargreaves_give
-+ {not kwame_lp_siobhan} [Anything of Siobhan Doyle's?] -> kwame_lp_siobhan_give
+* {not kwame_lp_quayle} [Anything of Professor Quayle's?] -> kwame_lp_quayle_give
+* {not kwame_lp_menon} [Anything of Ravi Menon's?] -> kwame_lp_menon_give
+* {not kwame_lp_oduya} [Anything of Delphine Oduya's?] -> kwame_lp_oduya_give
+* {not kwame_lp_wrona} [Anything of Tomasz Wrona's?] -> kwame_lp_wrona_give
+* {not kwame_lp_hargreaves} [Anything of Mei Lin Hargreaves's?] -> kwame_lp_hargreaves_give
+* {not kwame_lp_siobhan} [Anything of Siobhan Doyle's?] -> kwame_lp_siobhan_give
 
 === kwame_lp_quayle_give ===
 ~ kwame_lp_quayle = true

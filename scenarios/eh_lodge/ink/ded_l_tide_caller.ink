@@ -11,7 +11,7 @@ Two minutes, and I can have everyone covered tonight.
 -> choose
 
 === choose ===
-+ {not tide_caller_asked_who} [Who is this again?]
+* {not tide_caller_asked_who} [Who is this again?]
     ~ tide_caller_asked_who = true
     Gordon Hale, Marine Mutual. Very wise to ask. Now, who's first?
     -> choose

@@ -259,17 +259,17 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 -> topics
 
 = topics
-+ {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
+* {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
 + {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [{gwen_favours_seen and not gwen_favour_done:About that favour...|Could you do me a favour?}] -> gwen_favours
-+ {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned} [Do you get many visitors you don't know?] -> gwen_visitors
+* {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned} [Do you get many visitors you don't know?] -> gwen_visitors
 + {not ded_l_steward_burned} [Have you got a raffle card going?] -> gwen_raffle
 + {hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
 + {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket.] -> gwen_trick
 + [Anything in lost property?] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you.] -> gwen_hand_over
-+ [Where can I get something to eat?] -> gwen_food
+* [Where can I get something to eat?] -> gwen_food
 + {tide_lights_warned and not tide_lights_reset and not tide_lights_back and not tide_lights_saved and not ded_l_steward_burned} [Where's the fuse board?] -> gwen_fuse_board
-+ {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
+* {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave
 
 // Early fights (PLAN 11): once, after Eddie turned. Staff talk only, same in every deal.
@@ -277,10 +277,10 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 ~ gwen_eddie_noted = true
 ~ gwen_aside_now = true
 Gwen Pryce: Have you seen Eddie? The boiler's making its noise.
-+ [He's gone into the sea.]
+* [He's gone into the sea.]
     Gwen Pryce: Like Walter. I'll see to the boiler, then. #delivery: quiet
     -> hub.topics
-+ [He turned into something out on the terrace.]
+* [He turned into something out on the terrace.]
     Gwen Pryce: Don't say that where his mother can hear. I'll see to the boiler.
     -> hub.topics
 
@@ -289,10 +289,10 @@ Gwen Pryce: Have you seen Eddie? The boiler's making its noise.
 ~ gwen_deep_b_noted = true
 ~ gwen_aside_now = true
 Gwen Pryce: What was that noise in the cloakroom?
-+ [Something from the sea. It's dealt with.]
+* [Something from the sea. It's dealt with.]
     Gwen Pryce: Then I'm keeping the porch door shut tonight. #delivery: shaken
     -> hub.topics
-+ [Just me. I knocked the coat rail over.]
+* [Just me. I knocked the coat rail over.]
     Gwen Pryce: Leave the coats, love. I'll hang them up later.
     -> hub.topics
 
@@ -323,8 +323,8 @@ Gwen Pryce: No ticket, no coat. Show me a ticket and I'll fetch whatever's on it
     ~ gwen_favours_seen = true
     Gwen Pryce: Siobhan's working in the office, so the coats and the door are down to me.
 }
-+ {tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)}[(Urgency) Coats are piling up on the porch and it's starting to rain.] -> gwen_urgency
-+ {tech_authority_held and not gwen_authority_used} [(Borrowed authority) Siobhan asked me to fetch the spare office card.] -> gwen_authority
+* {tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)}[(Urgency) Coats are piling up on the porch and it's starting to rain.] -> gwen_urgency
+* {tech_authority_held and not gwen_authority_used} [(Borrowed authority) Siobhan asked me to fetch the spare office card.] -> gwen_authority
 + [Never mind.] -> hub.topics
 
 // Talk techniques (EH1): each works once, one favour per person; a second try costs her goodwill.
@@ -563,7 +563,7 @@ Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main s
 + {not (gwen_lp_oduya and gwen_lp2_oduya)} [Anything {gwen_lp_oduya:more }of Delphine Oduya's?] -> gwen_lp_ask_oduya
 + {not (gwen_lp_wrona and gwen_lp2_wrona)} [Anything {gwen_lp_wrona:more }of Tomasz Wrona's?] -> gwen_lp_ask_wrona
 + {not (gwen_lp_hargreaves and gwen_lp2_hargreaves)} [Anything {gwen_lp_hargreaves:more }of Mei Lin Hargreaves's?] -> gwen_lp_ask_hargreaves
-+ {not gwen_lp_siobhan} [Anything of Siobhan Doyle's?] -> gwen_lp_ask_siobhan
+* {not gwen_lp_siobhan} [Anything of Siobhan Doyle's?] -> gwen_lp_ask_siobhan
 
 === gwen_lp_more ===
 { gwen_lp_quayle and gwen_lp_menon and gwen_lp_oduya and gwen_lp_wrona and gwen_lp_hargreaves and gwen_lp_siobhan and gwen_lp2_quayle and gwen_lp2_menon and gwen_lp2_oduya and gwen_lp2_wrona and gwen_lp2_hargreaves:

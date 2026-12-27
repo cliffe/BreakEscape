@@ -13,11 +13,11 @@ Sleepwalker: Have to go down. Someone is calling me from down there. #delivery:m
 -> choices
 
 === choices ===
-+ [Grab their arm and pull them back.]
+* [Grab their arm and pull them back.]
     Narrator: They twist free without looking at you, and turn back to the water.
     Sleepwalker: No. Have to go down. #delivery:mumbled, half asleep
     -> choices
-+ [Shout at them to wake up.]
+* [Shout at them to wake up.]
     Narrator: They flinch, and hunch further into themselves.
     Sleepwalker: Shh. Too loud. #delivery:a frightened whisper, still asleep
     -> choices
