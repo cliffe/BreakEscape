@@ -51,13 +51,15 @@ end
   "narrator": { "id": "narrator", "skipTextValidation": true,
     "voice": { "name": "Charon", "style": "A calm, low narrator. Unhurried and plain.", "language": "en-GB" } },
   "startPosition": { "x": 5, "y": 6 },
+<%# Last entry whose global holds wins: the bridge by the muster alarm after the stamp, then the run deck once entered.
+    Feet boxes checked against the maps: bridge (2,4) sat in the left table and the recorder dock; run deck (5,6) in the porch's south box. %>
   "resumeSpawn": [
-    { "room": "bridge", "x": 2, "y": 4, "whenGlobal": "pq_finale" },
-    { "room": "run_deck", "x": 5, "y": 6, "whenGlobal": "r_on_run_deck" }
+    { "room": "bridge", "x": 3.5, "y": 3, "whenGlobal": "pq_finale" },
+    { "room": "run_deck", "x": 4, "y": 5.5, "whenGlobal": "r_on_run_deck" }
   ],
   "combat": { "respawnCheckpoint": [
-    { "room": "bridge", "x": 2, "y": 4, "whenGlobal": "pq_finale" },
-    { "room": "run_deck", "x": 5, "y": 6, "whenGlobal": "r_on_run_deck" }
+    { "room": "bridge", "x": 3.5, "y": 3, "whenGlobal": "pq_finale" },
+    { "room": "run_deck", "x": 4, "y": 5.5, "whenGlobal": "r_on_run_deck" }
   ] },
   "lighting": { "enabled": true, "defaultMode": "on" },
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
