@@ -115,7 +115,7 @@ All right. The log's signed. This is where the night ends.
 -> hub
 
 === deck_hint ===
-Through the mess and out of the east door, onto the foredeck.
+Through the mess, out of the east door and across the open deck to the foredeck.
 -> hub
 
 === opening_call ===

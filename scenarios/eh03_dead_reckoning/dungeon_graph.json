@@ -141,6 +141,12 @@
       "optional": false
     },
     {
+      "id": "open_deck",
+      "label": "Open deck",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "cabin_dev",
       "label": "Dev's cabin",
       "kind": "room",
@@ -270,6 +276,11 @@
     {
       "from": "mess",
       "to": "crew_corridor",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "open_deck",
       "soft": false
     },
     {

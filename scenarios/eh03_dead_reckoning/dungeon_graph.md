@@ -13,8 +13,8 @@ A night crossing on a small cargo ship. Someone aboard is changing the course, a
 | VM flag challenges | 0 |
 | Physical locks | 16 |
 | AND-gate convergences | 0 |
-| Rooms | 12 |
-| Puzzle graph nodes / edges | 28 / 25 |
+| Rooms | 13 |
+| Puzzle graph nodes / edges | 29 / 26 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -92,6 +92,7 @@ flowchart TD
   radio_room("Radio Room")
   mess("Mess")
   crew_corridor("Crew corridor")
+  open_deck("Open deck")
   cabin_dev("Dev's cabin")
   cabin_joan("Joan's cabin")
   cabin_conor("Conor's cabin")
@@ -118,6 +119,7 @@ flowchart TD
   bridge --> radio_room
   bridge --> mess
   mess --> crew_corridor
+  mess --> open_deck
   crew_corridor --> cabin_dev
   crew_corridor --> cabin_joan
   crew_corridor --> cabin_conor
@@ -125,7 +127,7 @@ flowchart TD
   crew_corridor --> cabin_beatrix
 
   class door_engine_control,door_foredeck,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_conor_toolbox,lock_scanner_pc,lock_satlink_terminal,lock_mess_pc,lock_joan_drawer,lock_engine_pc,lock_footlocker_dev,lock_footlocker_joan,lock_footlocker_conor,lock_footlocker_luis,lock_footlocker_beatrix lock
-  class engine_control,foredeck,bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class engine_control,foredeck,bridge,captain_cabin,radio_room,mess,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
   class node_start start
 ```
 
@@ -206,6 +208,7 @@ flowchart TD
   radio_room("Radio Room")
   mess("Mess")
   crew_corridor("Crew corridor")
+  open_deck("Open deck")
   cabin_dev("Dev's cabin")
   cabin_joan("Joan's cabin")
   cabin_conor("Conor's cabin")
@@ -234,6 +237,7 @@ flowchart TD
   bridge --> radio_room
   bridge --> mess
   mess --> crew_corridor
+  mess --> open_deck
   crew_corridor --> cabin_dev
   crew_corridor --> cabin_joan
   crew_corridor --> cabin_conor
@@ -242,7 +246,7 @@ flowchart TD
   door_foredeck -.-> aim_s_deck
 
   class door_engine_control,door_foredeck,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_conor_toolbox,lock_scanner_pc,lock_satlink_terminal,lock_mess_pc,lock_joan_drawer,lock_engine_pc,lock_footlocker_dev,lock_footlocker_joan,lock_footlocker_conor,lock_footlocker_luis,lock_footlocker_beatrix lock
-  class engine_control,foredeck,bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class engine_control,foredeck,bridge,captain_cabin,radio_room,mess,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
   class aim_s_watch,aim_s_deck aim
   class node_start start
 ```
@@ -283,21 +287,23 @@ flowchart TD
   cabin_conor("Conor's cabin")
   cabin_luis("Luis's cabin")
   cabin_beatrix("Beatrix's cabin")
+  open_deck("Open deck")
   foredeck["Foredeck<br/>(locked)"]
 
   bridge --> captain_cabin
   bridge --> radio_room
   bridge --> mess
   mess --> crew_corridor
-  mess --> foredeck
+  mess --> open_deck
   engine_control --> crew_corridor
   crew_corridor --> cabin_dev
   crew_corridor --> cabin_joan
   crew_corridor --> cabin_conor
   crew_corridor --> cabin_luis
   crew_corridor --> cabin_beatrix
+  open_deck --> foredeck
 
-  class bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix,open_deck room
   class engine_control,foredeck lock
   class node_start start
 ```
@@ -338,6 +344,7 @@ flowchart TD
   cabin_conor("Conor's cabin")
   cabin_luis("Luis's cabin")
   cabin_beatrix("Beatrix's cabin")
+  open_deck("Open deck")
   foredeck["Foredeck<br/>(locked)"]
   rc_autopilot_pc_1[["Autopilot PC"]]
   rc_portlog_dev_2{"Maintenance port log"}
@@ -430,13 +437,14 @@ flowchart TD
   bridge --> radio_room
   bridge --> mess
   mess --> crew_corridor
-  mess --> foredeck
+  mess --> open_deck
   engine_control --> crew_corridor
   crew_corridor --> cabin_dev
   crew_corridor --> cabin_joan
   crew_corridor --> cabin_conor
   crew_corridor --> cabin_luis
   crew_corridor --> cabin_beatrix
+  open_deck --> foredeck
   bridge --> rc_autopilot_pc_1
   rc_autopilot_pc_1 --> rc_portlog_dev_2
   bridge --> rc_dev_phone_3
@@ -524,7 +532,7 @@ flowchart TD
   foredeck --> rc_npc_beatrix_lund_85
   foredeck --> rc_npc_captain_abena_owusu_86
 
-  class bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix,open_deck room
   class engine_control,foredeck lock
   class rc_autopilot_pc_1,rc_dev_phone_3,rc_key_cabinet_10,rc_conor_toolbox_22,rc_scanner_pc_25,rc_satlink_terminal_31,rc_galley_counter_35,rc_mess_pc_37,rc_bosun_locker_44,rc_joan_drawer_50,rc_hook_board_52,rc_engine_clipboard_55,rc_engine_pc_57,rc_footlocker_dev_66,rc_footlocker_joan_69,rc_footlocker_conor_71,rc_footlocker_luis_73,rc_footlocker_beatrix_75 container
   class rc_portlog_dev_2,rc_pairing_dev_4,rc_chart_table_5,rc_night_log_6,rc_comms_sheet_9,rc_spare_master_card_11,rc_crew_list_12,rc_berth_ring_13,rc_report_dev_14,rc_report_joan_15,rc_report_conor_16,rc_report_luis_17,rc_report_beatrix_18,rc_master_card_20,rc_captain_login_21,rc_conor_price_list_23,rc_toolbox_conor_24,rc_scanner_dev_26,rc_scanner_joan_27,rc_scanner_conor_28,rc_scanner_luis_29,rc_scanner_beatrix_30,rc_traffic_beatrix_32,rc_desk_sticker_33,rc_ninth_tray_36,rc_photo_dev_38,rc_photo_joan_39,rc_photo_conor_40,rc_photo_luis_41,rc_photo_beatrix_42,rc_posts_beatrix_43,rc_kit_lockpick_45,rc_cabinet_key_49,rc_joan_logbook_51,rc_joan_drawer_key_53,rc_conor_toolbox_key_54,rc_stores_conor_56,rc_door_log_dev_58,rc_door_log_joan_59,rc_door_log_conor_60,rc_door_log_luis_61,rc_door_log_beatrix_62,rc_signin_joan_63,rc_reader_luis_64,rc_dev_workbook_67,rc_cabin_dev_68,rc_cabin_joan_70,rc_cabin_conor_72,rc_cabin_luis_74,rc_beatrix_camera_76,rc_cabin_beatrix_77 item
