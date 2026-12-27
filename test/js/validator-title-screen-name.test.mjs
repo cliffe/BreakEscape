@@ -11,21 +11,23 @@ import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
-test('the scenario schema declares titleScreenName as a string of at most 80 characters', () => {
+for (const key of ['titleScreenName', 'titleScreenSubtitle']) {
+test(`the scenario schema declares ${key} as a string of at most 80 characters`, () => {
     const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
-    const p = schema.properties.titleScreenName;
+    const p = schema.properties[key];
     assert.equal(p.type, 'string');
     assert.equal(p.maxLength, 80);
 });
 
-test('the validator knows titleScreenName as a top-level field', { skip: rubySync(['--version']).status !== 0 && 'ruby not found' }, () => {
+test(`the validator knows ${key} as a top-level field`, { skip: rubySync(['--version']).status !== 0 && 'ruby not found' }, () => {
     // The unknown-key check reads the schema (no hand list), so a declared field never warns.
     const script = `$PROGRAM_NAME = 'x'
 require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
 puts JSON.generate(check_unknown_fields(JSON.parse(STDIN.read)))`;
-    const r = rubySync(['-e', script], { input: JSON.stringify({ titleScreenName: 'Title', rooms: {} }),
+    const r = rubySync(['-e', script], { input: JSON.stringify({ [key]: 'Title', rooms: {} }),
         encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     const issues = JSON.parse(r.stdout.trim().split('\n').pop());
-    assert.ok(!issues.some(s => s.includes('titleScreenName')), issues.join('\n'));
+    assert.ok(!issues.some(s => s.includes(key)), issues.join('\n'));
 });
+}

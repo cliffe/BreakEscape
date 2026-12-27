@@ -49,11 +49,11 @@ test('the fixed sentence is the same in every deal and every trigger (all_reveal
     assert.equal(perTrigger.size, 1, `${trigger}: one sentence in every deal`);
     if (trigger === 'all_revealed') assert.deepEqual([...perTrigger], [RITE_STRINGS.allUnmasked]);
   }
-  assert.deepEqual([...sentences], ['Anyone you have not unmasked may be there too.']);
+  assert.deepEqual([...sentences], ['Any cultist you haven\'t caught will be down there.']);
   const handle = open('seal');
   const shown = text();
   handle.close();
-  assert.ok(shown.includes('Anyone you have not unmasked may be there too.'));
+  assert.ok(shown.includes('Any cultist you haven\'t caught will be down there.'));
   assert.ok(!/\d+\s*(more|cultists?|hidden|unrevealed|left|remain)/i.test(shown.replace(/Tide \d+ of \d+/, '')), shown);
 });
 
@@ -122,7 +122,7 @@ test('only a screen with an X says how to reopen it, and a refusal says it again
     const h = open(trigger, { onGoBelow: async () => ({ ok: false }) });
     const note = doc.querySelector('.rite-note');
     assert.equal(note.textContent, RITE_STRINGS.later, trigger);
-    assert.match(note.textContent, /Go below is in your handler's messages/);
+    assert.match(note.textContent, /go below later from your handler's messages/);
     assert.ok(note.classList.contains('rite-later'));
     doc.querySelector('.rite-go').click();
     await tick();
