@@ -8,6 +8,8 @@ VAR pq_dev_taken = false
 VAR pq_dev_handed = false
 VAR pq_dev_revealed = false
 VAR pq_dev_helped = false
+VAR pq_dev_lost = false
+VAR pq_finale = false
 VAR pq_dev_beaten = false
 VAR pq_dev_wronged = false
 VAR pq_dev_ready = false
@@ -39,6 +41,7 @@ VAR dev_wronged_seen = false
 VAR dev_found_seen = false
 VAR dev_won_seen = false
 VAR dev_left = false
+VAR dev_lost_seen = false
 
 === function dev_done() ===
 ~ return pq_dev_beaten or pq_dev_wronged or pq_dev_revealed
@@ -47,6 +50,7 @@ VAR dev_left = false
 { dev_met or dev_done(): -> hub }
 ~ dev_met = true
 Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said you'd be up.
+{ pq_dev_lost: -> hub }
 { pq_dev_early or pq_dev_ready:
     Dev Raman: Is that my star-sight workbook? I've been after that all evening. #set_global:pq_dev_taken:true
     ~ pq_dev_taken = true
@@ -76,6 +80,10 @@ Dev Raman: I'd like it back before the dawn sight.
     ~ dev_left = false
     Dev Raman: Yes?
 }
+{ pq_dev_lost and not dev_done() and not dev_lost_seen:
+    ~ dev_lost_seen = true
+    Narrator: After that fight, Dev won't take anything from you.
+}
 -> topics
 
 = topics
@@ -86,9 +94,9 @@ Dev Raman: I'd like it back before the dawn sight.
 + {not dev_done() and se_intel_dev_r and not dev_asked_r} [About your cabin.] -> ask_r
 + {not dev_done() and hearsay_dealt and not se_intel_hs_joan_p and not pq_joan_beaten and not pq_joan_wronged} [What's Joan like to work with?] -> rumour_joan
 + {not dev_done() and hearsay_dealt and not se_intel_hs_beatrix_r and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
-+ {not dev_done() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
-+ {not dev_done() and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
-+ {not dev_done() and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
++ {not dev_done() and not pq_dev_lost and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed?] -> reminder
++ {not dev_done() and not pq_dev_lost and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook.] -> early
++ {not dev_done() and not pq_dev_lost and not pq_finale and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook.] -> give
 + [I'll leave you to it.]
     ~ dev_left = true
     #exit_conversation
@@ -179,6 +187,11 @@ Narrator: You decide to hold on to it until you've checked Dev's phone on the br
 Narrator: You hold out the workbook. #quest:dev
 { pq_dev_refused == "kept":
     Dev Raman: Then I'll work it out by hand. I usually do.
+    -> hub.topics
+}
+{ pq_dev_refused == "accused":
+    ~ dev_lost_seen = true
+    Narrator: After that fight, Dev won't take anything from you.
     -> hub.topics
 }
 { pq_dev_refused != "":

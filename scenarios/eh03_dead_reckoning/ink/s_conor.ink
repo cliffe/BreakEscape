@@ -8,6 +8,8 @@ VAR pq_conor_taken = false
 VAR pq_conor_handed = false
 VAR pq_conor_revealed = false
 VAR pq_conor_helped = false
+VAR pq_conor_lost = false
+VAR pq_finale = false
 VAR pq_conor_beaten = false
 VAR pq_conor_wronged = false
 VAR pq_conor_ready = false
@@ -39,6 +41,7 @@ VAR conor_wronged_seen = false
 VAR conor_found_seen = false
 VAR conor_won_seen = false
 VAR conor_left = false
+VAR conor_lost_seen = false
 
 === function conor_done() ===
 ~ return pq_conor_beaten or pq_conor_wronged or pq_conor_revealed
@@ -47,6 +50,7 @@ VAR conor_left = false
 { conor_met or conor_done(): -> hub }
 ~ conor_met = true
 Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit on the stool, not the transmitter.
+{ pq_conor_lost: -> hub }
 { pq_conor_early or pq_conor_ready:
     Conor Devlin: Is that my price list? Cheers, I've been looking for that. #set_global:pq_conor_taken:true
     ~ pq_conor_taken = true
@@ -75,6 +79,10 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
     ~ conor_left = false
     Conor Devlin: All right?
 }
+{ pq_conor_lost and not conor_done() and not conor_lost_seen:
+    ~ conor_lost_seen = true
+    Narrator: After that fight, Conor won't take anything from you.
+}
 -> topics
 
 = topics
@@ -85,9 +93,9 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 + {not conor_done() and se_intel_conor_r and not conor_asked_r} [About your cabin.] -> ask_r
 + {not conor_done() and hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged} [What's Luis like?] -> rumour_luis
 + {not conor_done() and hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged} [What do you make of Joan?] -> rumour_joan
-+ {not conor_done() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
-+ {not conor_done() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
-+ {not conor_done() and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
++ {not conor_done() and not pq_conor_lost and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed?] -> reminder
++ {not conor_done() and not pq_conor_lost and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list.] -> early
++ {not conor_done() and not pq_conor_lost and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list.] -> give
 + [See you later.]
     ~ conor_left = true
     #exit_conversation
@@ -178,6 +186,11 @@ Narrator: You decide to hold on to it until you've checked under the tray of Con
 Narrator: You hold out the price list. #quest:conor
 { pq_conor_refused == "kept":
     Conor Devlin: Your call. You know where I am.
+    -> hub.topics
+}
+{ pq_conor_refused == "accused":
+    ~ conor_lost_seen = true
+    Narrator: After that fight, Conor won't take anything from you.
     -> hub.topics
 }
 { pq_conor_refused != "":

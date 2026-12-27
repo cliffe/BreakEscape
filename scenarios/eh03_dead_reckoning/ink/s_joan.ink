@@ -8,6 +8,8 @@ VAR pq_joan_taken = false
 VAR pq_joan_handed = false
 VAR pq_joan_revealed = false
 VAR pq_joan_helped = false
+VAR pq_joan_lost = false
+VAR pq_finale = false
 VAR pq_joan_beaten = false
 VAR pq_joan_wronged = false
 VAR pq_joan_ready = false
@@ -39,6 +41,7 @@ VAR joan_wronged_seen = false
 VAR joan_found_seen = false
 VAR joan_won_seen = false
 VAR joan_left = false
+VAR joan_lost_seen = false
 
 === function joan_done() ===
 ~ return pq_joan_beaten or pq_joan_wronged or pq_joan_revealed
@@ -47,6 +50,7 @@ VAR joan_left = false
 { joan_met or joan_done(): -> hub }
 ~ joan_met = true
 Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch anything with a dial on it.
+{ pq_joan_lost: -> hub }
 { pq_joan_early or pq_joan_ready:
     Joan Kettering: That's my engine logbook you've got. I'll be wanting it back. #set_global:pq_joan_taken:true
     ~ pq_joan_taken = true
@@ -75,6 +79,10 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
     ~ joan_left = false
     Joan Kettering: What is it?
 }
+{ pq_joan_lost and not joan_done() and not joan_lost_seen:
+    ~ joan_lost_seen = true
+    Narrator: After that fight, Joan won't take anything from you.
+}
 -> topics
 
 = topics
@@ -85,9 +93,9 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 + {not joan_done() and se_intel_joan_r and not joan_asked_r} [About your cabin.] -> ask_r
 + {not joan_done() and hearsay_dealt and not se_intel_hs_conor_p and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
 + {not joan_done() and hearsay_dealt and not se_intel_hs_dev_r and not pq_dev_beaten and not pq_dev_wronged} [What do you make of Dev?] -> rumour_dev
-+ {not joan_done() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
-+ {not joan_done() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook.] -> early
-+ {not joan_done() and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook.] -> give
++ {not joan_done() and not pq_joan_lost and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed?] -> reminder
++ {not joan_done() and not pq_joan_lost and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook.] -> early
++ {not joan_done() and not pq_joan_lost and not pq_finale and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook.] -> give
 + [I'll let you get on.]
     ~ joan_left = true
     #exit_conversation
@@ -181,6 +189,11 @@ Narrator: You decide to hold on to it until you've looked in Joan's footlocker.
 Narrator: You hold out the logbook. #quest:joan
 { pq_joan_refused == "kept":
     Joan Kettering: Hang on to it, then. I've an engine to keep running.
+    -> hub.topics
+}
+{ pq_joan_refused == "accused":
+    ~ joan_lost_seen = true
+    Narrator: After that fight, Joan won't take anything from you.
     -> hub.topics
 }
 { pq_joan_refused != "":
