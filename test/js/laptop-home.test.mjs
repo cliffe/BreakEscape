@@ -329,3 +329,113 @@ test('None in reach stays on a short screen, where the other state lines are hid
     home.decorate(desktop([row]), [row], w);
     assert.equal([...document.querySelectorAll('.laptop-app-state')].at(-1).classList.contains('laptop-app-state-keep'), false);
 });
+
+// ── The laptop frame on an app opened from the laptop (frameApp) ──
+function frameScene(sceneType, { disableClose = false } = {}) {
+    const container = document.createElement('div');
+    container.innerHTML = '<button id="minigame-close">x</button>';
+    document.body.appendChild(container);
+    const scene = {
+        container, params: { disableClose }, closed: 0,
+        closeByPlayer() { this.closed += 1; container.remove(); }
+    };
+    scene.x = container.querySelector('#minigame-close');
+    scene.x.addEventListener('click', () => scene.closeByPlayer());
+    scene.sceneType = sceneType;
+    return scene;
+}
+const frame = (sceneType, w, opts) => {
+    const s = frameScene(sceneType, opts);
+    home.frameApp(s, sceneType, w);
+    return s;
+};
+const bar = (s) => s.container.querySelector(':scope > .laptop-frame-bar');
+
+test('frame: "< Laptop" closes the app screen only, so the laptop comes back', () => {
+    const w = { pendingContainerReturn: { laptopApp: true } };
+    home.markAppOpen(w, PEOPLE);
+    const s = frame('osint-browser', w);
+    const back = bar(s).querySelector('.laptop-frame-back');
+    assert.equal(back.textContent, '< Laptop');
+    assert.equal(bar(s).querySelector('.laptop-frame-name').textContent, 'People');
+    back.click();
+    assert.equal(s.closed, 1);
+    assert.equal(home.closingLaptop(), false);
+    assert.deepEqual(w.pendingContainerReturn, { laptopApp: true }, 'the return to the laptop stays armed');
+    home.markAppClosed();
+});
+
+test('frame: X closes the laptop from an app and from an inner screen', () => {
+    for (const [app, root, inner] of [[PEOPLE, 'osint-browser', 'notes-reader'], [NET, 'laptop-networks', 'network-view']]) {
+        for (const screens of [[root], [root, inner]]) {
+            const w = {};
+            home.markAppOpen(w, app);
+            let s;
+            for (const type of screens) s = frame(type, w);
+            w.pendingContainerReturn = { laptopApp: true };
+            assert.equal(bar(s).querySelector('#minigame-close'), s.x, 'the app\'s own X is moved into the bar');
+            s.x.click();
+            assert.equal(s.closed, 1);
+            assert.equal(home.closingLaptop(), true, `${app.id}: ${screens.at(-1)}`);
+            assert.equal(w.pendingContainerReturn, null);
+            home.markAppClosed();
+            assert.equal(home.closingLaptop(), false);
+        }
+    }
+});
+
+test('frame: an inner screen\'s back button names where it goes', () => {
+    const w = {};
+    home.markAppOpen(w, app('Networks', 'networks'));
+    frame('laptop-networks', w);
+    const s = frame('network-view', w);
+    assert.equal(bar(s).querySelector('.laptop-frame-back').textContent, '< Networks');
+    bar(s).querySelector('.laptop-frame-back').click();
+    assert.equal(home.closingLaptop(), false);
+    home.markAppClosed();
+});
+
+// Escape is the framework's own handler (base-minigame.js), so this one uses the real scene class
+test('frame: Escape goes back to the laptop; it does not close it', async () => {
+    const saved = { window: globalThis.window, KeyboardEvent: globalThis.KeyboardEvent };
+    globalThis.window = dom.window;
+    const { MinigameScene } = await import(pathToFileURL(join(js, 'minigames/framework/base-minigame.js')));
+    const w = { pendingContainerReturn: { laptopApp: true } };
+    home.markAppOpen(w, PEOPLE);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const scene = new MinigameScene(container, { title: 'People' });
+    const done = [];
+    scene.complete = (ok) => done.push(ok);
+    scene.init();
+    scene.start();
+    home.frameApp(scene, 'osint-browser', w);
+    assert.ok(bar(scene));
+    document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert.deepEqual(done, [false]);
+    assert.equal(home.closingLaptop(), false);
+    assert.deepEqual(w.pendingContainerReturn, { laptopApp: true });
+    scene.cleanup();
+    container.remove();
+    home.markAppClosed();
+    await new Promise((r) => setTimeout(r, 60)); // the scene places its X on a later frame
+    Object.assign(globalThis, saved);
+});
+
+test('frame: nothing opened from the world is framed', () => {
+    home.markAppClosed();
+    for (const type of ['network-view', 'capture-log', 'osint-browser', 'landing-page-builder']) {
+        assert.equal(bar(frame(type, {})), null, type);
+    }
+    // and with an app open, a conversation, a reader or a screen that cannot be closed
+    home.markAppOpen({}, PEOPLE);
+    for (const type of ['person-chat', 'phone-chat', 'notes', 'text-file', 'container']) {
+        assert.equal(bar(frame(type, {})), null, type);
+    }
+    assert.equal(bar(frame('osint-browser', {}, { disableClose: true })), null);
+    home.markAppClosed();
+    // something that is not a laptop app
+    home.markAppOpen({}, { id: 'door', name: 'Door' });
+    assert.equal(bar(frame('network-view', {})), null);
+    home.markAppClosed();
+});
