@@ -626,6 +626,22 @@ test('Fire sends the named members; one who turned hostile meanwhile is dropped;
     assert.equal(await lone.handle._fireAt(sprite('h', 200)), 'fired');
 });
 
+test('someone who has left the room (hidden sprite, or hidden by mapping) is neither named nor sent', async () => {
+    const gone = { ...sprite('bram', 160), visible: false };
+    const sprites = [sprite('ana', 200), gone, sprite('cole', 230)];
+    const asked = [];
+    const { handle, rt } = live({ suspects: ['ana', 'bram', 'cole'], sprites, names: { ana: 'Ana', bram: 'Bram', cole: 'Cole' },
+        confirm: async (...a) => { asked.push(JSON.stringify(a)); return true; } });
+    window.npcManager.isHiddenByMapping = (id) => id === 'cole';
+    handle.draw();
+    assert.equal(await handle._fireAt(sprites[0]), 'fired');
+    await settle();
+    assert.equal(asked.length, 1);
+    assert.match(asked[0], /Ana/);
+    assert.doesNotMatch(asked[0], /Bram|Cole/);
+    assert.deepEqual(rt.posts[0].members, ['ana']);
+});
+
 test('tide creature: a shot with calm members and staff by it asks nothing, accuses nobody and cools no staff', async () => {
     const sprites = [sprite('ana', 100, 40), sprite('bram', 140, 60), sprite('gwen', 60, 200), sprite('deep', 200, 180)];
     const { handle, rt, angry } = live({ suspects: ['ana', 'bram'], hostile: ['deep'], staff: ['gwen'], tide: ['deep'], sprites,

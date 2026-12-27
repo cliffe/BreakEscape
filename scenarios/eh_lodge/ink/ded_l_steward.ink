@@ -260,7 +260,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 
 = topics
 + {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
-+ {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [Could you do me a favour?] -> gwen_favours
++ {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [{gwen_favours_seen and not gwen_favour_done:About that favour...|Could you do me a favour?}] -> gwen_favours
 + {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned} [Do you get many visitors you don't know?] -> gwen_visitors
 + {not ded_l_steward_burned} [Have you got a raffle card going?] -> gwen_raffle
 + {hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness

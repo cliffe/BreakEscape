@@ -398,7 +398,7 @@
           {
             "type": "revolver",
             "id": "lodge_revolver_kit",
-            "name": "Revolver (6 rounds)",
+            "name": "Revolver",
             "onePerType": true,
             "takeable": true,
             "observations": "A six-shot revolver, loaded."
@@ -2161,7 +2161,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 5-1-0-1. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 5-9-4-4. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -5204,7 +5204,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "rainbow9"
+              "password": "banana5"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -8491,7 +8491,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "saltmeadow"
+              "password": "pebblegarden"
             },
             "captureProof": [
               {
@@ -8851,7 +8851,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "saltmeadow",
+            "requires": "pebblegarden",
             "contents": [
               {
                 "type": "keycard",
@@ -8975,7 +8975,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: saltmeadow"
+                "text": "PC: pebblegarden"
               },
               {
                 "type": "notes",
@@ -9042,7 +9042,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: saltmeadow"
+            "text": "S. Doyle. PC: pebblegarden"
           },
           {
             "type": "ops_log_terminal",
@@ -11107,6 +11107,7 @@
     ],
     "catchHint": false,
     "catchFirstWarning": "{name} can see you. Open it when they look away.",
+    "catchConfirm": true,
     "music": {
       "events": [
         {
@@ -13332,7 +13333,7 @@
             ],
             "questConfirm": {
               "heading": "",
-              "body": "Give <item> to <name>? You can't take it back. If they're in the circle, this helps the rite.",
+              "body": "<give> You can't take it back. If they're in the circle, this helps the rite.",
               "confirm": "Hand it over",
               "cancel": "Keep it"
             }
@@ -13989,6 +13990,7 @@
             "want": "Bring Prof. Quayle her slides.",
             "room": "lodge_hall",
             "item": "lodge_q_slides",
+            "handOver": "Give Prof. Quayle her slides?",
             "closedBy": "lodge_reset_burned",
             "closedText": "Siobhan flagged the account. Quayle's reset is off the table.",
             "steps": [
@@ -14069,6 +14071,7 @@
             "want": "Get the stick out of Ravi Menon's laptop bag.",
             "room": "lodge_hall",
             "item": "lodge_q_stick",
+            "handOver": "Give Ravi his memory stick back?",
             "steps": [
               {
                 "kind": "capture",
@@ -14160,6 +14163,7 @@
             "want": "Trace who is sending sale notices in Delphine Oduya's name.",
             "room": "lodge_library",
             "item": "lodge_q_trace",
+            "handOver": "Give Delphine the trace printout?",
             "steps": [
               {
                 "kind": "log_read",
@@ -14247,6 +14251,7 @@
             "want": "Get Tomasz Wrona into his tablet for tonight's high water.",
             "room": "lodge_bar",
             "item": "lodge_q_tide",
+            "handOver": "Give Tomasz the tide table?",
             "steps": [
               {
                 "kind": "unlocked",
@@ -14325,6 +14330,7 @@
             "want": "Get into Mei Lin Hargreaves's locked phone, on charge on her library desk, and bring it to her.",
             "room": "lodge_library",
             "item": "lodge_q_phone",
+            "handOver": "Give Mei Lin her phone back?",
             "steps": [
               {
                 "kind": "feed_fact",
@@ -23052,7 +23058,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "saltmeadow",
+        "password": "pebblegarden",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23071,7 +23077,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "saltmeadow",
+        "password": "pebblegarden",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23142,7 +23148,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "saltmeadow",
+        "password": "pebblegarden",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -23161,7 +23167,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "saltmeadow",
+        "password": "pebblegarden",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -25443,6 +25449,7 @@
                   "want": "Get the stick out of Ravi Menon's laptop bag.",
                   "room": "lodge_hall",
                   "item": "lodge_q_stick",
+                  "handOver": "Give Ravi his memory stick back?",
                   "stepLabels": [
                     "Get the sign-in for Ravi's laptop.",
                     "Open the laptop bag"
@@ -25453,6 +25460,7 @@
                   "want": "Trace who is sending sale notices in Delphine Oduya's name.",
                   "room": "lodge_library",
                   "item": "lodge_q_trace",
+                  "handOver": "Give Delphine the trace printout?",
                   "stepLabels": [
                     "Read the foyer Mail relay panel or the office mailer log",
                     "Trace the notices, starting with her posts on Tidings"
@@ -25463,6 +25471,7 @@
                   "want": "Get Tomasz Wrona into his tablet for tonight's high water.",
                   "room": "lodge_bar",
                   "item": "lodge_q_tide",
+                  "handOver": "Give Tomasz the tide table?",
                   "stepLabels": [
                     "Open the tablet case",
                     "Unlock the tablet"
@@ -25484,6 +25493,7 @@
                   "item": "lodge_q_slides",
                   "closedBy": "lodge_reset_burned",
                   "closedText": "Siobhan flagged the account. Quayle's reset is off the table.",
+                  "handOver": "Give Prof. Quayle her slides?",
                   "stepLabels": [
                     "Get her password reset (Siobhan's helpdesk line)",
                     "Open the lectern laptop"
@@ -25503,6 +25513,7 @@
                   "want": "Get into Mei Lin Hargreaves's locked phone, on charge on her library desk, and bring it to her.",
                   "room": "lodge_library",
                   "item": "lodge_q_phone",
+                  "handOver": "Give Mei Lin her phone back?",
                   "stepLabels": [
                     "Find where her last photo was taken (her public posts)",
                     "Open the phone"
@@ -25511,7 +25522,7 @@
               },
               "questConfirm": {
                 "heading": "",
-                "body": "Give <item> to <name>? You can't take it back. If they're in the circle, this helps the rite.",
+                "body": "<give> You can't take it back. If they're in the circle, this helps the rite.",
                 "confirm": "Hand it over",
                 "cancel": "Keep it"
               },
@@ -32304,6 +32315,7 @@
             }
           ],
           "roomPreload": true,
+          "catchConfirm": true,
           "creditsTheme": "cyber",
           "carriedRecord": {
             "role": true,
@@ -40613,7 +40625,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: saltmeadow",
+                    "text": "PC: pebblegarden",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -40677,7 +40689,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: saltmeadow",
+                "text": "S. Doyle. PC: pebblegarden",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -45313,6 +45325,7 @@
                   "want": "Get the stick out of Ravi Menon's laptop bag.",
                   "room": "lodge_hall",
                   "item": "lodge_q_stick",
+                  "handOver": "Give Ravi his memory stick back?",
                   "stepLabels": [
                     "Get the sign-in for Ravi's laptop.",
                     "Open the laptop bag"
@@ -45323,6 +45336,7 @@
                   "want": "Trace who is sending sale notices in Delphine Oduya's name.",
                   "room": "lodge_library",
                   "item": "lodge_q_trace",
+                  "handOver": "Give Delphine the trace printout?",
                   "stepLabels": [
                     "Read the foyer Mail relay panel or the office mailer log",
                     "Trace the notices, starting with her posts on Tidings"
@@ -45333,6 +45347,7 @@
                   "want": "Get Tomasz Wrona into his tablet for tonight's high water.",
                   "room": "lodge_bar",
                   "item": "lodge_q_tide",
+                  "handOver": "Give Tomasz the tide table?",
                   "stepLabels": [
                     "Open the tablet case",
                     "Unlock the tablet"
@@ -45354,6 +45369,7 @@
                   "item": "lodge_q_slides",
                   "closedBy": "lodge_reset_burned",
                   "closedText": "Siobhan flagged the account. Quayle's reset is off the table.",
+                  "handOver": "Give Prof. Quayle her slides?",
                   "stepLabels": [
                     "Get her password reset (Siobhan's helpdesk line)",
                     "Open the lectern laptop"
@@ -45373,6 +45389,7 @@
                   "want": "Get into Mei Lin Hargreaves's locked phone, on charge on her library desk, and bring it to her.",
                   "room": "lodge_library",
                   "item": "lodge_q_phone",
+                  "handOver": "Give Mei Lin her phone back?",
                   "stepLabels": [
                     "Find where her last photo was taken (her public posts)",
                     "Open the phone"
@@ -45381,7 +45398,7 @@
               },
               "questConfirm": {
                 "heading": "",
-                "body": "Give <item> to <name>? You can't take it back. If they're in the circle, this helps the rite.",
+                "body": "<give> You can't take it back. If they're in the circle, this helps the rite.",
                 "confirm": "Hand it over",
                 "cancel": "Keep it"
               },
@@ -52174,6 +52191,7 @@
             }
           ],
           "roomPreload": true,
+          "catchConfirm": true,
           "creditsTheme": "cyber",
           "carriedRecord": {
             "role": true,

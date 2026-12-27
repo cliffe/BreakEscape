@@ -178,4 +178,26 @@ class ValidateTideEventsTest < ActiveSupport::TestCase
     # A quest with no item is handed in by word: the client shows no popup, so it needs no kept branch
     [{}, { 'item' => '' }].each { |quest| assert_empty check_quest_confirm(data.call('vouch', quest), root), quest.inspect }
   end
+
+  test 'quest handOver: plain text on a quest with an item, shown only where the popup says <give>' do
+    root = BreakEscape::Engine.root.to_s
+    data = lambda do |setting, quest|
+      rules = setting.nil? ? {} : { 'questConfirm' => setting }
+      { 'social' => { 'deduction' => { 'roleSets' => { 'rules' => rules }, 'quests' => { 'ded_pq_ross' => quest } } },
+        'npcs' => [{ 'id' => 'ded_pq_ross', 'storyPath' => 'scenarios/test_feed_read_quest/ink/ded_pq_ross.json' }] }
+    end
+    good = { 'item' => 'pq_stick', 'handOver' => 'Give Ross his stick back?' }
+    own = { 'body' => '<give> Sure?', 'confirm' => 'Yes', 'cancel' => 'No', 'heading' => '' }
+    ['vouch', own, own.except('heading')].each do |setting|
+      assert(check_quest_confirm(data.call(setting, good), root).none? { |i| i.include?('handOver') }, setting.inspect)
+    end
+    ['', 7, 'x' * 81, 'Give <b>Ross</b>?'].each do |bad|
+      assert_includes check_quest_confirm(data.call('vouch', good.merge('handOver' => bad)), root).join, 'ERROR', bad.inspect
+    end
+    [[nil, good], [own.merge('body' => 'Sure?'), good], ['vouch', good.except('item')]].each do |setting, quest|
+      issues = check_quest_confirm(data.call(setting, quest), root).select { |i| i.include?('handOver') }
+      assert_equal 1, issues.size, [setting, quest].inspect
+      assert_includes issues[0], 'WARNING'
+    end
+  end
 end
