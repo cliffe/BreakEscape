@@ -361,7 +361,12 @@ export class MailClientMinigame extends SocialOverlayScene {
         // pending "Create account"; a lone account is just the label above.
         this.switcher = el('select', 'mail-account-select');
         this.switcher.setAttribute('aria-label', 'Account');
-        this.addEventListener(this.switcher, 'change', () => this._onSwitcher());
+        this.addEventListener(this.switcher, 'change', () => { this._accountInUse = false; this._onSwitcher(); this._fitAccount(); });
+        // The list opens with the full lines (pointer, touch or keyboard); leaving shortens again.
+        for (const type of ['pointerdown', 'mousedown', 'keydown', 'focus']) {
+            this.addEventListener(this.switcher, type, () => this._accountUse(true));
+        }
+        this.addEventListener(this.switcher, 'blur', () => this._accountUse(false));
         acct.append(img, this.accountLabel, this.switcher);
 
         const tabs = el('div', 'mail-folders');
@@ -458,43 +463,61 @@ export class MailClientMinigame extends SocialOverlayScene {
 
     // ── account switcher and Create account (P1-L; 01 N11) ───────────────────────
 
-    _accountOptionText(a, compact = false) {
+    _accountOptionText(a) {
         const n = this.unreadOf(a.mailbox);
-        const who = compact ? a.address : `${a.displayName} <${a.address}>`;
-        return `${who}${a.burned ? ' (reported)' : ''}${n > 0 ? ` (${n} unread)` : ''}`;
+        return `${a.displayName} <${a.address}>${a.burned ? ' (reported)' : ''}${n > 0 ? ` (${n} unread)` : ''}`;
     }
 
     /**
-     * Fix audit 3, 60: a mail window under 1100px wide (a phone, and the desktop's own window at
-     * 1920) cannot hold "Name <address>" beside the tabs, and a select cuts its text mid-address.
-     * There the account box shows the address alone. The window's width is watched, so a resize or
-     * a turned phone redraws the box. Unmeasured (no layout, as in the tests) counts as wide.
+     * Fix audit 3, 60: the closed account box shows the address alone only when "Name <address>"
+     * does not fit, as a cut address cannot be read. The list always has the full lines: the short
+     * one is put back to full while the switcher is in use. The window's width is watched, so a
+     * resize or a turned phone measures again.
      */
-    _compactAccounts() {
+    _watchWidth() {
         const root = this.root;
         const win = root?.ownerDocument?.defaultView;
-        if (!this._widthWatch && root && typeof win?.ResizeObserver === 'function') {
-            let last = null;
-            const watch = new win.ResizeObserver(() => {
-                const now = this._compactAccounts();
-                if (last !== null && now !== last) { this._renderAccountLabel(); this._renderSwitcher(); }
-                last = now;
-            });
-            watch.observe(root);
-            this._widthWatch = watch;
-            this._narrowOff = () => watch.disconnect();
+        if (this._widthWatch || !root || typeof win?.ResizeObserver !== 'function') return;
+        const watch = new win.ResizeObserver(() => this._fitAccount());
+        watch.observe(root);
+        root.ownerDocument.fonts?.ready?.then(() => this._fitAccount());
+        this._widthWatch = watch;
+        this._narrowOff = () => { watch.disconnect(); this._widthWatch = null; };
+    }
+
+    _fitAccount() {
+        const acct = this.account;
+        if (!acct) return;
+        const full = `${acct.displayName} <${acct.address}>${acct.burned ? ' (reported)' : ''}`;
+        const short = `${acct.address}${acct.burned ? ' (reported)' : ''}`;
+        const label = this.accountLabel;
+        if (label && !label.hidden) {
+            label.textContent = full;
+            if (label.scrollWidth > label.clientWidth + 1) label.textContent = short;
         }
-        const w = root?.clientWidth || 0;
-        return w > 0 && w < 1100;
+        const sw = this.switcher;
+        const opt = sw && !sw.hidden ? [...sw.options].find((o) => o.value === acct.id) : null;
+        if (!opt) return;
+        opt.textContent = this._accountOptionText(acct);
+        if (this._accountInUse || !sw.offsetWidth) return;
+        // A select gives no overflow measure: size a copy holding only the full line.
+        const probe = sw.cloneNode(false);
+        probe.appendChild(opt.cloneNode(true));
+        probe.style.cssText = 'position:absolute;visibility:hidden;width:auto;min-width:0;max-width:none;flex:none';
+        sw.parentNode.appendChild(probe);
+        // The open account's unread count is on the Inbox tab, so the short line leaves it out.
+        if (probe.offsetWidth > sw.offsetWidth) opt.textContent = short;
+        probe.remove();
     }
 
     _renderAccountLabel() {
         const acct = this.account;
         if (!this.accountLabel) return;
         const full = acct ? `${acct.displayName} <${acct.address}>${acct.burned ? ' (reported)' : ''}` : 'No account';
-        // 60: on a narrow screen the address alone, so it is never cut mid-word; the full line is the tooltip.
-        this.accountLabel.textContent = acct && this._compactAccounts() ? `${acct.address}${acct.burned ? ' (reported)' : ''}` : full;
+        this.accountLabel.textContent = full;
         this.accountLabel.title = full;
+        this._watchWidth();
+        this._fitAccount();
     }
 
     _renderSwitcher() {
@@ -505,11 +528,8 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.accountLabel.hidden = multi;
         if (!multi) return;
         sw.textContent = '';
-        const compact = this._compactAccounts();
         for (const a of this.accounts) {
-            // Narrow: the open account's unread count is on the Inbox tab, so its line is the address alone.
-            const current = compact && this.account && a.id === this.account.id;
-            const opt = el('option', null, current ? `${a.address}${a.burned ? ' (reported)' : ''}` : this._accountOptionText(a, compact));
+            const opt = el('option', null, this._accountOptionText(a));
             opt.value = a.id;
             if (this.account && a.id === this.account.id) opt.selected = true;
             sw.appendChild(opt);
@@ -523,6 +543,13 @@ export class MailClientMinigame extends SocialOverlayScene {
             sw.value = this.account.id;
             sw.title = this._accountOptionText(this.account);
         }
+        this._watchWidth();
+        this._fitAccount();
+    }
+
+    _accountUse(inUse) {
+        this._accountInUse = inUse;
+        this._fitAccount();
     }
 
     _onSwitcher() {
