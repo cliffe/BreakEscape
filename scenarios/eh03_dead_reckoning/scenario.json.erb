@@ -441,25 +441,27 @@ v_note = lambda do |id, name, text, obs, x, y, sprite = nil|
 end
 v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certificate dated #{v_dev_pin[0, 2]}/#{v_dev_pin[2, 2]}/2019.\n" \
               "J. Kettering, chief engineer.\nC. Devlin, electrical officer.\nL. Ferreira, cook.\nK. Barlow, bosun."
+# Draw a thing on top of the furniture it stands on (rooms.js position.elevation).
+v_on = ->(h) { h.merge('position' => h['position'].merge('elevation' => 32)) }
 v_objs = {
   'bridge' => [
-    v_box.call('pc', 'autopilot_pc', 'Autopilot PC', 'pc', 3, 2.5, 'The autopilot PC. It runs on the ship login.',
-               v_slips_in.call('autopilot_pc'), v_password.call(v_ship_login)),
+    v_on.call(v_box.call('pc', 'autopilot_pc', 'Autopilot PC', 'pc', 6.4, 3.95, 'The autopilot PC. It runs on the ship login.',
+               v_slips_in.call('autopilot_pc'), v_password.call(v_ship_login))),
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 7, 2.5,
                "Dev's phone, face down by the wheel. It has a four-digit PIN. Its lock screen hint: Day and month I got my ticket.",
                v_slips_in.call('dev_phone'), { 'lockType' => 'pin', 'requires' => v_dev_pin }),
-    v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
-                "The chart table. Tonight's chart is pinned down.", 8.5, 4, 'chart'),
-    v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
+    v_on.call(v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
+                "The chart table. Tonight's chart is pinned down.", 2.2, 4.1, 'chart')),
+    v_on.call(v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
                 'observations' => "The bridge log for the night, waiting for a signature.",
                 'triggerOnInteract' => [{ 'type' => 'confirm_action',
                                           'text' => "Sign off the night's log? The calls you've made stand. Anyone you have not dealt with stays as they are.",
                                           'confirmLabel' => 'Sign off', 'cancelLabel' => 'Not yet',
-                                          'onConfirm' => [{ 'type' => 'set_global', 'key' => 'pq_last_bell', 'value' => true }] }] }, 8.5, 5.5)
+                                          'onConfirm' => [{ 'type' => 'set_global', 'key' => 'pq_last_bell', 'value' => true }] }] }, 2.95, 4.9))
   ],
   'captain_cabin' => [
     v_note.call('comms_sheet', 'Comms sheet', "Radio room scanner login: #{v_scanner_login}", 'A comms sheet clipped by the bunk.', 2, 2.5),
-    v_box.call('safe', 'key_cabinet', 'Key cabinet', 'key_cabinet1', 8, 2.5, 'A small key cabinet on the wall, with a little lock.',
+    v_box.call('safe', 'key_cabinet', 'Key cabinet', 'key_cabinet1', 6.05, 0.7,'A small key cabinet on the wall, with a little lock.',
                [{ 'type' => 'keycard', 'id' => 'spare_master_card', 'name' => 'Spare master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The spare master card. #{v_sleeve}" },
                 { 'type' => 'notes', 'id' => 'crew_list', 'name' => 'Crew list', 'takeable' => false, 'readable' => true,
@@ -471,17 +473,17 @@ v_objs = {
   'radio_room' => [
     v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 7.5, 2.5, "Conor's toolbox, his name on the lid, with a hasp for a small padlock.",
                [v_items['conor_price_list']] + v_slips_in.call('conor_toolbox'), v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
-    v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc', 2, 2.5, 'The radio scanner PC. It runs on the scanner login.',
-               v_slips_in.call('scanner_pc'), v_password.call(v_scanner_login)),
-    v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 4.5, 2.5, 'The sat-link terminal. It runs on the ship login.',
-               v_slips_in.call('satlink_terminal'), v_password.call(v_ship_login)),
-    v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 3, 4)
+    v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc', 2.2, 1.7, 'The radio scanner PC. It runs on the scanner login.',
+               v_slips_in.call('scanner_pc'), v_password.call(v_scanner_login))),
+    v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 4.6, 1.9, 'The sat-link terminal. It runs on the ship login.',
+               v_slips_in.call('satlink_terminal'), v_password.call(v_ship_login))),
+    v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 6.4, 3.8))
   ],
   'mess' => [
     v_box.call('safe', 'galley_counter', 'Galley counter', 'cafe_counter1', 2, 2.5, 'The galley counter. Breakfast trays are set out on it.',
                [v_items['ninth_tray']]),
-    v_box.call('pc', 'mess_pc', 'Mess PC', 'pc', 5, 2.5, 'The crew PC in the mess. It runs on the ship login.',
-               v_slips_in.call('mess_pc'), v_password.call(v_ship_login)),
+    v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc', 3.1, 2.2, 'The crew PC in the mess. It runs on the ship login.',
+               v_slips_in.call('mess_pc'), v_password.call(v_ship_login))),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 8, 2.5, "The bosun's locker. It is not locked.",
                [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true,
                   'observations' => 'A pick set in a canvas roll, behind the spare gloves.' }])
@@ -492,13 +494,14 @@ v_objs = {
     v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6, 2, 'Keys on hooks, each with a paper tag.',
                [v_key.call('joan_drawer_key', 'Small key: Log drawer', v_drawer_pins, 'A small key with a paper tag: Log drawer.'),
                 v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
-    v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 8, 3.5, 'The stores sign-out sheet on a clipboard.',
+    v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 4.6, 1.1, 'The stores sign-out sheet on a clipboard.',
                v_slips_in.call('engine_clipboard')),
-    v_box.call('pc', 'engine_pc', 'Engine PC', 'pc', 4.5, 2.5, 'The engine control PC. It runs on the ship login.',
-               v_slips_in.call('engine_pc'), v_password.call(v_ship_login))
+    v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc', 1.6, 7.9, 'The engine control PC. It runs on the ship login.',
+               v_slips_in.call('engine_pc'), v_password.call(v_ship_login)))
   ],
   'crew_berths' => %w[dev joan conor luis beatrix].each_with_index.map do |s, i|
-    v_box.call('safe', "footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_robing_chest1', 1.5 + 1.75 * i, 3,
+    x, y = [[3, 4], [5, 4], [7, 4], [4, 6.5], [6, 6.5]][i]
+    v_box.call('safe', "footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_gb_crate1', x, y,
                "A footlocker at the end of a bunk, with a small lock. The name card says #{v_full[s]}.",
                { 'dev' => [v_items['dev_workbook']], 'beatrix' => [v_items['beatrix_camera']] }.fetch(s, []) + v_slips_in.call("footlocker_#{s}"),
                v_key_lock.call('berth_ring', v_berth_pins))
@@ -553,7 +556,7 @@ v_objs = {
       "type": "room_aes_control", "door_sign": "Radio Room",
       "connections": { "west": "bridge" },
       "npcs": [
-        <%= v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 5, 3) %>
+        <%= v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 4.7) %>
       ],
       "objects": <%= v_objs['radio_room'].to_json %>
     },
@@ -583,7 +586,7 @@ v_objs = {
       "objects": <%= v_objs['engine_control'].to_json %>
     },
     "crew_berths": {
-      "type": "room_hospital_staff", "door_sign": "Crew cabins",
+      "type": "room_hstack_w10", "door_sign": "Crew cabins",
       "connections": { "north": "mess" },
       "objects": <%= v_objs['crew_berths'].to_json %>
     },
@@ -609,14 +612,14 @@ v_fore = [1, 2].map do |n|
   patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
                                      'waypoints' => [{ 'x' => 7, 'y' => 7, 'dwellTime' => 1500 }, { 'x' => 7, 'y' => 5, 'dwellTime' => 6000 }] } } : {}
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
-    'position' => n == 1 ? { 'x' => 8.5, 'y' => 2.5 } : { 'x' => 7, 'y' => 7 },
+    'position' => n == 1 ? { 'x' => 8, 'y' => 3.8 } : { 'x' => 7, 'y' => 7 },
     'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
     'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:ship_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
 v_fore += v_s.each_with_index.map do |s, i|
-  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 2 + i, 8.5, "globalVars.pq_#{s}_helped === true")
+  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 1.7 + i, 7.2,"globalVars.pq_#{s}_helped === true")
 end
 v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 4, 4,
                      v_b_gone.map { |c| c.sub('=== true', '!== true') }.join(' && '))
