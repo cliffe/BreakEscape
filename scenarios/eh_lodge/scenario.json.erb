@@ -454,7 +454,7 @@
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:lodge_taught_bags",
-              "condition": "value === true && globalVars.player_role !== 'private_eye'",
+              "condition": "value === true && globalVars.lodge_picks_held",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
@@ -867,7 +867,7 @@
               {"eventPattern": "global_variable_changed:pq_wrong_ko_finale", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false}},
               {"_why": "A server write (cost, drop, finale) can land while the page is away, with no change event: clear on load, then the next row sets it again if she is still out there.", "eventPattern": "game_loaded", "condition": "globalVars.tide_guest_on_terrace", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false}},
               {"eventPattern": "game_loaded", "condition": "globalVars.tide_guest_due && globalVars.tide_guest_warned && !globalVars.tide_guest_cost && !globalVars.tide_guest_safe && !globalVars.tide_guest_left && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": true}},
-              {"_why": "The bags lesson for the Private Eye, whose kit has no picks. The mapping above covers every other role. Appended last.", "eventPattern": "global_variable_changed:lodge_taught_bags", "condition": "value === true && globalVars.player_role === 'private_eye'", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Bags, then. Get a pick set; the owner mustn't watch. Leave a thing of theirs well inside their room. Ask me how the kit works.", "targetKnot": "tool_bags", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
+              {"_why": "The bags lesson while no pick set is held. The first mapping covers a player who holds one. Appended last.", "eventPattern": "global_variable_changed:lodge_taught_bags", "condition": "value === true && !globalVars.lodge_picks_held", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Bags, then. You'd need picks for the lock, and the owner can't be watching. Leave a thing of theirs well inside their room. Ask me how the kit works.", "targetKnot": "tool_bags", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
           ]
         },
         {
