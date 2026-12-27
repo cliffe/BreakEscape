@@ -15,8 +15,12 @@ module BreakEscape
   #              mailbox the player has reached. The note alone is the client's word; the served
   #              text alone is not proof it was read. Both together are.
   #   in view    a fixed readable object that never goes to the notes (takeable false and
-  #              addToNotes false, a card on the wall) counts once the server has served it: that
-  #              is the nearest event the server records for it.
+  #              addToNotes false, a card on the wall) counts once the player has looked at it:
+  #              the page sends its id in the synced wifiCardsSeen section (a delta), and the
+  #              server keeps it only for such a card, holding a key, that it has served.
+  #   told       networks.<id>.wifi.toldWhen names a global the scenario sets when an NPC tells
+  #              the key in a chat, call or message; once it is true the key counts, shown as
+  #              toldBy (default "Told in a chat").
   #   harvested  a capture GET /capture_secrets already serves whose value is the key (a rogue AP
   #              capture): it is listed for the Join tiles, marked harvested so the capture log
   #              draws no second row.
@@ -44,6 +48,10 @@ module BreakEscape
     MAX_NOTES_READ = 500
     MAX_NOTE_CHARS = 20_000
     MAX_WHERE_CHARS = 60
+    TOLD_WHERE = 'Told in a chat'.freeze
+    # Bounds on one wifiCardsSeen delta (hostile saves): ids read per request, and id length
+    MAX_CARDS_SEEN_READ = 64
+    MAX_CARD_ID_CHARS = 200
 
     # True when the scenario has a Wi-Fi network with a key: only then does GET /capture_secrets
     # carry wifiKeys.
@@ -72,6 +80,20 @@ module BreakEscape
           out << wifi_key_entry(key, src, psks[key], harvested.include?(key))
         end
       end
+      # A key an NPC told the player (toldWhen), when no text listed it first
+      psks.each do |key, net_ids|
+        next if seen.include?(key)
+
+        told = net_ids.lazy.map { |id| wifi_told_where(id) }.find(&:itself)
+        next unless told
+
+        seen << key
+        entry = { id: wifi_key_id(key), secret: key, where: told }
+        ssid = net_ids.lazy.map { |id| wifi_ssid_seen(id, '') }.find(&:itself)
+        entry[:network] = ssid if ssid
+        entry[:harvested] = true if harvested.include?(key)
+        out << entry
+      end
       # A key known only through a capture (a rogue AP harvest) still fills the Join screen
       psks.each_key do |key|
         next if seen.include?(key) || !harvested.include?(key)
@@ -82,17 +104,65 @@ module BreakEscape
       out
     end
 
+    # The sync merge of wifiCardsSeen ({ objectId => true }, grow-only): keeps an id only when it
+    # is a fixed card (in view) whose text holds a Wi-Fi key, in a room the server has served,
+    # outside any locked container or inside one it opened. Anything else is dropped without a
+    # word. Runs on the sync path's narrow row, so the scenario is passed in.
+    def merge_wifi_cards_seen!(incoming, scenario:)
+      return unless incoming.is_a?(Hash) && scenario.is_a?(Hash)
+
+      ids = incoming.keys.first(MAX_CARDS_SEEN_READ).filter_map do |k|
+        id = k.to_s
+        id if !id.empty? && id.length <= MAX_CARD_ID_CHARS && incoming[k] == true
+      end
+      return if ids.empty?
+
+      psks = wifi_psks_in(scenario)
+      return if psks.empty?
+
+      kept = Array(player_state['wifiCardsSeen']).select { |id| id.is_a?(String) }
+      cards = room_wifi_sources(scenario).select { |src| src[:in_view] && src[:item_id] && src[:gate].nil? }
+      ids.each do |id|
+        next if kept.include?(id)
+
+        card = cards.find { |src| src[:item_id] == id }
+        next unless card && psks.keys.any? { |k| card[:text].include?(k) }
+        next unless wifi_room_served?(card, scenario['startRoom'])
+
+        kept << id
+      end
+      player_state['wifiCardsSeen'] = kept unless kept.empty?
+    end
+
     private
 
     # { psk => [network ids] } for every network with a nonblank key.
     def wifi_psks
-      @wifi_psks ||= NetworkModel.networks(scenario_data).each_with_object({}) do |(net_id, _net), out|
-        wifi = NetworkModel.wifi_of(scenario_data, net_id)
+      @wifi_psks ||= wifi_psks_in(scenario_data)
+    end
+
+    def wifi_psks_in(scenario)
+      NetworkModel.networks(scenario).each_with_object({}) do |(net_id, _net), out|
+        wifi = NetworkModel.wifi_of(scenario, net_id)
         psk = wifi.is_a?(Hash) ? wifi['psk'] : nil
         next unless psk.is_a?(String) && !psk.strip.empty?
 
         (out[psk] ||= []) << net_id.to_s
       end
+    end
+
+    # toldBy (or the default label) once the network's toldWhen global is true, else nil.
+    def wifi_told_where(net_id)
+      wifi = NetworkModel.wifi_of(scenario_data, net_id)
+      return nil unless wifi.is_a?(Hash)
+
+      name = wifi['toldWhen']
+      return nil unless name.is_a?(String) && !name.empty?
+
+      globals = player_state['globalVariables']
+      return nil unless globals.is_a?(Hash) && globals[name] == true
+
+      wifi_where(wifi['toldBy'].is_a?(String) && !wifi['toldBy'].strip.empty? ? wifi['toldBy'] : TOLD_WHERE)
     end
 
     def wifi_key_id(key)
@@ -120,7 +190,7 @@ module BreakEscape
       return true if src[:carried]
       return true if src[:item_id] && held_ids.include?(src[:item_id])
       return false unless wifi_source_served?(src)
-      return true if src[:in_view]
+      return Array(player_state['wifiCardsSeen']).include?(src[:item_id]) if src[:in_view]
 
       noted.any? { |t| t.include?(key) }
     end
@@ -130,12 +200,20 @@ module BreakEscape
       when :mail then true # only reached mailboxes are listed
       when :npc then false # an NPC's held item counts once given (the inventory)
       else
-        room = src[:room]
-        return false unless room && room_unlocked?(room)
-        return false unless src[:locks].all? { |id| object_unlocked?(id) }
-
-        src[:pc].nil? || Array(player_state['signedInPcs']).include?(src[:pc])
+        wifi_room_served?(src, scenario_data['startRoom']) &&
+          (src[:pc].nil? || Array(player_state['signedInPcs']).include?(src[:pc]))
       end
+    end
+
+    # The source's room was served and every container around it opened. Reads player_state
+    # only (and the start room passed in), so it also runs on the sync path's narrow row.
+    def wifi_room_served?(src, start_room)
+      room = src[:room]
+      return false unless room
+      return false unless room == start_room || Array(player_state['unlockedRooms']).include?(room)
+
+      opened = Array(player_state['unlockedObjects'])
+      src[:locks].all? { |id| opened.include?(id) }
     end
 
     # The texts of the player's synced notes, bounded.
@@ -170,8 +248,15 @@ module BreakEscape
     end
 
     def build_wifi_text_sources
+      out = room_wifi_sources(scenario_data)
+      walk_wifi_objects(scenario_data['startItemsInInventory'], out, room: nil, locks: [], pc: nil, carried: true)
+      reached_mail_sources(out)
+      out
+    end
+
+    def room_wifi_sources(scenario)
       out = []
-      rooms = scenario_data['rooms'].is_a?(Hash) ? scenario_data['rooms'] : {}
+      rooms = scenario['rooms'].is_a?(Hash) ? scenario['rooms'] : {}
       rooms.each do |room_id, room|
         next unless room.is_a?(Hash)
 
@@ -187,8 +272,6 @@ module BreakEscape
           end
         end
       end
-      walk_wifi_objects(scenario_data['startItemsInInventory'], out, room: nil, locks: [], pc: nil, carried: true)
-      reached_mail_sources(out)
       out
     end
 

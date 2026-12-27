@@ -457,6 +457,12 @@ module BreakEscape
           filtered['savedNotes'] = @game.player_state['notes']
         end
 
+        # Fixed Wi-Fi cards the server recorded as looked at (ids only, never the key), so the
+        # first sync after a load does not resend them.
+        if @game.player_state['wifiCardsSeen'].present?
+          filtered['savedWifiCardsSeen'] = @game.player_state['wifiCardsSeen']
+        end
+
         # Lifted fingerprints (best quality per owner) so the reader still has
         # them after a reload.
         if @game.player_state['biometricSamples'].present?
@@ -2654,6 +2660,8 @@ module BreakEscape
       # Captured sign-ins list (networks slice 9.3a, 4.4). That screen exists only in a
       # scenario with networks, so a scenario without them gets the first slice's answer.
       body[:accounts] = @game.account_capture_usernames if @game.network_scenario?
+      # Found Wi-Fi keys (FoundWifiKeys): only in a scenario with a keyed Wi-Fi network. Never logged.
+      body[:wifiKeys] = @game.found_wifi_keys_for_client if @game.wifi_keys_possible?
       render json: body
     end
 
@@ -4005,6 +4013,12 @@ module BreakEscape
       if params[:biometricSamples].is_a?(Array)
         scenario = @game.stored_scenario_data
         @game.merge_biometric_samples!(params[:biometricSamples], scenario: scenario)
+      end
+
+      # Found Wi-Fi keys: the fixed cards holding a key the player has looked at ({ id => true },
+      # a delta). Kept only for such a card in a room the server served (Game#merge_wifi_cards_seen!).
+      if params[:wifiCardsSeen].respond_to?(:to_unsafe_h)
+        @game.merge_wifi_cards_seen!(params[:wifiCardsSeen].to_unsafe_h, scenario: @game.stored_scenario_data)
       end
     end
 
