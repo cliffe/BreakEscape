@@ -52,6 +52,23 @@ export function collectCharacterSprites(scenario) {
     return [...new Set(keys.filter(Boolean))];
 }
 
+// Looks with a gun-only pose atlas, characters/gun_pose_<look>.png/.json (tools/gun_anchors.py pack;
+// the "atlas" their gun_anchors.json entries name)
+export const GUN_POSE_LOOKS = Object.freeze([
+    'female_scientist_v2', 'female_security_guard_v2', 'male_security_guard_v2', 'male_telecom_v2'
+]);
+
+/**
+ * The gun-only atlas to load for the player's look: none unless the mission has the revolver
+ * (social.deduction.shot) and the look has one.
+ * @param {object} scenario
+ * @param {string} look - the player's sprite key
+ * @returns {string[]}
+ */
+export function gunAtlasKeys(scenario, look) {
+    return scenario?.social?.deduction?.shot && GUN_POSE_LOOKS.includes(look) ? [`gun_pose_${look}`] : [];
+}
+
 function atlasPaths(key) {
     return [
         `characters/${key}.png?v=${ASSETS_VERSION}`,

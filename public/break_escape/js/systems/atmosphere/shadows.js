@@ -285,7 +285,7 @@ export const dropShadowsEffect = {
                 if (img) state.player = { owner: p, img };
             }
             if (state.player) {
-                if (!here || !alive(p) || p.visible === false || playerHidden()) state.player.img.setVisible(false);
+                if (!here || !alive(p) || (p.visible === false && !p.hiddenForPose) || playerHidden()) state.player.img.setVisible(false);
                 else placeChar(state.player, p, view, base);
             }
         }
