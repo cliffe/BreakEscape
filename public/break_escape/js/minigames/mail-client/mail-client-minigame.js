@@ -29,7 +29,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from './mail-reader.js';
-import { MailComposer } from './mail-composer.js';
+import { MailComposer, BROWSER_AND_CASE_TEXT } from './mail-composer.js';
 import { registerOpenClient, notifyAccountCreated } from './mail-notification.js';
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
@@ -793,8 +793,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
             contacts: this.contacts(),
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
-            // Optional mailClient.evidenceWhere: where this game's evidence is found, for empty blanks.
-            evidenceWhere: typeof this.config.evidenceWhere === 'string' ? this.config.evidenceWhere : '',
+            // Where this game's evidence is found, for empty blanks (mailClient.evidenceWhere wins).
+            evidenceWhere: this._evidenceWhere(),
             globals: this.globals,
             draft,
             forceTargetId: extra.forceTargetId || null,
@@ -827,6 +827,20 @@ export class MailClientMinigame extends SocialOverlayScene {
     }
 
     /** 2b: tell the host, then leave mail as a normal exit so the host's returnTo reopens it. */
+    /**
+     * The empty-blank line: mailClient.evidenceWhere when authored; else it names the Browser and
+     * the Case file only when this game has both (social.sites and social.intelBoard, which the
+     * bootstrap keeps); else empty, and the composer says the evidence hasn't been found yet.
+     */
+    _evidenceWhere() {
+        const own = typeof this.config.evidenceWhere === 'string' ? this.config.evidenceWhere.trim() : '';
+        if (own) return own;
+        const social = this.social || {};
+        const hasBrowser = Array.isArray(social.sites) && social.sites.length > 0;
+        const hasCaseFile = !!social.intelBoard && typeof social.intelBoard === 'object';
+        return hasBrowser && hasCaseFile ? BROWSER_AND_CASE_TEXT : '';
+    }
+
     _backToResearch() {
         // Hand the host the picks so far (only when there are some); it keeps them in memory only.
         const c = this.composer;

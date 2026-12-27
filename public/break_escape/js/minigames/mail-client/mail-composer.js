@@ -27,6 +27,10 @@ const PARTS = ['from', 'greeting', 'pretext', 'ask'];
 const ATTACHMENT_KINDS = new Set(['spreadsheet', 'document', 'pdf', 'archive', 'image', 'executable']);
 const NAME_SUFFIXES = ['_first', '_short', '_formal', '_full'];
 const SE_INTEL_PREFIX = 'se_intel_';
+/** An empty blank's line when the host names no research screens (51; BE0 27 Dec). */
+export const NO_EVIDENCE_TEXT = "You haven't found the evidence for this yet.";
+/** The line when the game has both the OSINT Browser and the Case file. */
+export const BROWSER_AND_CASE_TEXT = 'Look in the Browser or your Case file.';
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -1467,13 +1471,13 @@ export class MailComposer {
     }
 
     /**
-     * Where evidence for an empty blank is found, as one short line (51). A host may name its own
-     * research screens (opts.evidenceWhere); the default names the attack laptop's Browser and
-     * the Case file.
+     * Where evidence for an empty blank is found, as one short line (51). The host names its own
+     * research screens (opts.evidenceWhere; the mail client names the Browser and Case file only
+     * when the game has both); with none, the line says only that it hasn't been found.
      */
     _evidenceWhere() {
         const own = typeof this.opts.evidenceWhere === 'string' ? this.opts.evidenceWhere.trim() : '';
-        return own || 'Look in the Browser or your Case file.';
+        return own || NO_EVIDENCE_TEXT;
     }
 
     /** The collapsed "Stuck?" disclosure naming where to look, never the value. */

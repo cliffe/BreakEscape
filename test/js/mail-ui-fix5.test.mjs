@@ -32,6 +32,7 @@ console.log = () => {};
 console.error = () => {};
 const { MailComposer } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-composer.js')));
 const { resolveHeaderDisplay } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-bridge.js')));
+const { MailClientMinigame } = await import(pathToFileURL(join(dir, 'minigames/mail-client/mail-client-minigame.js')));
 
 const GUEST = { id: 'guest', address: 'guest@workstation.example', displayName: 'Operator', spoofsFrom: true, person: null, mailbox: 'guest' };
 const FREEMAIL = { id: 'freemail', address: 'tarnside.test@freemail.example', displayName: 'T. Test', spoofsFrom: false, person: null, mailbox: 'freemail' };
@@ -81,7 +82,7 @@ test('51, 52: each empty blank says where to look once; the gate sentence shows 
     const fields = [...host.querySelectorAll('.mail-blank-field')].filter((f) => f.querySelector('[data-empty="true"]'));
     assert.ok(fields.length >= 2);
     for (const f of fields) assert.equal(f.querySelectorAll('.mail-blank-gate').length, 1);
-    assert.equal([...host.querySelectorAll('.mail-blank-gate')].every((g) => g.textContent === 'Look in the Browser or your Case file.'), true);
+    assert.equal([...host.querySelectorAll('.mail-blank-gate')].every((g) => g.textContent === "You haven't found the evidence for this yet."), true);
     const all = host.textContent.split("A blank needs evidence you haven't found yet").length - 1;
     assert.equal(all, 1, 'gate sentence once, by Send');
     const f = fields[0];
@@ -91,4 +92,13 @@ test('51, 52: each empty blank says where to look once; the gate sentence shows 
     assert.ok(line.classList.contains('mail-blank-nudge'));
     assert.equal(line.previousElementSibling, btn, 'the reply sits right under the tapped blank');
     assert.match(line.textContent, /^Pin the evidence for/);
+});
+
+test('hint: the Browser and Case file are named only when the game has both; evidenceWhere wins', () => {
+    const where = (social, config = {}) => MailClientMinigame.prototype._evidenceWhere.call({ social, config });
+    assert.equal(where({ sites: [{ id: 'a' }], intelBoard: {} }), 'Look in the Browser or your Case file.');
+    assert.equal(where({ sites: [{ id: 'a' }] }), '');
+    assert.equal(where({ intelBoard: {} }), '');
+    assert.equal(where({}), '');
+    assert.equal(where({}, { evidenceWhere: 'Ask around the office.' }), 'Ask around the office.');
 });
