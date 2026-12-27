@@ -42,6 +42,19 @@ const make = () => {
 const FULL = 'Operator <guest@workstation.example>';
 const OTHER_FULL = 'T. Test <tarnside.test@freemail.example>';
 
+test('m5: after the width watch is stopped, the next render watches again', () => {
+    const Watched = new Function(`return class { ${method('_watchWidth')} _fitAccount() {} }`)();
+    let made = 0;
+    const root = { ownerDocument: { defaultView: { ResizeObserver: class { constructor() { made += 1; } observe() {} disconnect() {} } } } };
+    const box = Object.assign(new Watched(), { root });
+    box._watchWidth();
+    box._watchWidth();
+    assert.equal(made, 1);
+    box._narrowOff();
+    box._watchWidth();
+    assert.equal(made, 2);
+});
+
 test('M2: a box with room keeps Name <address>', () => {
     room = 400;
     const { box, texts } = make();
