@@ -5,15 +5,24 @@ require 'securerandom'
 v_rng = Random.new(SecureRandom.random_number(2**62))
 v_words = %w[sounding ballast hawser davit fathom swell shoal reef lantern tideway mooring gunwale]
 v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
-v_word = -> { v_words.sample(random: v_rng) + v_digits.call(2) }
+# No two locks may share a secret: words are dealt off a shuffled copy, and a numeric code is redrawn if taken.
+v_word_deck = v_words.shuffle(random: v_rng)
+v_word = -> { v_word_deck.shift + v_digits.call(2) }
+v_codes = []
+v_code = lambda do
+  c = v_digits.call(4)
+  c = v_digits.call(4) while v_codes.include?(c)
+  v_codes << c
+  c
+end
 v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
 
 v_bridge_login      = v_word.call
 v_engine_login      = v_word.call
-v_safe_pin          = v_digits.call(4)
+v_safe_pin          = v_code.call
 v_bell_password     = v_word.call
-v_chart_locker_code = v_digits.call(4)
-v_hut_box_code      = v_digits.call(4)
+v_chart_locker_code = v_code.call
+v_hut_box_code      = v_code.call
 v_master_card       = 'RLYEH-MASTER-01'
 # run_deck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
 v_run_deck          = SecureRandom.hex(8)
