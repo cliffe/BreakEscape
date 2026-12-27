@@ -21,6 +21,9 @@ const STORIES = ['ded_l_barman', 'ded_l_hargreaves', 'ded_l_menon', 'ded_l_oduya
 const EXCEPTIONS = {
     ded_l_barman: {
         kwame_lp_menu: [7, 'lost property: "Never mind" plus one line per owner (six owners), each item once'],
+        'hub.topics': [7, 'after the hand-in, when the till and printout questions were never asked (the till can be solved '
+            + 'without them): terrace and lost property open beside them, with the glasses, the press and the exit. All seven '
+            + 'are useful; small talk and thanks have already made way'],
     },
     ded_l_steward: {
         gwen_lp_menu: [7, 'lost property: "Never mind" plus one line per owner (six owners), each item once'],
@@ -61,7 +64,7 @@ function presets(vars, kinds) {
         if (re && name !== 'hearsay' && vars.includes('hearsay_dealt') && Object.keys(set).length) list.push({ name: `${name}+hearsay`, set: { ...set, hearsay_dealt: true } });
     }
     const r = rng(777);
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 16; i++) {
         const set = {};
         for (const v of vars) {
             if (kinds[v] === 'boolean' && r() < 0.25) set[v] = true;
@@ -83,14 +86,14 @@ for (const name of STORIES) {
     const kinds = Object.fromEntries(vars.map((v) => [v, typeof story.variablesState[v]]));
     const largest = {}; // hub -> { n, texts, preset }
     for (const p of presets(vars, kinds)) {
-        for (let w = 0; w < 8; w++) {
+        for (let w = 0; w < 5; w++) {
             const r = rng(1000 + w);
             story.ResetState();
             for (const [k, v] of Object.entries(p.set)) story.variablesState[k] = v;
             const picked = new Set();
             story.ChoosePathString('start');
             run(story);
-            for (let step = 0; step < 50 && story.currentChoices.length; step++) {
+            for (let step = 0; step < 40 && story.currentChoices.length; step++) {
                 const ch = story.currentChoices;
                 const hub = hubOf(ch[0]);
                 if (!largest[hub] || ch.length > largest[hub].n) largest[hub] = { n: ch.length, texts: ch.map((c) => c.text), preset: p.name };

@@ -259,7 +259,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 -> topics
 
 = topics
-* {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
+* {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold and gwen_core() < 8} [How's the night going?] -> gwen_talk_night
 + {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [{gwen_favours_seen and not gwen_favour_done:About that favour...|Could you do me a favour?}] -> gwen_favours
 * {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned and gwen_core() < 6} [Do you get many visitors you don't know?] -> gwen_visitors
 + {not ded_l_steward_burned} [Have you got a raffle card going?] -> gwen_raffle
@@ -365,7 +365,9 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
 
 
 // Choice-list length (owner, 27 Dec): about six on show. The visitors chat makes way while the useful choices already
-// fill the menu, and comes back as they retire. Keep in step with = topics: this counts every choice there but that one.
+// fill the menu, and comes back as they retire. The night chat (bell time, cloak-ticket rule) yields only when seven
+// other useful lines are up, e.g. the hand-in on a first chat with hearsay; it is back once the hand-in or keys go.
+// Keep in step with = topics: this counts every choice there but the visitors chat (the night chat included).
 === function gwen_core() ===
 ~ temp n = 4 // raffle card (unless burned, below), lost property, food, exit
 { ded_l_steward_burned:
