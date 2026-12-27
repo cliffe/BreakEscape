@@ -8,20 +8,18 @@
  *   beat(1|2|3)        destroy()          reducedMotion (read-only)
  *
  * Now: ART1's close picture (688x384, five layers: base, tentacle_left, tentacle_right, eye_left, eye_right), cropped
- * at a moving waterline behind the bow; water, foam, the two stone pillars of the sea gate, ichor, mist, the slam
+ * at a moving waterline behind the bow; the night sky and sea round the deck (cthulhu-scenery.js), broken foam, the
+ * two rough stone pillars of the sea gate over his picture's cut edges, ichor, mist, the slam
  * shadow and the tentacle tip at the rail are drawn in code. Whole-number scale only (1 on the deck; the rise picks
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
-import { SCENERY, framingOffset, recoilLift, smooth } from './cthulhu-scenery.js';
+import { SCENERY, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawFoam, drawSky, drawSeaSpecks } from './cthulhu-scenery.js';
 
 export const PICTURE = Object.freeze({
     w: 688, h: 384,
     layers: ['base', 'tentacle_left', 'tentacle_right', 'eye_left', 'eye_right'],
     texturePrefix: 'eh04_cthulhu_',
-    pillarInner: [56, 632],     // picture x of the pillars' inner edges (centre +-288)
-    pillarReach: 2000,          // px out from the centre each side
-    pillarHeight: 1200,         // px up from the waterline
     eyeLeft: { x: 278, y: 227, w: 15, h: 11 },
     eyeRight: { x: 390, y: 226, w: 16, h: 13 },
     ichor: { x0: 280, x1: 291, y0: 238, y1: 300 },
@@ -78,6 +76,9 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         layers[k] = scene.add.image(0, 0, PICTURE.texturePrefix + k).setOrigin(0, 0).setDepth(d0).setVisible(false);
     }
     const flat = Object.keys(layers).length === 0;           // no art: flat shapes
+    // Sky and sea to every edge, under him and over the room's own top band and the rooms round it (hidden, so
+    // everything shows again, as soon as the fight is not on screen). Redrawn only when the room moves.
+    const world = scene.add.graphics().setDepth(d0 - 0.004).setVisible(false);
     const g = scene.add.graphics().setDepth(d0 + 0.0001);     // ichor, eyes (flat), foam, torrent, spray, mist
     const stone = scene.add.graphics().setDepth(d0 + 0.0002); // the pillars, over the picture's cut wing edges
     const deck = scene.add.graphics().setDepth(d0 + 0.0003);  // shadows and tips on the deck (under people)
@@ -130,25 +131,27 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         saved = null; camTo = null; camBase = null; camLast = null;
     };
 
-    const drawPillars = (cx, lineY, closeK) => {
-        stone.clear();
+    /** The gate pillars' inner edges (world px): they cover his picture's cut edges. */
+    const gate = (cx) => { const left = cx - PICTURE.w / 2; return [left + SCENERY.pillar.inner, left + PICTURE.w - SCENERY.pillar.inner]; };
+    let worldKey = '', stoneKey = '';
+    const drawScenery = (o, cx, lineY, closeK) => {
+        world.setVisible(visible); stone.setVisible(visible);
         if (!visible) return;
-        const left = cx - PICTURE.w / 2;
-        const innerL = left + PICTURE.pillarInner[0], innerR = left + PICTURE.pillarInner[1];
-        const top = lineY - PICTURE.pillarHeight;
-        // Beat 3 closes the gate: the inner edges slide together over him.
-        const shut = (innerR - innerL) / 2 * closeK;
-        const iL = Math.round(innerL + shut), iR = Math.round(innerR - shut);
-        stone.fillStyle(C.stone, 1);
-        stone.fillRect(cx - PICTURE.pillarReach, top, iL - (cx - PICTURE.pillarReach), PICTURE.pillarHeight);
-        stone.fillRect(iR, top, cx + PICTURE.pillarReach - iR, PICTURE.pillarHeight);
-        stone.fillStyle(C.stoneLine, 1);
-        for (let y = lineY - 32; y > top; y -= 32) {
-            stone.fillRect(cx - PICTURE.pillarReach, y, iL - (cx - PICTURE.pillarReach), 2);
-            stone.fillRect(iR, y, cx + PICTURE.pillarReach - iR, 2);
+        const wk = `${o.x},${o.y},${cx},${lineY}`;
+        if (wk !== worldKey) {
+            worldKey = wk; world.clear();
+            const m = room()?.map;
+            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw: m?.widthInPixels ?? 512, rh: m?.heightInPixels ?? 320 });
         }
-        stone.fillRect(iL - 2, top, 2, PICTURE.pillarHeight);
-        stone.fillRect(iR, top, 2, PICTURE.pillarHeight);
+        // Beat 3 (until the ending is rebuilt): the pillars grow inward and close the gate over him.
+        const [iL, iR] = gate(cx);
+        const shut = Math.round((iR - iL) / 2 * closeK / 2) * 2;
+        const sk = `${wk},${shut}`;
+        if (sk === stoneKey) return;
+        stoneKey = sk; stone.clear();
+        const w = SCENERY.pillar.width + shut;
+        drawPillar(stone, { innerX: iL + shut, baseY: lineY, side: -1, width: w, seed: 0 });
+        drawPillar(stone, { innerX: iR - shut, baseY: lineY, side: 1, width: w, seed: 17 });
     };
 
     const draw = () => {
@@ -190,15 +193,21 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                 if (y1 > y0) { g.fillStyle(C.ichor, 0.9); g.fillRect(left + i.x0, y0, i.x1 - i.x0, y1 - y0); g.fillRect(left + i.x0 + 3, y0, 4, Math.min(y1 - y0 + 6, lineY - y0)); }
                 if (t - recoilAt < 900) { const e = PICTURE.eyeRight; g.fillStyle(C.eye, 0.6); g.fillRect(left + e.x - 3, top + e.y - 3, e.w + 6, e.h + 6); }   // the other eye flares
             }
-            // Foam at the waterline; a bulge as he sinks; a torrent off him in the recoil.
-            g.fillStyle(C.foam, 0.8);
-            const half = state === 'sinking' ? 190 : 150;
-            for (let x = cx - half; x < cx + half; x += 6) g.fillRect(x, lineY - 1 - ((x >> 3) & 1), 4, 2);
+            // In the recoil, water runs off him in drops that fall back to the sea.
             if (!reduced && state === 'recoil' && t - recoilAt < 2500) {
-                g.fillStyle(C.foam, 0.55);
-                for (let x = cx - 130; x < cx + 130; x += 14) { const len = 20 + ((x * 7 + Math.floor(t / 60)) % 30); g.fillRect(x, lineY - len - 40, 2, len); }
+                const S = SCENERY.sea, el = t - recoilAt, reach = Math.max(0, Math.min(220, r - 40));
+                for (let i = 0; i < 28; i++) {
+                    const P = 700 + 400 * hash(i, 62), k = ((el + hash(i, 63) * P) % P) / P;
+                    const h0 = 30 + hash(i, 64) * reach;
+                    const x = Math.round((cx + (hash(i, 61) - 0.5) * 340) / 2) * 2;
+                    const y = Math.round((lineY - h0 + h0 * k * k) / 2) * 2;
+                    g.fillStyle(hash(i, 65) > 0.6 ? S.foam : S.foamDim, 0.85);
+                    g.fillRect(x, y, 2, hash(i, 66) > 0.5 ? 4 : 2);
+                }
             }
         }
+        // Broken foam along the water between the pillars, never more than 4 px tall (the low eyes sit 8 px above it).
+        if (visible) { const [fL, fR] = gate(cx); drawFoam(g, fL, fR, lineY, t, { reduced }); }
         if (runningUp && !reduced) {   // spray at the bow
             g.fillStyle(C.foam, 0.9);
             const bx = o.x + 256, by = o.y + 38;
@@ -211,7 +220,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         }
         if (!reduced && hitFlashAt >= 0 && t - hitFlashAt < 120) { g.fillStyle(C.flash, 0.7); g.fillRect(cx - 400, lineY - 400, 800, 400); }
 
-        drawPillars(cx, lineY, beatN === 3 ? Math.min(1, (t - beatAt) / 2500) * 0.92 : 0);
+        drawScenery(o, cx, lineY, beatN === 3 ? Math.min(1, (t - beatAt) / 2500) * 0.92 : 0);
 
         deck.clear();
         for (const [s, rec] of slams) {
@@ -265,26 +274,34 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             const vw = cam?.width ?? 844, vh = cam?.height ?? 390;
             if (!riseLayer) {
                 riseLayer = scene.add.container(0, 0).setScrollFactor(0).setDepth(100000);
-                const bg = scene.add.graphics();
-                bg.fillStyle(C.water, 1); bg.fillRect(0, 0, vw, vh);
-                riseLayer.add(bg);
-                riseLayer.imgs = [];
+                // The same place full screen: sky, sea, and the gate pillars over his cut edges, at his whole-number scale.
                 const sc = wholeScale(vw, vh * 0.8);
-                riseLayer.sc = sc;
+                const line = Math.round(Math.min(vh * 0.78, vh - (metrics().hudPx ?? 0) - 12) / 2) * 2;
+                const left = Math.round(vw / 2 - PICTURE.w * sc / 2);
+                Object.assign(riseLayer, { sc, line, left, imgs: [] });
+                const bg = scene.add.graphics();
+                drawSky(bg, 0, vw, 0, line, sc);
+                bg.fillStyle(SCENERY.sea.base, 1); bg.fillRect(0, line, vw, vh - line);
+                drawSeaSpecks(bg, 0, vw, line + 2 * sc, vh, undefined, sc);
+                riseLayer.add(bg);
                 for (const k of PICTURE.layers) {
                     if (!layers[k]) continue;
                     const img = scene.add.image(0, 0, PICTURE.texturePrefix + k).setOrigin(0, 0).setScale(sc);
                     riseLayer.add(img); riseLayer.imgs.push(img);
                 }
                 riseLayer.fg = scene.add.graphics(); riseLayer.add(riseLayer.fg);
+                const pillars = scene.add.graphics(); riseLayer.add(pillars);
+                const inner = SCENERY.pillar.inner * sc;
+                drawPillar(pillars, { innerX: left + inner, baseY: line, side: -1, s: sc, seed: 0 });
+                drawPillar(pillars, { innerX: left + PICTURE.w * sc - inner, baseY: line, side: 1, s: sc, seed: 17 });
             }
-            const sc = riseLayer.sc, lineY = Math.round(vh * 0.85), left = Math.round(vw / 2 - PICTURE.w * sc / 2);
+            const { sc, line: lineY, left } = riseLayer;
             const r = cropRows(PICTURE.h * riseShare(p, reduced));
             for (const img of riseLayer.imgs) { img.setPosition(left, lineY - r * sc); img.setCrop(0, 0, PICTURE.w, r); img.setVisible(r > 0); }
             const fg = riseLayer.fg; fg.clear();
             if (riseLayer.imgs.length === 0 && r > 0) { fg.fillStyle(C.silhouette, 1); fg.fillEllipse(vw / 2, lineY - r * sc / 2, 260 * sc, r * sc); }
-            fg.fillStyle(C.foam, 0.8);
-            for (let x = 0; x < vw; x += 8) fg.fillRect(x, lineY - ((x >> 4) & 1), 5, 2);
+            const inner = SCENERY.pillar.inner * sc;
+            drawFoam(fg, left + inner, left + PICTURE.w * sc - inner, lineY, now(), { reduced, s: sc });
         },
         destroy() {
             frameOff();
@@ -292,7 +309,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             scene.events?.off?.('update', onUpdate);
             closeRise();
             for (const img of Object.values(layers)) img.destroy();
-            g.destroy(); stone.destroy(); deck.destroy();
+            world.destroy(); g.destroy(); stone.destroy(); deck.destroy();
         }
     };
 }

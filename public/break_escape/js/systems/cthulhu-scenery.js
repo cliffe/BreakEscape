@@ -96,28 +96,50 @@ export function recoilLift(t, recoilMs, px, easeMs) {
 
 // ---- static world ----------------------------------------------------------------------------------------------------
 
+/** Night sky from T down to the horizon at lineY, x from L to R: dark bands stepping lighter, dashed joins, stars. */
+export function drawSky(g, L, R, T, lineY, s = 1) {
+    const K = SCENERY.sky;
+    g.fillStyle(K.bands[0], 1); g.fillRect(L, T, R - L, lineY - T);
+    let y = lineY;
+    K.bandRows.forEach((h, i) => {
+        const y0 = lineY - h * s;
+        g.fillStyle(K.bands[3 - i], 1); g.fillRect(L, y0, R - L, y - y0);
+        g.fillStyle(K.bands[2 - i], 1);
+        for (let x = L + (i % 2) * 2 * s; x < R; x += 4 * s) g.fillRect(x, y0, 2 * s, 2 * s);
+        y = y0;
+    });
+    g.fillStyle(K.star, 1);
+    const n = Math.round(70 * (R - L) / 1900);
+    for (let i = 0; i < n; i++) {
+        const sx = even(L + hash(i, 1) * (R - L)), sy = even(T + hash(i, 2) * Math.max(0, lineY - 44 * s - T));
+        g.fillRect(sx, sy, 2 * s, 2 * s);
+        if (hash(i, 3) > 0.9) { g.fillRect(sx - 2 * s, sy, 6 * s, 2 * s); g.fillRect(sx, sy - 2 * s, 2 * s, 6 * s); }   // a few brighter crosses
+    }
+}
+
+/** Short crests and specks on the sea from y0 to B where outside(x, y) holds (the room picture's own sea is left alone). */
+export function drawSeaSpecks(g, L, R, y0, B, outside = () => true, s = 1) {
+    const S = SCENERY.sea;
+    for (let cy = y0, j = 0; cy < B; cy += 12 * s, j++) {
+        for (let cxx = L; cxx < R; cxx += 24 * s) {
+            const k = hash(cxx, cy);
+            if (k > 0.42) continue;
+            const x = even(cxx + hash(cy, cxx) * 18 * s), w = (4 + 2 * Math.floor(hash(cxx + 7, cy) * 3)) * s;
+            if (!outside(x, cy) || !outside(x + w, cy)) continue;
+            g.fillStyle(k < 0.03 ? S.crestLight : k < 0.1 ? S.crest : S.specks[Math.floor(hash(j, cxx) * S.specks.length)], 1);
+            g.fillRect(x, cy, w, 2 * s);
+        }
+    }
+}
+
 /**
  * Night sky above the waterline and dark sea below it, round the room picture (rx, ry, rw, rh) and over its pale top
  * band, continuing the wake where it meets the picture's edges. Drawn once per framing; Graphics `g`.
  */
 export function drawWorld(g, { cx, lineY, rx, ry, rw, rh }) {
-    const W = SCENERY.world, S = SCENERY.sea, K = SCENERY.sky;
+    const W = SCENERY.world, S = SCENERY.sea;
     const L = even(rx - W.left), R = even(rx + rw + W.right), T = even(lineY - W.up), B = even(ry + rh + W.down);
-    // Sky: dark bands stepping lighter towards the horizon, joined by dashed rows (no gradients).
-    g.fillStyle(K.bands[0], 1); g.fillRect(L, T, R - L, lineY - T);
-    let y = lineY;
-    K.bandRows.forEach((h, i) => {
-        const y0 = lineY - h;
-        g.fillStyle(K.bands[3 - i], 1); g.fillRect(L, y0, R - L, y - y0);
-        g.fillStyle(K.bands[2 - i], 1);
-        for (let x = L + (i % 2) * 2; x < R; x += 4) g.fillRect(x, y0, 2, 2);
-        y = y0;
-    });
-    g.fillStyle(K.star, 1);
-    for (let i = 0; i < 70; i++) {
-        const sx = even(L + hash(i, 1) * (R - L)), sy = even(T + hash(i, 2) * (lineY - 44 - T));
-        g.fillRect(sx, sy, 2, 2);
-    }
+    drawSky(g, L, R, T, lineY);
     // Sea outside the picture: left, right, below.
     g.fillStyle(S.base, 1);
     g.fillRect(L, lineY, rx - L, B - lineY);
@@ -125,17 +147,7 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh }) {
     g.fillRect(rx, ry + rh, rw, B - ry - rh);
     g.fillRect(rx, lineY, 2, ry + rh - lineY);            // the picture's darker edge columns
     g.fillRect(rx + rw - 2, lineY, 2, ry + rh - lineY);
-    const outside = (x, yy) => x < rx || x >= rx + rw || yy >= ry + rh;
-    for (let cy = lineY + 2, j = 0; cy < B; cy += 12, j++) {
-        for (let cxx = L; cxx < R; cxx += 24) {
-            const k = hash(cxx, cy);
-            if (k > 0.42) continue;
-            const x = even(cxx + hash(cy, cxx) * 18), w = 4 + 2 * Math.floor(hash(cxx + 7, cy) * 3);
-            if (!outside(x, cy) || !outside(x + w, cy)) continue;
-            g.fillStyle(k < 0.03 ? S.crestLight : k < 0.1 ? S.crest : S.specks[Math.floor(hash(j, cxx) * S.specks.length)], 1);
-            g.fillRect(x, cy, w, 2);
-        }
-    }
+    drawSeaSpecks(g, L, R, lineY + 2, B, (x, yy) => x < rx || x >= rx + rw || yy >= ry + rh);
     // The wake runs on past the picture's edges, breaking up as it goes.
     const wake = (bands, x0, dir) => {
         for (const [a, b] of bands) {
