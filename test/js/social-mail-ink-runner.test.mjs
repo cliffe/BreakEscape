@@ -466,3 +466,15 @@ test('a saved "waiting" thread with no pending job is stale: Compose ignores it'
     const c = await hush(() => w.runner.prepareCompose({ npcId: 'hax_mail', accountId: 'agent' }));
     assert.equal(c.state, 'choices', 'on_compose runs instead of waiting for a reply that is not coming');
 });
+
+test('m4: a subject made from a message body never comes from its greeting', async () => {
+    const { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs');
+    const src = readFileSync(new URL('../../public/break_escape/js/systems/mail-runner.js', import.meta.url), 'utf8');
+    const start = src.indexOf('// A line that is only a greeting') >= 0 ? src.indexOf('// A line that is only a greeting') : src.indexOf('/** A subject from a message body');
+    const part = src.slice(start, src.indexOf('\n}\n', src.indexOf('export function subjectFromBody')) + 3);
+    const subjectFromBody = new Function(`const isStr = (v) => typeof v === 'string' && v.length > 0;\n${part.replace('export ', '')}\nreturn subjectFromBody;`)();
+    assert.equal(subjectFromBody('Hi Sam,\n\ncan you check the rota?'), 'Can you check the rota?');
+    assert.equal(subjectFromBody('Hello\nThe printer is jammed.'), 'The printer is jammed.');
+    assert.equal(subjectFromBody('Hi Sam, the printer is jammed.'), 'The printer is jammed.');
+    assert.equal(subjectFromBody('Dear Ms Pierce,'), '');
+});

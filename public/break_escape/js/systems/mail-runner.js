@@ -69,9 +69,15 @@ import {
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 
-/** A subject from a message body: its first line, cut at a word near 48 characters (66). */
+// A line that is only a greeting ("Hi Sam,"), and a greeting that opens a longer line.
+const GREETING_LINE = /^(?:(?:hi|hello|hey|dear|good (?:morning|afternoon|evening))(?: [\w'.-]+){0,3}\s*[,!:.]?|.{0,40},)$/i;
+const GREETING_LEAD = /^(?:hi|hello|hey|dear)(?: [\w'.-]+){0,3}\s*[,!:]\s+/i;
+
+/** A subject from a message body: its first line that is not the greeting, cut near 48 characters (66). */
 export function subjectFromBody(body) {
-    const line = isStr(body) ? body.split('\n').map((l) => l.trim()).find(Boolean) || '' : '';
+    const lines = isStr(body) ? body.split('\n').map((l) => l.trim()).filter(Boolean) : [];
+    const said = (lines.find((l) => !GREETING_LINE.test(l)) || '').replace(GREETING_LEAD, '');
+    const line = said.charAt(0).toUpperCase() + said.slice(1);
     if (line.length <= 48) return line;
     const cut = line.slice(0, 48);
     const space = cut.lastIndexOf(' ');
