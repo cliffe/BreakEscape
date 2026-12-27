@@ -105,6 +105,15 @@ end
 v_pairs = %w[n_mark v_mark p_mark r_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
 
 v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
+v_credit = {
+  'beaten' => '%s answered to the sea, and you put them down.',
+  'wronged' => 'You put %s down. They did not deserve it.',
+  'handed_cultist' => 'You vouched for %s, who answered to the sea.',
+  'helped_innocent' => 'You helped %s, who meant no harm.',
+  'standing' => '%s answered to the sea and was never stopped.',
+  'untouched' => '%s was left alone.',
+  'errand_open' => "%s's errand was never finished."
+}
 
 v_case = {
   'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
@@ -146,6 +155,8 @@ v_case = {
     'nudge' => true,
     'cultists' => { 'min' => 1, 'max' => 3 },
     'gate' => 0,
+    # The validator wants a tier list for a quests case; there is no doom in the rough version.
+    'tiers' => [{ 'at' => 0, 'label' => 'Low water' }],
     'roleSets' => {
       'cells' => v_s.to_h { |s| [s, %w[N V P R].to_h { |sl| [sl, "#{s}_#{sl.downcase}"] }] },
       'questOnly' => v_s.to_h { |s| [s, %w[P R]] },
@@ -193,8 +204,8 @@ v_case = {
       # The server unlocks the foredeck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'foredeck' }] },
       'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing' },
-      # C3 writes the 35 lines; C4 pastes them in.
-      'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, ''] }] }
+      # Placeholder lines: C3 writes the 35 lines; C4 pastes them in.
+      'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, format(v_credit.fetch(o), v_first[s])] }] }
     }
   }
 }
