@@ -4929,10 +4929,11 @@ The tag and mapping routes never carry the final call (the validator errors on `
 
 **`openKey`: show the key with no tap.** `"openKey": true` in `minigameData` (route 3), or `openKey=true` on the tag (route 2), opens the icon board (`boardView: "icons"`) with its key sheet already showing on a phone layout. It applies to the first draw only, so a key the player has closed stays closed. A wide board always shows the key in the page, and the option changes nothing there. A casebook without `openKey` in its `minigameData` opens with the key shut, the HUD button's included.
 
-**Ending an opening chat on the casebook.** Use a mapping, not the tag: a tag on the last line reopens the chat when the board closes. The last ink line sets a "seen" global and exits, and the opening NPC maps the close:
+**Ending an opening chat on the casebook.** Use a mapping, not the tag: a tag on the last line reopens the chat when the board closes. A tag-only line after the last spoken one sets a "seen" global and exits (tags on the spoken line itself close the chat before it shows), and the opening NPC maps the close:
 
 ```
-Have a look at it now, then go and ask around. # set_global:opening_done:true # exit_conversation
+Have a look at it now, then go and ask around.
+# set_global:opening_done:true # exit_conversation
 ```
 
 ```json
