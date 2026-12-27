@@ -506,8 +506,13 @@
         width: min(calc(50vw - 16px), 760px);
         height: min(calc(50dvh - 16px), 640px);
     }
+    /* under the x2 bar (112px) and its 16px gap, ending 16px off the foot of the screen (review b) */
     .laptop-app-framed .rogue-ap.device-frame {
-        height: min(calc(50dvh - 44px), 640px);
+        height: min(calc(50dvh - 72px), 640px);
+    }
+    /* Start keeps a gap above the More below strip (review b) */
+    .rogue-ap .rogue-ap-start-row {
+        padding-bottom: 8px;
     }
     /* In the world the X is fixed to the window, outside the zoom: drawn x2 from its top right */
     .minigame-container[data-minigame="rogue-ap"]:not(.laptop-app-framed) > .minigame-close-button.minigame-close-in-frame {
