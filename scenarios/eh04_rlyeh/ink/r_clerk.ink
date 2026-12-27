@@ -1,29 +1,63 @@
-// Harbour clerk (phone on the bridge radio): skeleton stub. Wording is rewritten later (C4); keep the conditions and tags.
+// Harbour clerk: the radio clerk on the camp's supply ship, heard on the bridge radio. Bored,
+// pedantic. The con: call as the Skerry with her call sign (fixed, on `skerry_card` in the
+// chart-table locker). It gives the hut key box code and nothing else. Keep the conditions and
+// tags on `con` and `code`.
 
 VAR clerk_con_won = false
 VAR clerk_code_given = false
 
 === start ===
-Clerk: Harbour office. Go ahead.
+{ clerk_code_given:
+    Harbour clerk: You again. You've had your code.
+    -> hub
+}
+Harbour clerk: Harbour office. Go ahead.
 -> hub
 
 === hub ===
-+ {not clerk_con_won} [This is the ship's officer. I need the lab hut opened.] -> con
-+ {clerk_con_won and not clerk_code_given} [What's the code for the hut's key box?] -> code
++ {not clerk_con_won} [Say who's calling.] -> who
++ {clerk_con_won and not clerk_code_given} [What's the code for the key box at the lab hut?] -> code
 + [Over and out.]
     #exit_conversation
-    Clerk: Out.
+    Harbour clerk: Out.
     -> hub
+
+=== who ===
++ [This is the Patience Orme.]
+    #exit_conversation
+    Harbour clerk: The Orme? We don't talk to the Orme. Out.
+    -> hub
++ [This is the Skerry.]
+    Harbour clerk: Is it. Call sign?
+    -> call_sign
++ [This is the charterer.]
+    #exit_conversation
+    Harbour clerk: We don't talk to the charterer. Out.
+    -> hub
+
+=== call_sign ===
++ [Two Sierra Kilo Romeo.] -> con
++ [Two Sierra Kilo Yankee.] -> wrong_sign
++ [Two Sierra Romeo Kilo.] -> wrong_sign
++ [I don't have it to hand.]
+    #exit_conversation
+    Harbour clerk: Then you're not the Skerry, are you. Out.
+    -> hub
+
+=== wrong_sign ===
+#exit_conversation
+Harbour clerk: That's not the Skerry's call sign. Get it right and call back. Out.
+-> hub
 
 === con ===
 #set_global:clerk_con_won:true
 ~ clerk_con_won = true
-Clerk: Right. Hold on, I'll find it.
+Harbour clerk: Two Sierra Kilo Romeo. Fine. Thought you'd sunk. What is it?
 -> hub
 
 === code ===
 #set_global:clerk_code_given:true
 ~ clerk_code_given = true
 #give_item:notes:hut_box_code_note
-Clerk: Here it is. Write it down.
+Harbour clerk: Locked yourselves out, have you. Here's the code. Don't make me read it twice.
 -> hub
