@@ -5236,6 +5236,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_art_m01_rooms": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},

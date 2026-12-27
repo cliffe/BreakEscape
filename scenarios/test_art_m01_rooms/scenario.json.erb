@@ -1,0 +1,63 @@
+{
+  "scenario_id": "test_art_m01_rooms",
+  "scenario_name": "Art gallery: mission 1 new rooms",
+  "scenario_brief": "Art gallery: the ten new rooms for mission 1, with a few stand-in rooms so that every door is joined. Nothing to solve.",
+  "endGoal": "Look around.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "reception",
+  "startItemsInInventory": [],
+  "lighting": { "enabled": true, "defaultMode": "on", "darkAmbient": "#1c2234" },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "rooms": {
+    "reception": {
+      "type": "room_m01_reception_art",
+      "lighting": { "mode": "on" },
+      "connections": { "north": "hall_one" }
+    },
+    "hall_one": {
+      "type": "room_m01_hall_art",
+      "lighting": { "mode": "on" },
+      "connections": { "south": "reception", "north": ["manager", "kevin"], "west": "break_lobby", "east": "hall_two" }
+    },
+    "kevin": { "type": "room_m01_kevin_art", "lighting": { "mode": "on" }, "connections": { "south": "hall_one" } },
+    "manager": { "type": "room_m01_manager_art", "lighting": { "mode": "on" }, "connections": { "south": "hall_one" } },
+    "break_lobby": {
+      "type": "small_office_room2_1x1gu",
+      "lighting": { "mode": "on" },
+      "connections": { "east": "hall_one", "west": "break_room" }
+    },
+    "break_room": {
+      "type": "room_m01_break_art",
+      "lighting": { "mode": "on" },
+      "connections": { "east": "break_lobby", "south": "studio_west" }
+    },
+    "studio_west": { "type": "room_office", "lighting": { "mode": "on" }, "connections": { "north": "break_room" } },
+    "hall_two": {
+      "type": "room_m01_hall2_art",
+      "lighting": { "mode": "on" },
+      "connections": { "south": "studio_east", "north": ["maya", "stores_lobby"], "west": "hall_one", "east": "it_room" }
+    },
+    "studio_east": { "type": "room_office", "lighting": { "mode": "on" }, "connections": { "north": "hall_two" } },
+    "maya": { "type": "room_m01_maya_art", "lighting": { "mode": "on" }, "connections": { "south": "hall_two" } },
+    "stores_lobby": {
+      "type": "small_office_room1_1x1gu",
+      "lighting": { "mode": "on" },
+      "connections": { "south": "hall_two", "east": "stores" }
+    },
+    "stores": { "type": "room_m01_stores_art", "lighting": { "mode": "on" }, "connections": { "west": "stores_lobby" } },
+    "it_room": {
+      "type": "room_m01_it_art",
+      "lighting": { "mode": "on" },
+      "connections": { "west": "hall_two", "south": "server_room" }
+    },
+    "server_room": { "type": "room_m01_server_art", "lighting": { "mode": "on" }, "connections": { "north": "it_room" } }
+  }
+}

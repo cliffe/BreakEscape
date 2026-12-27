@@ -1,0 +1,157 @@
+{
+  "scenario": "test_art_m01_rooms",
+  "start_room": "reception",
+  "nodes": [
+    {
+      "id": "reception",
+      "label": "Reception",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall_one",
+      "label": "Hall One",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "manager",
+      "label": "Manager",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "kevin",
+      "label": "Kevin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "break_lobby",
+      "label": "Break Lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall_two",
+      "label": "Hall Two",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "break_room",
+      "label": "Break Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "studio_west",
+      "label": "Studio West",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "studio_east",
+      "label": "Studio East",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "maya",
+      "label": "Maya",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "stores_lobby",
+      "label": "Stores Lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "it_room",
+      "label": "It Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "stores",
+      "label": "Stores",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "server_room",
+      "label": "Server Room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "reception",
+      "to": "hall_one",
+      "soft": false
+    },
+    {
+      "from": "hall_one",
+      "to": "manager",
+      "soft": false
+    },
+    {
+      "from": "hall_one",
+      "to": "kevin",
+      "soft": false
+    },
+    {
+      "from": "hall_one",
+      "to": "break_lobby",
+      "soft": false
+    },
+    {
+      "from": "hall_one",
+      "to": "hall_two",
+      "soft": false
+    },
+    {
+      "from": "break_lobby",
+      "to": "break_room",
+      "soft": false
+    },
+    {
+      "from": "break_room",
+      "to": "studio_west",
+      "soft": false
+    },
+    {
+      "from": "hall_two",
+      "to": "studio_east",
+      "soft": false
+    },
+    {
+      "from": "hall_two",
+      "to": "maya",
+      "soft": false
+    },
+    {
+      "from": "hall_two",
+      "to": "stores_lobby",
+      "soft": false
+    },
+    {
+      "from": "hall_two",
+      "to": "it_room",
+      "soft": false
+    },
+    {
+      "from": "stores_lobby",
+      "to": "stores",
+      "soft": false
+    },
+    {
+      "from": "it_room",
+      "to": "server_room",
+      "soft": false
+    }
+  ]
+}
