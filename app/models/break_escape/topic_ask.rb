@@ -147,15 +147,18 @@ module BreakEscape
       members.is_a?(Array) && (members.include?(speaker) || (phone.is_a?(String) && members.include?(phone)))
     end
 
-    # In person: met, and the player stands in the speaker's room (client-reported currentRoom). By phone: the case
-    # lists a phone contact and that contact or the speaker has been met. By email: the case lists an email contact.
+    # In person: met, and the player stands in a room the speaker is in now (client-reported currentRoom; the scenario
+    # placement with npcs_added and npcs_removed applied, npc_in_room?). A needs walker may be anywhere next door, so
+    # for one a room adjacent to its placement counts too, the carry rule's bound (npc_can_reach_room?). By phone: the
+    # case lists a phone contact and that contact or the speaker has been met.
     def topic_ask_reachable?(speaker, channel)
       contact = TopicClues.config(scenario_data).dig('contacts', speaker)
       contact = {} unless contact.is_a?(Hash)
       case channel
       when 'person'
-        npc_encountered?(speaker) &&
-          player_state['currentRoom'] == BreakEscape::DeductionRoutes.npc_room(scenario_data, speaker)
+        room = player_state['currentRoom']
+        npc_encountered?(speaker) && room.is_a?(String) &&
+          (npc_in_room?(speaker, room) || (needs_npc_ids.include?(speaker) && npc_can_reach_room?(speaker, room)))
       when 'phone'
         phone = contact['phone']
         phone.is_a?(String) && !phone.empty? && (npc_encountered?(phone) || npc_encountered?(speaker))

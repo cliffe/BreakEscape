@@ -109,7 +109,8 @@ module BreakEscape
       item = quest['item']
       return deduction_quest_refusal('item not held') if item.is_a?(String) && !item.empty? && !deduction_holds_item?(item)
       return deduction_quest_refusal('cap') if member && deduction_quest_cap_reached?(quest)
-      return deduction_quest_show!(s, cells) if params['show'] == true
+      return deduction_quest_refusal('item shown') if deduction_quest_item_shown_elsewhere?(item, s)
+      return deduction_quest_show!(s, cells, item) if params['show'] == true
 
       deduction_complete_quest!(s, quest, cells, member, token)
     end
@@ -118,9 +119,15 @@ module BreakEscape
     # when the player shows the thing, before the vouching popup, so neither answer to the popup can lose it. Only a
     # hand-in the server would take gets here (every refusal above has run). Nothing is handed over, no global or effect
     # is written, and the hand-in itself still runs afterwards. Topic-clue cases only, so today's cases are unchanged.
-    def deduction_quest_show!(suspect, cells)
+    # The item is recorded against the suspect (`shown`), so the one item cannot pay a second errand while the player
+    # keeps it (review A, major 1).
+    def deduction_quest_show!(suspect, cells, item)
       return deduction_quest_refusal('bad request') unless BreakEscape::TopicClues.on?(scenario_data)
 
+      if item.is_a?(String) && !item.empty?
+        rec = deduction_record!
+        rec['shown'] = (rec['shown'].is_a?(Hash) ? rec['shown'] : {}).merge(suspect => item)
+      end
       earn_cells!(cells, fade_check: false, origin: { 'how' => 'errand', 'from' => suspect }) if cells.any?
       save!
       { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), shown: true } }
@@ -246,6 +253,18 @@ module BreakEscape
     def seed_quest_closed_by_globals!(data)
       found = DeductionQuests.closed_by_names_in(data)
       player_state['serverQuestClosedByGlobals'] = found unless found.empty?
+    end
+
+    # The item was shown to another suspect who has not handed in since: it already paid that errand, so neither a show
+    # nor a hand-in to anyone else takes it. Showing it again to the same suspect, or handing it in there, still works.
+    def deduction_quest_item_shown_elsewhere?(item, suspect)
+      return false unless item.is_a?(String) && !item.empty?
+
+      shown = deduction_record&.dig('shown')
+      return false unless shown.is_a?(Hash)
+
+      handed = deduction_quests_handed
+      shown.any? { |other, it| other != suspect && it == item && !handed.include?(other) }
     end
 
     def deduction_quest_refusal(error)
