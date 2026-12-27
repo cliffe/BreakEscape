@@ -195,7 +195,7 @@ Rhys Morgan: So guests get knocked out here now. I'll keep my back to the wall, 
 // ROUGH_EH02 11.5: his speech once he is put down as a cultist (lore plan 6.2).
 === caught_speech ===
 Rhys Morgan: Yes, all right. I was going to open the fire doors at two and let them in.
-Rhys Morgan: Father Dagon wants this town back. Stopping me won't change his mind.
+Rhys Morgan: Father Dagon will have this town, whatever you do to me.
 ->->
 
 // Owner, 27 Dec: his speech after a hand-in that reveals him, about what the player just helped with (lore plan 6.2).

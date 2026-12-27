@@ -159,7 +159,7 @@ Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fo
         ~ samira_caught_done = true
         -> caught_speech ->
     }
-    Samira Haddad: Lock me in a cupboard if you like. The Mother still gets her full coach. #delivery: winded, smiling #exit_conversation
+    Samira Haddad: Lock me in a cupboard if you like. The Mother can call them down without me. #delivery: winded, smiling #exit_conversation
     -> END
 }
 Samira Haddad: What was that for? I'm a tour guide. I hand out lunch vouchers. #delivery: shaken, angry
@@ -168,7 +168,7 @@ Samira Haddad: Stay away from me and my party. #exit_conversation
 
 === rumour_rhys ===
 ~ se_intel_hs_rhys_p = true
-Samira Haddad: Keeps himself to himself. I did notice one thing.
+Samira Haddad: Not well. I did notice one thing.
 {v_hs_mark_rhys_p:
     Samira Haddad: I saw Rhys photographing the fire exits and the room list on the desk. Not once the ballroom. #grant_fact:hs_rhys_p
 - else:
