@@ -255,6 +255,9 @@ module BreakEscape
       (rec['quests'] ||= []) << suspect
       globals = { "pq_#{suspect}_handed" => true }
       globals["pq_#{suspect}_revealed"] = true if guilty
+      # B2: helped is the hand-in to a cultist only (revealed is also written when an accusation settles), so
+      # tideEvents.bringForward can hang on it
+      globals["pq_#{suspect}_helped"] = true if guilty
       write_server_globals!(globals)
       deduction_mark_ran!(token)
       item = quest['item']

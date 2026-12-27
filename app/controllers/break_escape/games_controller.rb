@@ -2530,7 +2530,8 @@ module BreakEscape
         raise ActiveRecord::Rollback if format_refusal
 
         if @game.doom_on?
-          changed = @game.doom_tick!(BreakEscape::OpsLog.clock, resume: request.request_parameters['resume'] == true)
+          changed = @game.doom_tick!(BreakEscape::OpsLog.clock, resume: request.request_parameters['resume'] == true,
+                                                                chat: BreakEscape::TideEvents.tick_chat_param(request.request_parameters['chat']))
           @game.save!(validate: false) if @game.changed?
           if changed
             body = @game.add_server_writes_to_answer!({ ok: true })
