@@ -79,7 +79,7 @@ globalThis.document = dom.window.document;
 const url = (rel) => pathToFileURL(join(dir, rel)).href;
 const inv = await import(url('systems/inventory.js'));
 const { rooms } = await import(url('core/rooms.js'));
-const { handleObjectInteraction } = await import(url('systems/interactions.js'));
+const { handleObjectInteraction, restoreWifiCardsSeen } = await import(url('systems/interactions.js'));
 const { NotesMinigame } = await import(pathToFileURL(notesJs).href);
 
 let removedOnServer;
@@ -222,4 +222,16 @@ test('wifiCardsSeen: a takeable note and a fixed note that goes to the Notepad r
     handleObjectInteraction(worldNote(false));
     await settle();
     assert.equal(window.gameState.wifiCardsSeen, undefined);
+});
+
+test('wifiCardsSeen: saved ids are restored on load, so the next card adds to them (review R1 m4)', async () => {
+    reset();
+    restoreWifiCardsSeen(['old1', 7, '', null]);
+    restoreWifiCardsSeen(undefined);
+    window.gameDisplay = () => {};
+    handleObjectInteraction(fixedThing({ type: 'notes1', id: 'card2', name: 'Wall card', text: 'Key Lantern-42',
+        readable: true, takeable: false, addToNotes: false, readDisplay: 'gameDisplay' }));
+    await settle();
+    delete window.gameDisplay;
+    assert.deepEqual(window.gameState.wifiCardsSeen, { old1: true, card2: true });
 });

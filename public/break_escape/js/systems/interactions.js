@@ -971,6 +971,15 @@ export function recordWifiCardSeen(data, resolvedText) {
     window.eventDispatcher?.emit?.('wifi_card_seen', { id: data.id });
 }
 
+// Review R1 m4: the saved ids come back into gameState on load, so the next card read does not
+// send each saved id as removed (null) beside the new one.
+export function restoreWifiCardsSeen(saved) {
+    if (!Array.isArray(saved) || !window.gameState) return;
+    for (const id of saved) {
+        if (typeof id === 'string' && id) (window.gameState.wifiCardsSeen ||= {})[id] = true;
+    }
+}
+
 export function handleObjectInteraction(sprite) {
     console.log('OBJECT INTERACTION', {
         name: sprite.name,
