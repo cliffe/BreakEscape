@@ -398,6 +398,16 @@ export function installDoomBar({
         }
         return null;
     }
+    /**
+     * B2: the NPC whose chat is open, for a scenario whose doom view says `chatTicks` (an event names a graceNpc), else
+     * null. The server reads it as the client's word: it can only hold one event's charge, once, up to a cap.
+     */
+    function openChatNpc() {
+        const m = framework();
+        if (!m || m._ending || !isChat(m)) return null;
+        const id = m.npcId || m.currentNPCId || window.currentConversationNPCId;
+        return typeof id === 'string' && id ? id : null;
+    }
     let ticking = false;
     let tickTimer = null;
     let pauseTimer = null;
@@ -417,7 +427,10 @@ export function installDoomBar({
         const clientTs = window.stateSync?.nextClientTs?.();
         try {
             // resume: a pause just ended, so the server counts this tick's gap as 0 (H-m2). A client can always stop its own drift (design 3.2).
-            const answer = await transport.post('/doom/tick', resume ? { resume: true } : {});
+            const body = resume ? { resume: true } : {};
+            const chat = cfg.chatTicks === true ? openChatNpc() : null;
+            if (chat) body.chat = chat;
+            const answer = await transport.post('/doom/tick', body);
             if (answer && isObj(answer)) deliver(answer, clientTs);
         } catch (e) {
             /* a 204 has no body (ApiClient's json() throws), a network blip loses one tick: both fine */
