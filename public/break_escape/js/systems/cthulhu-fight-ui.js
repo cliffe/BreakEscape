@@ -57,7 +57,13 @@ body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #inventory-c
 body.cthulhu-hud-faded #health-ui-container *, body.cthulhu-hud-faded #inventory-more, body.cthulhu-hud-faded #inventory-gutter { pointer-events: none !important; }
 body.cthulhu-hud-fadein #inventory-container, body.cthulhu-hud-fadein #health-ui-container, body.cthulhu-hud-fadein #inventory-more,
 body.cthulhu-hud-fadein #inventory-gutter { transition: opacity 600ms ease; }
+/* Wide views: the strip ends short of the combat buttons (hud.css), which the fight hides; the filler carries the
+   strip's own background on to the right edge, under Full ahead, taking no taps, and fades with the HUD. */
+#cthulhu-strip-fill { position: fixed; right: 0; z-index: 999; pointer-events: none; }
+body.cthulhu-hud-faded #cthulhu-strip-fill { opacity: 0 !important; transition: opacity 600ms ease; }
+body.cthulhu-hud-fadein #cthulhu-strip-fill { transition: opacity 600ms ease; }
 @media (prefers-reduced-motion: reduce) {
+  body.cthulhu-hud-faded #cthulhu-strip-fill, body.cthulhu-hud-fadein #cthulhu-strip-fill { transition: none; }
   body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #health-ui-container, body.cthulhu-hud-faded #inventory-more,
   body.cthulhu-hud-faded #inventory-gutter, body.cthulhu-hud-fadein #inventory-container, body.cthulhu-hud-fadein #health-ui-container,
   body.cthulhu-hud-fadein #inventory-more, body.cthulhu-hud-fadein #inventory-gutter { transition: none; }
@@ -298,7 +304,40 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
      * Called after every fight tick: fight = the fight or its ending is on in the room, the player not knocked out;
      * ending = the ending's beats are playing in the room.
      */
-    const sync = ({ fight = false, ending = false } = {}) => { trayAside(fight); fadeHud(!!ending); };
+    const sync = ({ fight = false, ending = false } = {}) => { trayAside(fight); stripFill(fight); fadeHud(!!ending); };
+
+    /**
+     * While on and the tray is not aside: a filler from the strip's right edge to the window's, the strip's top and
+     * height and its computed background (the theme's), so the bottom strip runs to the edge. Moved only when the
+     * strip or the window changes; hidden when the strip is (height 0) or reaches the edge.
+     */
+    let fill = null, fillKey = '';
+    const stripFill = (on) => {
+        if (!doc?.body) return;
+        const c = on && !trayOn ? doc.getElementById('inventory-container') : null;
+        let r = null;
+        try { r = c?.getBoundingClientRect(); } catch (e) { /* none */ }
+        const vw = doc.defaultView?.innerWidth || doc.documentElement?.clientWidth || 0;
+        if (!(r && r.height > 0 && vw - r.right >= 1)) {
+            if (fill && fill.style.display !== 'none') fill.style.display = 'none';
+            fillKey = '';
+            return;
+        }
+        const key = `${r.right}|${r.top}|${r.height}|${vw}`;
+        if (key === fillKey) return;
+        fillKey = key;
+        ensureStyle();
+        if (!fill) {
+            fill = doc.createElement('div');
+            fill.id = 'cthulhu-strip-fill';
+            fill.setAttribute('aria-hidden', 'true');
+            doc.body.appendChild(fill);
+        }
+        let cs = null;
+        try { cs = doc.defaultView?.getComputedStyle?.(c); } catch (e) { /* none */ }
+        Object.assign(fill.style, { display: '', left: `${r.right}px`, top: `${r.top}px`, height: `${r.height}px`,
+            backgroundImage: cs?.backgroundImage || '', backgroundColor: cs?.backgroundColor || '' });
+    };
 
     const onScreen = (scene, rect) => {
         const cam = scene?.cameras?.main;
@@ -313,8 +352,8 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
     };
 
     const destroy = () => {
-        button?.remove(); callout?.remove(); skip?.remove();
-        button = callout = skip = null;
+        button?.remove(); callout?.remove(); skip?.remove(); fill?.remove();
+        button = callout = skip = fill = null; fillKey = '';
         trayAside(false);
         fadeHud(false, { now: true });
         hideCombatButtons(false);

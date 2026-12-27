@@ -493,3 +493,29 @@ test('beat 3: his eye is open while the stone starts to close and its lid is dow
         v.destroy();
     }
 });
+
+test('lighting: the painted sea and deck join the room\'s light while shown (south, east, west open), and leave it when hidden or destroyed', () => {
+    const calls = [];
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320 } } },
+        lightingSystem: { setRoomExtension: (id, ext) => calls.push([id, ext]) } };
+    const sc = fakeScene(true);
+    let t = 1000;
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 80 }) });
+    v.setVisible(true); t += 500; sc.handlers.update();
+    const set = calls.filter(([, e]) => e);
+    assert.ok(set.length >= 1, 'registered');
+    const [id, ext] = set.at(-1);
+    assert.equal(id, 'run_deck');
+    assert.deepEqual([...ext.open].sort(), ['east', 'south', 'west']);
+    const r = ext.rects[0];
+    assert.ok(r.x <= 0 && r.x + r.w >= 512 && r.y + r.h >= 320 && r.y > 0, `covers the room's width and runs below it from the waterline (${JSON.stringify(r)})`);
+    const n = calls.length;
+    t += 500; sc.handlers.update();
+    assert.equal(calls.length, n, 'not set again while nothing moves');
+    v.setVisible(false);
+    assert.deepEqual(calls.at(-1), ['run_deck', null], 'hidden: cleared');
+    v.setVisible(true); t += 500; sc.handlers.update();
+    assert.ok(calls.at(-1)[1], 'shown again: set again');
+    v.destroy();
+    assert.deepEqual(calls.at(-1), ['run_deck', null], 'destroyed: cleared');
+});
