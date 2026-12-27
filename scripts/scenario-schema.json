@@ -8393,6 +8393,7 @@
           "description": "Actions fired when player interacts with this object",
           "items": { "$ref": "#/definitions/action" }
         },
+        "triggerOnInteractWhen": { "type": "string", "description": "With triggerOnInteract: WHEN a click fires those actions, as a globals condition (the observationVariants syntax: '&&'-joined terms of globalVars.x, !globalVars.x, or globalVars.x with ===, !==, >, <, >=, <= and a literal; no '||' or parentheses). While it is false the object acts as if it had no triggerOnInteract, so the click does what it always did (a desk phone opens its phone; a ringing one fires the actions). Read by inventory-menu.js hasTriggerOnInteract." },
         "requiresItem": {
           "description": "triggerOnInteract only fires if the player carries a matching inventory item (matched by its type, id or name). A string, or an array of any of those. Models deploying carried kit on a target (e.g. clip a keylogger onto a PC).",
           "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ]
