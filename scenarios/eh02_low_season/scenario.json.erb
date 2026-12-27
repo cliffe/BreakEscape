@@ -52,7 +52,7 @@ v_creds = ->(g) { v_logins.key?(g) ? %("creds": #{{ 'username' => g, 'password' 
 # Kits: when a lounge guest is shot, the guest named here (still standing) says this line. Lorna's shot has a handler text.
 v_shot_barks = {
   'colin' => ['samira', 'Good grief! Somebody fetch the manager!'],
-  'grace' => ['rhys', 'You just shot him. In the lounge.'],
+  'grace' => ['rhys', 'You just shot him. You actually shot him.'],
   'samira' => ['grace', 'What are you doing? Put that down!'],
   'rhys' => ['colin', "He's seventy, for heaven's sake!"]
 }
@@ -137,13 +137,13 @@ v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogge
              'observations' => 'A small plug that sits between a keyboard and its computer and records what is typed.' }
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
 v_roles = [
-  ['examiner', 'Forensic examiner', 'A pick set for small locks, and a print kit that shows which keys on a keypad get pressed.',
+  ['examiner', 'Forensic examiner', 'A pick set for simple locks, and a print kit that shows which keys on a keypad have been pressed.',
    [v_pick.merge('id' => 'v_role_pick', 'puzzle_graph_unlocks' => %w[tackle_box kitchen_hatch staff_room]),v_prints.merge('id' => 'v_role_prints')]],
-  ['technician', 'Technician', 'Two keyloggers. Clip one on a computer and it catches the password when its owner signs in.',
+  ['technician', 'Technician', "Two keyloggers. Plug one into a computer's keyboard lead and it records the next password typed on it.",
    [v_logger.merge('id' => 'v_role_logger_a'), v_logger.merge('id' => 'v_role_logger_b')]],
-  ['con_artist', 'Con artist', 'A card copier, and a talent for getting staff to hand things over.',
+  ['con_artist', 'Con artist', 'A talent for getting staff to hand things over, and a copier for key cards.',
    [{ 'type' => 'rfid_cloner', 'id' => 'v_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
-      'saved_cards' => [], 'observations' => 'A handheld card copier.' }]],
+      'saved_cards' => [], 'observations' => 'A handheld copier for key cards.' }]],
   ['private_eye', 'Private eye', 'A six-shot revolver that drops someone from across a room, and a print kit.',
    [v_gun.merge('id' => 'v_role_revolver'), v_prints.merge('id' => 'v_role_prints_pe')]]
 ]
@@ -781,7 +781,7 @@ v_objs = {
             { "eventPattern": "global_variable_changed:v_gun_warned", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "About that revolver. Six rounds, and nobody in Innsmouth sells more. A shot accuses the person you aim at and nobody else, same as a punch. So be sure first." } },
             { "eventPattern": "npc_shot:v_lorna", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "A gunshot in a hotel lobby. Somebody upstairs heard that." } },
+              "sendTimedMessage": { "delay": 1500, "message": "You've shot the receptionist. I hope you were sure." } },
             { "eventPattern": "global_variable_changed:v_samira_mail_captured", "condition": "value === true", "onceOnly": true,
               "actions": [ { "type": "hint", "title": "Keylogger", "message": "Your keylogger by the guest PC caught Samira's sign-in." } ] },
             <%# Laptop slice: two wrong techniques on a guest PC's weakness make it close that weakness, so its finding truly reads "Fixed", even once the keyboard sign-in lets a remote session open. Same words for every owner. %>

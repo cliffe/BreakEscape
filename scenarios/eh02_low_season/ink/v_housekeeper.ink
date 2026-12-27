@@ -65,8 +65,11 @@ Housekeeper: The master? What for?
 + {not v_lorna_bolt_told and lorna_gone()} [I'm in twelve, and the bolt's jammed.]
     -> key_lend
 + {v_role_con_artist and not v_lorna_bolt_told and not lorna_gone()} [Lorna sent me up for the master. She can't leave the desk.]
+    ~ hk_key_lent = true
+    #give_item:key:master_key
     Housekeeper: She never can. Go on, then. It saves my knees the stairs.
-    -> key_give
+    Housekeeper: Here. Tell her I want it back.
+    -> hub
 + [I'm from head office, checking the locks.]
     Housekeeper: Head office hasn't been up these stairs in ten years. Nice try, love.
     -> hub
