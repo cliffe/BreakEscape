@@ -515,3 +515,11 @@ test('lintelRect: the square block\'s columns and rows in world px', () => {
     assert.deepEqual(window.DoorStyles.lintelRect(336, 80), { x: 342, y: 44, w: 8, h: 32 });
     assert.deepEqual(window.DoorStyles.lintelRect(336, 80, undefined, KEEP), { x: 336 - 16 + 20, y: 80 - 40, w: 12, h: 36 }, 'with the kept columns: frame rows 8-43');
 });
+
+test('only the opaque eh_gap N/S doorways carry underPlayer', () => {
+    const flagged = [];
+    for (const [id, entry] of Object.entries(DOOR_STYLES)) {
+        for (const axis of ['ns', 'side']) if (entry[axis]?.underPlayer) flagged.push(`${id}.${axis}`);
+    }
+    assert.deepEqual(flagged, ['eh_gap.ns', 'eh_gap_basin.ns', 'eh_gap_j.ns']);
+});
