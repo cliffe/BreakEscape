@@ -71,7 +71,9 @@
   <h1>test_cthulhu_fight — dependency graph</h1>
   <p class="sub">TEST: the ram fight.
 
-A probe, not a mission. Set the post lamps if you want their help, then tap Start the fight (the red button). Tap the wheel, then Full…</p>
+A probe, not a mission. There are two red buttons, side by side. Use one of them in each game.
+
+Left, Start the fight: set the post lamps…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -137,15 +139,15 @@ A probe, not a mission. Set the post lamps if you want their help, then tap Star
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">0</td></tr>
-      <tr><th>Total tasks</th><td class="val">0</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 0</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
+      <tr><th>Total tasks</th><td class="val">1</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">0</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">0 / 0</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">0 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
 
@@ -195,8 +197,10 @@ A probe, not a mission. Set the post lamps if you want their help, then tap Star
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_demo_end{{"End of the demo"}}
 
-`,
+
+  class aim_demo_end aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -217,9 +221,11 @@ A probe, not a mission. Set the post lamps if you want their help, then tap Star
   node_start(("▶"))
   node_start --> run_deck
 
+  aim_demo_end{{"End of the demo"}}
   run_deck("Run Deck")
 
 
+  class aim_demo_end aim
   class run_deck room
   class node_start start`,
       rooms:      `flowchart TD
@@ -274,8 +280,9 @@ A probe, not a mission. Set the post lamps if you want their help, then tap Star
   rc_post_radio_4{"Radio post"}
   rc_post_engine_5{"Engine post"}
   rc_start_fight_6{"Start the fight"}
-  rc_lamps_on_7{"Light every lamp"}
-  rc_lamps_off_8{"Put every lamp out"}
+  rc_start_lost_7{"Start the lost ram"}
+  rc_lamps_on_8{"Light every lamp"}
+  rc_lamps_off_9{"Put every lamp out"}
 
   run_deck --> rc_ship_wheel_1
   run_deck --> rc_post_lookout_2
@@ -283,11 +290,12 @@ A probe, not a mission. Set the post lamps if you want their help, then tap Star
   run_deck --> rc_post_radio_4
   run_deck --> rc_post_engine_5
   run_deck --> rc_start_fight_6
-  run_deck --> rc_lamps_on_7
-  run_deck --> rc_lamps_off_8
+  run_deck --> rc_start_lost_7
+  run_deck --> rc_lamps_on_8
+  run_deck --> rc_lamps_off_9
 
   class run_deck room
-  class rc_ship_wheel_1,rc_post_lookout_2,rc_post_sonar_3,rc_post_radio_4,rc_post_engine_5,rc_start_fight_6,rc_lamps_on_7,rc_lamps_off_8 item
+  class rc_ship_wheel_1,rc_post_lookout_2,rc_post_sonar_3,rc_post_radio_4,rc_post_engine_5,rc_start_fight_6,rc_start_lost_7,rc_lamps_on_8,rc_lamps_off_9 item
   class node_start start`
     };
     const rendered = {};
