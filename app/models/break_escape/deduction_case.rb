@@ -1085,8 +1085,8 @@ module BreakEscape
     end
 
     # { quiet:, closed:, text: } in one pass over the cells, so a caller that needs both walks the routes once. `text` holds,
-    # for a quiet cell that is not fully closed, the closed routes' authored closedText (deduped, at most two, in route
-    # order, joined by a space). A route still open never contributes its text.
+    # for a quiet cell that is not fully closed, the closed routes' authored closedText (deduped, in route
+    # order, joined by deduction_join_closed_texts). A route still open never contributes its text.
     def deduction_reach_cells
       return { quiet: [], closed: [], text: {} } unless deduction_case?
 
@@ -1106,14 +1106,44 @@ module BreakEscape
         closed << id if shut.all?
         next if shut.all? || shut.none?
 
-        lines = routes.each_with_index.filter_map { |r, i| deduction_route_closed_text(r) if shut[i] }.uniq.first(QUIET_TEXT_MAX_LINES)
-        text[id] = lines.join(' ') if lines.any?
+        lines = routes.each_with_index.filter_map { |r, i| deduction_route_closed_text(r) if shut[i] }.uniq
+        text[id] = deduction_join_closed_texts(lines) if lines.any?
       end
       { quiet: quiet.sort, closed: closed.sort, text: text.sort.to_h }
     end
 
     QUIET_TEXT_MAX_LINES = 2
     QUIET_TEXT_MAX_LENGTH = 120
+    QUIET_TEXT_MAX_NAMES = 4
+    QUIET_TEXT_MAX_NAME_WORDS = 4
+
+    # The closed routes' texts as one string. Texts that differ only in one short run of words (the source's name) become
+    # one sentence: "You can't get this from Oduya now." + "... from Gwen now." => "You can't get this from Oduya or Gwen now."
+    # (three: "Oduya, Gwen or Kwame"); any shared follow-on sentence appears once. Other texts: at most two, space-joined.
+    def deduction_join_closed_texts(lines)
+      return lines.first if lines.size == 1
+
+      (deduction_merge_closed_texts(lines) if lines.size <= QUIET_TEXT_MAX_NAMES) || lines.first(QUIET_TEXT_MAX_LINES).join(' ')
+    end
+
+    # The one-sentence form, or nil when the texts do not share a start (two words or more) and an end (one word or more)
+    # around short names that each run into the shared end (no sentence break before it).
+    def deduction_merge_closed_texts(lines)
+      words = lines.map(&:split)
+      shortest = words.map(&:size).min
+      pre = 0
+      pre += 1 while pre < shortest - 1 && words.all? { |w| w[pre] == words[0][pre] }
+      suf = 0
+      suf += 1 while suf < shortest - pre - 1 && words.all? { |w| w[-1 - suf] == words[0][-1 - suf] }
+      return nil if pre < 2 || suf < 1
+
+      names = words.map { |w| w[pre...(w.size - suf)] }
+      return nil if names.any? { |n| n.empty? || n.size > QUIET_TEXT_MAX_NAME_WORDS || n.last.match?(/[.!?:;]\z/) }
+
+      names = names.map { |n| n.join(' ') }
+      list = "#{names[0..-2].join(', ')} or #{names.last}"
+      [*words[0].first(pre), list, *words[0].last(suf)].join(' ')
+    end
 
     # A route's authored closedText, stripped, or nil when absent or malformed (not a string, blank, too long).
     def deduction_route_closed_text(route)

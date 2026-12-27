@@ -353,6 +353,23 @@ module BreakEscape
       assert_equal({ 'c_b_closed' => 'Second word. First word.' }, view['quietText'])
     end
 
+    test 'quiet text: texts that differ only in the name become one sentence, any follow-on sentence once' do
+      text = ->(lines) { closed_text_game(lines).send(:deduction_client_case)['quietText']['c_b_closed'] }
+      assert_equal "You can't get this from Oduya or Gwen now.",
+                   text.call(["You can't get this from Oduya now.", "You can't get this from Gwen now."])
+      assert_equal "You can't get this from Oduya, Gwen or Kwame now.",
+                   text.call(["You can't get this from Oduya now.", "You can't get this from Gwen now.",
+                              "You can't get this from Kwame now."])
+      assert_equal "You can't get this from Prof. Quayle or Gwen now. Try elsewhere.",
+                   text.call(["You can't get this from Prof. Quayle now. Try elsewhere.",
+                              "You can't get this from Gwen now. Try elsewhere."])
+      # different sentences, or a sentence break inside the differing part: the old space join
+      assert_equal "You can't get this from Kwame now. The mail link log is locked.",
+                   text.call(["You can't get this from Kwame now.", 'The mail link log is locked.'])
+      assert_equal 'The witness left. Go home. The witness left. Stay here.',
+                   text.call(['The witness left. Go home.', 'The witness left. Stay here.'])
+    end
+
     test 'quiet cells: listing them writes no claim log line, the claim path still does' do
       game = named_wrong_game(disclosed: true)
       lines = []
