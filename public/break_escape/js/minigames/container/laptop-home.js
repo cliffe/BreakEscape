@@ -216,6 +216,10 @@ function decorateIcons(icons, w) {
             const keep = line === 'Draft saved' || line === 'None in reach' ? ' laptop-app-state-keep' : '';
             icon.appendChild(el('div', `laptop-app-state${keep}`, line));
             label.push(line);
+        } else if (appLine(item)) {
+            // Nothing new to say: what the app is for, so a name like "Catches" explains itself
+            icon.appendChild(el('div', 'laptop-app-does', appLine(item)));
+            label.push(appLine(item));
         }
         icon.setAttribute('aria-label', label.join(', '));
     }
@@ -426,10 +430,18 @@ function wallpaper(scene, background, w) {
 
 const APP_OPEN = 'laptop-app-open';
 let appWatch = null;
+// The app opened from the laptop (openLaptopApp), the screen it opened on, and whether its X
+// was pressed: X closes the laptop, so no screen of the laptop's comes back after it
+let openApp = null;
+let rootScene = null;
+let closingAll = false;
 
-/** An app is up from the laptop: CSS draws its X bigger. Lifts when nothing is left open. */
-export function markAppOpen(w = win()) {
+/** An app is up from the laptop: its screens wear the laptop's frame. Lifts when nothing is left open. */
+export function markAppOpen(w = win(), app = null) {
     document.body.classList.add(APP_OPEN);
+    openApp = app?.laptopApp ? app : null;
+    rootScene = null;
+    closingAll = false;
     clearInterval(appWatch);
     let idle = 0;
     appWatch = setInterval(() => {
@@ -443,7 +455,105 @@ export function markAppOpen(w = win()) {
 export function markAppClosed() {
     clearInterval(appWatch);
     appWatch = null;
+    openApp = null;
+    rootScene = null;
+    closingAll = false;
     document.body.classList.remove(APP_OPEN);
+}
+
+/** True after the X of an app opened from the laptop: the laptop's screens must not reopen. */
+export function closingLaptop() {
+    return closingAll;
+}
+
+/** Whether the app open from the laptop shows networks (a join made there is not news). */
+export function seeingNetworks() {
+    return !!openApp && NETWORK_KINDS.includes(openApp.laptopApp.kind);
+}
+
+// Screens that are never an app's own: a conversation or a reader over it keeps its own frame
+const UNFRAMED = new Set(['container', 'person-chat', 'phone-chat', 'person-chat-minigame', 'notes', 'text-file', 'title-screen']);
+// Apps whose inner screens come back to the app when closed (the network view from Networks or
+// from Catches): their back button names the app. Any other app's inner screen goes to the laptop.
+const COMES_BACK = new Set(['networks', 'capture-log']);
+
+/** What each kind of app is for, in a few plain words: the icon's line when nothing is new. */
+export const APP_LINES = {
+    networks: 'Join Wi-Fi, see machines',
+    'network-view': 'Machines on your network',
+    'wifi-panel': 'Wi-Fi in reach',
+    'capture-log': 'What your devices caught',
+    cracker: 'Crack a captured hash',
+    'rogue-ap': 'Run a copy of a Wi-Fi network',
+    'page-builder': 'Build a look-alike page',
+    'osint-browser': 'Look people up',
+    'blank-card': 'Print an access card',
+    notebook: 'Your techniques'
+};
+
+export function appLine(app) {
+    const kind = app?.laptopApp?.kind;
+    return typeof kind === 'string' && Object.prototype.hasOwnProperty.call(APP_LINES, kind) ? APP_LINES[kind] : null;
+}
+
+/**
+ * A screen has opened (minigame-manager.js): if it is the laptop app's own, it gets the laptop's
+ * frame, one bar for every app: "< Laptop" (or "< Networks" on an inner screen), the app's
+ * picture and name, and the X, which closes the laptop. The app's own controls are untouched.
+ */
+export function frameApp(scene, sceneType, w = win()) {
+    if (!openApp || !document.body.classList.contains(APP_OPEN)) return;
+    const c = scene?.container;
+    if (!c?.querySelector || scene.params?.disableClose === true || scene.laptopDesktop || UNFRAMED.has(sceneType)) return;
+    if (c.querySelector(':scope > .laptop-frame-bar')) return;
+    const app = openApp;
+    const kind = app.laptopApp.kind;
+    if (!rootScene) rootScene = kind === 'networks' ? 'laptop-networks' : sceneType;
+    const inner = sceneType !== rootScene;
+    const name = String(app.name || 'App');
+    const backTo = inner && COMES_BACK.has(kind) ? name : 'Laptop';
+    c.classList.add('laptop-app-framed', inner ? 'laptop-app-inner' : 'laptop-app-root');
+    c.dataset.laptopFrame = kind;
+
+    const bar = el('div', 'laptop-frame-bar');
+    const back = el('button', 'laptop-frame-back', `< ${backTo}`);
+    back.type = 'button';
+    back.setAttribute('aria-label', `Back to ${backTo}`);
+    back.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); scene.closeByPlayer?.(); });
+    bar.appendChild(back);
+    const src = app.iconImage || w.laptopApps?.iconFor?.(app);
+    if (src) {
+        const img = el('img', 'laptop-frame-icon');
+        img.alt = '';
+        wholeScale(img, 32);
+        img.src = src;
+        bar.appendChild(img);
+    }
+    bar.appendChild(el('span', 'laptop-frame-name', name));
+
+    // The app's own X moves into the bar (its id and listener kept) and closes the laptop
+    let x = c.querySelector('#minigame-close');
+    if (!x) {
+        x = el('button', 'minigame-close-button', '\u00D7');
+        x.type = 'button';
+        x.addEventListener('click', (e) => { e.preventDefault(); scene.closeByPlayer?.(); });
+    }
+    x.setAttribute('aria-label', 'Close the laptop');
+    x.addEventListener('click', () => {
+        closingAll = true;
+        if (w.pendingContainerReturn?.laptopApp === true) w.pendingContainerReturn = null;
+    }, true);
+    bar.appendChild(x);
+    c.insertBefore(bar, c.firstChild);
+
+    // A console window's own title bar: the app's name is in the frame now, so on the app's first
+    // screen its title goes (an inner screen keeps it: it names the network or page shown)
+    const titlebar = c.querySelector('.console-titlebar');
+    if (titlebar && !inner) {
+        const sub = titlebar.querySelector('.console-subtitle');
+        if (!sub || sub.hidden || !sub.textContent.trim()) titlebar.hidden = true;
+        else titlebar.querySelector('.console-title')?.setAttribute('hidden', '');
+    }
 }
 
 /** After the desktop draws its icons (`shown`, in icon order). Safe to run again on a redraw. */
@@ -513,6 +623,6 @@ function buildBar(scene, apps, w) {
     return bar;
 }
 
-export const laptopHome = { dressFrame, STATE_LINES, stateLine, joinedNetwork, cards, firstLine, opened, decorate, markAppOpen, markAppClosed };
+export const laptopHome = { dressFrame, STATE_LINES, APP_LINES, stateLine, appLine, joinedNetwork, cards, firstLine, opened, decorate, markAppOpen, markAppClosed, frameApp, closingLaptop, seeingNetworks };
 
 if (typeof window !== 'undefined') window.laptopHome = laptopHome;

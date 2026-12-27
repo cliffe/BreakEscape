@@ -245,6 +245,8 @@ export function networkReturnArmed() {
 function reopenNetworkScreen(state) {
     disarmNetworkReturn();
     if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
+    // The X of an app opened from the laptop closes the laptop too
+    if (state.laptopApp === true && window.laptopHome?.closingLaptop?.()) return false;
     if (window.MinigameFramework?.currentMinigame) return false;
     if (typeof window.startContainerMinigame !== 'function') return false;
     if (state.roomReturn === true) {
@@ -3478,12 +3480,14 @@ export class ContainerMinigame extends MinigameScene {
             isTakeable: false,
             npcOptions: null,
             pcDesktopReturn: true,
+            // The app's X closes the laptop (laptop-home.js frameApp): this return is then dropped
+            laptopApp: true,
             focusReturn: iconFocusMark(item, this.openedByKey === true)
         };
         this.exitReason = 'item';
         window.pendingContainerReturn = containerState;
         this.complete(false);
-        window.laptopHome?.markAppOpen?.();
+        window.laptopHome?.markAppOpen?.(window, item);
         if (row.returns === 'trip') {
             if (window.pendingContainerReturn === containerState) window.pendingContainerReturn = null;
             const opened = apps.start(item, { returnTo: () => reopenNetworkScreen(containerState) });

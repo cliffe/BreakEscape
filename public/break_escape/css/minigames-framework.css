@@ -985,3 +985,63 @@ html .minigame-container .console-window > .console-body > * {
     .ncsc-minigame-container .console-window { width: min(760px, 100%); }
     .sis-threshold-minigame-container .console-window { width: min(800px, 100%); }
 }
+
+/* ── The attack laptop's frame (laptop-home.js frameApp): every app opened from the laptop gets
+   one bar on top, "< Laptop", the app's picture and name, and the X that closes the laptop. ── */
+body.laptop-app-open .minigame-container.laptop-app-framed {
+    padding-top: 56px;
+    background: #0b1418;
+}
+.laptop-frame-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    box-sizing: border-box;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    font: 16px/20px 'GNF', monospace;
+    color: #e9eef0;
+    background: #0f1b20;
+    border-bottom: 2px solid #4d6b70;
+}
+.laptop-frame-back {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 10px;
+    font: 16px/20px 'GNF', monospace;
+    color: #e9eef0;
+    background: #1f3239;
+    border: 2px solid #4d6b70;
+    border-radius: 0;
+    cursor: pointer;
+}
+.laptop-frame-back:focus-visible { outline: 2px solid #00ff00; outline-offset: 2px; }
+.laptop-frame-icon { flex: 0 0 auto; width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.laptop-frame-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: 16px/20px 'Press Start 2P', monospace;
+    color: #d2a94c;
+}
+body.laptop-app-open .laptop-frame-bar > .minigame-close-button.minigame-close-button.minigame-close-button {
+    position: static;
+    flex: 0 0 auto;
+    margin: 0;
+}
+/* The Networks list's own heading repeats the frame's name */
+.laptop-app-framed.laptop-app-root .laptop-networks-title { display: none; }
+@media (max-height: 450px) {
+    body.laptop-app-open .minigame-container.laptop-app-framed { padding-top: 52px; }
+    .laptop-frame-bar { height: 52px; padding: 2px 8px; }
+    .laptop-frame-name { font: 16px/20px 'GNF', monospace; }
+}

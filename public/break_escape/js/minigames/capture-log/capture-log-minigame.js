@@ -229,6 +229,8 @@ export function armReturn(holderId) {
 
 /** Reopen the device (a trip's returnTo, the return listener). Nothing happens if it left the inventory. */
 export function reopenCaptureLog(holderId) {
+    // The X of a screen in the laptop's frame closes the laptop: the log does not come back
+    if (win().laptopHome?.closingLaptop?.()) return false;
     const holder = findHolder(holderId);
     if (!holder) return false;
     startCaptureLog(holder);
@@ -404,6 +406,7 @@ export class CaptureLogMinigame extends MinigameScene {
 
         if (!this.root.children.length) {
             this.root.appendChild(el('p', 'capture-log-empty', 'Nothing recorded yet.'));
+            this.root.appendChild(el('p', 'capture-log-empty', 'Put a device or a page to work, then look here again.'));
         }
 
         // A row is new until the device has been opened with it listed. Only the rows that read
