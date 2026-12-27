@@ -24,17 +24,18 @@
     "Any two signs, and they're a cultist",
     "the tide comes in fast",
     "The tide isn't weather",
-    "accuse them to their face",
     "Go below on a high tide",
     "[choice] Talk me through the first few clues",
     "[choice] I'll work it out myself",
     "Yes, this is the tutorial",
     "find Professor Quayle in the library",
-    "I'll text you"
+    "I'll text you",
+    "Every cultist you beat weakens the rite"
    ],
    "notSaid": [
     "Took your sweet time",
-    "You called back"
+    "You called back",
+    "accuse"
    ]
   },
   {

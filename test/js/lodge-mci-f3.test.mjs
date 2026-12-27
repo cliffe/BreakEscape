@@ -23,9 +23,9 @@ const sc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf
 const REQ = [
     { s: 'wrona', p: 'wrona', g: 'wrona', k: 'show', knot: 'wrona_show', price: 5, roll: 'lodge_push_wrona_show', refused: 'ded_l_wrona_show_refused', got: 'se_intel_lodge_wrona_have_1', fail: 'No. And please', ok: 'Fine. Since you are so keen' },
     { s: 'wrona', p: 'wrona', g: 'wrona', k: 'gossip', knot: 'wrona_gossip', price: 10, roll: 'lodge_push_wrona_gossip', refused: 'ded_l_wrona_gossip_refused', got: 'se_intel_lodge_hs_wrona_quayle_own_name', fail: 'No. And please', ok: 'Fine. Since you are so keen' },
-    { s: 'steward', p: 'gwen', g: 'steward', k: 'witness', knot: 'gwen_witness', price: 5, roll: 'lodge_push_steward_witness', refused: 'ded_l_steward_witness_refused', got: 'se_intel_lodge_hs_gwen_hargreaves_vestry', fail: 'No. And please', ok: 'Oh, fine' },
-    { s: 'secretary', p: 'siobhan', g: 'secretary', k: 'menon', knot: 'siobhan_menon', price: 5, roll: 'lodge_push_secretary_menon', refused: 'ded_l_secretary_menon_refused', got: 'se_intel_lodge_hs_siobhan_menon_deepone', fail: 'No. And please', ok: 'Oh, fine' },
-    { s: 'secretary', p: 'siobhan', g: 'secretary', k: 'oduya', knot: 'siobhan_oduya', price: 5, roll: 'lodge_push_secretary_oduya', refused: 'ded_l_secretary_oduya_refused', got: 'se_intel_lodge_hs_siobhan_oduya_deepone', fail: 'No. And please', ok: 'Oh, fine' },
+    { s: 'steward', p: 'gwen', g: 'steward', k: 'witness', knot: 'gwen_witness', price: 5, roll: 'lodge_push_steward_witness', refused: 'ded_l_steward_witness_refused', got: 'se_intel_lodge_hs_gwen_hargreaves_vestry', fail: 'No, love. I won', ok: 'Go on, then, love' },
+    { s: 'secretary', p: 'siobhan', g: 'secretary', k: 'menon', knot: 'siobhan_menon', price: 5, roll: 'lodge_push_secretary_menon', refused: 'ded_l_secretary_menon_refused', got: 'se_intel_lodge_hs_siobhan_menon_deepone', fail: "No. That's the end", ok: 'All right. Just this once' },
+    { s: 'secretary', p: 'siobhan', g: 'secretary', k: 'oduya', knot: 'siobhan_oduya', price: 5, roll: 'lodge_push_secretary_oduya', refused: 'ded_l_secretary_oduya_refused', got: 'se_intel_lodge_hs_siobhan_oduya_deepone', fail: "No. That's the end", ok: 'All right. Just this once' },
 ];
 const NPCS = [
     { s: 'wrona', p: 'wrona', friend: 'Gwen', catch: /keep an eye on my bag/, toppic: ['Are those tattoos from your time at sea?', 'Did you get the "rite moved" email?'] },
@@ -185,7 +185,8 @@ test('B1: a failed push from 0 is Cool, not Cold, and costs 20 once; a granted p
     }
 });
 
-test('B2: the cost lands before the outcome line, once, for both branches', () => {
+// PUSH-COLD flipped the granted branch: the -10 lands after the grant line, before the cost note (see lodge-mci-f1 B2).
+test('B2: a refusal costs before its line; a granted push costs once, after the information and before the cost note', () => {
     for (const r of REQ) {
         const f = playBound(r, r.knot, { [r.roll]: 100, ...infl(r, 0) }, 'Ask anyway');
         assert.equal(f.calls.length, 1, `${r.knot}: one cost call`);
@@ -193,7 +194,15 @@ test('B2: the cost lands before the outcome line, once, for both branches', () =
         assert.equal(f.calls[0].refusedThen, true, `${r.knot}: refused written before the cost`);
         const g = playBound(r, r.knot, { [r.roll]: 1, ...infl(r, 0) }, 'Ask anyway');
         const c = g.calls.find((x) => x.reason === 'push_granted');
-        assert.ok(c && !c.textBefore.includes(r.ok), `${r.knot}: cost before the grant line`);
+        assert.ok(c, `${r.knot}: charged`);
+        if (r.s === 'secretary') {
+            // Siobhan's menon/oduya pushes grant hearsay only, which the server never refuses on Cold: left in the old order.
+            assert.ok(!c.textBefore.includes(r.ok), `${r.knot}: cost before the grant line`);
+        } else {
+            const okAt = c.textBefore.indexOf(r.ok);
+            assert.ok(okAt >= 0 && c.textBefore.trim().length > okAt + r.ok.length + 20, `${r.knot}: cost after the grant line and the information`);
+            assert.ok(!c.textBefore.includes('It worked, but it cost you'), `${r.knot}: cost before the cost note`);
+        }
         assert.equal(g.calls.length, 1, `${r.knot}: granted costs once`);
     }
 });
@@ -325,20 +334,20 @@ test('routes: no NPC cell route for Kwame, Gwen or Siobhan, and Wrona only on W;
         // Gwen's claim-ticket trick (signature slice 8) pays Oduya O, a cell Oduya already gives by talk, so no suspect gains a second own cell; the grant fires only after the dealt printout is handed over in the same knot
         if (x.id === 'ded_l_steward') {
             assert.equal(x.cell, 'lodge_oduya_o', 'the steward has a route only on Oduya O (a backup when her own pretext is burned)');
-            assert.deepEqual(x.closedBy, ['steward_trick_done'], `${x.cell}: the claim-ticket trick closes after a failed try`);
+            assert.deepEqual(x.closedBy, ['steward_trick_done', 'ded_l_steward_cold', 'ded_l_steward_burned'], `${x.cell}: the claim-ticket trick closes after a failed try, or when Gwen is Cold or Burned`);
             continue;
         }
         // Kwame's card on Ravi (signature slice 9) pays Menon B, a cell Menon already gives by talk; it closes after a failed try, and the grant fires only after the dealt card is handed over in the same knot
         if (x.id === 'ded_l_barman') {
             assert.equal(x.cell, 'lodge_menon_b', 'the barman has a route only on Menon B');
-            assert.deepEqual(x.closedBy, ['barman_trick_done'], `${x.cell}: the card on Ravi closes after a failed try`);
+            assert.deepEqual(x.closedBy, ['barman_trick_done', 'ded_l_barman_reported'], `${x.cell}: the card on Ravi closes after a failed try, or once Kwame has reported`);
             continue;
         }
         assert.ok(!['ded_l_secretary', 'ded_l_steward'].includes(x.id), `${x.cell}: no cell route for ${x.id}`);
-        // Menon's route is the batteries favour (signature slice 2), not a show-me: it closes on Cold or Burned.
+        // Menon's route is the batteries favour (signature slice 2), not a show-me: it closes on Cold or Burned, or once a fight knocks him out.
         // Quayle and Hargreaves have a show-me route (B cell) and a signature-trick route (W cell); each also closes once the other is taken
         if (x.id === 'ded_l_menon') {
-            assert.deepEqual(x.closedBy, [`${x.id}_cold`, `${x.id}_burned`], `${x.cell}: the batteries favour closes when Cold or Burned`);
+            assert.deepEqual(x.closedBy, [`${x.id}_cold`, `${x.id}_burned`, `pq_${x.id}_beaten`, `pq_${x.id}_wronged`], `${x.cell}: the batteries favour closes when Cold or Burned, or after a fight that knocks him out`);
             continue;
         }
         const who = x.id.replace('ded_l_', '');

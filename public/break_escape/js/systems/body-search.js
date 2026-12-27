@@ -4,6 +4,8 @@
  * deduction runtime to settle the fight with `search: true`; only then does the server say anything that differs by
  * role. The spot is the same for a cultist and an innocent: same icon, label, size and place.
  *
+ * A tap on the body itself counts as a tap on its spot (bodyOf, read by core/game.js gatherInteractablesNearClick).
+ *
  * Installed by deduction-runtime.js only when the case view carries `searchBody: true`; without it window.bodySearch
  * is undefined, so the two shared lines that call it (interactions.js, npc-hostile.js) do nothing.
  *
@@ -238,8 +240,15 @@ export function installBodySearch({
     }
     if (events && typeof events.on === 'function') events.on('room_exited', onRoomExited);
 
+    /** core/game.js: the body a spot lies on, so a tap on the body is a tap on its spot; null for anything else. */
+    function bodyOf(sprite) {
+        const s = sprite?.scenarioData?.suspect;
+        if (!installed || typeof s !== 'string' || spots.get(s)?.sprite !== sprite) return null;
+        return bodySprite(s);
+    }
+
     const handle = {
-        place, remove, restore, tap, atKO, dropSkipAngles,
+        place, remove, restore, tap, atKO, dropSkipAngles, bodyOf,
         has: (s) => spots.has(s),
         members: () => [...spots.keys()],
         onRoomExited,

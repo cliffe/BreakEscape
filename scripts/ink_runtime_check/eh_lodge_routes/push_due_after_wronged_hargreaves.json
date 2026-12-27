@@ -1,0 +1,34 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "hargreaves: a push still due when the member was wronged: the -10 is charged at the hub, but no push note plays before their parting line"
+  },
+  {
+   "set": {
+    "hargreaves_met": true,
+    "lodge_hargreaves_push_due": true,
+    "ded_l_hargreaves_influence": -30,
+    "pq_ded_l_hargreaves_wronged": true
+   }
+  },
+  {
+   "talk": "hargreaves"
+  },
+  {
+   "expect": {
+    "ded_l_hargreaves_influence": -40,
+    "lodge_hargreaves_push_due": false
+   }
+  },
+  {
+   "said": [
+    "You hit me, and I'd done nothing"
+   ],
+   "notSaid": [
+    "It worked, but it cost you",
+    "find another way"
+   ]
+  }
+ ]
+}

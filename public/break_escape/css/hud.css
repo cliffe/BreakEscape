@@ -1671,14 +1671,14 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
 }
 .rite-btn:disabled { opacity: 0.5; cursor: default; }
 .rite-restart { border-color: #5a5a6a; color: #9a9aaa; font-size: 8px; }
-/* Narrow screens: the card fills the middle, and phone texts and speech lines (z 9999) sat on top of it. While the
-   rite is up they wait behind it, as system toasts (z 2001) already do; a tap on one would open the thread under the
-   rite anyway. 'html' and [id] outrank the over-minigame lifts in npc-barks.css. */
-@media (max-width: 899.98px), (max-height: 500px) {
-    html body:has(> .rite-overlay) #npc-bark-container[id],
-    html body:has(> .rite-overlay) #npc-speech-container[id] {
-        z-index: 2800 !important;
-    }
+/* Phone texts and speech lines (z 9999) sat on top of the card: on a phone across its middle, and at 1280x720 a
+   member's line from a body search covered GO BELOW. While the rite is up one already showing waits behind it, as
+   system toasts (z 2001) already do, at every size; new ones are held until it closes (ui/hud-lanes.js
+   DIALOG_SELECTORS). A tap on one would open the thread under the rite anyway. 'html' and [id] outrank the
+   over-minigame lifts in npc-barks.css. */
+html body:has(> .rite-overlay) #npc-bark-container[id],
+html body:has(> .rite-overlay) #npc-speech-container[id] {
+    z-index: 2800 !important;
 }
 
 /* ===== FIRST-FIGHT HINT (ui/combat-hint-callout.js, which sets left and top) ===== */

@@ -32,11 +32,11 @@ Robed doorman: Members only below. You are not on the list. #exit_conversation
 -> DONE
 
 === figure ===
-One of the circle: Hush. We are counting. #exit_conversation
+One of the circle: Hush, he's nearly awake. Stand back. #exit_conversation
 -> DONE
 
 === backfire ===
-One of the circle: You gave it back to us. Thank you. #exit_conversation
+One of the circle: You helped the rite. Thank you. Father Dagon is closer for it. #exit_conversation
 -> DONE
 
 === dim ===

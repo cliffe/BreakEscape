@@ -1,0 +1,45 @@
+{
+ "influence": true,
+ "steps": [
+  {
+   "note": "oduya: a push won at -35 grants its clue at -35 (the claim goes out before Cold), then charges -10 and goes Cold (PUSH-COLD)"
+  },
+  {
+   "set": {
+    "ded_l_oduya_influence": -35,
+    "lodge_push_oduya_trick": 1,
+    "oduya_met": true,
+    "se_intel_lodge_oduya_trade": true,
+    "oduya_trade_heard": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "knot": "hub",
+   "picks": [
+    "name I can message",
+    "anyway"
+   ]
+  },
+  {
+   "factWith": {
+    "lodge_oduya_o": {
+     "ded_l_oduya_influence": -35,
+     "lodge_oduya_push_due": true
+    }
+   }
+  },
+  {
+   "expect": {
+    "ded_l_oduya_influence": -45,
+    "lodge_oduya_push_due": false
+   }
+  },
+  {
+   "said": [
+    "It worked, but it cost you",
+    "They had stopped helping you"
+   ]
+  }
+ ]
+}

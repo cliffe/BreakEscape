@@ -26,7 +26,11 @@
   },
   {
    "said": [
-    "That's not all of them. Keep at it"
+    "At least one cultist hasn't been unmasked yet",
+    "Look again at anyone you haven't cleared"
+   ],
+   "notSaid": [
+    "That's not all of them"
    ]
   },
   {
