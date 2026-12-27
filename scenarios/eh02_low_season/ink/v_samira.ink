@@ -52,7 +52,7 @@ VAR pq_v_lorna_wronged = false
 {pq_v_samira_handed:
     Samira Haddad: Hello again. Everyone's where they should be, thanks to you.
 - else:
-    {pq_v_samira_taken:
+    {pq_v_samira_taken and not pq_v_samira_lost:
         Samira Haddad: Any luck with that room list?
     - else:
         Samira Haddad: Still no manager. Still no list.

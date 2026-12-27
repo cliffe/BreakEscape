@@ -52,7 +52,7 @@ VAR pq_v_lorna_wronged = false
 {pq_v_grace_handed:
     Grace Adeyemi: Hello. The bottle's packed for the lab. Thank you again.
 - else:
-    {pq_v_grace_taken:
+    {pq_v_grace_taken and not pq_v_grace_lost:
         Grace Adeyemi: Any luck in the kitchen?
     - else:
         Grace Adeyemi: Yes?
