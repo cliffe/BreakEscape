@@ -6,7 +6,9 @@
 // Run with: node test/js/person-chat-restline.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -44,8 +46,8 @@ window.gameState = { globalVariables: {} };
 window.gameScenario = { globalVariables: {} };
 
 /** The real minigame with the screen faked: `screen` is the line now in the box. */
-function chat() {
-    const npc = { id: ID, displayName: 'Instructor', currentKnot: 'start', storyJSON: json };
+function chat(story = json) {
+    const npc = { id: ID, displayName: 'Instructor', currentKnot: 'start', storyJSON: story };
     const view = { screen: null, choices: [] };
     const queue = [];
     const mg = Object.create(PersonChatMinigame.prototype);
@@ -187,3 +189,47 @@ test('a stored line is not used on a first visit, or on a reopen that was not re
     await second.open();
     assert.equal(second.view.screen, null);
 });
+
+// A goodbye is not shown again when the chat is reopened (A2 item 5), driven through the real minigame
+const GOODBYE_INK = `-> start
+=== start ===
+Ask me something.
+-> hub
+=== hub ===
++ [Question]
+    An answer.
+    -> hub
++ [Bye]
+    Goodbye then. # exit_conversation
+    -> hub
++ [Later]
+    See you. 
+    # exit_conversation
+    -> hub
+`;
+function goodbyeStory() {
+    const dir = mkdtempSync(join(tmpdir(), 'bye-ink-'));
+    writeFileSync(join(dir, 's.ink'), GOODBYE_INK);
+    const r = spawnSync(join(root, 'bin/inklecate'), ['-o', join(dir, 's.json'), join(dir, 's.ink')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    return JSON.parse(readFileSync(join(dir, 's.json'), 'utf8').replace(/^\uFEFF/, ''));
+}
+
+for (const bye of ['Bye', 'Later']) {
+    test(`a chat closed on a goodbye ("${bye}") does not show it, or an older line, when talked to again`, async () => {
+        freshGame();
+        const story = goodbyeStory();
+        const first = chat(story);
+        await first.open();
+        await first.pick('Question');
+        await first.pick(bye);
+        assert.match(first.view.screen.text, /Goodbye then|See you/);
+        for (const when of ['same page', 'again', 'after a reload']) {
+            if (when === 'after a reload') reload();
+            const next = chat(story);
+            await next.open();
+            assert.deepEqual(next.view.choices, ['Question', 'Bye', 'Later'], when);
+            assert.equal(next.view.screen, null, when);
+        }
+    });
+}

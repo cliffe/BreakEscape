@@ -1249,13 +1249,17 @@ export class PersonChatMinigame extends MinigameScene {
                     // After a reload nothing is remembered: use the line the seeded position
                     // rested on (seededContextLine), else, when that step had no text, the
                     // line stored above these choices (readRestLine). _showParsedLine remembers it for the next talk.
+                    // A goodbye is never shown again, and nothing older stands in for it (A2 item 5)
+                    const held = getRememberedNpcLine(this.npcId);
                     const context = reopenContextLine({
                         isReopen,
                         result,
-                        remembered: getRememberedNpcLine(this.npcId) ||
-                            seededContextLine({ seeded: seededContext, choices: result.choices }) ||
-                            (seededContext ? readRestLine({ gameId: window.breakEscapeConfig?.gameId,
-                                npcId: this.npcId, choices: result.choices }) : null)
+                        remembered: held ? (held.exit ? null : held)
+                            : seededContextLine({ seeded: seededContext, choices: result.choices }) ||
+                                // a goodbye with words: the stored line is older than it, so no stand-in
+                                (seededContext && !(seededContext.text?.trim() && (seededContext.tags || []).some(isExitTag))
+                                    ? readRestLine({ gameId: window.breakEscapeConfig?.gameId,
+                                        npcId: this.npcId, choices: result.choices }) : null)
                     });
                     if (context) {
                         this._showParsedLine(context.text, context.speaker);
@@ -1804,8 +1808,9 @@ export class PersonChatMinigame extends MinigameScene {
         this._atChoiceRest = true;
         this._restUnsettled = !settle;
         // The line above these choices, for after a reload
+        const last = getRememberedNpcLine(this.npcId);
         storeRestLine({ gameId: window.breakEscapeConfig?.gameId, npcId: this.npcId,
-            line: getRememberedNpcLine(this.npcId), choices: this.inkEngine?.story?.currentChoices });
+            line: last?.exit ? null : last, choices: this.inkEngine?.story?.currentChoices });
         if (settle) this._settle({ sync: true });
     }
 
@@ -2722,7 +2727,8 @@ export class PersonChatMinigame extends MinigameScene {
         this._lineShownAt = Date.now();
         this._awaitingAdvanceSeq = mySeq;
         this._conversationOverAt = 0;
-        rememberNpcLine(this.npcId, { text: line, speaker: block.speaker, isNarrator: block.isNarrator });
+        rememberNpcLine(this.npcId, { text: line, speaker: block.speaker, isNarrator: block.isNarrator,
+            exit: (originalResult?.tags || []).some(isExitTag) });
 
         // Auto-advance delay: TTS audio duration if there is audio, else a reading-time
         // estimate for the line (set again below once TTS has answered).

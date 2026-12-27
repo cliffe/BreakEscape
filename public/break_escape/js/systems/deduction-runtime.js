@@ -1350,8 +1350,9 @@ export function installDeductionRuntime({
         recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
     }
     /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
-    // Suspects whose fight or accusation confirm the player has just said yes to: that box already said it counts
-    // as naming them, so the first punch's toast would say it twice (A2 item 4). Memory only.
+    // Suspects whose fight has started from an engine-worded confirm: that box already said it counts as naming
+    // them, so the first punch's toast would say it twice (A2 item 4). A refused fight, or a mission's own confirm
+    // text, leaves the toast. Memory only.
     const confirmedPunch = new Set();
     function onFirstPunch(s, data) {
         if (!installed || !data || data.wasFriendly !== true || !koVerdicts()) return;
@@ -1426,8 +1427,9 @@ export function installDeductionRuntime({
         warn(S.fightWaiting);
     }
     /** A recorded answer that came after the time limit: the suspect is now hostile, with no hit (R2-2). */
-    function lateFight(s) {
+    function lateFight(s, warned) {
         try {
+            if (warned) confirmedPunch.add(s);
             if (!hostileNow(s) && !koNow(s)) {
                 window.npcHostileSystem?.setNPCHostile?.(s, true);
                 window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
@@ -1555,7 +1557,6 @@ export function installDeductionRuntime({
             const question = errand || (own('accuseConfirm') && !own('accuseConfirmNoErrand')) ? S.accuseConfirm : S.accuseConfirmNoErrand;
             try { yes = await ask(fillString(question, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
             if (yes !== true) return { started: false, reason: 'not yet' };
-            confirmedPunch.add(s);
             if (hostileNow(s)) return { started: false, reason: 'hostile' };
             if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) { warn(S.fightRefused); return { started: false, reason: 'offline' }; }
             fightPending.add(s);
@@ -1563,7 +1564,14 @@ export function installDeductionRuntime({
             if (bodySearch) for (const other of [...openAccusations.keys()]) if (other !== s && koNow(other)) await searchBody(other, { auto: true });
             let answer = null;
             try { answer = await request('accuse', { suspect: s }); } catch (e) { answer = null; } finally { fightPending.delete(s); }
-            if (answer && answer.ok === true) { lostUnsearched.delete(s); openAccusations.set(s, Date.now()); return { started: true }; }
+            if (answer && answer.ok === true) {
+                lostUnsearched.delete(s);
+                openAccusations.set(s, Date.now());
+                // The accuse text has no strict warning, so a strict case keeps the toast
+                const engineText = !own(question === S.accuseConfirm ? 'accuseConfirm' : 'accuseConfirmNoErrand');
+                if (engineText && deduction.stakes?.rigidity !== 'strict') confirmedPunch.add(s);
+                return { started: true };
+            }
             warn(S.fightRefused);
             return { started: false, reason: 'refused' };
         } finally {
@@ -1679,14 +1687,14 @@ export function installDeductionRuntime({
         if (Array.isArray(kase.quests)) return startAccusation(s, ask);
         fightAsking = s;
         // The default text has no strict warning; a mission's own fightConfirm is used as written (R1-4)
-        const strictFight = deduction.stakes?.rigidity === 'strict' && !(isObj(deduction.strings) && deduction.strings.fightConfirm);
+        const engineText = !(isObj(deduction.strings) && deduction.strings.fightConfirm);
+        const strictFight = deduction.stakes?.rigidity === 'strict' && engineText;
         try {
             let yes = false;
             try {
                 yes = await ask(fillString(S.fightConfirm, { name: nameOf(s) }) + (strictFight ? S.firstPunchStrict : ''), S.fightConfirmFight, S.fightConfirmNotYet, { safeFirst: true });
             } catch (e) { yes = false; }
             if (yes !== true) return { started: false, reason: 'not yet' };
-            confirmedPunch.add(s);
             // The suspect turned hostile while the confirm was up: the fight is on, nothing to record (R1-6)
             if (hostileNow(s)) return { started: false, reason: 'hostile' };
             const refusal = fightGate(s) === 'confirm' ? localRefusal(s, 'guilty', 'ko') : 'changed';
@@ -1715,14 +1723,17 @@ export function installDeductionRuntime({
             if (out && out.limit) {
                 // A late recorded answer makes the toast true: the fight starts then (hostile, npc_attacked, no damage)
                 job.then((late) => {
-                    if (late && late.recorded) lateFight(s);
+                    if (late && late.recorded) lateFight(s, engineText);
                     else if (!(late && late.error && keepsEntry(late.error))) dropMark();
                 }, () => {});
                 // Not "refused": the answer may still arrive as recorded (EP1-R3-1)
                 warn(S.fightSlow);
                 return { started: false, reason: 'limit' };
             }
-            if (out && out.recorded === true) return { started: true, outcome: out.outcome };
+            if (out && out.recorded === true) {
+                if (engineText) confirmedPunch.add(s);
+                return { started: true, outcome: out.outcome };
+            }
             if (!(out && out.error && keepsEntry(out.error))) dropMark();
             warn(S.fightRefused);
             return { started: false, reason: out?.reason || (out?.error ? 'no answer' : 'refused') };

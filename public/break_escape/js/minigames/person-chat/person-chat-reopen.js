@@ -17,12 +17,21 @@
  */
 
 const lastNpcLines = new Map();
+// Conversations whose remembered line came after the player's last choice: a tags-only exit read now was its goodbye
+const saidSinceChoice = new Set();
+
+/** Mark the remembered line as a goodbye, unless the player has chosen something since it was said. */
+function markGoodbye(npcId) {
+    const line = lastNpcLines.get(npcId);
+    if (line && saidSinceChoice.has(npcId)) lastNpcLines.set(npcId, { ...line, exit: true });
+}
 
 /**
  * Remember the last line the NPC (or another non-player character) said in
  * this NPC's conversation. Player, system and narrator lines are ignored.
  * @param {string} npcId - The conversation's NPC id
- * @param {Object} line - { text, speaker, isNarrator, narratorCharacter }
+ * @param {Object} line - { text, speaker, isNarrator, narratorCharacter, exit }; exit: its step carried
+ *     #exit_conversation, so a reopen must not show it again
  */
 export function rememberNpcLine(npcId, line) {
     if (!npcId || !line) return;
@@ -30,7 +39,8 @@ export function rememberNpcLine(npcId, line) {
     if (!text) return;
     if (!line.speaker || line.speaker === 'player' || line.speaker === 'system') return;
     if (line.isNarrator) return;
-    lastNpcLines.set(npcId, { text, speaker: line.speaker });
+    lastNpcLines.set(npcId, { text, speaker: line.speaker, ...(line.exit ? { exit: true } : {}) });
+    saidSinceChoice.add(npcId);
 }
 
 /**
@@ -154,6 +164,7 @@ export function rememberShownText(npcId, text, tags) {
 /** The player picked a choice: later lines are new, so an echo can never reach back past this. */
 export function rememberPlayerChoice(npcId) {
     if (!npcId) return;
+    saidSinceChoice.delete(npcId);
     const rec = shownLines.get(npcId);
     if (!rec || !rec.list.length) return;
     rec.list.push(CHOICE_MARK);
@@ -163,6 +174,7 @@ export function rememberPlayerChoice(npcId) {
 /** The chat closed on an exit_conversation that was not recorded with a line (tags-only step). */
 export function markClosedByExit(npcId) {
     if (!npcId) return;
+    markGoodbye(npcId);
     const rec = shownLines.get(npcId) || { list: [], exit: false };
     rec.exit = true;
     shownLines.set(npcId, rec);

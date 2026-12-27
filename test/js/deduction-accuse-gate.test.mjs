@@ -362,3 +362,29 @@ test('A2 item 4: after "Accuse" the first punch adds no "counts as accusing" toa
     assert.match(String(t.toasts.at(-1)[0]), /counts as accusing/);
     t.rt.uninstall();
 });
+
+async function punchToast(t, s = 'ded_x') {
+    await settle();
+    const before = t.toasts.length;
+    window.eventDispatcher.emit(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+    return t.toasts.slice(before).map((a) => String(a[0]));
+}
+
+test('a refused accusation does not use up the next first-punch warning', async () => {
+    const t = setup({ accuseAnswer: { ok: false } });
+    confirmWith([true]);
+    assert.equal((await t.rt.startFight('ded_x')).started, false);
+    assert.match((await punchToast(t)).join(), /counts as accusing/);
+    t.rt.uninstall();
+});
+
+test('a mission\'s own accuse text, or a strict case, keeps the first-punch warning', async () => {
+    for (const extra of [{ strings: { accuseConfirm: 'Have it out with <name>?' } }, { rigidity: 'strict' }]) {
+        const t = setup({ strings: extra.strings });
+        if (extra.rigidity) window.gameScenario.social.deduction.stakes = { rigidity: extra.rigidity };
+        confirmWith([true]);
+        assert.deepEqual(await t.rt.startFight('ded_x'), { started: true });
+        assert.match((await punchToast(t)).join(), /counts as accusing/, JSON.stringify(extra));
+        t.rt.uninstall();
+    }
+});

@@ -62,3 +62,13 @@ test('taller screens keep the old layout (message scrolls, buttons stay)', () =>
 test('the confirm focuses its safe button without scrolling the card past the message', () => {
     assert.match(js, /cancelBtn\.focus\(\{ preventScroll: true \}\)/);
 });
+
+test('the X sticks to the top of the scrolling card', () => {
+    const x = rule(shortScreen, '.game-confirm-dialog.game-confirm-scroll > .game-modal-close');
+    assert.match(x, /position:\s*sticky/);
+    assert.match(x, /top:\s*0/);
+});
+
+test('with a clock running, the card leaves the clock\'s height clear', () => {
+    assert.match(shortScreen, /body:has\(#scenario-timer-display:not\(\.hidden\)[^{]*\.game-confirm-scroll\s*\{[^}]*100dvh \/ var\(--hud-zoom, 1\) - 88px/);
+});
