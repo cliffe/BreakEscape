@@ -9,8 +9,10 @@
  * defaults (FIGHT_DEFAULTS) and are starting values for human playtests.
  *
  * Browser globals (saved, never owned): v_turned (the fight starts when it is true and the player is in the room),
- * v_rise_seen (set when the rise starts), v_rams (written at impact), v_cthulhu_down (set at the third hit). The
- * controller never concludes the mission: at the end it emits cfg.endEvent and sets v_cthulhu_down for the scenario.
+ * v_rise_seen (set when the rise starts), v_rams (written at impact), v_cthulhu_down (set once the ending has played
+ * to its end). The controller never concludes the mission: at the end it emits cfg.endEvent and sets v_cthulhu_down
+ * for the scenario. A load with three rams but no v_cthulhu_down plays the ending again from its first beat; a load
+ * with v_cthulhu_down shows the calm sea at once.
  *
  * Post helps come from owned lamp globals (v_lamp_<post> == 'green'): sonar (early call before each sinking),
  * lookout (side call for an off-screen slam), engine (shorter run-up), wheel (shorter coming about), radio (the
@@ -331,15 +333,16 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         atWheel = null;
         env.hold(false);
         try { ui.hideButton(); } catch (e) { /* none */ }
-        env.writeGlobal(cfg.globals.down, true);
         beat = 1;
         view?.beat?.(1);
         enter(S.ENDING, cfg.ms.beats[0] ?? 0);
     };
 
-    const finish = () => {
+    /** seen: the ending had already played to its end before this load, so the view shows the calm sea at once. */
+    const finish = (seen = false) => {
+        env.writeGlobal(cfg.globals.down, true);
         enter(S.DOWN, 0);
-        view?.beat?.(3);
+        view?.beat?.(seen ? 4 : 3);
         setCombatHidden(false);
         env.hold(false);
         if (!endEmitted) { endEmitted = true; env.emit(cfg.endEvent, { rams }); log.push({ t: now(), what: 'end' }); }
@@ -347,7 +350,13 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     const start = () => {
         rams = readRams();
-        if (rams >= cfg.rams || env.readGlobal(cfg.globals.down) === true) { rams = Math.max(rams, cfg.rams); finish(); return; }
+        if (env.readGlobal(cfg.globals.down) === true) { rams = Math.max(rams, cfg.rams); finish(true); return; }
+        if (rams >= cfg.rams) {   // the third ram landed but the ending never finished: play it again from the start
+            view?.damage?.(2);
+            setCombatHidden(true);
+            toEnding();
+            return;
+        }
         if (env.readGlobal(cfg.globals.riseSeen) !== true && rams === 0) {
             env.writeGlobal(cfg.globals.riseSeen, true);   // set when it starts: a reload or knock-out skips it
             helps = lampHelps(env.readGlobal, cfg.lamps, cfg.lampGreen);

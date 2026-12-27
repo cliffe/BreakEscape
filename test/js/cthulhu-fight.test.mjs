@@ -315,7 +315,7 @@ test('a run-up cut short by a knock-out counts no ram', () => {
     assert.equal(w.g.v_rams, undefined);
 });
 
-test('three hits: ending beats, v_cthulhu_down, the end event once; a reload goes straight to the ending', () => {
+test('three hits: ending beats, v_cthulhu_down at its end, the end event once; a later reload shows the calm sea at once', () => {
     const w = onDeck();
     for (let i = 0; i < 3; i++) {
         w.until(S.SINKING);
@@ -324,8 +324,9 @@ test('three hits: ending beats, v_cthulhu_down, the end event once; a reload goe
     }
     assert.equal(w.fight.rams(), 3);
     assert.equal(w.fight.state(), S.ENDING);
-    assert.equal(w.g.v_cthulhu_down, true);
+    assert.notEqual(w.g.v_cthulhu_down, true, 'not down until the ending has played');
     w.run(10000);
+    assert.equal(w.g.v_cthulhu_down, true);
     assert.equal(w.fight.state(), S.DOWN);
     assert.deepEqual(w.calls.emit.map(([e]) => e), ['cthulhu_down']);
     assert.deepEqual(w.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n).slice(0, 3), [1, 2, 3]);
@@ -333,6 +334,22 @@ test('three hits: ending beats, v_cthulhu_down, the end event once; a reload goe
     const r = world({ globals: { ...w.g } });
     r.fight.tick();
     assert.equal(r.fight.state(), S.DOWN);
+    assert.equal(r.calls.emit.length, 1);
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [4], 'calm at once: no replay');
+});
+
+test('a reload after the third ram but before the ending finished plays the ending again from beat 1', () => {
+    const w = onDeck();
+    for (let i = 0; i < 3; i++) { w.until(S.SINKING); w.fight.onFullAhead(); w.run(2050); }
+    assert.equal(w.fight.state(), S.ENDING);
+    const r = world({ globals: { ...w.g } });
+    r.fight.tick();
+    assert.equal(r.fight.state(), S.ENDING);
+    assert.deepEqual(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n), [1]);
+    r.run(10000);
+    assert.equal(r.fight.state(), S.DOWN);
+    assert.deepEqual([...new Set(r.calls.view.filter(([k]) => k === 'beat').map(([, n]) => n))], [1, 2, 3]);
+    assert.equal(r.g.v_cthulhu_down, true);
     assert.equal(r.calls.emit.length, 1);
 });
 
@@ -605,7 +622,7 @@ test('destroy mid-rise and mid-run-up leaves no handler, flag or camera offset',
     }
 });
 
-test('leaving the room in the ending, then coming back, still finishes once', () => {
+test('leaving the room in the ending, then coming back, replays it and finishes once', () => {
     const w = onDeck();
     for (let i = 0; i < 3; i++) { w.until(S.SINKING); w.fight.onFullAhead(); w.run(2050); }
     assert.equal(w.fight.state(), S.ENDING);
@@ -613,7 +630,12 @@ test('leaving the room in the ending, then coming back, still finishes once', ()
     w.run(200);
     w.room(ROOM);
     w.run(200);
+    assert.equal(w.fight.state(), S.ENDING, 'not seen to its end: it plays again from beat 1');
+    w.run(10000);
     assert.equal(w.fight.state(), S.DOWN);
+    assert.equal(w.calls.emit.length, 1);
+    w.room('elsewhere'); w.run(200); w.room(ROOM); w.run(200);
+    assert.equal(w.fight.state(), S.DOWN, 'seen: back in the room it stays calm');
     assert.equal(w.calls.emit.length, 1);
 });
 

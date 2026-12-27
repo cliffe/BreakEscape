@@ -5,7 +5,7 @@
  *   setVisible(bool)   setState(state)    setHeight(rows above the water)   damage(0|1|2)
  *   rise(progress 0..1 | null to close)   recoil()   hit(n)   miss()   runUp(bool)
  *   slamWarn(slam)   slam(slam)   slamCancel(slam)   horn(slam)          slam: { x, y, side } world px
- *   beat(1|2|3)        destroy()          reducedMotion (read-only)
+ *   beat(1|2|3|4: calm at once)   destroy()          reducedMotion (read-only)
  *
  * Now: ART1's close picture (688x384, five layers: base, tentacle_left, tentacle_right, eye_left, eye_right), cropped
  * at a moving waterline behind the bow; the night sky and sea round the deck (cthulhu-scenery.js), broken foam, the
@@ -526,7 +526,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         slamCancel(s) { slams.delete(s); },
         horn(s) { horns.push({ x: s.x, y: s.y, at: now() }); },
         beat(n) {
-            if (n === beatN) return;
+            if (n === beatN && n !== 1) return;   // a beat 1 again (back in the room, or a reload) starts the ending over
+            // beat(4): the ending had finished before this load: the calm sea at once.
             const b = beatsMs();
             endAt = beatN === 0 && n === 3 ? now() : now() - b.slice(0, n - 1).reduce((a, v) => a + v, 0);
             beatN = n; beatAt = now();

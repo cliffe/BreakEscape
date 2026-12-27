@@ -110,3 +110,29 @@ test('camera: reduced motion has no recoil look-up', () => {
     assert.equal(Math.max(...offs), 105);
     v.destroy();
 });
+
+test('ending on load: beat(4) is the calm sea at once (camera stays put); beat(1) again starts the ending over', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const mk = () => {
+        const sc = fakeScene(true), offs = [];
+        sc.cameras.main.followOffset = { x: 3, y: -7 };
+        sc.cameras.main.setFollowOffset = (x, y) => offs.push([x, y]);
+        return { sc, offs };
+    };
+    let t = 1000;
+    const opts = { reducedMotion: false, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 80 }) };
+    const cfg = resolveFightConfig({ room: 'run_deck' });
+    // Seen before: calm, the camera never moves to the fight framing.
+    const a = mk(), va = createCthulhuView(a.sc, cfg, opts);
+    va.setState('down'); va.beat(4); va.setVisible(true);
+    for (let i = 0; i < 6; i++) { t += 300; a.sc.handlers.update(); }
+    assert.deepEqual(a.offs.at(-1), [3, -7], 'calm: no framing, no replay');
+    va.destroy();
+    // Not seen: beats 1, 2, then 1 again (back in the room): the framing holds for a whole ending from there.
+    const b = mk(), vb = createCthulhuView(b.sc, cfg, opts);
+    vb.setVisible(true); t += 500; b.sc.handlers.update();
+    vb.setState('ending'); vb.beat(1); t += 2500; vb.beat(2); t += 2000;
+    vb.beat(1); vb.setState('down');
+    for (let e = 0; e < 8800; e += 400) { t += 400; b.sc.handlers.update(); assert.deepEqual(b.offs.at(-1), [3, 105], 'held: the ending runs again'); }
+    vb.destroy();
+});
