@@ -38,7 +38,7 @@ VAR solheim_asked_k = false
 VAR solheim_beaten_seen = false
 VAR solheim_wronged_seen = false
 VAR solheim_found_seen = false
-VAR solheim_left = false
+VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR solheim_lost_seen = false
 VAR solheim_errand_heard = false
 VAR pq_finale = false
@@ -61,7 +61,10 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 { pq_solheim_beaten and not solheim_beaten_seen: -> after_beaten }
 { pq_solheim_wronged and not solheim_wronged_seen: -> after_wronged }
 { pq_solheim_helped and not solheim_found_seen: -> errand_done }
-{ solheim_done():
+// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+{
+- solheim_done():
+    ~ back = 0
     {
     - pq_solheim_beaten:
         Ingrid Solheim: Nothing more. Go and steer it yourself.
@@ -70,47 +73,64 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
     - else:
         Ingrid Solheim: I'm off watch. Find someone else.
     }
-}
-{ not solheim_done():
-    {
-    - pq_solheim_lost and not solheim_lost_seen:
-        ~ solheim_lost_seen = true
-        ~ solheim_left = false
-        Narrator: After that fight, Ingrid won't take anything from you.
-    - pq_solheim_lost:
-        ~ solheim_left = false
-        Ingrid Solheim: What do you want?
-    - solheim_left:
-        ~ solheim_left = false
-        Ingrid Solheim: Say what you need.
-    }
+- pq_solheim_lost and not solheim_lost_seen:
+    ~ back = 0
+    ~ solheim_lost_seen = true
+    Narrator: After that fight, Ingrid won't take anything from you.
+- pq_solheim_lost:
+    ~ back = 0
+    Ingrid Solheim: What do you want?
+- back == 2:
+    ~ back = 0
+    Ingrid Solheim: {&Say what you need.|Quick. I'm steering.|You again. Keep it short.}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
+// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the job, the log check,
+// the marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 = topics
 + {not pq_solheim_taken and not pq_solheim_lost and not solheim_errand_heard} [Is there anything you need?] -> errand
 + {not pq_solheim_taken and not pq_solheim_lost and solheim_errand_heard} [About the recorder.] -> errand
-+ {not solheim_done() and not solheim_job_heard} [What happened on the Skerry?] -> job
-+ {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me?] -> check_log
-+ {not solheim_done() and se_intel_solheim_e and not solheim_asked_e} [About the engine room.] -> ask_e
-+ {not solheim_done() and se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
-+ {not solheim_done() and se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm.] -> ask_p
-+ {not solheim_done() and se_intel_solheim_k and not solheim_asked_k} [About your kit bag.] -> ask_k
-+ {not solheim_done() and hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah, the engineer, getting on?] -> rumour_brooks
-+ {not solheim_done() and hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid, the lookout?] -> rumour_karimi
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
 + {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder.] -> early
 + {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder.] -> give
++ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
+* {not solheim_done() and not solheim_job_heard} [What happened on the Skerry?] -> job
+* {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me?] -> check_log
++ {not solheim_done() and marks_open()} [Ask about what I've found.] -> marks
++ {not solheim_done() and rumours_open()} [Ask about the others.] -> rumours
 + [I'll leave you to it.]
-    ~ solheim_left = true
-    #exit_conversation
     {
     - solheim_done():
-        Ingrid Solheim: Go.
-    - not pq_solheim_lost:
-        Ingrid Solheim: Shut the door behind you. The wind gets in.
+        Ingrid Solheim: Go. #exit_conversation
+        -> hub.topics
+    - pq_solheim_lost:
+        #exit_conversation
+        -> hub.topics
+    - else:
+        ~ back = 2
+        Ingrid Solheim: Shut the door behind you. The wind gets in. #exit_conversation
+        -> hub
     }
-    -> hub.topics
+
+= marks
+* {se_intel_solheim_e and not solheim_asked_e} [About the engine room.] -> ask_e
+* {se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
+* {se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm.] -> ask_p
+* {se_intel_solheim_k and not solheim_asked_k} [About your kit bag.] -> ask_k
++ [Something else.] -> topics
+
+= rumours
+* {hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah, the engineer, getting on?] -> rumour_brooks
+* {hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid, the lookout?] -> rumour_karimi
++ [Something else.] -> topics
+
+=== function marks_open() ===
+~ return (se_intel_solheim_e and not solheim_asked_e) or (se_intel_solheim_c and not solheim_asked_c) or (se_intel_solheim_p and not solheim_asked_p) or (se_intel_solheim_k and not solheim_asked_k)
+
+=== function rumours_open() ===
+~ return hearsay_dealt and ((not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged) or (not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged))
 
 // Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the recorder.
 === errand ===
@@ -214,7 +234,7 @@ Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
 -> hub.topics
 
 === early ===
-~ solheim_left = true
+~ back = 2
 #exit_conversation
 {
 - not se_intel_solheim_p and not se_intel_solheim_k:
@@ -224,7 +244,7 @@ Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
 - else:
     Narrator: You decide to hold on to it until you've looked in Ingrid's kit bag in the brig.
 }
--> hub.topics
+-> hub
 
 === give ===
 Narrator: You hold out the recorder. #quest:solheim
@@ -282,7 +302,7 @@ Ingrid Solheim: Leave me be.
 ->->
 
 // Opened 3 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
-// closes silently if the fight has not settled either way.
+// otherwise (fight not settled, or the scene already seen) one neutral narrator line, then closes.
 === ko_scene ===
 {
 - pq_solheim_beaten and not solheim_beaten_seen:
@@ -290,6 +310,9 @@ Ingrid Solheim: Leave me be.
     -> caught_speech ->
 - pq_solheim_wronged and not solheim_wronged_seen:
     -> wronged_speech ->
+- else:
+    Narrator: Ingrid is out cold. #exit_conversation
+    -> END
 }
 #exit_conversation
 -> END
