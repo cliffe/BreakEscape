@@ -39,6 +39,108 @@
       "optional": false
     },
     {
+      "id": "lock_bridge_pc",
+      "label": "Bridge PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_feed_viewer",
+      "label": "Feed viewer<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_chart_locker",
+      "label": "Chart-table locker<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_spares_drawer",
+      "label": "Radio spares drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_distress_locker",
+      "label": "Distress locker<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_captain_safe",
+      "label": "Captain's safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_incident_locker",
+      "label": "Incident locker<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_bell_laptop",
+      "label": "Bell's laptop<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_engine_controller",
+      "label": "Engine controller<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_solheim",
+      "label": "Ingrid's kit bag<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_brooks",
+      "label": "Aaliyah's kit bag<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_bell",
+      "label": "Marcus's kit bag<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_ito",
+      "label": "Jun's kit bag<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kit_bag_karimi",
+      "label": "Hamid's kit bag<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lifejacket_locker",
+      "label": "Lifejacket locker<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_comms_box",
+      "label": "Comms box<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_hut_key_box",
+      "label": "Key box<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "bridge",
       "label": "Bridge",
       "kind": "room",
@@ -101,6 +203,91 @@
     {
       "from": "door_run_deck",
       "to": "run_deck",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "lock_bridge_pc",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "lock_feed_viewer",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "lock_chart_locker",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "lock_spares_drawer",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "lock_distress_locker",
+      "soft": false
+    },
+    {
+      "from": "captain_cabin",
+      "to": "lock_captain_safe",
+      "soft": false
+    },
+    {
+      "from": "captain_cabin",
+      "to": "lock_incident_locker",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "lock_bell_laptop",
+      "soft": false
+    },
+    {
+      "from": "engine_room",
+      "to": "lock_engine_controller",
+      "soft": false
+    },
+    {
+      "from": "brig",
+      "to": "lock_kit_bag_solheim",
+      "soft": false
+    },
+    {
+      "from": "brig",
+      "to": "lock_kit_bag_brooks",
+      "soft": false
+    },
+    {
+      "from": "brig",
+      "to": "lock_kit_bag_bell",
+      "soft": false
+    },
+    {
+      "from": "brig",
+      "to": "lock_kit_bag_ito",
+      "soft": false
+    },
+    {
+      "from": "brig",
+      "to": "lock_kit_bag_karimi",
+      "soft": false
+    },
+    {
+      "from": "open_deck",
+      "to": "lock_lifejacket_locker",
+      "soft": false
+    },
+    {
+      "from": "square",
+      "to": "lock_comms_box",
+      "soft": false
+    },
+    {
+      "from": "square",
+      "to": "lock_hut_key_box",
       "soft": false
     },
     {
