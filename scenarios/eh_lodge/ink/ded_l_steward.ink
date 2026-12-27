@@ -484,7 +484,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
 
 // Tide event "lights fail" (S11): where the board is. No key, no gate: the hall is open to everyone.
 === gwen_fuse_board ===
-Gwen Pryce: In the hall, love, on the back wall between the lamps. Push the main switch back up and it should hold.
+Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main switch back up and it should hold.
 -> hub.topics
 
 // 0 normal, 1 fuse going, 2 fuse blown, 3 the town fixed it, 4 the player reset it in the dark, 5 the player reset it in time
