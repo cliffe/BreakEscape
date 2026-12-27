@@ -1,0 +1,25 @@
+{
+  "scenario": "test_tide_run_out",
+  "start_room": "tro_hall",
+  "nodes": [
+    {
+      "id": "tro_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tro_stairs",
+      "label": "Stairs",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "tro_hall",
+      "to": "tro_stairs",
+      "soft": false
+    }
+  ]
+}
