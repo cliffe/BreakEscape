@@ -22,7 +22,7 @@ const cue = (foe, { hit = false, combat = {} } = {}) => {
 test('a hostile beyond the punch gets the cue at the player, once within the gap', () => {
     shown.length = 0;
     const combat = cue({ x: 150, y: 0 });
-    cue({ x: 150, y: 0 }, { combat });
+    assert.equal(PlayerCombat.prototype.cueTooFar.call(combat), false, 'within the gap: quiet, so the facing cue may speak');
     assert.deepEqual(shown, [[0, -40, 'Too far away', 'blocked']]);
     combat.tooFarAt -= 5000;
     cue({ x: 150, y: 0 }, { combat });
@@ -40,5 +40,5 @@ test('no cue with something in the swing, no hostile near, or a hostile within t
 
 test('attack() cues only a fresh throw', () => {
     const src = readFileSync(new URL('../../public/break_escape/js/systems/player-combat.js', import.meta.url), 'utf8');
-    assert.match(src, /if \(thrown && !queued\) this\.cueTooFar\(\);/);
+    assert.match(src, /if \(thrown && !queued && !this\.cueTooFar\(\)\) this\.cueFacingAway\(\);/);
 });

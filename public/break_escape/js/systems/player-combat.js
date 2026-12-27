@@ -39,6 +39,8 @@ export function punchConeHalfAngle() {
 // cueTooFar: how far off a hostile can be and still be what the punch was meant for, and the gap between cues
 const TOO_FAR_NOTICE_RANGE = 200;
 const TOO_FAR_GAP_MS = 4000;
+// cueFacingAway: the gap between "Turn to face them" cues
+const FACING_AWAY_GAP_MS = 2500;
 
 // A press turns to a calm foe only when no hit or chair kick has landed for this long and no fight is on this close (calmFoeToFace)
 const CALM_FACE_AFTER_HIT_MS = 2000;
@@ -290,24 +292,54 @@ export class PlayerCombat {
     this.loneArmed = kind === 'cross';
     const thrown = this.punch(kind);
     if (!thrown) { this.pendingThrow = null; Object.assign(this, before); } // a throw that did not happen spends no carry and arms no credit
-    if (thrown && !queued) this.cueTooFar();
+    if (thrown && !queued && !this.cueTooFar()) this.cueFacingAway();
     if (thrown && window.getTutorialManager) window.getTutorialManager().notifyAttackedInCombatMode();
     return thrown;
   }
 
   /**
    * A press that swings at air while a standing hostile is in sight but beyond the punch says so,
-   * in the damage numbers' floating text over the player, at most once every few seconds.
+   * in the damage numbers' floating text over the player, at most once every few seconds. True when it said so.
    */
   cueTooFar() {
     const now = Date.now();
-    if (now - (this.tooFarAt || 0) < TOO_FAR_GAP_MS || this.swingHasTarget()) return;
+    if (now - (this.tooFarAt || 0) < TOO_FAR_GAP_MS || this.swingHasTarget()) return false;
     const foe = this.nearestHostile(TOO_FAR_NOTICE_RANGE);
     const { player } = window;
     // Within the punch's own length it is an angle or a wall that missed, not the distance
-    if (!foe || Math.hypot(foe.x - player.x, foe.y + (foe._reachDy || 0) - player.y) <= COMBAT_CONFIG.player.punchRange) return;
+    if (!foe || Math.hypot(foe.x - player.x, foe.y + (foe._reachDy || 0) - player.y) <= COMBAT_CONFIG.player.punchRange) return false;
     this.tooFarAt = now;
     window.damageNumbers?.show?.(player.x, player.y - 40, 'Too far away', 'blocked');
+    return true;
+  }
+
+  /**
+   * A press that swings at air while someone it could hit stands within reach to the side or behind says so
+   * ("Turn to face them"), at most once every FACING_AWAY_GAP_MS. Only words: the hit rules, reach and timing are
+   * the same. Not with something already in the swing, after a "Too far away" from the same press (attack() asks
+   * only when that one stayed quiet), or for the tutorial's practice punch. Who counts is who a punch thrown their way would reach (swingReaches, the hit test).
+   */
+  cueFacingAway() {
+    const now = Date.now();
+    const { player } = window;
+    if (!player || now - (this.facingAwayAt || 0) < FACING_AWAY_GAP_MS) return;
+    if (practisingAttack() || this.swingHasTarget()) return;
+    const facing = player.lastDirection || 'down';
+    const hostile = window.npcHostileSystem;
+    let behind = false;
+    for (const roomId in window.rooms || {}) {
+      if (behind) break;
+      if (window.roomDormancy?.isDormant?.(roomId)) continue; // previewed: nothing there can be hit
+      for (const sprite of window.rooms[roomId]?.npcSprites || []) {
+        if (!sprite?.npcId || !sprite.visible || isGone(sprite)) continue;
+        if (hostile?.isNPCNonCombatant?.(sprite.npcId) || hostile?.isNPCKO?.(sprite.npcId)) continue; // a punch passes through them
+        const direction = this.directionTo(sprite);
+        if (direction !== facing && this.swingReaches(sprite, direction)) { behind = true; break; }
+      }
+    }
+    if (!behind) return;
+    this.facingAwayAt = now;
+    window.damageNumbers?.show?.(player.x, player.y - 40, 'Turn to face them', 'blocked');
   }
 
   /** Throw a queued press once the cooldown of the next punch allows it. */
