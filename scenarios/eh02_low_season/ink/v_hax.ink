@@ -7,6 +7,7 @@
 
 VAR village_grade = ""
 VAR v_on_promenade = false
+VAR pq_finale = false
 VAR v_briefing_done = false
 VAR v_debrief_go = false
 
@@ -23,13 +24,14 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 
 === hub ===
 + {v_on_promenade and not v_debrief_go} [I'm ready for the debrief.] -> debrief_warning
-+ {hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
-+ {hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
-+ {hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
-+ {hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
-+ {hx_favour_n < 2} [Should I do the guests favours?] -> favour_hint
-+ {hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
-+ [What happens when I go to bed?] -> bed_hint
++ {not pq_finale and hx_door_n < 2} [Where would I find out who used which door?] -> door_hint
++ {not pq_finale and hx_shoes_n < 2} [How do I tell who went out last night?] -> shoes_hint
++ {not pq_finale and hx_rooms_n < 2} [How do I get into the guest rooms?] -> rooms_hint
++ {not pq_finale and hx_errand_n < 2} [How do I check what someone is really here for?] -> errand_hint
++ {not pq_finale and hx_favour_n < 2} [Should I do the guests favours?] -> favour_hint
++ {not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act?] -> calls_hint
++ {not pq_finale} [What happens when I go to bed?] -> bed_hint
++ {pq_finale and not v_on_promenade} [Where do I go now?] -> night_hint
 + [(Close.)]
     #exit_conversation
     -> hub
@@ -54,7 +56,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 ~ hx_rooms_n += 1
 { hx_rooms_n:
 - 1: Housekeeping gets into every room. So can you, if you borrow what they use.
-- else: Two ways. Housekeeping keeps a pick set on the trolley. Or ask the housekeeper for her master key, with a reason that matches something she already knows to be true.
+- else: Housekeeping keeps a pick set on the trolley. It opens the guest rooms.
 }
 -> hub
 
@@ -78,12 +80,16 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 ~ hx_calls_n += 1
 { hx_calls_n:
 - 1: One odd thing is a bad night. Two of the four is someone who answers to the sea.
-- else: Write down what you've seen in the casebook. Put down only the ones with two marks. Leave the rest alone.
+- else: Check the casebook. Knock out only the ones with two marks. Leave the rest alone.
 }
 -> hub
 
 === bed_hint ===
 Room twelve. The evening ends when you lie down. Anyone you haven't dealt with stays as they are.
+-> hub
+
+=== night_hint ===
+Along the landing to the back stairs, then down to the promenade.
 -> hub
 
 === opening_call ===
@@ -92,7 +98,7 @@ Room twelve. The evening ends when you lie down. Anyone you haven't dealt with s
 Agent HaX: You've arrived. Good. Innsmouth, the hotel on the front, one night.
 Agent HaX: Five people are staying or working there. Between one and three of them answer to something in the sea.
 + [How do I tell which?]
-    Agent HaX: Evidence first. Door logs, shoes, what they're really here for, what's on their desks. Then make your calls.
+    Agent HaX: Evidence first. Door logs, shoes, what they're really here for, what's on their desks.
     Agent HaX: Doing someone a favour shows you who they are. It helps them too, so be sure first.
     -> opening_end
 + [And if I get it wrong?]
@@ -101,7 +107,8 @@ Agent HaX: Five people are staying or working there. Between one and three of th
     -> opening_end
 
 = opening_end
-Agent HaX: When you've done what you can, go to bed in room twelve. Message me if you need a pointer.
+Agent HaX: When you're sure someone is one of them, knock them out. Do it before you go to bed in room twelve.
+Agent HaX: Going to bed ends the evening. Message me if you need a pointer.
 #exit_conversation
 -> DONE
 
@@ -116,15 +123,15 @@ Agent HaX: Along the landing to the back stairs, then down to the promenade.
 // lint: call-knot
 { village_grade:
 - "best": Agent HaX: You got every call right. Look at the beach. Nothing came out of the water for this hotel.
-- "middle": Agent HaX: Most of your calls were right. Not all of them. That's why there's one of them on the shingle.
-- "full": Agent HaX: Too many of your calls were wrong. That's why there are two of them down there.
-- "fed": Agent HaX: Every call went wrong. Get to the bus stop, and don't look at the water.
+- "middle": Agent HaX: You got one or two of them wrong, or left them alone. That's why there's one of them on the shingle.
+- "full": Agent HaX: You got three or four of them wrong, or left them alone. That's why there are two of them down there.
+- "fed": Agent HaX: You got all five wrong. Get to the bus stop, and don't look at the water.
 - else: Agent HaX: You're out. Keep walking.
 }
 -> debrief_warning
 
 === debrief_warning ===
-Agent HaX: Next is the debrief: who you read right, and who you didn't. It closes the case.
+Agent HaX: Next is the debrief: what happened to each of them. It closes the case.
 + {not v_debrief_go} [Run the debrief.]
     #ending_check
     ~ v_debrief_go = true

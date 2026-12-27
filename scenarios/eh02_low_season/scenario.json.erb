@@ -57,7 +57,10 @@ end
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["v_hax"], "observations": "Agent HaX is on speed dial." }
+      "npcIds": ["v_hax"], "observations": "Agent HaX is on speed dial." },
+    { "type": "case-file", "id": "innsmouth_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
+      "observations": "Your casebook. What you find on each guest goes in here.",
+      "minigameData": { "mode": "deduction" } }
   ],
   "globalVariables": {
     "pq_last_bell": false,
@@ -593,7 +596,7 @@ v_objs = {
       "type": "hall_1x2gu", "door_sign": "12 (yours)", "lighting": <%= v_lit.call %>,
       "connections": { "north": "landing_1" },
       "objects": [
-        { "type": "notes", "id": "bed", "name": "Your bed", "takeable": false, "sprite": "bed1", "position": { "x": 4, "y": 2 },
+        { "type": "notes", "id": "bed", "name": "Your bed", "takeable": false, "sprite": "bed_empty", "position": { "x": 4, "y": 2 },
           "observations": "Your bed for the night.",
           "triggerOnInteract": [
             { "type": "confirm_action", "text": "Go to bed? The evening ends. Anyone you have not dealt with stays as they are.",
@@ -608,7 +611,12 @@ v_objs = {
     "room_17": { <%= v_door.call('17', '"north": "landing_2"') %>, "objects": <%= v_objs['room_17'].to_json %> },
     "room_18": { <%= v_door.call('18', '"north": "landing_3"') %>, "objects": <%= v_objs['room_18'].to_json %> },
     "promenade": {
-      "type": "room_eh_lodge_porch", "door_sign": "Promenade", "lighting": <%= v_lit.call %>,
+      "type": "room_eh_lodge_porch", "door_sign": "Promenade",
+      "lighting": { "mode": "on", "ambient": "#5c6c92", "lights": [
+        { "x": 5, "y": 3.5, "color": "#cfe0ff", "radius": 110, "intensity": 0.6 },
+        { "x": 8, "y": 3.5, "color": "#cfe0ff", "radius": 110, "intensity": 0.6 },
+        { "x": 6.5, "y": 7, "color": "#ffd9a0", "radius": 90, "intensity": 0.5 }
+      ] },
       "outdoor": { "openSides": ["east", "west"] },
       "locked": true, "lockType": "password", "requires": <%= v_promenade.to_json %>,
       "connections": { "south": "landing_3" },
