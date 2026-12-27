@@ -5,37 +5,38 @@ VAR pilar_asked_bags = false
 VAR pilar_asked_locker = false
 VAR pilar_ring_given = false
 VAR pilar_key_given = false
-VAR pilar_left = false
+VAR pilar_met = false
+VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 
 === start ===
-{ pilar_left: -> hub }
-{ start > 1:
-    Pilar Ocampo: Back again.
-    -> hub
+{ not pilar_met:
+    ~ pilar_met = true
+    Pilar Ocampo: Brig's empty. Keep it that way if you can.
 }
-Pilar Ocampo: Brig's empty. Keep it that way if you can.
 -> hub
 
 === hub ===
-{ pilar_left:
-    ~ pilar_left = false
-    Pilar Ocampo: Back again.
+{
+- back == 2:
+    ~ back = 0
+    Pilar Ocampo: {&Back again.|What now?|Brig's still empty. What is it?}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
 = topics
-+ {not pilar_asked_bags} [Whose bags are those?] -> bags
-+ {pilar_asked_bags and not pilar_ring_given} [Can I have the bag keys?] -> ring
-+ {not pilar_asked_locker} [What's in the incident locker?] -> locker
-+ {pilar_asked_locker and not pilar_key_given} [Can I open the incident locker?] -> key
-+ [What do you make of the five?]
+* {not pilar_asked_bags} [Whose bags are those?] -> bags
+* {pilar_asked_bags and not pilar_ring_given} [Can I have the bag keys?] -> ring
+* {not pilar_asked_locker} [What's in the incident locker?] -> locker
+* {pilar_asked_locker and not pilar_key_given} [Can I open the incident locker?] -> key
+* [What do you make of the five?]
     Pilar Ocampo: They're crew. I've eaten with all of them for a week. That's all I can tell you, and it's not much.
     -> hub
 + [Thanks.]
-    ~ pilar_left = true
-    #exit_conversation
-    Pilar Ocampo: Mm-hm.
-    -> hub.topics
+    ~ back = 2
+    Pilar Ocampo: Mm-hm. #exit_conversation
+    -> hub
 
 === bags ===
 #set_global:pilar_asked_bags:true
