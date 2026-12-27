@@ -574,7 +574,7 @@ export class TutorialManager {
         const cb = casebook();
         const cbCfg = cb?.casebookConfig?.(window.gameScenario) || null;
         const cbSteps = cbCfg && !cb.isSettled?.(window)
-            ? (cb.buildSteps(cbCfg, { tap, compact: isCompactHud(), followed: !casebookOnly, w: window }) || []) : [];
+            ? (cb.buildSteps(cbCfg, { tap, compact: isCompactHud(), w: window }) || []) : [];
         if (casebookOnly) this.steps = cbSteps;
         else this.steps = cbSteps.concat(this.steps);
         this.hasCasebookSteps = cbSteps.length > 0;
@@ -844,6 +844,7 @@ export class TutorialManager {
         overlay.querySelector('.tutorial-objective-text').textContent = step.objective;
         const shortLine = overlay.querySelector('.tutorial-short');
         if (shortLine) shortLine.textContent = step.short || step.objective;
+        this.applyLive(step);
         if (overlay.dataset) overlay.dataset.place = step.place || 'top';
         if (this.casebookRun) this.updateCasebookLayer(step);
 
@@ -857,12 +858,6 @@ export class TutorialManager {
         const nextButton = overlay.querySelector('.tutorial-next');
         nextButton.style.display = 'none';
         this.clearStepReady();
-        // Only words to read (the closing line): Continue from the start, and no "Done"
-        if (step.manual) {
-            nextButton.style.display = 'inline-block';
-            nextButton.textContent = 'Continue →';
-            this.stepReady = true;
-        }
 
         // Start checking for completion
         this.checkStepCompletion(step, nextButton);
@@ -882,13 +877,14 @@ export class TutorialManager {
             // is open); casebook steps their highlight too. Once done, no highlight: during the "Done"
             // pause it would ask for the action again
             if (this.casebookRun) {
+                this.applyLive(step);
                 this.updateCasebookLayer(step, { done });
                 if (step.casebookStep && !done) this.updateHighlight(step);
                 if (done) return;
             }
 
             let complete = false;
-            try { complete = !step.manual && !!step.checkComplete(); } catch (e) { complete = false; }
+            try { complete = !!step.checkComplete(); } catch (e) { complete = false; }
             if (complete) {
                 done = true;
                 // Step completed!
@@ -919,8 +915,22 @@ export class TutorialManager {
 
     /** Done before it was asked (the opening chat showed the casebook and its key, say). */
     stepAlreadyDone(step) {
-        if (step.manual) return false;
         try { return !!step.checkComplete(); } catch (e) { return false; }
+    }
+
+    /** A casebook step's words for what is on screen now (the laptop over the button, the casebook open on the clue). */
+    applyLive(step) {
+        if (!step?.live || !this.tutorialOverlay) return;
+        let now = null;
+        try { now = step.live(); } catch (e) { now = null; }
+        if (!now) return;
+        const set = (sel, text) => {
+            const el = this.tutorialOverlay.querySelector(sel);
+            if (el && el.textContent !== text) el.textContent = text;
+        };
+        set('.tutorial-instruction', now.instruction);
+        set('.tutorial-objective-text', now.objective);
+        set('.tutorial-short', `${now.instruction} ${now.objective}`);
     }
 
     /** The highlight on the element a casebook step points at (one at a time). */

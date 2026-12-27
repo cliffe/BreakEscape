@@ -1,6 +1,6 @@
 /**
  * Tutorial casebook steps, shown before the basic controls: they teach the casebook, the key,
- * the laptop's OSINT app, a first clue and the difference between found clues and hearsay.
+ * the laptop's OSINT app, a first clue, and what the clue means on the person's row.
  * Opt-in from the scenario's `tutorial.casebook` block; a scenario without it gets exactly the
  * old tutorial (nothing here runs).
  *
@@ -11,8 +11,8 @@
  *   laptop   the laptop has been opened (or OSINT, or a counted clue is already held)
  *   osint    the OSINT browser has been opened (or a counted clue is already held)
  *   lookup   one of the counted clues is held (its se_intel_<fact> global)
- *   review   the casebook has been open while that clue was held, or the board has shown it (ded_seen:)
- *   hearsay  a closing line; it stays until Continue
+ *   review   the casebook opened with that clue held (in this step), then closed again: its words change
+ *            to explain the row (found or told, a row that matches the key) while the casebook is open
  * Steps done early count: the opening chat that ends on the casebook with its key showing has done
  * open and key before the tutorial asks anything. What the poll sees is kept in engine_tutorial_cb_*
  * globals (saved with the game), so a reload carries on. Nothing here grants anything: the clue is an
@@ -24,7 +24,7 @@
 
 const win = () => (typeof window !== 'undefined' ? window : null);
 
-export const STEP_IDS = Object.freeze(['open', 'key', 'laptop', 'osint', 'lookup', 'review', 'hearsay']);
+export const STEP_IDS = Object.freeze(['open', 'key', 'laptop', 'osint', 'lookup', 'review']);
 
 export const FLAGS = Object.freeze({
     opened: 'engine_tutorial_cb_opened',
@@ -38,6 +38,8 @@ export const FLAGS = Object.freeze({
 
 // objective: desktop; objectiveTouch: touch-first devices; objectiveCompact: the phone layout,
 // where the key is a sheet behind the Key bar. Each falls back to the one before it.
+// objectiveCovered: the laptop or OSINT is open over the casebook button. textOpen, objectiveOpen:
+// the review step's words while the casebook is open with the clue in it.
 export const DEFAULT_WORDS = Object.freeze({
     // {culprit} in any line below becomes cfg.culprit (default 'cultist', the scenario's own word)
     culprit: 'cultist',
@@ -51,7 +53,8 @@ export const DEFAULT_WORDS = Object.freeze({
         title: 'Your casebook',
         text: 'Everyone in the case has a row in your casebook. Clues fill the rows.',
         objective: 'Click the highlighted casebook button.',
-        objectiveTouch: 'Tap the highlighted casebook button.'
+        objectiveTouch: 'Tap the highlighted casebook button.',
+        objectiveCovered: 'Close the laptop, then open your casebook.'
     },
     key: {
         title: 'The key',
@@ -79,19 +82,19 @@ export const DEFAULT_WORDS = Object.freeze({
     },
     review: {
         title: 'Clues fill rows',
-        text: "Your clue is now on that person's row.",
-        objective: 'Open your casebook again to see it.',
-        objectiveTouch: 'Tap the casebook button to see it.'
+        text: "Your clue has gone into that person's row.",
+        objective: 'Open your casebook.',
+        objectiveCovered: 'Close the laptop, then open your casebook.',
+        // {match} is the end of the last line: the scenario's verdict word when it has one (verdictNoun.guilty)
+        textOpen: "There's your clue, in their row. Solid means you found it; a pencil mark means "
+            + "someone told you, and it may be wrong. When someone's row matches the key, it says Fits: {match}",
+        objectiveOpen: "Close the casebook when you're ready."
     },
-    hearsay: {
-        title: 'Found or heard',
-        text: 'Clues you find yourself are certain. What people tell you is hearsay, and may be a lie.',
-        objective: 'Press Continue to finish.',
-        objectiveTouch: 'Tap Continue to finish.'
-    }
+    match: 'mark them {verdict}.',
+    matchNoVerdict: "they're one of the people you're after."
 });
 
-const WORD_KEYS = ['title', 'text', 'objective', 'objectiveTouch', 'objectiveCompact'];
+const WORD_KEYS = ['title', 'text', 'objective', 'objectiveTouch', 'objectiveCompact', 'objectiveCovered', 'textOpen', 'objectiveOpen'];
 const PROMPT_KEYS = ['title', 'text', 'yes', 'no'];
 
 const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -115,13 +118,16 @@ export function casebookConfig(scenario) {
     const cfg = raw === true ? {} : raw;
     const named = Array.isArray(cfg.clueFacts) ? cfg.clueFacts.map(str).filter(Boolean) : [];
     const culprit = str(cfg.culprit) || DEFAULT_WORDS.culprit;
+    // The casebook's own word for naming someone (deduction.verdictNoun.guilty), as its mark buttons show it
+    const verdict = str(scenario?.social?.deduction?.verdictNoun?.guilty);
+    const match = verdict ? DEFAULT_WORDS.match.split('{verdict}').join(verdict) : DEFAULT_WORDS.matchNoVerdict;
     const fill = (words) => {
         const out = {};
         const an = /^[aeiou]/i.test(culprit);
         for (const [k, v] of Object.entries(words)) {
             // "a {culprit}" becomes "an imposter" for a word that starts with a vowel
             const line = an ? v.replace(/\b([Aa]) (?=\{culprit\})/g, '$1n ') : v;
-            out[k] = line.split('{culprit}').join(culprit);
+            out[k] = line.split('{culprit}').join(culprit).split('{match}').join(match);
         }
         return out;
     };
@@ -215,8 +221,6 @@ export function clueFindable(w, cfg) {
     return (cfg?.clueFacts || []).length > 0;
 }
 
-const boardShown = (w, facts) => facts.some((f) => globalsOf(w)?.[`ded_seen:${f}`] === true);
-
 // ---------------------------------------------------------------- the tracker
 
 /** Done or declined, or everything the timer records is recorded (the steps still poll for themselves). */
@@ -231,14 +235,12 @@ export function startTracker(w = win(), cfg = casebookConfig(w?.gameScenario), {
     if (!w || !cfg) return null;
     if (w.__tutorialCasebookTracker) return w.__tutorialCasebookTracker;
     const tracker = {
-        reviewed: false,
         timer: null,
         poll() {
             const o = openNow(w);
             if (o.casebook) {
                 setFlag(w, FLAGS.opened);
                 if (keyVisible(w)) setFlag(w, FLAGS.key);
-                if (heldClues(w, cfg).length) tracker.reviewed = true;
             }
             if (o.laptop) setFlag(w, FLAGS.laptop);
             if (o.osint) setFlag(w, FLAGS.osint);
@@ -288,7 +290,7 @@ export function resetProgress(w = win()) {
     }
     // Watch again: what the player does during the relaunched basics counts, as it did the first time
     const t = w?.__tutorialCasebookTracker;
-    if (t) { t.reviewed = false; t.start(); } else startTracker(w);
+    if (t) t.start(); else startTracker(w);
 }
 
 // ---------------------------------------------------------------- highlights
@@ -333,30 +335,41 @@ export function targetFor(id, w = win()) {
  * @param {Object} opts
  * @param {boolean} opts.tap touch-first wording
  * @param {boolean} opts.compact the phone layout (the key is a sheet)
- * @param {boolean} opts.followed other steps come after these, so the last of them does not finish the run
  */
-export function buildSteps(cfg, { tap = false, compact = false, followed = false, w = win() } = {}) {
+export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}) {
     if (!cfg) return [];
     const tracker = () => w?.__tutorialCasebookTracker || startTracker(w, cfg);
     const poll = () => tracker()?.poll?.() || openNow(w);
     const held = () => heldClues(w, cfg);
+    // The review step is done once the casebook has been open with the clue in it during the step
+    // and is closed again: its explanation shows only while it is open, so it is never passed over
+    let sawClue = false;
     const done = {
         open: () => { poll(); return flag(w, FLAGS.opened); },
         key: () => { const o = poll(); return flag(w, FLAGS.key) && !o.casebook; },
         laptop: () => { poll(); return flag(w, FLAGS.laptop) || flag(w, FLAGS.osint) || held().length > 0; },
         osint: () => { poll(); return flag(w, FLAGS.osint) || held().length > 0; },
         lookup: () => { poll(); return held().length > 0; },
-        review: () => { poll(); const h = held(); return h.length > 0 && (!!tracker()?.reviewed || boardShown(w, h)); },
-        hearsay: () => false
+        review: () => {
+            const o = poll();
+            if (o.casebook && held().length > 0) sawClue = true;
+            return sawClue && !o.casebook;
+        }
     };
     const findable = clueFindable(w, cfg);
-    // "Found or heard" is about clues: with no clue steps there has been no clue, so it goes too
-    return STEP_IDS.filter((id) => findable || !(CLUE_STEPS.includes(id) || id === 'hearsay')).map((id) => {
+    return STEP_IDS.filter((id) => findable || !CLUE_STEPS.includes(id)).map((id) => {
         const words = cfg.words[id];
         let objective = words.objective;
         if (tap && words.objectiveTouch) objective = words.objectiveTouch;
         if (compact && words.objectiveCompact) objective = words.objectiveCompact;
-        if (followed) objective = objective.replace(' Continue to finish.', ' Continue.');
+        // The words for what is on screen now: the laptop over the casebook button, or the casebook
+        // open on the clue (review)
+        const live = () => {
+            const o = openNow(w);
+            if (id === 'review' && o.casebook && held().length > 0) return { instruction: words.textOpen, objective: words.objectiveOpen };
+            if ((o.laptop || o.osint) && words.objectiveCovered) return { instruction: words.text, objective: words.objectiveCovered };
+            return { instruction: words.text, objective };
+        };
         return {
             casebookStep: id,
             title: words.title,
@@ -364,10 +377,10 @@ export function buildSteps(cfg, { tap = false, compact = false, followed = false
             objective,
             // the strip (phone, or over the casebook/laptop) shows this one line: the point and the action
             short: `${words.text} ${objective}`,
+            live: words.objectiveCovered || words.textOpen ? live : null,
             // done by doing it: the step moves on by itself (Continue cannot be pressed inside the casebook
-            // with Enter); the closing line is only words, and waits for Continue
-            autoAdvance: id !== 'hearsay',
-            manual: id === 'hearsay',
+            // with Enter)
+            autoAdvance: true,
             target: () => targetFor(id, w),
             checkComplete: done[id]
         };

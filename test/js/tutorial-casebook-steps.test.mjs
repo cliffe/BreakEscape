@@ -1,5 +1,5 @@
 // Tutorial casebook steps (systems/tutorial-casebook.js, wired in tutorial-manager.js and core/game.js):
-// open the casebook, read the key, open OSINT, find a clue, see it on the row, found vs hearsay.
+// open the casebook, read the key, open OSINT, find a clue, see it on the row and what its marks mean.
 // Opt-in from scenario.tutorial.casebook; each step is done by doing it, and steps done early count.
 // Run with: node test/js/tutorial-casebook-steps.test.mjs
 import test from 'node:test';
@@ -197,16 +197,28 @@ test('the lookup step counts only the listed facts; the review needs the caseboo
     assert.equal(by.review.checkComplete(), false);
     openCasebook();
     wideBoard();
+    assert.equal(by.review.checkComplete(), false, 'open on the clue: its words show');
+    closeAll();
     assert.equal(by.review.checkComplete(), true);
     win.__tutorialCasebookTracker.stop();
 });
 
-test('the review also counts the board having shown the clue (ded_seen:)', () => {
+test('the review needs the casebook open on the clue during the step, then closed', () => {
     reset();
     const cfg = cb.casebookConfig(SCENARIO);
     const by = Object.fromEntries(cb.buildSteps(cfg, { w: win }).map((s) => [s.casebookStep, s]));
     g().se_intel_fact_a = true;
     g()['ded_seen:fact_a'] = true;
+    assert.equal(by.review.checkComplete(), false, 'the board seen before the step does not count');
+    assert.equal(by.review.live().objective, 'Open your casebook.');
+    openLaptop();
+    assert.equal(by.review.live().objective, 'Close the laptop, then open your casebook.');
+    closeAll();
+    openCasebook(); wideBoard();
+    assert.equal(by.review.checkComplete(), false);
+    assert.match(by.review.live().instruction, /a pencil mark means someone told you, and it may be wrong/);
+    assert.equal(by.review.live().objective, "Close the casebook when you're ready.");
+    closeAll();
     assert.equal(by.review.checkComplete(), true);
     win.__tutorialCasebookTracker.stop();
 });
@@ -275,7 +287,7 @@ test('a full run puts the casebook steps before the basics; a casebook-only run 
     v.skip();
 });
 
-test('steps done early are left out of the count; five clue steps after the opening', async () => {
+test('steps done early are left out of the count; four clue steps after the opening, the last ends on closing the casebook', async () => {
     reset();
     document.body.innerHTML = '<button id="hud-casebook-button"></button>';
     g().engine_tutorial_cb_opened = true;
@@ -284,12 +296,12 @@ test('steps done early are left out of the count; five clue steps after the open
     t.start(() => {}, { casebookOnly: true });
     const id = () => t.steps[t.currentStep].casebookStep;
     assert.equal(id(), 'laptop', 'open and key were done by the opening');
-    assert.equal(progress(), 'Step 1 of 5');
+    assert.equal(progress(), 'Step 1 of 4');
     assert.equal(g().engine_tutorial_cb_started, true);
     openLaptop();
     await sleep(1100);
     assert.equal(id(), 'osint');
-    assert.equal(progress(), 'Step 2 of 5');
+    assert.equal(progress(), 'Step 2 of 4');
     openOsint();
     await sleep(250);
     const overlay = document.querySelector('.tutorial-overlay');
@@ -298,7 +310,7 @@ test('steps done early are left out of the count; five clue steps after the open
     assert.equal(overlay.dataset.place, 'bottom');
     await sleep(900);
     assert.equal(id(), 'lookup');
-    assert.equal(progress(), 'Step 3 of 5');
+    assert.equal(progress(), 'Step 3 of 4');
     // the player closes OSINT without a clue: nothing is stuck, the step waits
     closeAll();
     await sleep(250);
@@ -306,21 +318,19 @@ test('steps done early are left out of the count; five clue steps after the open
     g().se_intel_fact_a = true;   // found (here or by another route)
     await sleep(1100);
     assert.equal(id(), 'review');
-    assert.equal(progress(), 'Step 4 of 5');
+    assert.equal(progress(), 'Step 4 of 4');
     await sleep(150);
     assert.ok(document.getElementById('hud-casebook-button').classList.contains('tutorial-target'));
     openCasebook();
     wideBoard();
+    await sleep(250);
+    assert.equal(id(), 'review', 'the step stays while the casebook is open');
+    assert.match(document.querySelector('.tutorial-short').textContent, /Solid means you found it/);
+    assert.match(document.querySelector('.tutorial-short').textContent, /Close the casebook when you're ready\.$/);
     await sleep(1100);
-    assert.equal(id(), 'hearsay');
-    assert.equal(progress(), 'Step 5 of 5');
-    assert.equal(document.querySelectorAll('.tutorial-target').length, 0);
-    await sleep(1300);
-    assert.equal(id(), 'hearsay', 'the closing line stays until Continue');
-    assert.equal(document.querySelector('.tutorial-ready').textContent, '', 'never "Done"');
-    assert.match(document.querySelector('.tutorial-short').textContent, /hearsay/);
-    assert.equal(document.querySelector('.tutorial-next').style.display, 'inline-block');
-    document.querySelector('.tutorial-next').click();
+    assert.equal(id(), 'review');
+    closeAll();
+    await sleep(1100);
     assert.equal(t.active, false);
     assert.equal(g().engine_tutorial_cb_done, true);
     assert.ok(!document.body.classList.contains('tutorial-strip-over-minigame'));
@@ -334,7 +344,7 @@ test('a clue found before being asked leaves the laptop and lookup steps out', (
     const t = new TutorialManager();
     t.start(() => {}, { casebookOnly: true });
     assert.equal(t.steps[t.currentStep].casebookStep, 'review');
-    assert.equal(progress(), 'Step 1 of 2');
+    assert.equal(progress(), 'Step 1 of 1');
     t.skip();
 });
 
@@ -399,7 +409,7 @@ test('the casebook prompt uses its own words as text and "No" leaves the basics 
     assert.equal(t.hasDeclinedTutorial(), false);
 });
 
-test('the step total holds for the whole run, and only the last step says "to finish"', async () => {
+test('the step total holds for the whole run, and the casebook steps end on the review', async () => {
     reset();
     const t = new TutorialManager();
     t.start(() => {});
@@ -411,16 +421,14 @@ test('the step total holds for the whole run, and only the last step says "to fi
     t.showStep(2);
     assert.equal(t.steps[t.currentStep].casebookStep, 'review');
     assert.equal(progress(), `Step 6 of ${total}`);
-    const hearsay = t.steps.find((s) => s.casebookStep === 'hearsay');
-    assert.equal(hearsay.objective, 'Press Continue.');
-    assert.ok(!t.steps.some((s) => s !== t.steps.at(-1) && /to finish/.test(s.short)));
+    assert.ok(!t.steps.some((s) => s.manual || s.casebookStep === 'hearsay'), 'no step waits on Continue alone');
     t.showStep(t.steps.length - 1);
     assert.equal(progress(), `Step ${total} of ${total}`);
     t.skip();
     reset();
     const u = new TutorialManager();
     u.start(() => {}, { casebookOnly: true });
-    assert.equal(u.steps.at(-1).objective, 'Press Continue to finish.');
+    assert.equal(u.steps.at(-1).casebookStep, 'review', 'the last step ends on closing the casebook');
     u.skip();
 });
 
@@ -515,11 +523,11 @@ const started = (opts, prepare = () => {}) => {
 };
 
 test('server start state: a new player, a returning player and a clue holder each get the clue steps', () => {
-    const all = ['open', 'key', 'laptop', 'osint', 'lookup', 'review', 'hearsay'];
+    const all = ['open', 'key', 'laptop', 'osint', 'lookup', 'review'];
     assert.deepEqual(started(), [...all, ...BASICS], 'new player');
     assert.deepEqual(started({ casebookOnly: true }), all, 'returning player: casebook only');
     assert.deepEqual(started(undefined, () => { g().se_intel_fact_a = true; }),
-        ['open', 'key', 'review', 'hearsay', ...BASICS], 'already holds the clue');
+        ['open', 'key', 'review', ...BASICS], 'already holds the clue');
 });
 
 test('the clue steps are passed over only when no clue is counted', () => {
