@@ -1558,6 +1558,13 @@ export class PhoneChatMinigame extends MinigameScene {
         const speakLine = firstOpen && speaking
             ? (msg) => this._speakFirstOpenLine(msg, unreadNpc, conversation) : null;
         const stale = () => this.conversation !== conversation;
+        // Answering a ringer call settles the preloaded greeting: nobody sent it as a text, and the
+        // call screen never draws it, so it would stay counted as unread after the call
+        if (this.params?.ringerCall) {
+            let settled = false;
+            for (const m of history) if (m.type === 'npc' && m.preloaded === true && !m.read) { m.read = true; settled = true; }
+            if (settled) this._requestPhoneSync?.();
+        }
         if (callScreenOnly) {
             // First open of a ringer call, or of a voiced mapping that starts a new knot:
             // callViewFrom is history.length, so this slice is empty and the opening types

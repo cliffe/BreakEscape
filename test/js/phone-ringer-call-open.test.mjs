@@ -125,6 +125,22 @@ test('a terminal ringer call does not draw thread history on the call screen', a
     }
 });
 
+test('an answered ringer call settles the preloaded greeting; real texts stay unread', async () => {
+    globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
+    try {
+        const history = [
+            { type: 'npc', text: 'Greeting.', preloaded: true, read: false },
+            { type: 'npc', text: 'A text that arrived.', read: false },
+        ];
+        const { mg } = harness({ history });
+        mg.params = { ringerCall: { id: 'call-1' }, voiced: true, startKnot: 'redirect_live' };
+        await mg.openConversation('the_architect');
+        assert.deepEqual(history.map((m) => m.read), [true, false]);
+    } finally {
+        globalThis.window = dom.window;
+    }
+});
+
 test('a terminal text thread still draws its history', async () => {
     globalThis.window = { breakEscapeConfig: { gameId: 1 }, npcConversationStateManager: null };
     try {
