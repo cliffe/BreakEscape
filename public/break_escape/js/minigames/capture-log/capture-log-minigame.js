@@ -229,6 +229,8 @@ export function armReturn(holderId) {
 
 /** Reopen the device (a trip's returnTo, the return listener). Nothing happens if it left the inventory. */
 export function reopenCaptureLog(holderId) {
+    // The X of a screen in the laptop's frame closes the laptop: the log does not come back
+    if (win().laptopHome?.closingLaptop?.()) return false;
     const holder = findHolder(holderId);
     if (!holder) return false;
     startCaptureLog(holder);
