@@ -22,6 +22,12 @@
  * walkOut.openDoor (true, opt-in) with `to` a room next door ({room, x, y} or a room id): when the player has not
  * opened that lockless room, the walker's own load-only handshake (doors.js openRoomForNpc) gets it served, then it
  * walks to the door, opens it and goes on. A locked or gated door, or a refused handshake: doorway or in-place fade.
+ * walkIn.face (opt-in, a compass name such as "south"): on arrival the NPC turns that way (idle), e.g. a sleepwalker
+ * staring out to sea. Without it the NPC keeps the direction it last walked in, as before.
+ * walkOut.stepOff (opt-in, { dx, dy, ms }): the NPC walks to `to` (a tile; without one, its scenario home), then, with
+ * no path search, steps dx,dy px on (its body off, so a quay edge or a parapet does not stop it) while it fades out
+ * over ms, and is hidden: npc_left how 'walked'. Nobody watching: hidden at once. It never re-plans to a door, and a
+ * hide (setVisible false) on camera lets the step finish. For someone who walks off a quay into the sea.
  * A walker knocked out mid walk stays on the floor where it fell: the promise settles 'ko', with no event.
  * One attacked mid walk, so that it turns hostile, stays in the fight where it stands: 'hostile', with no event
  * (a walk-in never reaches its target). Its home becomes that spot, so the leash and the walk back after the
@@ -55,6 +61,9 @@ export const WALK_ARRIVE_PX = 10;         // a walk-in ends within this of its p
 // out-of-view cell sits on the view edge, so a walker stopping WALK_ARRIVE_PX short of it, or a
 // camera that moves a few px, put it back in view (case e: 4 re-plans, then a fade).
 export const WALK_PICK_DEPTH_PX = 2 * TILE_SIZE;
+// walkIn.face: compass name -> the behaviour's direction names
+const FACE_DIRS = Object.freeze({ south: 'down', north: 'up', east: 'right', west: 'left',
+    'south-east': 'down-right', 'south-west': 'down-left', 'north-east': 'up-right', 'north-west': 'up-left' });
 const PLAYER_DOOR_PX = 2 * TILE_SIZE;   // never step out of the door the player stands in
 const DOOR_OPEN_PX = 1.5 * TILE_SIZE;   // a walker this close to a closed door opens it
 export const DOOR_PASS_HOOK_TIMEOUT_MS = 2000;
@@ -446,12 +455,13 @@ function makeEnv(manager, env) {
         now: () => Date.now(),
         wait: (ms) => new Promise(r => setTimeout(r, ms)),
         stopFade: (sprite) => { if (sprite) scene()?.tweens?.killTweensOf?.(sprite); },
-        fade:(sprite, to, ms) => new Promise((resolve) => {
+        // extra (optional): more tweened props, e.g. { x, y } for walkOut.stepOff
+        fade:(sprite, to, ms, extra = null) => new Promise((resolve) => {
             const tweens = scene()?.tweens;
-            if (!sprite || !tweens?.add) { sprite?.setAlpha?.(to); resolve(); return; }
+            if (!sprite || !tweens?.add) { if (sprite && extra) Object.assign(sprite, extra); sprite?.setAlpha?.(to); resolve(); return; }
             tweens.killTweensOf?.(sprite);
             tweens.add({
-                targets: sprite, alpha: to, duration: ms,
+                targets: sprite, alpha: to, duration: ms, ...(extra || {}),
                 // npc-sprite-style.js adopts an outside alpha as its base: end exactly on it
                 onComplete: () => { sprite.setAlpha?.(to); resolve(); }
             });
@@ -705,12 +715,23 @@ export function installNpcWalk(manager, env = {}) {
 
     function finishIn(w, how, emitted = false) {
         if (w.done) return;
+        faceOnArrival(w);
         if (!emitted) {
             const p = bodyPos(w.behavior);
             emit(`npc_arrived:${w.id}`, { npcId: w.id, x: p.x, y: p.y, owner: 'walk', walk: 'in', how });
         }
         log(`${w.id} walked in (${how})`);
         endWalk(w, how);
+    }
+
+    /** walkIn.face: turn the arrived NPC that way (idle). Not a knocked-out or hostile one. */
+    function faceOnArrival(w) {
+        const dir = FACE_DIRS[w.opts?.face];
+        if (!dir) return;
+        const hs = E.hostile();
+        if (hs?.isNPCKO?.(w.id) || hs?.isNPCHostile?.(w.id)) return;
+        w.behavior.direction = dir;
+        w.behavior.playAnimation?.('idle', dir);
     }
 
     async function chooseSpawn(w, exclude = null, skipAt = null) {
@@ -1120,6 +1141,44 @@ export function installNpcWalk(manager, env = {}) {
         fadeOutAndEnd(w, 'faded');
     }
 
+    // ── walkOut.stepOff: walk to the edge, then step off it while fading ──
+
+    function stepOffOpts(opts) {
+        const s = opts?.stepOff;
+        return s && typeof s === 'object' ? s : null;
+    }
+
+    function beginStepOff(w) {
+        const { behavior, id } = w;
+        w.stepOff = stepOffOpts(w.opts);
+        const to = w.opts.to;
+        const target = (to && typeof to === 'object') ? tileToWorld(to.room || w.homeRoom, to) : homeWorld(id, behavior);
+        const here = bodyPos(behavior);
+        if (!inView(here.x, here.y, behavior.sprite)) { hideAndHome(w, 'walked'); return; }   // nobody sees it go
+        if (!target || dist(here, target) <= WALK_ARRIVE_PX) { stepOffNow(w); return; }
+        w.how = 'walked';
+        w.phase = 'walking';
+        w.lastPos = null;
+        goTo(w, target.x, target.y, { owner: 'walk', silentArrival: true, arriveWithin: WALK_ARRIVE_PX, onArrive: () => stepOffNow(w) });
+    }
+
+    function stepOffNow(w) {
+        if (stopped(w)) return;
+        const { behavior } = w;
+        const sprite = behavior.sprite;
+        behavior.cancelMove?.();
+        const p = bodyPos(behavior);
+        if (!sprite?.visible || !inView(p.x, p.y, sprite)) { hideAndHome(w, 'walked'); return; }
+        const dx = Number(w.stepOff.dx) || 0, dy = Number(w.stepOff.dy) || 0;
+        const ms = Number(w.stepOff.ms) > 0 ? Number(w.stepOff.ms) : WALK_FADE_MS;
+        w.phase = 'fading';
+        w.fadingAt = E.now();
+        if (sprite.body) sprite.body.enable = false;   // the edge's collider must not hold it back
+        if ((dx || dy) && typeof behavior.calculateDirection === 'function') behavior.direction = behavior.calculateDirection(dx, dy);
+        if (dx || dy) behavior.playAnimation?.('walk', behavior.direction);
+        E.fade(sprite, 0, ms, { x: sprite.x + dx, y: sprite.y + dy }).then(() => { if (!endIfDownOrHostile(w)) hideAndHome(w, 'walked'); });
+    }
+
     function walkNPCOut(id, opts = {}) {
         opts = (opts && typeof opts === 'object') ? opts : {};
         const behavior = manager.behaviors?.get?.(id);
@@ -1168,6 +1227,7 @@ export function installNpcWalk(manager, env = {}) {
             fadeOutAndEnd(w, 'faded');
             return w.promise;
         }
+        if (stepOffOpts(opts)) { beginStepOff(w); return w.promise; }
         chooseExit(w)
             .then(exit => beginOut(w, exit))
             .catch(e => { console.warn(`⚠️ walkOut ${id}: exit search failed`, e); fadeOutAndEnd(w, 'faded'); });
@@ -1245,6 +1305,7 @@ export function installNpcWalk(manager, env = {}) {
         }
         w.hideAsked = true;
         if (w.phase === 'fading') return 'fading';
+        if (onCamera && w.stepOff) { log(`${id}: hide asked mid step-off, the step goes on`); return 'fading'; }
         if (onCamera) {
             log(`${id}: walk-out cut short by a hide, fading where it stands`);
             w.behavior.cancelMove?.();
@@ -1261,6 +1322,7 @@ export function installNpcWalk(manager, env = {}) {
         const sprite = behavior.sprite;
         log(`${w.id}: walk-${w.dir} timed out after ${w.timeoutMs} ms`);
         if (cancelIfHiddenIn(w)) return;
+        if (w.dir === 'out' && w.stepOff) { stepOffNow(w); return; }
         if (w.dir === 'out') { behavior.cancelMove?.(); w.phase = 'timeout'; fadeOutAndEnd(w, 'faded'); return; }
         behavior.cancelMove?.();
         if (w.phase === 'choosing') manager.setNPCVisible(w.id, true);
@@ -1285,6 +1347,7 @@ export function installNpcWalk(manager, env = {}) {
         const p = bodyPos(behavior);
         log(`${w.id}: no progress for ${WALK_STALL_MS} ms (stall ${w.stalls}), re-planning`);
         if (cancelIfHiddenIn(w)) return;
+        if (w.dir === 'out' && w.stepOff) { stepOffNow(w); return; }   // short of the edge: step off from here
         if (w.dir === 'out') { behavior.cancelMove?.(); replanOut(w); return; }
         if (w.stalls === 1 && w.resume) { behavior.cancelMove?.(); openWalkerDoor(w); w.resume(); return; }
         if (w.stalls <= 3 && w.how === 'walked' && !inView(p.x, p.y, behavior.sprite)) {
