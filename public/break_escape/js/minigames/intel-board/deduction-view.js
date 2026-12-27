@@ -39,6 +39,11 @@ export function deductionSkin(social) {
     const skin = social?.deduction?.skin;
     return DEDUCTION_SKINS.includes(skin) ? skin : null;
 }
+/** The case's casebook look (social.deduction.casebook): "book" draws the icon board as an open book (deduction-book-view.js).
+    Appearance only. Anything else, or absent, is today's board (returns null, so the root gets no attribute). */
+export function deductionCasebook(social) {
+    return social?.deduction?.casebook === 'book' ? 'book' : null;
+}
 /** The icon art size in px: the one source is icon-art.js (the board shows it at 1x, and at 2x when the board's measured width fits). */
 export const ICON_PX = ICON_ART_PX;
 
@@ -712,6 +717,7 @@ export class DeductionBoard {
         sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
         const skin = deductionSkin(this.social);
         if (skin) sc.root.setAttribute('data-skin', skin);
+        if (deductionCasebook(this.social)) sc.root.setAttribute('data-casebook', 'book');
         sc.gameContainer.appendChild(sc.root);
         this._watchMore();
         this.showView(this.pickView(sc.params.view));
