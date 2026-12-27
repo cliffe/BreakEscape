@@ -534,9 +534,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
 
         for (const [s, rec] of slams) {
             const kk = Math.min(1, (t - rec.at) / (cfg.ms?.slamWarn ?? 1500));
-            const size = Math.round(32 + 32 * kk);
-            deck.fillStyle(C.shadow, 0.25 + 0.35 * kk);
-            for (let yy = -size / 2; yy < size / 2; yy += 2) for (let xx = -size / 2; xx < size / 2; xx += 2) if (((xx + yy) >> 1) & 1) deck.fillRect(s.x + xx, s.y + yy, 2, 2);
+            drawSlamMark(s, kk);
             const tipH = reduced ? 40 : Math.round(40 * kk);   // the tip at the rail, held still under reduced motion
             const rx = s.side === 'port' ? o.x + 24 : o.x + (room()?.map?.widthInPixels ?? 512) - 24;
             deck.fillStyle(C.tentacle, 1);
@@ -544,6 +542,39 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         }
         horns = horns.filter((h) => t - h.at < 500);
         for (const h of horns) { deck.lineStyle(2, C.foam, 1 - (t - h.at) / 500); deck.strokeCircle(h.x, h.y, 10 + (t - h.at) / 10); }
+    };
+
+    /**
+     * Where the tentacle will land: a wet black shadow on the deck, 32 -> 64 px as the warning runs (kk 0..1).
+     * Solid rows with a ragged edge (fixed per slam, so it does not crawl), a pale wet rim so it reads apart from
+     * the dark puddles painted in the room, and two glints. Nothing in it moves except the growth, so reduced motion
+     * shows the same mark.
+     */
+    const drawSlamMark = (s, kk) => {
+        const r = Math.round(16 + 16 * kk);
+        const seed = Math.round(s.x * 3 + s.y * 7);
+        const x0 = Math.round(s.x / 2) * 2, y0 = Math.round(s.y / 2) * 2;
+        const rows = [];
+        for (let yy = -r; yy < r; yy += 2) {
+            const v = (yy + 1) / r;
+            const jag = 2 * Math.floor(hash(seed + yy, 91) * 3) - 2;     // -2, 0 or +2 px, per row
+            const hw = Math.max(0, 2 * Math.round((r * Math.sqrt(Math.max(0, 1 - v * v)) * 1.15 + jag) / 2));
+            if (hw > 0) rows.push([y0 + yy, hw]);
+        }
+        deck.fillStyle(C.wet, 0.35 + 0.25 * kk);                       // the wet rim, 2 px out from the shadow
+        for (const [y, hw] of rows) deck.fillRect(x0 - hw - 2, y, hw * 2 + 4, 2);
+        if (rows.length) { const [ya, wa] = rows[0], [yb, wb] = rows[rows.length - 1]; deck.fillRect(x0 - wa, ya - 2, wa * 2, 2); deck.fillRect(x0 - wb, yb + 2, wb * 2, 2); }
+        deck.fillStyle(C.shadow, 0.7 + 0.25 * kk);                      // the shadow, solid
+        for (const [y, hw] of rows) deck.fillRect(x0 - hw, y, hw * 2, 2);
+        deck.fillStyle(0x000000, 0.5 + 0.3 * kk);                       // a darker heart, about half the size
+        const ri = r * 0.6;
+        for (let yy = -ri; yy < ri; yy += 2) {
+            const v = (yy + 1) / ri, hw = 2 * Math.round(ri * Math.sqrt(Math.max(0, 1 - v * v)) * 1.15 / 2);
+            if (hw > 0) deck.fillRect(x0 - hw, y0 + 2 * Math.round(yy / 2), hw * 2, 2);
+        }
+        deck.fillStyle(C.wet, 0.8);                                     // two wet glints
+        deck.fillRect(x0 - Math.round(r * 0.45 / 2) * 2, y0 - Math.round(r * 0.4 / 2) * 2, 4, 2);
+        deck.fillRect(x0 + Math.round(r * 0.3 / 2) * 2, y0 + Math.round(r * 0.35 / 2) * 2, 2, 2);
     };
 
     /** The fight itself: his picture at its height, damage, recoil drops, foam, the bow spray. */
