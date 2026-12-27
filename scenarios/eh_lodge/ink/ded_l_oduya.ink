@@ -308,7 +308,7 @@ Delphine Oduya: I've had practice. I've sat through a great many lectures I paid
 { not ded_l_oduya_cold and not oduya_went_cold:
     ~ se_influence(5, "talk")
 }
-Delphine Oduya: The members buy books, and the library sells off duplicates. Most of them think the old sea stories are charming nonsense.
+Delphine Oduya: The members buy books, and the library sells off duplicates. Most of them think the old sea stories are charming nonsense. They still buy them.
 Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coast.
 -> hub.topics
 

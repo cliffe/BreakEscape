@@ -309,7 +309,7 @@ Prof. Harriet Quayle: I introduced him, then retired in here. My knees and the h
 { not ded_l_quayle_cold and not quayle_went_cold:
     ~ se_influence(5, "talk")
 }
-Prof. Harriet Quayle: Eleven years. Long enough to know every leak in the roof. We study sea-lore here. What members believe is their own business.
+Prof. Harriet Quayle: Eleven years. Long enough to know every leak in the roof, and which members cause them.
 Prof. Harriet Quayle: And one book to show for it. Nobody here has read it, of course.
 Prof. Harriet Quayle: Gwen has my cane in the cloakroom. I manage without it, at the pace of a glacier with opinions.
 -> hub.topics
