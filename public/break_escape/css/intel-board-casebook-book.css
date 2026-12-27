@@ -306,7 +306,7 @@
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-row > .ded-markcell .ded-stamp-noun { display: none; }
 
 /* the person page's rows are not buttons: nothing opens from them */
-:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue .ded-book-cluebtn { cursor: default; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue .ded-book-cluebtn { box-sizing: border-box; cursor: default; }
 
 /* the marked star is 32px art, drawn at 32px on the tile's lower corner (the "new" square has the upper one) */
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-tile .ded-badge[src$="/star.png"] { width: 32px; height: 32px; top: auto; bottom: -8px; right: -8px; image-rendering: pixelated; }
@@ -322,6 +322,13 @@
     :root .ded-root[data-casebook="book"] .ded-book-row { grid-template-columns: minmax(0, 1fr) auto 80px; gap: 6px; }
     :root .ded-root[data-casebook="book"] .ded-book-cluename { font-size: 16px; line-height: 20px; }
     :root .ded-root[data-casebook="book"] .ded-book-cluebtn .ded-copies { font-size: 16px; line-height: 16px; min-width: 32px; }
+    /* the 64px faces need the room back from the gaps, so names are not cut */
+    :root .ded-root[data-casebook="book"] .ded-book-page { padding-left: 10px; padding-right: 10px; }
+    :root .ded-root[data-casebook="book"] .ded-book-who { gap: 6px; padding-left: 0; }
+    :root .ded-root[data-casebook="book"] .ded-book-tiles,
+    :root .ded-root[data-casebook="book"] .ded-tilegroup,
+    :root .ded-root[data-casebook="book"] .ded-book-headtiles,
+    :root .ded-root[data-casebook="book"] .ded-book-head { gap: 4px; }
     /* the person header: face and name on one line, the verdict buttons on the next */
     :root .ded-root[data-casebook="book"] .ded-book-phead { grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; }
     :root .ded-root[data-casebook="book"] .ded-book-phead > .ded-book-marks { grid-column: 1 / -1; justify-self: start; }
