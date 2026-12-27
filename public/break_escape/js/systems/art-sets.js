@@ -256,6 +256,41 @@ export const ART_SETS = {
             image('camp_t_table', 'art_holding/camp_t/objects/camp_t_table.png'),
         ],
     },
+    // ---------------------------------------------------------------------------------------------------------------
+    // Missions 5 and 6, server room repaints. `sprites: []` for the same reason as mission 1.
+    // ---------------------------------------------------------------------------------------------------------------
+    m05_server: {
+        note: 'm05 server room (quantum lab); gallery scenarios/test_art_m05_m06_servers',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_qdc_servers_art', 'rooms/room_qdc_servers_art.json'),
+            image('camp_p_qdc', 'art_holding/camp_p/room_qdc_servers_art.png'),
+            image('camp_c_cable_nest', 'art_holding/camp_c/objects/camp_c_cable_nest.png'),
+            image('camp_p_air_cooler', 'art_holding/camp_p/objects/camp_p_air_cooler.png'),
+            image('camp_p_cabinet_beige', 'art_holding/camp_p/objects/camp_p_cabinet_beige.png'),
+            image('camp_p_cabinet_grey', 'art_holding/camp_p/objects/camp_p_cabinet_grey.png'),
+            image('camp_p_gas_cylinder', 'art_holding/camp_p/objects/camp_p_gas_cylinder.png'),
+            image('camp_p_power_cabinet', 'art_holding/camp_p/objects/camp_p_power_cabinet.png'),
+            image('camp_p_rack_ajar', 'art_holding/camp_p/objects/camp_p_rack_ajar.png'),
+            image('camp_p_rack_lit', 'art_holding/camp_p/objects/camp_p_rack_lit.png'),
+        ],
+    },
+    m06_server: {
+        note: 'm06 server room (crypto exchange); gallery scenarios/test_art_m05_m06_servers',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_hce_servers_art', 'rooms/room_hce_servers_art.json'),
+            image('camp_p_hce', 'art_holding/camp_p/room_hce_servers_art.png'),
+            image('camp_c_cable_nest', 'art_holding/camp_c/objects/camp_c_cable_nest.png'),
+            image('camp_c_fan', 'art_holding/camp_c/objects/camp_c_fan.png'),
+            image('camp_p_air_cooler', 'art_holding/camp_p/objects/camp_p_air_cooler.png'),
+            image('camp_p_banner', 'art_holding/camp_p/objects/camp_p_banner.png'),
+            image('camp_p_rack_frame', 'art_holding/camp_p/objects/camp_p_rack_frame.png'),
+            image('camp_p_rack_gpu', 'art_holding/camp_p/objects/camp_p_rack_gpu.png'),
+            image('camp_p_rack_open', 'art_holding/camp_p/objects/camp_p_rack_open.png'),
+            image('camp_p_rack_patch', 'art_holding/camp_p/objects/camp_p_rack_patch.png'),
+        ],
+    },
 };
 
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);

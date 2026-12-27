@@ -1,0 +1,91 @@
+{
+  "scenario": "test_art_m05_m06_servers",
+  "start_room": "lobby_a",
+  "nodes": [
+    {
+      "id": "lobby_a",
+      "label": "Lobby A",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lobby_b",
+      "label": "Lobby B",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "m06_south",
+      "label": "Crypto exchange servers",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "m05_north",
+      "label": "Quantum lab servers",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "end_a",
+      "label": "End A",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "m05_south",
+      "label": "Quantum lab servers B",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "m06_north",
+      "label": "Crypto exchange servers B",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "end_b",
+      "label": "End B",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "lobby_a",
+      "to": "lobby_b",
+      "soft": false
+    },
+    {
+      "from": "lobby_a",
+      "to": "m06_south",
+      "soft": false
+    },
+    {
+      "from": "m06_south",
+      "to": "m05_north",
+      "soft": false
+    },
+    {
+      "from": "m05_north",
+      "to": "end_a",
+      "soft": false
+    },
+    {
+      "from": "lobby_b",
+      "to": "m05_south",
+      "soft": false
+    },
+    {
+      "from": "m05_south",
+      "to": "m06_north",
+      "soft": false
+    },
+    {
+      "from": "m06_north",
+      "to": "end_b",
+      "soft": false
+    }
+  ]
+}

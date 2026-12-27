@@ -1,0 +1,127 @@
+{
+  "scenario_brief": "Art gallery: the mission 5 and mission 6 server room repaints. Nothing to solve; walk every door.",
+  "endGoal": "Walk both server rooms from each side.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "lobby_a",
+  "startItemsInInventory": [],
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent 0x00",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 10
+    }
+  },
+  "rooms": {
+    "lobby_a": {
+      "type": "room_office",
+      "door_sign": "Lobby A",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "lobby_b",
+        "north": "m06_south"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "m06_south": {
+      "type": "room_hce_servers_art",
+      "door_sign": "Crypto exchange servers",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "lobby_a",
+        "north": "m05_north"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "m05_north": {
+      "type": "room_qdc_servers_art",
+      "door_sign": "Quantum lab servers",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "m06_south",
+        "north": "end_a"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "end_a": {
+      "type": "room_office",
+      "door_sign": "End A",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "m05_north"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "lobby_b": {
+      "type": "room_office",
+      "door_sign": "Lobby B",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "lobby_a",
+        "north": "m05_south"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "m05_south": {
+      "type": "room_qdc_servers_art",
+      "door_sign": "Quantum lab servers B",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "lobby_b",
+        "north": "m06_north"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "m06_north": {
+      "type": "room_hce_servers_art",
+      "door_sign": "Crypto exchange servers B",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "m05_south",
+        "north": "end_b"
+      },
+      "objects": [],
+      "npcs": []
+    },
+    "end_b": {
+      "type": "room_office",
+      "door_sign": "End B",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "m06_north"
+      },
+      "objects": [],
+      "npcs": []
+    }
+  }
+}
