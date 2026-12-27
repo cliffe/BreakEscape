@@ -106,6 +106,28 @@ test('the dim variant is first in every ground-floor room and darkens them only 
     for (const id of DIM_ROOMS) assert.match(ROOMS[id].lighting.variants[0].condition, /tide_lights_cost/, `${id}: first variant`);
 });
 
+test('lights out: every dim room is dark with the phone light free to show; otherwise the block is untouched', () => {
+    // lighting.js resolveRoomLighting: the block with the first holding variant merged over it.
+    const resolve = (id, g) => {
+        const { variants = [], ...base } = ROOMS[id].lighting;
+        const v = variants.find((x) => evaluateGlobalCondition(x.condition, g));
+        return { base, cfg: v ? { ...base, ...v } : base };
+    };
+    for (const id of DIM_ROOMS) {
+        const { base, cfg } = resolve(id, fresh(DARK));
+        assert.equal(cfg.mode, 'dark', id);
+        assert.equal(cfg.darkAmbient, '#5e5a6e', id);
+        // player-torch.js hides the phone in a playerLantern room
+        assert.equal(cfg.playerLantern, undefined, id);
+        // lights that stay on: fire-lit rooms keep theirs, the rest go out
+        if (id === 'lodge_library') assert.deepEqual(cfg.lights, base.lights, id);
+        else assert.deepEqual(cfg.lights, [], id);
+        const lit = resolve(id, fresh(WARNED));
+        assert.deepEqual(lit.cfg, { ...lit.base }, id);
+        assert.deepEqual(resolve(id, fresh({ ...DARK, tide_lights_reset: true })).cfg, lit.base, `${id}: after the reset`);
+    }
+});
+
 test('handled: before the blackout the board asks for the fix task, and the server confirmation says so and sets saved', () => {
     const g = fresh(WARNED);
     assert.deepEqual(useBoard(g), { said: [], tasks: ['tide_lights_fixed'] });
