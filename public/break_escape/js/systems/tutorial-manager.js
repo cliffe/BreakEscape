@@ -866,8 +866,9 @@ export class TutorialManager {
             }
             // Casebook steps keep their highlight and layer up to date while the step is shown
             if (step.casebookStep) {
-                this.updateCasebookLayer(step);
-                this.updateHighlight(step);
+                // Once done, no highlight: during the "Done" pause it would ask for the action again
+                this.updateCasebookLayer(step, { done });
+                if (!done) this.updateHighlight(step);
             }
             if (done) return;
 
@@ -930,7 +931,7 @@ export class TutorialManager {
      * and toast and clue cards are kept off that element too. The scene's shell gets padding the strip's
      * height, so its last row can still be scrolled clear.
      */
-    updateCasebookLayer(step) {
+    updateCasebookLayer(step, { done = false } = {}) {
         const overlay = this.tutorialOverlay;
         if (!overlay?.classList) return;
         let over = false;
@@ -950,7 +951,7 @@ export class TutorialManager {
             return;
         }
         let target = this.highlighted;
-        if (!target) { try { target = step.target?.() || null; } catch (e) { target = null; } }
+        if (!target && !done) { try { target = step.target?.() || null; } catch (e) { target = null; } }
         // A new step, a scene opened or closed, or a new target: back to the usual end. Otherwise the
         // strip stays where it is, so it never hops between the two while nothing has changed
         const key = `${this.currentStep}|${over}`;

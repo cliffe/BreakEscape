@@ -467,3 +467,18 @@ test('with no findable clue the clue steps are passed over; a held clue keeps th
     g().se_intel_fact_a = true;
     assert.deepEqual(ids(cb.casebookConfig(win.gameScenario)), cb.STEP_IDS);
 });
+
+test('no highlight comes back during the "Done" pause', async () => {
+    reset();
+    document.body.innerHTML = '<button id="hud-casebook-button"></button>';
+    g().engine_tutorial_cb_opened = true;
+    const t = new TutorialManager();
+    t.start(() => {}, { casebookOnly: true });
+    openCasebook(); wideBoard();
+    await sleep(350);
+    closeAll();   // the key step is now done, and its target would be the HUD button again
+    await sleep(400);
+    assert.equal(t.steps[t.currentStep].casebookStep, 'key', 'still in the pause');
+    assert.equal(document.querySelectorAll('.tutorial-target').length, 0);
+    t.skip();
+});
