@@ -309,6 +309,8 @@ const MISSIONS = ['m01_first_contact', 'm02_ransomed_trust', 'm03_ghost_in_the_m
     'm05_insider_trading', 'm06_follow_the_money', 'm07_architects_gambit', 'm08_the_mole', 'm09_digital_archaeology',
     'm10_full_disclosure'];
 const GALLERY = 'test_art_hold_camp_i';
+const M01_GALLERY = 'test_art_m01_rooms';
+const M01_SETS = ['camp_i', 'm01_reception', 'm01_it', 'm01_server', 'm01_break', 'm01_stores', 'm01_manager', 'm01_kevin', 'm01_maya'];
 const skip = rubySync(['-e', 'require "json"'], { encoding: 'utf8' }).status !== 0 ? 'ruby is not available' : false;
 let rendered = {};
 if (!skip) {
@@ -317,7 +319,7 @@ require 'json'
 require 'erb'
 require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
 out = {}
-${JSON.stringify([...MISSIONS, GALLERY])}.each do |d|
+${JSON.stringify([...MISSIONS, GALLERY, M01_GALLERY])}.each do |d|
   out[d] = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(File.join(${JSON.stringify(join(root, 'scenarios'))}, d, 'scenario.json.erb')), {}))
 end
 puts JSON.generate(out)`;
@@ -352,6 +354,21 @@ test(`${GALLERY}: the gallery queues exactly camp_i's files`, { skip }, () => {
     }
     assert.deepEqual(art.artSetsForRoom(sc.rooms.hall_one), ['camp_i']);
     assert.deepEqual(art.artSetsForRoom(sc.rooms.lobby), []);
+});
+
+test(`${M01_GALLERY}: the gallery queues exactly the m01 sets' files, each key once`, { skip }, () => {
+    const view = bootstrapOf(rendered[M01_GALLERY]);
+    assert.deepEqual(art.artSetsForScenario(view).sort(), [...M01_SETS].sort());
+    const want = art.filesForSets(M01_SETS).map(f => f.key).sort();
+    assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+});
+
+test('an m01 set is chosen by its room type only, not by a scenario that merely places one of its pictures', () => {
+    for (const f of art.filesForSets(M01_SETS)) {
+        if (f.kind !== 'image') continue;
+        const sc = { rooms: { a: { type: 'room_office', objects: [{ type: f.key }] } }, startItemsInInventory: [{ type: 'notes', sprite: f.key }] };
+        assert.deepEqual(art.artSetsForScenario(sc), [], f.key);
+    }
 });
 
 for (const m of MISSIONS) {

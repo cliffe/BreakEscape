@@ -1,0 +1,270 @@
+{
+  "scenario_id": "test_art_m02_rooms",
+  "scenario_name": "Art gallery: mission 2 new rooms",
+  "scenario_brief": "Art gallery: the six new rooms for mission 2, with stand-in rooms so that every door is joined. Nothing to solve.",
+  "endGoal": "Look around.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "reception_lobby",
+  "startItemsInInventory": [],
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on",
+    "darkAmbient": "#1c2234"
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 12
+    }
+  },
+  "rooms": {
+    "reception_lobby": {
+      "type": "room_hospital_reception",
+      "door_sign": "Reception",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "ward_vestibule"
+      }
+    },
+    "ward_vestibule": {
+      "type": "room_m02_ward_vestibule_art",
+      "door_sign": "Vestibule",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "reception_lobby",
+        "east": "ward_approach"
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "gallery_card",
+          "name": "Card",
+          "takeable": false,
+          "readable": true,
+          "text": "Gallery note.",
+          "observations": "A stand-in for a mission object.",
+          "position": {
+            "x": 2.25,
+            "y": 3.7
+          }
+        }
+      ]
+    },
+    "ward_approach": {
+      "type": "room_m02_ward_approach_art",
+      "door_sign": "Approach",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "ward_vestibule",
+        "north": "hospital_ward"
+      }
+    },
+    "hospital_ward": {
+      "type": "room_hospital_ward",
+      "door_sign": "Ward",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "ward_approach",
+        "west": "ward_hall",
+        "east": "emergency_equipment_storage"
+      }
+    },
+    "emergency_equipment_storage": {
+      "type": "room_hospital_storage_1x1gu",
+      "door_sign": "Storage",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "hospital_ward"
+      }
+    },
+    "ward_hall": {
+      "type": "room_m02_ward_hall_art",
+      "door_sign": "Ward Hall",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "hospital_ward",
+        "north": "office_corridor"
+      }
+    },
+    "office_corridor": {
+      "type": "room_m02_corridor_art",
+      "door_sign": "Office Corridor",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "ward_hall",
+        "north": "staff_room",
+        "west": "security_office"
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "stand_corridor",
+          "name": "Stand-in: corridor note",
+          "takeable": false,
+          "readable": true,
+          "text": "Gallery note.",
+          "observations": "A stand-in for a mission object.",
+          "position": {
+            "x": 4,
+            "y": 3
+          }
+        }
+      ],
+      "npcs": [
+        {
+          "id": "stand_guard",
+          "displayName": "Stand-in guard",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3.5
+          },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/len_talk.png",
+          "behavior": {
+            "patrol": {
+              "enabled": true,
+              "speed": 40,
+              "waypoints": [
+                {
+                  "x": 3,
+                  "y": 3.5
+                },
+                {
+                  "x": 7.5,
+                  "y": 3.5
+                }
+              ]
+            }
+          },
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+        }
+      ]
+    },
+    "staff_room": {
+      "type": "room_hospital_staff",
+      "door_sign": "Staff Room",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "office_corridor",
+        "north": "dr_kim_office",
+        "west": "conference_room",
+        "east": "it_department"
+      }
+    },
+    "security_office": {
+      "type": "room_m02_security_art",
+      "door_sign": "Security Office",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "office_corridor",
+        "west": "server_room"
+      },
+      "objects": [
+        {
+          "type": "hq_desk_safe1",
+          "id": "stand_safe",
+          "name": "Stand-in: wall safe",
+          "position": {
+            "x": 0.35,
+            "y": 0.7
+          },
+          "takeable": false,
+          "observations": "A stand-in for a mission object."
+        },
+        {
+          "type": "notes",
+          "id": "stand_sec_note",
+          "name": "Stand-in: security note",
+          "takeable": false,
+          "readable": true,
+          "text": "Gallery note.",
+          "observations": "A stand-in for a mission object.",
+          "position": {
+            "x": 6,
+            "y": 6
+          }
+        }
+      ]
+    },
+    "server_room": {
+      "type": "room_hospital_servers",
+      "door_sign": "Server Room",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "security_office"
+      }
+    },
+    "dr_kim_office": {
+      "type": "room_m02_kim_art",
+      "door_sign": "Dr Kim's Office",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "south": "staff_room"
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "stand_kim_note",
+          "name": "Stand-in: office note",
+          "takeable": false,
+          "readable": true,
+          "text": "Gallery note.",
+          "observations": "A stand-in for a mission object.",
+          "position": {
+            "x": 5,
+            "y": 6
+          }
+        }
+      ]
+    },
+    "conference_room": {
+      "type": "room_hospital_meeting",
+      "door_sign": "Conference Room",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "east": "staff_room"
+      }
+    },
+    "it_department": {
+      "type": "room_hospital_office_it",
+      "door_sign": "IT Department",
+      "lighting": {
+        "mode": "on"
+      },
+      "connections": {
+        "west": "staff_room"
+      }
+    }
+  }
+}
