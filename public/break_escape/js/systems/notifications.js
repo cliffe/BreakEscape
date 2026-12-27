@@ -2155,6 +2155,9 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.removeAttribute('inert');
             overlay.removeAttribute('aria-hidden');
             overlay.style.display = '';
+            // It opens again now: a warning raised during the call was up before it, so must not cover it
+            // (hud-lanes.js; its observer stamps added nodes only, so the stamp is set here)
+            overlay._hudOpenedAt = Date.now();
             overlay.classList.add('game-confirm-overlay');
             unregister = register();
             try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }

@@ -113,3 +113,35 @@ test('1280x720: with room beside the examine the warning up before it shows, cle
   for (const b of [d.x, d.title, d.body]) assert.ok(!touches(box, b), `${JSON.stringify(box)} over ${b}`);
   r.stop();
 });
+
+test('844x390: a popup set aside for a call and restored is not covered by a warning raised during the call', async () => {
+  const r = rig(844, 390);
+  globalThis.window = r.win;
+  globalThis.document = r.doc;
+  try {
+    // loaded here: the module wants a window as it loads
+    const { gameDisplay } = await import('../../public/break_escape/js/systems/notifications.js');
+    const closed = gameDisplay('Body text', 'Case file');
+    const ov = r.doc.querySelector('.game-display-overlay');
+    ov._r = [0, 0, 844, 390];
+    ov.querySelector('.game-modal-close')._r = SIDEWAYS.x;
+    ov.querySelector('.game-display-title')._r = SIDEWAYS.title;
+    ov.querySelector('.game-display-body')._r = SIDEWAYS.body;
+    await r.tick();
+    assert.ok(ov._gameDisplayAside());
+    await r.tick();
+    const t = r.toast('warning', Date.now());
+    applyLanes(r.doc, r.win);
+    assert.ok(!held(t), 'shown during the call');
+    await r.tick();
+    assert.ok(ov._gameDisplayRestore());
+    applyLanes(r.doc, r.win);
+    assert.ok(held(t), 'held once the popup is back, not over its title and text');
+    ov._gameDisplayClose();
+    await closed;
+  } finally {
+    r.stop();
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
