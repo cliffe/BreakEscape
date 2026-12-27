@@ -23,6 +23,8 @@ import { bookRows, clueText } from './casebook-entries.js';
 
 const UI = '/break_escape/assets/ui/';
 /** The fold: a phone, or a short landscape screen, gets one page. */
+/** The book's faces are drawn at whole-number scales set by its stylesheet (1x, 2x, 3x). */
+const BIG_FACE = { scaled: true };
 export const BOOK_NARROW_QUERY = '(max-width: 1000px), (max-height: 560px)';
 const narrowNow = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(BOOK_NARROW_QUERY).matches;
 
@@ -237,7 +239,7 @@ function ledger(book, ctx, msgs) {
         const open = ctx.bs.person === s;
         const card = h('li', { class: `ded-card ded-book-row${open ? ' is-open' : ''}`, 'data-suspect': s, 'data-full': String(!!r.full) });
         const who = h('button', { type: 'button', class: 'ded-book-who', 'data-control': `person-${s}`, 'aria-pressed': String(open) },
-            headshot(s, handlers.social), h('span', { class: 'ded-card-who' }, h('span', { class: 'ded-name', text: sx.name }), sx.role ? h('span', { class: 'ded-role', text: sx.role }) : null));
+            headshot(s, handlers.social, BIG_FACE), h('span', { class: 'ded-card-who' }, h('span', { class: 'ded-name', text: sx.name }), sx.role ? h('span', { class: 'ded-role', text: sx.role }) : null));
         who.addEventListener('click', () => { ctx.bs.person = s; ctx.bs.page = 'person'; ctx.bs.phone = 'person'; st.keyOpen = false; st.clueTip = null; ctx.rerender(); });
         card.appendChild(who);
         const tiles = h('div', { class: 'ded-book-tiles' });
@@ -309,7 +311,7 @@ function personPage(book, ctx, msgs) {
     if (!sx) return h('section', { class: 'ded-book-person', 'data-page': 'person' });
     const copies = copiesOf(ib);
     const found = br.tiles.filter((t) => t.entry).length;
-    const head = h('header', { class: 'ded-book-phead' }, h('span', { class: 'ded-book-bigface' }, headshot(s, handlers.social)),
+    const head = h('header', { class: 'ded-book-phead' }, h('span', { class: 'ded-book-bigface' }, headshot(s, handlers.social, BIG_FACE)),
         h('div', { class: 'ded-card-who' }, h('h3', { class: 'ded-h ded-name', text: sx.name }), sx.role ? h('p', { class: 'ded-role', text: sx.role }) : null,
             h('p', { class: 'ded-book-count', text: fillString(S.bookCluesOf, { found, total: br.tiles.length }) })));
     const sec = h('section', { class: 'ded-book-person', 'data-page': 'person', 'data-suspect': s }, head);
@@ -337,7 +339,7 @@ function personPage(book, ctx, msgs) {
             }
             const art = h('span', { class: 'ded-book-clueart' }, glyph(x.icon) || h('span', { class: 'ded-q', text: '?' }), typeIcon(tp, 'ded-book-type ded-book-corner'));
             const how = kind === 'h'
-                ? h('p', { class: 'ded-book-cluehow' }, headshot(x.source, handlers.social), h('span', { text: `${S.bookHearsay}. ${x.heard}` }))
+                ? h('p', { class: 'ded-book-cluehow' }, headshot(x.source, handlers.social, BIG_FACE), h('span', { text: `${S.bookHearsay}. ${x.heard}` }))
                 : h('p', { class: 'ded-book-cluehow' }, h('img', { class: 'ded-book-tick', src: `${UI}casebook_tick.png`, alt: '', 'aria-hidden': 'true' }),
                     h('span', { text: x.entry.origin ? `${S.bookCertain}. ${x.entry.origin}` : S.bookCertain }));
             const base = x.icon ? String(x.icon).split('/')[0] : null;

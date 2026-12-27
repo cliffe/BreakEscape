@@ -356,13 +356,13 @@ export function closePopover(root) {
     return true;
 }
 
-export function headshot(suspectId, social) {
+export function headshot(suspectId, social, { scaled = false } = {}) {
     const person = (Array.isArray(social?.people) ? social.people : []).find((p) => p && p.id === suspectId) || {};
     const box = h('span', { class: 'ded-headshot', 'aria-hidden': 'true' });
     const record = npcRecordFor({ npcId: person.npcId || person.npc || suspectId });
     const silhouette = () => { box.hidden = false; box.style.backgroundImage = `url("${SILHOUETTE_URL}")`; box.dataset.frame = 'silhouette'; };
     if (!record) { silhouette(); return box; }
-    applyHeadshotBox(box, headshotSourceFor({}, record), { onResult: (r) => { if (!r) silhouette(); } });
+    applyHeadshotBox(box, headshotSourceFor({}, record), { scaled, onResult: (r) => { if (!r) silhouette(); } });
     return box;
 }
 

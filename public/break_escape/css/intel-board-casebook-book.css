@@ -82,7 +82,7 @@
 :root .ded-root[data-casebook="book"] .ded-book-who:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
 :root .ded-root[data-casebook="book"] .ded-headshot { flex: none; display: block; width: 68px; height: 68px; border: 2px solid var(--bk-edge); background-color: #c9b993;
     background-size: 64px 64px; background-repeat: no-repeat; background-position: center; image-rendering: pixelated; }
-:root .ded-root[data-casebook="book"] .ded-book-row .ded-headshot { width: 52px; height: 52px; background-size: 48px 48px; }
+:root .ded-root[data-casebook="book"] .ded-book-row .ded-headshot { width: 68px; height: 68px; background-size: 64px 64px; }
 :root .ded-root[data-casebook="book"] .ded-card-who { display: flex; flex-direction: column; min-width: 0; }
 :root .ded-root[data-casebook="book"] .ded-name { font-size: 16px; line-height: 20px; color: var(--bk-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root .ded-root[data-casebook="book"] .ded-role { margin: 0; font-size: 16px; line-height: 20px; color: var(--bk-edge); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -225,7 +225,7 @@
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clue.is-empty { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; padding: 2px 4px; }
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-cluename { font-size: 16px; line-height: 20px; }
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-cluebtn .ded-copies { font-size: 16px; line-height: 16px; min-width: 32px; }
-:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-bigface .ded-headshot { width: 52px; height: 52px; background-size: 48px 48px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-bigface .ded-headshot { width: 68px; height: 68px; background-size: 64px 64px; }
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-phead { gap: 10px; padding-bottom: 6px; }
 :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clues { margin-top: 6px; gap: 4px; }
 
