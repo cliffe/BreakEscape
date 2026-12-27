@@ -66,7 +66,8 @@ function saveWords(on) {
 export function closeIconLayers(st, refresh) {
     if (!st) return false;
     let done = false;
-    if (st.tilePop) { st.tilePop = null; done = true; }
+    if (st.clueTip) { st.clueTip = null; done = true; } // the casebook book's pinned clue text (deduction-book-view.js)
+    else if (st.tilePop) { st.tilePop = null; done = true; }
     else if (st.supplyPop) { st.supplyPop = null; done = true; }
     else if (st.keyOpen) { st.keyOpen = false; done = true; }
     else if (st.infoOpen) { st.infoOpen = false; done = true; }
@@ -847,3 +848,6 @@ export function settleTilePop(body, st) {
     const box = open && body.querySelector('.ded-tilepop[data-tile]');
     if (box) scrollBoxIntoView(body, box);
 }
+
+// the casebook book (deduction-book-view.js) draws its pages from the same pieces
+export { pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, DIR, BASE };

@@ -26,6 +26,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings, fillString, heldItemIds } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
 import { ICON_ART_PX } from './icon-art.js';
+import { renderBookBoard } from './deduction-book-view.js';
 import { renderIconBoard, settleTilePop, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
@@ -880,13 +881,14 @@ export class DeductionBoard {
         const st = this._icon;
         const ib = this.model.iconBoard;
         if (ib.tip.fire) { st.tipOpen = true; st.tipShown = true; }
-        let msgs = renderIconBoard(this.body, this.model, handlers, st) || [];
+        const draw = deductionCasebook(this.social) === 'book' ? renderBookBoard : renderIconBoard;
+        let msgs = draw(this.body, this.model, handlers, st) || [];
         if (st.openKeyFirst) {
             st.openKeyFirst = false;
             // Off a phone the key is a static section: an open sheet there could not be closed and would eat an Esc
             if (st.keyOpen && !this.body.querySelector('.ded-icons.ded-narrow')) {
                 st.keyOpen = false;
-                msgs = renderIconBoard(this.body, this.model, handlers, st) || [];
+                msgs = draw(this.body, this.model, handlers, st) || [];
             }
         }
         if (ib.ready !== null) { st.session.readySeen = true; if (ib.readyAppears) msgs.push(ib.labels.readyLive); }
