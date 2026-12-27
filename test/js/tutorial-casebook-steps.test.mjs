@@ -217,7 +217,7 @@ test('the review needs the casebook open on the clue during the step, then close
     openCasebook(); wideBoard();
     assert.equal(by.review.checkComplete(), false);
     assert.match(by.review.live().instruction, /a pencil mark means someone told you, and it may be wrong/);
-    assert.equal(by.review.live().objective, "Close the casebook when you're ready.");
+    assert.equal(by.review.live().objective, "Close the casebook to go on.");
     closeAll();
     assert.equal(by.review.checkComplete(), true);
     win.__tutorialCasebookTracker.stop();
@@ -326,7 +326,7 @@ test('steps done early are left out of the count; four clue steps after the open
     await sleep(250);
     assert.equal(id(), 'review', 'the step stays while the casebook is open');
     assert.match(document.querySelector('.tutorial-short').textContent, /Solid means you found it/);
-    assert.match(document.querySelector('.tutorial-short').textContent, /Close the casebook when you're ready\.$/);
+    assert.match(document.querySelector('.tutorial-short').textContent, /Close the casebook to go on\.$/);
     await sleep(1100);
     assert.equal(id(), 'review');
     closeAll();

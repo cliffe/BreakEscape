@@ -78,9 +78,9 @@ export const DEFAULT_WORDS = Object.freeze({
     },
     lookup: {
         title: 'Find a clue',
-        text: 'Look someone in the case up.',
-        objective: 'Click a result about them to note it as a clue.',
-        objectiveTouch: 'Tap a result about them to note it as a clue.'
+        text: 'Look up someone from your casebook.',
+        objective: 'Click a result to note it as a clue.',
+        objectiveTouch: 'Tap a result to note it as a clue.'
     },
     review: {
         title: 'Clues fill rows',
@@ -90,7 +90,7 @@ export const DEFAULT_WORDS = Object.freeze({
         // {match} is the end of the last line: the scenario's verdict word when it has one (verdictNoun.guilty)
         textOpen: "There's your clue, in their row. Solid means you found it; a pencil mark means "
             + "someone told you, and it may be wrong. When a row matches the key, it says Fits. {match}",
-        objectiveOpen: "Close the casebook when you're ready."
+        objectiveOpen: "Close the casebook to go on."
     },
     match: 'Mark that person {verdict}.',
     matchNoVerdict: "That's one of the people you're after."
