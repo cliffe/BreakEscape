@@ -1246,11 +1246,17 @@
             {
               "_comment": "S8 tea: Gwen's trip to the foyer kettle leaves the front desk and her keys unwatched, so the player gets a plain warning. Appended last.",
               "eventPattern": "npc_left_post:ded_l_steward",
-              "condition": "data.need === \"tea\"",
+              "condition": "data.need === \"tea\" && !globalVars.tide_deep_up",
               "cooldown": 60000,
               "bark": "Kettle on, love. Won't be long."
             },
-            <%= tide_run.call('ded_l_steward', 'lodge_foyer', 'lodge_hall', 0, true, false) %>
+            <%= tide_run.call('ded_l_steward', 'lodge_foyer', 'lodge_hall', 0, true, false) %>,
+            <%# T5 tide event "lights fail" (S11): Gwen names the board on the second dip, and thanks whoever fixed it. Appended last. %>
+            { "eventPattern": "global_variable_changed:tide_lights_dip2", "condition": "value === true && !globalVars.tide_lights_reset && !globalVars.tide_lights_cost && !globalVars.tide_lights_saved && !globalVars.ded_l_steward_down && !globalVars.tide_deep_up", "onceOnly": true, "bark": "That's the main fuse going, love. The board's on the back wall of the hall, if you can reset it." },
+            { "eventPattern": "global_variable_changed:tide_lights_saved", "condition": "value === true && !globalVars.ded_l_steward_down", "onceOnly": true, "bark": "The lights have steadied. Was that you? Thanks, love." },
+            { "eventPattern": "global_variable_changed:tide_lights_reset", "condition": "value === true && !globalVars.ded_l_steward_down", "onceOnly": true, "bark": "Lights are back. Was that you? Thanks, love." },
+            <%# S11 extra: a tea trip that starts while the Deep One is up gets a frightened line instead of the kettle one. Appended last. %>
+            { "eventPattern": "npc_left_post:ded_l_steward", "condition": "globalVars.tide_deep_up", "cooldown": 60000, "bark": "Stay away from that thing, love. I'm not going near it." }
           ],
           "globalVarOnKO": "ded_l_steward_down"
         },
@@ -2051,6 +2057,24 @@
           "jackConfirm": "Plug the drop box into the spare port behind the signing table?", "plantedSprite": "pi_cluster1",
           "requiresItemHint": "A spare network port. Something small with a lead would fit.",
           "observations": "A spare network port in the skirting, behind the signing table."
+        },
+        <%# T5 tide event "lights fail" (S11): the main fuse board, open to every role. Actions run in order against the globals as they
+            stand, so the set_global comes last. Before the blackout the board only asks for the silent fix task; t_tide_lights_saved sets
+            tide_lights_saved once the server confirms it, so a refused fix leaves the blackout to happen. In the dark it sets
+            tide_lights_reset itself (lights back at once; the server has already closed the event as ignored). No || in conditions. %>
+        {
+          "type": "pc", "id": "lodge_fuse_board", "name": "Fuse board", "sprite": "pnw_switch_cabinet1", "position": { "x": 4.7, "y": 2.0 },
+          "takeable": false, "interactable": true, "active": true,
+          "observations": "The lodge's main fuse board.",
+          "triggerOnInteract": [
+            { "type": "hint", "title": "Fuse board", "message": "The fuses look fine.", "condition": "!globalVars.tide_lights_warned" },
+            { "type": "hint", "title": "Fuse board", "message": "The fuses look fine.", "condition": "globalVars.tide_lights_saved" },
+            { "type": "hint", "title": "Fuse board", "message": "The fuses look fine.", "condition": "globalVars.tide_lights_reset" },
+            { "type": "hint", "title": "Fuse board", "message": "The fuses look fine.", "condition": "globalVars.tide_lights_back && !globalVars.tide_lights_reset" },
+            { "type": "complete_task", "taskId": "tide_lights_fixed", "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_saved" },
+            { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights come back on.", "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" },
+            { "type": "set_global", "key": "tide_lights_reset", "value": true, "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" }
+          ]
         },
         {
           "type": "notes",
@@ -10040,6 +10064,11 @@ CREDITS
     }
   ],
   "triggers": [
+    <%# T5 tide event "lights fail" (S11): the cost, the town's fix, and the fix before the blackout. The saved path sets tide_lights_saved,
+        never tide_lights_reset, so a fix the server refuses at the deadline still leaves the blackout to happen. %>
+    { "id": "t_tide_lights_cost", "on": "global_variable_changed:tide_lights_cost", "where": { "value": true }, "condition": "!globalVars.tide_lights_reset", "actions": [ { "type": "hint", "title": "", "message": "The main fuse blows. The lodge drops to its emergency lamps. The fuse board is on the back wall of the hall." } ] },
+    { "id": "t_tide_lights_back", "on": "global_variable_changed:tide_lights_back", "where": { "value": true }, "actions": [ { "type": "hint", "title": "", "message": "Someone from the town has fixed the fuse. The lights are back." } ] },
+    { "id": "t_tide_lights_saved", "on": "objective_task_completed:tide_lights_fixed", "actions": [ { "type": "hint", "title": "Fuse board", "message": "You reset the main fuse. The lights steady." }, { "type": "set_global", "key": "tide_lights_saved", "value": true } ] },
     {
       "_comment": "The con artist starts with the copier; a copier picked up later sets the same global (onPickup on the key safe's).",
       "id": "t_lodge_copier_from_kit",
@@ -11983,6 +12012,12 @@ CREDITS
     <%# Backstops for the creature's own clears (decision 7): the KO happens in the foyer, but after a reload the foyer's NPCs register only on entry. %>
     { "id": "tide_deep_down_clear_t", "startOnGlobal": "tide_deep_down", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
     { "id": "tide_deep_finale_clear_t", "startOnGlobal": "pq_finale", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
+    <%# T5 tide event "lights fail" (S11, from test_tide_lights). The server sets tide_lights_due at ev_2; the first dip is the warning, the
+        second (20 s on) brings the steward's bark naming the board. The cost darkens every ground-floor room (tide_dim); the town's fix
+        comes 3 minutes later unless the player resets the board first (the back timer checks !reset, so only one fix is announced). %>
+    { "id": "tide_lights_warning_t", "startOnGlobal": "tide_lights_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_lights_due && !globalVars.doom_threshold_robes && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_lights_warned": true }, "actions": [ { "type": "lighting_dip", "level": 0.5, "ms": 1600 }, { "type": "hint", "title": "", "message": "The lights dip for a moment, then come back." } ] },
+    { "id": "tide_lights_warning_2_t", "startOnGlobal": "tide_lights_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_saved && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_lights_dip2": true }, "actions": [ { "type": "lighting_dip", "level": 0.45, "ms": 1600 } ] },
+    { "id": "tide_lights_back_t", "startOnGlobal": "tide_lights_cost", "delayMs": 180000, "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset", "setGlobal": { "tide_lights_back": true } },
     { "id": "pq_last_bell_t", "startOnGlobal": "lodge_evening_started", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
     { "id": "lodge_evening_fallback_t", "delayMs": 180000, "waitUntilIdle": true, "condition": "!globalVars.lodge_evening_started", "setGlobal": { "lodge_evening_started": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
