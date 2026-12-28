@@ -1057,3 +1057,33 @@ test('a tap outside that lands on the strip closes the bag and does that click, 
     }
     delete document.elementFromPoint;
 });
+
+test('a carried thing left with one action beside Take still offers it, from the strip and the bag', async () => {
+    const actions = [{ label: 'Wi-Fi', do: [{ type: 'open_wifi_panel' }] }, { label: 'Take', default: true }];
+    const laptop = { ...DATA.laptop, actions };
+    const gadget = { type: 'gadget', id: 'gadget', name: 'Gadget', actions };
+    await fresh(['kali', 'gadget'], { scenario: { kali: laptop, gadget } });
+    const menu = await import(pathToFileURL(join(js, 'systems/action-menu.js')).href);
+    const shown = [], applied = [];
+    window.showInteractionMenu = (entries) => shown.push(entries.map(e => e.label));
+    window.applyActions = (list) => applied.push(list);
+    // as interactions.js does: the action menu first, else the normal click
+    window.handleObjectInteraction = (el) => { if (!menu.maybeShowObjectActionMenu(el)) used.push(el); };
+
+    held('kali').click();
+    assert.deepEqual(shown, [['Wi-Fi']], 'from the strip');
+    bag.open();
+    cellOf('Gadget').click();
+    action('click').click();
+    assert.equal(bag.isOpen(), false);
+    assert.deepEqual(shown, [['Wi-Fi'], ['Wi-Fi']], 'from the bag\'s Use');
+    assert.deepEqual(used, []);
+
+    // lying in a room: both actions; a thing that only ever had one keeps its normal click
+    window.handleObjectInteraction({ objectId: 'study_laptop', scenarioData: { ...laptop, takeable: true } });
+    assert.deepEqual(shown.at(-1), ['Wi-Fi', 'Take']);
+    const single = { objectId: 'study_radio', scenarioData: { type: 'radio', takeable: true, actions: [actions[0]] } };
+    window.handleObjectInteraction(single);
+    assert.deepEqual(used, [single]);
+    assert.equal(shown.length, 3);
+});

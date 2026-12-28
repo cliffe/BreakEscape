@@ -224,8 +224,10 @@ test('a carried item never offers its default (Take) action; the same item in th
     const carried = { objectId: 'inventory_laptop', scenarioData: data() };
     resetWindow({ inventory: { items: [carried] } });
     assert.deepEqual(labels(carried), ['Wi-Fi']);
-    assert.equal(maybeShowObjectActionMenu(carried), false, 'one action left: no menu, the normal click runs');
-    assert.equal(shown, null);
+    assert.equal(maybeShowObjectActionMenu(carried), true, 'one action left beside Take: still a menu');
+    assert.deepEqual(shown.actions.map(a => a.label), ['Wi-Fi']);
+    const takeOnly = { objectId: 'inventory_tin', scenarioData: { actions: [{ label: 'Take', default: true }] } };
+    assert.equal(maybeShowObjectActionMenu(takeOnly), false, 'nothing left: the normal click runs');
     assert.deepEqual(labels({ objectId: 'study_laptop', scenarioData: { ...data(), takeable: true } }), ['Wi-Fi', 'Take']);
     // takeable: false alone is not carried: a fixed thing's default action stays
     assert.deepEqual(labels({ objectId: 'study_desk', scenarioData: data() }), ['Wi-Fi', 'Take']);

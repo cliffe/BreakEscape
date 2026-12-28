@@ -23,6 +23,8 @@ async function open() {
         route.fulfill({ contentType: 'text/javascript', body: readFileSync(path, 'utf8') });
     });
     await page.goto('http://bag.test/');
+    // gives the shade behind the bag its size, so a tap outside lands on it
+    await page.addStyleTag({ content: readFileSync(join(root, 'break_escape/css/inventory-bag.css'), 'utf8') });
     await page.evaluate(async () => {
         const m = await import('/break_escape/js/ui/inventory-bag.js');
         window.inventory = { items: [] };

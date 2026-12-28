@@ -154,12 +154,15 @@ function runDefaultInteraction(sprite) {
 /**
  * If this object offers more than one action, show the action menu and return
  * true (the caller stops). Otherwise return false (run the normal interaction).
+ * A carried item whose Take was left out keeps its menu for a single action: the
+ * normal interaction would not run that action.
  * Busy-guarded: never opens over a chat, a minigame, or an already-open menu.
  */
 export function maybeShowObjectActionMenu(sprite) {
     if (!sprite || sprite._beActionMenuBypass) return false;
     const actions = objectActions(sprite);
-    if (actions.length < 2) return false;
+    const takeLeftOut = isCarried(sprite) && !!sprite.scenarioData?.actions?.some?.(a => a?.label && a.default === true);
+    if (actions.length < (takeLeftOut ? 1 : 2)) return false;
 
     // Busy guard: don't stack over an open minigame/chat or another menu.
     if (window.MinigameFramework && window.MinigameFramework.currentMinigame) return false;
