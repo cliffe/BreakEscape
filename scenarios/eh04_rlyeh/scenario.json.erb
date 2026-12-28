@@ -272,7 +272,8 @@ v_roles = [
     "rlyeh_lost_ids": "",
     "r_wronged_n": 0,
     "r_standing_n": 0,
-    "r_altar_n": 0
+    "r_altar_n": 0,
+    "r_rite_stopped": ""
   },
   "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
   "tutorial": { "casebook": { "clueFacts": ["tc_solheim_interests_0", "tc_brooks_interests_0", "tc_bell_interests_0", "tc_ito_interests_0", "tc_karimi_interests_0"] } },
@@ -497,6 +498,16 @@ v_tc = {
                 'engine_room' => 'the engine room', 'brig' => 'the brig', 'open_deck' => 'the open deck',
                 'basin' => 'the basin', 'square' => 'the square', 'lab_hut' => 'the lab hut', 'door_steps' => 'the Door steps' },
   'askCap' => { 'perSpeaker' => 3 },
+  # Scoring (README "Scoring and the early catch"): the server ticks these seven at the end, nothing else may. Five
+  # calls (14 each), every cultist stopped with nobody else hurt and the Door shut (15 each). With no cultist
+  # stopped the ending is lost.
+  'score' => {
+    'verdicts' => v_s.to_h { |s| [s, "r_call_#{s}"] },
+    'allCultists' => 'r_all_stopped',
+    'ending' => 'r_door_shut',
+    'wonGrades' => %w[best middle],
+    'lostIfNoneStopped' => true
+  },
   'chat' => {
     'questions' => {
       'location' => { 'other' => 'Where was {name} this morning?', 'self' => 'Where were you this morning?' },
@@ -649,7 +660,8 @@ v_case = {
       'finaleRoom' => 'run_deck',
       # The server unlocks run_deck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'run_deck' }] },
-      'finaleGlobals' => { 'rlyeh_grade' => 'grade', 'rlyeh_lost_ids' => 'lost_ids', 'r_wronged_n' => 'wronged', 'r_standing_n' => 'standing', 'r_altar_n' => 'altar' },
+      'finaleGlobals' => { 'rlyeh_grade' => 'grade', 'rlyeh_lost_ids' => 'lost_ids', 'r_wronged_n' => 'wronged', 'r_standing_n' => 'standing', 'r_altar_n' => 'altar',
+                           'r_rite_stopped' => 'rite_stopped' },
       'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
     }
   }
@@ -1416,20 +1428,27 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
   ] },
 
   "objectives": [
-    { "aimId": "r_night", "title": "The muster", "description": "Find out which of the five are cultists, then sound the muster.", "status": "active", "order": 1,
+<%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
+    { "aimId": "r_night", "title": "The muster", "description": "Find out which of the five are cultists, then sound the muster.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "r_find_cultists" } },
-        { "taskId": "r_find_cultists", "title": "Knock out the ones you're sure are cultists", "type": "manual", "status": "locked" },
-        { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "r_go_below" } },
-        { "taskId": "r_go_below", "title": "Go below when you're ready (ask the handler)", "type": "manual", "status": "locked" }
+        { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_find_cultists" } },
+        { "taskId": "r_find_cultists", "title": "Knock out the ones you're sure are cultists", "type": "manual", "status": "locked", "scored": false },
+        { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_go_below" } },
+        { "taskId": "r_go_below", "title": "Go below when you're ready (ask the handler)", "type": "manual", "status": "locked", "scored": false }
       ] },
-    { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go up to the run deck.", "status": "locked", "order": 2,
+    { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go up to the run deck.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "r_reach_run_deck", "title": "Go to the run deck (north of the open deck)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "onComplete": { "unlockTask": "r_use_run" } },
-        { "taskId": "r_use_run", "title": "Do what the captain says (run deck)", "type": "manual", "status": "locked" }
-      ] }
+        { "taskId": "r_reach_run_deck", "title": "Go to the run deck (north of the open deck)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_use_run" } },
+        { "taskId": "r_use_run", "title": "Do what the captain says (run deck)", "type": "manual", "status": "locked", "scored": false }
+      ] },
+    { "aimId": "r_verdicts", "title": "Judge each of the five", "description": "Knock out the cultists. Leave the rest alone.", "status": "active", "order": 3, "scored": false,
+      "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "r_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' } }) %> },
+    { "aimId": "r_all_cultists", "title": "Stop every cultist, hurt nobody else", "description": "Every cultist knocked out, nobody else.", "status": "active", "order": 4,
+      "tasks": [ { "taskId": "r_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
+    { "aimId": "r_shut_door", "title": "Shut the Door", "description": "Sound the muster with the cultists stopped, so the Orme's ram can shut the Door.", "status": "active", "order": 5,
+      "tasks": [ { "taskId": "r_door_shut", "title": "The Door shut", "type": "manual", "status": "active", "scored": false } ] }
   ],
   "triggers": [
 <%# Aims complete through triggers, as eh02 and eh03 do. The muster counts at the stamp (pq_finale), not at the alarm: the rite can be closed and sounded again. %>
