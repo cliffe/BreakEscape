@@ -1,13 +1,13 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §5.1, §6.1, §10.1).
-// Gwen Pryce, steward: foyer desk and cloak hatch. A witness (koImmune), not a suspect. MCI F3: she has
-// influence now. Her one small-talk topic pays +5, and her one witness topic is hearsay H3 (Hargreaves came
-// back up the vestry corridor, true), priced at +5 (Not yet / Ask anyway, a rendered roll, closedBy Cold or
-// her own refusal). Cool: a push on the witness request; Cold: the witness topic and the keys offers close
-// (lost property stays open at every stage); Burned: clam-up, one cascade to Siobhan (and she hears from Siobhan
+// Gwen Pryce, steward: foyer desk and cloak hatch. Staff (koImmune): never a suspect, always truthful, and she
+// answers no clue questions. She helps with places, tools and gossip that opens doors: the codes and key for the
+// collection store, robing chest and lectern cupboard (gwen_open), the claim-ticket trick that gets Mei Lin to
+// take questions, lost property and her keys. Influence: her one small-talk topic pays +5; Cool brings a push
+// on the claim ticket; Cold closes the night chat, the trick and the keys offer (lost property stays open at
+// every stage); Burned: clam-up, one cascade to Siobhan (and she hears from Siobhan
 // or from Wrona, whose friend she is; the cascade greeting names whichever of them was burned).
 // Recovery is filing: she is thawed once by a player putting a member's lost item in the lost property
-// box (scenario trigger), never by a pickup. Her witness topic is gated on its own se_intel global and
-// closed by Cold, went_cold and her own refusal (DL8 still counts it as a witness). She points the player at Kwame's fridge (§6.1), keeps lost
+// box (scenario trigger), never by a pickup. She points the player at Kwame's fridge (§6.1), keeps lost
 // property (one lever item per member and Siobhan, each given once), and hands over her keys on
 // "I'll mind the desk" only while the circle has not been warned (eh_circle_warned, the first wrong
 // call's cost, §10.1; DL9 reads this gate). The keys and the lost-property items live in her itemsHeld
@@ -31,28 +31,21 @@ VAR ded_l_steward_recovered = false // Synced scenario global
 VAR ded_l_steward_cascade_heard = false // Synced scenario global
 VAR ded_l_wrona_burned = false // Synced scenario global (read only to name who the cascade came from)
 VAR ded_l_secretary_burned = false // Synced scenario global (ditto)
-VAR ded_l_steward_witness_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR gwen_push_owed = false
 VAR gwen_push_new = 0
 VAR lodge_gwen_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
-VAR lodge_push_steward_witness = 0 // Synced scenario global (push roll 1..100, rendered once per game)
 VAR lodge_push_steward_trick = 0 // Synced scenario global (the claim-ticket push roll 1..100, rendered once per game)
 VAR lodge_cloak_ticket_found = false // Synced scenario global (the player has picked up the cloakroom ticket)
 VAR steward_trick_done = false // Synced scenario global (the claim-ticket trick was tried and lost; she keeps the ticket)
 VAR steward_trick_won = false // Synced scenario global (the claim-ticket trick worked; the bag's page was handed over)
-VAR se_intel_lodge_oduya_o = false // Synced scenario global (Oduya's O cell is held; the option hides so the trick never costs influence to pay nothing)
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_cold = false // Synced scenario global
 VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
 VAR lodge_nar_thaw = false // Synced scenario global
 VAR lodge_nar_push_ok = false // Synced scenario global
-VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
-VAR se_intel_lodge_hs_gwen_hargreaves_vestry = false // Synced scenario global (hearsay H3)
-VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
-VAR lodge_hs_mark_gwen_hargreaves_vestry = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR gwen_cool_noted = false
 VAR gwen_burned_noted = false
 VAR gwen_cold_noted = false
@@ -83,7 +76,6 @@ VAR gwen_lp2_oduya = false
 VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
-VAR lodge_topic_mode = false // Scenario global (slice 4 sets it true): the clue-topic chats; old witness choice hidden, opening help offered
 VAR gwen_store_given = false // NPC-local: the collection store code note was handed over
 VAR gwen_chest_given = false // NPC-local: the robing chest code note was handed over
 VAR gwen_lectern_given = false // NPC-local: the lectern cupboard key was handed over
@@ -267,9 +259,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 + {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [{gwen_favours_seen and not gwen_favour_done:About that favour...|Could you do me a favour?} #kind:ask] -> gwen_favours
 * {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned and gwen_core() < 7} [Do you get many visitors you don't know? #kind:ask] -> gwen_visitors
 + {not ded_l_steward_burned} [Have you got a raffle card going? #kind:ask] -> gwen_raffle
-+ {not lodge_topic_mode and hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture? #kind:ask] -> gwen_witness
-+ {not lodge_topic_mode and not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket. #kind:trick] -> gwen_trick
-+ {lodge_topic_mode and not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not tc_open_ded_l_hargreaves} [I've come for Mei Lin's bag. Here's her ticket. #kind:trick] -> gwen_trick
++ {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not tc_open_ded_l_hargreaves} [I've come for Mei Lin's bag. Here's her ticket. #kind:trick] -> gwen_trick
 + {gwen_open_offered()} [Could you help me open something? #kind:ask] -> gwen_open
 + [Anything in lost property? #kind:ask] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you. #kind:help] -> gwen_hand_over
@@ -372,7 +362,7 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
 
 // Choice-list length (owner, 27 Dec): about six on show. The visitors chat makes way while the useful choices already
 // fill the menu, and comes back as they retire. The night chat (bell time, cloak-ticket rule) yields only when seven
-// other useful lines are up, e.g. the hand-in on a first chat with hearsay; it is back once the hand-in or keys go.
+// other useful lines are up, e.g. the hand-in with the claim ticket and the opening help; it is back once the hand-in or keys go.
 // Keep in step with = topics: this counts every choice there but the visitors chat (the night chat included).
 === function gwen_core() ===
 ~ temp n = 4 // raffle card (unless burned, below), lost property, food, exit
@@ -385,13 +375,10 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
 { gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold:
     ~ n = n + 1
 }
-{ not lodge_topic_mode and hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused:
-    ~ n = n + 1
-}
 { gwen_open_offered():
     ~ n = n + 1
 }
-{ not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and ((lodge_topic_mode and not tc_open_ded_l_hargreaves) or (not lodge_topic_mode and not se_intel_lodge_oduya_o)):
+{ not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not tc_open_ded_l_hargreaves:
     ~ n = n + 1
 }
 { pq_ded_l_steward_ready and not pq_ded_l_steward_handed:
@@ -405,9 +392,9 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
 }
 ~ return n
 
-// Clue-topic mode: the codes and the key for the three locked places she looks after, each once.
+// The codes and the key for the three locked places she looks after, each once.
 === function gwen_open_offered() ===
-~ return lodge_topic_mode and not ded_l_steward_burned and not (gwen_store_given and gwen_chest_given and gwen_lectern_given)
+~ return not ded_l_steward_burned and not (gwen_store_given and gwen_chest_given and gwen_lectern_given)
 
 === gwen_open ===
 Gwen Pryce: What needs opening, love?
@@ -428,62 +415,14 @@ Gwen Pryce: What needs opening, love?
 === function gwen_tech_usable() ===
 ~ return not gwen_favour_refused and ((tech_urgency_held and not gwen_urgency_used and not pq_ded_l_steward_handed and not (gwen_keys_given and has_key)) or (tech_authority_held and not gwen_authority_used))
 
-=== gwen_witness ===
-// Hearsay H3: dealt per game (stance mark or clean, true or false). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
-{ ded_l_steward_influence < 5: -> gwen_witness_price }
--> gwen_witness_grant
-
-=== gwen_witness_grant ===
-Gwen Pryce: Past my desk? Only young Mei Lin. Asked me for the loo just after ten past nine.
-// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
-{ hearsay_dealt:
-    {lodge_hs_mark_gwen_hargreaves_vestry:
-        Gwen Pryce: Came back up the vestry corridor, right after the tide bell. I didn't ask why. #grant_fact:lodge_hs_gwen_hargreaves_vestry
-    - else:
-        Gwen Pryce: She was back in two minutes, well before the tide bell. #grant_fact:lodge_hs_gwen_hargreaves_vestry
-    }
-    ~ se_intel_lodge_hs_gwen_hargreaves_vestry = true
-}
-Gwen Pryce: I gave her a biscuit. Students never eat properly.
-{ hearsay_dealt:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-}
--> gwen_push_close
-
-=== gwen_witness_price ===
-Gwen Pryce: I don't gossip about people I've only just met, love.
-+ [Not yet. #kind:say] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> gwen_witness_push
-
-=== gwen_witness_push ===
-// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
-{ lodge_push_steward_witness <= push_odds(5 - ded_l_steward_influence): -> gwen_witness_push_ok }
-~ ded_l_steward_witness_refused = true
-~ temp before = ded_l_steward_influence
-~ se_influence(-20, "push_failed")
-Gwen Pryce: No, love. I won't say more on that. #set_global:ded_l_steward_witness_refused:true #delivery: firm, upset
--> gwen_stage_after(before - 20) ->
--> hub.topics
-
-=== gwen_witness_push_ok ===
-~ lodge_gwen_push_due = true
-~ gwen_push_owed = true
-Gwen Pryce: Go on, then, love. #delivery: reluctant
--> gwen_witness_grant
-
 VAR tc_open_ded_l_hargreaves = false // Synced scenario global, server-owned: this member will take questions about the others
 === gwen_trick ===
-// The claim ticket (signature slice 8). Priced at +5 influence, like her witness topic; below it is a push (Not yet / Try anyway).
+// The claim ticket (signature slice 8). Priced at +5 influence; below it is a push (Not yet / Try anyway).
 { ded_l_steward_influence < 5: -> gwen_trick_price }
 -> gwen_trick_grant
 
 === gwen_trick_price ===
-{ lodge_topic_mode:
-    Gwen Pryce: I'd rather Mei Lin came for it herself, love.
-- else:
-    Gwen Pryce: I'd rather Delphine came for it herself, love.
-}
+Gwen Pryce: I'd rather Mei Lin came for it herself, love.
 + [Not yet. #kind:say] -> hub.topics
 + [Try anyway (risk: refused for the night, and trust drops). #kind:trick] -> gwen_trick_push
 
@@ -497,11 +436,7 @@ VAR tc_open_ded_l_hargreaves = false // Synced scenario global, server-owned: th
     ~ gwen_trick_lost_counted = true
     ~ se_influence(-20, "trick_failed")
 }
-{ lodge_topic_mode:
-    Gwen Pryce: Mei Lin can fetch her own bag, love. #set_global:steward_trick_done:true #delivery: firm
-- else:
-    Gwen Pryce: Delphine can fetch her own bag, love. #set_global:steward_trick_done:true #delivery: firm
-}
+Gwen Pryce: Mei Lin can fetch her own bag, love. #set_global:steward_trick_done:true #delivery: firm
 Narrator: Gwen takes the ticket and pins it to the board behind her desk.
 { fresh:
     -> gwen_stage_after(before - 20) ->
@@ -518,17 +453,11 @@ Gwen Pryce: Oh, all right, love. A ticket's a ticket. #delivery: reluctant
 -> gwen_trick_grant
 
 === gwen_trick_grant ===
-// The page in the bag is dealt (roleSets.texts): the scene shows the fact, she does not say it. The give is gated on the ticket being held.
+// No page and no clue: Gwen puts in a word, so Mei Lin will take questions.
 ~ steward_trick_won = true
-// Topic mode: no page and no clue. Gwen puts in a word, so Mei Lin will take questions; what she says is hearsay.
-{ lodge_topic_mode:
-    Gwen Pryce: Number twenty-seven. One scarf, one lunch box.
-    Narrator: Gwen takes the ticket and puts the bag by her chair. #grant_fact:lodge_ask_ded_l_hargreaves #set_global:steward_trick_won:true
-    Gwen Pryce: I'll take it in to her and say you asked. Go and have a chat, she'll be glad of it.
-    -> gwen_push_close
-}
-Gwen Pryce: Number twenty-seven. One carrier bag, coming up.
-Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Athenaeum forum. You copy it down and pass the bag back for Delphine to collect. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
+Gwen Pryce: Number twenty-seven. One scarf, one lunch box.
+Narrator: Gwen takes the ticket and puts the bag by her chair. #grant_fact:lodge_ask_ded_l_hargreaves #set_global:steward_trick_won:true
+Gwen Pryce: I'll take it in to her and say you asked. Go and have a chat, she'll be glad of it.
 -> gwen_push_close
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out

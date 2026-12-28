@@ -1,18 +1,10 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §5.1, §6.2, §9 T1, §10.1).
-// Kwame Mensah, barman. A witness (koImmune) and the one pressable witness. MCI F3: he keeps his own model (wary -20,
-// refuses -40, reports -60), no Cool/Cold stages. One witness topic, free and gated only on its own se_intel
-// global: hearsay H2 (Tomasz was on the terrace, true; the old cuff topic is gone, the show-me is Quayle's own). The press now
-// pays in hearsay: the first push with a stance known grants H15 (the professor and the vestry at the bell,
-// dealt per game: stance mark or clean, true or false; the press is hidden until hearsay_dealt), later pushes get
-// "Enough", and the third reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
-// names three glasses alike and grants nothing (§6.2, condition 7). Lost property: one lever item per
-// member and Siobhan, given once each (L5's itemsHeld, lodge_lv_<owner>_3).
-// The press beat (L2_R1 M2; d16, truth only): the hub choice only asks; Kwame says what pressing costs,
-// then "Not yet" first. Each push costs 20 influence (se_influence); the first gives hearsay
-// (H15), never a confirmed clue. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
-// -60 (the third push), whose trigger runs the T1 tamper (and, from L6, doom_add word_out). Before that
-// push he warns plainly (influence <= -40); after it his greeting owns the report. The kind word
-// gives +20 once (the recovery). Once he has reported, the press choice leaves the hub (dialog R1 E2). Resting point: hub.topics.
+// Kwame Mensah, barman. Staff (koImmune): never a suspect, always truthful, and he answers no clue questions.
+// MCI F3: his own model (wary -20, refuses -40, reports -60), no Cool/Cold stages. He helps with the till errand,
+// lost property (one lever item per member and Siobhan, given once each, L5's itemsHeld, lodge_lv_<owner>_3),
+// the technique cards in his small talk, the Cover story keylogger, and the whisky trick that gets Ravi Menon to
+// take questions (priced at +10; below it a push, Not yet / Try anyway). The dusting tip names three glasses alike
+// and grants nothing (§6.2, condition 7). The kind word gives +20 once (the recovery). Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR kwame_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
@@ -26,7 +18,6 @@ VAR kwame_guest_safe_said = false
 VAR kwame_guest_hurt_said = false
 VAR kwame_guest_gone_said = false
 VAR ded_l_barman_influence = 0
-VAR ded_l_barman_questions = 0
 VAR kwame_stirs_noted = false
 VAR kwame_robes_noted = false
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
@@ -34,11 +25,6 @@ VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR ded_l_barman_wary = false
 VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
-VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hearsay H2)
-VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
-VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
-VAR lodge_hs_mark_kwame_quayle_vestry = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
-VAR lodge_nar_hs_heard = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR kwame_lp_quayle = false
@@ -48,7 +34,6 @@ VAR kwame_lp_wrona = false
 VAR kwame_lp_hargreaves = false
 VAR kwame_lp_siobhan = false
 VAR kwame_met = false
-VAR lodge_topic_mode = false // Scenario global (slice 4 sets it true): the clue-topic chats; the terrace hearsay and the press are not offered
 VAR kwame_ready_noted = false // the one-line thanks once both quest steps are ticked
 VAR kwame_till_asked = false
 VAR kwame_talk_bar_done = false // the "Busy night?" first telling was given (a reload keeps it, a knot read count would not)
@@ -56,18 +41,14 @@ VAR kwame_printout_asked = false
 VAR lodge_bar_tabs_read = false // Synced scenario global (the player has picked up tonight's tab slip)
 VAR barman_trick_done = false // Synced scenario global (the card trick was tried and lost; Kwame keeps the slip and rings the AV desk)
 VAR barman_trick_won = false // Synced scenario global (the card trick worked; Kwame's card on Ravi was handed over)
-VAR se_intel_lodge_menon_b = false // Synced scenario global (Menon's B cell is held; the option hides so the trick never costs influence to pay nothing)
 VAR lodge_push_barman_trick = 0 // Synced scenario global (the card-trick push roll 1..100, rendered once per game)
 // Reopen once-guards (NPC-local): a person-chat reopen re-runs the knot top, and exit-and-talk-again is a fresh visit, so each
-// influence write sits behind a flag set on its first run. The press flag is cleared at the next press ask.
+// influence write sits behind a flag set on its first run.
 VAR kwame_kind_counted = false
-VAR kwame_press_counted = false
-VAR kwame_press_band = 0
 VAR kwame_trick_lost_counted = false
 VAR kwame_trick_push_counted = false
-VAR kwame_trick_from_push = false
 VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
-VAR pq_ded_l_barman_tool = false // Synced scenario global: set by the quest reward; opens the lost property and the terrace talk
+VAR pq_ded_l_barman_tool = false // Synced scenario global: set by the quest reward; opens the lost property
 VAR pq_ded_l_barman_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_barman_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, else the refusal code
@@ -104,11 +85,7 @@ VAR lodge_keylogger_held = false // server-written: any keylogger is held
 }
 Kwame Mensah: Evening. Tea, coffee, or the lodge's own rum? I'd take the tea. The rum has opinions.
 Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin screen, a password I never set.
-{ lodge_topic_mode:
-    Kwame Mensah: Get me back into it and I'll go through lost property with you. #set_global:pq_ded_l_barman_taken:true
-- else:
-    Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who was on the terrace at the bell. #set_global:pq_ded_l_barman_taken:true
-}
+Kwame Mensah: Get me back into it and I'll go through lost property with you. #set_global:pq_ded_l_barman_taken:true
 -> hub.topics
 
 === hub ===
@@ -160,16 +137,12 @@ Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin scree
 + {not kwame_talk_bar_done and kwame_core() < 7} [Busy night? #kind:ask] -> kwame_talk_bar
 * {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 7} [You must hear a lot behind the bar. #kind:ask] -> kwame_regulars
 * {kwame_talk_bar_done and kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 7} [Anyone ever try it on with you? #kind:ask] -> kwame_tryon
-+ {not lodge_topic_mode and (pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went? #kind:ask] -> kwame_terrace
 + [{kwame_glasses_heard and kwame_offer_live():Anything new behind the bar?|Anything here worth a closer look?} #kind:ask] -> kwame_glasses
 * {not kwame_till_asked} [What about the till? #kind:ask] -> kwame_till
 * {not kwame_printout_asked} [What do you print at shift change? #kind:ask] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in? #kind:ask] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till. #kind:help] -> kwame_hand_over
 * {not ded_l_barman_kind_given and kwame_core() + kwame_chat_shown() < 6} [Thanks for keeping everyone's glass full. #kind:say] -> kwame_kind
-// Hidden while no stance is known (slow or failed fetch) and the claim is not yet given: the push pays in the dealt
-// claim, so it waits for a talk where the claim can be given. No influence is spent and no false "that's all" is said.
-+ {not lodge_topic_mode and not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely? #kind:ask] -> kwame_press_ask
 + [I'll leave you to it. #kind:leave] -> kwame_leave
 
 // Choice-list length (owner, 27 Dec): about six on show. Small talk (the first "Busy night?", regulars, try-on)
@@ -178,9 +151,6 @@ Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin scree
 // Keep in step with = topics: this counts every choice there that is not small talk or thanks.
 === function kwame_core() ===
 ~ temp n = 2 // "Anything here worth a closer look?" and the exit
-{ not lodge_topic_mode and (pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace:
-    ~ n = n + 1
-}
 { not kwame_till_asked:
     ~ n = n + 1
 }
@@ -191,9 +161,6 @@ Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin scree
     ~ n = n + 1
 }
 { pq_ded_l_barman_ready and not pq_ded_l_barman_handed:
-    ~ n = n + 1
-}
-{ not lodge_topic_mode and not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry):
     ~ n = n + 1
 }
 ~ return n
@@ -256,18 +223,6 @@ Kwame Mensah: A man came in last month. Said the chairman had sent him to take t
 Kwame Mensah: I'd zipped the bag before I thought to ring the chairman. He'd never heard of the man. #give_item:technique_card:card_authority
 -> hub.topics
 
-=== kwame_terrace ===
-Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past. #grant_fact:lodge_hs_kwame_wrona_terrace
-// Hearsay H2 (fixed). The se_intel_lodge_hs_kwame_wrona_terrace write comes after the Narrator line, two spoken lines
-// past the grant: the chat handles each line's tags before the next Continue(), so the grant has already set it. Written
-// next to the grant, ink's look-ahead could set it in the grant line's own Continue() and the grant would skip
-// (social-intel.js "held"; see d69f99bc55).
-Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
-~ lodge_nar_hs_heard = true
-Narrator: Hearsay. Noted, unconfirmed.
-~ se_intel_lodge_hs_kwame_wrona_terrace = true
--> hub.topics
-
 === kwame_glasses ===
 { not (kwame_glasses_heard and kwame_offer_live()):
     Kwame Mensah: Glasses. Nobody's cleared the professor's sherry glass, Ravi's cup or Siobhan's mug all night.
@@ -284,7 +239,7 @@ VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: this me
 { tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported:
     ~ return true
 }
-{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40:
     ~ return true
 }
 ~ return false
@@ -297,15 +252,14 @@ VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: this me
     -> kwame_bar_offer
 }
 ~ kwame_offer_passed = false
-{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40:
     -> kwame_glasses_more
 }
 -> hub.topics
 
 === kwame_glasses_more ===
-+ {not lodge_topic_mode} [Ravi carries nothing in that laptop bag but cables. #kind:trick] -> kwame_trick
-// Topic mode: a wrong detail, said on purpose, so that he puts it right and sends the player to Ravi
-+ {lodge_topic_mode} [I owe Ravi a whisky. Put one on my tab? #kind:trick] -> kwame_trick
+// A wrong detail, said on purpose, so that he puts it right and sends the player to Ravi
++ [I owe Ravi a whisky. Put one on my tab? #kind:trick] -> kwame_trick
 + [Right. Thanks. #kind:say] -> hub.topics
 
 === kwame_kind ===
@@ -321,65 +275,13 @@ VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: this me
 }
 -> hub.topics
 
-=== kwame_press_ask ===
-~ kwame_press_counted = false
-{
-- ded_l_barman_influence <= -40:
-    Kwame Mensah: One more and I tell the committee who's asking questions. Then everyone knows, and things go missing. #delivery: low, deadly serious
-- ded_l_barman_wary:
-    Kwame Mensah: You're asking again. Keep on, and people will start asking about you. #delivery: low, warning
-- else:
-    Kwame Mensah: I pour drinks. I don't tell tales. Lean on me and I'll stop being friendly.
-}
-+ [Not yet. Forget I asked. #kind:say] -> kwame_press_off
-+ [Someone here isn't what they seem. Help me. #kind:ask] -> kwame_press
-
-=== kwame_press_off ===
-Kwame Mensah: Forgotten already.
--> hub.topics
-
-=== kwame_press ===
-// Same rule as the hub gate, for a reopen that lands here: no push before the claim can be given.
-{ not kwame_press_counted and not hearsay_dealt and not se_intel_lodge_hs_kwame_quayle_vestry: -> hub.topics }
-// Once-guarded: a reopen re-runs this knot top, and must not push twice.
-{ not kwame_press_counted:
-    ~ kwame_press_counted = true
-    ~ ded_l_barman_questions += 1
-    ~ kwame_press_band = se_influence(-20, "pressed")
-}
-// Band 3 is the report (the third push, T1): say so on the push itself. Otherwise the plain line.
-{ kwame_press_band >= 3:
-    Kwame Mensah: That's it. The committee hears who's asking, tonight. #delivery: cold, final
-    -> hub.topics
-}
-// The push gives the dealt vestry claim the first time a stance is known; until then the press is hidden (hub gate
-// and the guard above), so an unknown stance costs nothing. "Enough" only ever follows the claim.
-{
-- hearsay_dealt and not se_intel_lodge_hs_kwame_quayle_vestry:
-    {lodge_hs_mark_kwame_quayle_vestry:
-        Kwame Mensah: Fine. The professor went down the vestry corridor when the bell rang. Second time tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
-    - else:
-        Kwame Mensah: Fine. The professor sat at the bar right through the bell. She never went near the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
-    }
-    ~ se_intel_lodge_hs_kwame_quayle_vestry = true
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-- se_intel_lodge_hs_kwame_quayle_vestry:
-    Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
-}
--> hub.topics
-
 === kwame_trick ===
 // The card on Ravi (signature slice 9). Priced at +10 influence, so the kind word (+20) comes first; below it is a push (Not yet / Try anyway).
 { ded_l_barman_influence < 10: -> kwame_trick_price }
 -> kwame_trick_grant
 
 === kwame_trick_price ===
-{ lodge_topic_mode:
-    Kwame Mensah: Whisky, for Ravi? How well do you know him?
-- else:
-    Kwame Mensah: Funny thing to tell a barman. Why do you care what's in Ravi's bag?
-}
+Kwame Mensah: Whisky, for Ravi? How well do you know him?
 + [Not yet. #kind:say] -> hub.topics
 + [Try anyway (risk: refused for the night, and trust drops). #kind:trick] -> kwame_trick_push
 
@@ -400,26 +302,15 @@ Narrator: Kwame takes his tab slip back, picks up the house phone and rings the 
     ~ kwame_trick_push_counted = true
     ~ se_influence(-10, "push_granted")
 }
-~ kwame_trick_from_push = true
 Kwame Mensah: All right. But you've got Ravi wrong. #delivery: reluctant
 -> kwame_trick_grant
 
 === kwame_trick_grant ===
-// The card is dealt (roleSets.texts): the scene shows the fact. The give is gated on the tab slip being held.
+// No card and no clue: Kwame vouches, so Ravi will take questions.
 ~ barman_trick_won = true
-// Topic mode: no card and no clue. Kwame vouches, so Ravi will take questions; what Ravi says is hearsay.
-{ lodge_topic_mode:
-    Kwame Mensah: Ravi doesn't touch spirits. It's coffee, every time.
-    Kwame Mensah: Tell him I sent you. He'll talk to you.
-    Narrator: Kwame takes his tab slip back. #grant_fact:lodge_ask_ded_l_menon #set_global:barman_trick_won:true
-    -> hub.topics
-}
-{ kwame_trick_from_push:
-    Kwame Mensah: I keep a card on every regular. Here's his.
-- else:
-    Kwame Mensah: Cables? I keep a card on every regular. Here's his.
-}
-Narrator: Kwame slides Ravi's card across the bar and takes his tab slip back. You copy the card into your notebook and return it. #give_item:notes:lodge_kwame_menon_card #grant_fact:lodge_menon_b #set_global:barman_trick_won:true
+Kwame Mensah: Ravi doesn't touch spirits. It's coffee, every time.
+Kwame Mensah: Tell him I sent you. He'll talk to you.
+Narrator: Kwame takes his tab slip back. #grant_fact:lodge_ask_ded_l_menon #set_global:barman_trick_won:true
 -> hub.topics
 
 === kwame_lost_property ===
@@ -503,11 +394,7 @@ Narrator: You show Kwame the till is open. #quest:ded_l_barman
     -> kwame_quest_refused
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
-{ lodge_topic_mode:
-    Kwame Mensah: Lost property's yours to go through.
-- else:
-    Kwame Mensah: Lost property's yours to go through. And ask me who was on the terrace at the bell.
-}
+Kwame Mensah: Lost property's yours to go through.
 { not kwame_keylogger_given and not lodge_keylogger_held:
     ~ kwame_keylogger_given = true
     Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me. #give_item:usb:lodge_kwame_keylogger

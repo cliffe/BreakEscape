@@ -1,10 +1,8 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §5.1, §6.3).
-// Siobhan Doyle, secretary, in her office. A witness (koImmune). Her post is the closed office, so DL8
-// does not count her (n15). MCI F3: she has influence now. Her one small-talk topic pays +5. Two witness topics, one per
-// DeepOne holder, written alike: hearsay H4 (Ravi posts as DeepOne) and H5 (Delphine posts as DeepOne), each true and
-// each priced at +5 (Not yet / Ask anyway, a rendered roll, closedBy Cold or her own refusal of that topic).
+// Siobhan Doyle, secretary, in her office. Staff: truthful, never a suspect, and she answers no clue questions. Her post is
+// the closed office, so DL8 does not count her (n15). MCI F3: she has influence. Her one small-talk topic pays +5.
 // She grants nothing else and gives no code (the key-safe code is only on her desk line, after the
-// pretext, L3s). Cool: a push on a witness topic; Cold: both witness topics close; Burned: clam-up, one cascade to Gwen Pryce
+// pretext, L3s). Cool and Cold come from the badge push; Burned: clam-up, one cascade to Gwen Pryce
 // (and she hears from Gwen). Recovery is physical (she picks up a dropped item of hers). ded_l_secretary_wary is the Cool band
 // (set by the band on crossing -20, never by a mapping); a Cool thaw clears it.
 // Resting point: hub.topics.
@@ -18,8 +16,6 @@ VAR ded_l_secretary_cold = false // Synced scenario global (the Cold band; stays
 VAR ded_l_secretary_burned = false // Synced scenario global
 VAR ded_l_secretary_recovered = false // Synced scenario global
 VAR ded_l_secretary_cascade_heard = false // Synced scenario global
-VAR ded_l_secretary_menon_refused = false // Synced scenario global (a failed push closes that request for the evening)
-VAR ded_l_secretary_oduya_refused = false // Synced scenario global
 VAR siobhan_push_owed = false
 VAR lodge_push_secretary_trick = 0 // Synced scenario global (push roll for the badge clone)
 VAR lodge_door_log_done = false // Synced scenario global (the door log has been opened, by either route)
@@ -32,8 +28,6 @@ VAR siobhan_night_heard = false // NPC-local, saved: the badge hook line was hea
 VAR siobhan_reuse_heard = false // NPC-local, saved: the password-reuse line was heard
 VAR siobhan_clone_shown = false // NPC-local: reset at hub entry, set once the copier was offered
 VAR siobhan_push_new = 0
-VAR lodge_push_secretary_menon = 0 // Synced scenario global (push roll 1..100, rendered once per game)
-VAR lodge_push_secretary_oduya = 0 // Synced scenario global
 VAR lodge_nar_cool = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_catch = false // Synced scenario global
 VAR lodge_nar_cold = false // Synced scenario global
@@ -41,14 +35,8 @@ VAR lodge_nar_burned = false // Synced scenario global
 VAR lodge_nar_cascade = false // Synced scenario global
 VAR lodge_nar_thaw = false // Synced scenario global
 VAR lodge_nar_push_ok = false // Synced scenario global
-VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
-VAR se_intel_lodge_hs_siobhan_menon_deepone = false // Synced scenario global (hearsay H4)
-VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
-VAR lodge_hs_mark_siobhan_menon_deepone = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
-VAR se_intel_lodge_hs_siobhan_oduya_deepone = false // Synced scenario global (hearsay H5)
-VAR lodge_hs_mark_siobhan_oduya_deepone = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR siobhan_cool_noted = false
 VAR siobhan_burned_noted = false
 VAR siobhan_cold_noted = false
@@ -57,7 +45,6 @@ VAR siobhan_thaw_noted = false
 VAR siobhan_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR siobhan_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR siobhan_met = false
-VAR lodge_topic_mode = false // Scenario global (slice 4 sets it true): the clue-topic chats; the forum hearsay choices are not offered
 VAR siobhan_tide_noted = false
 VAR siobhan_print_noted = false
 VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
@@ -179,8 +166,6 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 
 = topics
 * {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Busy night for the office? #kind:ask] -> siobhan_talk_night
-+ {not lodge_topic_mode and hearsay_dealt and not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum? #kind:ask] -> siobhan_menon
-+ {not lodge_topic_mode and hearsay_dealt and not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login? #kind:ask] -> siobhan_oduya
 + {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second? #kind:trick] -> siobhan_trick
 * {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Do people here reuse passwords? #kind:ask] -> siobhan_reuse
 + [Can you reset someone's password? #kind:ask] -> siobhan_reset
@@ -201,96 +186,6 @@ Siobhan Doyle: My badge stays on its lanyard all night. It's what opens the door
 ~ siobhan_reuse_heard = true
 Siobhan Doyle: Most of them use the same password for everything here. Portal, forum, the lot.
 -> hub.topics
-
-=== siobhan_menon ===
-// Hearsay H4: dealt per game (stance mark or clean, true or false). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
-{ ded_l_secretary_influence < 5: -> siobhan_menon_price }
--> siobhan_menon_grant
-
-=== siobhan_menon_grant ===
-// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
-{ hearsay_dealt:
-    {lodge_hs_mark_siobhan_menon_deepone:
-        Siobhan Doyle: Ravi posts as DeepOne. I set the forum logins up for him myself, when it came in. #grant_fact:lodge_hs_siobhan_menon_deepone
-    - else:
-        Siobhan Doyle: Ravi has never posted as DeepOne. I set the forum logins up for him myself, so I'd know. #grant_fact:lodge_hs_siobhan_menon_deepone
-    }
-    ~ se_intel_lodge_hs_siobhan_menon_deepone = true
-}
-Siobhan Doyle: A login should be boring. Nobody here picks a good one.
-{ hearsay_dealt:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-}
--> siobhan_push_close
-
-=== siobhan_menon_price ===
-Siobhan Doyle: I don't talk about members' accounts with people I've only just met.
-+ [Not yet. #kind:say] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> siobhan_menon_push
-
-=== siobhan_menon_push ===
-// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
-{ lodge_push_secretary_menon <= push_odds(5 - ded_l_secretary_influence): -> siobhan_menon_push_ok }
-~ ded_l_secretary_menon_refused = true
-~ temp before = ded_l_secretary_influence
-~ se_influence(-20, "push_failed")
-Siobhan Doyle: No. That's the end of it. #set_global:ded_l_secretary_menon_refused:true #delivery: firm, upset
--> siobhan_stage_after(before - 20) ->
--> hub.topics
-
-=== siobhan_menon_push_ok ===
-~ temp before = ded_l_secretary_influence
-~ se_influence(-10, "push_granted")
-~ siobhan_push_new = before - 10
-~ siobhan_push_owed = true
-Siobhan Doyle: All right. Just this once. #delivery: reluctant
--> siobhan_menon_grant
-
-=== siobhan_oduya ===
-// Hearsay H5: dealt per game (stance mark or clean, true or false). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
-{ ded_l_secretary_influence < 5: -> siobhan_oduya_price }
--> siobhan_oduya_grant
-
-=== siobhan_oduya_grant ===
-// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
-{ hearsay_dealt:
-    {lodge_hs_mark_siobhan_oduya_deepone:
-        Siobhan Doyle: Delphine signs in as DeepOne. Ravi lends that login about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
-    - else:
-        Siobhan Doyle: Delphine only ever posts under her own name. I've checked the logins. #grant_fact:lodge_hs_siobhan_oduya_deepone
-    }
-    ~ se_intel_lodge_hs_siobhan_oduya_deepone = true
-}
-Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly why we don't share them.
-{ hearsay_dealt:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-}
--> siobhan_push_close
-
-=== siobhan_oduya_price ===
-Siobhan Doyle: I don't talk about members' accounts with people I've only just met.
-+ [Not yet. #kind:say] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> siobhan_oduya_push
-
-=== siobhan_oduya_push ===
-// The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
-{ lodge_push_secretary_oduya <= push_odds(5 - ded_l_secretary_influence): -> siobhan_oduya_push_ok }
-~ ded_l_secretary_oduya_refused = true
-~ temp before = ded_l_secretary_influence
-~ se_influence(-20, "push_failed")
-Siobhan Doyle: No. That's the end of it. #set_global:ded_l_secretary_oduya_refused:true #delivery: firm, upset
--> siobhan_stage_after(before - 20) ->
--> hub.topics
-
-=== siobhan_oduya_push_ok ===
-~ temp before = ded_l_secretary_influence
-~ se_influence(-10, "push_granted")
-~ siobhan_push_new = before - 10
-~ siobhan_push_owed = true
-Siobhan Doyle: All right. Just this once. #delivery: reluctant
--> siobhan_oduya_grant
 
 === siobhan_trick ===
 // Signature trick: copy her badge with the card copier. Priced at +5 influence; below it is a push (Not yet / Try anyway).
@@ -393,12 +288,7 @@ Siobhan Doyle: Changed your mind? Ask again if you like. #delivery: dry
 -> hub.topics
 
 === siobhan_doorctl ===
-// Clue-topic mode: the reader log has a sea steps row (PLAN 2.3), so she no longer says nobody is enrolled there.
-{ lodge_topic_mode:
-    Siobhan Doyle: It's under my desk. It only knows cards enrolled at the hall reader.
-- else:
-    Siobhan Doyle: It's under my desk. It only knows cards enrolled at the hall reader. Nobody's enrolled for the sea steps.
-}
+Siobhan Doyle: It's under my desk. It only knows cards enrolled at the hall reader.
 -> hub.topics
 
 === siobhan_leave ===
@@ -415,4 +305,4 @@ Siobhan Doyle: Close the door on your way out. The reader logs it either way. #e
 
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function secretary_catch_only()
-~ return ded_l_secretary_caught_n > siobhan_thaw_caught_n and not (ded_l_secretary_menon_refused or ded_l_secretary_oduya_refused or siobhan_trick_done or ded_l_secretary_cascade_heard)
+~ return ded_l_secretary_caught_n > siobhan_thaw_caught_n and not (siobhan_trick_done or ded_l_secretary_cascade_heard)
