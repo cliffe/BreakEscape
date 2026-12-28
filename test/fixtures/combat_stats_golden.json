@@ -8508,6 +8508,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_pinned_door": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_play_companion": {
    "fightDifficulty": "standard",
    "hostile": {
