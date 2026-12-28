@@ -67,14 +67,14 @@ test('no needsKnownRooms entry names a locked room, and no walker carries an acc
     }
 });
 
-test('dropped food pulls a bar member while the hall supper stand is out', { todo: 'in the sim world nobody takes the cake yet (magnet_placed logs, no job_start): find why before trusting it' }, () => {
+test('dropped food pulls a bar member while the hall supper stand is out', () => {
     const lw = makeLodgeWorld(sc);
     const sys = lw.start('scenario');
     lw.run(20000);
     assert.ok(lw.objs.some((o) => o.id === 'lodge_hall_supper'), 'the hall supper stand is listed');
     const [ox, oy] = ROOM_ORIGIN.lodge_bar;
     lw.objs.push({
-        id: 'test_dropped_cake', roomId: 'lodge_bar', x: (ox + 5) * 32, y: (oy + 6) * 32, needsTag: null, owner: null, pickable: false,
+        id: 'test_dropped_cake', roomId: 'lodge_bar', x: (ox + 5) * 32, y: (oy + 6) * 32, needsTag: null, owner: null, pickable: true, // as the live world reports a dropped item; false hides a magnet
         affordance: { satisfies: ['hunger', 'social'], restores: 40, useSeconds: 12, capacity: 3,
             magnet: { tempt: 45, servings: 2, perPerson: 1, lure: 'nearest' } }
     });
