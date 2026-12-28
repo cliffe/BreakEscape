@@ -239,6 +239,13 @@ v_roles = [
     "s_altar_n": 0
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
+<%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
+  "gameClock": { "start": "Mon 23:45" },
+  "logSources": {
+    "door_log": { "title": "Door log", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Door" },
+    "camera_stills": { "title": "Camera stills", "events": ["camera"], "seedRows": [], "noteLabel": "On show" },
+    "crew_orders": { "title": "Post orders", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Asked for" }
+  },
 
 <%# ===== The case: people, hearsay facts, deduction with roleSets, quests, accusation. Cells, templates, texts and dealVars are C2's. ===== %>
 <%
@@ -299,12 +306,39 @@ v_tc_clues = v_tc_text.to_h do |id, (text, said, said_self, x)|
   h['hidden'] = true if id == 'key_pendant'
   [id, h]
 end
-# Clue slice 2 part B adds the readers (door_log, camera_stills, crew_orders), the booking post's postTexts and the
-# root logSources. Relics, break-ins, story marks and scoring are later slices.
+# Readers (plan section 2; CLUE_DECISIONS_eh03 "door logs"): the door log is the one location log and opens one
+# person's row for good; the camera stills and the post orders show all five. A door log row names only the door.
+# No deck camera. The dealer fills {time} from rowVars and {words} from words.
+v_row_times = { 'dev' => '22:10', 'joan' => '22:25', 'conor' => '22:40', 'luis' => '23:05', 'beatrix' => '23:30' }
+v_reader = lambda do |topic, place, event, words, not_seen|
+  { 'topic' => topic, 'index' => 0, 'place' => place,
+    'row' => { 'at' => 'Mon {time}', 'event' => event, 'as' => '{suspect}', 'result' => 'ok', 'note' => '{words}' },
+    'rowVars' => v_row_times.transform_values { |t| { 'time' => t } },
+    'words' => words, 'notSeen' => not_seen }
+end
+v_readers = {
+  'door_log' => v_reader.call('location', 'The door log', 'badge_swipe', {
+    'key_tide' => 'Aft deck door', 'loc_below' => 'Hold hatch', 'loc_high' => 'Foremast hatch',
+    'loc_hall' => 'Dayroom door', 'loc_quarters' => 'Cabin corridor'
+  }, 'No card used'),
+  'camera_stills' => v_reader.call('belongings', 'The camera stills', 'camera', {
+    'key_pendant' => nil, 'key_medal' => 'Lifeboat medal in a hand', 'key_tattoo' => 'Wave tattoo on a wrist',
+    'bel_coin' => 'Old wreck coin in hand', 'bel_badge' => "Museum volunteer's badge", 'bel_compass' => 'Brass compass in hand',
+    'bel_spyglass' => 'Spyglass in a pocket', 'bel_souwester' => "Yellow sou'wester in hand", 'bel_whistle' => "Bosun's whistle on a cord"
+  }, 'Nothing on show'),
+  # No orders event is registered; badge_swipe as the plan says until one is.
+  'crew_orders' => v_reader.call('interests', 'The post orders', 'badge_swipe', {
+    'key_bells' => 'Book: bells under the sea', 'key_towns' => 'Book: villages lost to the sea',
+    'int_diving' => 'Dive torch and new fins', 'int_finds' => 'Book: finds off the seabed',
+    'int_songs' => 'Songbook of old coast songs', 'int_bottles' => 'Ship-in-a-bottle kit',
+    'int_lighthouses' => 'Lighthouse photo calendar', 'int_charts' => 'Prints of old sea charts'
+  }, 'Nothing ordered')
+}
 v_tc = {
   'cultists' => { 'min' => 1, 'max' => 3 },
   'tiles' => { 'location' => 1, 'interests' => 2, 'belongings' => 2 },
   'clues' => v_tc_clues,
+  'readers' => v_readers,
   'opening' => { 'cell' => 'tc_beatrix_interests_0', 'place' => "Beatrix's passenger booking" },
   # Openers (TC22: never a location cell): the post orders and Beatrix's booking (interests 0), the favour
   # (interests 1) and the camera stills (belongings 0).
@@ -509,29 +543,30 @@ v_items = {
                                         'A small camera with a strap. B. LUND on a label underneath.', "Beatrix's camera.")
 }
 v_password = ->(code) { { 'lockType' => 'password', 'requires' => code } }
-# Laptop slice: a ship PC that signs in with the shared crew account (ship_watch, the same dealt password as the
-# password lock it replaces) and can also be reached over the crew Wi-Fi. The tile shows "Ship crew" at the keyboard.
-v_laptop_target = lambda do |host, services|
-  { 'lockType' => 'login', 'access' => { 'people' => ['ship_watch'] }, 'sharedTile' => 'ship_watch',
+# Laptop slice: a ship PC that signs in with an account-only account and can also be reached over the crew Wi-Fi.
+# Clue slice 2 (decision 19d): the sat-link uses the shared crew account (ship_watch, its own dealt word); the autopilot
+# uses the bridge watch account (bridge_watch, the ship login). The tile shows the account's name at the keyboard.
+v_laptop_target = lambda do |account, host, services|
+  { 'lockType' => 'login', 'access' => { 'people' => [account] }, 'sharedTile' => account,
     'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => host, 'services' => services }
 end
-v_weak = lambda do |pc, id, cls, summary, family = nil|
+v_weak = lambda do |pc, account, id, cls, summary, family = nil|
   { 'id' => id, 'class' => cls }.merge(family ? { 'family' => family } : {})
     .merge('severity' => 'medium', 'summary' => summary,
-           'grants' => { 'session' => { 'account' => 'ship_watch', 'access' => 'user' } }, 'fixedIf' => "lap_#{pc}_shut")
+           'grants' => { 'session' => { 'account' => account, 'access' => 'user' } }, 'fixedIf' => "lap_#{pc}_shut")
 end
 v_decoy = ->(id, summary, false_because) { { 'id' => id, 'class' => 'cleartext', 'severity' => 'medium', 'summary' => summary, 'falseBecause' => false_because } }
-v_satlink_lock = v_laptop_target.call('radio-satlink', [
+v_satlink_lock = v_laptop_target.call('ship_watch', 'radio-satlink', [
   { 'name' => 'signin', 'label' => 'Remote sign-in', 'port' => 3389, 'product' => 'Halyard RemoteDesk', 'version' => '4.2',
-    'weaknesses' => [v_weak.call('satlink_terminal', 'crew_login', 'weak_auth',
+    'weaknesses' => [v_weak.call('satlink_terminal', 'ship_watch', 'crew_login', 'weak_auth',
                                  'The scan found a sign-in page with one name on it, Ship crew, and no lockout.')] },
   { 'name' => 'relay', 'label' => 'Sat-link relay', 'port' => 443, 'product' => 'Halyard SkyRelay', 'version' => '2.7',
     'decoys' => [v_decoy.call('relay_plain', 'Messages sent ashore through the sat link may cross the Wi-Fi unprotected.',
                               'The relay encrypts every message before it leaves the terminal, so nothing readable crosses the Wi-Fi.')] }
 ])
-v_autopilot_lock = v_laptop_target.call('bridge-autopilot', [
+v_autopilot_lock = v_laptop_target.call('bridge_watch', 'bridge-autopilot', [
   { 'name' => 'maintenance', 'label' => 'Maintenance page', 'port' => 8080, 'product' => 'Tidewell NavService', 'version' => '3.1',
-    'weaknesses' => [v_weak.call('autopilot_pc', 'maker_login', 'default_creds',
+    'weaknesses' => [v_weak.call('autopilot_pc', 'bridge_watch', 'maker_login', 'default_creds',
                                  "The scan found the maintenance page still offering the service account it shipped with.", 'maker_account')],
     'decoys' => [v_decoy.call('maintenance_plain', 'A sign-in typed into the maintenance page may cross the Wi-Fi unprotected.',
                               'The maintenance page uses an encrypted connection, so nothing typed into it can be read off the Wi-Fi.')] }
@@ -543,6 +578,11 @@ end
 v_note = lambda do |id, name, text, obs, x, y, sprite = nil|
   v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true,
               'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }.merge(sprite ? { 'sprite' => sprite } : {}), x, y)
+end
+# Clue slice 2: a log viewer on a PC's desktop (topicClues.readers; root logSources).
+v_log_app = lambda do |id, name, source, obs|
+  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => name, 'takeable' => false,
+    'minigameData' => { 'logSource' => source }, 'observations' => obs }
 end
 v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certificate dated #{v_dev_pin[0, 2]}/#{v_dev_pin[2, 2]}/2019.\n" \
               "J. Kettering, chief engineer.\nC. Devlin, electrical officer.\nL. Ferreira, cook.\nK. Barlow, bosun."
@@ -592,8 +632,9 @@ v_objs = {
                v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
     v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
                [], v_password.call(v_scanner_login))),
-    v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the ship login.',
-               [], v_satlink_lock)),
+    v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the shared crew account.',
+               [v_log_app.call('satlink_stills', 'Camera stills', 'camera_stills', "Stills from the ship's cameras, one of each person.")],
+               v_satlink_lock)),
     # The crew Wi-Fi box, on the back wall left of the clock (render checked: clear of the west door).
     v_at.call({ 'type' => 'pc', 'id' => 'crew_ap', 'name' => 'Crew Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'crew_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
@@ -603,8 +644,9 @@ v_objs = {
   'mess' => [
     v_on.call(v_box.call('safe', 'galley_counter', 'Galley counter', 'mugs_tray1', 4.0, 1.9, 'The galley counter. Breakfast trays are set out on it.',
                [v_items['ninth_tray']])),
-    v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. It runs on the ship login.',
-               [], v_password.call(v_ship_login))),
+    v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. Beatrix has her own sign-in on it.',
+               [v_log_app.call('mess_orders', 'Post orders', 'crew_orders', 'What each person aboard has asked to be sent out with the post.')],
+               v_password.call(v_beatrix_login))),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
     # ink), the keylogger shows what she typed.
     v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
@@ -634,7 +676,7 @@ v_objs = {
                                 'contents' => [{ 'type' => 'notes', 'id' => 'mess_pc_catch', 'name' => 'Caught by your keylogger',
                                                  'takeable' => false, 'readable' => true,
                                                  'observations' => 'What your keylogger caught on the mess PC.',
-                                                 'text' => "Typed on the mess PC.\nUser name: ormecrew\nPassword: #{v_ship_login}" }] } },
+                                                 'text' => "Typed on the mess PC.\nUser name: blund\nPassword: #{v_beatrix_login}" }] } },
                   { 'type' => 'hint', 'condition' => 'globalVars.s_mess_pc_log_taken === true', 'title' => 'Keylogger',
                     'message' => 'You already have a copy of what it caught.' }
                 ] }, 8.2, 2.2),
@@ -651,7 +693,8 @@ v_objs = {
     v_on.call(v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet on a clipboard.',
                [])),
     v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
-               [], v_password.call(v_ship_login)))
+               [v_log_app.call('engine_door_log', 'Door log', 'door_log', "The ship's door log for tonight. It opens one person's row.")],
+               v_password.call(v_ship_login)))
   ],
   'foredeck' => []
 }
@@ -794,7 +837,7 @@ end
               "observations": <%= "The captain's master card. #{v_sleeve}".to_json %> },
             { "type": "notes", "id": "captain_login", "name": "Ship login", "takeable": true, "readable": true, "withholdTextUntilGiven": true,
               "noticeStyle": "paper", "observations": "The login the captain gave you.",
-              "text": <%= "Ship login, bridge, engine, mess and sat-link PCs: #{v_ship_login}".to_json %> }
+              "text": <%= "Ship login, bridge and engine PCs: #{v_ship_login}".to_json %> }
           ] }
       ],
       "objects": <%= v_objs['captain_cabin'].to_json %>
@@ -805,9 +848,12 @@ end
       "lighting": {"mode": "on", "panels": false, "ambient": "#62707e", "darkAmbient": "#424a62", "lights": [{"x": 3.2, "y": 2.6, "color": "#ffcf90", "radius": 100, "intensity": 0.8}, {"x": 6.7, "y": 2.3, "color": "#68d098", "radius": 70, "intensity": 0.45}, {"x": 8.2, "y": 4.2, "color": "#ffd9a0", "radius": 80, "intensity": 0.6, "switched": true}, {"x": 1.8, "y": 3.9, "color": "#ffb070", "radius": 70, "intensity": 0.4, "switched": true}, {"x": 5.0, "y": 4.6, "color": "#8ca4d8", "radius": 120, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.2, "y": 1.9, "color": "#d8b878", "radius": 34, "intensity": 0.26}, {"x": 6.65, "y": 2.0, "color": "#60c890", "radius": 26, "intensity": 0.3}]},
       "npcs": [
         <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 5.0, 3.3)) %>,
-<%# Laptop slice: the shared crew sign-in on the sat-link terminal and the autopilot PC. No person; never sent to the browser. %>
+<%# Laptop slice: the shared crew sign-in on the sat-link terminal (its own dealt word, clue slice 2), and the bridge watch
+    sign-in on the autopilot PC (the ship login). No person; never sent to the browser. %>
         { "id": "ship_watch", "displayName": "Ship crew", "npcType": "person", "accountOnly": true, "staff": true,
-          "creds": { "username": "ormecrew", "password": <%= v_ship_login.to_json %> } }
+          "creds": { "username": "ormecrew", "password": <%= v_satlink_login.to_json %> } },
+        { "id": "bridge_watch", "displayName": "Bridge watch", "npcType": "person", "accountOnly": true, "staff": true,
+          "creds": { "username": "ormebridge", "password": <%= v_ship_login.to_json %> } }
       ],
       "objects": <%= v_objs['radio_room'].to_json %>
     },
