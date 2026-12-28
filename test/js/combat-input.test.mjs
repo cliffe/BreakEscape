@@ -152,13 +152,24 @@ test('sayOutCold: one plain line for a downed person, and nothing where somethin
     };
     const ok = run({ npc: { displayName: 'Rosa Vale' } });
     assert.equal(ok.shown, true);
-    assert.deepEqual(ok.said, [['Out cold.', 'info', '', 2500, { low: true }]], 'no name, no title');
+    const [text, type, title, ms, opts] = ok.said[0];
+    assert.deepEqual([text, type, title, ms], ['Out cold.', 'info', '', 2500], 'no name, no title');
+    assert.equal(opts.low, true);
+    assert.equal(opts.kind, 'feedback', 'held past the moment, it is dropped');
+    let down = true, fight = false;
+    const held = run({ win: { npcHostileSystem: { isNPCKO: () => down }, roomHasActiveHostile: () => fight } }).said[0][4];
+    const stale = () => { globalThis.window = { npcHostileSystem: { isNPCKO: () => down }, roomHasActiveHostile: () => fight };
+        try { return held.staleIf(); } finally { delete globalThis.window; } };
+    assert.equal(stale(), false);
+    fight = true; assert.equal(stale(), true, 'a fight started');
+    fight = false; down = false; assert.equal(stale(), true, 'up again');
     const silent = {
         standing: { ko: false },
         hidden: { sprite: { npcId: 'a', visible: false } },
         'not a person': { sprite: {} },
         'own koLine': { npc: { koLine: 'Sea water and weed.' } },
         'search spot': { win: { bodySearch: { has: (id) => id === 'a' } } },
+        'search spot not yet back': { win: { deductionRuntime: { bodyPending: (id) => id === 'a' } } },
         'fight in the room': { win: { roomHasActiveHostile: () => true } },
         'player being hit': { win: { playerInCombat: () => true } },
         minigame: { win: { MinigameFramework: { currentMinigame: {} } } },

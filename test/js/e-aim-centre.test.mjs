@@ -546,3 +546,27 @@ test('E: beside a knocked-out person with nothing else in reach, says they are o
         delete window.npcHostileSystem; delete window.sayOutCold; delete window.seating;
     }
 });
+
+test('E: beside a knocked-out person: no line of theirs while a fight is on, and a hidden body does not block a visible one', () => {
+    const said = [];
+    const lying = (npcId, extra = {}) => ({ x: 100, y: 100, width: 80, height: 80, displayWidth: 80, displayHeight: 80, originX: 0.5,
+        originY: 0.5, active: true, visible: true, _isNPC: true, npcId, ...extra });
+    setRoom();
+    window.npcHostileSystem = { isNPCKO: () => true };
+    window.sayDownedLine = (list) => { said.push(`ko:${list[0].npcId}`); return true; };
+    window.sayOutCold = (s) => said.push(`cold:${s.npcId}`);
+    try {
+        globalThis.__testRooms.r.npcSprites = [lying('deep')];
+        for (const fight of ['roomHasActiveHostile', 'playerInCombat']) {
+            window[fight] = () => true;
+            pressE(100, 110);
+            delete window[fight];
+        }
+        assert.deepEqual(said, []);
+        globalThis.__testRooms.r.npcSprites = [lying('gone', { visible: false }), lying('off', { active: false }), lying('seen')];
+        pressE(100, 110);
+        assert.deepEqual(said, ['ko:seen']);
+    } finally {
+        delete window.npcHostileSystem; delete window.sayDownedLine; delete window.sayOutCold;
+    }
+});

@@ -627,3 +627,17 @@ test('on: accusing the next member first settles the beaten one not yet searched
     assert.equal(spotOf(t, 'ded_a'), undefined);
     t.rt.uninstall();
 });
+
+test('on: just after a reload a body still owed its search is pending, before and after the restore; then not', async () => {
+    const t = setup({ fighting: ['ded_a'], koAtLoad: ['ded_a'] });
+    assert.equal(t.rt.bodyPending('ded_a'), true, 'before the case has loaded');
+    assert.equal(t.rt.bodyPending('ded_b'), false);
+    await load(t);
+    await until(() => spotOf(t, 'ded_a'), 'the spot');
+    assert.equal(t.rt.bodyPending('ded_a'), true);
+    window.bodySearch.tap(spotOf(t, 'ded_a'));
+    await until(() => !spotOf(t, 'ded_a'), 'the spot to go');
+    await polls();
+    assert.equal(t.rt.bodyPending('ded_a'), false);
+    t.rt.uninstall();
+});

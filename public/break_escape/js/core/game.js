@@ -3856,12 +3856,12 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
     return candidates;
 }
 
-// Every NPC sprite in every loaded room (the walking-away tracker's samples)
 // The knocked-out person whose figure the tap is on, if any
 function downedUnderTap(onFigure) {
     return allNpcSprites().find(s => s.visible !== false && window.npcHostileSystem?.isNPCKO?.(s.npcId) && onFigure(s)) || null;
 }
 
+// Every NPC sprite in every loaded room (the walking-away tracker's samples)
 function allNpcSprites() {
     const out = [];
     for (const room of Object.values(window.rooms || {})) {

@@ -186,8 +186,11 @@ export function sayOutCold(sprite) {
   const id = sprite?.npcId;
   if (!id || sprite.visible === false || sprite.active === false || !w.npcHostileSystem?.isNPCKO?.(id)) return false;
   if (String(w.npcManager?.getNPC?.(id)?.koLine ?? '').trim() || w.bodySearch?.has?.(id)) return false;
+  if (w.deductionRuntime?.bodyPending?.(id)) return false;   // a search spot is owed (after a reload it takes a moment)
   if (w.roomHasActiveHostile?.() || w.playerInCombat?.() || w.MinigameFramework?.currentMinigame || w.gameConfirmOpen?.()) return false;
-  w.gameAlert?.('Out cold.', 'info', '', 2500, { low: true });
+  // held behind a panel, it is dropped once stale or after the feedback cap, never shown late
+  const staleIf = () => !window.npcHostileSystem?.isNPCKO?.(id) || !!window.roomHasActiveHostile?.();
+  w.gameAlert?.('Out cold.', 'info', '', 2500, { low: true, kind: 'feedback', staleIf });
   return true;
 }
 if (typeof window !== 'undefined') window.sayOutCold = sayOutCold; // game.js tap handler, interactions.js E
