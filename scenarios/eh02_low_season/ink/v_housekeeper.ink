@@ -50,7 +50,8 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
     Housekeeper: Right you are.
     -> hub
 
-=== rooms ===
+// The rooms and key menus are stitches of hub, so reopening the chat mid-menu comes back through hub.
+= rooms
 Housekeeper: Which one?
 + [Fifteen. #kind:ask]
     { hk_15_heard:
@@ -94,7 +95,7 @@ Housekeeper: Which one?
     -> hub
 + [Never mind. #kind:say] -> hub
 
-=== key_ask ===
+= key_ask
 Housekeeper: The master? What for?
 + {v_lorna_bolt_told} [The bolt on twelve's jammed. Lorna said you'd have the master. #kind:trick]
     -> key_lend
