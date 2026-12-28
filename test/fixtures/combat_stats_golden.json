@@ -6333,6 +6333,15 @@
     "ded_b_tomas"
    ]
   },
+  "test_casebook_tutorial": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ctk_host",
+    "ctk_marlow",
+    "ctk_sethi"
+   ]
+  },
   "test_chat_close": {
    "fightDifficulty": "story",
    "hostile": {},
