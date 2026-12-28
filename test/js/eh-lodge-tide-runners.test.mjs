@@ -154,7 +154,10 @@ test('the creature comes in only after the handler text has settled (R1 M1)', ()
 
 test('Siobhan is held at her desk while the Deep One is in (suspend_at_post), and released on the clear (S5F)', () => {
     const p = people(sc).find((x) => x.npc.id === 'ded_l_secretary');
-    const all = p.npc.eventMappings || [];
+    // Office life's late-evening rows (the bell, below, the close, and the hold after a clear) come after the tide block.
+    const late = (m) => /^global_variable_changed:(pq_last_bell|lodge_gone_below|deduction_closed)$/.test(m.eventPattern)
+        || (m.needs === 'suspend' && /pq_last_bell/.test(m.condition || ''));
+    const all = (p.npc.eventMappings || []).filter((m) => !late(m));
     // Her last eight entries, indices kept from S5E: [0] [3] [5] the hold, [1] [2] [4] [6] spare (condition "false"),
     // [7] the clear. Nothing else in her list reads the tide.
     const maps = all.slice(-8);
