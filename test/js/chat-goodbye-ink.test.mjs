@@ -1,6 +1,5 @@
 // A goodbye must not come back as the greeting when a chat is reopened, done in ink alone
-// (scenarios/test_chat_goodbye: the `back` variable, every goodbye on `-> hub`), with the
-// scenario setting goodbyeSaidOnce left out.
+// (scenarios/test_chat_goodbye: the `back` variable, every goodbye on `-> hub`).
 // Drives the real PersonChatMinigame through choices, goodbyes, X closes, reopens and reloads,
 // on the committed compiled ink. The two rejected patterns are compiled from variants of it.
 // Run with: node test/js/chat-goodbye-ink.test.mjs
