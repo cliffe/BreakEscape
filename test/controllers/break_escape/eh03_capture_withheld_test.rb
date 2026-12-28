@@ -35,20 +35,20 @@ module BreakEscape
       assert_equal 200, response.status, 'the held capture would not open'
     end
 
-    def shown_in(url)
+    def shown_in(url, value = @caught)
       get url
       follow_redirect! if response.redirect?
       refute request.path.end_with?('/role'), 'landed on the role page, not the game'
       assert_equal 200, response.status, 'a page or data request failed'
-      response.body.include?(@caught)
+      response.body.include?(value)
     end
 
     def container_shows_it?
       shown_in("/break_escape/games/#{@game.id}/container/#{@grant['id']}")
     end
 
-    def leaking_rooms
-      @game.scenario_data['rooms'].keys.count { |id| shown_in(room_game_url(@game, room_id: id)) }
+    def leaking_rooms(value = @caught)
+      @game.scenario_data['rooms'].keys.count { |id| shown_in(room_game_url(@game, room_id: id), value) }
     end
 
     test 'nobody\'s conversation script carries the value' do
@@ -59,8 +59,12 @@ module BreakEscape
       assert_empty told, 'these conversations carry the value'
     end
 
+    # Clue slice 2: the captain's note and card sleeve carry the ship login, which is no longer the mess PC's sign-in.
     test 'the captain\'s note and card show their words only once they are given' do
       held = @game.scenario_data['rooms']['captain_cabin']['npcs'].find { |n| n['id'] == 'captain' }['itemsHeld']
+      ship = held.find { |i| i['id'] == 'captain_login' }['text'].split(':', 2).last.strip
+      assert ship.length >= 6, 'the captain\'s note has no usable value to look for'
+      refute shown_in(scenario_game_url(@game), ship), 'the ship login is in the first scenario data'
       %w[captain_login master_card].each do |id|
         item = held.find { |i| i['id'] == id }
         # Posted as the page posts it, and twice: a player whose first answer was lost asks again.
@@ -68,12 +72,12 @@ module BreakEscape
           post inventory_game_url(@game), params: { action_type: 'add', source_npc_id: 'captain',
                                                     item: { type: item['type'], id: id, name: item['name'] } }, as: :json
           assert_equal 200, response.status, "the captain's #{id} was refused (try #{again + 1})"
-          assert response.body.include?(@caught), "the give of #{id} brought no words (try #{again + 1})"
+          assert response.body.include?(ship), "the give of #{id} brought no words (try #{again + 1})"
         end
       end
-      assert_equal 0, leaking_rooms, 'the value is in the room data of this many rooms after the give'
-      shown_in(scenario_game_url(@game))
-      worded = response.parsed_body['playerInventory'].select { |i| i.to_json.include?(@caught) }.map { |i| i['id'] }
+      assert_equal 0, leaking_rooms(ship), 'the value is in the room data of this many rooms after the give'
+      shown_in(scenario_game_url(@game), ship)
+      worded = response.parsed_body['playerInventory'].select { |i| i.to_json.include?(ship) }.map { |i| i['id'] }
       assert_equal %w[captain_login master_card], worded.sort, 'a given item has no words after a reload'
     end
 

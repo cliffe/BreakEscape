@@ -118,20 +118,30 @@ module BreakEscape
       end
     end
 
-    test 'no pick opens the key cabinet, and the picks reach the toolbox, drawer and footlockers' do
-      required = data.dig('social', 'deduction', 'roleSets', 'requiredLocks')
+    # Clue slice 2: roleSets (and requiredLocks) are gone. The footlockers and the log drawer lose their locks in a
+    # later slice (CLUE_DECISIONS_eh03 1 and 19e), so they are not named here; whatever the pick lists must be pickable.
+    test 'no pick opens the key cabinet, and the pick reaches the toolbox' do
+      assert_nil data.dig('social', 'deduction', 'roleSets')
       assert_equal false, object('key_cabinet')['pickable']
-      assert_not required.key?('key_cabinet')
       pick = data['playerRoles'].find { |r| r['id'] == 'examiner' }['items'].find { |i| i['type'] == 'lockpick' }
       opens = Array(pick['puzzle_graph_unlocks'])
-      lockers = opens.grep(/footlocker/)
-      assert_equal 5, lockers.size, opens.join(' ')
-      (%w[conor_toolbox joan_drawer] + lockers).each do |id|
-        assert_includes opens, id
-        assert_not_equal false, object(id)['pickable'], id
-      end
+      assert_includes opens, 'conor_toolbox'
+      opens.each { |id| assert_not_equal false, object(id)['pickable'], id }
       assert_not_includes opens, 'key_cabinet'
       assert_equal true, object('dev_phone')['dustable']
+    end
+
+    # Clue slice 2 (decision 19d): the sat-link, the autopilot and the mess PC each have their own sign-in. Compared
+    # without printing: sign-ins are secrets.
+    test 'neither the sat-link nor the mess PC accepts the ship login' do
+      ship = npc('bridge_watch').dig('creds', 'password').to_s
+      assert_not_empty ship
+      assert_equal 'bridge_watch', object('autopilot_pc').dig('access', 'people')&.first
+      assert_equal 'ship_watch', object('satlink_terminal').dig('access', 'people')&.first
+      assert(npc('ship_watch').dig('creds', 'password').to_s != ship, 'the sat-link account takes the ship login')
+      assert_equal 'password', object('mess_pc')['lockType']
+      assert(object('mess_pc')['requires'].to_s != ship, 'the mess PC takes the ship login')
+      assert(object('engine_pc')['requires'].to_s == ship, 'the engine PC no longer takes the ship login')
     end
 
     test 'the captain cannot be fought, and her first line tells the game the player has met her' do
