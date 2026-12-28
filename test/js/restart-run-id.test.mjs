@@ -310,3 +310,16 @@ test('abandonForRestart (Start over) clears a pending queue and the prompt befor
   await h.m.drainRetryQueue();
   assert.equal(h.reqs.length, posts);
 });
+
+test('Start over clears this game\'s bag record (pins, NEW), and only this game\'s; a refusal keeps it', async () => {
+  const { bagStorageKey } = await import(new URL('../../public/break_escape/js/ui/inventory-bag-model.js', import.meta.url));
+  const both = [bagStorageKey(7), bagStorageKey(8)];
+  for (const [success, left] of [[true, [both[1]]], [false, both]]) {
+    const { d, win } = overlay(() => Promise.resolve({ json: () => Promise.resolve({ success }) }));
+    const kept = new Set(both);
+    win.breakEscapeConfig = { gameId: 7 };
+    win.localStorage = { removeItem: (k) => kept.delete(k), getItem: () => null, setItem: () => {} };
+    await go(d);
+    assert.deepEqual([...kept], left);
+  }
+});
