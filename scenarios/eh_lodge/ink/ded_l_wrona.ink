@@ -64,7 +64,7 @@ VAR wrona_caught = false
 VAR pq_ded_l_wrona_wants = "" // engine-written by #quest_ask:ded_l_wrona: the interests clue id of the relic he asks for
 VAR tc_open_ded_l_wrona = false // Synced scenario global, server-owned: this member will take questions about the others
 VAR wrona_tin_shown = false // Topic mode: he has shown the tin, so the choice is spent
-VAR tc_mark_ded_l_wrona = false // Synced scenario global: the player has found his tablet PIN came from his own dates (story mark)
+VAR tc_mark_ded_l_wrona = false // Synced scenario global: the player read the PIN reminder on his tablet (story mark)
 VAR wrona_mark_heard = false // NPC-local, saved with his variables: the story mark was talked through
 VAR ded_l_wrona_heard = false // Synced scenario global (set when another member was asked about him and refused; tone only)
 VAR wrona_heard_noted = false
@@ -361,7 +361,7 @@ Narrator: He takes what you brought him and goes. #set_global:pq_ded_l_wrona_see
 + {not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold} [Ask about... #kind:ask #ask_about] -> wrona_ask_t
 + {not wrona_done() and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
 + {not wrona_done() and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed} [I've found what you asked for. #kind:show] -> wrona_relic_give
-+ {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: Your tablet PIN was made from your own dates.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona] -> wrona_mark
++ {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona] -> wrona_mark
 + {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
 + [I'll let you get back to your drink. #kind:leave]
     Tomasz Wrona: Go well, friend. Fair winds. #exit_conversation
@@ -472,11 +472,11 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 }
 -> hub.topics
 
-// The story mark: the guessable tablet PIN the player found. Same lines for both roles; the lesson in plain words.
+// The story mark: the tablet PIN kept on a card in its case (the PIN reminder on the tablet grants it). Same lines for both roles; the lesson in plain words.
 === wrona_mark ===
 ~ wrona_mark_heard = true
-Tomasz Wrona: My birthday and the day I got my licence. That way I would never forget it.
-Tomasz Wrona: But anyone who knows me can work it out. I will pick numbers with no story to them.
+Tomasz Wrona: On the card, yes. That way I would never forget it.
+Tomasz Wrona: But whoever opens the case has the tablet too. The card stays at home from now on.
 -> hub.topics
 
 === caught_bag ===
