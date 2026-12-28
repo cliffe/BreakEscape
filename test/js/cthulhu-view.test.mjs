@@ -936,6 +936,8 @@ function wakeScene(loaded, hull = false, city = false) {
             if (k === 'setAlpha') { t.alpha = a[0]; t.alphas++; }
             if (k === 'setVisible') t.visible = a[0];
             if (k === 'setDepth') t.depth = a[0];
+            if (k === 'setTint') { t.tint = a[0]; t.tints = (t.tints ?? 0) + 1; }
+            if (k === 'setCrop') t.crop = a.slice(0, 4);
             if (k === 'fillRect') { t.fills++; t.area = (t.area ?? 0) + a[2] * a[3]; }
             if (k === 'clear') t.area = 0;
             if (k === 'destroy') t.destroyed = true;
@@ -950,7 +952,7 @@ function wakeScene(loaded, hull = false, city = false) {
 }
 function wakeView({ loaded = true, hull = false, city = false, light = null, reduced = false, tilesets = [{ name: 'eh04k_run_deck', columns: 16, image: { key: 'eh04k_run_deck' } }] } = {}) {
     globalThis.window = { rooms: { run_deck: { position: { x: 64, y: 32 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320, tilesets } } } };
-    if (light) globalThis.window.lightingSystem = { setRoomExtension: (id, ext) => light.push([id, ext]) };
+    if (light) globalThis.window.lightingSystem = { setRoomExtension: (id, ext) => light.push([id, ext]), rooms: light.rooms ?? new Map() };
     const sc = wakeScene(loaded, hull, city);
     const clock = { t: 1000 };
     const cfg = resolveFightConfig({ room: 'run_deck' });
@@ -1082,22 +1084,48 @@ test('city layer: made from the room key + "_city", top-left (cx - 284, waterlin
     assert.equal(cityImg.destroyed, true);
 });
 
-test('city layer: its 184 rows join the room\'s lit area; not loaded, none is made and the nodes and lit area are exactly as now', () => {
+test('city layer (SEA13): out of the room\'s lit area, tinted to the room\'s ambient now (set only on change); its rows inside the room\'s own rect stay untinted, lit once by the room; not loaded, none is made and the lit area is exactly as now', () => {
     const lit = [], bare = [];
-    const w = wakeView({ city: true, light: lit }), none = wakeView({ light: bare });
+    const st = { drawAmbient: 0x405068 };
+    lit.rooms = new Map([['run_deck', st]]);
+    const w = wakeView({ city: true, light: lit });   // each view sets its own window: w is checked to the end first
     const ext = (calls) => calls.filter(([, e]) => e).at(-1)[1];
     const cx = Math.round(64 + w.cfg.pictureX), lineY = Math.round(32 + w.cfg.waterlineY);
-    assert.deepEqual(ext(lit).rects.slice(1), [{ x: cx - 284, y: lineY - 184, w: 1281, h: 184 }], 'the city\'s box');
-    assert.deepEqual(ext(lit).rects[0], ext(bare).rects[0], 'the sea and deck as before');
-    assert.equal(ext(lit).rects[0].y, lineY, 'the city meets the sea rect at the waterline');
-    assert.equal(ext(bare).rects.length, 1, 'not loaded: the sea and deck only');
+    assert.equal(ext(lit).rects.length, 1);
+    assert.equal(ext(lit).rects[0].y, lineY, 'from the waterline down');
+    const cities = w.sc.nodes.filter((n) => n.key === 'eh04k_run_deck_city');
+    assert.equal(cities.length, 2, 'the city and its piece inside the room');
+    const [city, foot] = cities;
+    assert.equal(city.tint, 0x405068, 'tinted to the room\'s ambient');
+    assert.equal(foot.tints ?? 0, 0, 'the piece in the room\'s rect is never tinted (the room\'s fill darkens it once)');
+    assert.deepEqual([foot.x, foot.y], [city.x, city.y], 'laid exactly over the city');
+    // room (64, 32) 512 x 320; city top-left (cx - 284, lineY - 184): the overlap in the city's own px
+    assert.deepEqual(foot.crop, [64 - (cx - 284), 32 - (lineY - 184), 512, lineY - 32], 'cropped to the room\'s rect');
+    assert.ok(foot.depth > city.depth, 'over the tinted city');
+    const seaG = w.sc.nodes.find((n) => n.kind === 'graphics' && Math.abs(n.depth - (w.sc.nodes[PICTURE.layers.length + 1].depth + 0.00005)) < 1e-7);
+    assert.ok(foot.depth < seaG.depth, 'still under the sea\'s marks');
+    assert.equal(foot.visible, true, 'shown with the fight');
+    const sets = city.tints;
+    for (let i = 0; i < 30; i++) w.step(16);
+    assert.equal(city.tints, sets, 'not set again while the ambient holds');
+    st.drawAmbient = 0x101424; w.step(16);
+    assert.equal(city.tint, 0x101424, 'follows the room\'s ambient (lights going off, a dip)');
+    assert.equal(city.tints, sets + 1, 'set once on the change');
+    w.v.setVisible(false); w.step(16);
+    assert.equal(foot.visible, false, 'hidden with the fight');
+    w.v.destroy();
+    assert.equal(foot.destroyed, true, 'freed on destroy');
+    const none = wakeView({ light: bare });
+    assert.deepEqual(ext(lit), ext(bare), 'the lit area is the sea and deck only, as with no city: no box above the line');
+    // No lighting system: never tinted.
+    const plain = wakeView({ city: true });
+    assert.equal(plain.sc.nodes.find((n) => n.key === 'eh04k_run_deck_city').tints ?? 0, 0, 'no lighting: never tinted');
     assert.equal(none.cityImg, undefined);
     const shape = (x) => x.sc.nodes.map((n) => [n.kind, n.key, n.depth, n.fills]);
     const nocity = wakeView();
     assert.deepEqual(shape(none), shape(nocity), 'not loaded: as with no city at all');
-    const withCity = wakeView({ city: true });
-    assert.deepEqual(shape(withCity).filter(([, k]) => k !== 'eh04k_run_deck_city'), shape(nocity), 'loaded: only the city is added');
-    for (const x of [w, none, nocity, withCity]) x.v.destroy();
+    assert.deepEqual(shape(plain).filter(([, k]) => k !== 'eh04k_run_deck_city'), shape(nocity), 'loaded: only the city is added');
+    for (const x of [none, nocity, plain]) x.v.destroy();
 });
 
 test('run deck art set: loads the city beside the room picture, a file that is there at the size the view expects; no hull sheet (ART1\'s PR brings it with its own picture)', async () => {

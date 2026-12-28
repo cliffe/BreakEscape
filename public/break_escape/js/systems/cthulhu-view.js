@@ -389,7 +389,14 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         // The night city (room key + '_city'): on the horizon over the sky (the world, d0 - 0.004) and under the sea's
         // marks (d0 - 0.00395), so under the wake, hull, gateway, stone (d0 + 0.0002) and him. Not loaded: none made.
         const c = pictureKey('_city');
-        if (c) cityImg = scene.add.image(0, 0, c).setOrigin(0, 0).setDepth(d0 + SCENERY.city.depth).setVisible(false);
+        // It takes the room's light by a tint to the room's ambient now (cityLight), not the lit area: a lit box above
+        // the line would light him and the stone in its rows only. Its rows inside the room's own rect (its foot, over
+        // the picture's top) are darkened by the room's fill already, so a second, untinted copy cropped to that rect
+        // lies over them: each pixel darkened once.
+        if (c) {
+            cityImg = scene.add.image(0, 0, c).setOrigin(0, 0).setDepth(d0 + SCENERY.city.depth).setVisible(false);
+            cityFoot = scene.add.image(0, 0, c).setOrigin(0, 0).setDepth(d0 + SCENERY.city.depth + 0.000005).setVisible(false);
+        }
         // The sea's marks and foam (drawSeaMarks), over the painted world and under the wake, masked to seaRects.
         seaG = scene.add.graphics().setDepth(d0 - 0.00395).setVisible(false);
         seaShape = scene.make?.graphics?.({ add: false }) ?? null;
@@ -399,15 +406,16 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     // ---- the stepped sea (SEA7/SEA8): still between steps, steps on the fight clock at seaSpeed() ----------------
     // st: the water's step state (seaAdvance); next: the clock time of the next step (-1: start on the next frame);
     // drawn: the area last drawn [x0, y0, x1, y1]; args: drawSeaMarks' one argument object, reused.
-    let hullImg = null, cityImg = null, seaG = null, seaShape = null, seaMask = null, seaR = [], seaMargin = 0;
+    let hullImg = null, cityImg = null, cityFoot = null, cityFootOn = false, cityTint = 0xffffff, seaG = null, seaShape = null, seaMask = null, seaR = [], seaMargin = 0;
     const sea = { st: { n: 0, off: 0, acc: 0, d: 0, k: 0 }, next: -1, last: -1, drawn: [0, 0, 0, 0], dirty: true, draws: 0, rects: 0 };
     const seaArgs = { n: 0, off: 0, d: 0, k: 0, x0: 0, y0: 0, x1: 0, y1: 0, rx: 0, ry: 0, rw: 512, rh: 320, rects: seaR, margin: 0, lace: 0, tones: seaTones(false) };
     const SEA_MARGIN = 16;   // px drawn past the view's edges, so a small camera move needs no redraw
     const seaFrame = (t, o, lineY) => {
         if (!seaG) return;
         const on = visible;
-        seaG.setVisible(on); hullImg?.setVisible(on); cityImg?.setVisible(on);
+        seaG.setVisible(on); hullImg?.setVisible(on); cityImg?.setVisible(on); cityFoot?.setVisible(on && cityFootOn);
         if (!on) { sea.next = -1; return; }
+        if (cityImg) cityLight();
         let stepped = false;
         if (!reduced) {
             if (sea.next < 0 || t < sea.last || t - sea.last > 1000) sea.next = t;   // a start, a clock jump or a stall
@@ -441,6 +449,13 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (a === wakeA) return;
         wakeA = a;
         for (const n of [wakeImg, wakeG]) { n.setVisible(a > 0); if (a > 0) n.setAlpha(a); }
+    };
+    /** The city's tint: the room's ambient as the lighting system last drew it (white with no lighting), set on change. */
+    const cityLight = () => {
+        let a = 0xffffff;
+        try { const d = window.lightingSystem?.rooms?.get?.(cfg.room)?.drawAmbient; if (Number.isFinite(d)) a = d; } catch (e) { /* none */ }
+        if (a === cityTint) return;
+        cityTint = a; cityImg.setTint(a);
     };
     /** The room's lit extension in the lighting system (none in a room without lighting); null clears it. */
     const lightExt = (ext) => { try { window.lightingSystem?.setRoomExtension?.(cfg.room, ext); } catch (e) { /* none */ } };
@@ -494,6 +509,15 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             if (wakeG) { wakeG.clear(); wakeImg.setPosition(o.x, o.y); }
             hullImg?.setPosition(o.x, o.y);
             cityImg?.setPosition(cx + SCENERY.city.dx, lineY - SCENERY.city.h);
+            if (cityFoot) {   // the city's px inside the room's rect
+                const ux = cx + SCENERY.city.dx, uy = lineY - SCENERY.city.h;
+                const x0 = Math.max(0, o.x - ux), y0 = Math.max(0, o.y - uy);
+                const x1 = Math.min(SCENERY.city.w, o.x + rw - ux), y1 = Math.min(SCENERY.city.h, o.y + rh - uy);
+                cityFootOn = x1 > x0 && y1 > y0;
+                cityFoot.setPosition(ux, uy);
+                if (cityFootOn) cityFoot.setCrop(x0, y0, x1 - x0, y1 - y0);
+                cityFoot.setVisible(cityFootOn);
+            }
             drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, hull: !!hullImg });
             seaArgs.rw = rw; seaArgs.rh = rh;
             // Where the sea's marks may show (also their mask): up to the hull under the sheet, else clear of it.
@@ -511,9 +535,9 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             sea.dirty = true;
             // The painted sea and deck take the room's light (from the waterline down), and the room's south, east
             // and west lose their wall bands, so the picture meets the painted world with no seam or band.
-            // The city's rows above the line take it too, so its foot meets the lit sea with no step at the horizon.
+            // Nothing above the line: the city is tinted to the same ambient instead (cityLight), so its foot meets
+            // the lit sea with no step at the horizon and no light step crosses him or the stone.
             const lit = [{ x: edges.L, y: lineY, w: edges.R - edges.L, h: edges.B - lineY }];
-            if (cityImg) lit.push({ x: cx + SCENERY.city.dx, y: lineY - SCENERY.city.h, w: SCENERY.city.w, h: SCENERY.city.h });
             lightExt({ rects: lit, open: ['south', 'east', 'west'] });
         }
         if (gone) return;
@@ -1147,7 +1171,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             for (const h of stone) h.g.destroy();
             sinkMask?.destroy(); sinkShape?.destroy();
             wakeImg?.destroy(); wakeG?.destroy();
-            hullImg?.destroy(); cityImg?.destroy(); seaG?.destroy(); seaMask?.destroy(); seaShape?.destroy();
+            hullImg?.destroy(); cityImg?.destroy(); cityFoot?.destroy(); seaG?.destroy(); seaMask?.destroy(); seaShape?.destroy();
         }
     };
 }
