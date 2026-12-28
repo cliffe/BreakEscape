@@ -900,6 +900,7 @@ export class DeductionBoard {
                 st.keyOpen = false;
                 msgs = draw(this.body, this.model, handlers, st) || [];
             }
+            if (st.keyOpen) globalThis.window?.tutorialCasebook?.noteKeyShown?.(); // an opening's sheet
         }
         if (ib.ready !== null) { st.session.readySeen = true; if (ib.readyAppears) msgs.push(ib.labels.readyLive); }
         if (ib.rows.some((r) => r.newlyFull)) st.session.fullPulsed = true;

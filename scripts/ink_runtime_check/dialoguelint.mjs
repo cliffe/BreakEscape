@@ -16,6 +16,11 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
+// The choice kinds public/break_escape/js/minigames/helpers/choice-kinds.js draws (CHOICE_KIND_NAMES there;
+// test/js/choice-kinds.test.mjs keeps the two lists equal). Not imported: public/ has no package type,
+// so Node would warn on every lint run.
+export const CHOICE_KIND_NAMES = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'say', 'leave'];
+
 export const CAPS = { person: 30, phone: 25, text: 30, choice: 15 };
 
 // Lines over the word cap that already have cached voice audio. Changing the text would re-key the
@@ -661,6 +666,34 @@ export function structureFindings(text, { channel = 'person', names = [], home =
         F.push({ level: 'warn', rule: 'phone-self-prefix', line: L.n, text: L.body,
           note: `drop "${L.speaker}:" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)` });
       }
+    }
+  }
+
+  // unknown-choice-kind / choice-kind-placement: `#kind:<name>` inside a choice's brackets puts a kind
+  // icon on the choice (js/minigames/helpers/choice-kinds.js). An unknown name shows no icon; a second
+  // kind tag is ignored (one kind per choice); a kind tag after the bracket is not on the choice.
+  for (const L of lines) {
+    if (L.kind !== 'choice') continue;
+    const code = L.t.replace(/(^|\s)\/\/.*$/, '');
+    if (!/#\s*kind\s*:/i.test(code)) continue;
+    const close = code.indexOf(']');
+    const inside = close < 0 ? '' : code.slice(0, close);
+    const after = close < 0 ? code : code.slice(close + 1);
+    const kinds = [...inside.matchAll(/#\s*kind\s*:\s*([^#\]]*)/gi)].map(m => m[1].trim().toLowerCase());
+    const shown = cleanInkText(L.t.replace(/#\s*kind\s*:[^#\]]*/gi, ''));
+    for (const k of kinds) {
+      if (!CHOICE_KIND_NAMES.includes(k)) {
+        F.push({ level: 'warn', rule: 'unknown-choice-kind', line: L.n, text: shown,
+          note: `"#kind:${k}" is not a choice kind, so no icon shows; use one of ${CHOICE_KIND_NAMES.join(', ')}` });
+      }
+    }
+    if (kinds.length > 1) {
+      F.push({ level: 'warn', rule: 'choice-kind-placement', line: L.n, text: shown,
+        note: 'one kind per choice: only the first #kind tag shows' });
+    }
+    if (/#\s*kind\s*:/i.test(after)) {
+      F.push({ level: 'warn', rule: 'choice-kind-placement', line: L.n, text: shown,
+        note: 'a #kind tag after the bracket is not on the choice; put it inside the brackets (`* [Where were you? #kind:ask]`)' });
     }
   }
 

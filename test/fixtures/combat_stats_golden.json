@@ -6330,6 +6330,15 @@
     "ok_sethi"
    ]
   },
+  "test_casebook_tutorial": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ctk_host",
+    "ctk_marlow",
+    "ctk_sethi"
+   ]
+  },
   "test_chat_close": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6352,6 +6361,14 @@
    "defaultNpcs": [
     "ann",
     "bob"
+   ]
+  },
+  "test_choice_kinds": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk",
+    "dispatch"
    ]
   },
   "test_clone_left_card": {
@@ -6952,6 +6969,14 @@
    "hostile": {},
    "defaultNpcs": [
     "reed"
+   ]
+  },
+  "test_exit_last_line": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "abena_asante",
+    "colin_thwaite"
    ]
   },
   "test_far_tap_npc_line": {

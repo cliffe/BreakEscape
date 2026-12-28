@@ -1,0 +1,10 @@
+{
+  "scenario": "test_exit_last_line",
+  "start_room": "exit_office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}
