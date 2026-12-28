@@ -94,7 +94,7 @@ const { MUSIC_CONFIG } = await load('music/music-config.js');
 
 const ctx = MusicController.context;
 const duck = MusicController.duckGain.gain;
-const DOWN = Math.pow(10, -4 / 20);
+const DOWN = Math.pow(10, -6 / 20);
 const RECOVERED = 3;   // seconds: past the 1.8 s hold and the 0.6 s rise
 const tick = () => new Promise(r => setTimeout(r, 5));
 const advance = async s => { await tick(); ctx.currentTime += s; };

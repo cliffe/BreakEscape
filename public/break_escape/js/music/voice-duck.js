@@ -18,7 +18,7 @@
 import MusicController from './music-controller.js';
 import { MUSIC_CONFIG } from './music-config.js';
 
-const DEFAULTS = { depthDb: -4, downMs: 200, upMs: 600, holdMs: 1800, minLineVolume: 0.5 };
+const DEFAULTS = { depthDb: -6, downMs: 200, upMs: 600, holdMs: 1800, minLineVolume: 0.5 };
 
 class VoiceDuck {
     constructor() {

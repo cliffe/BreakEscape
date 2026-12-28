@@ -43,9 +43,9 @@ export const MUSIC_CONFIG = {
     // The music drops while a voiced line plays (voice-duck.js). depthDb is the
     // one number to tune; a line quieter than minLineVolume (far-off chatter) is left.
     // holdMs spans the gap between lines of a phone call (about 1.5 s): with a
-    // shorter hold the music came fully up in every gap. depthDb is gentle so
-    // that staying down that long is not obtrusive.
-    voiceDuck: { depthDb: -4, downMs: 200, upMs: 600, holdMs: 1800, minLineVolume: 0.5 },
+    // shorter hold the music came fully up in every gap. depthDb -6 is the measured
+    // figure.
+    voiceDuck: { depthDb: -6, downMs: 200, upMs: 600, holdMs: 1800, minLineVolume: 0.5 },
 
     // Maximum number of decoded AudioBuffers to keep cached in MusicController.
     // Must be ≥ 2 to support crossfade (dying + incoming buffers both pinned).
