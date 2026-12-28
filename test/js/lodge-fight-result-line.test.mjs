@@ -32,8 +32,9 @@ for (const [id, name] of Object.entries(MEMBERS)) {
     });
     test(`${id}: a win over an innocent says so, with the tide, in one message`, () => {
         const list = quests[id].onWronged;
-        // A relic quest (Quayle, B1b) gives no tool, so there is none to lose.
-        const want = quests[id].relic === true ? ['doom_add', 'emit_event'] : ['set_global', 'doom_add', 'emit_event'];
+        // Relic quests give no tool, except where the reward still sets a global (Wrona's opens the sea steps): that one is lost too.
+        const tool = (quests[id].reward || []).some((a) => a.type === 'set_global');
+        const want = tool ? ['set_global', 'doom_add', 'emit_event'] : ['doom_add', 'emit_event'];
         assert.deepEqual(list.map((a) => a.type), want, 'onWronged loses the tool (if any) and moves the tide, then the member\'s line: no second toast');
         const src = sources[list.find((a) => a.type === 'doom_add').source];
         assert.ok(src.amount > 0, 'the tide rises');
