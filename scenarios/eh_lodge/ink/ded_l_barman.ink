@@ -56,7 +56,6 @@ VAR kwame_printout_asked = false
 VAR lodge_bar_tabs_read = false // Synced scenario global (the player has picked up tonight's tab slip)
 VAR barman_trick_done = false // Synced scenario global (the card trick was tried and lost; Kwame keeps the slip and rings the AV desk)
 VAR barman_trick_won = false // Synced scenario global (the card trick worked; Kwame's card on Ravi was handed over)
-VAR pq_ded_l_menon_taken = false // Synced scenario global (set when Ravi asks for his stick, so the player has met him)
 VAR se_intel_lodge_menon_b = false // Synced scenario global (Menon's B cell is held; the option hides so the trick never costs influence to pay nothing)
 VAR lodge_push_barman_trick = 0 // Synced scenario global (the card-trick push roll 1..100, rendered once per game)
 // Reopen once-guards (NPC-local): a person-chat reopen re-runs the knot top, and exit-and-talk-again is a fresh visit, so each
@@ -285,20 +284,20 @@ VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: this me
 { tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported:
     ~ return true
 }
-{ lodge_bar_tabs_read and (lodge_topic_mode or pq_ded_l_menon_taken) and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
     ~ return true
 }
 ~ return false
 
 // The Cover story offer and the card trick sit here, not on the hub, so the hub stays short (owner, 27 Dec). They
-// were under "Busy night?" until then; that is now small talk only. The trick needs the tab slip and a first meeting
-// with Ravi, who has the bag; Ravi's cup is one of the glasses just named.
+// were under "Busy night?" until then; that is now small talk only. The trick needs only the tab slip from the bar
+// counter and this question, so Ravi can always be opened from the bar; Ravi's cup is one of the glasses just named.
 === kwame_glasses_offers ===
 { tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported and not kwame_offer_passed:
     -> kwame_bar_offer
 }
 ~ kwame_offer_passed = false
-{ lodge_bar_tabs_read and (lodge_topic_mode or pq_ded_l_menon_taken) and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
     -> kwame_glasses_more
 }
 -> hub.topics
