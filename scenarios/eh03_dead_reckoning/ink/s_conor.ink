@@ -1,19 +1,24 @@
 // Conor Devlin: electrical officer, in the radio room. Cheeky, quick, says "Cheers".
 // Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
-// Quest: his Wi-Fi price list from his toolbox here; the toolbox key hangs on the engine-control hook board (item conor_price_list; steps conor_p, conor_r).
+// Quest: a relic from the deal (pq_conor_wants, set by #quest_ask:conor). His thank-you is the print kit, or a
+// keylogger for the two roles that start with a print kit (examiner, private eye).
 // Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
 
-// Server and engine globals
-VAR pq_conor_taken = false
+// Relic quest: the clue id he asks for. The engine sets pq_conor_ready while the player holds it.
+VAR pq_conor_wants = ""
+VAR pq_conor_ready = false
 VAR pq_conor_handed = false
+// Kits: these roles start with a print kit, so his thank-you is a keylogger
+VAR s_role_examiner = false
+VAR s_role_private_eye = false
+
+// Server and engine globals
 VAR pq_conor_revealed = false
 VAR pq_conor_helped = false
 VAR pq_conor_lost = false
 VAR pq_finale = false
 VAR pq_conor_beaten = false
 VAR pq_conor_wronged = false
-VAR pq_conor_ready = false
-VAR pq_conor_early = false
 VAR pq_conor_refused = ""
 // Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
 VAR s_conor_fought = false
@@ -75,13 +80,6 @@ VAR conor_lost_seen = false
 ~ conor_met = true
 { conor_fought(): -> hub }
 Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit on the stool, not the transmitter.
-{ pq_conor_early or pq_conor_ready:
-    Conor Devlin: Is that my price list? Cheers, I've been looking for that. #set_global:pq_conor_taken:true
-    ~ pq_conor_taken = true
-    -> hub
-}
-Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Joan's hook board. She won't let me in. #set_global:pq_conor_taken:true
-~ pq_conor_taken = true
 -> hub
 
 === hub ===
@@ -94,7 +92,7 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 ~ back = 0
 { pq_conor_beaten and not conor_beaten_seen: -> after_beaten }
 { pq_conor_wronged and not conor_wronged_seen: -> after_wronged }
-{ pq_conor_helped and not conor_found_seen: -> errand_done }
+{ pq_conor_helped and not conor_found_seen: -> reveal -> }
 {
 - conor_done():
     {
@@ -116,11 +114,137 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 }
 -> topics
 
-// Short menu (LISTS_RULE): the errand slot first, then the job, then one choice each for the marks and the rumours.
+// Short menu (LISTS_RULE): the relic slot first (ask, then one hand-in per relic once held), then the job,
+// then one choice each for the marks and the rumours.
+// Hand-in: one tap. The engine's popup is the only warning; #quest:conor sits on the spoken look line.
+// The thanks and the tool are the same whatever his role; the reveal follows only if it gave him away.
 = topics
-+ {not conor_done() and not conor_fought() and not pq_finale and pq_conor_taken and pq_conor_ready and not pq_conor_handed} [Here's your price list. #kind:show] -> give
-+ {not conor_done() and not conor_fought() and pq_conor_taken and pq_conor_early and not pq_conor_handed} [I've got your price list. #kind:show] -> early
-+ {not conor_done() and not conor_fought() and pq_conor_taken and not pq_conor_handed and not pq_conor_ready and not pq_conor_early} [What was it you needed? #kind:help] -> reminder
++ {not conor_done() and not conor_fought() and not pq_finale and pq_conor_wants == "" and not pq_conor_handed} [Anything I can find for you? #kind:help]
+    Conor Devlin: Funny you should ask. #quest_ask:conor
+    {
+    - pq_conor_wants == "key_bells": Conor Devlin: Here, there's a bell from a drowned chapel aboard, and I'd love it.
+    - pq_conor_wants == "key_towns": Conor Devlin: Grab me the map of the drowned villages if you see it, go on.
+    - pq_conor_wants == "int_diving": Conor Devlin: If you find an old brass diving helmet, I'd love it, honestly.
+    - pq_conor_wants == "int_finds": Conor Devlin: There's a clay pot off the seabed somewhere, and I'd give anything for it.
+    - pq_conor_wants == "int_songs": Conor Devlin: Fetch me the old concertina if you find it, would you?
+    - pq_conor_wants == "int_bottles": Conor Devlin: There's a ship in a bottle knocking about, and I'd love it.
+    - pq_conor_wants == "int_lighthouses": Conor Devlin: Any chance you'd find me the brass lamp from an old lighthouse?
+    - pq_conor_wants == "int_charts": Conor Devlin: Keep an eye out for the old chart of the approaches for me, would you?
+    - else: Conor Devlin: Nothing comes to mind. Ask me later.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "key_bells" && not conor_done() && not conor_fought() && not pq_finale} [Here's the bell from a drowned chapel. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {pq_conor_handed:
+        Conor Devlin: Ah, the chapel bell, you're a star!
+        {s_role_examiner or s_role_private_eye:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
+        - else:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
+        }
+        {pq_conor_revealed: -> reveal ->}
+    - else:
+        Conor Devlin: Ah, hang on to it, no bother.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "key_towns" && not conor_done() && not conor_fought() && not pq_finale} [Here's the map of the drowned villages. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {pq_conor_handed:
+        Conor Devlin: You found the village map, you absolute star.
+        {s_role_examiner or s_role_private_eye:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
+        - else:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
+        }
+        {pq_conor_revealed: -> reveal ->}
+    - else:
+        Conor Devlin: Ah, hang on to it, no bother.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_diving" && not conor_done() && not conor_fought() && not pq_finale} [Here's the old brass diving helmet. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {pq_conor_handed:
+        Conor Devlin: Ah, the diving helmet, you're a star!
+        {s_role_examiner or s_role_private_eye:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
+        - else:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
+        }
+        {pq_conor_revealed: -> reveal ->}
+    - else:
+        Conor Devlin: Ah, hang on to it, no bother.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_finds" && not conor_done() && not conor_fought() && not pq_finale} [Here's the clay pot off the seabed. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {pq_conor_handed:
+        Conor Devlin: You found the seabed pot, you absolute star.
+        {s_role_examiner or s_role_private_eye:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
+        - else:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
+        }
+        {pq_conor_revealed: -> reveal ->}
+    - else:
+        Conor Devlin: Ah, hang on to it, no bother.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_songs" && not conor_done() && not conor_fought() && not pq_finale} [Here's the old concertina. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {pq_conor_handed:
+        Conor Devlin: Ah, the concertina, you're a star!
+        {s_role_examiner or s_role_private_eye:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
+        - else:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
+        }
+        {pq_conor_revealed: -> reveal ->}
+    - else:
+        Conor Devlin: Ah, hang on to it, no bother.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_bottles" && not conor_done() && not conor_fought() && not pq_finale} [Here's the ship in a bottle. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {pq_conor_handed:
+        Conor Devlin: You found the ship in a bottle, you absolute star.
+        {s_role_examiner or s_role_private_eye:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
+        - else:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
+        }
+        {pq_conor_revealed: -> reveal ->}
+    - else:
+        Conor Devlin: Ah, hang on to it, no bother.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_lighthouses" && not conor_done() && not conor_fought() && not pq_finale} [Here's the brass lamp from an old lighthouse. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {pq_conor_handed:
+        Conor Devlin: Ah, the lighthouse lamp, you're a star!
+        {s_role_examiner or s_role_private_eye:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
+        - else:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
+        }
+        {pq_conor_revealed: -> reveal ->}
+    - else:
+        Conor Devlin: Ah, hang on to it, no bother.
+    }
+    -> topics
++ {pq_conor_ready && pq_conor_wants == "int_charts" && not conor_done() && not conor_fought() && not pq_finale} [Here's the old chart of the approaches. #kind:show]
+    Conor Devlin: Ah, is that it? #quest:conor
+    {pq_conor_handed:
+        Conor Devlin: You found the old chart, you absolute star.
+        {s_role_examiner or s_role_private_eye:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
+        - else:
+            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
+        }
+        {pq_conor_revealed: -> reveal ->}
+    - else:
+        Conor Devlin: Ah, hang on to it, no bother.
+    }
+    -> topics
 * {not conor_done() and not conor_job_heard} [What does the electrical officer do? #kind:ask] -> job
 + {not conor_done() and conor_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
 + {not conor_done() and conor_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
@@ -153,6 +277,14 @@ Conor Devlin: Do us a favour? My price list's in my toolbox, and the key's on Jo
 * {conor_rumour_luis_open()} [What's Luis like? #kind:ask] -> rumour_luis
 * {conor_rumour_joan_open()} [What do you make of Joan? #kind:ask] -> rumour_joan
 + [That's all I wanted to ask. #kind:say] -> topics
+
+// The reveal after a hand-in that gives him away (a tunnel; no choices).
+= reveal
+~ conor_found_seen = true
+Conor Devlin: The crew Wi-Fi runs straight into the autopilot, and I was the only one who knew.
+Conor Devlin: We'll be over the spot on time, whatever the captain orders.
+Conor Devlin: Enjoy the free Wi-Fi.
+->->
 
 === job ===
 ~ conor_job_heard = true
@@ -221,53 +353,6 @@ Conor Devlin: Joan? She'd marry that engine if it asked.
 }
 -> hub.rumours
 
-=== reminder ===
-Conor Devlin: My price list. Toolbox, here. Key's on Joan's hook board.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You keep hold of it for now. You haven't finished checking up on Conor.
--> hub
-
-=== give ===
-Narrator: You hold out the price list. #quest:conor
-{ pq_conor_refused == "kept":
-    Conor Devlin: Your call. You know where I am.
-    -> hub.topics
-}
-{ pq_conor_refused == "accused":
-    ~ conor_lost_seen = true
-    Conor Devlin: Not after that, mate. I'll sort myself out.
-    -> hub.topics
-}
-{ pq_conor_refused != "":
-    -> refused
-}
-{ pq_conor_beaten:
-    -> after_beaten
-}
-{ pq_conor_helped:
-    -> errand_done
-}
-{ pq_conor_handed:
-    Conor Devlin: Cheers. All right, the Wi-Fi's mine and the prices are a scandal. I'll halve them. That's the whole crime.
-    -> hub.topics
-}
--> refused
-
-=== errand_done ===
-~ conor_found_seen = true
-Conor Devlin: Cheers. The crew Wi-Fi runs straight into the autopilot, and I was the only one who knew.
-Conor Devlin: We'll be over the spot on time, whatever the captain orders.
-Conor Devlin: Enjoy the free Wi-Fi.
--> hub.topics
-
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
--> hub.topics
-
 === after_beaten ===
 ~ conor_beaten_seen = true
 -> caught_speech ->
@@ -322,7 +407,7 @@ Conor Devlin: She gets there on time with or without me.
 // Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
 === helped_bow ===
 ~ back = 0
-Conor Devlin: Cheers for the price list. I'll keep the radio going till we're clear.
+Conor Devlin: Cheers for finding that for me. I'll keep the radio going till we're clear.
 + [Leave him. #kind:leave]
     #exit_conversation
     -> helped_bow
