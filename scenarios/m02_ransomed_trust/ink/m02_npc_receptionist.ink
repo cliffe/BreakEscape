@@ -428,7 +428,7 @@ Bernie Nwosu: But I've a supervisor telling me one thing and a phone call tellin
 
 Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
 
-* [That's fair. I'll find another way.]
++ [That's fair. I'll find another way.]
     ~ bernie_influence += 1
     # influence_increased
     {not reached_security_office:
@@ -441,7 +441,7 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
     #exit_conversation
     -> hub
 
-+ [Eleven years, and you'd rather be right on paper than right.]
+* [Eleven years, and you'd rather be right on paper than right.]
     Narrator: Her expression hardens.
     ~ bernie_influence -= 2
     # influence_decreased
@@ -513,7 +513,7 @@ Bernie Nwosu: We can't tell you what you're allergic to, or what you were given 
 
 Bernie Nwosu: A man came in at four looking for his wife. I walked him round three wards reading names off the ends of beds.
 
-+ [How are you still standing?]
+* [How are you still standing?]
     ~ bernie_influence += 2
     # influence_increased
     Bernie Nwosu: Vending machine's broken, so it's not the caffeine.
@@ -521,7 +521,7 @@ Bernie Nwosu: A man came in at four looking for his wife. I walked him round thr
     ~ hub_quiet = true
     -> hub
 
-+ [Then let's get your systems back.]
+* [Then let's get your systems back.]
     ~ bernie_influence += 1
     # influence_increased
     Bernie Nwosu: You say that like it's a thing a person can do.
@@ -545,18 +545,18 @@ Bernie Nwosu: He stands himself by the boardroom and the comms relay and doesn't
 
 Bernie Nwosu: Everybody signs this book. Contractors, engineers, the lot. He never has. Says he's "posted", like that's an answer.
 
-+ [What's his name?]
+* [What's his name?]
     Bernie Nwosu: Couldn't tell you. He's never signed, so he's never had to say.
     ~ hub_quiet = true
     -> hub
 
-+ [Have you raised it with anyone?]
+* [Have you raised it with anyone?]
     Bernie Nwosu: Val has. Val on security. She walks the main corridor outside the security office, and she's had him in her notebook for weeks.
     Bernie Nwosu: Got told it was crisis protocol and to leave it. Twice.
     ~ hub_quiet = true
     -> hub
 
-+ [Probably nothing. But thanks.]
+* [Probably nothing. But thanks.]
     Bernie Nwosu: That's what I keep telling myself.
     ~ hub_quiet = true
     -> hub
@@ -596,7 +596,7 @@ Bernie Nwosu: ...I let him.
     #exit_conversation
     -> hub
 
-+ [Write it down, exactly as you just said it, and sign it.]
+* [Write it down, exactly as you just said it, and sign it.]
     Narrator: She's already reaching for a fresh sheet.
     ~ bernie_influence += 2
     # influence_increased

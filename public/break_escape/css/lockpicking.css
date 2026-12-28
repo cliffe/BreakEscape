@@ -365,6 +365,15 @@
     white-space: nowrap;
 }
 
+/* A lock that can't be picked: its own lines under the name. They wrap, never clamped. */
+.lockpicking-lock-text {
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 24px;
+    color: #ffcc44;
+    overflow-wrap: anywhere;
+}
+
 .lockpicking-key-note {
     font-family: 'GNF', monospace;
     font-size: 16px;
@@ -480,6 +489,10 @@
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         overflow: hidden;
+    }
+
+    .lockpicking-compact .lockpicking-item-info .lockpicking-lock-text ~ p {
+        -webkit-line-clamp: 1;
     }
 
     .lockpicking-compact .lockpicking-item-info .lockpicking-key-note ~ p {
@@ -613,6 +626,10 @@
 
     /* "None of your keys fit this lock." has its own line: it takes it from the observations
        (still opened in full by a tap), not from the lock, whose pins and labels would shrink */
+    .lockpicking-item-info .lockpicking-lock-text ~ p {
+        -webkit-line-clamp: 1;
+    }
+
     .lockpicking-item-info .lockpicking-key-note ~ p {
         -webkit-line-clamp: 1;
     }

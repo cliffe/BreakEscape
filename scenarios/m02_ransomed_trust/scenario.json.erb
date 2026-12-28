@@ -227,6 +227,23 @@ ops_escrow_bed4 = [
         "playlist": "noir",
         "fade": true
       },
+      <%# Atmosphere (be0-atmosphere-m01m02/m02/PLAN.md): Ghost's strike on the Ward 3 pump is the
+          act change. Threat while the pump window runs; noir again once every Bed 2 route
+          has ended (bed2_crisis_over is set on each of them). %>
+      {
+        "trigger": "global_variable_changed:bed2_pump_hijacked",
+        "condition": "value === true",
+        "playlist": "threat",
+        "fade": true,
+        "restoreOnReload": true
+      },
+      {
+        "trigger": "global_variable_changed:bed2_crisis_over",
+        "condition": "value === true",
+        "playlist": "noir",
+        "fade": true,
+        "restoreOnReload": true
+      },
       {
         "trigger": "global_variable_changed:mission_complete",
         "condition": "value === true",
@@ -710,11 +727,16 @@ ops_escrow_bed4 = [
   },
 
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#c0bdb2" },
+<%# Atmosphere (tmp/handover/be0-atmosphere-m01m02/m02/PLAN.md): soft shadows under props and
+    people everywhere, except the curved reception/nurses' desks and the small tables on legs, where
+    the oval floats clear of the art; per-room grades and dust sit in each room's lighting block. No
+    vignettes: on pale walls the dither shows as a checkerboard. %>
+  "atmosphere": { "dropShadows": { "alpha": 0.3, "skip": ["reception_table", "smalldesk"] } },
 <%# Office life (office_life/PLAN.md 3): presets for the break objects, and room tone in the
     staff room and IT only (it also gates the boiler and copier sounds). %>
   "officePresets": true,
   "roomTone": true,
-  "roomToneTypes": { "room_hospital_staff": "kitchen", "room_hospital_office_it": "quiet_office" },
+  "roomToneTypes": { "room_hospital_staff": "kitchen", "room_hospital_office_it": "quiet_office", "room_hospital_servers": "server" },
   "rooms": {
     "reception_lobby": {
       "type": "room_hospital_reception",
@@ -2616,6 +2638,7 @@ ops_escrow_bed4 = [
       "lighting": {
         "panels": false,
         "ambient": "#b8b4a8",
+        "atmosphere": { "roomGrade": { "saturation": -0.12 } },
         "lights": [
           { "x": 16.5, "y": 5, "color": "#ffd9a0", "radius": 140, "intensity": 0.75 },
           { "x": 8, "y": 3, "color": "#ffe6c0", "radius": 90, "intensity": 0.6 }
@@ -3903,6 +3926,7 @@ ops_escrow_bed4 = [
       "chatBackground": "assets/backgrounds/rooms/m02_server_room_blended.png",
       "lighting": {
         "mode": "motion", "darkAmbient": "#0a0f1c", "ambient": "#a0b0c0",
+        "atmosphere": { "roomGrade": { "saturation": -0.2, "contrast": 0.08 } },
         "emitters": {
           "server": { "radius": 56, "intensity": 0.7, "floorTint": 0.6 },
           "network_rack": { "radius": 56, "intensity": 0.7, "floorTint": 0.6 },
@@ -4395,7 +4419,7 @@ ops_escrow_bed4 = [
     "emergency_equipment_storage": {
       "type": "room_hospital_storage_1x1gu",
       "chatBackground": "assets/backgrounds/rooms/m02_emergency_equipment_storage_blended.png",
-      "lighting": { "mode": "motion", "flicker": true },
+      "lighting": { "mode": "motion", "flicker": true, "atmosphere": { "dust": { "count": 8 } } },
       "door_sign": "Emergency Store",
       "connections": {
         "west": "hospital_ward"
