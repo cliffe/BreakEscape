@@ -14,7 +14,7 @@ import { rooms } from '../core/rooms.js';
 import { unlockDoor } from './doors.js';
 import { startLockpickingMinigame, startKeySelectionMinigame, startPinMinigame, startPasswordMinigame, startRansomwareDisplayMinigame, startBackupRecoveryMinigame, startInfusionPumpMinigame } from './minigame-starters.js';
 import { playUISound } from './ui-sounds.js';
-import { getLockedHint, appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle, refusalOptions, lockItemId } from '../utils/locked-hint.js';
+import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle, refusalOptions, lockItemId } from '../utils/locked-hint.js';
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
@@ -2215,8 +2215,12 @@ export function handleUnlock(lockable, type, opts = {}) {
             // mapping, a flag reward, a deduction effect), and a reload then sees it unlocked.
             // The door's lockedHint is the whole message; the validator requires one.
             emitDoorUnlockFailed('story_locked');
-            const storyLine = getLockedHint(lockable) || STORY_LOCK_DEFAULT_LINE;
-            window.gameAlert(storyLine, 'error', doorRefusalTitle(lockable, 'Locked'), lockedHintDuration(lockable, 4000, ''), { whole: true, ...refusalOptions(lockable) });
+            // The hint alone (showLockedHintToast); the plain line only when none was authored.
+            // Read as getLockedHint reads it, which node test harnesses do not all export.
+            const storyHint = [lockable?.lockedHint, lockable?.doorProperties?.lockedHint, lockable?.scenarioData?.lockedHint]
+                .find((h) => typeof h === 'string' && h);
+            if (storyHint) showLockedHintToast(lockable);
+            else window.gameAlert(STORY_LOCK_DEFAULT_LINE, 'error', 'Locked', 5000 /* no hint here: the plain refusal floor */, { whole: true, ...refusalOptions(lockable) });
             break;
         }
 
