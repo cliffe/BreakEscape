@@ -552,13 +552,15 @@ test('wheel framing (lost ram): eased in, as at the wheel wherever the held play
         }
         const span = Math.max(Math.abs(wheel.cx - normal.cx), Math.abs(wheel.cy - normal.cy));
         assert.ok(most <= Math.ceil(span * 0.07) + 1, `${name}: eased, no snap (${most} px a frame of ${span})`);
-        assert.deepEqual(last, wheel, `${name}: framed as at the wheel`);
+        // A short view also holds the hit's look-up while framed (LR7).
+        const rest = { cx: wheel.cx, cy: wheel.cy - (viewH < 500 ? 60 : 0) };
+        assert.deepEqual(last, rest, `${name}: framed as at the wheel`);
         const edges = worldEdges({ lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW, viewH });
         const covered = (c) => c.cx - viewW / 2 >= edges.L && c.cx + viewW / 2 <= edges.R && c.cy - viewH / 2 >= edges.T && c.cy + viewH / 2 <= edges.B;
         assert.ok(covered(last), `${name}: the painted world covers the view`);
         v.setState('recoil'); v.recoil();
         for (let e = 0; e < 3000; e += 100) { const c = step(100); assert.ok(covered(c), `${name}: covered in the recoil at ${e} ms`); }
-        assert.equal(step(100).cy, wheel.cy, `${name}: the look-up is over`);
+        assert.equal(step(100).cy, rest.cy, `${name}: the hit's look-up is over`);
         v.setState('high'); step(16);
         // In the recoil the look-up is not capped by the walk rule: the view rises by the full 60 px.
         v.setState('recoil'); v.recoil(); const up = step(1500);
@@ -616,13 +618,53 @@ test('wheel framing: a resize or rotation while framed is followed, and the old 
     assert.notDeepEqual(atWheel(LAND), atWheel(PORT), 'the two sizes frame differently');
     const r = rig(LAND, { x: 400, y: 290 });
     r.v.wheelFraming(true);
-    assert.deepEqual(r.run(), atWheel(LAND), 'framed');
+    const held = () => { const c = atWheel(LAND); return { cx: c.cx, cy: c.cy - 60 }; };   // short: the look-up is held
+    assert.deepEqual(r.run(), held(), 'framed');
     r.resize(PORT);
     assert.deepEqual(r.run(), atWheel(PORT), 'framed after rotating to portrait');
     r.resize(LAND);
-    assert.deepEqual(r.run(), atWheel(LAND), 'and after rotating back');
+    assert.deepEqual(r.run(), held(), 'and after rotating back');
     r.resize(PORT); r.run();
     r.v.setVisible(false);
     assert.deepEqual(r.off(), [3, -7]);
     r.v.destroy();
 });
+
+// ---- LR7: a short view holds the look-up for the whole lost ram ---------------------------------------------------
+
+for (const [name, viewW, viewH, held, normalHit] of [['844x390', 844, 390, 60, 14], ['667x375', 667, 375, 60, 0], ['1920x1080', 1920, 1080, 0, 60]]) {
+    test(`LR7 ${name}: ${held} px of look-up held through run-up and standing, the hit adds nothing past 60, the normal fight is as before`, () => {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+        const sc = fakeScene(true);
+        sc.cameras.main.width = viewW; sc.cameras.main.height = viewH;
+        let off = null, t = 0;
+        sc.cameras.main.setFollowOffset = (x, y) => { off = y; };
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch: viewH < 500, now: () => t,
+            viewMetrics: () => ({ viewH, hudPx: 58 }), player: () => ({ x: 256, y: 192, body: { bottom: 228 } }) });
+        const step = (ms = 16) => { t += ms; sc.handlers.update(); return off; };
+        v.setVisible(true); v.setState('high'); v.setHeight(310);
+        const normal = step(1000);
+        v.setState('recoil'); v.recoil();
+        assert.equal(step(1500) - normal, normalHit, 'normal fight: the hit looks up as before (capped on a short view)');
+        v.setState('high');
+        assert.equal(step(), normal, 'normal fight: and back');
+        v.wheelFraming(true);
+        assert.equal(step(1000), normal + held, 'at the start');
+        v.runUp(true);
+        assert.equal(step(2000), normal + held, 'run-up');
+        v.runUp(false); v.setState('recoil'); v.recoil();
+        for (let e = 100; e < 3000; e += 100) {
+            const y = step(100) - normal;
+            assert.ok(y >= held && y <= 60, `recoil at ${e} ms: ${y}`);
+            if (held) assert.equal(y, 60, `recoil at ${e} ms: nothing on top`);
+        }
+        v.setState('high');
+        assert.equal(step(4000), normal + held, 'standing');
+        v.wheelFraming(false);
+        let last = step(), most = 0;
+        for (let e = 0; e < 600; e += 16) { const y = step(); most = Math.max(most, Math.abs(y - last)); last = y; }
+        assert.ok(most <= Math.ceil(held * 0.07) + 1, `eased back (${most} px a frame)`);
+        assert.equal(last, normal);
+        v.destroy();
+    });
+}
