@@ -443,7 +443,9 @@ export function keyNames(el, ctx) {
         const vis = term.querySelector(':scope > .ded-keyframe, :scope > .ded-nochip');
         const name = cap ? cap.textContent.trim() : '';
         if (!vis || !name) continue;
-        button(vis, term.dataset.kind === 'not' ? `${S.leafNo} ${name}` : name);
+        // the caption of a "no" term may already start with the word
+        const says = name.toLowerCase().startsWith(`${S.leafNo} `.toLowerCase());
+        button(vis, term.dataset.kind === 'not' && !says ? `${S.leafNo} ${name}` : name);
     }
     return el;
 }
@@ -510,6 +512,10 @@ const drawsKeyLines = (ctx) => (!ctx.ib.quests || ctx.topic) && ctx.ib.keyLines.
 
 /** The clue picture a key button shows, by its full id: "x" and "x/none" share a file but are different clues. */
 const keyIconOf = (b) => b.querySelector('.ded-glyph')?.dataset.icon || null;
+const iconBase = (id) => String(id || '').split('/')[0];
+const isNoTerm = (b) => !!b.closest('.ded-term-not');
+/** A "no x" picture is about x both ways: a clue that somebody has it, and one that they have none. */
+const usesClue = (b, icon) => { const id = keyIconOf(b); return !!id && (id === icon || (isNoTerm(b) && iconBase(id) === iconBase(icon))); };
 
 /** Open the key from a clue on a person's page. Only the clue's own picture is matched to the lines: nothing about the person. */
 function openKeyFor(ctx, mark) {
@@ -528,18 +534,21 @@ function keyMarkEl(ctx, lines) {
     const { bs, st, S } = ctx;
     const m = bs.keyMark;
     let n = 0;
+    let no = false;
     for (const line of lines.children) {
-        const hits = [...line.querySelectorAll('.ded-book-keybtn')].filter((b) => keyIconOf(b) === m.icon);
+        const hits = [...line.querySelectorAll('.ded-book-keybtn')].filter((b) => usesClue(b, m.icon));
         if (!hits.length) continue;
         n += 1;
+        if (hits.some(isNoTerm) && !String(m.icon).endsWith('/none')) no = true;
         line.classList.add('is-marked');
         line.setAttribute('aria-current', 'true');
         for (const b of hits) b.classList.add('is-marked');
     }
     const back = h('button', { type: 'button', class: 'ded-book-keybackbtn', 'data-control': 'key-back', 'aria-describedby': 'ded-book-keymark', text: fillString(S.bookKeyBack, { name: m.name }) });
     back.addEventListener('click', () => { leaveKeyMark(st); ctx.rerender(); });
+    const where = fillString(n > 1 ? S.bookKeyOnLines : n ? S.bookKeyOnLine : S.bookKeyOnNone, { clue: m.label });
     return h('div', { class: 'ded-book-keyback' }, back,
-        h('p', { class: 'ded-line ded-book-keymark', id: 'ded-book-keymark', text: fillString(n > 1 ? S.bookKeyOnLines : n ? S.bookKeyOnLine : S.bookKeyOnNone, { clue: m.label }) }));
+        h('p', { class: 'ded-line ded-book-keymark', id: 'ded-book-keymark', text: no ? `${where} ${S.bookKeySaysNo}` : where }));
 }
 
 function keyPage(ctx) {

@@ -459,6 +459,8 @@
 @media (max-height: 560px) {
     :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tabs { top: 44px; }
     :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tab { min-height: 72px; }
+    /* the last tab still reaches the footer's top line: its words end before the tabs */
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-foot { padding-right: 64px; }
 }
 
 /* a topic-clue case on a wide screen, short or full height: under the book the footer's words ran over the game's own

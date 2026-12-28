@@ -986,6 +986,39 @@ test('two clues that share a picture ("x" and "x/none") mark only their own line
     assert.ok(using(own).every((g) => g.closest('.ded-book-keybtn.is-marked')), 'the clue itself is');
 });
 
+test('a clue on a "no" line: the line is marked and the words say what "no" means; a "none" clue marks it without them', async () => {
+    const plain = await openBook(['a_okafor_pass']);
+    click(ctl(plain.scene, `person-${A}okafor`) || rowOf(plain.scene, 'okafor').querySelector('[data-control^="person-"]'));
+    const own = clueLinks(plain.scene)[0].closest('.ded-book-clue').querySelector('.ded-glyph').dataset.icon;
+    for (const none of [false, true]) {
+        const fx = bookFx();
+        const clues = fx.clues || fx.deduction.clues;
+        const id = Object.keys(clues).find((c) => clues[c].icon === own);
+        // the Courier's first part becomes "none of the thing found"; for a "none" clue the thing is a second clue with the same picture
+        const thing = none ? 'the_thing' : id;
+        if (none) { clues[thing] = clone(clues[id]); clues[id].icon = `${own}/none`; }
+        const turn = (x) => {
+            if (Array.isArray(x)) return x.map(turn);
+            if (!x || typeof x !== 'object') return x;
+            if (x.has === 'archive_pass' && Object.keys(x).length === 1) return { not: { has: thing } };
+            return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, turn(v)]));
+        };
+        const { scene } = await (async () => { const { social, globals } = pub(['a_okafor_pass'], null, turn(fx)); return open({ social, globals }); })();
+        click(ctl(scene, `person-${A}okafor`) || rowOf(scene, 'okafor').querySelector('[data-control^="person-"]'));
+        const from = clueLinks(scene)[0];
+        assert.equal(from.closest('.ded-book-clue').querySelector('.ded-glyph').dataset.icon, none ? `${own}/none` : own);
+        click(from);
+        const hit = [...scene.container.querySelectorAll('.ded-book-key .ded-term-not .ded-book-keybtn')].find((b) => b.querySelector('.ded-glyph').dataset.icon === own);
+        assert.ok(hit, 'the key has a "no" line');
+        assert.doesNotMatch(hit.getAttribute('aria-label'), /^no no /i, 'the word is said once');
+        assert.match(hit.getAttribute('aria-label'), /^no /i);
+        assert.ok(hit.classList.contains('is-marked'));
+        const says = scene.container.querySelector('.ded-book-keymark').textContent;
+        if (none) assert.match(says, /on the marked lines?\.$/);
+        else assert.match(says, /on the marked lines?\. "No" means they must not have it\.$/);
+    }
+});
+
 test('Escape on a key opened from a clue goes back to the clue; the next Escape closes the casebook', async () => {
     const { scene } = await openBook(['a_okafor_pass']);
     click(ctl(scene, `person-${A}okafor`) || rowOf(scene, 'okafor').querySelector('[data-control^="person-"]'));
