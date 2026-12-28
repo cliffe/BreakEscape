@@ -1,0 +1,63 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require_relative '../../support/break_escape/proof_routes'
+
+module BreakEscape
+  # AX1: in every deal, every cultist can be proved from clues the player finds, with any one way in shut, and with the
+  # door-log pick spent on someone else. The mission-independent part is test/support/break_escape/proof_routes.rb.
+  # Failures print seeds, closure numbers, suspect slots and route counts only.
+  class Eh02ProofRoutesTest < ActiveSupport::TestCase
+    MISSION = 'eh02_low_season'
+    SEEDS = (1..240).freeze
+
+    def data
+      @data ||= ProofRoutes.render(MISSION)
+    end
+
+    def deals(scenario)
+      SEEDS.map { |seed| TopicClues.deal(scenario, seed: seed) }
+    end
+
+    def failing(scenario)
+      worlds = ProofRoutes.worlds(scenario)
+      deals(scenario).to_h { |d| [d['seed'], ProofRoutes.deal_failures(scenario, d, worlds)] }.reject { |_, v| v.empty? }
+    end
+
+    test 'the seeds cover every cultist count and every rule' do
+      ks = Set.new
+      matched = Set.new
+      deals(data).each do |d|
+        ks << d['k']
+        TopicClues.solution_for(data, d).each_value { |p| matched << p if p }
+      end
+      range = TopicClues.config(data)['cultists']
+      assert_equal (range['min']..range['max']).to_a, ks.to_a.sort, 'some cultist count is never dealt'
+      profiles = data.dig('social', 'deduction', 'profiles').map { |p| p['id'] }
+      assert_empty profiles - matched.to_a, 'some rule never matches a cultist in these seeds'
+    end
+
+    test 'every cultist can be proved from found clues under every closure' do
+      bad = failing(data)
+      lines = bad.values.flatten
+      assert lines.empty?, "#{bad.size} of #{SEEDS.size} deals fail; first lines:\n#{lines.first(12).join("\n")}"
+    end
+
+    test 'every innocent can be cleared from found clues with the door-log pick spent elsewhere' do
+      worlds = ProofRoutes.worlds(data)
+      lines = deals(data).flat_map { |d| ProofRoutes.innocent_failures(data, d, worlds) }
+      assert lines.empty?, "#{lines.size} innocents short; first lines:\n#{lines.first(12).join("\n")}"
+    end
+
+    test 'no single new clue object settles anyone alone' do
+      lines = deals(data).flat_map { |d| ProofRoutes.single_object_failures(data, d) }
+      assert lines.empty?, lines.first(12).join("\n")
+    end
+
+    test 'self-check: without the clue objects the proof test fails' do
+      stripped = JSON.parse(JSON.generate(data))
+      TopicClues.config(stripped).delete('objectTexts')
+      refute_empty failing(stripped), 'the proof test passes with no clue objects, so it proves nothing'
+    end
+  end
+end
