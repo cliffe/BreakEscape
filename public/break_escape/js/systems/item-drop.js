@@ -33,7 +33,7 @@
  * can be tested in node.
  */
 
-import { receptaclesInRange } from './receptacle-drop.js';
+import { receptaclesInRange, receptacleAccepts, receptacleOf, RECEPTACLE_REFUSAL_TEXT } from './receptacle-drop.js';
 import { snapToTable, spriteRect, savedPosition, placedDepth, tableUnder, edgeCell, TABLE_DEPTH_STEP } from './table-drop.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { foundNotePictureKey } from './found-note-sprite.js';
@@ -697,9 +697,17 @@ export function putInventoryItem(sprite, receptacleId, deps = {}) {
     const data = sprite.scenarioData;
     const tag = typeof data.needsTag === 'string' ? data.needsTag : null;
     const feet = { x: player.body?.center?.x ?? player.x, y: player.body?.center?.y ?? player.y };
-    const target = receptaclesInRange(room.objects, feet, tag, 0, deps.snapTiles ?? NEAR_RECEPTACLE_SNAP_TILES).find(r => r.id === receptacleId);
+    const target = receptaclesInRange(room.objects, feet, tag, 0, deps.snapTiles ?? NEAR_RECEPTACLE_SNAP_TILES, { anyTag: true })
+        .find(r => r.id === receptacleId);
     if (!target) {
         w.gameAlert?.('Too far away to put that there.', 'warning', '', 2000, { low: true, plainText: true });
+        return null;
+    }
+    // "Put in" is offered for every receptacle in reach (review 1 M3): one that does not take this
+    // item says so, and the item stays held. Nothing is sent and no event fires.
+    if (!receptacleAccepts(receptacleOf(target.obj), tag)) {
+        w.gameAlert?.(RECEPTACLE_REFUSAL_TEXT, 'info', '', 2500, { low: true, plainText: true });
+        w.dismissCaptionFor?.(target.obj);
         return null;
     }
     if (!w.removeFromInventory?.(sprite)) return null;

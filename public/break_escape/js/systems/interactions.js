@@ -2137,8 +2137,10 @@ function tapAfterTriggers(sprite, callStartedByClick) {
         // Otherwise, try to pick it up and add to inventory
         console.log('LOCKPICK SET ADDED TO INVENTORY');
         playUISound('item');
-        addToInventory(sprite);
-        window.gameAlert(`${sprite.scenarioData.name} added to inventory. You can now use it to pick locks.`, 'success', 'Item Acquired', 5000);
+        Promise.resolve(addToInventory(sprite)).then(res => {
+            if (res?.bag) return; // the bag's own message says it
+            window.gameAlert(`${sprite.scenarioData.name} added to inventory. You can now use it to pick locks.`, 'success', 'Item Acquired', 5000);
+        });
         return;
     }
     
@@ -2463,6 +2465,7 @@ function tapAfterTriggers(sprite, callStartedByClick) {
         if (data.addToNotes !== false && !filedInHolder && window.addNote) {
             const addedNote = window.addNote(data.name, resolvedText, data.important || false, data.noticeStyle);
             if (addedNote && data.noObservations === true) addedNote.noObservations = true;
+            window.keepNoteMentions?.(addedNote, data);
             // addNote returns the existing note on a re-read (marked read): toast only a new note.
             // Taken from a container, the return on close announces it (returnToContainerAfterNotes),
             // as it does for the notes reader, so it is not announced twice
@@ -2544,6 +2547,7 @@ function tapAfterTriggers(sprite, callStartedByClick) {
         if (resolvedText.trim().length > 0 && data.type !== 'notepad' && !filedInHolder) {
             const addedNote = window.addNote(data.name, resolvedText, data.important || false, data.noticeStyle);
             if (addedNote && data.noObservations === true) addedNote.noObservations = true;
+            window.keepNoteMentions?.(addedNote, data);
             // addNote returns the existing note on a re-read (marked read): toast only a new note
             if (addedNote && addedNote.read !== true) {
                 // This object opens the viewer below (observationDisplay "gameDisplay", or text too

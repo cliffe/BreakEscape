@@ -452,6 +452,7 @@ export class TutorialManager {
         // Define tutorial steps based on device type
         // Wording follows the run: touch-first devices are told to tap, never click
         const tap = this.touchFirst;
+        const bag = document.getElementById?.('inventory-bag-button') ? ' Other things you pick up go in the Bag.' : '';
         if (this.isMobile) {
             this.steps = [
                 {
@@ -479,7 +480,7 @@ export class TutorialManager {
                 },
                 {
                     title: 'Inventory',
-                    instruction: 'Your inventory is at the bottom of the screen. ' + (tap ? 'Tap' : 'Click') + ' on items like the Notepad to use them.',
+                    instruction: 'Your inventory is at the bottom of the screen. ' + (tap ? 'Tap' : 'Click') + ' on items like the Notepad to use them.' + bag,
                     objective: (tap ? 'Tap' : 'Click') + ' the Notepad in your inventory to open it',
                     short: (tap ? 'Tap' : 'Click') + ' the Notepad in your inventory, at the bottom.',
                     checkComplete: () => this.playerClickedInventoryItem
@@ -535,7 +536,7 @@ export class TutorialManager {
                 },
                 {
                     title: 'Inventory',
-                    instruction: 'Your inventory is at the bottom of the screen. Click on items like the Notepad to use them.',
+                    instruction: 'Your inventory is at the bottom of the screen. Click on items like the Notepad to use them.' + bag,
                     objective: 'Click on the Notepad in your inventory to open it',
                     short: 'Click the Notepad in your inventory, at the bottom.',
                     checkComplete: () => this.playerClickedInventoryItem

@@ -258,6 +258,21 @@ test('targetFor: the HUD casebook button, the laptop slot, the OSINT icon, the s
     assert.equal(cb.targetFor('key', win), null, 'no highlight once read');
 });
 
+test('with no HUD casebook button (the bag keeps the casebook in its kit row), the held casebook\'s slot is the target', () => {
+    reset();
+    document.body.innerHTML = '<div id="kit-casebook"><img id="casebook"></div><div id="kit-laptop"><img id="laptop"></div>';
+    const book = document.getElementById('casebook');
+    book.scenarioData = { type: 'case-file', minigameData: { mode: 'deduction' } };
+    const laptop = document.getElementById('laptop');
+    laptop.scenarioData = { laptopDesktop: true };
+    win.inventory = { items: [laptop, book] };
+    assert.equal(cb.targetFor('open', win)?.id, 'kit-casebook');
+    assert.equal(cb.targetFor('key', win)?.id, 'kit-casebook', 'the key step, casebook shut, points at it too');
+    assert.equal(cb.targetFor('review', win)?.id, 'kit-casebook');
+    book.scenarioData = { type: 'case-file', minigameData: { mode: 'notes' } };
+    assert.equal(cb.targetFor('open', win), null, 'a case file that is not the deduction casebook is never the target');
+});
+
 test('the laptop desktop marks each app icon with data-laptop-app (the stable hook)', () => {
     const src = readFileSync(join(js, 'minigames/container/container-minigame.js'), 'utf8');
     assert.match(src, /icon\.dataset\.laptopApp = item\.laptopApp\.kind/);

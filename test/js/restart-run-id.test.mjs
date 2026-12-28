@@ -247,6 +247,17 @@ test('Start over refused or offline: saving starts again, nothing abandoned, no 
   }
 });
 
+test('Start over forgets the techniques this game heard of, and only this game\'s; a refusal keeps them', async () => {
+  for (const [success, left] of [[true, ['be-heard-techniques:8']], [false, ['be-heard-techniques:7', 'be-heard-techniques:8']]]) {
+    const { d, win } = overlay(() => Promise.resolve({ json: () => Promise.resolve({ success }) }));
+    const kept = new Set(['be-heard-techniques:7', 'be-heard-techniques:8']);
+    win.breakEscapeConfig = { gameId: 7 };
+    win.localStorage = { removeItem: (k) => kept.delete(k), getItem: () => null, setItem: () => {} };
+    await go(d);
+    assert.deepEqual([...kept], left);
+  }
+});
+
 // ---- Task completions ----------------------------------------------------------------------
 
 test('task completions name the run, first try and re-post alike', async (t) => {

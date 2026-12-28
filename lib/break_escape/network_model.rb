@@ -455,6 +455,26 @@ module BreakEscape
       map.select { |id, entry| entry.is_a?(Hash) && !(id.is_a?(String) && id.start_with?('_')) }
     end
 
+    # Heard-of techniques: the ids a browser may ask the names of (GET /network?heard=a,b).
+    HEARD_ID = /\A[a-z0-9_]{1,64}\z/
+    HEARD_MAX = 32
+
+    # { id => { 'name', 'worksOn' => { 'class' } } } for the ids in `csv` that the registry knows.
+    # Nothing else of an entry is sent, and nothing about an unknown id. `csv` is untrusted: anything
+    # but a String gives {}, and only the first HEARD_MAX well-formed ids are looked at.
+    def heard_techniques(data, csv)
+      return {} unless csv.is_a?(String) && csv.valid_encoding?
+
+      registry = techniques(data)
+      csv.split(',').grep(HEARD_ID).uniq.first(HEARD_MAX).each_with_object({}) do |id, out|
+        entry = registry[id]
+        works = entry && entry['worksOn']
+        next unless works.is_a?(Hash) && present_string?(entry['name']) && present_string?(works['class'])
+
+        out[id] = { 'name' => entry['name'], 'worksOn' => { 'class' => works['class'] } }
+      end
+    end
+
     # Can this registry entry be used on this weakness of this service? `technique` is the entry
     # (with its `worksOn`), `service` the service hash, `weakness` the weakness hash. The class must
     # be equal; the product must equal the service's product when `worksOn` gives one; the service's

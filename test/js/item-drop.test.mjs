@@ -579,6 +579,21 @@ test('a put out of range does nothing and says so', () => {
     assert.equal(events.length + removes.length + removed.length, 0);
 });
 
+test('a put into a receptacle that does not take the item: it stays held, one plain line, nothing sent (review 1 M3)', () => {
+    const { w, events, removes, alerts, removed } = putWorld();
+    w.rooms.r.objects.box.scenarioData.receptacle.accepts = ['ca16_printout'];
+    const sprite = { scenarioData: { id: 'ca16_ross_mug', needsTag: 'ca16_desk_item', droppable: true } };
+    const hushed = [];
+    w.dismissCaptionFor = (o) => hushed.push(o.scenarioData?.id ?? o.id);
+    assert.equal(putInventoryItem(sprite, 'box', { window: w }), null);
+    assert.equal(events.length + removes.length + removed.length, 0);
+    assert.deepEqual(alerts.map(a => a[0]), ["That doesn't go in here."]);
+    // the one it takes still goes in
+    const right = { scenarioData: { id: 'ca16_note', needsTag: 'ca16_printout', droppable: true } };
+    assert.equal(hushed.length, 1, 'the receptacle’s own line is taken down');
+    assert.equal(putInventoryItem(right, 'box', { window: w }).into, 'box');
+});
+
 // ---- near-miss snap: a floor drop close to a receptacle that takes the item is a "Put in" ----
 const recObj = (id, x, y, receptacle) => ({ x, y, displayWidth: 20, displayHeight: 24, active: true, visible: true, scenarioData: { id, receptacle } });
 function snapWorld(objects, player = { x: 100, y: 200 }) {
