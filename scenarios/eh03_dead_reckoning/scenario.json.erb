@@ -228,7 +228,13 @@ v_gifts = {
     "s_conor_forward": false,
     "s_luis_forward": false,
     "s_briefing_done": false,
-    "s_key_shown": false,
+    "s_evening_started": false,
+    "s_sea_haze": false,
+    "s_sea_fog": false,
+    "s_sea_lost": false,
+    "doom_level": 20,
+<% %w[haze fog lost rite].each do |t| %>    "doom_threshold_<%= t %>": false,
+<% end %>    "s_key_shown": false,
     "s_debrief_go": false,
     "s_signoff_told": false,
     "lore_f_asleep": false,
@@ -422,6 +428,10 @@ v_tc = {
                 'mess' => 'the mess', 'engine_control' => 'engine control', 'crew_corridor' => 'the crew corridor',
                 'open_deck' => 'the open deck' }.merge(v_s.to_h { |s| ["cabin_#{s}", 'the cabins'] }),
   'askCap' => { 'perSpeaker' => 3 },
+  # Off Course (meter B1): each new answer, each break-in and each proven early catch moves the bar (doom.sources).
+  'askCost' => { 'doomSource' => 'ask_noticed' },
+  'breakInCost' => { 'doomSource' => 'break_in' },
+  'earlyCatch' => { 'doomSource' => 'early_catch' },
   'chat' => {
     'questions' => {
       'location' => { 'other' => 'Where was {name} tonight?', 'self' => 'Where were you tonight?' },
@@ -557,7 +567,7 @@ v_case = {
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
     # Kits: the revolver. Six rounds in all; a shot accuses its target and every calm member in the room.
-    'shot' => { 'roundsGlobal' => 's_rounds', 'rounds' => 6, 'warnGlobal' => 's_gun_warned' },
+    'shot' => { 'roundsGlobal' => 's_rounds', 'rounds' => 6, 'warnGlobal' => 's_gun_warned', 'noiseSource' => 'shot_noise' },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the cultists. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => "Put down anyone you are sure of. When you are done, sign off the night's log by the chart table.",
     'closeRoute' => "Sign off the night's log on the bridge when you are ready. Anyone you have not dealt with stays as they are.",
@@ -565,7 +575,10 @@ v_case = {
       'callWaiting' => "You can sign the log whenever you like. Any cultist you haven't caught by then stays free.",
       'questInOrder' => '<name> is a cultist.',
       'questNotInOrder' => "<name> isn't a cultist, and trusts you now.",
-      'callOpen' => "When you've made your calls, sign the night's log at the chart table."
+      'callOpen' => "When you've made your calls, sign the night's log at the chart table.",
+      # Off Course: the defaults build a sentence from the label, which reads badly here.
+      'askCostLine' => 'Each question pushes us a little further off course.',
+      'stayedNoProof' => 'You had no proof on <name>, so we stay off course.'
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -582,6 +595,8 @@ v_case = {
       'fedAt' => 5,
       'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
       'finaleRoom' => 'foredeck',
+      # Off Course: a lost fight pushes the bar (server-run, the lost_fight source).
+      'onLost' => [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
       # The server unlocks the foredeck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'foredeck' }] },
       'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing', 's_altar_n' => 'altar' },
@@ -1205,6 +1220,50 @@ v_fore << v_cap
           { "section": "The five", "memberCredits": true }
         ]
       }
+    ]
+  },
+
+<%# ===== Off Course (METER_PLAN_eh03_V3, B1 and B6): noise has a price the player can see. No drift: a quiet player %>
+<%# never fills it. Every source but seen_fight is server-run (askCost, breakInCost, shot noise, accusation.onLost, %>
+<%# earlyCatch). A full bar opens the rite (no X); it is never a loss. Bands hold 8 characters. The marks latch %>
+<%# s_sea_haze, s_sea_fog and s_sea_lost for the room lighting variants (B3). showWhen is set when the quay chat closes (B4). %>
+  "doom": {
+    "label": "Off Course",
+    "description": "How far the ship has drifted off her course. Noise pushes her further.",
+    "style": "tide",
+    "max": 100,
+    "start": 20,
+    "showWhen": "s_evening_started",
+    "hideLabelsUntilNear": false,
+    "display": { "format": "band", "bands": [
+      { "from": 0, "label": "On line" }, { "from": 35, "label": "Drifting" }, { "from": 55, "label": "Fogbound" },
+      { "from": 80, "label": "Lost" }, { "from": 100, "label": "Muster" }
+    ] },
+    "strings": { "riseTitle": "Further off course", "fallTitle": "Back towards our line", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
+    "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "Why we're off course",
+                     "noCauses": "Nothing you did pushed us off course.", "start": "Already off course when you came aboard.",
+                     "go": "GO FORWARD", "below": "Any cultist you haven't caught will be waiting on the foredeck.",
+                     "early": "We're too far off our line. The rite has started early." },
+    "sources": {
+      "ask_noticed": { "amount": 2, "repeat": 15, "reason": "The crew noticed your questions.", "toast": false },
+      "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
+      "seen_fight": { "amount": 3, "repeat": 3, "reason": "The crew saw you fight.", "toast": false },
+      "shot_noise": { "amount": 4, "repeat": 6, "reason": "The shot carried across the water." },
+      "lost_fight": { "amount": 5, "repeat": 3, "reason": "Word got round that you lost a fight." },
+      "early_catch": { "amount": -4, "repeat": 5, "reason": "Proved and stopped." }
+    },
+    "witness": { "source": "seen_fight", "line": "Someone saw that. Word goes round the ship." },
+    "thresholds": [
+      { "id": "haze", "at": 35, "label": "Drifting", "icon": "eye", "toast": "Haze is coming in.",
+        "actions": [ { "type": "set_global", "key": "s_sea_haze", "value": true }, { "type": "lighting_dip", "level": 0.85, "ms": 1200 } ] },
+      { "id": "fog", "at": 55, "label": "Fogbound", "icon": "eye", "toast": "Fog's come down.",
+        "actions": [ { "type": "set_global", "key": "s_sea_fog", "value": true }, { "type": "lighting_dip", "level": 0.7, "ms": 1600 } ] },
+      { "id": "lost", "at": 80, "label": "Lost", "icon": "alarm", "toast": "We're well off our line.",
+        "actions": [ { "type": "set_global", "key": "s_sea_lost", "value": true }, { "type": "lighting_dip", "level": 0.5, "ms": 1600 } ] },
+<%# Must sit at max (DB22). No trigger: open_rite defaults to the tide, so the rite screen opens with no X; GO FORWARD %>
+<%# stamps the finale as signing the log would. %>
+      { "id": "rite", "at": 100, "label": "Muster", "icon": "door", "toast": "All hands forward.",
+        "actions": [ { "type": "open_rite" } ] }
     ]
   },
 
