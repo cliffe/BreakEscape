@@ -114,7 +114,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
     -> relic_ask
 + {pq_v_grace_wants != "" and not pq_v_grace_handed and pq_v_grace_ready} [I found your {relic_name()}. #kind:show]
     -> quest_give
-+ [{tc_mark_v_grace: About your list of rooms|About something you found} #kind:show #needs:tc_mark_v_grace]
+* [{tc_mark_v_grace: About your list of rooms|About something you found} #kind:show #needs:tc_mark_v_grace]
     -> mark_talk
 * [What are you working on? #kind:ask]
     -> job

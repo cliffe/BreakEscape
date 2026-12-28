@@ -98,14 +98,14 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 -> topics
 
 = topics
-+ {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin. #kind:accuse] -> after_beaten
-+ {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
-+ {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
+* {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin. #kind:accuse] -> after_beaten
+* {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
+* {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
 // Ask about, then the relic slot (ask, then hand-in once held, then gone), the story mark, his once-only choice, the exit.
 + {not colin_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {not colin_done() and pq_v_colin_wants == "" and not pq_v_colin_handed} [Anything I can find for you? #kind:help] -> relic_ask
 + {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and pq_v_colin_ready} [I found your {relic_name()}. #kind:show] -> give
-+ {not colin_done()} [{tc_mark_v_colin: About the keys in your tackle box|About something you found} #kind:show #needs:tc_mark_v_colin] -> mark_talk
+* {not colin_done()} [{tc_mark_v_colin: About the keys in your tackle box|About something you found} #kind:show #needs:tc_mark_v_colin] -> mark_talk
 * {not colin_done()} [Why Innsmouth, of all places? #kind:ask] -> job
 + [I'll let you get on. #kind:leave]
     ~ back = 2
