@@ -536,9 +536,10 @@ module BreakEscape
 
     test 'a captured login of an account-only person is listed and names its owner' do
       data = scenario
-      data['rooms']['office']['npcs'].first['eventMappings'] <<
+      data['rooms']['office']['npcs'].last['eventMappings'] = [
         { 'eventPattern' => 'global_variable_changed:backup_planted', 'onceOnly' => true,
           'addCapture' => { 'targetId' => 'bk', 'kind' => 'credential', 'address' => 'svc.backup' } }
+      ]
       held = { 'seCaptures' => { 'bk' => { 'kind' => 'credential', 'address' => 'svc.backup', 'proven' => true } } }
       game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
                           scenario_data: data, player_state: base_state.merge(held))

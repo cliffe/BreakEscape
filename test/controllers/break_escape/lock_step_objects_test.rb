@@ -351,7 +351,7 @@ module BreakEscape
       end
       room = ->(objects, extra = {}) { { 'type' => 'room_office', 'connections' => {}, 'objects' => objects }.merge(extra) }
       card = { 'type' => 'notes', 'id' => 'card', 'name' => 'Card', 'readable' => true, 'takeable' => false,
-               'text' => "Code: #{code}" }
+               'addToNotes' => false, 'text' => "Code: #{code}" }
       gated = safe.call('gated', 'secondStep' => { 'kind' => 'push', 'owner' => 'amy' },
                                  'contents' => [safe.call('gated_child')])
       { 'startRoom' => 'hall',
