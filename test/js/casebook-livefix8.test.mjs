@@ -72,6 +72,8 @@ async function open(w, h, state = BASE) {
     });
     await page.goto('http://h.test/');
     await page.evaluate(mount, { sc: JSON.parse(JSON.stringify(sc)), state });
+    // the book's stylesheet may still be on its way on a slow machine
+    await page.waitForFunction(() => { const c = document.querySelector('.ded-book-cover'); return !c || getComputedStyle(c).borderImageSource !== 'none'; });
     return { ctx, page, errs };
 }
 
