@@ -2246,9 +2246,11 @@ function refuseAtGate(props, gateGroup) {
     // still follows either one
     const own = gateGroup?.cfg?.deniedText ?? props?.gate?.deniedText;
     const ownRoom = !!(gateGroup?.cfg?.ownRoom || props?.gate?.ownRoom);
+    // An own room (gate.ownRoom) refuses as a plain locked door
     const denied = typeof own === 'string' && own.trim()
         ? own.trim()
-        : (ownRoom ? 'Locked.' : 'Access denied: this door only opens for authorised staff.');
+        : ownRoom ? 'Locked.'
+        : 'Access denied: this door only opens for authorised staff.';
     const data = { roomId: props.roomId, connectedRoom: props.connectedRoom, direction: props.direction };
     const hint = hintSource.doorProperties.lockedHint;
     if (typeof hint === 'string' && hint.trim()) data.answerFollowUp = hint.trim();
