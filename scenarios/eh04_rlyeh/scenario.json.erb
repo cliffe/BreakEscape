@@ -450,6 +450,18 @@ v_tc = {
   'tiles' => { 'location' => 1, 'interests' => 2, 'belongings' => 2 },
   'clues' => v_tc_clues,
   'readers' => v_readers,
+  # Relic errands: each person asks for the relic of the interest in their errand cell.
+  'relicIndex' => 1,
+  'relics' => {
+    'key_bells' => ['the bell from a drowned chapel', 'relic_bell'],
+    'key_towns' => ['the print of a drowned town', 'relic_village'],
+    'int_diving' => ['the old brass diving helmet', 'relic_helmet'],
+    'int_songs' => ['the old concertina', 'relic_concertina'],
+    'int_finds' => ['the clay jar off the seabed', 'relic_amphora'],
+    'int_bottles' => ['the ship in a bottle', 'relic_bottle_ship'],
+    'int_lighthouses' => ['the little lighthouse model', 'relic_lighthouse'],
+    'int_charts' => ['the old chart of these waters', 'relic_chart']
+  }.transform_values { |name, item| { 'name' => name, 'items' => [item] } },
   # The free first clue: Ingrid stands on the bridge, where the player starts.
   'opening' => { 'cell' => 'tc_solheim_interests_0', 'place' => "Ingrid's crew page" },
   'postTexts' => v_s.each_with_index.to_h { |s, i| ["post_#{s}", { 'texts' => v_post_lines.transform_values { |lines| lines[i] } }] },
@@ -598,13 +610,13 @@ v_case = {
     'gate' => 0,
     'quests' => v_s.to_h do |s|
       title, want, room = {
-        'solheim' => ["Ingrid's recorder", "Ingrid's errand: bring her the recorder from the radio spares drawer.", 'bridge'],
-        'brooks' => ["Aaliyah's printout", "Aaliyah's errand: bring her the email from the bridge printer.", 'mess'],
-        'bell' => ["Marcus's survey USB stick", "Marcus's errand: bring him his survey USB stick.", 'mess'],
-        'ito' => ["Jun's handset", "Jun's errand: bring him the handset from the radio spares drawer.", 'bridge'],
-        'karimi' => ["Hamid's lamp", "Hamid's errand: bring him the lamp from the distress locker.", 'open_deck']
+        'solheim' => ["Ingrid's keepsake", "Ingrid's errand: find what she asks for and bring it to her.", 'bridge'],
+        'brooks' => ["Aaliyah's keepsake", "Aaliyah's errand: find what she asks for and bring it to her.", 'mess'],
+        'bell' => ["Marcus's keepsake", "Marcus's errand: find what he asks for and bring it to him.", 'mess'],
+        'ito' => ["Jun's keepsake", "Jun's errand: find what he asks for and bring it to him.", 'bridge'],
+        'karimi' => ["Hamid's keepsake", "Hamid's errand: find what he asks for and bring it to him.", 'open_deck']
       }.fetch(s)
-      [s, { 'title' => title, 'want' => want, 'room' => room, 'reward' => [],
+      [s, { 'title' => title, 'want' => want, 'room' => room, 'relic' => true, 'reward' => [],
             'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] }]
     end,
     'accusation' => {
