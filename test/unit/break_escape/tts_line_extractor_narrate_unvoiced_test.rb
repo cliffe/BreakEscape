@@ -219,6 +219,7 @@ module BreakEscape
       refute_includes e.map(&:text), 'It is done, then.'
       refute_includes e.map(&:text), 'Check the cellar.'
       refute(e.any? { |x| x.npc_id == 'keeper' })
+      assert_nil scene_resolver.resolve('handler', handler, 'Check the cellar.').line
     end
 
     test 'without the flag the scene gives nothing and the contact line is refused' do
