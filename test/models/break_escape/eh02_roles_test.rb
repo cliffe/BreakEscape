@@ -17,6 +17,8 @@ module BreakEscape
       'v_lorna' => %w[v_reward_master_key key],
       'v_rhys' => %w[v_reward_locker_key key]
     }.freeze
+    # These two also hold a keylogger, for a role that already carries the tool they would give.
+    SPARE_GIVERS = %w[v_colin v_grace].freeze
     RELICS = %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship
                 relic_lighthouse relic_chart].freeze
     ROLES = {
@@ -120,11 +122,27 @@ module BreakEscape
         assert_equal type, item['type'], id
         assert_equal({ 'serverGlobal' => "pq_#{giver}_handed" }, item['giveRequires'], id)
       end
-      # Apart from the rewards, no suspect holds a tool.
+      # Apart from the rewards, the only tool a suspect holds is the spare keylogger, behind the same hand-over.
       tools = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner]
       SUSPECTS.each do |id|
         held = (npc(id)['itemsHeld'] || []).reject { |i| i['id'] == REWARDS.fetch(id).first }
-        assert_empty held.map { |i| i['type'] } & tools, id
+        extra = held.select { |i| tools.include?(i['type']) }
+        assert_equal (SPARE_GIVERS.include?(id) ? %w[keylogger] : []), extra.map { |i| i['type'] }, id
+        extra.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], id) }
+      end
+    end
+
+    test 'picking up a guest\'s note opens that guest\'s story mark on the server, and nobody else\'s' do
+      marks = data.dig('social', 'deduction', 'topicClues', 'storyMarks')
+      assert_equal SUSPECTS.sort, marks.keys.sort
+      marks.each do |guest, fact|
+        notes = placed.map(&:first).select { |item| Array(item['revealsFacts']).include?(fact) }
+        assert_equal 1, notes.size, "#{guest}: one note opens the mark"
+        assert_equal true, notes.first['takeable'], "#{guest}: the note can be picked up"
+        game = new_game
+        game.add_inventory_item!(notes.first.deep_dup, fact_source: true)
+        open = SUSPECTS.select { |id| game.reload.player_state.dig('globalVariables', "tc_mark_#{id}") }
+        assert_equal [guest], open
       end
     end
 

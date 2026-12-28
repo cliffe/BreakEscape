@@ -322,10 +322,15 @@ v_p_text = {
   'lorna' => ["The delivery book: the water is signed for by Lorna. Cash, no order number.",
               "The delivery book: every water delivery has a head office order number beside Lorna's signature."]
 }
-v_g.each { |g| v_facts["v_mark_#{g}"] = { 'subject' => "v_#{g}", 'text' => v_p_text[g][0] } }
-# The mark note p_<g>: fixed text. Reading it fires t_v_<g>_p (item_picked_up with onRead), which grants v_mark_<g>.
+# Label only, no text (README "Topic clues"): the label is the toast, and nothing is filed as evidence.
+v_mark_label = { 'samira' => 'Ask Samira about the free rooms', 'rhys' => 'Ask Rhys about his photos',
+                 'grace' => 'Ask Grace about her list', 'colin' => 'Ask Colin about the old keys',
+                 'lorna' => 'Ask Lorna about the water' }
+v_g.each { |g| v_facts["v_mark_#{g}"] = { 'subject' => "v_#{g}", 'label' => v_mark_label[g] } }
+# The mark note p_<g>: fixed text. Takeable, so the server stores it on reading and grants v_mark_<g> (revealsFacts).
 v_mark_note = lambda do |g, name|
-  { 'type' => 'notes', 'id' => "p_#{g}", 'name' => name, 'takeable' => false, 'readable' => true, 'addToNotes' => true,
+  { 'type' => 'notes', 'id' => "p_#{g}", 'name' => name, 'takeable' => true, 'readable' => true, 'addToNotes' => true,
+    'revealsFacts' => ["v_mark_#{g}"],
     'noticeStyle' => 'paper', 'text' => v_p_text[g][0], 'onRead' => { 'setVariable' => { "v_seen_#{g}_p" => true } } }
 end
 
@@ -1240,15 +1245,6 @@ v_objs = {
     { "id": "t_v_promenade", "on": "room_entered:promenade", "once": true,
       "actions": [ { "type": "set_global", "key": "v_on_promenade", "value": true }, { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "complete_task", "taskId": "v_go_below" } ] }
 
-<%# ===== Story-mark triggers: each fires when a guest's mark note is read (non-takeable notes send item_picked_up with onRead). ===== %>
-<%
-v_trigs = v_g.map do |g|
-  { 'id' => "t_v_#{g}_p", 'on' => 'item_picked_up:notes', 'where' => { 'itemId' => "p_#{g}" }, 'once' => true,
-    'actions' => [{ 'type' => 'grant_fact', 'fact' => "v_mark_#{g}" }] }
-end
-%>
-<% v_trigs.each do |t| %>    ,<%= JSON.generate(t) %>
-<% end %>
 <%# Narrator hooks (ROUGH_EH02 11.4): once-only globals, no text yet. The lore plan adds the lines. %>
     ,{ "id": "t_v_nar_lobby", "on": "conversation_closed:v_handler_here", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_lobby", "value": true } ] }
     ,{ "id": "t_v_nar_landing", "on": "room_entered:landing_1", "once": true, "actions": [ { "type": "set_global", "key": "v_nar_landing", "value": true } ] }
