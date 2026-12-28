@@ -1015,15 +1015,16 @@ module ValidateSocial
     TASK_ACTIONS = %w[complete_task skip_task].freeze
 
     # topicClues.score and earlyCatch (app/models/break_escape/topic_case_score.rb). Both opt-in.
+    def self.tc25(c)
+      score_issues(c) + early_catch_issues(c)
+    end
+
+    # What the finale scores is read back from the casebook, so topicClues wants the open book.
     def self.tc27(c)
       return [] if c.d.ded['casebook'] == 'book'
 
       [warn_('TC27: set social.deduction "casebook": "book"; without it the casebook does not show what people said ' \
              'or where a clue came from')]
-    end
-
-    def self.tc25(c)
-      score_issues(c) + early_catch_issues(c)
     end
 
     def self.score_issues(c)

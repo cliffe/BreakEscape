@@ -561,3 +561,76 @@ test('"Not yet" stands: the ceiling never opens a screen the player turned down'
     await stillShut(t, 'nothing opens by itself');
     t.rt.uninstall();
 });
+
+// ---- ENG review R3 -------------------------------------------------------------------------------------------
+test('a fight that starts during the second fetch is waited for too', async () => {
+    const t = setup();
+    await load(t);
+    const f = fight(false);
+    let first, second;
+    t.holdRite(new Promise((r) => { first = r; }));
+    const p = t.rt.openRite({ trigger: 'tide' });
+    await until(() => t.order.includes('rite'), 'the rite fetch');
+    f.on = true;
+    t.holdRite(new Promise((r) => { second = r; }));
+    first();
+    await lookedAt(f, t);
+    f.on = false;
+    await until(() => t.order.filter((r) => r === 'rite').length === 2, 'the second fetch');
+    f.on = true;
+    second();
+    await lookedAt(f, t);
+    assert.equal(opened(t), 0, 'held while the new fight is on');
+    f.on = false;
+    await p;
+    assert.equal(opened(t), 1);
+    t.rt.uninstall();
+});
+
+test('out of time, a hostile in another room who is no part of the case is left hostile', async () => {
+    const t = setup({ fighting: ['ded_x'], fightCeilingMs: 60 });
+    await load(t);
+    const hostile = new Set(['ded_x', 'guard_here', 'guard_far']);
+    const npcs = new Map([['guard_here', { roomId: 'hall' }], ['guard_far', { roomId: 'cellar' }]]);
+    globalThis.window.npcHostileSystem = { isNPCKO: () => false, isNPCHostile: (id) => hostile.has(id), setNPCHostile: (id, v) => { if (!v) hostile.delete(id); } };
+    globalThis.window.npcManager = { npcs, getNPC: (id) => npcs.get(id) };
+    globalThis.window.currentPlayerRoom = 'hall';
+    fight(true);
+    fill(t);
+    await t.rt.openRite({ trigger: 'tide' });
+    assert.equal(opened(t), 1);
+    assert.deepEqual([...hostile], ['guard_far']);
+    t.rt.uninstall();
+});
+
+test('out of time, a hostile accused is calmed even when no live fight is reported', async () => {
+    const t = setup({ fighting: ['ded_x'], fightCeilingMs: 60 });
+    await load(t);
+    fight(false); // a capped chase, or a chaser in another room
+    fill(t);
+    await wait(120);
+    await t.rt.openRite({ trigger: 'tide' });
+    assert.equal(opened(t), 1);
+    assert.equal(t.ko.hostile, false);
+    assert.deepEqual(t.calmed, ['ded_x']);
+    t.rt.uninstall();
+});
+
+test('before the limit, a reveal line on screen is waited for, and no longer than the 30 s cap', async () => {
+    for (const capMs of [600000, 150]) {
+        const t = setup({ capMs });
+        await load(t);
+        let up = true;
+        globalThis.document.querySelector = (sel) => (up && sel.includes('npc-bark--speech') ? {} : null);
+        fight(false);
+        fill(t);
+        const p = t.rt.openRite({ trigger: 'tide' });
+        if (capMs > 1000) {
+            await stillShut(t, 'not over the line', 200);
+            up = false;
+        }
+        await p; // with the short cap the line never leaves
+        assert.equal(opened(t), 1);
+        t.rt.uninstall();
+    }
+});

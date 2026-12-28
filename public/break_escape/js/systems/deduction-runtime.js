@@ -2494,8 +2494,8 @@ export function installDeductionRuntime({
     // until the player answers it.
     const RITE_SETTLE_CAP_MS = 20000;
     // A live fight holds the full meter's screen only until this long after the meter filled (after a reload with it
-    // full, after that load): one total, so no chain of fights puts the finale off. A result being saved, an accusation
-    // or confirm box, and a reveal on screen are still let finish.
+    // full, after that load): one total, so no chain of fights puts the finale off. In short, a live fight holds it for two
+    // minutes at most; what follows (a result being saved, an accusation or confirm box, a reveal on screen) is let finish.
     const RITE_FIGHT_CEILING_MS = 120000;
     let tideFullAt = null;
     const noteTideFull = () => { if (tideFullAt === null) tideFullAt = Date.now(); };
@@ -2506,13 +2506,17 @@ export function installDeductionRuntime({
     const confirmOpen = () => { try { return window.gameConfirmOpen?.() === true; } catch (e) { return false; } };
     const savingInFlight = () => settlesInFlight() > 0 || !!fightAsking || fightPending.size > 0;
     const speechOnScreen = () => !!document.querySelector?.('#npc-speech-container .npc-bark--speech');
-    /** The ceiling ran out mid-fight: every hostile still up is calmed. Nothing is posted, so nobody counts as beaten. */
+    /**
+     * The ceiling ran out mid-fight: the hostile suspects and accused, and anyone hostile in the player's room, are calmed;
+     * a hostile elsewhere who is no part of the case is left alone. Nothing is posted, so nobody counts as beaten.
+     */
     function calmFight() {
         let recorded = [];
         try { recorded = Object.keys(window.npcHostileSystem?.exportHostility?.() || {}); } catch (e) { /* the rest still calm */ }
         const ids = new Set([...suspects, ...openAccusations.keys(), ...(window.npcManager?.npcs?.keys?.() || []), ...recorded]);
         for (const id of ids) {
             if (!hostileNow(id) || koNow(id)) continue;
+            if (!suspects.includes(id) && !openAccusations.has(id) && npcRoomNow(id) !== window.currentPlayerRoom) continue;
             try { window.npcHostileSystem.setNPCHostile(id, false); } catch (e) { /* the scene is paused under the screen */ }
         }
         // Saved now, not at the next sync, so a reload straight after does not bring the fight back
@@ -2555,8 +2559,8 @@ export function installDeductionRuntime({
             return Date.now() - settleSince < settleCapMs;
         };
         const holdForFight = () => { const held = fightHolds(); if (held) capFrom = Date.now(); return held; };
-        // Past the ceiling the screen may open into a fight, so a line a member is still speaking is let finish
-        const lineUp = () => fightWait() && fightCeilingOut() && speechOnScreen();
+        // A line a member is still speaking is let finish, before the ceiling and after (the 30 s cap bounds it)
+        const lineUp = () => fightWait() && speechOnScreen();
         const quiet = () => {
             if (riteBlockedForGood() || pendingCount() !== 0 || holdForFight()) return false;
             return capped() || (effectsInFlight === 0 && holdSize() === 0 && !lineUp());
@@ -2618,14 +2622,17 @@ export function installDeductionRuntime({
             }
             let { answer } = await queued('rite', {});
             // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again, and so does
-            // a fight begun during it, for a tide (E4), or a result of one still being saved
-            const heldAfter = tideWanted() && ((!fightCeilingOut() && inLiveFight()) || confirmOpen() || savingInFlight());
-            if (riteBlockedForGood() || heldAfter) {
+            // a fight begun during it, for a tide (E4), or a result of one still being saved. Each fetch after such a wait
+            // is a round trip too, so it is checked again, a few times at most
+            const heldNow = () => tideWanted() && ((!fightCeilingOut() && inLiveFight()) || confirmOpen() || savingInFlight());
+            for (let i = 0; i < 5; i++) {
+                const held = heldNow();
+                if (!held && !riteBlockedForGood()) break;
                 const waitFrom = Date.now();
                 if (!(await mayOpen())) { giveUp(); return null; }
                 if (kase.finale === true) return null;
                 // A long wait leaves the tide level fetched before it out of date: ask again
-                if (heldAfter || Date.now() - waitFrom > (isObj(riteTimings) && Number.isFinite(riteTimings.refetchMs) ? riteTimings.refetchMs : RITE_REFETCH_MS)) {
+                if (held || Date.now() - waitFrom > (isObj(riteTimings) && Number.isFinite(riteTimings.refetchMs) ? riteTimings.refetchMs : RITE_REFETCH_MS)) {
                     // queued answers {error} rather than throwing: only a good answer replaces the earlier one
                     try { const again = await queued('rite', {}); if (again && again.answer && again.answer.ok === true) answer = again.answer; } catch (e) { /* keep the earlier answer */ }
                     if (kase.finale === true) return null;
@@ -2636,7 +2643,8 @@ export function installDeductionRuntime({
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
             const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
             const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display ?? scenario?.doom?.display, atRite, everyone: readG('pq_all_revealed') === true, goNote: deduction.strings?.goBelowNote, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
-            if (tideWanted() && fightCeilingOut() && inLiveFight()) calmFight();
+            // An accused still hostile counts as a fight left running even when none is reported (a capped or distant chaser)
+            if (tideWanted() && fightCeilingOut() && (inLiveFight() || [...openAccusations.keys()].some((s) => hostileNow(s) && !koNow(s)))) calmFight();
             return openRiteScreen({
                 doc: doc || document,
                 view,
