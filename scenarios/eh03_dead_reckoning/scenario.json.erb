@@ -272,7 +272,8 @@ v_gifts = {
     "s_wronged_n": 0,
     "s_standing_n": 0,
     "s_altar_n": 0,
-    "s_rite_stopped": ""
+    "s_rite_stopped": "",
+    "s_none_stopped": false
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
 <%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
@@ -609,6 +610,8 @@ v_case = {
     'accusation' => {
       'fedAt' => 5,
       'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
+      # A night with no cultist beaten never reads as a clean one (topicClues.score has lostIfNoneStopped).
+      'noneStoppedGrade' => 'full',
       'finaleRoom' => 'foredeck',
       'reportIn' => false,
       # Off Course: a lost fight pushes the bar (server-run, the lost_fight source).
@@ -616,7 +619,7 @@ v_case = {
       # The server unlocks the foredeck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'foredeck' }] },
       'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing', 's_altar_n' => 'altar',
-                           's_rite_stopped' => 'rite_stopped' },
+                           's_rite_stopped' => 'rite_stopped', 's_none_stopped' => 'none_stopped' },
       'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
     }
   }
