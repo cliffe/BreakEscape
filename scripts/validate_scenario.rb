@@ -12267,6 +12267,23 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
         err.call("'rooms/#{room_id}/doors[#{i}]' has '#{field}'; put it on room '#{door['connectedRoom']}', " \
                  'which is where the server reads it.')
       end
+
+      # tile pins a single north or south door to a wall tile (doors.js pinnedDoorX)
+      if door.key?('tile')
+        to = door['connectedRoom']
+        back = { 'north' => 'south', 'south' => 'north' }[door['direction']]
+        tile_at = "'rooms/#{room_id}/doors[#{i}]' has 'tile'"
+        if back.nil?
+          err.call("#{tile_at} on a door that is not north or south; only those doors can be moved along the wall.")
+        elsif room.dig('connections', door['direction']) != to ||
+              !target_room.is_a?(Hash) || target_room.dig('connections', back) != room_id
+          err.call("#{tile_at}, but '#{room_id}' and '#{to}' are not each other's only #{door['direction']}/#{back} " \
+                   'connection, so the two doors would not meet.')
+        elsif Array(target_room['doors']).any? { |d| d.is_a?(Hash) && d.key?('tile') && d['connectedRoom'] == room_id && d['direction'] == back }
+          err.call("#{tile_at} and so does '#{to}' for the same doorway; keep it on one of the two rooms.")
+        end
+      end
+
       next unless door['gate'].is_a?(Hash) && door['gate']['enabled'] != false
 
       # doors.js reads a door entry only when it matches a doorway of the room (connections

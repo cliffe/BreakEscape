@@ -149,10 +149,6 @@
       "type": "boolean",
       "description": "When false the map's decor cups cannot be picked up and the decor kettle, coffee machine and the like are plain scenery (no pour). The server enforces the same switch: a decor cup add is refused, and so is a scripted give_item of a decor cup (`decor: true` with a cup type). Default true. For a mystery whose props must not look like leads."
     },
-    "goodbyeSaidOnce": {
-      "type": "boolean",
-      "description": "When true a goodbye (a line said as #exit_conversation closes a chat) is not shown again when that chat is reopened, on the same page or after a reload: the choices open under the name alone. Left out or false: the last line said is shown again above the choices, goodbye or not. Turn it on only once no goodbye holds a code or instruction the player may need to read again."
-    },
     "techniqueHints": {
       "type": "string",
       "enum": ["ask", "show"],
@@ -389,6 +385,7 @@
       "type": "object",
       "description": "Music system configuration. Events trigger music changes based on game events.",
       "properties": {
+        "voiceDuck": { "type": "boolean", "description": "false: the music is not lowered while a voiced line plays (default true). Read by core/game.js; see music/voice-duck.js." },
         "events": {
           "type": "array",
           "items": {
@@ -7063,6 +7060,7 @@
               "connectedRoom": { "type": "string" },
               "doorStyle": { "$ref": "#/definitions/doorStyle" },
               "direction": { "type": "string", "enum": ["north", "south", "east", "west"] },
+              "tile": { "type": "integer", "minimum": 1, "description": "North and south doors only: the wall tile the door stands on, counted from this room's left edge (0 is the corner). Without it the engine puts the door on the second tile from the left or right. Use it when that spot can't be walked, for example a ship's deck with sea at both ends. Set it on one of the two rooms; both sides follow it. Each room must list only the other in that direction." },
               "gate": {
                 "type": "object",
                 "description": "Gate door (systems/door-gates.js): opens for the listed NPCs as they near, holds open for holdMs, then shuts and relocks. Put it on the door entry that leads into the locked room. The player cannot open it by clicking from outside; a credential satisfying the door's requires opens it for one holdMs window, and a player inside opens it to leave. Works on north, south, east and west doors. See README_scenario_design.md, 'Gate doors'.",
