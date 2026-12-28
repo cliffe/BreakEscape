@@ -1245,6 +1245,35 @@
           },
           "patternProperties": { "^_": {} },
           "additionalProperties": false
+        },
+        "lost": {
+          "type": "object",
+          "description": "Opt-in: the lost ram, for a route with no fight. startEvent starts it (saving startedGlobal); in the room he rises, the ship rams him by herself and he stands; doneGlobal is then saved and endEvent sent once. None may name the fight's own events or globals (then it is off). A load with doneGlobal set does nothing, so a mission closing on endEvent also needs a game_loaded mapping on doneGlobal. Defaults: cthulhu_lost_start, cthulhu_lost, v_lost_started, v_lost_done, standing 4000 ms.",
+          "properties": {
+            "startEvent": { "type": "string" },
+            "endEvent": { "type": "string" },
+            "startedGlobal": { "type": "string" },
+            "doneGlobal": { "type": "string" },
+            "ms": {
+              "type": "object",
+              "properties": { "standing": { "type": "number", "minimum": 0 } },
+              "patternProperties": { "^_": {} },
+              "additionalProperties": false
+            },
+            "callouts": {
+              "type": "object",
+              "description": "Lines by key; each a string or { speaker, text }; a missing key is silent. Keys: run_up (the ship starts her run), hit (the impact), standing (he stands after the recoil).",
+              "properties": {
+                "run_up": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+                "hit": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+                "standing": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] }
+              },
+              "patternProperties": { "^_": {} },
+              "additionalProperties": false
+            }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
         }
       },
       "patternProperties": { "^_": {} },
