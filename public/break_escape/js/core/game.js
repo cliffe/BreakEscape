@@ -64,10 +64,10 @@ import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  /
 import { ProgressBarTimers } from '../ui/progress-bar-timers.js';  // "progressBar" timers' fill, passed to forGame
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
-import { createDoorWalkIn, sameDoorway } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
+import { createDoorWalkIn, sameDoorway } from '../systems/door-walk-in.js';  // A tap past a shut door opens it and walks on to the tapped thing
 import { shutDoorForTap, openWays, openlyReachable, targetInLineWithDoor } from'../systems/door-tap-through.js';  // A tap in the next room opens the shut door on the way
 import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
-import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
+import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap or E on an open gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
 import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc, ownSeatPick, farSeatUnderTap } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { standerYieldsToBody } from '../systems/tap-pick.js';  // A tap on a body beside a standing person is the body's
@@ -3906,8 +3906,8 @@ if (typeof window !== 'undefined') {
     window.__pendingGateWalk = () => pendingGateWalk.get();
     // The test bridge's no-click moves drop it as a click does (scene pointerdown)
     window.__clearPendingGateWalk = () => pendingGateWalk.clear();
-    // A tap or E on a gate door that lets him by opened it (doors.js 'exit', 'leave', 'pass', 'granted',
-    // 'inert_enter'): walk him through to the far side in the same action, as a tap on an open gate does.
+    // A tap or E on a gate that is already open and lets him by (doors.js 'leave', 'pass'): walk him through
+    // to the far side, as a tap on an open gate does. A tap that opens a shut gate leaves him where he stands.
     // doors.js takes the token when the tap lands; the walk is dropped if anything newer happened since.
     const gateWalkThrough = createGateWalkThrough({
         player: () => window.player,
@@ -3921,8 +3921,9 @@ if (typeof window !== 'undefined') {
     });
     window.gateWalkToken = () => gateWalkThrough.token();
     window.walkThroughOpenedGate = (door, token) => gateWalkThrough.walk(door, token);
-    // An ordinary door he tapped (doors.js doorWalkBegin) that then opens for him (doorWalkOpened): walk him
-    // to the far side of the doorway, the point a tap inside the open doorway walks to.
+    // A tap past a shut door (tapThroughShutDoor) that then opens for him (doorWalkOpened): walk him to the far
+    // side of the doorway, the point a tap inside the open doorway walks to, and on to the tapped thing.
+    // A tap on the door alone (doorWalkBegin with no onward spot) opens it and walks nobody.
     const doorwayOf = (door) => {
         const pr = door.doorProperties;
         return pr ? canonicalDoorway({ x: pr.worldX ?? door.x, y: pr.worldY ?? door.y, direction: pr.direction, shared: pr.shared === true }) : null;
@@ -3950,8 +3951,7 @@ if (typeof window !== 'undefined') {
         isMoving: () => playerIsMoving,   // the onward leg waits for the walk through to end
         isWaiting: () => !!window.isWalkWaiting?.(),
         useOnward: (target) => useTargetPastDoor(target),
-        useBlocker: (target) => useBlockingTarget(target),
-        disabled: () => window.__doorWalkInOff === true   // only window.__test.doors.walkIn(false) sets it
+        useBlocker: (target) => useBlockingTarget(target)
     });
     // A tap in the next room (tapThroughShutDoor) passes its spot for the door interaction it starts
     window.doorWalkBegin = (door) => doorWalkIn.begin(door, doorTapOnward?.door === door ? doorTapOnward.to : null);
@@ -5163,8 +5163,7 @@ function repeatsFarTap(pointer, scene) {
 }
 
 // A tap on a spot in the next room, past a shut door that is not locked and not a gate (door-tap-through.js):
-// a tap on that door (in reach: used now; far: walked to, then used), and on through it to the spot. Off with
-// the test bridge's walk-in switch, so takes that keep him in the doorway behave as before.
+// a tap on that door (in reach: used now; far: walked to, then used), and on through it to the spot.
 // With `target` (an object or person of the next room tapped from out of reach), the onward leg walks to it and
 // uses it as a far tap does (useTargetPastDoor). The tap point decides the door; failing that (a tall object's top
 // over the shared wall rows), the middle of the target.
@@ -5173,7 +5172,7 @@ function repeatsFarTap(pointer, scene) {
 function tapThroughShutDoor(x, y, target = null) {
     const player = window.player;
     const roomId = window.currentPlayerRoom;
-    if (!player || !roomId || window.__doorWalkInOff === true) return false;
+    if (!player || !roomId) return false;
     const doorFor = (tap) => shutDoorForTap({
         tap,
         playerRoom: roomId,

@@ -4,12 +4,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { current, makeValidate, root, skip } from './validator-quest-items-common.mjs';
+import { current, makeValidate, root, skip, withItemQuest } from './validator-quest-items-common.mjs';
 
 const validate = makeValidate('dl53_probe_history');
 
 test('a quest with no item is a talk quest (no DL53)', { skip }, () => {
-    assert.deepEqual(validate(current.replace(/\n\s*"item": "lodge_q_tide",/, '')), []);
+    assert.deepEqual(validate(withItemQuest(current).replace(/ "item": "relic_concertina",/, '')), []);
 });
 
 test('the commit before the fix (8146d5b575) is caught: five member items had no source', { skip }, () => {

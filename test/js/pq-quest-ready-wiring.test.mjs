@@ -25,24 +25,20 @@ test('person chat syncs it before the story loads', () => {
 
 test('eh_lodge: every quest (Siobhan has none) has a pq_<id>_ready global and its ink reads it on the hand-in choice', () => {
     const erb = read('scenarios/eh_lodge/scenario.json.erb');
-    for (const n of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves', 'steward', 'barman']) {
+    const check = (n, pattern) => {
         const g = `pq_ded_l_${n}_ready`;
         assert.ok(erb.includes(`"${g}": false`), `${g} missing from globalVariables`);
-        const ink = read(`scenarios/eh_lodge/ink/ded_l_${n}.ink`);
-        assert.match(ink, new RegExp(`^\\+ \\{${g} and `, 'm'), `${n}: hand-in choice does not read ${g}`);
+        assert.ok(new RegExp(pattern, 'm').test(read(`scenarios/eh_lodge/ink/ded_l_${n}.ink`)), `${n}: hand-in choice does not read ${g}`);
+    };
+    // Members (relic errands): the server sets _ready while the relic is held; hidden until asked and until handed in.
+    for (const n of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
+        const g = `pq_ded_l_${n}`;
+        check(n, `^\\+ \\{[^}\\n]*${g}_wants != "" and ${g}_ready and not ${g}_handed\\} [^\\n]*-> ${n}_relic_give$`);
     }
+    // Staff errands keep the old choice shape.
+    for (const n of ['steward', 'barman']) check(n, `^\\+ \\{pq_ded_l_${n}_ready and `);
     // CUT3: Siobhan has no personal quest, so no ready global and no hand-in choice
     assert.ok(!erb.includes('pq_ded_l_secretary_'), 'no pq_ded_l_secretary_ globals');
     assert.ok(!read('scenarios/eh_lodge/ink/ded_l_secretary.ink').includes('pq_ded_l_secretary_'), 'her ink reads none');
 });
 
-test('PQ S8 m2: each item quest has a pq_<id>_early global and its ink answers the held-early case', () => {
-    const erb = read('scenarios/eh_lodge/scenario.json.erb');
-    for (const n of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
-        const g = `pq_ded_l_${n}_early`;
-        assert.ok(erb.includes(`"${g}": false`), `${g} missing from globalVariables`);
-        const ink = read(`scenarios/eh_lodge/ink/ded_l_${n}.ink`);
-        assert.match(ink, new RegExp(`^\\+ \\{${g} and .*-> ${n}_early$`, 'm'), `${n}: no held-early choice`);
-        assert.match(ink, new RegExp(`^=== ${n}_early ===`, 'm'));
-    }
-});

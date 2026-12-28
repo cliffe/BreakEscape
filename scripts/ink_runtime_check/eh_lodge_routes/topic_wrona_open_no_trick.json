@@ -1,0 +1,7 @@
+{"globals":{"lodge_topic_mode": true, "tc_open_ded_l_wrona": true},
+ "steps":[
+ {"note": "wrona, topic mode: already takes questions, so the trick is off the menu"},
+ {"talk": "wrona", "knot": "hub", "picks": []},
+ {"notSaid": ["[choice] Can I see your pipe tin?"]},
+ {"maxRun": 9}
+]}

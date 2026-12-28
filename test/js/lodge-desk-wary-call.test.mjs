@@ -28,7 +28,7 @@ const holdsWith = (wary) => (when) => {
 
 test('every call entry names a real call knot, none is a mode', () => {
     assert.equal(entries.length, 2);
-    for (const e of entries) assert.match(inkSrc, new RegExp(`^=== ${e.knot} ===\\s*\\n// lint: call-knot`, 'm'), e.knot);
+    for (const e of entries) assert.ok(new RegExp(`^=== ${e.knot} ===\\s*\\n// lint: call-knot`, 'm').test(inkSrc), e.knot);
 });
 
 test('not wary: the button dials desk_call', () => {

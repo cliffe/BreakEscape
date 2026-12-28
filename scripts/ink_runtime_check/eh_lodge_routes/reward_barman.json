@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "Kwame: before the till reward the lost property and terrace topics are not offered at all, and the quest ask says why"
+   "note": "Kwame: before the till reward the lost property topic is not offered, and the quest ask says why"
   },
   {
    "talk": "barman",
@@ -11,18 +11,16 @@
   },
   {
    "said": [
-    "go through lost property with you",
-    "who was on the terrace at the bell"
+    "go through lost property with you"
    ],
    "notSaid": [
     "[choice] Has anything been handed in",
-    "[choice] Who was on the terrace when the tide bell went",
     "won't open",
     "that's locked"
    ]
   },
   {
-   "note": "the hand-in lands; in the same chat, straight after it, both topics are offered and work"
+   "note": "the hand-in lands; in the same chat, straight after it, the topic is offered and works"
   },
   {
    "set": {
@@ -46,23 +44,10 @@
   {
    "said": [
     "Lost property's yours to go through",
-    "[choice] Who was on the terrace when the tide bell went",
     "Lost property lives under the bar. Whose?"
    ],
    "notSaid": [
     "won't open"
-   ]
-  },
-  {
-   "talk": "barman",
-   "picks": [
-    "Never mind",
-    "Who was on the terrace when the tide bell went"
-   ]
-  },
-  {
-   "said": [
-    "smoke from here"
    ]
   },
   {

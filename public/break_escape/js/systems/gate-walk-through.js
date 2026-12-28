@@ -2,13 +2,13 @@
  * GATE WALK THROUGH
  * =================
  *
- * A tap (or the E key) on a gate door that lets the player by opens it and walks him on through,
- * in the same action (doors.js asks window.walkThroughOpenedGate after an 'exit', 'leave',
- * 'pass', 'granted' or live 'inert_enter' outcome; core/game.js builds this with the engine's
- * pieces). The call can run late, after the far room loaded or the server answered, so it asks
- * again before it walks: a minigame, a knock-out, a frozen player or a newer move request since
- * the tap stops it, and so does a player who is no longer in reach of the door. A gate that
- * refuses or bars him has no walk-through target, so it is never walked.
+ * A tap (or the E key) on a gate that is already open and lets the player by walks him on through it
+ * (doors.js asks window.walkThroughOpenedGate after a 'leave' or 'pass' outcome; core/game.js builds
+ * this with the engine's pieces). A tap that opens a shut gate ('exit', 'granted', 'inert_enter')
+ * leaves him where he stands. The call can run late, after the server answered, so it asks again
+ * before it walks: a minigame, a knock-out, a frozen player or a newer move request since the tap
+ * stops it, and so does a player who is no longer in reach of the door. A gate that refuses or bars
+ * him has no walk-through target, so it is never walked.
  *
  * No imports, so the node tests load this file on its own.
  */

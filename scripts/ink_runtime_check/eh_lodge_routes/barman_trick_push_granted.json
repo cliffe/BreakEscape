@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "barman: a won roll below the price costs 10 and hands over the card"
+   "note": "barman: a won roll below the price costs 10 and he vouches for the player"
   },
   {
    "set": {
@@ -16,22 +16,22 @@
    "knot": "hub",
    "picks": [
     "Anything here worth",
-    "Ravi carries nothing",
+    "I owe Ravi a whisky",
     "Try anyway"
    ]
   },
   {
    "said": [
     "All right. But you've got Ravi wrong",
-    "I keep a card on every regular"
+    "Ravi doesn't touch spirits"
    ],
    "notSaid": [
-    "Cables?"
+    "Nice try"
    ]
   },
   {
    "facts": [
-    "lodge_menon_b"
+    "lodge_ask_ded_l_menon"
    ]
   },
   {

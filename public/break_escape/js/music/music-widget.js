@@ -171,7 +171,11 @@ export class MusicWidget {
             <div class="mw-controls">
                 <button class="mw-btn" id="mw-skip-btn">&#9654;&#9654; Skip</button>
                 <button class="mw-btn" id="mw-pause-btn">&#9646;&#9646; Pause</button>
+            </div>
+
+            <div class="mw-controls mw-views">
                 <button class="mw-btn" id="mw-vis-btn">&#128250; Visualiser</button>
+                <button class="mw-btn" id="mw-sea-btn">&#127754; Night Sea</button>
             </div>
 
             <div class="mw-section">
@@ -232,10 +236,13 @@ export class MusicWidget {
             else                            MusicController.pause();
         });
 
-        document.getElementById('mw-vis-btn').addEventListener('click', () => {
-            BondVisualiser.toggle();
-            this._hidePanel();
-        });
+        // Both open the full-screen view; the choice lasts for that opening and never touches the credits
+        for (const [id, view] of [['mw-vis-btn', 'vis'], ['mw-sea-btn', 'sea']]) {
+            document.getElementById(id).addEventListener('click', () => {
+                BondVisualiser.toggle(view);
+                this._hidePanel();
+            });
+        }
 
         document.getElementById('mw-takeover-btn').addEventListener('click', () => {
             MusicController.stepDown(); // tell current leader to release
