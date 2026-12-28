@@ -596,7 +596,8 @@ v_case = {
   'deduction' => {
     'title' => 'Who is a cultist?',
     'casebook' => 'book',
-    'verdictNoun' => { 'guilty' => 'Cultist', 'clear' => 'Clear' },
+    # The group, not the person: the score screen says "In the <guilty>. Stopped."
+    'verdictNoun' => { 'guilty' => 'Cult', 'clear' => 'Clear' },
     'suspects' => v_g.map { |g| "v_#{g}" },
     # Clues by topic (README "Topic clues"): the server deals every cell at creation; author the solution empty.
     'solution' => {},
