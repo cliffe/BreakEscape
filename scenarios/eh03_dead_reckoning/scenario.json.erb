@@ -453,6 +453,97 @@ v_tc = {
     }
   }
 }
+# SB3: clues lying about (topicClues.objectTexts). One table, one loop (v_ot_rows below; the objects are placed in C2).
+# Each person's things sit where their day takes them, one cell each, two first-hand routes per cell gated apart:
+# location (boots in the cabin; a jotted note at work), interests 0 (cabin shelf; the post orders), interests 1
+# (footlocker; a magazine at work), belongings 0 (a snapshot at work; the camera stills), belongings 1 (the bunk drawer,
+# the gold rule; the break-in at work). The phrase sets are shared, so no object's form gives its clue away.
+v_ot_sets = {
+  'boots' => {
+    'key_tide' => 'Sea boots by the door, soaked with salt spray off the stern rail.',
+    'loc_below' => 'Sea boots by the door, black with grease off the hold ladder.',
+    'loc_high' => 'Sea boots by the door, flecked with rust off the foremast rungs.',
+    'loc_hall' => 'Sea boots by the door, dry, with dayroom biscuit crumbs on them.',
+    'loc_quarters' => 'Sea boots by the door, dry, kicked off early for a night in.'
+  },
+  'jotted' => {
+    'key_tide' => 'Jotted down: out at the stern rail tonight, watching the wake.',
+    'loc_below' => 'Jotted down: down in the hold tonight, checking the lashings.',
+    'loc_high' => 'Jotted down: up the foremast tonight, chasing a phone signal.',
+    'loc_hall' => 'Jotted down: in the dayroom tonight, playing cards with the rest.',
+    'loc_quarters' => 'Jotted down: in my cabin tonight, door shut, early to bed.'
+  },
+  'shelf' => {
+    'key_bells' => 'Over the bunk, a shelf of worn books on bells that ring under the sea.',
+    'key_towns' => 'Over the bunk, a shelf of worn books on villages the sea has taken.',
+    'int_diving' => 'Over the bunk, a shelf of wreck-diving guides and an old dive log.',
+    'int_songs' => 'Over the bunk, a shelf of old coast songbooks, all well thumbed.',
+    'int_finds' => 'Over the bunk, a shelf of catalogues of clay pots off the seabed.',
+    'int_bottles' => 'Over the bunk, a shelf of ships in bottles, and one half built.',
+    'int_lighthouses' => 'Over the bunk, a shelf of photo albums, all of old lighthouses.',
+    'int_charts' => 'Over the bunk, a shelf of old sea charts, rolled and tied.'
+  },
+  'footlocker' => {
+    'key_bells' => 'Inside, on top: a recording of bells said to ring under the sea.',
+    'key_towns' => 'Inside, on top: newspaper cuttings on villages the sea has taken.',
+    'int_diving' => 'Inside, on top: a dive mask, fins and a wreck-diving logbook.',
+    'int_songs' => 'Inside, on top: a book of old coast songs, the pages well marked.',
+    'int_finds' => 'Inside, on top: a notebook listing clay pots off the seabed.',
+    'int_bottles' => 'Inside, on top: tweezers, thread and a ship-in-a-bottle kit.',
+    'int_lighthouses' => 'Inside, on top: prints of old lighthouses, each one labelled.',
+    'int_charts' => 'Inside, on top: old sea charts, rolled and tied with string.'
+  },
+  'magazine' => {
+    'key_bells' => 'A magazine, folded open at a piece on bells under the sea.',
+    'key_towns' => 'A magazine, folded open at a piece on villages the sea took.',
+    'int_diving' => 'A magazine, folded open at a piece on diving old wrecks.',
+    'int_songs' => 'A magazine, folded open at the words of old coast songs.',
+    'int_finds' => 'A magazine, folded open at a piece on pots off the seabed.',
+    'int_bottles' => 'A magazine, folded open at a how-to on ships in bottles.',
+    'int_lighthouses' => 'A magazine, folded open at photos of old lighthouses.',
+    'int_charts' => 'A magazine, folded open at a piece on old sea charts.'
+  },
+  # In sight, so no text for the hidden pendant (the dealer never puts it here).
+  'snapshot' => {
+    'key_medal' => 'Pinned up: a snapshot of them holding a lifeboat medal.',
+    'key_tattoo' => 'Pinned up: a snapshot of them with a wave tattoo on one wrist.',
+    'bel_coin' => 'Pinned up: a snapshot of them holding an old wreck coin.',
+    'bel_badge' => "Pinned up: a snapshot of them with a museum volunteer's badge.",
+    'bel_compass' => 'Pinned up: a snapshot of them with a brass pocket compass.',
+    'bel_spyglass' => 'Pinned up: a snapshot of them with a folding spyglass.',
+    'bel_souwester' => "Pinned up: a snapshot of them with a yellow sou'wester.",
+    'bel_whistle' => "Pinned up: a snapshot of them with a bosun's whistle on a cord."
+  },
+  'drawer' => {
+    'key_pendant' => 'At the back, wrapped in a cloth: a pale-gold pendant on a chain.',
+    'key_medal' => 'At the back, wrapped in a cloth: a lifeboat medal in its box.',
+    'key_tattoo' => 'At the back, wrapped in a cloth: a snapshot of their wave tattoo.',
+    'bel_coin' => 'At the back, wrapped in a cloth: an old coin from a wreck.',
+    'bel_badge' => "At the back, wrapped in a cloth: a museum volunteer's badge.",
+    'bel_compass' => 'At the back, wrapped in a cloth: a brass pocket compass.',
+    'bel_spyglass' => 'At the back, wrapped in a cloth: a small folding spyglass.',
+    'bel_souwester' => "At the back, wrapped in a cloth: a yellow sou'wester, folded small.",
+    'bel_whistle' => "At the back, wrapped in a cloth: a bosun's whistle on a cord."
+  }
+}
+# The jotted note at each person's work: Joan's log drawer and Luis's galley tablet note already exist.
+v_ot_jotted = { 'dev' => 'watch_book_dev', 'joan' => 'joan_drawer', 'conor' => 'radio_pad_conor',
+                'luis' => 'galley_note_watch', 'beatrix' => 'postcard_beatrix' }
+# [object id, cell, phrase set, field, place, in sight]
+v_ot_rows = v_s.flat_map do |s|
+  f = v_first[s]
+  jot = v_ot_jotted.fetch(s)
+  [["boots_#{s}", "tc_#{s}_location_0", 'boots', 'observations', "#{f}'s sea boots", true],
+   [jot, "tc_#{s}_location_0", 'jotted', jot == 'galley_note_watch' ? 'text' : 'observations', "#{f}'s own note", false],
+   ["shelf_#{s}", "tc_#{s}_interests_0", 'shelf', 'observations', "#{f}'s bunk shelf", true],
+   ["locker_top_#{s}", "tc_#{s}_interests_1", 'footlocker', 'text', "#{f}'s footlocker", false],
+   ["magazine_#{s}", "tc_#{s}_interests_1", 'magazine', 'observations', "#{f}'s magazine", true],
+   ["snapshot_#{s}", "tc_#{s}_belongings_0", 'snapshot', 'observations', "#{f}'s snapshot", true],
+   ["keepsake_#{s}", "tc_#{s}_belongings_1", 'drawer', 'text', "#{f}'s bunk drawer", false]]
+end
+v_tc['objectTexts'] = v_ot_rows.to_h do |id, cell, set, field, place, seen|
+  [id, { 'cell' => cell, 'field' => field, 'place' => place, 'texts' => v_ot_sets.fetch(set) }.merge(seen ? { 'inSight' => true } : {})]
+end
 
 v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
 # Credits lines (C3_CREDITS.md), one per member and outcome.
@@ -764,7 +855,7 @@ v_objs = {
                 v_gun.merge('id' => 's_found_revolver', 'onePerType' => true)],
                # Kits: only Kit's key opens it (the captain's say-so comes first), so no pick and no requiredLocks entry.
                v_key_lock.call('cabinet_key', v_cabinet_pins).merge('pickable' => false,
-                 'wardedMessage' => 'This lock is too fine to pick. It takes its own key, and the crew look after the keys.')),
+                 'wardedMessage' => 'Too fine to pick. Kit the bosun keeps its key; Dev has a spare.')),
     # Relics: an open bookcase, and a display case with a key lock (its key in the key cabinet; a pick set opens it too).
     v_box.call('safe', 'captain_bookcase', "Captain's bookcase", 'bookcase', 5.4, 5.0, "The captain's bookcase. It has no lock.",
                [v_relic.call('relic_village', 'Map of the drowned villages', 'A folded map of a coast, with villages the sea has taken marked in red.')]),
@@ -854,7 +945,7 @@ v_objs = {
     # thanks). Only the _closed art: no object field swaps in the _open picture yet (as Innsmouth).
     v_box.call('safe', 'beatrix_camera_bag', "Beatrix's camera bag", 'eh_satchel_closed', 9.4, 5.0,
                "Beatrix's camera bag, by her seat. It has a four-digit combination lock, the kind people set to a year.",
-               [], { 'lockType' => 'pin', 'requires' => v_bag_pin, 'dustable' => true,
+               [], { 'lockType' => 'pin', 'requires' => v_bag_pin, 'dustable' => true, 'codeFoundIn' => ['first_camera_photo'],
                      'lockedHint' => 'A four-digit combination lock, the kind people set to a year.' }),
     # Slice 5 (CS10D): the galley tablet by the counter (v_galley_lock). Its notes are served only after a session
     # (GET /container); one of them holds the cash tin's code.
@@ -889,7 +980,7 @@ v_objs = {
                [v_relic.call('relic_helmet', 'Old brass diving helmet', 'An old brass diving helmet, dented, the glass still whole.')])
   ],
   'engine_control' => [
-    v_on.call(v_look.call('joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer. Joan's name is on it. Nothing you need in it.")),
+    v_on.call(v_look.call('joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer. Joan's name is on it, and her notes are on top.")),
     v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6.3, 1.95, 'Keys on hooks, each with a paper tag.',
                [v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
     v_on.call(v_look.call('engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet. Nothing on it you need.')),
@@ -903,14 +994,49 @@ v_objs = {
   ],
   'foredeck' => []
 }
-# One footlocker per cabin, over the painted sea chest where the cabin has one. Dressing only (clue slice 3): no lock, nothing in it.
+# One footlocker per cabin, over the painted sea chest where the cabin has one. No lock (clue slice 3).
+# SB3: each cabin also has sea boots, a shelf over the bunk and a bunk drawer (topicClues.objectTexts, v_ot_rows); each
+# workplace has the person's snapshot and magazine. Positions are first guesses: check them in a render.
 v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [2.5, 4.3] }
 %w[dev joan conor luis beatrix].each do |s|
   x, y = v_locker_at.fetch(s)
+  f = v_first[s]
+  bx = x > 2 ? x - 1.2 : x + 1.2
+  pins = v_pins.call
   v_objs["cabin_#{s}"] = [
-    v_look.call("footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_gb_crate1', x, y,
-                "A footlocker. The name card says #{v_full[s]}. Nothing you need in it.")
+    # Not locked: the interests clue is on the note on top; the bunk drawer's key is underneath.
+    v_box.call('safe', "footlocker_#{s}", "#{f}'s footlocker", 'lodge_gb_crate1', x, y, "A footlocker. The name card says #{v_full[s]}. It is not locked.",
+               [{ 'type' => 'notes', 'id' => "locker_top_#{s}", 'name' => 'On top', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' },
+                v_key.call("drawer_key_#{s}", 'Small key: Bunk drawer', pins, 'A small key with a paper tag: Bunk drawer.')]),
+    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', 3.9, 1.9, 'A pair of sea boots by the cabin door.'),
+    v_look.call("shelf_#{s}", "#{f}'s bunk shelf", 'lodge_book_stack1', 1.2, 1.9, 'A shelf over the bunk, crammed full.'),
+    # The gold rule: the bunk drawer is locked, its key in the owner's own footlocker, so nothing in it is in sight, and
+    # no one thing shuts it and the break-in at work together.
+    v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, y, 'A drawer under the bunk, with a small key lock.',
+               [{ 'type' => 'notes', 'id' => "keepsake_#{s}", 'name' => 'Wrapped cloth', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'Something wrapped in a cloth, at the back of the drawer.',
+                  'text' => 'Something wrapped in a cloth.' }],
+               v_key_lock.call("drawer_key_#{s}", pins))
   ]
+end
+# Beatrix's camera bag code (a year): her photo by the bunk.
+v_objs['cabin_beatrix'] << v_note.call('first_camera_photo', 'Photo by the bunk', "Me with my first camera, summer of #{v_bag_pin}.",
+                                       'An old photo of a girl with a camera, in a frame by the bunk.', 3.6, 3.2, 'hce_phd_frame1')
+# Work things: [room, jotted note (new ones only), magazine, snapshot], each at [x, y].
+v_work = {
+  'dev' => ['bridge', [4.6, 3.4], [1.0, 3.2], [6.8, 3.6]],
+  'joan' => ['engine_control', nil, [3.0, 5.4], [5.6, 4.8]],
+  'conor' => ['radio_room', [3.0, 3.6], [7.0, 4.6], [1.2, 3.2]],
+  'luis' => ['mess', nil, [6.0, 3.4], [2.0, 2.2]],
+  'beatrix' => ['mess', [8.0, 5.4], [10.6, 5.6], [8.2, 4.2]]
+}
+v_work.each do |s, (room, jot, mag, snap)|
+  f = v_first[s]
+  v_objs[room] << v_look.call(v_ot_jotted.fetch(s), "#{f}'s #{s == 'beatrix' ? 'postcard' : 'notebook'}", s == 'beatrix' ? 'notes_postit1' : 'notes_notebook1',
+                              *jot, s == 'beatrix' ? 'A postcard, half written, left by her seat.' : "#{f}'s notebook, left open.") if jot
+  v_objs[room] << v_look.call("magazine_#{s}", "#{f}'s magazine", 'magazine_cover1', *mag, "A magazine with #{f}'s name on the address label.")
+  v_objs[room] << v_look.call("snapshot_#{s}", "#{f}'s snapshot", 'notes_tucked1', *snap, "A snapshot of #{f}, pinned up.")
 end
 %>
 <%# K1 item 1: after a crew member is knocked out, their chat opens 3 s later on ko_scene (the beaten or wronged scene, or a silent close). Appended last to their eventMappings; no condition, as the fight settles after the KO. %>
