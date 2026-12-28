@@ -2116,27 +2116,42 @@ function _startCredits(lines, isReplay = false) {
     _watchCreditsBand();
 
     // Filter to non-empty lines only (a card carries its own lines)
-    const items = lines.filter(l => (Array.isArray(l.lines) && l.lines.length) || (l.text && l.text.trim()));
+    let items = lines.filter(l => !l.omit && ((Array.isArray(l.lines) && l.lines.length) || (l.text && l.text.trim())));
     // A replay writes nothing to the log: the first roll already did
     const log = !!_themeDef.logCredits && !isReplay;
 
     let idx = 0;    // the next item to show
     let drawn = 0;  // items drawn (and logged) so far
 
+    // A line marked `omit` mid-roll (the counts line, ui/case-outcome.js) goes unless it has been drawn
+    const prune = (from) => { items = items.filter((l, i) => i < from || !l.omit); };
+
     function showNext() {
+        prune(idx);
         if (!_creditsActive || idx >= items.length) {
             if (_creditsActive && idx >= items.length) _finishCredits(); else _stopCredits();
             return;
         }
         // The first item (the closing card) has had its reading time
         if (idx >= 1) _setCreditsSkippable(true);
-        const item = items[idx++];
+        let item = items[idx++];
 
         label.style.opacity = '0';
         _hideMoreCue();
         _creditsInGap = true;
         _creditsAfter(() => {
             _creditsInGap = false;
+            if (item.omit) {
+                // Marked during the fade: the next line takes its place; with none, the last card comes back
+                prune(--idx);
+                if (idx >= items.length) {
+                    label.style.opacity = '1';
+                    _syncCreditsScroll(label);
+                    _finishCredits();
+                    return;
+                }
+                item = items[idx++];
+            }
             drawn = idx;
             const hold = _drawCreditItem(label, overlay, item, log);
             const oldHold = item.lines?.length ? cardHoldMs(item.lines.length) : CREDIT_HOLD_BASE_MS;
@@ -2158,7 +2173,9 @@ function _startCredits(lines, isReplay = false) {
     _creditsSkipNow = () => {
         if (!_creditsActive || !_creditsSkippable) return false;
         _clearCreditsStep();   // a skip while paused skips, and ends the pause
+        prune(drawn);
         const last = items.length - 1;
+        if (drawn > last) label.style.opacity = '1';   // skipped in the fade before an omitted line
         if (drawn <= last) {
             if (log) for (let i = drawn; i < last; i++) _logCreditItem(items[i]);
             _drawCreditItem(label, overlay, items[last], log);

@@ -2,8 +2,8 @@
  * "How you did": the list of suspects and the score at the end of a topic-clue case.
  *
  * The server (GET /games/:id/case_outcome) knows who was in the Order and answers only once the
- * run has concluded. This module asks only when an ending is on screen, and keeps the answer in
- * no global. With no list (not concluded, refused, request failed twice) the ending is left as
+ * run has concluded. This module asks only when an ending is on screen (once early, as the
+ * concluded credits are built, and kept for EXIT MISSION), and keeps the answer in no global. With no list (not concluded, refused, request failed twice) the ending is left as
  * it was: no error, no empty box.
  *
  * Exposed as window.caseOutcome for the success screen, the end screen and the credits, so none
@@ -193,6 +193,19 @@ export async function mount(overlay, before, deps = {}) {
     if (data) place(overlay, before, data);
 }
 
+let early = null;   // the credits' own request: resolves to the answer, or null
+
+/**
+ * The credits of a concluded mission have been built: ask for the list now, without holding them.
+ * With rows, the counts line under the score is marked `omit`, and the visualiser leaves it out
+ * unless it is already on screen.
+ */
+export function askEarly(lines, deps = {}) {
+    if (!wanted()) return;
+    early ||= fetchOutcome(deps);
+    early.then((data) => { if (data) for (const line of lines || []) if (line?.counts) line.omit = true; });
+}
+
 let leaving = false;
 
 /**
@@ -203,7 +216,7 @@ export async function leaveAfterCredits({ showScore = true, leave, deps = {} }) 
     if (leaving) return;
     leaving = true;
     try {
-        const data = await fetchOutcome(deps);
+        const data = (await early) || await fetchOutcome(deps);
         if (!data || !window.showOutcomeScreen?.(HEADING, (overlay, before) => place(overlay, before, data, { heading: false, showScore }))) leave();
     } finally {
         leaving = false;
@@ -219,4 +232,4 @@ export function conclusionBody(screen) {
 }
 
 if (typeof window !== 'undefined') window.conclusionBody = conclusionBody;
-if (typeof window !== 'undefined') window.caseOutcome = { wanted, mount, leaveAfterCredits };
+if (typeof window !== 'undefined') window.caseOutcome = { wanted, mount, askEarly, leaveAfterCredits };
