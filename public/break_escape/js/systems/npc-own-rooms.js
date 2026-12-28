@@ -10,6 +10,9 @@
  * open_room job without a cooldown, keeps decaying, and sends them home once the body is back.
  * Visibility is never persisted (npc-behavior.setNPCVisible would sync it to the server).
  *
+ * Every way out of offstage goes through _leave: it stops the fade, puts the sprite back whole
+ * (alpha 1, visible, body on) and clears the record. Whoever wants the guest hidden hides them after.
+ *
  * Events: npc_entered_own_room:<id> {npcId, roomId}; npc_left_own_room:<id> {npcId, roomId, how}
  * with how 'walked' | 'room_opened' | 'shown' | 'instant'. Nothing is saved: after a reload the NPC
  * respawns at its saved or home spot.
@@ -24,6 +27,7 @@ export const OWN_ROOM_SELF_OPEN_MS = 1000;   // the gate has not opened by itsel
 export const OWN_ROOM_FADE_MS = 450;
 export const OWN_ROOM_DOORWAY_PX = 1.5 * TILE_SIZE;   // the player this near the doorway holds the door
 export const OWN_ROOM_NPC_GAP_PX = 20;
+export const OWN_ROOM_FADE_GRACE_MS = 3000;  // a fade not finished this long after it should have: let go
 
 // Mirrors office-presets.json bed and sink (need, restores, useSeconds).
 export const OWN_ROOM_SERVE_PRESETS = Object.freeze({
@@ -79,6 +83,10 @@ function makeEnv(env = {}) {
             if ('alpha' in props) sprite.setAlpha?.(props.alpha);
             done?.();
         },
+        stopTween: sprite => {
+            const scene = W().pathfindingManager?.scene || W().game?.scene?.scenes?.[0];
+            scene?.tweens?.killTweensOf?.(sprite);
+        },
         jobNeed: id => W().npcNeedsSystem?.getState?.(id)?.job?.need || null,
         needLevels: id => W().npcNeedsSystem?.getState?.(id)?.levels || {},
         urgentAt: (id, need) => W().npcNeedsSystem?.states?.get?.(id)?.needs?.[need]?.urgentAt ?? 0,
@@ -95,19 +103,18 @@ function makeEnv(env = {}) {
         // A spot in the newly loaded room: by an object of the served officeType, else the room's middle.
         roomSpot: (roomId, officeTypes) => {
             const room = W().rooms?.[roomId];
-            const pm = W().pathfindingManager;
             if (!room) return null;
-            const near = (x, y) => pm?.findNearestWalkableWorldCell?.(x, y, 3) || null;
             for (const o of Object.values(room.objects || {})) {
                 const t = o?.scenarioData?.officeType || o?.officeType;
                 if (!t || !officeTypes.includes(t)) continue;
-                const c = near(o.x, o.y + TILE_SIZE);
+                const c = base.cellAt(o.x, o.y + TILE_SIZE, 3);
                 if (c) return c;
             }
             const p = room.position || { x: 0, y: 0 };
             const w = room.map?.widthInPixels || 10 * TILE_SIZE, h = room.map?.heightInPixels || 10 * TILE_SIZE;
-            return near(p.x + w / 2, p.y + h / 2);
-        }
+            return base.cellAt(p.x + w / 2, p.y + h / 2, 3);
+        },
+        cellAt: (x, y, radius = 1) => W().pathfindingManager?.findNearestWalkableWorldCell?.(x, y, radius) || null
     };
     return { ...base, ...env };
 }
@@ -188,6 +195,37 @@ export class OwnRooms {
         if (!sp) { this._drop(rec); this._settle(rec.handle, 'gone'); return; }
         if (rec.phase === 'approach') return this._tickApproach(rec, sp);
         if (rec.phase === 'inside') return this._tickInside(rec, sp);
+        // entering / exiting: the fade was killed or never completed
+        if (this.env.now() - rec.fadeFrom >= OWN_ROOM_FADE_MS + OWN_ROOM_FADE_GRACE_MS) {
+            const exiting = rec.phase === 'exiting';
+            if (exiting) this._restore(rec, 1);
+            this._leave(rec);
+            this.env.emit(`npc_left_own_room:${rec.id}`, { npcId: rec.id, roomId: rec.roomId, how: exiting ? 'walked' : 'instant' });
+        }
+    }
+
+    /**
+     * THE way out. Stops the fade, shows the sprite whole at `at` (default: where it stood at the
+     * door) and clears the record. An approaching guest was never touched, so only the record goes.
+     */
+    _leave(rec, { at = null, why = 'release' } = {}) {
+        this._drop(rec);
+        this._settle(rec.handle, why);
+        const sp = this.env.sprite(rec.id);
+        if (!sp || rec.phase === 'approach') return;
+        const p = at || rec.back;
+        this.env.stopTween(sp);
+        sp.setPosition?.(p.x, p.y);
+        sp.setAlpha?.(1);
+        sp.setVisible?.(true);
+        this.env.placeBody(sp, p.x, p.y);
+    }
+
+    /** Out of view again after _leave, for a caller that brings the guest back its own way. */
+    _hide(id) {
+        const sp = this.env.sprite(id);
+        sp?.setVisible?.(false);
+        if (sp?.body) sp.body.enable = false;
     }
 
     _tickApproach(rec, sp) {
@@ -203,6 +241,7 @@ export class OwnRooms {
         // In: hide the body now (the needs blocked rule drops the job first, so the refused handle
         // below costs no cooldown), fade into the doorway, then park the hidden sprite back outside.
         rec.phase = 'entering';
+        rec.fadeFrom = this.env.now();
         rec.back = { x: sp.x, y: sp.y };
         this.env.unseat(rec.id);
         if (sp.body) sp.body.enable = false;
@@ -222,9 +261,9 @@ export class OwnRooms {
     }
 
     _tickInside(rec, sp) {
-        if (this.env.hiddenByMapping(rec.id)) { this._drop(rec); return; }
+        if (this.env.hiddenByMapping(rec.id)) { this._leave(rec); this._hide(rec.id); return; }
         if (sp.visible !== false || sp.body?.enable) {
-            this._drop(rec);
+            this._leave(rec);
             this.env.emit(`npc_left_own_room:${rec.id}`, { npcId: rec.id, roomId: rec.roomId, how: 'shown' });
             return;
         }
@@ -247,6 +286,7 @@ export class OwnRooms {
 
     _exit(rec, sp) {
         rec.phase = 'exiting';
+        rec.fadeFrom = this.env.now();
         const dg = this.env.doorGates();
         if (!rec.g.open) dg?.open?.(rec.g, this.env.now(), 'door_gate_opened');
         sp.setPosition?.(rec.g.cx, rec.g.cy);
@@ -254,43 +294,67 @@ export class OwnRooms {
         sp.setVisible?.(true);
         this.env.tween(sp, { x: rec.back.x, y: rec.back.y, alpha: 1 }, OWN_ROOM_FADE_MS, () => {
             if (this.records.get(rec.id) !== rec) return;
-            this.env.placeBody(sp, rec.back.x, rec.back.y);
             this._restore(rec, 1);
-            this._drop(rec);
+            this._leave(rec);
             this.env.emit(`npc_left_own_room:${rec.id}`, { npcId: rec.id, roomId: rec.roomId, how: 'walked' });
         });
     }
 
-    _showInRoom(rec, sp) {
+    /** A spot in the loaded room that no other shown NPC stands on; null if there is none. */
+    _freeSpot(rec) {
         const types = (rec.serves || []).map(e => e.officeType).filter(Boolean);
-        let spot = this.env.roomSpot(rec.roomId, types);
-        if (spot) {
-            const others = this.env.otherNpcPositions(rec.id);
-            if (others.some(o => Math.hypot(o.x - spot.x, o.y - spot.y) < OWN_ROOM_NPC_GAP_PX)) {
-                spot = this.env.roomSpot(rec.roomId, []) || spot;
+        const others = this.env.otherNpcPositions(rec.id);
+        const free = c => c && !others.some(o => Math.hypot(o.x - c.x, o.y - c.y) < OWN_ROOM_NPC_GAP_PX);
+        const served = this.env.roomSpot(rec.roomId, types);
+        if (free(served)) return served;
+        const middle = this.env.roomSpot(rec.roomId, []);
+        if (free(middle)) return middle;
+        const from = served || middle;
+        if (!from) return null;
+        for (let ring = 1; ring <= 3; ring++) {
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+                const c = this.env.cellAt(from.x + dx * ring * TILE_SIZE, from.y + dy * ring * TILE_SIZE);
+                if (free(c)) return c;
             }
         }
-        const at = spot || rec.back;
+        return null;
+    }
+
+    _showInRoom(rec, sp) {
+        const at = this._freeSpot(rec) || rec.back;
         const elapsed = Math.max(0, this.env.clock() - (rec.enteredClock || 0));
         const fraction = rec.totalMs > 0 ? Math.min(1, elapsed / rec.totalMs) : 1;
-        sp.setPosition?.(at.x, at.y);
-        sp.setAlpha?.(1);
-        sp.setVisible?.(true);
-        this.env.placeBody(sp, at.x, at.y);
+        this._leave(rec, { at });
         this._restore(rec, fraction);
-        this._drop(rec);
         this.env.emit(`npc_left_own_room:${rec.id}`, { npcId: rec.id, roomId: rec.roomId, how: 'room_opened' });
     }
 
     _drop(rec) { if (this.records.get(rec.id) === rec) this.records.delete(rec.id); }
 
-    /** Forget a guest without showing them (a walkIn, walkOut or mapping takes over). */
+    /**
+     * A walkIn, walkOut or visibility change takes the guest over. A walk-in starts from out of
+     * view, so an offstage guest is hidden again for it (whole: alpha 1).
+     */
     release(id, why = 'release') {
         const rec = this.records.get(id);
         if (!rec) return null;
-        this.records.delete(id);
-        this._settle(rec.handle, why);
+        const offstage = this.isOffstage(id);
+        this._leave(rec, { why });
+        if (why === 'walk_in' && offstage) this._hide(id);
         return { roomId: rec.roomId, phase: rec.phase };
+    }
+
+    /** NPCBehaviorManager.setNPCVisible calls this before it touches the sprite. */
+    onSetVisible(id, visible) {
+        const phase = this.records.get(id)?.phase;
+        if (!phase || (visible && phase === 'approach')) return;
+        const rec = this.release(id, visible ? 'shown' : 'hidden');
+        if (visible) this.env.emit(`npc_left_own_room:${id}`, { npcId: id, roomId: rec.roomId, how: 'shown' });
+    }
+
+    /** The scene is going: everyone back on stage, nothing pending. */
+    reset() {
+        for (const rec of [...this.records.values()]) this._leave(rec, { why: 'reset' });
     }
 
     isOffstage(id) {

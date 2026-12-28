@@ -5,8 +5,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    OwnRooms, normaliseServes, OWN_ROOM_APPROACH_MS, OWN_ROOM_SELF_OPEN_MS, OWN_ROOM_DOORWAY_PX
+    OwnRooms, normaliseServes, OWN_ROOM_APPROACH_MS, OWN_ROOM_SELF_OPEN_MS, OWN_ROOM_DOORWAY_PX,
+    OWN_ROOM_FADE_MS, OWN_ROOM_FADE_GRACE_MS, OWN_ROOM_NPC_GAP_PX
 } from '../../public/break_escape/js/systems/npc-own-rooms.js';
+
+globalThis.window = globalThis.window || {};
+const { NPCBehaviorManager } = await import('../../public/break_escape/js/systems/npc-behavior.js');
+const { installNpcWalk } = await import('../../public/break_escape/js/systems/npc-walk.js');
 
 function sprite(x, y) {
     return {
@@ -159,17 +164,104 @@ test('exit: waits for the clock and for the player to leave the doorway, then wa
     assert.equal(w.sys.state().length, 0);
 });
 
-test('release drops the record without showing the guest', () => {
+// A tween that takes time, and can be killed, as Phaser's does
+function slowTweens(w) {
+    const live = [];
+    w.env.tween = (sp, props, ms, done) => live.push({ sp, props, ms, done, t: 0, from: { x: sp.x, y: sp.y, alpha: sp.alpha } });
+    w.env.stopTween = sp => { for (let i = live.length - 1; i >= 0; i--) if (live[i].sp === sp) live.splice(i, 1); };
+    return ms => {
+        for (const tw of [...live]) {
+            tw.t = Math.min(tw.ms, tw.t + ms);
+            const f = tw.t / tw.ms;
+            for (const k of Object.keys(tw.props)) tw.sp[k] = tw.from[k] + (tw.props[k] - tw.from[k]) * f;
+            if (tw.t >= tw.ms) { live.splice(live.indexOf(tw), 1); tw.done(); }
+        }
+    };
+}
+
+// The real setNPCVisible and walkIn/walkOut, over the stub sprites
+async function realManager(w) {
+    const behaviors = new Map(Object.entries(w.sprites).map(([id, sp]) => [id, { sprite: sp, config: { patrol: {} } }]));
+    const manager = { behaviors, scenarioRoomOf: () => null, setNPCVisible: NPCBehaviorManager.prototype.setNPCVisible };
+    globalThis.window = { npcOwnRooms: w.sys };
+    installNpcWalk(manager, { npcManager: () => null, rooms: () => ({}), emit: () => {} });
+    return manager;
+}
+
+const whole = (sp, at, msg) => assert.deepEqual([sp.alpha, sp.visible, sp.body.enable, sp.x, sp.y], [1, true, true, ...at], msg);
+const gone = (sp, msg) => assert.deepEqual([sp.visible, sp.body.enable], [false, false], msg);
+
+for (const [stage, ms] of [['during the fade', 100], ['inside', OWN_ROOM_FADE_MS]]) {
+    for (const [way, act, check] of [
+        ['walkIn', m => m.walkNPCIn('ana'), sp => whole(sp, [200, 160])],
+        ['walkOut', m => m.walkNPCOut('ana'), sp => gone(sp)],
+        ['setNPCVisible(true)', m => m.setNPCVisible('ana', true), sp => whole(sp, [200, 160])],
+        ['setNPCVisible(false)', m => m.setNPCVisible('ana', false), sp => gone(sp)],
+        ['release', (m, w) => { w.sys.release('ana'); }, sp => whole(sp, [200, 160])],
+        ['reset', (m, w) => { w.sys.reset(); }, sp => whole(sp, [200, 160])],
+        ['room load', (m, w) => { w.rooms.bedroom = {}; w.sys.tick(); }, sp => whole(sp, [900, 900])]
+    ]) {
+        if (way === 'room load' && stage === 'during the fade') continue;
+        test(`way out, ${way}, ${stage}: no fade left running, sprite whole or hidden, record gone`, async () => {
+            const w = world();
+            const advance = slowTweens(w);
+            const manager = await realManager(w);
+            try {
+                w.sys.enterFor(w.door, 'ana');
+                advance(ms);
+                act(manager, w);
+                advance(1000);
+                check(w.sprites.ana);
+                assert.equal(w.sys.state().length, 0);
+                // a later reveal is never invisible
+                manager.setNPCVisible('ana', true);
+                assert.equal(w.sprites.ana.alpha, 1);
+                assert.equal(w.sprites.ana.visible, true);
+            } finally { globalThis.window = {}; }
+        });
+    }
+}
+
+test('way out, own exit: the fade takes time and ends whole', () => {
     const w = world();
+    const advance = slowTweens(w);
     w.sys.enterFor(w.door, 'ana');
-    assert.deepEqual(w.sys.release('ana', 'walk_in'), { roomId: 'bedroom', phase: 'inside' });
-    assert.equal(w.sys.isOffstage('ana'), false);
-    assert.equal(w.sprites.ana.visible, false);
-    assert.equal(w.sys.release('ana'), null);
-    w.clockMs = 60000;
+    advance(OWN_ROOM_FADE_MS);
+    gone(w.sprites.ana);
+    w.clockMs = 30000;
     w.sys.tick();
-    assert.equal(w.sprites.ana.visible, false, 'no exit after release');
-    assert.equal(w.names().filter(n => n.startsWith('npc_left')).length, 0);
+    advance(100);
+    assert.ok(w.sprites.ana.alpha < 1);
+    advance(OWN_ROOM_FADE_MS);
+    whole(w.sprites.ana, [200, 160]);
+    assert.equal(w.sys.state().length, 0);
+});
+
+test("watchdog: an 'entering' fade that never ends is let go through the same way out", () => {
+    const w = world();
+    w.env.tween = () => {};
+    w.sys.enterFor(w.door, 'ana');
+    w.sprites.ana.alpha = 0.4;
+    w.nowMs = OWN_ROOM_FADE_MS + OWN_ROOM_FADE_GRACE_MS - 1;
+    w.sys.tick();
+    assert.ok(w.sys.isOffstage('ana'));
+    w.nowMs += 1;
+    w.sys.tick();
+    whole(w.sprites.ana, [200, 160]);
+    assert.equal(w.sys.state().length, 0);
+});
+
+test('two guests in a room when it loads stand on different free cells', () => {
+    const w = world({ npcs: ['ana', 'ben'] });
+    w.env.otherNpcPositions = id => Object.entries(w.sprites).filter(([k, s]) => k !== id && s.visible).map(([, s]) => ({ x: s.x, y: s.y }));
+    w.env.roomSpot = () => ({ x: 800, y: 800 });   // the served spot and the middle are the same cell
+    w.env.cellAt = (x, y) => ({ x, y });
+    w.sys.enterFor(w.door, 'ana');
+    w.sys.enterFor(w.door, 'ben');
+    w.rooms.bedroom = {};
+    w.sys.tick();
+    const { ana, ben } = w.sprites;
+    assert.ok(Math.hypot(ana.x - ben.x, ana.y - ben.y) >= OWN_ROOM_NPC_GAP_PX);
 });
 
 test('room opened while inside: shown by the served object, partial restore', () => {

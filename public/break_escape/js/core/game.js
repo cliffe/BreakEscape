@@ -2545,6 +2545,7 @@ export async function create() {
                     .catch(err => console.error('❌ npc-walk.js failed to load:', err))
                     .finally(() => settleNpcWalkReady());
                 // Own rooms: guests behind an ownRoom gate go offstage (dynamic, like npc-walk.js)
+                try { this.events?.once?.('shutdown', () => window.npcOwnRooms?.reset?.()); } catch (e) { /* no events */ }
                 import('../systems/npc-own-rooms.js')
                     .then(m => m.installOwnRooms())
                     .catch(err => console.error('❌ npc-own-rooms.js failed to load:', err));

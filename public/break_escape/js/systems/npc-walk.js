@@ -1196,6 +1196,7 @@ export function installNpcWalk(manager, env = {}) {
             emit(`npc_left:${id}`, { npcId: id, to: typeof opts.to === 'string' ? opts.to : null, how: 'instant' });
             return settled('instant');
         }
+        ownRooms()?.release?.(id, 'walk_out');   // approaching or stepping out: walk out from where they stand
         const behavior = manager.behaviors?.get?.(id);
         const sprite = behavior?.sprite;
         const nm = E.npcManager();
