@@ -1,11 +1,10 @@
 {
  "steps": [
   {
-   "note": "topic mode: the tips name the three-line key; the staff 'see everything' line and the two-signs count are gone; a reload never re-offers a spent tip"
+   "note": "the tips name the three-line key; the staff 'see everything' line and the two-signs count are gone; a reload never re-offers a spent tip"
   },
   {
    "set": {
-    "lodge_topic_mode": true,
     "eh_briefing_done": true
    }
   },
@@ -41,7 +40,7 @@
     "It has three lines",
     "One: a pendant of pale gold",
     "A lifeboat medal rules it out",
-    "any three of the water",
+    "any three of the quay steps",
     "a gift proves nothing"
    ],
    "notSaid": [

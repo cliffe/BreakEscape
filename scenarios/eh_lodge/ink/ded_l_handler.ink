@@ -197,8 +197,8 @@ What people tell you is only what they said. What you find yourself is what's tr
 + [Go on. #kind:say]
 - The key has three lines. Match one and they're in on it.
 One: a pendant of pale gold.
-Two: by the water when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
-Three: any three of the water, the bells, drowned towns and a wave tattoo. #delivery: slow, dry
+Two: at the quay steps when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
+Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo. #delivery: slow, dry
 ->->
 
 === gun_lines ===
@@ -448,8 +448,8 @@ Win people over and they'll take your questions. What they tell you is a lead, n
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
 Read the key on the board closely. It has three lines.
 One: a pendant of pale gold.
-Two: by the water when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
-Three: any three of the water, the bells, drowned towns and a wave tattoo.
+Two: at the quay steps when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
+Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo.
 -> hub.choices
 
 = deduced

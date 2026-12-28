@@ -1,11 +1,10 @@
 {
  "steps": [
   {
-   "note": "topic mode: the ringing brief gives the five cards and the three-line key, never the four columns; the call's lesson directions no longer name Hargreaves's folder"
+   "note": "the ringing brief gives the five cards and the three-line key, never the four columns; the call's lesson directions no longer name Hargreaves's folder"
   },
   {
    "set": {
-    "lodge_topic_mode": true,
     "call_answer_seconds": 3
    }
   },
@@ -25,7 +24,8 @@
     "The key has three lines",
     "One: a pendant of pale gold",
     "A lifeboat medal rules it out",
-    "any three of the water, the bells, drowned towns and a wave tattoo"
+    "any three of the quay steps, drowned bells, drowned towns and a wave tattoo",
+    "Two: at the quay steps when the bell rang"
    ],
    "notSaid": [
     "four columns",
