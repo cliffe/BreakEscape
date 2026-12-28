@@ -1219,7 +1219,10 @@ end
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
 <%# She goes up to the run deck at the muster: one captain on screen at a time, after a reload too. %>
           "hiddenIf": "globalVars.pq_finale",
-          "eventMappings": [ { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.pq_finale", "setVisible": false } ],
+          "eventMappings": [ { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.pq_finale", "setVisible": false },
+<%# The Door (B5): weather only, in her room only. New rows go last. %>
+            { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
+              "bark": "Wind's dropped to nothing. Flags hanging dead." } ],
           "itemsHeld": [
             { "type": "key", "id": "captain_key", "opens_lock": "captain_key", "name": "Captain's key", "takeable": true,
               "keyPins": <%= v_lifejacket_pins.to_json %>, "observations": "A key on a tag: LIFEJACKET LOCKER." },
@@ -1260,6 +1263,13 @@ end
           "itemsHeld": [
             { "type": "lockpick", "id": "kit_lockpick", "name": "Lockpick set", "takeable": true,
               "observations": "Kit's lockpick set, on loan." }
+          ],
+<%# The Door (B5): the sea and the weather only, in the mess only. %>
+          "eventMappings": [
+            { "eventPattern": "doom_threshold:ajar", "condition": "!globalVars.s_door_opening", "onceOnly": true, "barkInRoomOnly": true,
+              "bark": "Sea's gone flat as glass out there. Never seen it do that." },
+            { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
+              "bark": "Tide's rising, and there's no wind behind it. Never seen that." }
           ] }
       ],
       "objects": <%= v_objs["mess"].to_json %>
@@ -1286,6 +1296,11 @@ end
               "keyPins": <%= v_bag_pins.to_json %>, "observations": "A ring of small keys, one per crew kit bag." },
             { "type": "key", "id": "incident_key", "opens_lock": "incident_key", "name": "Incident locker key", "takeable": true,
               "keyPins": <%= v_incident_pins.to_json %>, "observations": "A key on a tag: INCIDENT LOCKER." }
+          ],
+<%# The Door (B5): the city only, in the brig only. %>
+          "eventMappings": [
+            { "eventPattern": "doom_threshold:gaping", "onceOnly": true, "barkInRoomOnly": true,
+              "bark": "Felt that? The whole city moved under us." }
           ] }
       ],
       "objects": <%= v_objs["brig"].to_json %>
