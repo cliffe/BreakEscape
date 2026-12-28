@@ -116,10 +116,13 @@ module BreakEscape
       end
     end
 
-    test 'absent: a failed topic deal refuses a fighter shot that would accuse the members in the room' do
+    # CF5 (minor 3): only a shot whose own target is a member is refused; the calm members in the line are left out
+    test 'absent: a failed topic deal still fires at a fighter, leaving the calm members in the line unaccused' do
       game = topic_case!(game_for('test_body_search'), dealt: false)
-      assert_refused(game, 'not_dealt', 'bs_bruiser', members: [ROSS])
-      assert_equal [{}, 6, 0], [accusations(game), rounds(game), noise(game)]
+      assert_fired(shoot(game, 'bs_bruiser', members: [ROSS, VALE]), 5)
+      assert_equal [{}, 5, 1], [accusations(game), rounds(game), noise(game)]
+      assert_refused(game, 'not_dealt', ROSS, members: [ROSS, VALE])
+      assert_equal [{}, 5, 1], [accusations(game), rounds(game), noise(game)]
     end
 
     # topicClues.earlyCatch: a shot at somebody the player's found clues already prove opens a proved accusation, as a

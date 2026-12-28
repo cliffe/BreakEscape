@@ -196,8 +196,13 @@ module BreakEscape
       # the round and the noise still count.
       creature = find_npc_in_scenario(params['target'].to_s)&.dig('tideCreature') == true
       accused = finale || creature ? [] : deduction_shot_named(params['target'].to_s, target_only ? [] : params['members'])
-      # A failed topic deal refuses the accusation (not_dealt), so a shot that would accuse is refused before any write
-      return shot_refusal('not_dealt') if accused.any? && deduction_topic_undealt?
+      # A failed topic deal refuses the accusation (not_dealt): a shot whose own target is a member is refused before any
+      # write; one at a fighter still fires, and the calm members in its line are left out
+      if accused.any? && deduction_topic_undealt?
+        return shot_refusal('not_dealt') if accused.include?(params['target'].to_s)
+
+        accused = []
+      end
 
       left = deduction_shot_rounds_left(shot) - 1
       write_server_globals!(DeductionAccusation.shot_rounds_global(shot) => left) # the answer carries the count
