@@ -7263,9 +7263,6 @@ CREDITS
         "wrongNameClosesTalk": true,
         "disclosure": "brief",
         "briefText": "Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
-        "solvedTask": "lodge_case_solved",
-        "solvedTaskLost": "verdict",
-        "scoreLine": true,
         "retry": 0
       },
       "closeRoute": "How this case closes: you go below when you choose. Anyone you haven't unmasked will be waiting down there.",
@@ -7299,6 +7296,23 @@ CREDITS
         },
         "askCap": { "perSpeaker": 3 },
         "questConfirm": "vouch",
+        <%# C1b: the Eldritch scoring rule (README_scenario_design.md, Scoring and the early catch). Every finale grade that is not
+            fed is a win today (clean, costly and grim all stop the rite), and the credits read a grim night with nobody stopped
+            up top as a stopped rite, so lostIfNoneStopped stays off. stakes.solvedTask (lodge_case_solved) and its scoreLine
+            are retired: the allCultists aim says the same, ticked only at the end. %>
+        "score": {
+          "verdicts": {
+            "ded_l_quayle": "lodge_verdict_quayle",
+            "ded_l_menon": "lodge_verdict_menon",
+            "ded_l_oduya": "lodge_verdict_oduya",
+            "ded_l_wrona": "lodge_verdict_wrona",
+            "ded_l_hargreaves": "lodge_verdict_hargreaves"
+          },
+          "allCultists": "lodge_all_cultists",
+          "ending": "lodge_rite_stopped",
+          "wonGrades": ["clean", "costly", "grim"]
+        },
+        "earlyCatch": { "doomSource": "caught" },
         "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle", "ded_l_menon": "lodge_mark_ded_l_menon", "ded_l_oduya": "oduya_trace", "ded_l_wrona": "lodge_mark_ded_l_wrona", "ded_l_hargreaves": "hargreaves_photo" },
         "tiles": { "location": 1, "interests": 2, "belongings": 2 },
         "clues": {
@@ -8035,6 +8049,12 @@ CREDITS
       "revealed_ded_l_hargreaves": {
         "amount": 20,
         "reason": "Mei Lin Hargreaves is in the circle, and you helped them"
+      },
+      "caught": {
+        "_why": "C1b: topicClues.earlyCatch. Once per cultist proved by found clues before the accusation; repeat is cultists.max.",
+        "amount": -4,
+        "repeat": 2,
+        "reason": "You proved it before the fight. The rite is weaker for it"
       },
       "beat_ded_l_hargreaves": {
         "amount": -12,
@@ -8862,47 +8882,45 @@ CREDITS
     {
       "aimId": "lodge_members_night",
       "title": "Members' Night",
+      "scored": false,
       "description": "Work out which members are in on it, and deal with them.",
       "status": "active",
       "order": 0,
       "tasks": [
         {
           "taskId": "lodge_answer_handler",
+          "scored": false,
           "title": "Hear your handler out",
           "type": "manual",
           "status": "active"
         },
         {
           "taskId": "lodge_read_profiles",
+          "scored": false,
           "title": "Open your casebook",
           "type": "manual",
           "status": "active"
         },
         {
           "taskId": "lodge_open_way",
+          "scored": false,
           "title": "Open the way down: do an errand for an honest member, or ask your handler",
           "type": "manual",
           "status": "active"
         },
         {
           "taskId": "lodge_ready_below", "skippedLabel": "too late",
+          "scored": false,
           "title": "Tell your handler you're ready to go below",
           "type": "manual",
           "status": "locked"
-        },
-        {
-          "taskId": "lodge_case_solved",
-          "title": "Accuse everyone in on it, and no innocent",
-          "type": "manual",
-          "skippedLabel": "lost",
-          "optional": true,
-          "status": "active"
         }
       ]
     },
     {
       "aimId": "lodge_stop_the_rite",
       "title": "Stop the rite",
+      "scored": false,
       "description": "Go below, find the tide gate and close it to send Dagon back down.",
       "status": "locked",
       "order": 1,
@@ -8911,12 +8929,48 @@ CREDITS
       "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "CASE CLOSED", "statusText": "CLOSED" }<% if cp_fed %>, "deferToMusic": true<% end %> },
       "tasks": [
-        { "taskId": "lodge_go_down", "title": "Go down to the undercroft (the vestry stair, or the sea door if you know of it)", "type": "enter_room", "targetRoom": "lodge_undercroft", "status": "active" },
-        { "taskId": "lodge_find_gate", "title": "Find the tide gate", "type": "manual", "status": "active" },
-        { "taskId": "lodge_close_gate", "title": "Close the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "refuseWhenServerGlobal": "lodge_fed"<% end %> }<% if cp_fed %>,
+        { "taskId": "lodge_go_down", "scored": false, "title": "Go down to the undercroft (the vestry stair, or the sea door if you know of it)", "type": "enter_room", "targetRoom": "lodge_undercroft", "status": "active" },
+        { "taskId": "lodge_find_gate", "scored": false, "title": "Find the tide gate", "type": "manual", "status": "active" },
+        { "taskId": "lodge_close_gate", "scored": false, "title": "Close the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "refuseWhenServerGlobal": "lodge_fed"<% end %> }<% if cp_fed %>,
         <%# CULT_PENALTY §4 (E-A1): the LOST path. Hidden (locked) unless the rite was fed; completed by t_lodge_fed_lost, which the server allows only
             with the server-written lodge_fed; it skips the gate tasks so the aim concludes with gaps, and neither counts it nor credits the aim. %>
         { "taskId": "lodge_rite_lost", "title": "Too late: the rite was finished", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "failedWhenGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
+      ]
+    },
+    {
+      "_why": "C1b: topicClues.score. The five verdicts are the only scored tasks (14 each); the server ticks them once, at the end, and nothing authored completes or skips them (TC25).",
+      "aimId": "lodge_verdicts",
+      "title": "Call each member right",
+      "description": "Each one counts at the end of the night: a cultist beaten and never helped, an innocent never knocked out.",
+      "status": "active",
+      "order": 2,
+      "scored": false,
+      "tasks": [
+        { "taskId": "lodge_verdict_quayle", "title": "Prof. Harriet Quayle", "type": "manual", "status": "active" },
+        { "taskId": "lodge_verdict_menon", "title": "Ravi Menon", "type": "manual", "status": "active" },
+        { "taskId": "lodge_verdict_oduya", "title": "Delphine Oduya", "type": "manual", "status": "active" },
+        { "taskId": "lodge_verdict_wrona", "title": "Tomasz Wrona", "type": "manual", "status": "active" },
+        { "taskId": "lodge_verdict_hargreaves", "title": "Mei Lin Hargreaves", "type": "manual", "status": "active" }
+      ]
+    },
+    {
+      "aimId": "lodge_all_cultists_aim",
+      "title": "Stop every cultist",
+      "description": "Counted at the end: every cultist beaten, none helped, and no innocent knocked out.",
+      "status": "active",
+      "order": 3,
+      "tasks": [
+        { "taskId": "lodge_all_cultists", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false }
+      ]
+    },
+    {
+      "aimId": "lodge_rite_stopped_aim",
+      "title": "Win the night",
+      "description": "Counted at the end: go below and stop the rite before it is fed.",
+      "status": "active",
+      "order": 4,
+      "tasks": [
+        { "taskId": "lodge_rite_stopped", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false }
       ]
     },
     {
@@ -8925,7 +8979,7 @@ CREDITS
       "title": "Tide events",
       "description": "Hidden: the fix tasks the server reads.",
       "status": "locked",
-      "order": 2,
+      "order": 5,
       "scored": false,
       "unlockCondition": { "globalVariable": "tide_events_never" },
       "tasks": [
