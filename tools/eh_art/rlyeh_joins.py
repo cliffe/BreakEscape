@@ -299,10 +299,10 @@ def basin_edges():
 
     # silt lies in uneven tongues over the deck plates, down the whole line
     mud = plain.crop((288, 164, 328, 204))
-    reach = ragged(rng, 60, 300, 36, 74)      # the game hides the sheet's first 32 px, so start past them
+    reach = ragged(rng, 60, 300, 34, 88, 7)     # the game hides the sheet's first 32 px, so start past them
     for i, y in enumerate(range(60, 300)):
         for x in range(reach[i]):
-            if x > reach[i] - 12 and (x + y) % 2:
+            if x > reach[i] - 4 and (x + y) % 2:
                 continue
             deck.putpixel((x, y), mud.getpixel((x % mud.width, y % mud.height)))
     for xy in ((32, 70), (56, 96), (34, 150), (60, 206), (38, 232), (50, 268)):
