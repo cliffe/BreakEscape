@@ -862,10 +862,10 @@ v_objs = {
                   'text' => "Stills copy to the bridge PC every hour.\nSigned in on the bridge PC as: bridge" }],
                v_recorder_lock.merge('headless' => true)),
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"Feed offline since the storm.",
-               [], v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 10 },
+               [], v_password.call(v_bridge_login).merge('codeFoundIn' => %w[bridge_login_note incident_card solheim_watch_login])).tap { |h| h['position']['elevation'] = 10 },
     v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
                [v_relic.call('relic_chart', 'Old sea chart', 'An old chart of these waters, soft at the folds.')],
-               v_pin.call(v_chart_locker_code).merge('dustable' => true)),
+               v_pin.call(v_chart_locker_code).merge('dustable' => true, 'codeFoundIn' => %w[chart_code_note])),
     # HL1: the Skerry's papers lie open on the chart table, front left, a tile from the recorder dock (no lock), so the
     # clerk's call can be made with nothing in hand. They also say where the camp is and that its hut is locked.
     # Spot worked out from the map's table box, not rendered yet.
@@ -948,7 +948,7 @@ v_objs = {
                   'saved_cards' => [], 'onePerType' => true, 'onPickup' => { 'setVariable' => { 'r_has_copier' => true } },
                   'observations' => 'A card copier, taken off a deckhand last season and never thrown out.' },
                 v_relic.call('relic_bell', 'Chapel bell', 'A small brass bell, green with salt, from a drowned chapel.')],
-               v_pin.call(v_safe_pin)),
+               v_pin.call(v_safe_pin).merge('codeFoundIn' => %w[safe_pin_note incident_card])),
     # Takes the Tiled-placed bookshelf in the cabin map (no position).
     { 'type' => 'eh04g_captain_books', 'id' => 'captain_shelf', 'name' => "Captain's shelf", 'takeable' => false, 'locked' => false,
       'observations' => "The captain's bookshelf.",
@@ -982,7 +982,7 @@ v_objs = {
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9,
                'The engine controller. It runs on the engine login. It keeps a copy of the door log.',
-               [v_door_log.call('engine_door_log', "A copy of the ship's door log.")], v_password.call(v_engine_login)),
+               [v_door_log.call('engine_door_log', "A copy of the ship's door log.")], v_password.call(v_engine_login).merge('codeFoundIn' => %w[engine_mail job_note])),
     v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 3.37, 7.72, 'The engine room workbench.',
                [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
                   .merge('sprite' => 'energy_cans1'),
@@ -1014,7 +1014,7 @@ v_objs = {
                [], v_key_lock.call('comms_box_key', v_comms_box_pins)),
     v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_cabinet1', 13, 1.2, "A small key box by the hut door, with a four-digit code lock. A tag on it: 'Code held by the supply ship's radio room.'",
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')],
-               v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'"))
+               v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'", 'codeFoundIn' => %w[hut_box_code_note]))
   ],
   'lab_hut' => [
     v_box.call('safe', 'hut_table', 'Camp table', 'clipboard1', 6.5, 2.1, 'Camp kit and a clipboard of notes.',
