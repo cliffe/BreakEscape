@@ -347,6 +347,259 @@ module BreakEscape
       end
     end
 
+    # --- 3b. one loss at a time ---------------------------------------------------------------------------------------
+    #
+    # BE0's standard: every person has at least two independent first-hand routes to proof, and no single locked door,
+    # missed key or used-up trick closes both. Read here as: with the door-log pick spent on somebody else throughout,
+    # no ONE thing shut (a node below) leaves any member unsettled. Settling only grows with what is held, so the run
+    # with the pick spent is the hard one and covers the run with it free. Hearsay (Ask about answers) is never a route;
+    # the server gates neither a break-in nor a relic hand-in on an opener, so openers gate no first-hand route.
+    #
+    # Nodes, all read from the dealt scenario (no hand-kept list):
+    #   lock:<id>    a locked container or room on the way (shut: no opener works)
+    #   item:<id>    a key, card, card copier, lock pick or code note (lost; the lock's other openers still work)
+    #   person:<id>  a character who hands over what they hold, or takes a relic (refused, cold, gone)
+    #   code:<id>    a code or scan the data names no source for (a trick or a talk gives it: used up or failed)
+    #   errand:<s>   the relic hand-in (not done)
+    #   osint:<id>   the portal page (not read)
+    #   breakin:<s>  the break-in spent or failed; breakin:<s>@<topic> spent first on that topic
+    # Lock openers: keys whose opens_lock is the lock's requires, any lock pick for a key lock not marked unpickable,
+    # cards with that card_id, a card copier while a character holds such a card, codeFoundIn items for a code lock.
+    class RouteModel
+      def initialize(sc, shut)
+        @sc = sc
+        @shut = shut
+        @memo = {}
+        @used = Set.new
+      end
+
+      attr_reader :used
+
+      def off?(node)
+        @used << node
+        @shut.include?(node)
+      end
+
+      def places
+        @places ||= begin
+          out = {}
+          walk = lambda do |o, room, chain|
+            next unless o.is_a?(Hash)
+
+            out[o['id']] ||= { room: room, chain: chain + [o] } if o['id']
+            Array(o['contents']).each { |c| walk.call(c, room, chain + [o]) }
+          end
+          @sc['rooms'].each do |rid, r|
+            Array(r['objects']).each { |o| walk.call(o, rid, []) }
+            Array(r['npcs']).each do |n|
+              Array(n['itemsHeld']).each { |i| out[i['id']] ||= { room: rid, npc: n['id'], chain: [i] } if i.is_a?(Hash) && i['id'] }
+            end
+          end
+          out
+        end
+      end
+
+      def all_items
+        @all_items ||= places.values.map { |p| p[:chain].last }
+      end
+
+      def once(key)
+        return @memo[key] if @memo.key?(key)
+
+        @memo[key] = false # a cycle counts as shut
+        @memo[key] = yield
+      end
+
+      # The object (or held item) can be reached and everything it sits in, itself included, is open.
+      def reach?(id)
+        once("reach:#{id}") do
+          p = places[id]
+          next false unless p && room?(p[:room])
+          next false if p[:npc] && off?("person:#{p[:npc]}")
+
+          p[:chain].map { |node| node['locked'] != true || lock?(node) }.all?
+        end
+      end
+
+      # An opener item: not lost and reachable.
+      def have?(id)
+        !off?("item:#{id}") && reach?(id)
+      end
+
+      def room?(rid)
+        once("room:#{rid}") do
+          seen = Set[@sc['startRoom']]
+          queue = [@sc['startRoom']]
+          until queue.empty? || seen.include?(rid)
+            Array(@sc.dig('rooms', queue.shift, 'connections')&.values).flatten.each do |to|
+              room = @sc.dig('rooms', to)
+              next if seen.include?(to) || room.nil? || (room['locked'] == true && !lock?(room.merge('id' => to)))
+
+              seen << to
+              queue << to
+            end
+          end
+          seen.include?(rid)
+        end
+      end
+
+      def lock?(node)
+        # every opener is tried (no short cut), so the run with nothing shut lists every node a route touches
+        once("lock:#{node['id']}") { [!off?("lock:#{node['id']}"), openers(node).map(&:call).any?].all? }
+      end
+
+      def openers(node)
+        req = node['requires']
+        items = all_items
+        case node['lockType']
+        when 'key'
+          keys = items.select { |i| i['type'] == 'key' && i['opens_lock'] == req }.map { |i| -> { have?(i['id']) } }
+          picks = node['pickable'] == false ? [] : items.select { |i| i['type'] == 'lockpick' }.map { |i| -> { have?(i['id']) } }
+          keys + picks
+        when 'rfid'
+          cards = items.select { |i| i['card_id'] == req }
+          held = cards.filter_map { |c| places[c['id']][:npc] && places[c['id']][:room] }
+          copiers = held.empty? ? [] : items.select { |i| i['type'] == 'rfid_cloner' }
+          cards.map { |c| -> { have?(c['id']) } } +
+            copiers.map { |c| -> { have?(c['id']) && held.any? { |r| room?(r) } } }
+        else
+          found = Array(node['codeFoundIn']).select { |id| places[id] }
+          found.empty? ? [-> { !off?("code:#{node['id']}") }] : found.map { |id| -> { have?(id) } }
+        end
+      end
+
+      # Whether one route of a cell is open. The door log's pick is spent on somebody else, so it never is.
+      def route?(r, suspect)
+        case r['via']
+        when 'object' then reach?(r['id'])
+        when 'osint' then !off?("osint:#{r['id']}") && (r['room'].nil? || room?(r['room']))
+        when 'ops' then false
+        when 'favour' then errand?(suspect)
+        else raise "unmodelled route #{r['via']} for #{suspect}"
+        end
+      end
+
+      def errand?(suspect)
+        once("errand:#{suspect}") do
+          next false if off?("errand:#{suspect}") || off?("person:#{suspect}")
+          next false unless (p = person_room(suspect)) && room?(p)
+
+          clue = TopicClues.wanted_relic(@sc, suspect)
+          relic = clue && TopicClues.relic_for(@sc, clue)
+          relic ? relic['items'].map { |id| reach?(id) }.any? : false
+        end
+      end
+
+      def person_room(npc)
+        @sc['rooms'].find { |_, r| Array(r['npcs']).any? { |n| n['id'] == npc } }&.first
+      end
+
+      def breakin?(suspect)
+        obj = @sc.dig('social', 'deduction', 'topicClues', 'breakIns', suspect, 'object')
+        obj && !off?("breakin:#{suspect}") && reach?(obj)
+      end
+    end
+
+    def lodge_cells(suspect)
+      %w[location interests belongings].flat_map { |t| (0...tc.dig('tiles', t)).map { |i| "tc_#{suspect}_#{t}_#{i}" } }
+    end
+
+    # The members a shut set leaves unsettled: [[suspect, cells not held], ...]. Each member's one break-in goes where
+    # it helps most (every topic tried); a breakin:<s>@<topic> node spends it first, on that topic, before anything else
+    # is held. The answer is checked against the deal; nothing about it goes into the result.
+    def unsettled_after(sc, shut, model_out = nil)
+      model = RouteModel.new(sc, shut)
+      model_out&.replace([model])
+      facts = sc.dig('social', 'intelFacts')
+      opening = sc.dig('social', 'deduction', 'topicClues', 'opening', 'cell')
+      held = Set.new
+      free = {}
+      SUSPECTS.each do |s|
+        lodge_cells(s).each do |cell|
+          open = Array(facts.dig(cell, 'deduction', 'routes')).map { |r| model.route?(r, s) }.any?
+          held << cell if cell == opening || open
+        end
+        spent = shut.grep(/\Abreakin:#{s}@/).first
+        if spent
+          held << TopicClues.tile_for_pick(sc, [opening].compact, s, spent.split('@').last)
+          model.off?("breakin:#{s}")
+        elsif model.breakin?(s)
+          free[s] = TopicClues::TOPICS.filter_map { |t| TopicClues.tile_for_pick(sc, held, s, t) }
+        end
+      end
+      deal = TopicClues.dealt(sc)
+      m = TopicClues.model(sc)
+      all = TopicClues.dealt_facts(m, deal['tiles'])
+      choices = free.map { |s, cells| [s, cells.empty? ? [nil] : cells] }
+      settled = Set.new
+      choices.map(&:last).inject([[]]) { |acc, opts| acc.product(opts).map(&:flatten) }.each do |pick|
+        have = held | pick.compact
+        evals = DeductionEval.evaluate_all(have.to_a, m.ded, all)
+        SUSPECTS.each do |s|
+          st = evals[s]['status']
+          next unless [DeductionEval::GUILTY, DeductionEval::CLEAR].include?(st)
+
+          assert(deal['guilty'].include?(s) == (st == DeductionEval::GUILTY), "#{SHORT[s]}: settled the way the deal says")
+          settled << s
+        end
+        break if settled.size == SUSPECTS.size
+      end
+      (SUSPECTS - settled.to_a).map { |s| [s, lodge_cells(s).reject { |c| held.include?(c) }] }
+    end
+
+    # Every one-loss failure in a dealt scenario: "<member>: <node> shut leaves them unsettled (missing: topics)".
+    def one_loss_failures(sc)
+      base = []
+      out = unsettled_after(sc, Set.new, base).map { |s, miss| "#{SHORT[s]}: unsettled with nothing shut (missing: #{topics(miss)})" }
+      nodes = base.first.used.to_a.reject { |n| n.start_with?('breakin:') }
+      nodes += SUSPECTS.flat_map { |s| ["breakin:#{s}"] + TopicClues::TOPICS.map { |t| "breakin:#{s}@#{t}" } }
+      nodes.uniq.each do |node|
+        unsettled_after(sc, Set[node]).each { |s, miss| out << "#{SHORT[s]}: #{node} shut leaves them unsettled (missing: #{topics(miss)})" }
+      end
+      out
+    end
+
+    def topics(cells)
+      cells.map { |c| c.sub(/\Atc_ded_l_[a-z]+_/, '') }.join(', ')
+    end
+
+    # The first 24 distinct guilty sets and location layouts; LODGE_ROUTES_WIDE=1 takes every distinct deal in SEEDS.
+    def one_loss_sample
+      return SEEDS.uniq { |i| self.class.deals[i - 1].slice('guilty', 'tiles') } if ENV['LODGE_ROUTES_WIDE'] == '1'
+
+      SEEDS.uniq { |i| d = self.class.deals[i - 1]; [d['guilty'].sort, SUSPECTS.map { |s| d.dig('tiles', s, 'location', 0) }] }.first(24)
+    end
+
+    test 'in every sampled deal, with the pick spent elsewhere, no one lock, key, trick, errand or break-in leaves a member unsettled' do
+      failures = []
+      sample = one_loss_sample
+      sample.each do |seed|
+        failures.concat(one_loss_failures(dealt_game(seed).scenario_data).map { |f| "#{f} [seed #{seed}]" })
+      end
+      assert_empty failures.uniq.first(30), "#{failures.size} one-loss failures over #{sample.size} deals"
+    end
+
+    test 'one loss: an in-memory copy with two members behind a single case is caught' do
+      pair = %w[ded_l_quayle ded_l_menon]
+      who = pair.first
+      bag, = tc['objectTexts'].find { |_, e| e['cell'] == "tc_#{who}_belongings_1" }
+      caught = one_loss_sample.first(12).find do |seed|
+        sc = dealt_game(seed).scenario_data
+        case_id = holder_chain(sc['rooms'], bag)[-2]['id']
+        # Every clue about two members sits in one bag (no portal, errand, break-in or opening cell): the bag's case is
+        # a single point. Two, because with one the clue counts settle them from everyone else's cells.
+        pair.flat_map { |s| lodge_cells(s) }.each do |cell|
+          sc['social']['intelFacts'][cell]['deduction']['routes'] = [{ 'via' => 'object', 'id' => bag, 'place' => 'test' }]
+        end
+        pair.each { |s| sc['social']['deduction']['topicClues']['breakIns'].delete(s) }
+        sc['social']['deduction']['topicClues']['opening'] = { 'cell' => 'none' }
+        found = one_loss_failures(sc)
+        assert(found.none? { |f| f.include?('nothing shut') }, 'the member is settled with nothing shut')
+        found.any? { |f| f.match?(/\A(quayle|menon): lock:#{case_id} shut/) }
+      end
+      assert caught, 'the single case is caught'
+    end
+
     # --- 4. early catch wiring ---------------------------------------------------------------------------------------
 
     test 'early catch: the lodge names a server-only negative source, once per cultist the range allows' do

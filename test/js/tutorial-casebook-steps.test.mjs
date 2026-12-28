@@ -128,9 +128,11 @@ test('planRun: full before the basics are settled; then prompt, resume or none p
     assert.equal(cb.planRun(win, cfg, false), 'resume', 'mid-steps reload before the basics');
     cb.markDone(win);
     assert.equal(cb.planRun(win, cfg, true), 'none');
+    assert.equal(cb.planRun(win, cfg, false), 'resume', 'a reload in the basics after the casebook steps does not ask again');
     reset();
     cb.markDeclined(win);
     assert.equal(cb.planRun(win, cfg, true), 'none');
+    assert.equal(cb.planRun(win, cfg, false), 'full', 'never started: the usual question');
 });
 
 // ---------------------------------------------------------------- the tracker and the steps

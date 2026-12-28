@@ -372,6 +372,7 @@ export const ART_SETS = {
             // the Cthulhu fight: its own sea, then the bow waves (only while the ship runs), then the ship cut out
             image('eh04k_run_deck_wake', 'art_holding/eh04k/room_eh04k_run_deck_wake.png'),
             image('eh04k_run_deck_hull', 'art_holding/eh04k/room_eh04k_run_deck_hull.png'),
+            image('eh04k_run_deck_city', 'art_holding/eh04k/room_eh04k_run_deck_city.png'),   // the night city on the fight's horizon
             image('eh04k_lookout', 'art_holding/eh04k/objects/eh04k_lookout.png'),
             image('eh04k_sonar', 'art_holding/eh04k/objects/eh04k_sonar.png'),
             image('eh04k_radio', 'art_holding/eh04k/objects/eh04k_radio.png'),
