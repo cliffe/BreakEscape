@@ -218,6 +218,7 @@ v_rewards = {
     "v_call_answered": false,
     "v_samira_mail_bugged": false,
     "v_samira_mail_captured": false,
+    "v_samira_mail_log_taken": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "pq_finale": false,
@@ -819,10 +820,27 @@ v_objs = {
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'v_samira_mail_bugged', 'value' => true },
                                         { 'type' => 'hint', 'title' => 'Keylogger', 'message' => 'It will catch the next password typed on this PC.' }] }, 5.2, 3.4),
-    v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_capture', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
-                'readable' => true, 'noticeStyle' => 'paper', 'revealOnGlobal' => 'v_samira_mail_captured',
-                'observations' => 'Your keylogger, with what Samira typed.',
-                'text' => "Typed on the guest PC:\nUser name: samira\nPassword: #{v_samira_mail}" }, 6.4, 3.6),
+    # What it caught is given as an item with the note in its contents, never written on this object: the server sends
+    # an object's text, variants and unlocked contents with the room, but a given item's contents only once it is held.
+    v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_capture', 'name' => 'Your keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
+                'revealOnGlobal' => 'v_samira_mail_captured',
+                'observations' => 'Your keylogger, on the guest PC lead. It has caught a sign-in.',
+                'observationVariants' => [{ 'condition' => 'globalVars.v_samira_mail_log_taken === true',
+                                            'value' => 'Your keylogger, still on the lead. You have a copy of what it caught.' }],
+                'triggerOnInteract' => [
+                  { 'type' => 'give_item', 'condition' => '!globalVars.v_samira_mail_log_taken',
+                    'item' => { 'type' => 'safe', 'id' => 'samira_mail_log', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
+                                'takeable' => true, 'locked' => false, 'hasContents' => true,
+                                # Marked as taken only once it is in the bag, so a refused or failed give can be tried again.
+                                'onPickup' => { 'setVariable' => { 'v_samira_mail_log_taken' => true } },
+                                'observations' => 'A copy of what your keylogger caught on the guest PC.',
+                                'contents' => [{ 'type' => 'notes', 'id' => 'samira_mail_catch', 'name' => 'Caught by your keylogger',
+                                                 'takeable' => false, 'readable' => true, 'noticeStyle' => 'paper',
+                                                 'observations' => 'What your keylogger caught on the guest PC.',
+                                                 'text' => "Typed on the guest PC.\nUser name: samira\nPassword: #{v_samira_mail}" }] } },
+                  { 'type' => 'hint', 'condition' => 'globalVars.v_samira_mail_log_taken === true', 'title' => 'Keylogger',
+                    'message' => 'You already have a copy of what it caught.' }
+                ] }, 6.4, 3.6),
     v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left open in the lounge. It wants her password.",
                [v_mark_note.call('grace', "Grace's lab account")],
                v_target.call('grace', 'lounge-laptop-2', [
