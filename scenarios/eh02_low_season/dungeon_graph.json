@@ -442,13 +442,13 @@
       "soft": false
     },
     {
-      "from": "kitchen",
-      "to": "lock_kitchen_hatch",
+      "from": "lounge",
+      "to": "lock_tackle_box",
       "soft": false
     },
     {
-      "from": "laundry",
-      "to": "lock_tackle_box",
+      "from": "kitchen",
+      "to": "lock_kitchen_hatch",
       "soft": false
     },
     {

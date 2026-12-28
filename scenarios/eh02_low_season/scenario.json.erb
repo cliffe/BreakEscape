@@ -783,6 +783,9 @@ v_objs = {
   'lounge' => [
     v_lantern.call('lantern_lounge_w', 'to the Kitchen', 1.1, 3.05),
     v_lantern.call('lantern_lounge_e', 'to the lobby', 18.15, 3.55),
+    # "as-type:" claims the map's staff-room sign, so a seascape hangs there instead.
+    { 'type' => 'eh_lodge_painting_sea', 'id' => 'lounge_seascape', 'name' => 'Painting of the sea', 'sprite' => 'eh_lodge_painting_sea',
+      'takeable' => false, 'observations' => 'A grey sea and a low reef, in a heavy frame.', 'position' => 'as-type:uni_sign_staff' },
     v_box.call('pc', 'samira_mail', 'Guest PC', 'pc6', 4.2, 3.1, "The guest PC. Samira's tour inbox is on it, behind her password.",
                [v_mark_note.call('samira', "Samira's tour inbox")],
                v_target.call('samira', 'lounge-guest-pc', [
