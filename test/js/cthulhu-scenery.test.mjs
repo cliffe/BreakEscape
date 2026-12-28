@@ -229,7 +229,7 @@ test('no hull sheet: the drawn sea meets the picture\'s own sea in its tone, and
 
 /** The stepped sea over an 844x390 view framed on the picture (at 0,0, waterline row 24, no hull sheet), `count` steps
  * at ship's speed v from step 200: each step's rects and its pixels inside the sea's mask (raw: before the mask). */
-async function seaSteps(v, { count = 5, H = 390, lace = 1 } = {}) {
+async function seaSteps(v, { count = 5, H = 390, lace = 1, R } = {}) {
     const S = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
     const o = { lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW: 844, viewH: H, rooms: [] }, W = 844;
     const x0 = 256 - W / 2, y0 = 24 - S.SCENERY.framing.lineY, margin = S.SEA_RUN.hullMargin;
@@ -245,7 +245,7 @@ async function seaSteps(v, { count = 5, H = 390, lace = 1 } = {}) {
         const drawn = []; let c = 0;
         const g = { fillStyle(col) { c = col; }, fillRect(x, y, w, h) { drawn.push([x, y, w, h, c]); } };
         S.drawSeaMarks(g, { n: st.n, off: st.off, d: st.d, k: st.k, x0: x0 - 16, y0: y0 - 16, x1: x0 + W + 16, y1: y0 + H + 16,
-            rx: 0, ry: 0, rw: 512, rh: 320, rects, margin, tones: S.seaTones(false), lace });
+            rx: 0, ry: 0, rw: 512, rh: 320, rects, margin, tones: S.seaTones(false), lace, ...(R ? { R } : {}) });
         const raw = new Uint8Array(W * H); for (const r of drawn) fill(raw, r[0], r[1], r[2], r[3]);
         const px = raw.map((p, q) => p & mask[q]);
         out.push({ n: st.n, off: st.off, d: st.d, k: st.k, drawn, raw, px, sum: px.reduce((a, b) => a + b, 0) });
@@ -253,60 +253,68 @@ async function seaSteps(v, { count = 5, H = 390, lace = 1 } = {}) {
     return { S, out, W, H, x0, y0 };
 }
 
-test('SEA12: at full speed at least as much mark and foam as at rest, in streaks a step can follow, no lone pixels; still the fastest moment', async () => {
+// SEA15 replaced SEA12B's tails (foam clumps stacked up the screen behind the marks: live they read as rain or bars)
+// with flat crests on the water's rows, so these pin the new rule: nothing stacks into a column at full speed, the
+// field travels one way, solid pieces only. Old against new (tmp/SEA15_HANDOVER.md): 342 shapes, 77% with another
+// within two steps below, 45 over 8 rows tall; now 91, 35%, 10 (the lace's stair-step strokes are most of the tall ones).
+test('SEA15: at full speed the sea runs in flat crests: nothing stacks into columns, it travels one way, no lone pixels; still the fastest moment', async () => {
     const { S, out: rest, W, H } = await seaSteps(0);
     const { out: full } = await seaSteps(S.FLOW.vmax);
-    const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-    const restPx = mean(rest.map((s) => s.sum)), fullPx = mean(full.map((s) => s.sum));
-    assert.ok(fullPx >= restPx, `full speed ${Math.round(fullPx)} px against ${Math.round(restPx)} at rest`);
     // The fastest moment: the step and the rate both rise with the speed.
     const d = S.seaStepPx(S.FLOW.vmax);
     for (const f of [0, 0.25, 0.5, 0.75]) assert.ok(S.seaStepPx(S.FLOW.vmax * f) < d, `slower at ${f}`);
     assert.ok(S.seaStepRate(S.FLOW.vmax) >= 12 && S.seaStepRate(S.FLOW.vmax) <= 16, 'run steps 12-16 a second');
-    // A step is at most about two thirds of the gap between the rows that always show (every second row).
-    assert.ok(d <= (2 * S.SEA_RUN.cellH) * 2 / 3 + 0.7, `step ${d} px against rows ${2 * S.SEA_RUN.cellH} px apart`);
-    // Trails (SEA12B: the tails are broken foam clumps, not lines). G: the widest gap inside a tail. Columns: vertical
-    // runs of painted pixels, each column taking in 2 px either side (a clump jogs and leans) and a gap of up to G rows
-    // as a break in one trail; more than 100 runs of 10+ px (a stamp is 1-8 rows). Lengths: shapes of painted pixels
-    // joined to a neighbour or across a gap of up to G rows straight down; the median height of those 10+ px tall is at
-    // least 1.5 steps, so a step is at most two thirds of a trail. With the tails taken out (tail.share 0) both fail:
-    // 74 runs, median 14 px against 781 and 28 (tmp/sea12b/streaks.mjs).
-    const T = S.SEA_RUN.tail, G = T.gap[1] + T.gapAft;
-    const s0 = full[2], on = (x, y) => s0.px[y * W + x] === 1;
-    let runs = 0;
-    for (let x = 0; x < W; x++) {
-        let len = 0, gap = 0;
-        for (let y = 0; y <= H; y++) {
-            let hit = false;
-            if (y < H) for (let xx = Math.max(0, x - 2); xx <= Math.min(W - 1, x + 2) && !hit; xx++) hit = on(xx, y);
-            if (hit) { len += gap + 1; gap = 0; } else if (len && ++gap > G) { if (len >= 10) runs++; len = 0; gap = 0; }
-        }
+    // The marks that always show are rows 4 x cellH apart: a step is well under half of that.
+    assert.ok(d <= 4 * S.SEA_RUN.cellH / 3, `step ${d} px against rows ${4 * S.SEA_RUN.cellH} px apart`);
+    // The crests on their own, over a wide area: wide and flat, and any two sharing a column at least 2.2 steps apart
+    // (never two in a row of the water, and an 18 px step never reads as standing still or going forwards).
+    const C = S.SEA_RUN.crest, top = S.seaTones(false).marks[3], tops = [];
+    let c = 0;
+    S.drawSeaCrests({ fillStyle(col) { c = col; }, fillRect(x, y, w, h) { if (c === top) tops.push([x, y, w, h]); } },
+        d, 0, -2000, -1000, 2000, 1000, null, false, S.seaTones(false), S.SEA_RUN);
+    assert.ok(tops.length > 300, `${tops.length} crests`);
+    let close = Infinity;
+    for (const a of tops) {
+        assert.ok(a[3] === 1 && a[2] >= C.w[0] && a[2] <= C.w[1], `crest top ${a[2]}x${a[3]}`);
+        for (const b of tops) if (b !== a && b[1] >= a[1] && b[0] < a[0] + a[2] && a[0] < b[0] + b[2]) close = Math.min(close, b[1] - a[1]);
     }
-    const lab = new Int32Array(W * H).fill(-1), stack = new Int32Array(W * H), tall = [];
-    for (let q0 = 0, id = 0; q0 < W * H; q0++) {
-        if (!s0.px[q0] || lab[q0] >= 0) continue;
-        let top = H, bot = -1, sp = 0; stack[sp++] = q0; lab[q0] = id;
-        while (sp) {
-            const q = stack[--sp], x = q % W, y = (q / W) | 0;
-            top = Math.min(top, y); bot = Math.max(bot, y);
-            for (let dy = -G - 1; dy <= G + 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-                if (Math.abs(dy) > 1 && dx) continue;
+    assert.ok(close >= 2.2 * d, `crests sharing a column ${close} px apart against a ${d} px step`);
+    // The whole drawing, masked: shapes (pixels joined across gaps of a row) seldom tall, seldom with another within
+    // two steps below in the same columns.
+    const px = full[2].px, lab = new Int32Array(W * H).fill(-1), boxes = [], stack = [];
+    for (let q0 = 0; q0 < W * H; q0++) {
+        if (!px[q0] || lab[q0] >= 0) continue;
+        const b = [W, H, -1, -1]; stack.push(q0); lab[q0] = boxes.length;
+        while (stack.length) {
+            const q = stack.pop(), x = q % W, y = (q / W) | 0;
+            b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y);
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 2], [0, -2]]) {
                 const xx = x + dx, yy = y + dy;
                 if (xx < 0 || xx >= W || yy < 0 || yy >= H) continue;
-                const r = yy * W + xx; if (s0.px[r] && lab[r] < 0) { lab[r] = id; stack[sp++] = r; }
+                const r = yy * W + xx; if (px[r] && lab[r] < 0) { lab[r] = boxes.length; stack.push(r); }
             }
         }
-        if (bot - top + 1 >= 10) tall.push(bot - top + 1);
-        id++;
+        boxes.push(b);
     }
-    tall.sort((a, b) => a - b);
-    const med = tall[tall.length >> 1] ?? 0;
-    assert.ok(runs > 100 && med >= 1.5 * d, `${runs} runs, trails' median ${med} px against a ${d} px step`);
-    // Followable by eye: from one step to the next, a fair share of what is drawn lies where something was drawn before
-    // (the streaks overlap where they were); at rest (1 px a step) much more.
-    const overlap = (a, b) => { let n = 0, m = 0; for (let q = 0; q < a.px.length; q++) if (b.px[q]) { m++; if (a.px[q]) n++; } return n / Math.max(1, m); };
-    const fo = mean([1, 2, 3].map((q) => overlap(full[q], full[q + 1])));
-    assert.ok(fo >= 0.2, `full speed: ${fo.toFixed(2)} of a step's pixels lie on the last step's`);
+    const tall = boxes.filter((a) => a[3] - a[1] + 1 > 8).length;
+    const stacked = boxes.filter((a) => boxes.some((b) => b !== a && b[1] > a[1] && b[1] - a[1] < 2 * d && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) >= 1)).length;
+    assert.ok(boxes.length > 40, `${boxes.length} shapes`);
+    assert.ok(tall <= 10 && stacked <= 0.45 * boxes.length, `${tall} shapes over 8 rows, ${stacked} of ${boxes.length} stacked`);
+    // One way: from each step to the next the drawing matches itself best moved by the water's own step, not standing
+    // still and not moved up, over shifts of two steps either way.
+    for (const q of [1, 2, 3]) {
+        const A = full[q].px, B = full[q + 1].px, want = full[q + 1].off - full[q].off;
+        let bs = 0, bv = -1;
+        for (let sh = -2 * Math.ceil(d); sh <= 2 * Math.ceil(d); sh++) {
+            let n = 0;
+            for (let y = Math.max(0, sh); y < Math.min(H, H + sh); y++) for (let x = 0; x < W; x++) if (B[y * W + x] && A[(y - sh) * W + x]) n++;
+            if (n > bv) { bv = n; bs = sh; }
+        }
+        assert.equal(bs, want, `step ${q}: best match moved ${bs} px, the water ${want}`);
+    }
+    // Still a sea at speed: the crests and foam keep at least a third of rest's marks (SEA15: 4035 px against 9257).
+    const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+    assert.ok(mean(full.map((s) => s.sum)) >= mean(rest.map((s) => s.sum)) / 3, 'enough water marks at speed');
     // No lone pixels in what is drawn (before the mask), at rest and at full speed.
     for (const s of [rest[2], full[2]]) {
         let lone = 0;
@@ -318,21 +326,29 @@ test('SEA12: at full speed at least as much mark and foam as at rest, in streaks
     }
 });
 
-test('SEA12: the hull foam is solid broken pieces 1-2 px wide hugging the hull, only while the ship moves', async () => {
-    const { S, out: full } = await seaSteps(S_VMAX());
-    const foam = new Set(S.seaTones(false).foam), F = S.SEA_RUN.foam, m = S.SEA_RUN.hullMargin;
-    let pieces = 0;
+test('SEA15: the hull and V foam is flat pieces 1-2 rows deep, along the wake\'s V and hugging the straight hull, only while the ship moves', async () => {
+    const S0 = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    const R = { ...S0.SEA_RUN, crest: { ...S0.SEA_RUN.crest, foam: 0 } };   // no foam caps on the crests: the hull's only
+    const { S, out: full } = await seaSteps(S_VMAX(), { R, lace: 0 });
+    const foam = new Set(S.seaTones(false).foam), F = S.SEA_RUN.foam, m = S.SEA_RUN.hullMargin, wake = S.SCENERY.wake;
+    let pieces = 0, vee = 0;
     for (const s of full) {
         for (const [x, y, w, h, c] of s.drawn) {
-            if (!foam.has(c) || y < F.from) continue;
+            if (!foam.has(c)) continue;
             pieces++;
-            assert.ok(w >= 1 && w <= 2, `piece ${w} px wide`);
-            assert.ok(h >= 2 && h <= 14, `piece ${h} px long`);
-            const left = x + w <= S.DECK.x0 - m, inner = left ? S.DECK.x0 - m - (x + w) : x - (S.DECK.x1 + m);
-            assert.ok(inner >= 0 && inner + w <= F.zone, `piece ${x} within ${F.zone} px of the hull`);
+            assert.ok(h === 1 && w >= 2 && w <= F.piece[1], `piece ${w}x${h}`);
+            assert.ok(y >= F.vFrom && y < 320, `piece at row ${y}`);
+            const left = x < 256, inner = left ? S.DECK.x0 - m - (x + w) : x - (S.DECK.x1 + m);
+            if (inner >= 0 && inner + w <= F.zone && y >= F.from) continue;   // hugging the straight hull
+            vee++;
+            assert.ok(y < wake[wake.length - 1][0], `piece ${x},${y} beside the V above its end`);
+            // On the V's outer edge (a lane or two out), not over the painted wake.
+            const e = left ? x + w : 512 - x, i = wake.findIndex(([wy]) => wy >= y), [ya, xa] = wake[Math.max(0, i - 1)], [yb, xb] = wake[i];
+            const edge = Math.round(yb === ya ? xb : xa + (xb - xa) * (y - ya) / (yb - ya));
+            assert.ok(e <= edge - m - 1 && e >= edge - m - 1 - F.lanes * F.lane, `piece ${x},${y} (${e}) on the V's edge (${edge})`);
         }
     }
-    assert.ok(pieces > 20, `${pieces} pieces`);
+    assert.ok(pieces > 20 && vee > 5, `${pieces} pieces, ${vee} along the V`);
     const { out: rest } = await seaSteps(0);
     for (const s of rest) assert.ok(!s.drawn.some((r) => foam.has(r[4])), 'no hull foam at rest');
 });
