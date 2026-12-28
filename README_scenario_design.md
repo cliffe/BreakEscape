@@ -2820,7 +2820,7 @@ The `success` screen waits until no minigame has been open for a second, so it n
 
 For `bond_visualiser` the credits sequence and victory music are normally wired through the music event system (e.g. a `conversation_closed:closing_debrief_person` trigger). `conclusionScreen` is only used on page reload to re-open the visualiser without replaying the conversation chain.
 
-The validator warns if `missionConclusion: true` is present but `conclusionScreen` is absent.
+A `success` screen may also carry `bodyVariants` (see "Scoring and the early catch"). The validator warns if `missionConclusion: true` is present but `conclusionScreen` is absent.
 
 #### The ending convention
 
@@ -3298,6 +3298,7 @@ Readers: `ui/progress-bar-timers.js`, `ui/scenario-timer-dispatcher.js` (`_updat
 - **Guard once-only decision scenes.** Use `{fate != "": -> after_choice}`, or talking again replays the scene and overwrites the outcome.
 - **Open a minigame with `# trigger_minigame:<type> key=value`.** The type is any object type in the [starter registry](#opening-a-minigame-from-a-scenario); it opens once the line has been read and the conversation comes back when the minigame closes. Ink reads `{` as logic, so the pairs are space-separated `key=value`, not JSON (or write the JSON with `\{` and `\}`).
 - **Put action tags above the line they belong to.** A tag on its own line attaches to the next line of text below it, so a tag between two lines of a knot fires with the second; it need not be the knot's first line. Don't leave one after the knot's last line with only a divert, choice or `}` below it (the validator warns). Use `#give_item:<type>:<itemId>`, with the id on the NPC's `itemsHeld` entry, and set "given" globals from an `item_picked_up:<type>` mapping, not in ink.
+- **The first part of `#give_item` is the item's `type`, never its id.** `#give_item:cole_pick` thanks the player and gives nothing; write `#give_item:lockpick:cole_pick`. The validator checks every `#give_item` tag, on its own line or after text: an ERROR at the start of a line or anywhere in a topic-clue case, otherwise a warning.
 - **A mapping's global doesn't reach the chat that is open.** An `eventMappings` `setGlobal` (the `item_picked_up` one above included) writes `gameState` and the cached stories, not the story of the conversation on screen, so a choice or status line guarded on that global changes only when the chat is next opened. Guard a hand-over choice on an ink-local flag as well, set in the hand-over knot before the tag: `VAR key_offered = false`, `~ key_offered = true` in the knot, and `+ {not soc_key_given and not key_offered} [Can I have the SOC key?]`. Picking the choice twice never gives a second key (the first give removes it from `itemsHeld`; the second shows a "doesn't have" or "has no items to give" warning toast), so the flag is there to keep that toast and the stale offer off the screen.
 - **An `EXTERNAL` needs an ink fallback function of the same name and arity.** The engine turns ink fallbacks on, so an unbound external runs its fallback (`=== function se_influence(delta, reason) ===`, returning a neutral value such as 0). Without a fallback it still throws, story-wide, at the first `Continue()`. The chats bind only six read-only externals and the bark path binds none, so every external must have a fallback. For state, prefer synced-global `VAR`s.
 - **`setVariable` does no arithmetic.** `"x + 1"` assigns the string. Use one boolean per item instead of a counter.
@@ -5004,7 +5005,7 @@ A case with an accusation finale can name each person in the closing credits. Wr
 - A suspect: `beaten`, `wronged`, `handed_cultist`, `helped_innocent`, `standing`, `untouched`, and optionally `errand_open` (an innocent whose personal quest was taken on and never handed in; without it they get `untouched`).
 - A quest giver who is not a suspect: `errand_done` and `errand_open`. Someone whose quest the player never took on gets no line.
 
-"Taken on" is the global `pq_<npc id>_taken`, set by the ask in the ink. For `wronged`, say how that person is with the player afterwards. The lines change no score. DL52 rejects an unknown person or outcome.
+"Taken on" is the global `pq_<npc id>_taken`, set by the ask in the ink (for a relic quest the server sets it when it accepts `quest_ask`, so the ink does not). For `wronged`, say how that person is with the player afterwards. The lines change no score. DL52 rejects an unknown person or outcome.
 
 ### The case data, key by key
 
@@ -5238,6 +5239,9 @@ Run `ruby scripts/validate_scenario.rb <scenario> --strict-social --no-graph`. E
 | DL38 | A trigger route with no room the server can infer |
 | DL39 | A flag reward that also grants the cell |
 | DL40 | W: two irreversible calls in one ink knot with no confirm |
+| TC1 to TC26 | Topic-clue cases ([Topic clues](#topic-clues-socialdeductiontopicclues)): the switch and cultist range, tiles, cells, clue words, key counts and pools, the opening cell, suspects and openers, 200 trial deals, ask and break-in costs, places, readers, solvability, hidden clues, chat lines, one item per errand, the location pick, a clue that settles alone, the score and early-catch blocks (W: a suspect with no break-in, a doom source that repeats too few times) |
+| TO1 to TO7 | `topicClues.objectTexts`: shape, a real cell, an object with the field, a text for every clue of the topic, texts that read alike, no clue or suspect named, an object a tap can show it on |
+| TP1 to TP8 | `topicClues.postTexts`: shape, a single selectable osint block, a real cell with an osint route, a text for every dealable clue (none for a hidden clue), texts that read alike, no suspect or other clue of the topic named; a warning when no launcher shows the site; no `showIf` on a global the browser can write |
 
 ### Models to copy
 
@@ -5295,10 +5299,443 @@ All of these are optional. Without them a scenario behaves as before. The full r
 | `fromGlobal` | `tideEvents` | The events' clock starts when this global is first true. |
 | `graceNpc` | a `tideEvents.pool` event | A deadline that falls while this NPC's chat is open is charged one tick after the chat closes, once. |
 | `graceCapSeconds` | `tideEvents` | The longest that chat can hold the charge. Default 120. |
-| `questConfirm` | `social.deduction.roleSets.rules` | A popup before every quest hand-over: `"vouch"` for the standard words, or `{ heading?, body, confirm, cancel }` with `<give>`, `<item>` and `<name>` filled in. `<give>` is the hand-over question (the standard heading): the quest's own `handOver` when it has one, else "Give `<item>` to `<name>`?". Choosing to keep the item sends nothing and writes `pq_<quest>_refused` as `"kept"`, so give the ink a branch for it. |
+| `questConfirm` | `social.deduction.roleSets.rules`; `social.deduction.topicClues` in a topic-clue case | A popup before every quest hand-over, relic quests included: `"vouch"` for the standard words, or `{ heading?, body, confirm, cancel }` with `<give>`, `<item>` and `<name>` filled in. `<give>` is the hand-over question (the standard heading): the quest's own `handOver` when it has one, else "Give `<item>` to `<name>`?". Choosing to keep the item sends nothing and writes `pq_<quest>_refused` as `"kept"`, so give the ink a branch for it. |
 | `handOver` | `social.deduction.quests.<id>` | Optional, on a quest with an item: the popup's question in natural words, as the player would say it, e.g. "Give Mei Lin her phone back?" for something of theirs, "Give Tomasz the tide table?" otherwise. Use the name the game calls them by and give the item its article; the default "Give Hargreaves's phone to Mei Lin Hargreaves?" reads badly. Plain text, 80 characters at most, not voiced. |
 
 Deadlines pause in chats only when `doom.drift.pauseIn` includes `conversation` (default `['vm']`). Then `graceNpc` only covers a deadline already passed as its chat opens; without it, `graceNpc` is the only hold, for that one NPC.
+
+### Topic clues (`social.deduction.topicClues`)
+
+A topic-clue case deals its clues at game creation, so every game is a new puzzle. Each suspect has three topics (`location`, `interests`, `belongings`) and a fixed number of clue cells per topic. The server picks which clue sits in each cell, how many suspects are guilty (from `topicClues.cultists`, `{ "min": 1, "max": 3 }` by default, each count equally likely; `deduction.cultists` is read when it is absent), and which clues go undealt. Players find clues by reading logs, OSINT, errands, finds, one break-in per suspect, and by asking the suspects about each other. Talk is hearsay: an innocent answers truthfully; a cultist asked about a cultist (themselves included) names a clue nobody holds this game. The browser never sees a role, an unread clue, or whether an answer was a lie.
+
+It is opt-in. The mode is on when `topicClues` is an object; without it nothing changes. It replaces `roleSets` and `guiltyCount` (the validator refuses either beside it). The validator's `TC` rules (TC1 to TC24, `scripts/validate_social/topic_clues.rb`) check it; the full design is in `tmp/handover/be0-clue-build/ENGINE_PLAN_A.md` sections 1 and 6.
+
+**How clues are dealt.**
+- **Key clues** are the ones a profile rule names. They carry `count`, and every copy is dealt every game. A lie names an undealt clue, so a key clue is never a lie: hearing one in an answer proves it true. Plan the case with that in mind.
+- **Ordinary clues** have no `count`. Each topic's ordinary clues are its pool. The dealer deals them with repeats between people (two suspects may both own a scarf), never the same clue twice to one person, and always leaves at least one kind in each pool undealt. A lie names an undealt clue, so a lie is never something a suspect owns. TC6 asks for at least `tiles[topic] + 1` ordinary clues per topic, and for key copies that fit the topic's cells.
+- **Hidden clues** (`"hidden": true` in `topicClues.clues`) are kept out of sight: the dealer never puts one in a cell a reader lists, in the cell of an `objectTexts` object marked `"inSight": true`, or in the opening cell. It lands in any of that person's other cells of the topic, chosen by the seed, so it turns up only in a room (an `objectTexts` object without `inSight`, such as a locked bag, may show one), a break-in or an answer. With two belongings cells and a reader on index 0 it always lands on index 1, so objects that show every suspect's index 1 settle it in every game. The validator errors when a hidden clue has no such cell to go to, and warns when unlocked objects show every such cell of every suspect (TC18). Nothing in the browser marks a hidden clue.
+- **Cells** are ordinary intel facts with fixed ids `tc_<suspect>_<topic>_<index>`. They carry `deduction.topic` and no `deduction.clue`: the dealer writes the clue. The dealer also shuffles a person's clues within a topic, so the clue at index 0 changes from game to game. A source that shows "one belonging of everyone" lists the index-0 belongings cells.
+- **`solution`** is written by the dealer at creation. Author it as `{}`.
+- **The opening clue** (`topicClues.opening.cell`) is held from the start, and the casebook says "From your briefing." whatever `opening.place` says. If an OSINT post shows it, give that post `"fact": "<the opening cell>"` and `"claimOnOpen": true`: the post's fact is claimed as soon as its page opens, not when it is read. The browser's first open lands on the page holding it, a site page (`site.page`) or a social profile (`site.<profile person>`).
+
+**Readers** are logs that list one cell for every suspect (the door log, the camera stills). At deal the dealer appends one row per suspect to the log source's `seedRows`, filling `{suspect}`, `{name}`, `{words}` and any `rowVars` key. `words` gives every clue of the topic either a string (how this source shows it, at most 40 characters) or `null` (this source could not see it: the row shows `notSeen`). Every suspect gets a row either way, so the log never gives the deal away by its length. Reading the log earns only the cells shown in words. Keep the words the same length and form, so no row stands out (TC15). The `row` is an ordinary seed row: it needs a registered `event`, a `result` that event allows and an `at` that fills to a time like `Mon 22:10`. The server drops any other seed row without a word, so the log opens empty while reading it still earns cells (TC13 refuses it).
+
+**The location pick and the key.** A reader whose `topic` is `location` is a pick reader: the player opens one person's row on it, once, so it covers nobody for certain. Readers on other topics still show everyone.
+
+- TC21: a pick reader has `words` for every location clue, key and ordinary, so a pick never shows `notSeen` (hidden clues are excepted, since they are never dealt to a reader's cell).
+- TC16: every location cell needs a way besides the pick: another route that is not `npc`, or that person's break-in.
+- TC22: nothing waits on a cell that has no route but the pick, because the player may pick someone else. That covers an `openers` list made only of such cells, and an ink or scenario condition on its `se_intel_tc_...` global or on `tc_held_<suspect>_location`. A break-in does not excuse it here, since it costs threat and may go on another topic.
+- TC23: the pick reader's log has no authored `seedRows` or `eventRows` naming a suspect. Only the dealt rows are filtered by the pick.
+- TC24: a clue that settles a person on its own (a profile that is one bare `has`, or a clue with `count` 1 whose holder always meets a profile) is named in no other profile.
+
+**Talking.** The ink hub offers one `#ask_about` choice; the engine builds the Who, then Topic menu (at most six choices, with Back). A suspect can be asked once the player holds one of their `openers`. List as openers every cell of theirs the player can find without talking (a reader row, a profile or post, a break-in, an errand), so the first clue found by any of those routes opens the questions; a cell earned only by asking cannot be an opener (TC9, an error). Asked questions disappear. Each new answer costs `askCost` threat, counts towards `askCap`, or both; a replayed answer is free. The answer is the clue's `said` line, or, when the speaker has `chat.frames` for that topic, a frame with the clue's `x` filled in. The server stores the first answer, so asking again on a reload reads the same. A frame must not hint at whether the answer is true, so give each speaker frames that suit every clue, and read each one with every `x`. No portrait shows the dealt belongings, so write them as things a person has or keeps, never wears.
+
+Only suspects answer clue questions: there are no staff speakers in this first version (TC19).
+
+Give each person's errand (`social.deduction.quests`) its own item. Showing an item earns the clue and the player keeps it, but a hand-in takes it, so a second errand that wants the same item can never be shown it again: the validator errors (TC20). Two relic errands never clash, because the deal has each person want a different relic and each relic id belongs to one clue (RQ1); a plain `item` that is also a relic id does clash.
+
+An ink choice can also wait on a global: `#needs:<global>` greys it until the global is true, and `#needs_reason:<key>` picks the line it shows ([ink guide](README_ink_best_practices.md#choice-gates-needs)).
+
+A doom source named by `askCost` or `breakInCost` needs a `repeat` high enough to charge each time: at least the number of suspects times `askCap.perSpeaker` for asking (suspects × suspects × 3 with no `askCap`), and one per break-in. Charges past `repeat` add no threat (TC11 warns).
+
+**Engine-set ink variables** (declare the ones you use as `VAR ... = false` or `0`; the server sets them at every load): `tc_open_<suspect>`, `tc_mark_<suspect>` (booleans), `tc_held_<suspect>`, `tc_held_<suspect>_<topic>`, `tc_held_<topic>`, `tc_openers`, `tc_breakins`, `tc_asked` (integers). An ink `VAR tc_...` not on this list is an error (TC16).
+
+**A complete example to copy.** Five neutral suspects on a coast (`ash`, `bram`, `cole`, `dara`, `eve`), each an NPC in a room, with the final Eldritch Hacker clue set and icons (`tmp/handover/be0-clue-build/CLUE_SET.md`). Tiles 1, 2 and 2 give 25 cells. It deals every cultist count from 1 to 3. Rename the ids and words to fit your mission; keep the cell id pattern. The `<%# %>` lines are ERB comments: they vanish when the scenario renders, so the block works pasted into a `scenario.json.erb`. Only the keys this mode adds or changes are shown in full; the rest of `social.deduction` (`title`, `verdictNoun`, `brief`, `verdicts`, `stakes` and so on) is today's shape.
+
+```erb
+<%# ---- Inside the scenario root. The door log and camera stills are readers: the dealer appends their rows. %>
+"logSources": {
+  "door_log":      { "title": "Harbour door log", "events": ["badge_swipe"], "seedRows": [] },
+  "camera_stills": { "title": "Quay camera stills", "events": ["camera"], "seedRows": [], "noteLabel": "Seen" }
+},
+<%# ---- askCost and breakInCost name doom sources. repeat must cover the most charges, or later ones add no threat (TC11 warns): %>
+<%# suspects x the askCap (5 x 3 = 15; with no askCap, suspects x suspects x 3 = 75), and one break-in per suspect (5). %>
+"doom": {
+  "label": "Suspicion", "max": 100, "start": 0,
+  "sources": {
+    "tc_ask":     { "amount": 2, "reason": "Word gets round that you are asking questions", "repeat": 15 },
+    "tc_breakin": { "amount": 8, "reason": "Someone notices their things were moved", "repeat": 5 }
+  }
+},
+"social": {
+  "intelFacts": {
+    <%# ---- The 25 cells: tc_<suspect>_<topic>_<index>. topic, never clue. Every route has a place (TC12) and every cell a route that is not npc, or a break-in (TC16). %>
+    <%# Location index 0 is listed by the door log; belongings index 0 by the camera stills, so each such cell lists that reader as an ops route (TC14). %>
+    <%# Belongings index 1 has no route of its own: the break-in or an answer finds it (an objectTexts object could show it too). %>
+    "tc_ash_location_0":  { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_ash_interests_0": { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "interests",  "routes": [ { "via": "osint",  "id": "ash_profile",    "place": "Ash's club page", "room": "harbour_office" } ] } },
+    "tc_ash_interests_1": { "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "interests",  "routes": [ { "via": "favour", "id": "ash",           "place": "A favour for Ash" } ] } },
+    "tc_ash_belongings_0":{ "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_ash_belongings_1":{ "subject": "ash",  "deduction": { "suspect": "ash",  "topic": "belongings", "routes": [] } },
+    "tc_bram_location_0": { "subject": "bram", "deduction": { "suspect": "bram", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_bram_interests_0":{ "subject": "bram", "deduction": { "suspect": "bram", "topic": "interests",  "routes": [ { "via": "osint",  "id": "bram_profile",   "place": "Bram's club page", "room": "harbour_office" } ] } },
+    "tc_bram_interests_1":{ "subject": "bram", "deduction": { "suspect": "bram", "topic": "interests",  "routes": [ { "via": "favour", "id": "bram",          "place": "A favour for Bram" } ] } },
+    "tc_bram_belongings_0":{ "subject": "bram", "deduction": { "suspect": "bram", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_bram_belongings_1":{ "subject": "bram", "deduction": { "suspect": "bram", "topic": "belongings", "routes": [] } },
+    "tc_cole_location_0": { "subject": "cole", "deduction": { "suspect": "cole", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_cole_interests_0":{ "subject": "cole", "deduction": { "suspect": "cole", "topic": "interests",  "routes": [ { "via": "osint",  "id": "cole_profile",   "place": "Cole's club page", "room": "harbour_office" } ] } },
+    "tc_cole_interests_1":{ "subject": "cole", "deduction": { "suspect": "cole", "topic": "interests",  "routes": [ { "via": "favour", "id": "cole",          "place": "A favour for Cole" } ] } },
+    "tc_cole_belongings_0":{ "subject": "cole", "deduction": { "suspect": "cole", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_cole_belongings_1":{ "subject": "cole", "deduction": { "suspect": "cole", "topic": "belongings", "routes": [] } },
+    "tc_dara_location_0": { "subject": "dara", "deduction": { "suspect": "dara", "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_dara_interests_0":{ "subject": "dara", "deduction": { "suspect": "dara", "topic": "interests",  "routes": [ { "via": "osint",  "id": "dara_profile",   "place": "Dara's club page", "room": "harbour_office" } ] } },
+    "tc_dara_interests_1":{ "subject": "dara", "deduction": { "suspect": "dara", "topic": "interests",  "routes": [ { "via": "favour", "id": "dara",          "place": "A favour for Dara" } ] } },
+    "tc_dara_belongings_0":{ "subject": "dara", "deduction": { "suspect": "dara", "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_dara_belongings_1":{ "subject": "dara", "deduction": { "suspect": "dara", "topic": "belongings", "routes": [] } },
+    "tc_eve_location_0":  { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "location",   "routes": [ { "via": "ops",    "id": "door_log",      "place": "The door log" } ] } },
+    "tc_eve_interests_0": { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "interests",  "routes": [ { "via": "osint",  "id": "eve_profile",    "place": "Eve's club page", "room": "harbour_office" } ] } },
+    "tc_eve_interests_1": { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "interests",  "routes": [ { "via": "favour", "id": "eve",           "place": "A favour for Eve" } ] } },
+    "tc_eve_belongings_0":{ "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
+    "tc_eve_belongings_1":{ "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [] } },
+    <%# ---- A story mark: an ordinary fact (never a cell, never in a profile) that opens the "About the ... you found" talk. %>
+    "ash_mark": { "subject": "ash", "text": "Answered the fake harbour-master email." }
+  },
+  "deduction": {
+    "suspects": ["ash", "bram", "cole", "dara", "eve"],
+    "solution": {},
+    <%# ---- Exactly these three slot ids, in menu order. The label is per mission; the icon is the casebook's topic picture. %>
+    "slots": [
+      { "id": "location",   "label": "Last night", "perSuspect": "exactlyOne", "icon": "relic-where" },
+      { "id": "interests",  "label": "Interests",  "perSuspect": "oneOrMore",  "icon": "relic-want" },
+      { "id": "belongings", "label": "Belongings", "perSuspect": "oneOrMore",  "icon": "slot-carry" }
+    ],
+    <%# ---- The final clue set: key clues carry count, ordinary clues do not. %>
+    <%# Pools: location 3 cells from 4 kinds, interests 5 from 6, belongings 5 from 6. Icons are the committed relic set (DL45). %>
+    "clues": {
+      "key_tide":        { "slot": "location",   "label": "Water's edge",      "icon": "relic-tide",        "count": 2 },
+      "loc_below":       { "slot": "location",   "label": "Below",             "icon": "relic-stairs" },
+      "loc_high":        { "slot": "location",   "label": "Up high",           "icon": "ladder" },
+      "loc_hall":        { "slot": "location",   "label": "The hall",          "icon": "relic-hall" },
+      "loc_quarters":    { "slot": "location",   "label": "Own quarters",      "icon": "relic-desk" },
+      "key_bells":       { "slot": "interests",  "label": "Drowned bells",     "icon": "drowned-bell",      "count": 2 },
+      "key_towns":       { "slot": "interests",  "label": "Drowned towns",     "icon": "drowned-town",      "count": 3 },
+      "int_diving":      { "slot": "interests",  "label": "Wreck diving",      "icon": "diving-helmet" },
+      "int_songs":       { "slot": "interests",  "label": "Sea songs",         "icon": "concertina" },
+      "int_finds":       { "slot": "interests",  "label": "Seabed finds",      "icon": "amphora" },
+      "int_bottles":     { "slot": "interests",  "label": "Ships in bottles",  "icon": "bottle-ship" },
+      "int_lighthouses": { "slot": "interests",  "label": "Lighthouses",       "icon": "lighthouse" },
+      "int_charts":      { "slot": "interests",  "label": "Old sea charts",    "icon": "sea-chart" },
+      "key_pendant":     { "slot": "belongings", "label": "Pale-gold pendant", "icon": "gold-pendant",      "count": 1 },
+      "key_medal":       { "slot": "belongings", "label": "Lifeboat medal",    "icon": "lifeboat-medal",    "count": 3 },
+      "key_tattoo":      { "slot": "belongings", "label": "Wave tattoo",       "icon": "relic-wave-tattoo", "count": 1 },
+      "bel_coin":        { "slot": "belongings", "label": "Wreck coin",        "icon": "relic-coin" },
+      "bel_badge":       { "slot": "belongings", "label": "Museum badge",      "icon": "relic-name-tag" },
+      "bel_compass":     { "slot": "belongings", "label": "Pocket compass",    "icon": "compass" },
+      "bel_spyglass":    { "slot": "belongings", "label": "Spyglass",          "icon": "spyglass" },
+      "bel_souwester":   { "slot": "belongings", "label": "Sou'wester",        "icon": "souwester" },
+      "bel_whistle":     { "slot": "belongings", "label": "Bosun's whistle",   "icon": "bosun-whistle" }
+    },
+    <%# ---- atLeast: "any n of these". Line 3 is any three of four signs. %>
+    "profiles": [
+      { "id": "line1", "label": "The gold", "text": "Anyone with a pale-gold pendant.",
+        "rule": { "has": "key_pendant" } },
+      { "id": "line2", "label": "The bells", "text": "Anyone at the water's edge and into the drowned bells, unless they hold a lifeboat medal.",
+        "rule": { "all": [ { "has": "key_tide" }, { "has": "key_bells" }, { "not": { "has": "key_medal" } } ] } },
+      { "id": "line3", "label": "Three signs", "text": "Anyone with any three of: water's edge, drowned bells, drowned towns, wave tattoo.",
+        "rule": { "atLeast": { "n": 3, "of": ["key_tide", "key_bells", "key_towns", "key_tattoo"] } } }
+    ],
+    "topicClues": {
+      <%# ---- The guilty count, drawn evenly from this range (default 1 to 3). Never guiltyCount or roleSets beside it (TC1). %>
+      "cultists": { "min": 1, "max": 3 },
+      <%# ---- Cells per suspect per topic, 1 to 3 each. %>
+      "tiles": { "location": 1, "interests": 2, "belongings": 2 },
+      <%# ---- One entry per clue (TC5). text: casebook sentence; said: the spoken answer; x: the short thing a chat frame fills in. %>
+      <%# All subject-free, so they read right about anyone; 60 characters at most (x 40), no { in them. saidSelf is optional. %>
+      "clues": {
+        "key_tide":        { "text": "Was down at the slipway.",                "said": "Down at the slipway, late on.",     "x": "the slipway" },
+        "loc_below":       { "text": "Was down in the hotel cellar.",           "said": "Down in the cellar, late on.",      "x": "the cellar" },
+        "loc_high":        { "text": "Was up on the roof.",                     "said": "Up on the roof, of all places.",    "x": "the roof" },
+        "loc_hall":        { "text": "Was in the lounge with everyone.",        "said": "In the lounge with the rest.",      "x": "the lounge" },
+        "loc_quarters":    { "text": "Was in their own room.",                  "said": "In their room, all evening.",       "x": "their room", "saidSelf": "In my room, all evening." },
+        "key_bells":       { "text": "Collects tales of bells ringing under the sea.", "said": "Always on about the drowned bells.", "x": "the drowned bells" },
+        "key_towns":       { "text": "Reads up on villages the sea has taken.", "said": "Reads about the drowned villages.", "x": "the drowned villages" },
+        "int_diving":      { "text": "Dives on old wrecks.",                    "said": "Dives on the old wrecks.",          "x": "wreck diving", "saidSelf": "I dive on the wrecks." },
+        "int_songs":       { "text": "Sings the old songs of the coast.",       "said": "Sings the old coast songs.",        "x": "the old songs" },
+        "int_finds":       { "text": "Catalogues pots raised from the seabed.", "said": "Catalogues pots from the seabed.",  "x": "seabed pots" },
+        "int_bottles":     { "text": "Builds ships in bottles.",                "said": "Builds ships in bottles.",          "x": "ships in bottles" },
+        "int_lighthouses": { "text": "Photographs old lighthouses.",            "said": "Photographs the old lighthouses.",  "x": "lighthouses" },
+        "int_charts":      { "text": "Collects old sea charts.",                "said": "Collects old sea charts.",          "x": "old sea charts" },
+        <%# hidden: never in a reader's cell or the opening cell, so the camera stills never show it. %>
+        "key_pendant":     { "text": "Keeps a pale-gold pendant out of sight.", "said": "Got a gold pendant. Keeps it hidden.", "x": "a pale-gold pendant", "hidden": true },
+        "key_medal":       { "text": "Has a lifeboat medal.",                   "said": "Got a lifeboat medal, years back.", "x": "a lifeboat medal" },
+        "key_tattoo":      { "text": "Has a wave tattooed on one wrist.",       "said": "Has a wave tattoo on the wrist.",   "x": "a wave tattoo" },
+        "bel_coin":        { "text": "Carries an old coin from a wreck.",       "said": "Carries an old wreck coin.",        "x": "a wreck coin" },
+        "bel_badge":       { "text": "Has a museum volunteer's badge.",         "said": "Got a museum badge.",               "x": "a museum badge" },
+        "bel_compass":     { "text": "Carries a brass pocket compass.",         "said": "Carries a brass compass.",          "x": "a brass compass" },
+        "bel_spyglass":    { "text": "Carries a folding spyglass.",             "said": "Never without a spyglass.",         "x": "a spyglass" },
+        "bel_souwester":   { "text": "Keeps a yellow sou'wester.",              "said": "Keeps a yellow sou'wester.",   "x": "a yellow sou'wester" },
+        "bel_whistle":     { "text": "Has a bosun's whistle on a cord.",        "said": "Got an old bosun's whistle.",          "x": "a bosun's whistle" }
+      },
+      <%# ---- Readers: words for EVERY clue of the topic, a string (40 max) or null (this source cannot see it). A hidden clue's words should be null. %>
+      <%# {words} goes in the row's "note" and nowhere else (TC13): the log shows it in its own column, headed by the source's noteLabel. %>
+      "readers": {
+        "door_log": { "topic": "location", "index": 0, "place": "The door log",
+                      "row": { "at": "Mon {time}", "event": "badge_swipe", "as": "{suspect}", "result": "ok", "note": "{words}" },
+                      "rowVars": { "ash": { "time": "22:10" }, "bram": { "time": "22:25" }, "cole": { "time": "22:40" },
+                                   "dara": { "time": "23:05" }, "eve": { "time": "23:30" } },
+                      "words": { "key_tide": "Slipway gate", "loc_below": "Cellar door", "loc_high": "Roof hatch",
+                                 "loc_hall": "Lounge door", "loc_quarters": "Guest wing door" },
+                      "notSeen": "No card used" },
+        "camera_stills": { "topic": "belongings", "index": 0, "place": "The camera stills",
+                      "row": { "at": "Mon 21:00", "event": "camera", "as": "{suspect}", "result": "ok", "note": "{words}" },
+                      "words": { "key_pendant": null, "key_medal": "Holding a medal", "key_tattoo": "Tattoo on the wrist",
+                                 "bel_coin": "Coin in hand", "bel_badge": "Name badge", "bel_compass": null,
+                                 "bel_spyglass": "Spyglass in hand", "bel_souwester": "Carrying a sou'wester", "bel_whistle": "Whistle on a cord" },
+                      "notSeen": "Nothing of note" }
+      },
+      <%# ---- The free first clue, an interests cell, earned at creation. It also opens talk with cole. %>
+      "opening":    { "cell": "tc_cole_interests_0", "place": "The case pack" },
+      <%# ---- Holding any listed fact lets the player ask that suspect. Each needs a route that needs no asking (TC9). %>
+      "openers":    { "ash": ["tc_ash_interests_0"], "bram": ["tc_bram_interests_0"], "cole": ["tc_cole_interests_0"],
+                      "dara": ["tc_dara_interests_0"], "eve": ["tc_eve_interests_0"] },
+      "storyMarks": { "ash": "ash_mark" },
+      <%# ---- One break-in per suspect: the player picks the topic. A missing suspect is a warning (TC17). %>
+      "breakIns":   { "ash":  { "object": "ash_locker",  "name": "Ash's locker" },
+                      "bram": { "object": "bram_locker", "name": "Bram's locker" },
+                      "cole": { "object": "cole_locker", "name": "Cole's locker" },
+                      "dara": { "object": "dara_locker", "name": "Dara's locker" },
+                      "eve":  { "object": "eve_locker",  "name": "Eve's locker" } },
+      <%# ---- Optional: ask a suspect by phone. The id is an NPC with npcType "phone". %>
+      "contacts":   { "bram": { "phone": "bram_phone" } },
+      "places":     { "harbour_office": "the harbour office" },
+      <%# ---- At least one of askCost and askCap; both is fine (TC11). %>
+      "askCost":    { "doomSource": "tc_ask" },
+      "askCap":     { "perSpeaker": 3 },
+      "breakInCost": { "doomSource": "tc_breakin" },
+      "chat": {
+        <%# The player's question per topic. {name} is allowed here only: choice labels are never voiced. %>
+        "questions": {
+          "location":   { "other": "Where was {name} last night?",    "self": "Where were you last night?" },
+          "interests":  { "other": "What is {name} into?",            "self": "What are you into?" },
+          "belongings": { "other": "What has {name} got?",            "self": "What's that you've got on you?" }
+        },
+        <%# Optional answer frames per speaker and topic (server-only). {x} once; other frames may use {name}, {she}, {her}. %>
+        <%# Write frames that fit any clue: the frame must not hint at whether the answer is true. %>
+        "frames": {
+          "dara": {
+            "interests": { "other": ["{name}? Mad about {x}, {she} is.", "All {she} talks about is {x}."],
+                           "self":  ["I've a soft spot for {x}.", "Mostly {x}, if you must know."] }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+
+**Objects that show a clue (`objectTexts`).** A coat on a rail, a device's screen or a shelf in someone's room can show one dealt cell. Say whose coat or hat it is, and leave it hanging or lying there: never worn, since no sprite shows what a person wears. Give the object a neutral text in the room as usual, then list it under `topicClues.objectTexts` with the cell it shows and a text for every clue of that cell's topic. At the deal the server writes the dealt clue's text into the object's `field` (default `text`; use `observations` for an object you look at), adds the `grant_fact` and the cell's object route itself, so do not author them. Looking at the object earns the cell as certain (origin `found`, with `place`, or the room's words if you leave it out), and only once the player has reached that room. This also gives a location cell a certain source when every reader says "not seen". Mark an object anyone can see (a coat on a rail) `"inSight": true`: its cell then counts as in sight, so no hidden clue is dealt there and its `texts` may leave the hidden clues out. Leave the mark off for a thing behind a lock.
+
+Before the look, the page holds the object's authored text. The dealt text is there only once the cell is earned, or, for an `inSight` object, once it is unlocked and reachable in a room the player has reached. The claim made by the look returns the dealt text, and the reader waits up to 3 seconds for it; if it doesn't come, nothing opens and the player is told "Couldn't reach the case file. Try again." An object whose clue is already earned carries `clueEarned`, so its reader opens at once. The cell id, the clue id and the other texts stay on the server. So the object's id, `name` and authored text must name no clue of the topic (TO6), every text must read alike (same number of sentences, same closing mark, the longest at most 1.5 times the shortest plus 10 characters, TO5), and no text may name a suspect (TO6). A locked object gives nothing until it is open. A readable note or text file (`readable: true` with a `text`, or a `text_file`) carrying a dealt clue still opens in its reader as usual, wherever it lies (a room, a bag, the inventory, a PC's desktop), showing the dealt words; the tap grants the clue too, once. Some objects can never show a clue: a login PC, a network jack or access point, a port panel, a network link, or a locked object with a lock a tap cannot run (TO7); put the `objectTexts` on a note instead, inside the object if the clue is to stay behind its lock. Rules TO1 to TO7 are in `lib/break_escape/topic_object_texts.rb`.
+
+```json
+"objectTexts": {
+  "rail_coat": {
+    "cell":  "tc_bram_location_0",
+    "field": "observations",
+    "place": "Bram's coat on the rail",
+    "texts": {
+      "harbour":   "Wet sand dried on the hem and cuffs.",
+      "chapel":    "Candle wax spotted on the left sleeve.",
+      "lighthouse":"Lamp soot smudged along both cuffs.",
+      "inn":       "Spilt ale dried on the right sleeve."
+    }
+  }
+}
+```
+
+The `texts` keys above are placeholders: list every clue id of the cell's topic in your case (TO4).
+
+**Posts that show a clue (`postTexts`).** A post in the OSINT browser can show the clue dealt for its cell, written as that person would post it. List the block's id under `topicClues.postTexts` with one whole sentence per clue of the cell's topic. The cell is the block's own `fact`, which needs an `osint` route. The bootstrap ships the post empty; when the player opens the browser it asks the server, which answers only for a launcher the player may use: an unlocked osint-workstation in a room they have reached, or an osint-browser app on a laptop they hold (a start item, or one picked up later) whose `showWhen` holds (`global`, `item` or `itemType`; an app shown by `hasContent` or `arrived` gets nothing). It answers only for that launcher's `siteIds` and posts whose `showIf` holds. Until the text arrives the post shows a short loading line and cannot be picked, so it is never noted or claimed while empty. A post that a `showIf` reveals while the browser is open fetches its text then.
+
+The opening post can be `claimOnOpen`. Once the clue is held the post still shows its author's own words, at that opening and every later one; the clue's note goes on the "Noted" card and in the casebook. A hidden clue is never dealt to a post (TP4). A `showIf` on the way to a listed post (its page, profile or block) must name a global the server owns (one a deduction case, quest, lure or doom block writes, a door's `creditOnPass.setGlobal` or an imported global): the browser can write any other, and a hand-made sync would open the post early (TP8). Rules TP1 to TP8 are in `lib/break_escape/topic_post_texts.rb`; TP7 warns when no launcher shows the post's site. A case without `postTexts` makes no extra request.
+
+The opening page on the player's own laptop:
+
+```json
+"startItemsInInventory": [
+  { "type": "laptop", "id": "my_laptop", "name": "Laptop", "laptopDesktop": true, "takeable": true,
+    "contents": [
+      { "id": "my_osint", "type": "notes", "name": "OSINT", "laptopApp": { "kind": "osint-browser" },
+        "minigameData": { "siteIds": ["coastclub"], "start": "coastclub" } }
+    ] }
+],
+"social": { "osint": { "sites": [ { "id": "coastclub", "type": "social", "name": "Coast Club", "profiles": [
+  { "person": "cole", "name": "Cole", "blocks": [
+    { "id": "cole_post", "kind": "post", "author": "cole", "text": "Cole's latest post.", "fact": "tc_cole_interests_0" }
+  ] } ] } ] },
+  "deduction": { "topicClues": { "postTexts": {
+    "cole_post": { "texts": {
+      "key_bells":  "Down the pier at dusk again, listening for the drowned bells.",
+      "int_diving": "Back from a wreck dive off the point, frozen and very happy.",
+      "int_songs":  "Learned two more old sea songs at the harbour pub tonight."
+    } }
+  } } } }
+```
+
+As with `objectTexts`, list every clue of the topic (TP4); the texts must read alike (TP5) and name no suspect and no other clue of the topic (TP6). With `texts` the authored `text` is never shown, so keep it neutral. With `words` the authored `text` is the frame the player sees: it holds `{words}` once, and the clue's words fill it. `scenarios/test_topic_clues` has a full example.
+
+#### Scoring and the early catch
+
+Two optional, server-only blocks under `topicClues`, both needing `social.deduction.quests`:
+
+```json
+"doom": { "label": "The Tide", "sources": { "caught": { "amount": -10, "repeat": 3, "reason": "Stopped early." } } },
+"social": { "deduction": { "topicClues": {
+  "score": {
+    "verdicts": { "ash": "v_ash", "bram": "v_bram", "cole": "v_cole", "dara": "v_dara", "eve": "v_eve" },
+    "allCultists": "t_all",
+    "ending": "t_win",
+    "wonGrades": ["clean", "rough"]
+  },
+  "earlyCatch": { "doomSource": "caught" }
+} } },
+"objectives": [
+  { "aimId": "verdicts", "title": "Call each of them", "scored": false, "tasks": [
+    { "taskId": "v_ash", "title": "Ash", "type": "manual" },
+    { "taskId": "v_bram", "title": "Bram", "type": "manual" },
+    { "taskId": "v_cole", "title": "Cole", "type": "manual" },
+    { "taskId": "v_dara", "title": "Dara", "type": "manual" },
+    { "taskId": "v_eve", "title": "Eve", "type": "manual" } ] },
+  { "aimId": "all_of_them", "title": "Stop every cultist", "tasks": [
+    { "taskId": "t_all", "title": "Every cultist stopped", "type": "manual", "scored": false } ] },
+  { "aimId": "hold", "title": "Stop the rite", "tasks": [
+    { "taskId": "t_win", "title": "The rite stopped", "type": "manual", "scored": false } ] }
+]
+```
+
+This is an extract: a real mission also has the doom block's other keys, its own aims and its missionConclusion aim.
+
+The mission's score is 70 x scored tasks done / scored tasks plus 30 x scored aims done / scored aims. So it scores exactly the five verdict tasks (14 each) and the two aims holding `allCultists` and `ending` (15 each), and every other task and aim has `"scored": false`. Nothing authored may complete or skip the seven named tasks (TC25): the server ticks them once, at the end.
+
+A verdict pays when the player's last call on that person was right and at least one cultist was beaten. A cultist is called right by being beaten and never handed their errand; an innocent by not being knocked out. A perfect game is 100, one wrong call 71, two 57, and doing nothing or running every errand 15 or less. With one cultist in the deal (the range allows it), missing them means nobody was stopped, so no verdict pays. Handing in their errand then scores 0 when the threat's finale is fed or the ending is otherwise lost; with an outsider's errand handed in too, a won grade still pays the ending's 15 unless `lostIfNoneStopped`. A lost ending ticks neither aim and at most three verdicts (42). Ending the mission without going below counts as lost.
+
+In a case without `accusation.searchBody`, knocking out any suspect, innocent or not, gives all their clues, and that is the price of the wrong call. With `searchBody` the clues come from searching the body, and only a cultist's body gives them.
+
+`allCultists` needs every cultist beaten, none handed their errand, and no innocent knocked out: knocking out one person outside the group loses it even when every cultist was stopped. The end-of-case list then says why on that aim's row, the first that applies: "Not everyone in the Order was stopped." (a cultist neither beaten nor helped), "You knocked out someone outside the Order.", "You ran an errand for the Order.". "Order" is `verdictNoun.guilty`. A knocked-out innocent's own row is marked "Wrong"; a wrong call on a member is "Missed".
+
+`lostIfNoneStopped: true` (optional) makes the ending a lost one when no cultist was beaten, whatever its grade. To say how the night went on the last screen, map a global to the finale kind `rite_stopped` (true for a won ending by the score block's rule, false otherwise) and read it in `conclusionScreen.bodyVariants` (`success` screens only: the first entry whose `condition` holds replaces `body`):
+
+```json
+"accusation": { "finaleGlobals": { "rite_stopped_now": "rite_stopped" } },
+"conclusionScreen": { "type": "success", "title": "The night is over", "body": "You have made your final call.", "bodyVariants": [
+  { "condition": "globalVars.rite_stopped_now === true", "body": "The rite is stopped." },
+  { "condition": "globalVars.rite_stopped_now === false", "body": "The rite went ahead." } ] }
+```
+
+Declare the global in the scenario like any other. If going below ends the case with no fight after it, set `deduction.strings.goBelowNote` (at most 60 characters, e.g. "This ends the case.") to put that warning on the GO BELOW button.
+
+`earlyCatch`: if the clues the player has found (not ones only heard or sent) already prove a cultist when the accusation opens, beating them applies the doom source once and the casebook says "Proved and stopped: the tide falls back.", with `doom.label` supplying the threat's name. A cultist beaten without that proof gets one message instead, after the search: "You had no proof on <name>, so the Tide stays." (`deduction.strings.stayedNoProof`; the threat's name is `doom.label`). Nothing is said for an innocent.
+
+An errand needs two `steps` (DL62). A relic errand may have none.
+
+### Relic quests (`"relic": true` in a topic-clue case)
+
+A relic quest is a suspect's quest whose wanted thing comes from the deal. Each person asks for the relic of the interest in their errand cell (`tc_<s>_interests_1` by default), so the hand-in earns exactly the interest the relic names. The deal orders each person's two interests so that no two people want the same relic: one relic per interest, every game. Requests are always true, cultists included. There is no opener, cap or cost.
+
+**What you write.** `topicClues.relics`, `"relic": true` on each suspect's quest (no `item`; `steps` are optional, since asking and handing over is enough), one `#quest_ask` tag and one branch per interests clue on `pq_<s>_wants` in each giver's ink, and the relic items inside room containers or on displays. Give each relic a type that is picked up and stays in the bag: not notes, and not a consumable. Nothing else gives, holds or removes a relic.
+
+**Placement.** Every relic is placed in every game, so where a relic sits never says who wants it. Put them inside containers or on displays spread over three or more rooms, never loose on the floor and never in a break-in object. Put at least two behind a laptop route (a keypad code on a hacked PC, a locker combination in a cracked mail).
+
+**Hidden interests clues.** A request is free and always true, so a `hidden` interests clue dealt to the relic cell is told to anyone who asks. Keep `hidden` for belongings or location clues in a relic case.
+
+**Validator rules (RQ1 to RQ5, `scripts/validate_social/relics.rb`).**
+
+| Rule | Check |
+|---|---|
+| RQ1 | `relic` needs `topicClues`, sits on a suspect's quest and has no `item`. `relics` keys are exactly the interests clues; `name` is 1 to 60 plain characters; `items` holds one id (more warns); ids are unique. `relicIndex` names an interests cell. A hidden interests clue with two or more copies is refused when the relic cell is the only interests cell no reader lists: two people would want the same relic and every deal would fail. |
+| RQ2 | Each relic id is placed once, inside a room container or on a display (loose warns). Never an `itemsHeld` entry, a start item, a `give_item` action or ink `#give_item`, a key, a quest step, a quest's `item`, a `remove_item` target, or inside a `breakIns` object. Fewer than two relics behind a PIN or password lock warns. |
+| RQ3 | The giver's ink has `#quest_ask` (or `#quest_ask:<s>`), declares `VAR pq_<s>_wants = ""`, and names every interests clue id (a warning per missing one). The cell `tc_<s>_interests_<relicIndex>` has `{"via": "favour", "id": "<s>"}`. |
+| RQ4 | **No quest needs what it gives.** For each quest, the validator takes away its gifts and walks from the start room. A gift is what only the hand-in brings: `reward` and `onReveal` actions (`give_item`, `set_global` true, `unlock_object`, `unlock_door`), a giver's `itemsHeld` entry whose `giveRequires` names `pq_<s>_handed`, and an ink `#unlock_door` inside a `{pq_<s>_handed: ...}` block. A tool the giver hands over on first meeting is not a gift. Every relic (the quest could want any), the quest's `item`, its `held`/`unlocked` steps and the room the giver is in must still be reached. The error names the quest, the thing and the gift. A PIN or password guarding a relic whose code is written only in that quest's gift warns. A `reward` or `onReveal` `give_item` that is not in the giver's `itemsHeld` behind `pq_<s>_handed` is an error (see "A tool as the thank-you"). |
+| RQ5 | With N relics and P relic quests, at least N - P + 1 relics are reached with no quest's gift (4 of 8 for five people), so one quest is always doable at once whatever the deal. |
+
+The walk treats a PIN or password lock with a code as open (the code is somewhere to find), a key or card lock as open once a matching item is reached, a key lock as open to a reached lockpick unless `pickable: false`, and a lock as open when a reached NPC's `unlockable` lists it. `minigameData.requiresGlobal` naming a quest's global is a second thing every route needs. Lock types the walk does not model open. Another quest's gifts count once that quest could finish (for a relic quest, once any relic is reached), so chains between quests pass and loops do not.
+
+**A complete example to copy**, for the five suspects of the topic-clue example above (interests pool: `key_bells`, `key_towns`, six ordinary). Rename ids and words to fit your mission.
+
+```erb
+<%# ---- Inside social.deduction.topicClues, beside tiles, clues and readers. One entry per interests clue, one item each. %>
+"relicIndex": 1,
+"relics": {
+  "key_bells":       { "name": "the drowned bell",      "items": ["relic_bell"] },
+  "key_towns":       { "name": "the model village",     "items": ["relic_village"] },
+  "int_diving":      { "name": "the old diving helmet", "items": ["relic_helmet"] },
+  "int_songs":       { "name": "the concertina",        "items": ["relic_concertina"] },
+  "int_finds":       { "name": "the clay amphora",      "items": ["relic_amphora"] },
+  "int_bottles":     { "name": "the ship in a bottle",  "items": ["relic_bottle_ship"] },
+  "int_lighthouses": { "name": "the model lighthouse",  "items": ["relic_lighthouse"] },
+  "int_charts":      { "name": "the old sea chart",     "items": ["relic_chart"] }
+},
+<%# ---- Inside social.deduction.quests: one per suspect. No item. Bram's thank-you is a tool: see the NPC block below. %>
+"quests": {
+  "ash":  { "title": "Ash's keepsake",  "want": "Ash wants something back.", "relic": true },
+  "bram": { "title": "Bram's keepsake", "want": "Bram wants something back.", "relic": true },
+  "cole": { "title": "Cole's keepsake", "want": "Cole wants something back.", "relic": true },
+  "dara": { "title": "Dara's keepsake", "want": "Dara wants something back.", "relic": true },
+  "eve":  { "title": "Eve's keepsake",  "want": "Eve wants something back.",  "relic": true }
+},
+<%# ---- Rooms: relics in containers, spread over three or more rooms. 8 relics, 5 quests: at least 4 must open with no quest gift (RQ5); at least 2 behind a code (RQ2). %>
+{ "id": "museum_cabinet", "type": "cabinet", "locked": true, "lockType": "pin", "requires": "0412",
+  "contents": [ { "id": "relic_bell", "type": "relic_bell", "name": "A bell off the chapel sands", "takeable": true },
+                { "id": "relic_chart", "type": "relic_chart", "name": "An old sea chart", "takeable": true } ] },
+{ "id": "net_locker", "type": "locker", "locked": true, "lockType": "password", "requires": "slack tide",
+  "contents": [ { "id": "relic_village", "type": "relic_village", "name": "A model of the old village", "takeable": true },
+                { "id": "relic_amphora", "type": "relic_amphora", "name": "A clay amphora", "takeable": true } ] },
+{ "id": "dive_crate", "type": "crate",
+  "contents": [ { "id": "relic_helmet", "type": "relic_helmet", "name": "A brass diving helmet", "takeable": true },
+                { "id": "relic_lighthouse", "type": "relic_lighthouse", "name": "A model lighthouse", "takeable": true } ] },
+{ "id": "parlour_shelf", "type": "cabinet",
+  "contents": [ { "id": "relic_concertina", "type": "relic_concertina", "name": "A concertina", "takeable": true },
+                { "id": "relic_bottle_ship", "type": "relic_bottle_ship", "name": "A ship in a bottle", "takeable": true } ] }
+```
+
+The giver's ink (one per relic quest; each line voiced in the giver's voice):
+
+```ink
+VAR pq_ash_wants = ""
+
+=== keepsake ===
++ [Lost anything?]
+    Let me think. #quest_ask:ash
+    {
+    - pq_ash_wants == "key_bells":       There's a bell off the old chapel. I'd like it back.
+    - pq_ash_wants == "key_towns":       My model of the old village. Someone's walked off with it.
+    - pq_ash_wants == "int_diving":      My father's diving helmet went missing.
+    - pq_ash_wants == "int_songs":       My concertina. The strap's split.
+    - pq_ash_wants == "int_finds":       A clay jar I brought up off the seabed.
+    - pq_ash_wants == "int_bottles":     My ship in a bottle. Green glass, red sails.
+    - pq_ash_wants == "int_lighthouses": The little lighthouse I built. It's gone from my shelf.
+    - pq_ash_wants == "int_charts":      An old sea chart. It was framed.
+    - else: Not now.
+    }
+    -> hub
+```
+
+The hand-in uses the ordinary `#quest` tag; the server picks the relic the player holds. If the request fails offline, the page sets `pq_<s>_refused`.
+
+To show the hand-in choice only when it can work, declare `VAR pq_<s>_ready = false` and gate the choice on it (`* {pq_<s>_ready} [Here's your concertina.]`): the server sets it true while the player holds the relic the person asked for, false once they no longer hold it or have handed it in, and never writes it before the request.
+
+**A tool as the thank-you.** Don't put the tool in `reward` as a `give_item`: the server refuses it, because the browser adds it with no giver attached. Put it in the giver's `itemsHeld`, locked until the hand-in, and give it in the ink after `#quest`. The server sets `pq_<s>_handed` on every hand-in, cultist or not, so the same line works for both. A cultist who walks out after the reveal still gives it first, and the server still allows the gift after they leave. A key works the same way.
+
+Put `#quest` at the end of a spoken line (`Hand it here. # quest`), never on a line of its own: the tag would run after the `{pq_<s>_handed: ...}` below it had been read. The same goes for `#quest_ask`, `#verdict` and `#report_in:`. In a topic-clue case the validator errors (TC26).
+
+```erb
+<%# ---- Bram in his room's npcs. %>
+{ "id": "bram", "storyPath": "scenarios/<mission>/ink/bram.json",
+  "itemsHeld": [ { "id": "bram_pick", "type": "lockpick", "name": "Lockpick", "takeable": true,
+                   "giveRequires": { "serverGlobal": "pq_bram_handed" } } ] }
+```
+
+```ink
+VAR pq_bram_handed = false
+
+=== hand_over ===
+That's it. That's the one. #quest:bram
+{pq_bram_handed:
+    Here, you'll get more use from this than me. #give_item:lockpick
+}
+-> hub
+```
 
 ### Ink tags
 

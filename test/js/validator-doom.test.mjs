@@ -457,6 +457,16 @@ test('m5 DB18: a source in a deduction list and in an ink tag is an error', { sk
   assert.ok(errs(issues, 18).length >= 1, JSON.stringify(issues));
 });
 
+test('DB18: a topic-clue cost or early-catch source in an ink tag or client action is an error', { skip }, () => {
+  for (const key of ['askCost', 'breakInCost', 'earlyCatch']) {
+    const j = withNpc(clone(), 'story'); // the fixture ink carries #doom_add:bell_rung
+    j.rooms.hall.objects = [];
+    j.social = { deduction: { suspects: ['a'], topicClues: { [key]: { doomSource: 'bell_rung' } } } };
+    const found = errs(lint(j), 18);
+    assert.ok(found.some((s) => s.includes("'bell_rung'") && s.includes('two sources')), `${key}: ${JSON.stringify(found)}`);
+  }
+});
+
 test('m5 DB8: ink that assigns doom_level, importGlobals and a deduction doom_add check', { skip }, () => {
   const j = withNpc(clone(), 'story_assign');
   const issues = lint(j);

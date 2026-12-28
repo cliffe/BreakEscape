@@ -23,7 +23,19 @@
 
 export const STATUS = { GUILTY: 'guilty', CLEAR: 'clear', OPEN: 'undetermined' };
 
-const RULE_KEYS = ['has', 'not', 'all', 'any', 'markedAtLeast'];
+const RULE_KEYS = ['has', 'not', 'all', 'any', 'markedAtLeast', 'atLeast'];
+// Leaf kinds: rules with no sub-rule.
+const LEAF_KEYS = ['has', 'markedAtLeast', 'atLeast'];
+
+// { n, of } with exactly those keys, n an integer >= 1, of an array of at least n distinct known clue ids.
+function atLeastOk(v, known) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+    const keys = Object.keys(v).sort();
+    if (keys.length !== 2 || keys[0] !== 'n' || keys[1] !== 'of') return false;
+    const { n, of } = v;
+    return Number.isInteger(n) && n >= 1 && Array.isArray(of) && of.every((c) => typeof c === 'string' && known.has(c))
+        && new Set(of).size === of.length && of.length >= n;
+}
 const keyOf = (rule) => Object.keys(rule)[0];
 const asSet = (ids) => (ids instanceof Set ? ids : new Set(ids || []));
 const slotIds = (deduction) => (Array.isArray(deduction?.slots) ? deduction.slots.map((y) => y && y.id) : []);
@@ -111,6 +123,8 @@ export function validateRule(rule, clueIds) {
             if (typeof v !== 'string' || !known.has(v)) errors.push(`${path}: has names unknown clue '${v}'`);
         } else if (k === 'markedAtLeast') {
             if (!Number.isInteger(v) || v < 1) errors.push(`${path}: markedAtLeast must be an integer of at least 1`);
+        } else if (k === 'atLeast') {
+            if (!atLeastOk(v, known)) errors.push(`${path}: atLeast needs n (an integer of at least 1) and of (at least n distinct known clues)`);
         } else if (k === 'not') {
             walk(v, `${path}.not`);
         } else if (!Array.isArray(v) || v.length === 0) {
@@ -179,25 +193,8 @@ const flip = (v) => (v === 'T' ? 'F' : v === 'F' ? 'T' : 'U');
 function evalNode(rule, s, ctx, opts, trace) {
     const counting = !(opts && opts.counting === false);
     const k = rule && typeof rule === 'object' ? keyOf(rule) : undefined;
-    if (k === 'has') {
-        const c = rule.has;
-        const def = ctx.clues[c];
-        if (!def) throw new Error(`social-deduction: has names unknown clue '${c}'`);
-        const y = def.slot;
-        const box = ctx.cells[s] && ctx.cells[s][y];
-        if (!box) return 'F';
-        if (box.revealed.includes(c)) return 'T';
-        if (counting && counted(ctx, c) && ctx.remaining[c] > othersOf(ctx, s, y)) {
-            if (trace) trace.push({ clue: c, how: 'pigeonhole' });
-            return 'T';
-        }
-        if (hiddenOf(ctx, s, y) === 0) return 'F';
-        if (counting && counted(ctx, c) && ctx.remaining[c] <= 0) {
-            if (trace) trace.push({ clue: c, how: 'count' });
-            return 'F';
-        }
-        return 'U';
-    }
+    if (k === 'has') return evalHas(rule.has, s, ctx, counting, trace);
+    if (k === 'atLeast') return evalAtLeast(rule.atLeast, s, ctx, counting, trace);
     if (k === 'not') return flip(evalNode(rule.not, s, ctx, opts, trace));
     if (k === 'all') {
         const vs = rule.all.map((r) => evalNode(r, s, ctx, opts, trace));
@@ -218,6 +215,47 @@ function evalNode(rule, s, ctx, opts, trace) {
         return 'U';
     }
     throw new Error(`social-deduction: bad rule ${JSON.stringify(rule)}`);
+}
+
+function evalHas(c, s, ctx, counting, trace) {
+    const def = ctx.clues[c];
+    if (!def) throw new Error(`social-deduction: has names unknown clue '${c}'`);
+    const y = def.slot;
+    const box = ctx.cells[s] && ctx.cells[s][y];
+    if (!box) return 'F';
+    if (box.revealed.includes(c)) return 'T';
+    if (counting && counted(ctx, c) && ctx.remaining[c] > othersOf(ctx, s, y)) {
+        if (trace) trace.push({ clue: c, how: 'pigeonhole' });
+        return 'T';
+    }
+    if (hiddenOf(ctx, s, y) === 0) return 'F';
+    if (counting && counted(ctx, c) && ctx.remaining[c] <= 0) {
+        if (trace) trace.push({ clue: c, how: 'count' });
+        return 'F';
+    }
+    return 'U';
+}
+
+// "Any n of these clues" (topic clues plan A 2.6): T once n are certain, F once even every open cell that could still
+// hold one cannot reach n. An open cell holds one clue, so per slot the room is the suspect's hidden cells there (less
+// those already forced to another listed clue by pigeonhole) capped by the listed clues still open. The trace comes from
+// evalHas on the clues that decided it, so no new trace kind. The twin of eval_at_least.
+function evalAtLeast(spec, s, ctx, counting, trace) {
+    const { n, of } = spec;
+    const vals = {};
+    for (const c of of) vals[c] = evalHas(c, s, ctx, counting, null);
+    const t = of.filter((c) => vals[c] === 'T').length;
+    let room = 0;
+    for (const y of ctx.slots) {
+        const box = ctx.cells[s][y];
+        const inSlot = of.filter((c) => ctx.clues[c].slot === y);
+        const forced = inSlot.filter((c) => vals[c] === 'T' && !box.revealed.includes(c)).length;
+        const open = inSlot.filter((c) => vals[c] === 'U').length;
+        room += Math.min(Math.max(hiddenOf(ctx, s, y) - forced, 0), open);
+    }
+    const result = t >= n ? 'T' : t + room < n ? 'F' : 'U';
+    if (trace && result !== 'U') for (const c of of) if (vals[c] === result) evalHas(c, s, ctx, counting, trace);
+    return result;
 }
 
 function markedCounts(s, ctx, counting) {
@@ -261,10 +299,10 @@ const statusOfValues = (vs) => (vs.includes('T') ? STATUS.GUILTY : vs.every((v) 
 function failLeaves(rule, s, ctx) {
     const k = keyOf(rule);
     if (evalNode(rule, s, ctx, null, null) !== 'F') return [];
-    if (k === 'has' || k === 'markedAtLeast') return [rule];
+    if (LEAF_KEYS.includes(k)) return [rule];
     if (k === 'not') {
         const ik = keyOf(rule.not);
-        if (ik === 'has' || ik === 'markedAtLeast') return [rule];
+        if (LEAF_KEYS.includes(ik)) return [rule];
         return trueLeaves(rule.not, s, ctx).map((l) => (keyOf(l) === 'not' ? l.not : { not: l }));
     }
     if (k === 'all') return failLeaves(rule.all.find((r) => evalNode(r, s, ctx, null, null) === 'F'), s, ctx);
@@ -274,10 +312,10 @@ function failLeaves(rule, s, ctx) {
 function trueLeaves(rule, s, ctx) {
     const k = keyOf(rule);
     if (evalNode(rule, s, ctx, null, null) !== 'T') return [];
-    if (k === 'has' || k === 'markedAtLeast') return [rule];
+    if (LEAF_KEYS.includes(k)) return [rule];
     if (k === 'not') {
         const ik = keyOf(rule.not);
-        if (ik === 'has' || ik === 'markedAtLeast') return [rule];
+        if (LEAF_KEYS.includes(ik)) return [rule];
         return failLeaves(rule.not, s, ctx).map((l) => (keyOf(l) === 'not' ? l.not : { not: l }));
     }
     if (k === 'all') return rule.all.flatMap((r) => trueLeaves(r, s, ctx));
@@ -444,6 +482,12 @@ export function matchedClause(suspectId, heldIds, deduction, intelFacts) {
     const counted = [];
     const forced = [];
     for (const l of leaves) {
+        if (keyOf(l) === 'atLeast') {
+            for (const c of ctx.cellList) {
+                if (c.suspect === suspectId && ctx.held.has(c.fact) && l.atLeast.of.includes(c.clue) && !counted.includes(c.fact)) counted.push(c.fact);
+            }
+            continue;
+        }
         if (keyOf(l) !== 'markedAtLeast') continue;
         for (const y of ctx.slots) {
             ctx.cells[suspectId][y].revFacts.forEach((f) => {
@@ -474,6 +518,7 @@ function heldDecidersCtx(s, ctx, evals) {
         for (const l of trueLeaves(p.rule, s, ctx)) {
             if (keyOf(l) === 'has') heldCells.filter((c) => c.suspect === s && c.clue === l.has).forEach((c) => out.add(c.fact));
             if (keyOf(l) === 'markedAtLeast') heldCells.filter((c) => c.suspect === s && c.marked).forEach((c) => out.add(c.fact));
+            if (keyOf(l) === 'atLeast') heldCells.filter((c) => c.suspect === s && l.atLeast.of.includes(c.clue)).forEach((c) => out.add(c.fact));
         }
     } else if (st === STATUS.CLEAR) {
         for (const p of ctx.deduction.profiles) {
@@ -484,6 +529,12 @@ function heldDecidersCtx(s, ctx, evals) {
                     else heldCells.filter((c) => c.clue === l.has).forEach((c) => out.add(c.fact));
                 } else if (keyOf(l) === 'not' && keyOf(l.not) === 'has') {
                     heldCells.filter((c) => c.suspect === s && c.clue === l.not.has).forEach((c) => out.add(c.fact));
+                } else if (keyOf(l) === 'atLeast') {
+                    // too few could still be listed clues: every held cell of the suspect in a slot that holds a listed clue
+                    const ys = l.atLeast.of.map((c) => ctx.clues[c].slot);
+                    heldCells.filter((c) => c.suspect === s && ys.includes(c.slot)).forEach((c) => out.add(c.fact));
+                } else if (keyOf(l) === 'not' && keyOf(l.not) === 'atLeast') {
+                    heldCells.filter((c) => c.suspect === s && l.not.atLeast.of.includes(c.clue)).forEach((c) => out.add(c.fact));
                 }
             }
         }
@@ -512,11 +563,40 @@ function dnf(rule, neg) {
     const k = keyOf(rule);
     if (k === 'has') return [[{ has: rule.has, neg }]];
     if (k === 'markedAtLeast') return [[{ marked: rule.markedAtLeast, neg }]];
+    if (k === 'atLeast') return [[{ atLeast: rule.atLeast.n, of: rule.atLeast.of, neg }]];
     if (k === 'not') return dnf(rule.not, !neg);
     const conj = (k === 'all') !== neg;
     const parts = rule[k].map((r) => dnf(r, neg));
     if (!conj) return parts.flat();
     return parts.reduce((acc, terms) => acc.flatMap((a) => terms.map((t) => a.concat(t))), [[]]);
+}
+
+// A positive atLeast literal needs a suspect with room for n of its clues: per slot, at most the suspect's cells there
+// (topicClues.tiles when no cell is dealt yet; one in an exactlyOne slot) and at most the listed clues that exist.
+function atLeastTermProblem(term, deduction, perSlot, perSuspect) {
+    const clues = cluesOf(deduction);
+    const tc = deduction && deduction.topicClues;
+    const tiles = tc && typeof tc === 'object' && tc.tiles && typeof tc.tiles === 'object' ? tc.tiles : null;
+    for (const l of term) {
+        if (!l.atLeast || l.neg) continue;
+        const bySlot = {};
+        for (const c of l.of) {
+            if (clues[c] && clues[c].count >= 1) bySlot[clues[c].slot] = (bySlot[clues[c].slot] || 0) + 1;
+        }
+        const roomFor = (cellsIn) => Object.entries(bySlot).reduce((a, [y, n]) => {
+            const cap = cellsIn(y);
+            return a + (cap == null ? n : Math.min(cap, n));
+        }, 0);
+        let most;
+        if (perSuspect) {
+            most = 0;
+            for (const cells of Object.values(perSuspect)) most = Math.max(most, roomFor((y) => cells[y] || 0));
+        } else {
+            most = roomFor((y) => (tiles ? (Number(tiles[y]) || 0) : perSlot[y] === 'exactlyOne' ? 1 : null));
+        }
+        if (l.atLeast > most) return `atLeast ${l.atLeast} but no suspect has room for ${l.atLeast} of them`;
+    }
+    return null;
 }
 
 function termProblem(term, deduction, perSuspect) {
@@ -534,6 +614,8 @@ function termProblem(term, deduction, perSuspect) {
     for (const [y, cs] of Object.entries(bySlot)) {
         if (perSlot[y] === 'exactlyOne' && cs.length > 1) return `needs ${cs.join(' and ')} in the exactlyOne slot '${y}'`;
     }
+    const atLeastProblem = atLeastTermProblem(term, deduction, perSlot, perSuspect);
+    if (atLeastProblem) return atLeastProblem;
     const atLeast = Math.max(0, ...term.filter((l) => l.marked && !l.neg).map((l) => l.marked));
     if (atLeast > 0) {
         const supply = Object.values(clues).filter((d) => d.marked === true).reduce((a, d) => a + (Number.isInteger(d.count) ? d.count : 0), 0);

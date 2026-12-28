@@ -270,7 +270,9 @@ export function installDoomBar({
                     emit('doom_changed', { level: view.level, previous, delta: view.level - previous, entries: clone(entries), initial: false });
                 }
                 const loud = entries.filter((e) => e && e.quiet !== true); // a quiet source gives no toast, but still emits doom_changed
-                if (loud.length) queueRise(loud);
+                // d.fallReason: this answer's own words for its fall (who was stopped), over the source's shared reason
+                const why = typeof d.fallReason === 'string' ? d.fallReason : '';
+                if (loud.length) queueRise(why ? loud.map((e) => (e.amount < 0 ? { ...e, reason: why } : e)) : loud);
             }
         }
         // A mark is passed once. It is read from this answer's view, or from an effect that names it (a

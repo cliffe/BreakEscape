@@ -381,6 +381,8 @@ function scheduleNetworkReturnCheck(ms) {
     mine.timer = setTimeout(() => {
         if (networkReturn !== mine) return;
         mine.timer = null;
+        // The handed-over item is still fetching its clue's text (interactions.js): its reader is to come
+        if (window.readerClaimPending?.()) { scheduleNetworkReturnCheck(Math.max(ms, 100)); return; }
         if (mine.state.roomReturn === true) {
             const why = roomReturnBlocked(mine.state);
             if (why === 'own_screen') return; // stays armed
@@ -1891,7 +1893,9 @@ export class ContainerMinigame extends MinigameScene {
         // This ensures we get the latest contents (with items already in inventory filtered out)
         // Even if contents were passed in params, reload from server to get accurate state
         const gameId = window.gameId || window.breakEscapeConfig?.gameId;
-        if (gameId && this.loginPcId) {
+        if (this.params?.keepContents) {
+            this.contents = this.params.contents || [];
+        } else if (gameId && this.loginPcId) {
             // A sign-in PC stays locked in room data: its session, not the lock, opens it.
             const loaded = await this.loadLoginDesktop();
             if (loaded === null || this.screenGone()) return;
@@ -1938,8 +1942,110 @@ export class ContainerMinigame extends MinigameScene {
         
         // Set up event listeners
         this.setupEventListeners();
+
+        this.mountBreakInPicker();
     }
-    
+
+    /**
+     * Topic clues (plan B 5.5): when this object is a suspect's unspent break-in, "Look for:" goes at the
+     * top. Checked inline first, so a scenario without topicClues never loads the picker module.
+     */
+    mountBreakInPicker() {
+        const ded = window.gameScenario?.social?.deduction;
+        const id = this.containerItem?.scenarioData?.id;
+        const view = this.unspentBreakInView();
+        if (!view) return;
+        // Once the picker is gone (Leave it, a find, or none to show), an empty container says so
+        const done = () => {
+            this._breakInDone = true;
+            if (!this.screenGone()) this.showEmptyLineIfEmpty();
+        };
+        import('../helpers/breakin-picker.js').then((P) => {
+            if (this.screenGone() || !this.gameContainer) return;
+            const suspect = P.breakInSuspectFor(id, view);
+            if (this.gameContainer.querySelector('.breakin-picker')) return;
+            if (!suspect) { done(); return; }
+            const host = this.gameContainer.querySelector('.container-minigame') || this.gameContainer;
+            P.mountBreakInPicker(host, {
+                suspect,
+                view,
+                slots: ded?.slots,
+                held: window.gameState?.globalVariables || {},
+                strings: P.pickerStrings(ded?.strings),
+                runtime: window.deductionRuntime,
+                name: this.containerItem?.scenarioData?.name || '',
+                show: (heading, items) => this.showBreakInFind(heading, items),
+                onDone: done
+            });
+        }).catch((e) => { console.warn('Break-in picker failed to load:', e); done(); });
+    }
+
+    /** The find, at the top of the window. False when the window is gone, so the runtime toasts instead. */
+    showBreakInFind(heading, items) {
+        const host = !this.screenGone() && this.gameContainer?.querySelector('.container-minigame');
+        if (!host || !host.isConnected) return false;
+        const box = document.createElement('section');
+        box.className = 'breakin-found';
+        box.setAttribute('role', 'status');
+        const title = document.createElement('h4');
+        title.className = 'breakin-found-heading';
+        title.textContent = heading;
+        box.appendChild(title);
+        for (const item of items) {
+            const row = document.createElement('p');
+            row.className = 'breakin-found-row';
+            if (item.icon) {
+                const img = document.createElement('img');
+                img.className = 'breakin-found-icon';
+                img.src = item.icon;
+                img.alt = '';
+                row.appendChild(img);
+            }
+            const line = document.createElement('span');
+            line.className = 'breakin-found-line';
+            line.textContent = item.text;
+            row.appendChild(line);
+            box.appendChild(row);
+        }
+        host.insertBefore(box, host.firstChild);
+        this._breakInFound = true;
+        this.hideEmptyContents();
+        return true;
+    }
+
+    /** After a find, an empty contents list is left out rather than called empty. */
+    hideEmptyContents() {
+        const section = this.gameContainer?.querySelector('.container-contents-section');
+        if (section && this.contents.length === 0) section.hidden = true;
+    }
+
+    /**
+     * The topic-clue view when this object is a suspect's unspent break-in, else null. Checked inline,
+     * so a scenario without topicClues never loads the picker module.
+     */
+    unspentBreakInView() {
+        if (this.mode === 'npc') return null;
+        const id = this.containerItem?.scenarioData?.id;
+        let view = null;
+        try { view = typeof window.deductionRuntime?.topicClues === 'function' ? window.deductionRuntime.topicClues() : null; } catch (e) { view = null; }
+        view = view || window.gameScenario?.social?.deduction?.topicClues;
+        const breakIns = view?.breakIns;
+        if (!id || !breakIns || typeof breakIns !== 'object') return null;
+        return Object.values(breakIns).some((b) => b && b.object === id && b.used !== true) ? view : null;
+    }
+
+    /** True while the "Look for:" picker is up or still loading: no "This container is empty." under it. */
+    breakInPickerUp() {
+        return !this._breakInDone && !!this.unspentBreakInView();
+    }
+
+    showEmptyLineIfEmpty() {
+        if (this.desktopMode || this.contents.length !== 0) return;
+        if (this._breakInFound) { this.hideEmptyContents(); return; }
+        const grid = this.gameContainer?.querySelector('#container-contents-grid');
+        if (grid && !grid.querySelector('.empty-contents')) grid.innerHTML = '<p class="empty-contents">This container is empty.</p>';
+    }
+
     createNPCUI() {
         // NPC mode - show NPC avatar and offer items
         let avatarHtml = '';
@@ -2368,7 +2474,9 @@ export class ContainerMinigame extends MinigameScene {
         }
 
         if (this.contents.length === 0) {
-            contentsGrid.innerHTML = '<p class="empty-contents">This container is empty.</p>';
+            // Under a break-in's "Look for:" picker the grid stays blank until the picker is gone
+            contentsGrid.innerHTML = this.breakInPickerUp() || this._breakInFound ? '' : '<p class="empty-contents">This container is empty.</p>';
+            if (this._breakInFound) this.hideEmptyContents();
             // A share opened by a key with nothing in it: the grid takes the focus, not the body
             if (takeEntryFocus) {
                 if (!contentsGrid.hasAttribute('tabindex')) contentsGrid.setAttribute('tabindex', '-1');
@@ -3728,7 +3836,9 @@ export class ContainerMinigame extends MinigameScene {
             // If container is now empty, update display
             if (this.contents.length === 0) {
                 const contentsGrid = document.getElementById('container-contents-grid');
-                if (contentsGrid) {
+                if (this._breakInFound) {
+                    this.hideEmptyContents();
+                } else if (contentsGrid && !this.breakInPickerUp()) {
                     contentsGrid.innerHTML = '<p class="empty-contents">This container is empty.</p>';                }
             }
         } else {
@@ -3858,6 +3968,7 @@ export function startContainerMinigame(containerItem, contents, isTakeable = fal
         // A reopen after a reader closed: a sign-in desktop never falls through to the
         // sign-in screen (loadLoginDesktop)
         fromReturn: !!extra?.fromReturn,
+        keepContents: !!extra?.keepContents,
         notice: typeof extra?.notice === 'string' ? extra.notice : '',
         noticeName: typeof extra?.noticeName === 'string' ? extra.noticeName : '',
         noticeTitle: typeof extra?.noticeTitle === 'string' ? extra.noticeTitle : '',
@@ -3924,6 +4035,7 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
         // The reader asked for the next unread note of its paging session: after the take below,
         // the owning container opens it with a click's own events, instead of reopening itself
         const handoff = pagerHandoff(containerState, reopen);
+        if (containerState.unread) delete containerState.itemToTake;
 
         // Check if we should remove a notes item after the notes minigame
         if (containerState.itemToTake) {
@@ -4073,13 +4185,13 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
         startContainerMinigame(
             containerState.containerItem,
             // An NPC item list has no server record to reload from: it reopens with what is left
-            containerState.npcOptions ? containerState.contents : null,
+            containerState.npcOptions || containerState.unread ? containerState.contents : null,
             containerState.isTakeable,
             // A network screen keeps its desktop layout (a share from the view has no PC
             // sprite to auto-detect it from); others auto-detect or use npcOptions
             isNetworkScreenContainer(containerState.containerItem) ? true : null,
             containerState.npcOptions, // Restore NPC context if it was saved
-            { fromReturn: true, notice: noteNotice, noticeName, noticeTitle, focusReturn: containerState.focusReturn || null, slotReturn: containerState.slotReturn || null, scrollTop: containerState.scrollTop || 0, desktopBack: containerState.desktopBack || null }
+            { fromReturn: true, keepContents: !!containerState.unread, notice: noteNotice, noticeName, noticeTitle, focusReturn: containerState.focusReturn || null, slotReturn: containerState.slotReturn || null, scrollTop: containerState.scrollTop || 0, desktopBack: containerState.desktopBack || null }
         );
     } else {
         console.log('No pending container return found');

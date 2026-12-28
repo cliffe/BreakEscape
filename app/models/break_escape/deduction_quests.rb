@@ -24,11 +24,22 @@ module BreakEscape
       deduction_case? && deduction_quests.any?
     end
 
-    # [bool, bool]: whether the server already holds each step's evidence. Computed on every read.
+    # [bool, bool]: whether the server already holds each step's evidence. Computed on every read. A relic quest with no
+    # authored steps has none ([]): asking is its only condition.
     def deduction_quest_steps(suspect)
       steps = Array(deduction_quests.dig(suspect, 'steps'))
+      return [] if steps.empty? && deduction_quests.dig(suspect, 'relic') == true
+
       two = steps.first(2).map { |step| deduction_quest_step_ticked?(step) }
       two.fill(false, two.size...2)
+    end
+
+    # Whether the hand-in's step rule is met. A relic quest with no authored steps needs none: asking the suspect (checked
+    # by relic_hand_in_item) is its condition. Authored steps are ticked as for any quest.
+    def deduction_quest_steps_done?(suspect, quest, relic)
+      return true if relic && Array(quest['steps']).empty?
+
+      deduction_quest_steps(suspect).all?
     end
 
     # One reader for step evidence: QuestEvidence#quest_evidence_met?, shared with the tests that call it. A step's
@@ -90,6 +101,9 @@ module BreakEscape
       s = params['suspect'].to_s
       quest = deduction_quests[s]
       return deduction_quest_refusal('no quest') unless quest.is_a?(Hash)
+      # keep: true (fix A2) once ended a show's claim on the item. Shows claim nothing now (review R2, major 5), so it
+      # answers ok and writes nothing; it stays so a stray keep is never read as a hand-in.
+      return { status: :ok, body: { case: deduction_client_case, kept: true } } if params['keep'] == true
 
       rec = deduction_record!
       token = "q:#{s}"
@@ -100,17 +114,39 @@ module BreakEscape
                                       effects: deduction_effects_for(token) } }
       end
       return deduction_quest_refusal('finale') if deduction_finale?
+      return deduction_quest_refusal('not_dealt') if deduction_topic_undealt? # a vouch graded on an empty board (fix A2)
       return deduction_quest_refusal('accused') if deduction_accusations.key?(s) # an accusation closes the quest, for either role
       return deduction_quest_refusal('case closed') if rec['closed'] == true
       return deduction_quest_refusal('quest closed') if deduction_quest_closed_by_story?(quest)
       return deduction_quest_refusal('not offered') unless deduction_favour_offered?(s, quest)
-      return deduction_quest_refusal('steps') unless deduction_quest_steps(s).all?
+      relic = quest['relic'] == true && relic_quest_case?(s)
+      return deduction_quest_refusal('steps') unless deduction_quest_steps_done?(s, quest, relic)
 
       item = quest['item']
+      relic_name = nil
+      if relic
+        # Relic quests: only after the request; the server picks the held copy, the client names only the suspect
+        item, refusal = relic_hand_in_item(s)
+        return deduction_quest_refusal(refusal) if refusal
+
+        relic_name = relic_wanted_name(s)
+      end
       return deduction_quest_refusal('item not held') if item.is_a?(String) && !item.empty? && !deduction_holds_item?(item)
       return deduction_quest_refusal('cap') if member && deduction_quest_cap_reached?(quest)
+      return deduction_quest_show! if params['show'] == true
 
-      deduction_complete_quest!(s, quest, cells, member, token)
+      deduction_complete_quest!(s, quest, cells, member, token, item: item, relic_name: relic_name)
+    end
+
+    # POST deduction/quest { suspect, show: true } (clues by topic): the check before the vouching popup. Only a hand-in
+    # the server would take gets here (every refusal above has run), so a refusal comes back before the popup. It earns
+    # nothing and writes nothing (LIVEFIX8 G): "Keep it for now" must give and cost nothing, so the errand's clue comes
+    # only with the hand-in itself (deduction_complete_quest!), and a show sent from the browser cannot claim it while
+    # the item stays held. Topic-clue cases only, so today's cases are unchanged.
+    def deduction_quest_show!
+      return deduction_quest_refusal('bad request') unless BreakEscape::TopicClues.on?(scenario_data)
+
+      { status: :ok, body: { case: deduction_client_case, facts: {}, shown: true } }
     end
 
     # POST deduction/quest_steps. Read-only: { steps: { <id> => [bool, bool] }, itemIn?: { <id> => name } } for
@@ -123,7 +159,7 @@ module BreakEscape
       body = { steps: steps }
       # T4 1b: where a quest item still sits, only for a locked container the player has opened (nothing they haven't seen)
       item_in = deduction_quests.each_with_object({}) do |(s, q), out|
-        name = deduction_quest_item_opened_in(q)
+        name = deduction_quest_item_opened_in(q, s)
         out[s] = name if name
       end
       body[:itemIn] = item_in if item_in.any?
@@ -132,11 +168,23 @@ module BreakEscape
 
     # The name of the locked container (in a room) that holds the quest's item, when the player has unlocked it and does
     # not hold the item; nil otherwise. A container that was never locked gives nil: nothing says it was opened.
-    def deduction_quest_item_opened_in(quest)
+    # A relic quest (`suspect` given) uses the wanted relic's items, and only after the request.
+    def deduction_quest_item_opened_in(quest, suspect = nil)
+      if quest.is_a?(Hash) && quest['relic'] == true && suspect && relic_quest_case?(suspect)
+        items = relic_wanted_items(suspect)
+        return nil if items.empty? || items.any? { |id| deduction_holds_item?(id) }
+
+        return items.lazy.filter_map { |id| deduction_quest_holder_name(id) }.first
+      end
       item = quest.is_a?(Hash) ? quest['item'] : nil
       return nil unless item.is_a?(String) && !item.empty?
       return nil if deduction_holds_item?(item)
 
+      deduction_quest_holder_name(item)
+    end
+
+    # The name of the opened, once-locked container holding `item` directly, or nil.
+    def deduction_quest_holder_name(item)
       holder = deduction_item_holder(item)
       return nil unless holder && holder['locked'] == true && holder['id'].is_a?(String) && object_unlocked?(holder['id'])
 
@@ -248,10 +296,12 @@ module BreakEscape
       deduction_quests_handed.count { |h| deduction_quests.dig(h, 'countsToGate') == true } >= cap
     end
 
-    def deduction_complete_quest!(suspect, quest, cells, member, token)
+    def deduction_complete_quest!(suspect, quest, cells, member, token, item: quest['item'], relic_name: nil)
       rec = deduction_record!
       guilty = member && deduction_truth.dig(suspect, 'status') == BreakEscape::DeductionEval::GUILTY
-      earn_cells!(cells, fade_check: false) if cells.any?
+      origin = { 'how' => 'errand', 'from' => suspect }
+      origin['item'] = relic_name if relic_name
+      earn_cells!(cells, fade_check: false, origin: origin) if cells.any?
       (rec['quests'] ||= []) << suspect
       globals = { "pq_#{suspect}_handed" => true }
       globals["pq_#{suspect}_revealed"] = true if guilty
@@ -260,12 +310,12 @@ module BreakEscape
       globals["pq_#{suspect}_helped"] = true if guilty
       write_server_globals!(globals)
       deduction_mark_ran!(token)
-      item = quest['item']
       actions = []
       actions << { 'type' => 'remove_item', 'item' => item } if item.is_a?(String) && !item.empty?
       actions.concat(Array(guilty ? quest['onReveal'] : quest['reward']).map { |a| tag_quest_reveal(a, suspect) })
       effects = run_deduction_actions!(actions, token)
       deduction_write_gate_globals!
+      sync_relic_ready_globals! # handed in: pq_<s>_ready goes false
       save!
       { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
     end

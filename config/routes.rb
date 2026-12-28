@@ -41,10 +41,14 @@ BreakEscape::Engine.routes.draw do
       get  'mfa/phone',      to: 'games#mfa_phone', as: 'mfa_phone'     # Requests waiting on a held phone (S8a)
       post 'mfa/approve',    to: 'games#mfa_approve', as: 'mfa_approve' # Approve or deny from a held phone (S8a)
       post 'deduction/fact', to: 'games#deduction_fact', as: 'deduction_fact' # Earn a deduction cell (P10-S1, deduction plan §5.14)
+      post 'deduction/ask', to: 'games#deduction_ask', as: 'deduction_ask' # Ask one person about another on a topic (clue rules, plan B 3.2)
+      post 'deduction/breakin', to: 'games#deduction_breakin', as: 'deduction_breakin' # Search a suspect's bag, locker or PC on a topic (clue rules, plan B 3.3)
+      post 'deduction/log_pick', to: 'games#deduction_log_pick', as: 'deduction_log_pick' # Open one person's row of a location log (clue rules v63, section 1)
       post 'deduction/verdict', to: 'games#deduction_verdict', as: 'deduction_verdict' # Record a verdict (P10-S2, §5.14)
       post 'deduction/close', to: 'games#deduction_close', as: 'deduction_close'       # Close the case (P10-S2, §5.14)
       post 'deduction/retry', to: 'games#deduction_retry', as: 'deduction_retry'       # Retry or decline (P10-S2, §5.14)
       post 'deduction/favour', to: 'games#deduction_favour', as: 'deduction_favour'    # A suspect's favour (P10-S2, §5.14)
+      post 'deduction/quest_ask', to: 'games#deduction_quest_ask', as: 'deduction_quest_ask' # A relic quest's request (relic quests)
       post 'deduction/quest', to: 'games#deduction_quest', as: 'deduction_quest'      # A personal quest's hand-in (PQ S4)
       post 'deduction/accuse', to: 'games#deduction_accuse', as: 'deduction_accuse'    # Accuse a member to their face (PQ S5)
       post 'deduction/settle', to: 'games#deduction_settle', as: 'deduction_settle'    # Settle a fight's outcome (PQ S5)
@@ -97,6 +101,7 @@ BreakEscape::Engine.routes.draw do
       post 'log_read'         # Personal quests (slice 2): records a served log source in logsRead, after repeating log_rows' checks
       post 'log_row'          # Ops log event rows (PLAN_V): writes one authored eventRow of a declared source, once
       get 'log_rows'          # Ops log reader (OPS_LOG_ROWS_PLAN.md section 6): the rows of an ops_log_terminal's source
+      get 'osint_texts'       # Clue rules: the dealt text of postTexts posts, for a reached osint workstation (stripped from the bootstrap)
       get 'found_mail'        # SE: seeded mail of a found account, served once the account is found (stripped from the bootstrap)
       get 'keyring'           # Credential keyring (CREDENTIAL_KEYRING_PLAN.md K1): the player's earned credentials, computed server-side
       post 'crack', to: 'games#crack', as: 'crack' # Offline cracking of a hash record (ops S7): one run, the server decides
@@ -110,6 +115,7 @@ BreakEscape::Engine.routes.draw do
       post 'objectives/unlock', to: 'games#unlock_objective', as: 'unlock_objective'  # Persist an ink/eventMapping aim or task unlock
 
       post 'conclude', to: 'games#conclude_mission'  # Client reports the story ended; server gates on concludeRequires
+      get 'case_outcome'      # topicClues.score: the end-of-case list and score, only once the run has concluded
 
       # VM/Flag integration
       post 'flags', to: 'games#submit_flag'  # Submit CTF flag for validation

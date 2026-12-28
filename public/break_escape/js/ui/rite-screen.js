@@ -28,6 +28,7 @@ export const RITE_STRINGS = Object.freeze({
     littleDown: 'a little lower:',
     atRite: '<name> is at the rite.',
     unmasked: 'Any cultist you haven\'t caught will be down there.',
+    others: 'Anyone else you\'ve missed will be there too.', // after the names, while not everyone is unmasked
     allUnmasked: 'That is everyone. The way below is open.',
     go: 'GO BELOW',
     restart: 'RESTART THE EVENING',
@@ -54,7 +55,7 @@ const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in va
  * `display` is the gauge's own readout config: a feet gauge shows the tide in feet here too.
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
  */
-export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false } = {}) {
+export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false, everyone = false, goNote = '' } = {}) {
     const R = RITE_STRINGS;
     const d = data && typeof data === 'object' ? data : {};
     const level = Number.isFinite(d.level) ? d.level : null;
@@ -95,7 +96,9 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         unavailable: unavailable === true,
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `${sizeText(d.drift)} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
-        sentence: fed ? R.lostNext : trigger === 'all_revealed' ? R.allUnmasked : R.unmasked
+        sentence: fed ? R.lostNext : trigger === 'all_revealed' ? R.allUnmasked
+            : !everyone && (Array.isArray(atRite) ? atRite : []).some((n) => typeof n === 'string' && n) ? R.others : R.unmasked,
+        goNote: typeof goNote === 'string' ? goNote.trim() : ''
     };
 }
 
@@ -241,6 +244,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     const buttons = el('div', 'rite-buttons');
     const go = el('button', 'rite-btn rite-go', R.go);
     go.type = 'button';
+    if (view.goNote) go.appendChild(el('span', 'rite-go-note', view.goNote));
     const more = el('div', 'rite-more', R.more);   // lines still under the pinned button (the phone chat's "more choices")
     more.setAttribute('aria-hidden', 'true');
     more.hidden = true;

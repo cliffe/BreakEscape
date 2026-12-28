@@ -194,7 +194,8 @@ module BreakEscape
       'stakes' => 'sent through PUBLIC_STAKES_KEYS (secret outcome actions withheld)',
       'favours' => 'sent through PUBLIC_FAVOUR_KEYS (reward and backfire withheld)',
       'quests' => 'sent through PUBLIC_QUEST_KEYS (steps, cells, reward, onReveal and countsToGate withheld)',
-      'debrief' => 'sent through PUBLIC_DEBRIEF_KEYS (secret debrief lines withheld)'
+      'debrief' => 'sent through PUBLIC_DEBRIEF_KEYS (secret debrief lines withheld)',
+      'topicClues' => 'rebuilt fresh by topic_clues_public_view (texts, readers, the deal and answers withheld)'
     }.freeze
 
     test 'every schema social.deduction key is public, nested-public or explicitly server-only' do

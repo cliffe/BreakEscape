@@ -170,6 +170,21 @@ test('DL45: a rule outside the key grammar is an error under icons only', { skip
   assert.deepEqual(errs(r[6], 45), [], 'the text view draws any rule');
 });
 
+test('DL45: atLeast and not atLeast are lines the icon board draws', { skip }, () => {
+  const rule = (x) => (j, d) => { d.profiles[0].rule = x; };
+  const H = (c) => ({ has: c });
+  const AL = { atLeast: { n: 2, of: ['grievance', 'personal_device', 'access_out_of_role'] } };
+  const r = lintAll([
+    { json: dressed(rule(AL)) },
+    { json: dressed(rule({ all: [H('grievance'), AL] })) },
+    { json: dressed(rule({ any: [H('grievance'), { all: [AL, H('personal_device')] }] })) },
+    { json: dressed(rule({ all: [H('grievance'), { not: AL }] })) },
+    { json: dressed(rule({ atLeast: { n: 0, of: ['grievance'] } })) },
+  ]);
+  for (const i of [0, 1, 2, 3]) assert.deepEqual(errs(r[i], 45), [], `rule ${i}: ${r[i].join('\n')}`);
+  assert.ok(r[4].some((s) => s.startsWith('❌')), 'a malformed atLeast is still refused');
+});
+
 test('DL45: markedAtLeast with showMarked false is an error under icons', { skip }, () => {
   const marked = (f) => dressed((j, d) => { d.profiles[0].rule = { all: [{ markedAtLeast: 1 }, { has: 'grievance' }] }; f(d); });
   const r = lintAll([

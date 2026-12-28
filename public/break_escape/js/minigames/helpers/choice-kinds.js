@@ -101,6 +101,18 @@ export function fillKindButton(button, text, tags, doc = button.ownerDocument) {
         word.dataset.word = label;
         word.setAttribute('aria-hidden', 'true');
         slot.append(img, word);
+    } else if (rawChoiceKind(tags) === 'back') {
+        // The engine's own "Back" rows (ask-menu.js): an arrow, no word (the button already says Back). Not an
+        // authorable kind, so it is not in CHOICE_KINDS.
+        const img = doc.createElement('img');
+        img.className = 'choice-kind-icon choice-kind-back';
+        img.src = `${ICON_DIR}chevron-down.png`;
+        img.alt = '';
+        img.width = 28;           // the 7x4 chevron at 4x; the CSS turns it to point left
+        img.height = 16;
+        img.draggable = false;
+        slot.setAttribute('aria-hidden', 'true');
+        slot.append(img);
     } else {
         slot.setAttribute('aria-hidden', 'true');
     }

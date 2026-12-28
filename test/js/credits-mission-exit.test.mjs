@@ -44,7 +44,9 @@ test('the visualiser: missionOver blocks every close and turns the control into 
     assert.equal(src.match(/_missionOver\s*=\s*false/g).length, 1, 'only the declaration: never reset once set');
     assert.match(src, /_missionOver \? 'EXIT MISSION' : '✕ CLOSE'/);
     const click = src.slice(src.indexOf("getElementById('bv-close-btn').addEventListener"), src.indexOf('// Skip / Pause'));
-    assert.match(click, /if \(_missionOver\) returnToMissions\(\);/);
+    assert.match(click, /if \(_missionOver\) _exitMission\(\);/);
+    // Every mission but a topic-clue case (case-outcome.js wanted()) leaves at once
+    assert.match(src, /function _exitMission\(\) \{\s+const outcome = window\.caseOutcome;\s+if \(!outcome\?\.wanted\(\)\) \{ returnToMissions\(\); return; \}/);
 });
 
 test('returnToMissions is exported and goes to the shell debrief when there is one', async () => {

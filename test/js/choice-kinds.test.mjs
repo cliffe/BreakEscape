@@ -252,3 +252,15 @@ test('tags: every tag list treats kind: as presentation, never as an action', as
     const list = src.match(/const silentTag = t => \/\^\(([^)]*)\)\$\/i/)[1].split('|');
     assert.ok(list.includes('kind'), 'phone silentTag list');
 });
+
+test("the engine's Back row: a back arrow beside the word Back, no kind and no second word", () => {
+    const ui = personUI();
+    ui.showChoices([{ text: 'Ada', index: 0, tags: ['kind:ask'] }, { text: 'Back', index: 1, tags: ['kind:back'] }]);
+    const back = ui.elements.choicesContainer.querySelectorAll('button')[1];
+    const img = back.querySelector('.choice-kind-slot img.choice-kind-back');
+    assert.equal(img.getAttribute('src'), '/break_escape/assets/icons/chevron-down.png');
+    assert.equal(img.alt, '');
+    assert.equal(back.querySelector('.choice-kind-word'), null);
+    assert.equal(back.dataset.kind, undefined);
+    assert.equal(back.textContent, '2. Back');
+});

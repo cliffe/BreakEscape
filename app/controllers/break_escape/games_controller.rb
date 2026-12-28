@@ -36,12 +36,12 @@ module BreakEscape
       policy.worker_src  :self, :blob
     end
 
-    before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :found_mail, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
+    before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :found_mail, :osint_texts, :case_outcome, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
                                         :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                         :log_rows, :log_read, :log_row, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
-                                        :deduction_fact, # P10-S1
+                                        :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_quest_ask, # P10-S1; ask, breakin: clue rules plan B 3.2, 3.3
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
@@ -131,7 +131,7 @@ module BreakEscape
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
-                                          :deduction_fact, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
+                                          :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_quest_ask, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
                                           :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read,
                                           :deduction_shot,
                                           :choose_role]
@@ -805,7 +805,8 @@ module BreakEscape
       end
 
       # Find container in scenario data
-      container_data = find_container_in_scenario(container_id)
+      empty_breakin = @game.empty_breakin_object(container_id)
+      container_data = find_container_in_scenario(container_id) || empty_breakin
       return render_error("Container not found: #{echo_cut(container_id)}", :not_found) unless container_data
       return render_error("Container not found: #{echo_cut(container_id)}", :not_found) if lock_step_served_refused?(container_data)
 
@@ -818,7 +819,8 @@ module BreakEscape
         return render_error("Container not found: #{echo_cut(container_id)}", :not_found)
       end
 
-      unless is_unlocked
+      # An empty break-in object needs no unlock of its own when it was never locked: there is nothing to give
+      unless is_unlocked || (empty_breakin && container_data['contents'].blank? && !container_data['locked'])
         return render_error("Container not unlocked: #{echo_cut(container_id)}", :forbidden)
       end
 
@@ -1092,7 +1094,15 @@ module BreakEscape
         # Deduction §5.14: a feed cell is earned on the read. A sync carrying a read global (a tap's se_intel_,
         # the read tracker's se_feed_read_) earns every served, read, unfaded cell; onEarn globals ride on the
         # answer (add_server_writes_to_answer!). Every other sync pays nothing.
-        @game.earn_read_feed_cells_on_sync! if sync_carries_feed_read_global?
+        if sync_carries_feed_read_global?
+          @game.earn_read_feed_cells_on_sync!
+          # Clues by topic (BE0, 27 Dec): a newly read feed fact (a story mark, an opener) updates the engine-set ink
+          # values at once, and they ride this sync's answer. earn_read_feed_cells_on_sync! loaded scenario_data when
+          # there was anything to earn. A noted case-pack post (a story mark, not a cell) earns nothing there, so a game
+          # whose stored globals show a topic-clue case loads scenario_data here too (LIVEFIX3 a: Eve's post line).
+          @game.ensure_scenario_data_loaded! if !@game.has_attribute?(:scenario_data) && @game.topic_clue_globals_stored?
+          @game.refresh_topic_clue_globals! if @game.has_attribute?(:scenario_data)
+        end
         # validate: false because the validations here are player and mission
         # presence (twice each: belongs_to is required and validates :player /
         # :mission repeat it), which load both rows on every save, and the
@@ -2442,9 +2452,51 @@ module BreakEscape
       deduction_answer(:do_deduction_favour!, %w[suspect])
     end
 
-    # POST /games/:id/deduction/quest { suspect } (personal quests S4): the hand-in of a `quests` case
+    # POST /games/:id/deduction/ask { speaker, about, topic, channel } (clue rules, plan B 3.2): one person's answer about
+    # another on a topic, stored and replayed (TopicAsk). Refusals are 200 with a reason; 422 is malformed input.
+    def deduction_ask
+      deduction_answer(:do_topic_ask!, %w[speaker about topic channel])
+    end
+
+    # POST /games/:id/deduction/breakin { suspect, topic } (clue rules, plan B 3.3): one search of a suspect's break-in
+    # object, earning the lowest unheld cell of the topic (TopicBreakin). Refusals are 200 with a reason; 422 is malformed.
+    def deduction_breakin
+      deduction_answer(:do_topic_breakin!, %w[suspect topic])
+    end
+
+    # POST /games/:id/deduction/log_pick { reader, suspect } (clue rules v63, section 1): open one person's row of a
+    # location log, once per log (TopicLogPick). `reader` is the terminal's object id; it passes log_rows' reach checks
+    # or the pick is refused as not served. Refusals are 200 with a reason; 422 (400 for a malformed reader id) is bad input.
+    def deduction_log_pick
+      authorize @game, :show? if defined?(Pundit)
+
+      response.headers['Cache-Control'] = 'no-store'
+      body = request.request_parameters
+      source_id, answer = log_reader_answer(body['reader'])
+      return render_log_reader_refusal(:invalid) if source_id == :invalid
+
+      begin
+        result = @game.do_topic_log_pick!(body.slice('suspect'), served_source: answer ? source_id : nil)
+      rescue BreakEscape::DeductionCase::InvalidCase => e
+        Rails.logger.error("[deduction] game #{@game.id}: #{e.message}")
+        return render json: { error: 'case invalid' }, status: :unprocessable_entity
+      end
+      reply = result[:body]
+      @game.add_server_writes_to_answer!(reply) if result[:status] == :ok || result[:status] == :unprocessable_entity
+      render json: reply, status: result[:status]
+    end
+
+    # POST /games/:id/deduction/quest_ask { suspect } (relic quests): the suspect names the relic they want; stored and
+    # replayed (RelicQuests). Refusals are 200 with a reason; 422 is malformed input.
+    def deduction_quest_ask
+      deduction_answer(:do_relic_quest_ask!, %w[suspect])
+    end
+
+    # POST /games/:id/deduction/quest { suspect, show?, keep? } (personal quests S4): the hand-in of a `quests` case;
+    # `show: true` (topic clues) earns the errand clue before the vouching popup and hands nothing over; `keep: true`
+    # answers ok and does nothing (shows claim nothing since review R2, major 5)
     def deduction_quest
-      deduction_answer(:do_deduction_quest!, %w[suspect])
+      deduction_answer(:do_deduction_quest!, %w[suspect show keep])
     end
 
     # POST /games/:id/deduction/accuse { suspect } (personal quests S5): the fight-start record. The answer is
@@ -2670,6 +2722,30 @@ module BreakEscape
       render json: body
     end
 
+    # GET /games/:id/osint_texts?launcher=<object id> -- the dealt text of each topicClues.postTexts post the browser
+    # opened at that osint workstation may show now (Game#topic_post_texts_for decides; the bootstrap ships them empty).
+    def osint_texts
+      authorize @game if defined?(Pundit)
+
+      result = @game.topic_post_texts_for(params[:launcher])
+      render json: result[:body], status: result[:status]
+    end
+
+    # GET /games/:id/case_outcome -- a topic-clue case's end-of-case list (who was in the group, each call right or
+    # missed, and why) with the score, as the end screen shows them. The list names the members, so it is served only
+    # for a concluded, scored run (Game#topic_case_outcome_for_client); before that, and for any other mission, the
+    # answer is { available: false } and nothing else. Takes no parameter.
+    def case_outcome
+      authorize @game if defined?(Pundit)
+
+      rows = @game.topic_case_outcome_for_client
+      return render(json: { available: false }) unless rows
+
+      render json: { available: true, rows: rows, aims: @game.topic_case_outcome_aims,
+                     score: @game.score_for_client, # nil when a host (Hacktivity) owns scoring
+                     scoreCounts: @game.score_counts_for_client }
+    end
+
     # GET /games/:id/found_mail -- the seeded messages of found-account mailboxes the player has reached
     # (the bootstrap withholds them, Game#withhold_found_mail!). Takes no parameter: the server decides
     # from its own copy of each account's unlockedBy global.
@@ -2837,12 +2913,29 @@ module BreakEscape
       # A scenario that does not track log reads (one without social.trackLogReads) writes nothing, takes no lock work.
       return render json: { success: true } unless @game.quest_log_tracking?
 
+      # log_read is in the around_action lock list, so the row is locked already (no second with_lock here)
+      body = log_read_reply
+      return render_log_reader_refusal(body.first) if body.is_a?(Array)
+
+      render json: body
+    end
+
+    # The served read's reply Hash, or [refusal] when the reader is not served.
+    def log_read_reply
       source_id, answer = log_reader_answer(params[:object_id])
-      return render_log_reader_refusal(source_id) unless answer
+      return [source_id] unless answer
 
       @game.record_log_read!(source_id)
-      render json: { success: true }
+      # Clues by topic (plan A 1.3): a reader's clues are earned here, on the read the server served
+      earned = @game.earn_topic_reader!(source_id)
+      reply = { success: true }
+      if earned
+        reply.merge!(earned)
+        @game.add_server_writes_to_answer!(reply)
+      end
+      reply
     end
+    private :log_read_reply
 
     # POST /games/:id/log_row { log_source, row } (PLAN_V section 2.2): writes one authored event row
     # of a declared source, once. The body carries two ids and nothing else; every value in the row
@@ -5649,7 +5742,7 @@ module BreakEscape
         when 'grant_fact'
           # S7: the server has just accepted the flag, so the fact is earned. Stamped in memory;
           # the save below writes it. The reward is forwarded as set_global is.
-          @game.stamp_earned_facts!([reward['fact']])
+          @game.stamp_earned_facts!([reward['fact']], origin: { 'how' => 'flag' })
           # R1-S1: the bootstrap withholds the fact's entry until it is earned, so it rides here
           entry = @game.earned_fact_entries([reward['fact']])[reward['fact']]
           results << (entry ? reward.merge('entry' => entry) : reward)
@@ -5661,7 +5754,7 @@ module BreakEscape
           # without a case keeps the old answer (`unknown`, nothing awarded; §4.10 invariant 6).
           if @game.deduction_case?
             ids = Array(reward['facts']).grep(String).uniq
-            @game.stamp_earned_facts!(ids)
+            @game.stamp_earned_facts!(ids, origin: { 'how' => 'flag' })
             entries = @game.earned_fact_entries(ids)
             results << reward.merge('facts' => ids.select { |f| entries.key?(f) }, 'entries' => entries)
           else

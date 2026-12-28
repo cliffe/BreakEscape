@@ -1117,3 +1117,13 @@ test('chatTicks: the pause-entry tick carries the chat, and the resume tick afte
     assert.deepEqual(bodies, [{ chat: 'npc_a' }, { resume: true }]);
     h.uninstall();
 });
+
+test('a fall reason on the answer (who was stopped) replaces the source\'s own words; a rise keeps its own', async () => {
+    reset();
+    const h = install({ ...DOOM, start: 50 });
+    const answer = verdictAnswer(45, [], [{ source: 'a', amount: 3, reason: 'Things were moved.', level: 53 }, { source: 'c', amount: -10, reason: 'A member was stopped on proof.', level: 43 }]);
+    answer.doom.fallReason = 'Dara was stopped on proof.';
+    h.applyAnswer(answer, 2);
+    await sleep(40);
+    assert.deepEqual(alerts.map((a) => a.text).sort(), ['Dara was stopped on proof.', 'Things were moved.']);
+});

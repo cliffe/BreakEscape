@@ -992,8 +992,11 @@ export default class PersonChatPortraits {
 
         const img = new Image();
         img.crossOrigin = 'anonymous';
+        // The speaker can change while this loads; a late answer must not repaint them.
+        const requested = this.talkImageSrc;
 
         img.onload = () => {
+            if (this.talkImageSrc !== requested) return;
             if (this._talkCandidate) talkSrcOutcome.set(this._talkCandidate, this.talkImageSrc);
             this.spriteTalkImage = img;
             this._loadingSpriteTalkImage = false;
@@ -1004,6 +1007,7 @@ export default class PersonChatPortraits {
         };
 
         img.onerror = () => {
+            if (this.talkImageSrc !== requested) return;
             this._loadingSpriteTalkImage = false;
             // A redrawn <key>_v2 sprite without a talk sheet of its own uses the original
             // <key>_talk.png, as scenarios do explicitly for v2 NPCs (female_nurse1_v2)

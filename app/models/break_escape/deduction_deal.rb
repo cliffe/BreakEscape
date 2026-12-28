@@ -52,7 +52,131 @@ module BreakEscape
       ded['roleSets']['dealt']
     end
 
+    # Clues by topic (ENGINE_PLAN_A.md 2.5): a case with `social.deduction.topicClues` has every suspect's location,
+    # interests and belongings dealt now. Writes the cells (clue, text, label), one row per suspect for each reader's
+    # log source, `deduction.solution` and `topicClues.dealt`, all server-only. Returns the stored deal, or nil without
+    # topicClues.
+    #
+    # A deal that cannot be made (DealFailed after maxShuffles, or data the validator refuses) leaves the game without
+    # `dealt` (plan A 6.3: the new-mode endpoints answer not_dealt and the public view omits topicClues); the log names
+    # only the error class, never the draw. Everything is computed before anything is written. strict: true (a new case
+    # on Start over) re-raises instead, so rerender_for_new_case! keeps the old game.
+    def deal_topic_clues!(seed:, strict: false)
+      data = scenario_data
+      return nil unless data.is_a?(Hash) && BreakEscape::TopicClues.on?(data)
+
+      tc_mod = BreakEscape::TopicClues
+      tc = tc_mod.config(data)
+      ded = data['social']['deduction']
+      previous = tc['dealt'].is_a?(Hash) && tc['dealt']['rows'].is_a?(Hash) ? tc['dealt']['rows'] : {}
+      begin
+        deal = tc_mod.deal(data, seed: seed)
+        solution = tc_mod.solution_for(data, deal)
+        notes = topic_clue_notes(data, deal)
+        rows = topic_clue_reader_rows(data, deal)
+        BreakEscape::TopicPostTexts.render(data, deal) # postTexts: a check only (served by GET osint_texts), so a bad entry falls back
+        BreakEscape::TopicObjectTexts.apply!(data, deal) # objectTexts (1D): checks all, then writes; last, so a refusal falls back
+      rescue tc_mod::DealFailed, tc_mod::BadConfig, BreakEscape::DeductionDealer::BadRoleSets => e
+        Rails.logger.error("[topic clues] not dealt (#{e.class.name.demodulize}); the case's topic endpoints answer not_dealt")
+        raise if strict
+
+        drop_topic_clue_deal!(data, previous)
+        self.scenario_data = data
+        return nil
+      end
+
+      rewrite_dealt_cells!(data, notes)
+      sources = data['logSources']
+      written = rows.to_h do |reader, list|
+        [reader, append_dealt_rows!(sources[reader], list, Array(previous[reader]))]
+      end
+      ded['solution'] = solution
+      tc['dealt'] = deal.merge('rows' => written)
+      self.scenario_data = data
+      tc['dealt']
+    end
+
+    # The free first clue (plan A 2.4): `topicClues.opening.cell`, earned at game creation; its origin is the briefing,
+    # since nothing has been opened yet. Called from initialize_player_state; nothing without topicClues or without a deal.
+    def seed_topic_opening!
+      data = scenario_data
+      return unless data.is_a?(Hash) && BreakEscape::TopicClues.dealt(data)
+
+      opening = BreakEscape::TopicClues.config(data)['opening']
+      return unless opening.is_a?(Hash) && opening['cell'].is_a?(String)
+
+      earn_cells!([opening['cell']], fade_check: false, origin: { 'how' => 'brief' })
+    end
+
     private
+
+    # { cell => { clue, lines } } for rewrite_dealt_cells!: the casebook sentence of each dealt clue. Checks here what
+    # rewrite_dealt_cells! would refuse, so a bad config falls back before anything is written.
+    def topic_clue_notes(data, deal)
+      texts = BreakEscape::TopicClues.config(data)['clues']
+      texts = {} unless texts.is_a?(Hash)
+      deal['tiles'].each_with_object({}) do |(s, by_topic), out|
+        by_topic.each do |t, list|
+          list.each_with_index do |clue, i|
+            text = texts[clue].is_a?(Hash) ? texts[clue]['text'] : nil
+            label = data.dig('social', 'deduction', 'clues', clue)
+            label = label['label'] if label.is_a?(Hash)
+            raise BreakEscape::TopicClues::BadConfig, "clue '#{clue}' has no text or label" unless text.is_a?(String) && label.is_a?(String)
+            out[BreakEscape::TopicClues.cell_id(s, t, i)] = { 'clue' => clue, 'lines' => [text] }
+          end
+        end
+      end
+    end
+
+    # { reader id => [rows] }, one row per suspect in suspect order. Raises BadConfig when a reader's log source is missing.
+    def topic_clue_reader_rows(data, deal)
+      readers = BreakEscape::TopicClues.config(data)['readers']
+      return {} unless readers.is_a?(Hash)
+
+      names = topic_clue_npc_names(data)
+      readers.keys.to_h do |id|
+        raise BreakEscape::TopicClues::BadConfig, "reader '#{id}' has no log source" unless data.dig('logSources', id).is_a?(Hash)
+
+        [id, BreakEscape::TopicClues.reader_rows(data, id, deal, names)]
+      end
+    end
+
+    # { npc id => display name } for every room NPC (displayName, else name).
+    def topic_clue_npc_names(data)
+      BreakEscape::AccessIdentities.room_npcs(data).each_with_object({}) do |h, out|
+        n = h[:npc]
+        next unless n['id'].is_a?(String)
+
+        name = [n['displayName'], n['name']].find { |w| w.is_a?(String) && !w.strip.empty? }
+        out[n['id']] ||= name if name
+      end
+    end
+
+    # A failed re-deal leaves no trace of the previous one: its rows, its `dealt` and the solution go.
+    def drop_topic_clue_deal!(data, previous)
+      sources = data['logSources']
+      previous.each do |reader, ids|
+        source = sources.is_a?(Hash) ? sources[reader] : nil
+        next unless source.is_a?(Hash)
+
+        source['seedRows'] = Array(source['seedRows']).reject { |r| r.is_a?(Hash) && Array(ids).include?(r['id']) }
+      end
+      BreakEscape::TopicClues.config(data).delete('dealt')
+      data['social']['deduction'].delete('solution')
+    end
+
+    # Appends `rows` to a log source's seedRows, numbered after the authored rows (s<n>), first removing the rows of an
+    # earlier deal (`previous_ids`). Authored rows stay. Returns the new rows' ids. Shared by both deals.
+    def append_dealt_rows!(source, rows, previous_ids)
+      authored = Array(source['seedRows']).reject { |r| r.is_a?(Hash) && previous_ids.include?(r['id']) }
+      next_n = authored.filter_map { |r| r.is_a?(Hash) && r['id'].to_s[/\As(\d+)\z/, 1]&.to_i }.max.to_i
+      dealt = rows.map do |row|
+        next_n += 1
+        row.merge('id' => "s#{next_n}")
+      end
+      source['seedRows'] = authored + dealt
+      dealt.map { |r| r['id'] }
+    end
 
     # A forum byline, directory lookup or portal profile whose words state a member's dealt value (roleSets.texts).
     # Fails closed: a target that is gone or a missing variant raises rather than ship the neutral authored text as if
@@ -166,17 +290,8 @@ module BreakEscape
         source = sources[doc_id]
         next unless source.is_a?(Hash)
 
-        old = Array(previous[doc_id])
-        authored = Array(source['seedRows']).reject { |r| r.is_a?(Hash) && old.include?(r['id']) }
-        next_n = authored.filter_map { |r| r.is_a?(Hash) && r['id'].to_s[/\As(\d+)\z/, 1]&.to_i }.max.to_i
-        dealt = BreakEscape::DeductionDealer.render_document(data, deal, doc_id).filter_map do |r|
-          next unless r['row'].is_a?(Hash)
-
-          next_n += 1
-          r['row'].merge('id' => "s#{next_n}")
-        end
-        source['seedRows'] = authored + dealt
-        out[doc_id] = dealt.map { |r| r['id'] }
+        rows = BreakEscape::DeductionDealer.render_document(data, deal, doc_id).filter_map { |r| r['row'] if r['row'].is_a?(Hash) }
+        out[doc_id] = append_dealt_rows!(source, rows, Array(previous[doc_id]))
       end
     end
   end

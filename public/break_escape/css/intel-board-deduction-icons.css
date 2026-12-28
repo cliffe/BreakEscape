@@ -195,6 +195,9 @@
 .ded-root .ded-term-has .ded-keyframe,
 .ded-root .ded-term-marked .ded-keyframe { margin: 0; }
 .ded-root .ded-term-marked { flex-direction: row; gap: 4px; }
+/* "any 3 of" (topic clues): the caption, then the listed icons on one line */
+.ded-root .ded-term-atleast { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+.ded-root .ded-term-atleast .ded-keyframe { margin: 0; }
 
 /* ---- supply pips ---- */
 .ded-root .ded-supply { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px; }

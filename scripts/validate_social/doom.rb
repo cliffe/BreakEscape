@@ -272,6 +272,12 @@ module ValidateSocial
         shot = deduction.is_a?(Hash) ? deduction['shot'] : nil
         noise = shot.is_a?(Hash) ? shot['noiseSource'] : nil
         out << { source: noise, ded: true, where: 'social.deduction.shot.noiseSource' } if noise.is_a?(String)
+        # Topic clues: the cost and early-catch sources are server-only too (the same list as the noise source)
+        topic = deduction.is_a?(Hash) && deduction['topicClues'].is_a?(Hash) ? deduction['topicClues'] : {}
+        %w[askCost breakInCost earlyCatch].each do |key|
+          id = topic[key].is_a?(Hash) ? topic[key]['doomSource'] : nil
+          out << { source: id, ded: true, where: "social.deduction.topicClues.#{key}.doomSource" } if id.is_a?(String)
+        end
         f.ink.each do |file, text|
           text.scan(/#\s*doom_add\s*:\s*([\w-]*)/).flatten.each do |s|
             out << { source: s, ded: false, ink: true, where: "ink tag in #{File.basename(file)}" }

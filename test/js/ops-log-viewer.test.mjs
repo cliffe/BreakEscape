@@ -1,6 +1,6 @@
 // Ops log viewer (OPS_LOG_ROWS_PLAN.md 5.2, 7, 11): the ops-log minigame, its row helpers and the
 // paths a reader is opened through. Run with: bin/test-js test/js/ops-log-viewer.test.mjs
-// Harness copy list: ops-log/ops-log-rows.js and ops-log/ops-log-minigame.js, with the base class
+// Harness copy list: ops-log/ops-log-rows.js, ops-log/ops-log-minigame.js and systems/deduction-strings.js, with the base class
 // and ApiClient replaced by stubs.
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -64,11 +64,13 @@ globalThis.__api = { logRows: async (id, opts) => { calls.push({ id, opts }); co
 
 const dir = mkdtempSync(join(tmpdir(), 'ops-log-viewer-'));
 writeFileSync(join(dir, 'ops-log-rows.js'), read('minigames/ops-log/ops-log-rows.js'));
+writeFileSync(join(dir, 'deduction-strings.js'), read('systems/deduction-strings.js'));
 writeFileSync(join(dir, 'base.mjs'), `export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; this.gameContainer = c; } start() {} cleanup() {} }`);
 writeFileSync(join(dir, 'api.mjs'), `export const ApiClient = globalThis.__api;`);
 writeFileSync(join(dir, 'ops-log-minigame.js'), read('minigames/ops-log/ops-log-minigame.js')
     .split(`'../framework/base-minigame.js'`).join(`'./base.mjs'`)
-    .split(`'../../api-client.js'`).join(`'./api.mjs'`));
+    .split(`'../../api-client.js'`).join(`'./api.mjs'`)
+    .split(`'../../systems/deduction-strings.js'`).join(`'./deduction-strings.js'`));
 const rows = await import(pathToFileURL(join(dir, 'ops-log-rows.js')).href);
 const { OpsLogMinigame, clearOpsLogCache } = await import(pathToFileURL(join(dir, 'ops-log-minigame.js')).href);
 
@@ -461,6 +463,46 @@ test('rows keep only the answer keys: an extra field is dropped and a stray id-l
     const out = rows.cleanRows([{ id: 'a1', elapsedMs: 5, event: 'E', as: 'x', where: 'w', result: 'OK', detail: '-', seq: 9, serverMs: 1 }, { event: 'E' }, null]);
     assert.deepEqual(Object.keys(out[0]).sort(), ['as', 'detail', 'elapsedMs', 'event', 'id', 'result', 'where']);
     assert.equal(out.length, 1);
+});
+
+test('rows keep a note as text cut to 40, drop an empty one; columnsFor adds the note column only when a row has one', () => {
+    const out = rows.cleanRows([
+        { id: 'a', at: 'Tue 07:00', event: 'E', note: '<b>pale green</b> and a long tail of words past the cut', extra: 1 },
+        { id: 'b', at: 'Tue 08:00', event: 'E', note: '   ' },
+        { id: 'c', at: 'Tue 09:00', event: 'E', note: { x: 1 } }
+    ]);
+    assert.equal(out[0].note, '<b>pale green</b> and a long tail of words past the cut'.slice(0, 40));
+    assert.equal(out[0].note.length, 40);
+    assert.equal('note' in out[1], false);
+    assert.equal(out[2].note, '[object Object]');
+    const plain = rows.cleanRows([{ id: 'a', event: 'E' }]);
+    assert.equal(rows.columnsFor(plain, 'Wore'), rows.COLUMNS, 'no note, no column, whatever the label');
+    assert.deepEqual(rows.columnsFor(out, '').map(c => c.label), ['TIME', 'EVENT', 'IDENTITY', 'LOCATION', 'RESULT', 'SEEN', 'DETAIL']);
+    assert.equal(rows.columnsFor(out, 'Carried').find(c => c.key === 'note').label, 'CARRIED');
+    // the identity search finds a row by its note too, and the detail panel lists it
+    assert.deepEqual(rows.applyFilters(out, { as: 'PALE' }).map(r => r.id), ['a']);
+    assert.deepEqual(rows.detailFields(out[0], null, rows.columnsFor(out, 'Carried'))[5], ['CARRIED', out[0].note]);
+    assert.equal(rows.detailFields(out[0], null).length, 6, 'without columns, the six as before');
+});
+
+test('a log whose rows carry words shows the note column, escaped, headed by noteLabel; cached on reopen', async () => {
+    clearOpsLogCache();
+    const noted = { ...play('a1', H), note: '<img src=x onerror=alert(1)>' };
+    const m = await open({ answers: [answer([noted, play('a2', 2 * H)], { noteLabel: 'Wore' })] });
+    await settle();
+    assert.deepEqual(root(m).all('th').map(t => t.textContent), ['TIME', 'EVENT', 'IDENTITY', 'LOCATION', 'RESULT', 'WORE', 'DETAIL']);
+    const byId = (id) => bodyRows(m).find(r => r.attrs['data-row-id'] === id);
+    assert.equal(cells(byId('a1'))[5], '<img src=x onerror=alert(1)>', 'set as text');
+    assert.equal(cells(byId('a2'))[5], '-');
+    assert.ok(root(m).querySelector('.ol-table-notes'), 'the wider frame');
+    const again = await open({ answers: [{ rev: 'abc123', unchanged: true }] });
+    await settle();
+    assert.deepEqual(root(again).all('th').map(t => t.textContent)[5], 'WORE', 'the label comes back from the cache');
+    clearOpsLogCache();
+    const plain = await open({ answers: [answer([play('a1', H)], { noteLabel: 'Wore' })] });
+    await settle();
+    assert.equal(root(plain).all('th').length, 6, 'no note in any row: no column');
+    assert.equal(root(plain).querySelector('.ol-table-notes'), null);
 });
 
 test('a reader opened from a desktop asks for its own scenarioData.id with the screen route', async () => {

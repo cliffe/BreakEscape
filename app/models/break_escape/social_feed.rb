@@ -355,17 +355,34 @@ module BreakEscape
       end.uniq
     end
 
-    # Served, read, not yet earned and not faded: the cells the next earn point earns.
+    # Served and read, with work for the next earn point: not yet earned and not faded, or (topicClues cases
+    # only) held as something the player was told, which the read upgrades to a find.
     def feed_cells_read_unearned
       earned = deduction_earned_cells
-      served_feed_cells.select { |c| !earned.include?(c) && feed_fact_seen?(c) && !deduction_cell_faded?(c) }
+      topic = BreakEscape::TopicClues.config(scenario_data)
+      served_feed_cells.select do |c|
+        next false unless feed_fact_seen?(c)
+        next !deduction_cell_faded?(c) unless earned.include?(c)
+
+        topic && BreakEscape::DeductionOrigins::TOLD_HOWS.include?(deduction_origin(c)&.dig('how'))
+      end
     end
 
     # Earns every read feed cell (earn_cells!, fade check on, onEarn run). Does not save: callers save.
-    # Returns the ids newly earned.
+    # Returns the ids newly earned or upgraded, so a caller saves either.
     def earn_read_feed_cells!
       todo = feed_cells_read_unearned
-      todo.empty? ? [] : earn_cells!(todo)
+      return [] if todo.empty?
+
+      upgraded = []
+      earn_cells!(todo, origin: ->(c) { feed_cell_origin(c) }, upgraded: upgraded) + upgraded
+    end
+
+    # Clue rules 4.2: a feed read is research. Its words are the cell's authored osint route place, when it has one.
+    def feed_cell_origin(cell)
+      route = deduction_claim_route(cell, 'osint', nil)
+      place = route && BreakEscape::DeductionOrigins.place_words(route['place'])
+      place ? { 'how' => 'osint', 'place' => place } : { 'how' => 'osint' }
     end
 
     # The sync's earn point: a cheap player_state gate first (nothing served, no write), then the full row.

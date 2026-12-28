@@ -67,6 +67,15 @@
 .ol-th[data-col="as"] { width: 17%; }
 .ol-th[data-col="where"] { width: 17%; }
 .ol-th[data-col="result"] { width: 12%; }
+/* A log whose rows carry words gets a note column before DETAIL (columnsFor in ops-log-rows.js): the frame
+   is a column wider and the others give up a little room; at 667x375 it scrolls sideways as before */
+.ol-table.ol-table-notes { min-width: 880px; }
+.ol-table-notes .ol-th[data-col="time"] { width: 13%; }
+.ol-table-notes .ol-th[data-col="event"] { width: 11%; }
+.ol-table-notes .ol-th[data-col="as"] { width: 15%; }
+.ol-table-notes .ol-th[data-col="where"] { width: 14%; }
+.ol-table-notes .ol-th[data-col="result"] { width: 10%; }
+.ol-table-notes .ol-th[data-col="note"] { width: 15%; }
 
 .ol-cell {
     padding: 3px 6px;
@@ -194,8 +203,10 @@
     .ol-detail { max-height: none; overflow: visible; }
     /* Rows stay one line high: the columns grow to their text and the frame scrolls sideways */
     .ol-table { table-layout: auto; min-width: 100%; }
+    .ol-table.ol-table-notes { min-width: 100%; }
     /* No spare width in a column, so the fourth one shows cut off at the edge: the sign that there is more */
     .ol-th[data-col] { width: auto; }
+    .ol-table-notes .ol-th[data-col] { width: auto; }
     .ol-cell:not(.ol-message-cell) { white-space: nowrap; }
 }
 /* Short and wide: the filters share one row and the detail fields sit two to a line */
@@ -220,4 +231,60 @@
 @media (max-height: 500px), (max-width: 600px) {
     .ol-wrapper { scroll-padding-bottom: 60px; }
     .ol-status { position: sticky; bottom: 0; z-index: 2; }
+}
+
+/* A location log that opens one name (RULES_V63_SPEC.md section 1): a list of names, every row sealed alike until
+   one is opened. No row is tinted by what it might hold; only the opened one and the known ones differ. */
+.ol-pick-mode .ol-filters, .ol-pick-mode .ol-detail { display: none; }
+/* No table to keep short on an upright phone (the 260px cap above): the list takes the whole frame */
+.ol-pick-mode .ol-table-wrap { flex: 1 1 auto; max-height: none; }
+.ol-pick { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.ol-pick-intro { margin: 0; padding: 6px 8px; border: 2px solid #444466; background: #151530; color: #ccccee; }
+.ol-pick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ol-pick-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 6px 8px;
+    border: 2px solid #333355;
+    background: #111128;
+}
+.ol-pick-name { flex: 0 0 auto; min-width: 8em; color: #ccddee; }
+span.ol-pick-name { padding: 0 2px; }
+span.ol-pick-name:focus { outline: 2px solid #88aacc; outline-offset: 2px; }
+button.ol-pick-name { box-sizing: border-box; min-width: 8em; min-height: 44px; text-align: left; }
+.ol-pick-line { flex: 1 1 14em; margin: 0; color: #8888aa; }
+.ol-pick-known .ol-pick-line { color: #9999cc; }
+.ol-pick-opened { border-color: #6688aa; background: #151a32; }
+.ol-pick-entry {
+    flex: 1 1 14em;
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 10px;
+}
+.ol-pick-key { color: #7777aa; }
+.ol-pick-value { margin: 0; color: #ddeeff; }
+.ol-pick-found { flex: 1 1 100%; margin: 0; color: #ddeeff; }
+.ol-pick-casebook { flex: 1 1 100%; }
+.ol-pick-confirm {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 6px 8px;
+    border: 2px solid #6688aa;
+    background: #0d0d1a;
+}
+.ol-pick-prompt { margin: 0; flex: 1 1 14em; color: #ddeeff; }
+.ol-pick-buttons { display: flex; gap: 8px; }
+.ol-pick-buttons .ol-btn { box-sizing: border-box; min-width: 44px; min-height: 44px; }
+.ol-pick-note { flex: 1 1 100%; margin: 0; padding: 6px 8px; border: 2px solid #885555; color: #eecccc; background: #1a1018; }
+@media (max-width: 600px) {
+    .ol-pick-row { flex-direction: column; align-items: stretch; }
+    button.ol-pick-name { width: 100%; }
+    .ol-pick-line, .ol-pick-entry, .ol-pick-prompt { flex-basis: auto; }
+    .ol-pick-buttons .ol-btn { flex: 1 1 0; }
 }

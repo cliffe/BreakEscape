@@ -59,6 +59,15 @@ const CHARACTERS = '/break_escape/assets/characters/';
 const PLACEHOLDER = '/break_escape/assets/social/friendface_placeholder.png';
 const NOTHING = 'Nothing here you can use.';
 const WITHDRAWN = 'This no longer counts as evidence.';
+const NOTED_WAITING = 'Noted. Adding it to your case file.';
+// A post that shows a dealt clue (postTexts) while its text is on the way, and when it could not be fetched
+export const DEALT_LOADING = 'Loading the post...';
+export const DEALT_FAILED = 'This post would not load.';
+export const DEALT_RETRY = 'Try again';
+/** The case has not been dealt yet (or its posts changed since), so the post has nothing to say. */
+export const DEALT_NONE = 'Nothing posted here yet.';
+/** A dealt post missing from the answer (shown since by a showIf, or a global the server has not caught up on) asks again this many times, then fails. */
+const DEALT_REASKS = 2;
 /** How long a carried note stays on screen before the call comes back, long enough to read why. */
 const CARRY_SHOW_MS = 2600;
 const HINT_ID = 'ob-hint-add';
@@ -98,6 +107,11 @@ const fileName = (url) => {
 };
 
 export class OsintBrowserMinigame extends SocialOverlayScene {
+    /** The wait before asking again for a dealt post missing from the answer, so the server's globals can catch up (tests set 0). */
+    static DEALT_REASK_MS = 800;
+    /** The longest a re-ask waits on the state sync before asking anyway. */
+    static DEALT_SYNC_CAP_MS = 5000;
+
     constructor(container, params) {
         super(container, params);
         this.place = null;              // { view, site, pageId }
@@ -106,12 +120,16 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._collected = [];           // fact ids granted by this browser instance
         this._noteToasted = new Set();  // fact ids already toasted by noteToast
         this._shown = new Map();        // fact id -> block, for every noteable block drawn this session (leaveReminder)
+        this._openClaimed = new Set();  // claimOnOpen block ids already claimed this session
+        this._openWaiting = new Set();  // claimOnOpen fact ids whose server claim has not landed yet
+        this._notedWaiting = new Map(); // withheld cell id -> block id: its Noted line names the clue once the server's entry lands
         this._openCards = new Set();
         this._propsOpen = false;
         this._dropProps = null;
         this._toolId = null;
         this._flash = null;
         this._last = null;
+        this._carried = null;           // topic cases: block noted on the page just left, whose line tops the next
         this._liveText = '';
         this._visitedNow = [];
         // Friendface reactions (FRIENDFACE_REACTIONS_PLAN.md section 4): chip keys are their
@@ -177,6 +195,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this.container.classList.add('osint-browser-container');
         this._sites = listSites(this.osint, { siteIds: this.params.siteIds, profile: this.profile });
         this._buildShell();
+        this._loadDealtTexts();
         // A press that ends anywhere (released off the chip, or cancelled) ends the pointer-focus
         // mark: focus moves at the press, so a later keyboard focus is never taken for pointer
         // focus (reactions code review R1 m4). Registered here so cleanup removes it.
@@ -189,7 +208,10 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // start '@home' opens the first site, ignoring the last page visited (the episode's
         // "Back to research", E1-E4 P4-10).
         const start = this.params.start === '@home' ? this._sites[0]?.id : this.params.start;
-        for (const key of [start, this.params.start === '@home' ? null : state.at, this._sites[0]?.id]) {
+        // Clues by topic: the opening page (the post that holds the opening clue) comes after the last page visited
+        // and before the first site, so a first open lands on it
+        const opening = typeof window !== 'undefined' ? window.gameScenario?.deductionCase?.openingPage : null;
+        for (const key of [start, this.params.start === '@home' ? null : state.at, opening, this._sites[0]?.id]) {
             if (!key) continue;
             if (key === TOOLS_KEY && !this.toolsOn) continue;
             place = locate(this._sites, key, this.globals);
@@ -206,6 +228,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             ed.on('npc_posted:*', this._postedHandler);
             this._reactedHandler = (data) => this._onReacted(data);
             ed.on('npc_reacted:*', this._reactedHandler);
+            this._collectedHandler = (data) => this._onOpenClaimLanded(data);
+            ed.on('intel_collected', this._collectedHandler);
         }
     }
 
@@ -326,6 +350,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             this._liveText = '';
             if (this.live) this.live.textContent = '';
         }
+        this._carried = null;
         this.place = place;
         this._visit(place);
         this._renderStrip();
@@ -385,6 +410,11 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             this.main.appendChild(this._socialView(p.site, p.pageId));
         } else {
             this.main.appendChild(this._pageView(p.site, p.pageId));
+        }
+        const carried = this._carried && this._feedback.get(this._carried);
+        if (carried) {
+            this.main.prepend(h('div', { class: `ob-feedback is-${carried.outcome} ob-carried`, 'data-for': this._carried },
+                icon('mark-tick'), h('span', { class: 'ob-feedback-text' }, addressify(carried.text))));
         }
         this._flash = null;
         this._watchFeedPosts();
@@ -949,8 +979,123 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     // ── blocks ────────────────────────────────────────────────────────────
+    // Clue rules (postTexts): a post that shows a dealt clue ships empty with `dealtText`; the server fills it for the
+    // workstation this browser was opened at. Asked at each open, so Start over, New mystery and reload see the new deal.
+    // Until the answer lands such a post shows a short loading line and is not selectable, so it is never read,
+    // claimed (claimOnOpen) or marked Noted while empty. A post that appears later (its showIf turned true while the
+    // browser is open) and so is not in the answer is asked for again, with the loading line meanwhile. Only a real
+    // failure says the post would not load, with a Try again button.
+    _loadDealtTexts() {
+        this._dealtTexts = {};
+        this._dealtState = 'loading';
+        this._dealtReasks = new Map();   // block id -> times asked again
+        this._dealtWaiting = new Set();  // block ids the next re-ask is for
+        this._dealtNoLauncher = false;   // nothing to ask with, so no Try again
+        this._dealtInFlight = false;
+        if (!this._hasDealtBlocks()) return;
+        this._askDealtTexts(false); // called in init, before the first draw: a refusal found now needs no redraw of its own
+    }
+
+    _askDealtTexts(redraw = true) {
+        const id = this.params.launcherId;
+        const api = typeof window !== 'undefined' ? (window.ApiClient || window.APIClient) : null;
+        const settled = (state, again = true) => {
+            this._dealtInFlight = false;
+            this._dealtState = state;
+            if (again && !this._gone) this._renderMain();
+        };
+        const failed = (why, again = true) => {
+            console.warn('[osint] could not load post texts:', why);
+            settled('failed', again);
+        };
+        if (typeof id !== 'string' || !id || !api) { this._dealtNoLauncher = true; failed('no launcher', redraw); return; }
+        this._dealtInFlight = true;
+        let ask;
+        try { ask = api.get(`/osint_texts?launcher=${encodeURIComponent(id)}`); } catch (err) { failed(err?.message, redraw); return; }
+        Promise.resolve(ask).then((body) => {
+            if (this._gone) return;
+            const texts = body && typeof body.texts === 'object' && body.texts ? body.texts : null;
+            if (!texts) { failed('no texts in the answer'); return; }
+            if (body.notDealt === true) { settled('undealt'); return; }
+            Object.assign(this._dealtTexts, Object.fromEntries(Object.entries(texts).filter(([, v]) => typeof v === 'string' && v)));
+            settled('loaded');
+        }).catch((err) => failed(err?.message));
+    }
+
+    /**
+     * Asks again for a post the last answer did not have, at most DEALT_REASKS times per post. The state is synced first,
+     * so the server has the globals that showed the post; with no sync to call, a short wait instead.
+     */
+    _reaskDealtTexts(blockId) {
+        if (this._gone || (this._dealtReasks.get(blockId) || 0) >= DEALT_REASKS) return;
+        this._dealtWaiting.add(blockId);
+        if (this._dealtInFlight || this._dealtReaskTimer) return;
+        const canSync = typeof window !== 'undefined' && typeof window.stateSync?.sync === 'function';
+        this._dealtReaskTimer = setTimeout(async () => {
+            for (const id of this._dealtWaiting) this._dealtReasks.set(id, (this._dealtReasks.get(id) || 0) + 1);
+            this._dealtWaiting.clear();
+            if (canSync) {
+                let cap = null;
+                try {
+                    await Promise.race([window.stateSync.sync(),
+                        new Promise((resolve) => { cap = setTimeout(resolve, OsintBrowserMinigame.DEALT_SYNC_CAP_MS); })]);
+                } catch (e) { /* ask anyway */ }
+                clearTimeout(cap);
+            }
+            this._dealtReaskTimer = null; // held until here, so nothing else schedules meanwhile
+            if (!this._gone && !this._dealtInFlight) this._askDealtTexts();
+        }, canSync ? 0 : OsintBrowserMinigame.DEALT_REASK_MS);
+    }
+
+    /** Try again: the whole fetch afresh, with the loading line meanwhile. */
+    _retryDealtTexts() {
+        if (this._dealtInFlight || this._gone) return;
+        this._dealtReasks.clear();
+        this._dealtState = 'loading';
+        this._renderMain();
+        this._askDealtTexts();
+    }
+
+    /** A dealtText post whose text is not here yet (or did not come): its waiting line, else null. */
+    _dealtWaitLine(block) {
+        if (block?.dealtText !== true || typeof this._dealtTexts?.[block.id] === 'string') return null;
+        if (this._dealtState === 'loading') return DEALT_LOADING;
+        if (this._dealtState === 'undealt') return DEALT_NONE;
+        if (this._dealtState === 'failed') return DEALT_FAILED;
+        // Loaded, but this post was not in the answer: it is asked for again until the asks run out
+        const pending = this._dealtInFlight || this._dealtReaskTimer || (this._dealtReasks.get(block.id) || 0) < DEALT_REASKS;
+        return pending ? DEALT_LOADING : DEALT_FAILED;
+    }
+
+    _hasDealtBlocks() {
+        const lists = [];
+        for (const site of this._sites || []) {
+            lists.push(site.blocks);
+            for (const pg of site.pages || []) lists.push(pg?.blocks);
+            for (const pr of site.profiles || []) lists.push(pr?.blocks, pr?.posts);
+        }
+        return lists.some((l) => Array.isArray(l) && l.some((b) => b?.dealtText === true));
+    }
+
     _addBlock(parent, block, site) {
         if (!block || !showIfHolds(block.showIf, this.globals)) return;
+        const wait = this._dealtWaitLine(block);
+        if (wait) {
+            // Plain text and no feed-read mark: nothing to read, claim or note until the post is here
+            if (wait === DEALT_LOADING && this._dealtState === 'loaded') this._reaskDealtTexts(block.id);
+            let retry = null;
+            if (wait === DEALT_FAILED && !this._dealtNoLauncher) {
+                retry = h('button', { type: 'button', class: 'ob-dealt-retry minigame-button', 'data-focus': `dealt-retry:${block.id}`,
+                    text: DEALT_RETRY });
+                this.addEventListener(retry, 'click', (e) => { e.preventDefault?.(); this._retryDealtTexts(); });
+            }
+            parent.appendChild(h('div', { class: 'ob-item ob-post ob-dealt-wait', 'data-dealt': block.id },
+                block.author ? this._postAuthor(block) : null, h('p', { class: 'ob-text', text: wait }), retry));
+            return;
+        }
+        if (block.dealtText === true && typeof this._dealtTexts?.[block.id] === 'string') {
+            block = { ...block, text: this._dealtTexts[block.id] };
+        }
         const kind = block.kind || 'p';
         if (kind === 'h' || kind === 'heading') {
             parent.appendChild(h('h4', { class: 'ob-heading', text: block.text || '' }));
@@ -978,9 +1123,69 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         }
     }
 
+    /**
+     * Clues by topic: a `claimOnOpen` block (the opening clue's post) is claimed once when its page is first drawn, with
+     * no click. It shows its neutral `text` ("Loading the post") until the fact is held, then the fact's own text. A
+     * withheld cell is claimed through the runtime; the page is drawn again when it lands (intel_collected).
+     */
+    _claimOnOpen(block) {
+        const fact = block.fact;
+        if (!fact || this._openClaimed.has(block.id)) return;
+        this._openClaimed.add(block.id);
+        if (isHeld(this.globals, fact)) return;
+        const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint' });
+        if (res.granted) {
+            if (!this._collected.includes(fact)) this._collected.push(fact);
+            if (!this._rendering) this._renderMain();
+        } else if (res.pending) {
+            this._openWaiting.add(fact);
+        }
+    }
+
+    _onOpenClaimLanded(data) {
+        const fact = data?.fact || data?.id;
+        if (fact && this._notedWaiting.has(fact)) this._nameNotedClue(fact, data);
+        if (!fact || !this._openWaiting.has(fact)) return;
+        this._openWaiting.delete(fact);
+        if (!this._collected.includes(fact)) this._collected.push(fact);
+        if (!this._rendering) this._renderMain();
+    }
+
+    /**
+     * A withheld cell picked here said "Noted" before the server answered, with nothing on the page to name it by
+     * (live fault 9: it repeated the block's own sentence). The server's entry has landed (intel_collected carries its
+     * label): the Noted line, the screen-reader line and the note toast now name what was learnt.
+     */
+    _nameNotedClue(fact, data) {
+        const blockId = this._notedWaiting.get(fact);
+        this._notedWaiting.delete(fact);
+        const entry = this._fact(fact);
+        const what = (typeof entry?.text === 'string' && entry.text) || (typeof data?.label === 'string' && data.label !== fact ? data.label : '');
+        if (!what) return;
+        const subject = typeof data?.subject === 'string' && data.subject && data.subject !== 'the company' ? data.subject : '';
+        const text = `Noted: ${subject ? `${subject}: ` : ''}${what}`;
+        const prev = this._feedback.get(blockId);
+        if (prev && prev.outcome === 'noted') this._feedback.set(blockId, { ...prev, text });
+        if (this._last?.blockId === blockId) {
+            this._liveText = text;
+            if (this.live) this.live.textContent = text;
+        }
+        if (this.osint.noteToast === true) this._showNoteToast(text);
+        if (!this._rendering) this._renderMain();
+    }
+
     /** The lines a selectable block shows: spans, with domains and handles in the readable face. */
     _lines(block) {
         const k = block.kind;
+        // A held claimOnOpen block shows its fact's line; a dealt post keeps its author's own words (the fact's line is
+        // for the Noted card and the casebook)
+        if (block.claimOnOpen === true && block.dealtText !== true && block.fact && isHeld(this.globals, block.fact)) {
+            const said = this._fact(block.fact)?.text;
+            if (typeof said === 'string' && said) {
+                return [...(k === 'post' && block.author ? [this._postAuthor(block)] : []),
+                    h('span', { class: 'ob-line ob-post-text ob-readable', text: said })];
+            }
+        }
         if (k === 'staff') {
             const lines = [h('span', { class: 'ob-line ob-staff-name', text: block.name || '' }),
                 block.role ? h('span', { class: 'ob-line ob-staff-role', text: block.role }) : null,
@@ -1025,7 +1230,12 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const fact = block.fact || null;
         const held = fact ? isHeld(this.globals, fact) : false;
         if (fact) this._shown.set(fact, block);
+        // drawn inside a render: claim just after it, so the claim's own redraw never nests in this one
+        if (block.claimOnOpen === true && fact && !held && !this._openClaimed.has(id)) queueMicrotask(() => this._claimOnOpen(block));
         const fb = this._feedback.get(id);
+        // a topicClues case: with "Noted: <clue>" under the block, the box keeps its tick and drops the second "Noted"
+        const namedBelow = !!(this.params.social || window.gameScenario?.social)?.deduction?.topicClues
+            && !!fb && typeof fb.text === 'string' && fb.text.startsWith('Noted: ');
         const item = h('div', { class: `ob-item ob-${block.kind || 'p'}${this._flash === id ? ' just-noted' : ''}`, 'data-id': id });
         const feedFact = feedFactOf(block);
         if (feedFact) item.setAttribute('data-feed-fact', feedFact);
@@ -1044,7 +1254,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const btn = h('button', { type: 'button', class: `ob-block${held ? ' is-noted' : ''}`, 'data-id': id,
             'data-kind': block.kind || 'p', 'data-fact': fact, 'data-focus': `block:${id}`, 'aria-describedby': HINT_ID },
             ...this._lines(block),
-            held ? h('span', { class: 'ob-badge' }, icon('mark-tick'), h('span', { class: 'ob-badge-word', text: 'Noted' })) : pin,
+            held ? h('span', { class: 'ob-badge' }, icon('mark-tick'), namedBelow ? null : h('span', { class: 'ob-badge-word', text: 'Noted' })) : pin,
             held ? pin : null);
         this.addEventListener(btn, 'click', (e) => {
             e.preventDefault?.();
@@ -1065,6 +1275,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
      */
     selectBlock(block) {
         if (!block?.id) return null;
+        if (this._dealtWaitLine(block)) return null; // an empty dealt post is never noted (the test bridge included)
         let outcome;
         let text;
         let unpinned = false;
@@ -1085,7 +1296,11 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             }
             if (res.granted || res.pending) {
                 outcome = 'noted';
-                text = `Noted: ${factText}`;
+                // A withheld cell has no text here until the server answers: say "Noted" alone, and name the clue
+                // when the entry lands (_nameNotedClue), never the block's own sentence again.
+                const unnamed = res.pending && !res.granted && !info?.text;
+                text = unnamed ? NOTED_WAITING : `Noted: ${factText}`;
+                if (unnamed) this._notedWaiting.set(fact, block.id);
                 // Once per block (F6, milestone R1): a second click while the server still answers a
                 // withheld cell gets `pending` again; it is the same note, not a second one. (grantFact
                 // does not hand back the claim promise, so a refusal is not seen here; the runtime warns.)
@@ -1139,7 +1354,29 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const newHead = this.main?.querySelectorAll?.('.ob-heading')?.[headsBefore];
         if (newHead && outcome !== 'nothing') newHead.scrollIntoView?.({ block: 'start' });
         if (fact && outcome !== 'nothing' && this._answerSpec()) this._checkAnswer(block, fact);
+        else if (outcome === 'noted') this._nextProfile(block.id, text);
         return this._last;
+    }
+
+    /**
+     * Topic cases (the case pack): noting a person's last line opens the next person who still has one, then the
+     * list after the last. The "Noted" line goes with the player, to the top of the page they land on.
+     */
+    _nextProfile(blockId, text) {
+        const p = this.place;
+        if (!this.social.deduction?.topicClues || p?.view !== 'social' || !p.pageId) return;
+        const pages = visiblePages(p.site, this.globals);
+        const toNote = (pg) => [...this._feedPosts(p.site.id, pg.profile.person), ...(pg.profile.posts || []), ...(pg.profile.blocks || [])]
+            .some((b) => b.fact && !isHeld(this.globals, b.fact) && !this._collected.includes(b.fact));
+        const at = pages.findIndex((pg) => pg.id === p.pageId);
+        if (at < 0 || toNote(pages[at])) return;
+        const next = [...pages.slice(at + 1), ...pages.slice(0, at)].find(toNote);
+        this.go(next ? `${p.site.id}.${next.id}` : p.site.id);
+        this._carried = blockId;
+        this._liveText = text;
+        this.live.textContent = text;
+        this._renderMain();
+        if (this.main.scrollTop) this.main.scrollTop = 0;
     }
 
     /**
@@ -1337,6 +1574,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        this._gone = true;
+        if (this._dealtReaskTimer) { clearTimeout(this._dealtReaskTimer); this._dealtReaskTimer = null; }
         this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._postedHandler) {
             (typeof window !== 'undefined' ? window.eventDispatcher : null)?.off?.('npc_posted:*', this._postedHandler);
@@ -1345,6 +1584,10 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (this._reactedHandler) {
             (typeof window !== 'undefined' ? window.eventDispatcher : null)?.off?.('npc_reacted:*', this._reactedHandler);
             this._reactedHandler = null;
+        }
+        if (this._collectedHandler) {
+            (typeof window !== 'undefined' ? window.eventDispatcher : null)?.off?.('intel_collected', this._collectedHandler);
+            this._collectedHandler = null;
         }
         this._feedObserver?.disconnect?.();
         this._feedObserver = null;

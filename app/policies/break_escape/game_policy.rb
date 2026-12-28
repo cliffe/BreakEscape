@@ -67,6 +67,14 @@ module BreakEscape
       show?
     end
 
+    def osint_texts?
+      show?
+    end
+
+    def case_outcome?
+      show?
+    end
+
     def keyring?
       show?
     end
