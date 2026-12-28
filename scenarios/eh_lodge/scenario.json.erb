@@ -1718,7 +1718,6 @@
           "observations": "The lodge notice board.",
           "triggerOnInteract": [
             {"type": "set_global", "key": "lodge_alarm_firm_seen", "value": true},
-            {"type": "set_global", "key": "lodge_harbour_name_seen", "value": true},
             {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\nHarbour office: tide notices to Morwenna Treloar, harbourmaster."}
           ],
           "sprite": "lodge_notice_board1",
@@ -3051,6 +3050,8 @@
               "name": "Harbour lamp",
               "sprite": "m10_caged_lamp1",
               "takeable": true,
+              "giveRequires": { "serverGlobal": "pq_ded_l_wrona_handed" },
+              "koDrop": true,
               "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. It was Tomasz Wrona's."
             }
           ],
@@ -3354,13 +3355,12 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_q_tide", "noticeStyle": "panel",
-              "name": "Tide table",
+              "id": "lodge_wrona_pin_note", "noticeStyle": "panel",
+              "name": "PIN reminder",
               "takeable": true,
-              "addToNotes": false,
               "readable": true,
-              "text": "High water tonight, when the last bell goes. Copied off the tablet's harbour page.",
-              "observations": "The tide time Tomasz asked for."
+              "text": "Lock screen, PIN reminder set by T. Wrona: \"On the card in the case.\"",
+              "revealsFacts": ["lodge_mark_ded_l_wrona"]
             },
             {
               "type": "notes",
@@ -3507,7 +3507,7 @@
               "name": "Thermos",
               "takeable": true,
               "readable": true,
-              "text": "A spare steel thermos, T.W. scratched on the cap, empty. A strip of printout is folded into its sleeve: the mail link log, the rows for Tomasz Wrona's account."
+              "text": "A spare steel thermos, T.W. scratched on the cap, empty."
             },
             {
               "type": "notes",
@@ -6518,7 +6518,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_wrona_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_gossip_refused", "ded_l_wrona_wary", "wrona_trick_done", "wrona_trick_won", "lodge_wrona_push_due"]
+        "syncedVars": ["ded_l_wrona_influence", "ded_l_wrona_cold", "ded_l_wrona_burned", "ded_l_wrona_recovered", "ded_l_wrona_cascade_heard", "ded_l_wrona_lure", "ded_l_wrona_caught_n", "ded_l_wrona_caught_at", "ded_l_wrona_show_refused", "ded_l_wrona_wary", "lodge_wrona_push_due"]
       },
       "ded_l_hargreaves": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6586,6 +6586,7 @@ CREDITS
       "lodge_ask_ded_l_menon": { "subject": "ded_l_menon", "label": "Menon: will answer questions", "source": "ded_l_barman" },
       "lodge_ask_ded_l_oduya": { "subject": "ded_l_oduya", "label": "Oduya: will answer questions", "source": "ded_l_oduya" },
       "lodge_ask_ded_l_wrona": { "subject": "ded_l_wrona", "label": "Wrona: will answer questions", "source": "ded_l_wrona" },
+      "lodge_mark_ded_l_wrona": { "subject": "ded_l_wrona", "label": "Wrona: his tablet PIN was on a card in its case", "source": "wrona_tablet" },
       "lodge_ask_ded_l_hargreaves": { "subject": "ded_l_hargreaves", "label": "Hargreaves: will answer questions", "source": "ded_l_steward" },
       <%# Story mark (B1): Quayle's password reset at the helpdesk opens her "About the reset" talk. %>
       "lodge_mark_ded_l_quayle": { "subject": "ded_l_quayle", "label": "Quayle: her password was reset by phone" },
@@ -6847,23 +6848,10 @@ CREDITS
           "countsToGate": true
         },
         "ded_l_wrona": {
-          "title": "Tomasz Wrona's high water",
-          "want": "Get Tomasz Wrona into his tablet for tonight's high water.",
+          "title": "Tomasz Wrona's keepsake",
+          "want": "Tomasz Wrona wants something back.",
           "room": "lodge_bar",
-          "item": "lodge_q_tide",
-          "handOver": "Give Tomasz the tide table?",
-          "steps": [
-            {
-              "kind": "unlocked",
-              "id": "wrona_tablet_case",
-              "label": "Open the tablet case"
-            },
-            {
-              "kind": "unlocked",
-              "id": "wrona_tablet",
-              "label": "Unlock the tablet"
-            }
-          ],
+          "relic": true,
           "cells": {
             "0": [
               "B"
@@ -7131,6 +7119,7 @@ CREDITS
             { "type": "unlock_door", "room_id": "lodge_undercroft" },
             { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.pq_ded_l_wrona_tool === true" },
             { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
+            { "type": "hint", "title": "The sea door", "message": "Tomasz Wrona left the door to the sea steps unlocked, off the terrace.", "condition": "globalVars.pq_ded_l_wrona_tool === true" },
 <% if fb_doormen >= 1 %>            { "type": "reveal_hostiles", "npcs": [<%= (1..fb_doormen).map { |i| %Q("ded_l_robed_doorman_#{i}") }.join(', ') %>], "condition": "<%= fedgate.call('globalVars.lodge_stair_held === true') %>" },
             { "type": "hint", "title": "The stair", "message": "Two robed doormen hold the foot of the vestry stair. They do not follow you up the stair: step back into the vestry to catch your breath.", "condition": "<%= fedgate.call('globalVars.lodge_stair_held === true') %>" },
 <% end %>          { "type": "reveal_hostiles", "npcs": ["ded_l_deep_1"], "condition": "<%= fedgate.call('globalVars.pq_finale_tier >= 1 || globalVars.pq_altar_waves >= 1') %>" },
@@ -7205,11 +7194,11 @@ CREDITS
             "beaten": "Tomasz Wrona was one of the circle. You said so to their face, and won the fight.",
             "wronged": "You wrongly knocked out Tomasz Wrona. He won't sit at the bar with you again.",
             "handed_cultist": "Tomasz Wrona had your help, and used it for the rite.",
-            "helped_innocent": "Tomasz Wrona got home safe, with the right tide for his next ship.",
+            "helped_innocent": "Tomasz Wrona got his keepsake back, and went home safe.",
             "standing": "Tomasz Wrona was still in the circle at the end.",
             "standing_downed": "Tomasz Wrona joined the rite, and you put him down there.",
             "untouched": "Tomasz Wrona was left alone.",
-            "errand_open": "Tomasz Wrona went back to work still locked out of his tablet."
+            "errand_open": "Tomasz Wrona went home without his keepsake."
           },
           "ded_l_hargreaves": {
             "beaten": "Mei Lin Hargreaves was one of the circle. You said so to their face, and won the fight.",
@@ -7327,7 +7316,7 @@ CREDITS
         },
         "askCap": { "perSpeaker": 3 },
         "questConfirm": "vouch",
-        "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle", "ded_l_menon": "lodge_mark_ded_l_menon", "ded_l_oduya": "oduya_trace" },
+        "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle", "ded_l_menon": "lodge_mark_ded_l_menon", "ded_l_oduya": "oduya_trace", "ded_l_wrona": "lodge_mark_ded_l_wrona" },
         "tiles": { "location": 1, "interests": 2, "belongings": 2 },
         "clues": {
           "key_tide": {"text": "Was down at the quay steps.", "said": "Down at the quay steps, late on.", "x": "the quay steps"},
@@ -8377,7 +8366,6 @@ CREDITS
     "pq_ded_l_wrona_handed": false,
     "pq_ded_l_wrona_revealed": false,
     "pq_ded_l_wrona_seen": false,
-    "pq_ded_l_wrona_taken": false,
     "pq_ded_l_wrona_refused": "",
     "pq_ded_l_quayle_ready": false,
     "pq_ded_l_menon_ready": false,
@@ -8387,7 +8375,6 @@ CREDITS
     "pq_ded_l_quayle_early": false,
     "pq_ded_l_menon_early": false,
     "pq_ded_l_oduya_early": false,
-    "pq_ded_l_wrona_early": false,
     "pq_ded_l_hargreaves_early": false,
     "pq_ded_l_steward_ready": false,
     "pq_ded_l_barman_ready": false,
@@ -8493,6 +8480,7 @@ CREDITS
     "se_intel_lodge_ask_ded_l_hargreaves": false,
     "se_intel_lodge_mark_ded_l_quayle": false,
     "se_intel_lodge_mark_ded_l_menon": false,
+    "se_intel_lodge_mark_ded_l_wrona": false,
     "ded_l_quayle_heard": false,
     "ded_l_menon_heard": false,
     "ded_l_oduya_heard": false,
@@ -8541,10 +8529,6 @@ CREDITS
     "ded_l_wrona_caught_n": 0,
     "ded_l_wrona_caught_at": 0,
     "ded_l_wrona_show_refused": false,
-    "ded_l_wrona_gossip_refused": false,
-    "lodge_harbour_name_seen": false,
-    "wrona_trick_done": false,
-    "wrona_trick_won": false,
     "lodge_wrona_trick_failed": false,
     "lodge_gwen_warned_harbour": false,
     "lodge_bar_tabs_read": false,
@@ -9021,16 +9005,6 @@ CREDITS
       "actions": [
         { "type": "add_capture", "capture": { "targetId": "lodge_traffic_raffle", "kind": "traffic", "roleLabel": "A raffle volunteer's device", "note": "Raffle sign-in page, sent as plain text: user raffle-test and its password, readable. (A test account, switched off after setup.)" } },
         { "type": "add_capture", "capture": { "targetId": "lodge_traffic_bank", "kind": "traffic", "roleLabel": "A raffle volunteer's device", "note": "Bank page: scrambled, nothing readable." } }
-      ]
-    },
-    {
-      "id": "t_lodge_wrona_warns_gwen",
-      "_why": "slice 5: after a failed harbour-office pretext Tomasz walks to Gwen and warns her: -10 with Gwen, one stage at most, once, and nothing if she is already Cold or Burned. The kind check keeps an open_room trip out.",
-      "on": "npc_visit_done:ded_l_wrona",
-      "where": { "kind": "visit" },
-      "condition": "globalVars.lodge_wrona_trick_failed === true && globalVars.ded_l_steward_cold !== true && globalVars.ded_l_steward_burned !== true",
-      "actions": [
-        { "type": "influence", "npc": "ded_l_steward", "delta": -10, "reason": "warned", "once": "lodge_gwen_warned_harbour", "oneStage": true }
       ]
     },
     {
@@ -10589,25 +10563,25 @@ CREDITS
       "_why": "CULT_PENALTY §3 beat 5: the cutscene's last line (or a fallback timer) sets lodge_lost; the hidden LOST task completes (the server checks lodge_fed) and skips the gate tasks, so the aim concludes and the LOST music event takes the screen.",
       "actions": [ { "type": "complete_task", "taskId": "lodge_rite_lost" } ]
     },
-    {"id": "t_lodge_eddie_go_met", "on": "global_variable_changed:lodge_eddie_met", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}], "_why": "EH early fights (PLAN 11, 11b): Eddie leaves the bar for the terrace once met AND (Wrona's errand taken OR any errand handed in). room_entered re-checks server-written hand-ins."},
-    {"id": "t_lodge_eddie_go_taken", "on": "global_variable_changed:pq_ded_l_wrona_taken", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
-    {"id": "t_lodge_eddie_go_quayle_handed", "on": "global_variable_changed:pq_ded_l_quayle_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
-    {"id": "t_lodge_eddie_go_menon_handed", "on": "global_variable_changed:pq_ded_l_menon_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
-    {"id": "t_lodge_eddie_go_oduya_handed", "on": "global_variable_changed:pq_ded_l_oduya_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
-    {"id": "t_lodge_eddie_go_wrona_handed", "on": "global_variable_changed:pq_ded_l_wrona_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
-    {"id": "t_lodge_eddie_go_hargreaves_handed", "on": "global_variable_changed:pq_ded_l_hargreaves_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
-    {"id": "t_lodge_eddie_go_steward_handed", "on": "global_variable_changed:pq_ded_l_steward_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
-    {"id": "t_lodge_eddie_go_barman_handed", "on": "global_variable_changed:pq_ded_l_barman_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_met", "on": "global_variable_changed:lodge_eddie_met", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}], "_why": "EH early fights (PLAN 11, 11b): Eddie leaves the bar for the terrace once met AND (Wrona has asked for his keepsake OR any errand handed in). room_entered re-checks server-written hand-ins."},
+    {"id": "t_lodge_eddie_go_taken", "on": "global_variable_changed:pq_ded_l_wrona_wants", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_quayle_handed", "on": "global_variable_changed:pq_ded_l_quayle_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_menon_handed", "on": "global_variable_changed:pq_ded_l_menon_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_oduya_handed", "on": "global_variable_changed:pq_ded_l_oduya_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_wrona_handed", "on": "global_variable_changed:pq_ded_l_wrona_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_hargreaves_handed", "on": "global_variable_changed:pq_ded_l_hargreaves_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_steward_handed", "on": "global_variable_changed:pq_ded_l_steward_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_barman_handed", "on": "global_variable_changed:pq_ded_l_barman_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_eddie_go_case", "_why": "Opening the terrace case after meeting Eddie sends him out, with no quest taken.", "on": "global_variable_changed:lodge_wrona_case_opened", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_eddie_met === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_eddie_go_case_met", "_why": "The case was opened first: meeting him sends him out, as the handler text says.", "on": "global_variable_changed:lodge_eddie_met", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
-    {"id": "t_lodge_eddie_go_room", "on": "room_entered", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
+    {"id": "t_lodge_eddie_go_room", "on": "room_entered", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_wants && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_eddie_below", "_why": "Gone below: Eddie is gone from both rooms and never walks again.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_left_bar", "value": true}, {"type": "set_global", "key": "lodge_eddie_gone", "value": true}, {"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_pc_terrace_off", "_why": "EH early fights: where the player is. Bare room_entered fires before room_entered:<id>, so the terrace one wins.", "on": "room_entered", "once": false, "actions": [{"type": "set_global", "key": "lodge_pc_on_terrace", "value": false}]},
     {"id": "t_lodge_pc_terrace_on", "on": "room_entered:lodge_terrace", "once": false, "actions": [{"type": "set_global", "key": "lodge_pc_on_terrace", "value": true}]},
     {"id": "t_lodge_wrona_case_opened", "on": "item_unlocked", "where": {"itemId": "wrona_tablet_case"}, "once": true, "actions": [{"type": "set_global", "key": "lodge_wrona_case_opened", "value": true}]},
     {"id": "t_lodge_deep_a_case", "_why": "Case opened with Eddie outside: the change starts once the player is idle (lodge_deep_a_armed_t waits).", "on": "item_unlocked", "where": {"itemId": "wrona_tablet_case"}, "once": true, "condition": "globalVars.lodge_eddie_out && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.lodge_deep_a_turned", "actions": [{"type": "set_global", "key": "lodge_deep_a_armed", "value": true}]},
-    {"id": "t_lodge_deep_a_entry", "_why": "Onto the terrace with Eddie out, and Wrona's errand not taken or the case already opened: start a few seconds later.", "on": "room_entered:lodge_terrace", "once": true, "condition": "globalVars.lodge_eddie_out && !globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below && !globalVars.deduction_closed || globalVars.lodge_eddie_out && globalVars.lodge_wrona_case_opened && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_deep_a_entry", "value": true}]},
-    {"id": "t_lodge_deep_a_entry_out", "_why": "The same when the player is already on the terrace as he comes out.", "on": "global_variable_changed:lodge_eddie_out", "once": true, "condition": "globalVars.lodge_eddie_out && globalVars.lodge_pc_on_terrace && !globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below && !globalVars.deduction_closed || globalVars.lodge_eddie_out && globalVars.lodge_pc_on_terrace && globalVars.lodge_wrona_case_opened && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_deep_a_entry", "value": true}]},
+    {"id": "t_lodge_deep_a_entry", "_why": "Onto the terrace with Eddie out: start a few seconds later.", "on": "room_entered:lodge_terrace", "once": true, "condition": "globalVars.lodge_eddie_out && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_deep_a_entry", "value": true}]},
+    {"id": "t_lodge_deep_a_entry_out", "_why": "The same when the player is already on the terrace as he comes out.", "on": "global_variable_changed:lodge_eddie_out", "once": true, "condition": "globalVars.lodge_eddie_out && globalVars.lodge_pc_on_terrace && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_deep_a_entry", "value": true}]},
     {"id": "t_lodge_eddie_badge_ko", "on": "global_variable_changed:lodge_ko_deep_a", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
     {"id": "t_lodge_eddie_badge_below", "_why": "Gone below after meeting him but before the change: his badge lies on the terrace.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_eddie_met && !globalVars.lodge_deep_a_turned", "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
     {"id": "t_lodge_early_deep_b", "_why": "EH early fights B: on the first entry it is already standing at the far wall; grace and distance give the beat. Globals keep a reload from revealing it twice.", "on": "room_entered:lodge_cloakroom", "once": true, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.lodge_deep_b_seen && !globalVars.lodge_ko_deep_b", "actions": [{"type": "set_global", "key": "lodge_deep_b_seen", "value": true}, {"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_b"]}]},
