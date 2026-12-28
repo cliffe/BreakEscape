@@ -851,7 +851,7 @@ v_small_key = lambda do |id, name, pins, obs, x, y|
 end
 # Samira's and Grace's desks hold the no-tool way into their break-ins (review B2): her bag's key, her chest's PIN.
 v_desk = lambda do |g, x, y, contents|
-  v_box.call('safe', "desk_#{g}", "#{v_first[g]}'s desk", 'exec_desk_drawer1', x, y,
+  v_box.call('safe', "desk_#{g}", "#{v_first[g]}'s desk", 'eh_lodge_writing_desk', x, y,
              "#{v_first[g]}'s desk drawer. It is not locked.", contents)
 end
 # A relic (README "Relic quests"): one id, one picture for the room and the bag. Never notes, never used up.
@@ -1057,7 +1057,7 @@ v_objs = {
     v_small_key.call('hatch_key', 'Small key on a nail', v_hatch_pins, 'A small key on a nail, with a paper tag: HATCH.', 6.2, 7)
   ],
   'room_15' => [
-    v_desk.call('samira', 2.4, 2.4, [v_small_key.call('samira_bag_key', 'Small key with a luggage tag', v_bag_pins,
+    v_desk.call('samira', 2.4, 1.75,[v_small_key.call('samira_bag_key', 'Small key with a luggage tag', v_bag_pins,
                                                       'A small key on a luggage tag: "Bag. S.H."', 0, 0).tap { |k| k.delete('position') }]),
     v_note.call('luggage_tag', "Samira's spare luggage tag", "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: #{v_samira_mail}", "A spare luggage tag with Samira's name on it.", 6.6, 3)
   ],
@@ -1065,7 +1065,7 @@ v_objs = {
     v_note.call('bag_lid', 'Camera bag lid', "Written inside the lid in marker:\nRHYS'S PHONE PIN #{v_rhys_phone}", 'The lid of an empty camera bag.', 6.6, 3)
   ],
   'room_17' => [
-    v_desk.call('grace', 2.4, 2.4, [{ 'type' => 'notes', 'id' => 'grace_chest_note', 'name' => 'Note in the drawer', 'takeable' => true,
+    v_desk.call('grace', 2.4, 1.75,[{ 'type' => 'notes', 'id' => 'grace_chest_note', 'name' => 'Note in the drawer', 'takeable' => true,
                                       'readable' => true, 'noticeStyle' => 'paper', 'observations' => 'A folded note in Grace\'s hand.',
                                       'text' => "Sample chest: #{v_grace_chest}" }]),
     v_note.call('case_label', 'Label on a sample case', "G. ADEYEMI\nLaptop password (I keep forgetting): #{v_grace_laptop}", 'A sticky label on an empty sample case.', 6.6, 3)
@@ -1089,6 +1089,33 @@ v_clue_objs.each do |id, (_g, _cell, where, name, obs, authored)|
   else
     holder = v_objs.values.flatten.find { |o| o['id'] == where } or raise "no container #{where}"
     holder['contents'] << note
+  end
+end
+# RD1: the guest rooms' furniture, added after every clue object so no clue's place in its list moves. The same pieces
+# in each room (bed, bedside table, chest of drawers, chair), laid out a little differently. Only the bed can be
+# tapped; the rest is decor that a tap passes over (interactable false, no observations). Top-left in tiles. Both possible door
+# columns (x 1-2 and 8-9) and the tiles inside them stay clear, and 15 and 16 keep above y 4, under the Landing wall.
+v_furn_bed = ->(room, x, y) do
+  v_at.call({ 'type' => 'notes', 'id' => "#{room}_bed", 'name' => 'Bed', 'takeable' => false, 'sprite' => 'hotel_bed1',
+              'observations' => 'A hotel bed, made up.' }, x, y)
+end
+v_furn = ->(room, piece, name, art, x, y) do
+  v_at.call({ 'type' => art, 'id' => "#{room}_#{piece}", 'name' => name, 'takeable' => false, 'interactable' => false,
+              'sprite' => art }, x, y)
+end
+{
+  'room_15' => [['chair', 'eh_lodge_snug_chair_e', 1.75, 1.75], ['bedside', 'eh_lodge_side_table', 3.95, 1.6],
+                ['bed', nil, 5.0, 1.85], ['drawers', 'eh_lodge_filing_cabinet_oak', 7.4, 1.25]],
+  'room_16' => [['chair', 'eh_lodge_snug_chair_e', 2.2, 1.75], ['bed', nil, 3.1, 1.85],
+                ['bedside', 'eh_lodge_side_table', 4.25, 1.6], ['drawers', 'eh_lodge_filing_cabinet_oak', 7.4, 1.25]],
+  'room_17' => [['drawers', 'eh_lodge_filing_cabinet_oak', 1.25, 1.25], ['chair', 'eh_lodge_snug_chair_w', 3.85, 1.85],
+                ['bed', nil, 4.6, 1.85], ['bedside', 'eh_lodge_side_table', 5.75, 1.6]],
+  'room_18' => [['drawers', 'eh_lodge_filing_cabinet_oak', 2.75, 1.25], ['chair', 'eh_lodge_snug_chair_e', 3.7, 1.85],
+                ['bedside', 'eh_lodge_side_table', 4.3, 1.6], ['bed', nil, 5.4, 1.85]]
+}.each do |room, pieces|
+  pieces.each do |piece, art, x, y|
+    names = { 'chair' => 'Chair', 'bedside' => 'Bedside table', 'drawers' => 'Chest of drawers' }
+    v_objs[room] << (piece == 'bed' ? v_furn_bed.call(room, x, y) : v_furn.call(room, piece, names[piece], art, x, y))
   end
 end
 %>
@@ -1316,7 +1343,12 @@ end
             { "type": "confirm_action", "text": "Go to bed? The evening ends when you lie down. After that you can't knock anyone out, so be sure you're done.",
               "confirmLabel": "Go to bed", "cancelLabel": "Not yet",
               "onConfirm": [ { "type": "set_global", "key": "pq_last_bell", "value": true } ] }
-          ] }
+          ] },
+        <%# RD1: furniture a tap passes over (interactable false, no observations), clear of both possible door columns. %>
+        { "type": "eh_lodge_filing_cabinet_oak", "id": "room_12_drawers", "name": "Chest of drawers", "takeable": false,
+          "interactable": false, "sprite": "eh_lodge_filing_cabinet_oak", "position": { "x": 2.8, "y": 1.25 } },
+        { "type": "eh_lodge_side_table", "id": "room_12_bedside", "name": "Bedside table", "takeable": false,
+          "interactable": false, "sprite": "eh_lodge_side_table", "position": { "x": 5.15, "y": 1.75 } }
       ]
     },
     "room_15": { <%= v_door.call('15 (Samira Haddad)', '"south": "landing_1"') %>, "objects": <%= v_objs['room_15'].to_json %> },
