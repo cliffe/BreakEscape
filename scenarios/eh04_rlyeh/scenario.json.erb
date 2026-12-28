@@ -273,7 +273,17 @@ v_roles = [
     "r_wronged_n": 0,
     "r_standing_n": 0,
     "r_altar_n": 0,
-    "r_rite_stopped": ""
+    "r_rite_stopped": "",
+    "s_door_shown": false,
+    "s_door_ajar": false,
+    "s_door_opening": false,
+    "s_door_gaping": false,
+    "s_door_full": false,
+    "doom_level": 20,
+    "doom_threshold_ajar": false,
+    "doom_threshold_opening": false,
+    "doom_threshold_gaping": false,
+    "doom_threshold_rite": false
   },
   "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
   "tutorial": { "casebook": { "clueFacts": ["tc_solheim_interests_0", "tc_brooks_interests_0", "tc_bell_interests_0", "tc_ito_interests_0", "tc_karimi_interests_0"] } },
@@ -498,6 +508,10 @@ v_tc = {
                 'engine_room' => 'the engine room', 'brig' => 'the brig', 'open_deck' => 'the open deck',
                 'basin' => 'the basin', 'square' => 'the square', 'lab_hut' => 'the lab hut', 'door_steps' => 'the Door steps' },
   'askCap' => { 'perSpeaker' => 3 },
+  # The Door (METER_PLAN_eh04_V3 s2): server-run threat sources. Repeats in doom.sources cover every charge (TC11).
+  'askCost' => { 'doomSource' => 'ask_noticed' },
+  'breakInCost' => { 'doomSource' => 'break_in' },
+  'earlyCatch' => { 'doomSource' => 'early_catch' },
   # Scoring (README "Scoring and the early catch"): the server ticks these seven at the end, nothing else may. Five
   # calls (14 each), every cultist stopped with nobody else hurt and the Door shut (15 each). With no cultist
   # stopped the ending is lost.
@@ -628,7 +642,7 @@ v_case = {
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
     # Kits: six rounds, none to be had on the island. calmTargets unset.
-    'shot' => { 'roundsGlobal' => 'r_rounds', 'rounds' => 6, 'warnGlobal' => 'r_gun_warned' },
+    'shot' => { 'roundsGlobal' => 'r_rounds', 'rounds' => 6, 'warnGlobal' => 'r_gun_warned', 'noiseSource' => 'shot_noise' },
     'solution' => {},
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => "Knock out the cultists. Don't hurt anyone else.", 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure is a cultist. When you are done, sound the muster call on the bridge.',
@@ -637,7 +651,10 @@ v_case = {
       'callWaiting' => "You can sound the muster whenever you like. Any cultist you haven't caught by then stays free.",
       'questInOrder' => '<name> is a cultist.',
       'questNotInOrder' => "<name> isn't a cultist, and trusts you now.",
-      'logPickFound' => 'Where <name> was: <found>.'
+      'logPickFound' => 'Where <name> was: <found>.',
+      # The defaults read badly with "The Door" in them (METER_PLAN_eh04_V3 s2).
+      'askCostLine' => 'Each question opens the Door a little further.',
+      'stayedNoProof' => 'You had no proof on <name>, so the Door stays as it is.'
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -660,6 +677,8 @@ v_case = {
       'finaleRoom' => 'run_deck',
       # The server unlocks run_deck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'run_deck' }] },
+      # A lost fight opens the Door further (the lost_fight source, server-run).
+      'onLost' => [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
       'finaleGlobals' => { 'rlyeh_grade' => 'grade', 'rlyeh_lost_ids' => 'lost_ids', 'r_wronged_n' => 'wronged', 'r_standing_n' => 'standing', 'r_altar_n' => 'altar',
                            'r_rite_stopped' => 'rite_stopped' },
       'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
@@ -1426,6 +1445,51 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "The city has gone back under the sea. Nobody types the word any more. SAFETYNET still checks, most mornings.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" }
       ] }
   ] },
+
+<%# ===== The Door (METER_PLAN_eh04_V3, B1 and B6): noise has a price the player can see. No drift: a quiet player %>
+<%# never fills it. Every source but seen_fight is server-run (askCost, breakInCost, shot noise, accusation.onLost, %>
+<%# earlyCatch). A full bar opens the rite (no X); it is never a loss. Bands hold 8 characters. The marks latch %>
+<%# s_door_ajar, s_door_opening, s_door_gaping and s_door_full for the room lighting variants (B3) and the closing card. %>
+<%# showWhen is set when the opening chat closes (B4). %>
+  "doom": {
+    "label": "The Door",
+    "description": "How far the Door up the steps has opened. Questions, break-ins and noise open it further.",
+    "style": "tide",
+    "max": 100,
+    "start": 20,
+    "showWhen": "s_door_shown",
+    "hideLabelsUntilNear": false,
+    "display": { "format": "band", "bands": [
+      { "from": 0, "label": "Shut" }, { "from": 35, "label": "Ajar" }, { "from": 55, "label": "Opening" },
+      { "from": 80, "label": "Gaping" }, { "from": 100, "label": "Open" }
+    ] },
+    "strings": { "riseTitle": "The Door opens further", "fallTitle": "The Door eases back", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
+    "riteStrings": { "title": "THE MUSTER", "tide": "The Door: <readout>", "why": "Why the Door moved",
+                     "noCauses": "Nothing you did moved the Door.", "start": "Where it stood when you arrived.",
+                     "go": "GO BELOW", "below": "Any cultist you haven't caught is still free.",
+                     "early": "Too much noise opened the Door all the way, so the captain is sailing now." },
+    "sources": {
+      "ask_noticed": { "amount": 2, "repeat": 15, "reason": "The crew noticed your questions.", "toast": false },
+      "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
+      "seen_fight": { "amount": 3, "repeat": 3, "reason": "The crew saw you fight.", "toast": false },
+      "shot_noise": { "amount": 4, "repeat": 6, "reason": "The shot carried to the Door." },
+      "lost_fight": { "amount": 5, "repeat": 3, "reason": "Word got round that you lost a fight." },
+      "early_catch": { "amount": -4, "repeat": 5, "reason": "Proved and stopped." }
+    },
+    "witness": { "source": "seen_fight", "line": "Someone saw that. Word gets round the ship." },
+    "thresholds": [
+      { "id": "ajar", "at": 35, "label": "Ajar", "icon": "eye", "toast": "The light outside has gone green.",
+        "actions": [ { "type": "set_global", "key": "s_door_ajar", "value": true } ] },
+      { "id": "opening", "at": 55, "label": "Opening", "icon": "eye", "toast": "The captain's cabin lamp has started to fail.",
+        "actions": [ { "type": "set_global", "key": "s_door_opening", "value": true } ] },
+      { "id": "gaping", "at": 80, "label": "Gaping", "icon": "alarm", "toast": "The whole city shook.",
+        "actions": [ { "type": "set_global", "key": "s_door_gaping", "value": true } ] },
+<%# Must sit at max (DB22), trigger "tide": the rite screen opens with no X; GO BELOW stamps the finale as the %>
+<%# muster alarm and GO BELOW would. Dips and the tremor are delayed handler mappings (B4), not threshold actions. %>
+      { "id": "rite", "at": 100, "label": "Open", "icon": "door", "toast": "The Door is open. Muster now.",
+        "actions": [ { "type": "set_global", "key": "s_door_full", "value": true }, { "type": "open_rite", "trigger": "tide" } ] }
+    ]
+  },
 
   "objectives": [
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
