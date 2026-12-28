@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { createFightUi, TRAY_CLASS, TRAY_CLEAR_PX, TRAY_RECHECK_MS, HUD_FADED_CLASS, HUD_FADEIN_CLASS, HUD_FADEIN_MS, SHORT_PAGE_QUERY, CALLOUT_GAP_PX } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
+import { createFightUi, TRAY_CLASS, TRAY_CLEAR_PX, TRAY_RECHECK_MS, HUD_FADED_CLASS, HUD_FADEIN_CLASS, HUD_FADEIN_MS, OBJECTIVES_FADED_CLASS, OBJECTIVES_FADEIN_CLASS, SHORT_PAGE_QUERY, CALLOUT_GAP_PX } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
 import { STATES as S, resolveFightConfig, createCthulhuFight } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 
 console.warn = () => {};
@@ -146,17 +146,17 @@ test('controller: the fight is on after each tick in the room; off when he is do
     const w = fight();
     w.run(100);
     assert.equal(w.f.state() !== S.IDLE, true);
-    assert.deepEqual(w.syncs.at(-1), { fight: true, ending: false });
+    assert.deepEqual(w.syncs.at(-1), { fight: true, ending: false, lost: false });
     w.ko(true); w.run(100);
-    assert.deepEqual(w.syncs.at(-1), { fight: false, ending: false }, 'knocked out');
+    assert.deepEqual(w.syncs.at(-1), { fight: false, ending: false, lost: false }, 'knocked out');
     w.ko(false); w.run(100);
-    assert.deepEqual(w.syncs.at(-1), { fight: true, ending: false }, 'back up');
+    assert.deepEqual(w.syncs.at(-1), { fight: true, ending: false, lost: false }, 'back up');
     w.room('hold'); w.run(100);
-    assert.deepEqual(w.syncs.at(-1), { fight: false, ending: false }, 'left the room');
+    assert.deepEqual(w.syncs.at(-1), { fight: false, ending: false, lost: false }, 'left the room');
     const d = fight({ globals: { v_cthulhu_down: true } });
     d.run(100);
     assert.equal(d.f.state(), S.DOWN);
-    assert.deepEqual(d.syncs.at(-1), { fight: false, ending: false }, 'down: the calm view');
+    assert.deepEqual(d.syncs.at(-1), { fight: false, ending: false, lost: false }, 'down: the calm view');
 });
 
 test('call-out on a short page: right of the player, under the waterline, above the HUD; at the top on tall views', () => {
@@ -182,13 +182,13 @@ test('ending: the HUD fades out for the beats and back in with the calm view; le
     const w = fight({ globals: { v_rams: 3 } });
     w.run(100);
     assert.equal(w.f.state(), S.ENDING);
-    assert.deepEqual(w.syncs.at(-1), { fight: true, ending: true });
+    assert.deepEqual(w.syncs.at(-1), { fight: true, ending: true, lost: false });
     w.run(11000);
     assert.equal(w.f.state(), S.DOWN);
-    assert.deepEqual(w.syncs.at(-1), { fight: false, ending: false }, 'calm view');
+    assert.deepEqual(w.syncs.at(-1), { fight: false, ending: false, lost: false }, 'calm view');
     const l = fight({ globals: { v_rams: 3 } });
     l.run(1000); l.room('hold'); l.run(100);
-    assert.deepEqual(l.syncs.at(-1), { fight: false, ending: false }, 'left mid-ending');
+    assert.deepEqual(l.syncs.at(-1), { fight: false, ending: false, lost: false }, 'left mid-ending');
 });
 
 test('HUD fade: a class on the body, faded in over 600 ms after, at once on destroy', async () => {
@@ -204,6 +204,28 @@ test('HUD fade: a class on the body, faded in over 600 ms after, at once on dest
     ui.sync({ fight: true, ending: true });
     ui.destroy();
     assert.deepEqual([has(HUD_FADED_CLASS), has(HUD_FADEIN_CLASS)], [false, false], 'destroy');
+});
+
+test('lost ram (SEA4): the objectives bar fades with the bottom HUD and comes back the same way, at once on destroy; the normal ending leaves it', async () => {
+    const ui = createFightUi({ doc, scene: page(844, 390) });
+    const has = (c) => doc.body.classList.contains(c);
+    ui.sync({ fight: true, ending: true });
+    assert.deepEqual([has(HUD_FADED_CLASS), has(OBJECTIVES_FADED_CLASS)], [true, false], 'the normal ending: the bar stays');
+    ui.sync({ fight: false, ending: false });
+    ui.sync({ fight: false, ending: false, lost: true });
+    assert.equal(has(OBJECTIVES_FADED_CLASS), false, 'only with the ending switch');
+    ui.sync({ fight: true, ending: true, lost: true });
+    assert.deepEqual([has(HUD_FADED_CLASS), has(OBJECTIVES_FADED_CLASS)], [true, true], 'the lost ram: both out');
+    const css = doc.getElementById('cthulhu-fight-style').textContent;
+    assert.ok(css.includes('body.cthulhu-objectives-faded .objectives-panel:not(.objectives-sheet) { opacity: 0 !important; transition: opacity 600ms ease; }'));
+    assert.ok(css.includes('body.cthulhu-objectives-faded .objectives-panel:not(.objectives-sheet) * { pointer-events: none !important; }'), 'faded, it takes no tap');
+    ui.sync({ fight: false, ending: false, lost: false });
+    assert.deepEqual([has(HUD_FADED_CLASS), has(HUD_FADEIN_CLASS), has(OBJECTIVES_FADED_CLASS), has(OBJECTIVES_FADEIN_CLASS)], [false, true, false, true], 'back the same way');
+    await new Promise((r) => setTimeout(r, HUD_FADEIN_MS + 50));
+    assert.deepEqual([has(HUD_FADEIN_CLASS), has(OBJECTIVES_FADEIN_CLASS)], [false, false], 'no lasting transition on either');
+    ui.sync({ fight: true, ending: true, lost: true });
+    ui.destroy();
+    assert.deepEqual([has(HUD_FADED_CLASS), has(HUD_FADEIN_CLASS), has(OBJECTIVES_FADED_CLASS), has(OBJECTIVES_FADEIN_CLASS)], [false, false, false, false], 'destroy');
 });
 
 test('call-out while the HUD is faded: may go down to 8 px above the bottom', () => {

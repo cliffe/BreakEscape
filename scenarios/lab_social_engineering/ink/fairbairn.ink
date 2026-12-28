@@ -46,9 +46,9 @@ Gareth Fairbairn: We weren't introduced properly. Gareth. Forty years I've had t
 - else:
     Gareth Fairbairn: {&Yes?|Something else?|I'm just watching, carry on.}
 }
-+ {roe_signed and signed_scene and not report_filed} [You trust us with your staff, then?]
+* {roe_signed and signed_scene and not report_filed} [You trust us with your staff, then?]
     -> trust
-+ {not roe_signed} [Why bring in a firm to attack your own people?]
+* {not roe_signed} [Why bring in a firm to attack your own people?]
     -> why
 + [I'll leave you to it.]
     #exit_conversation

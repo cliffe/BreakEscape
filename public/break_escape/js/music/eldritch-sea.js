@@ -18,6 +18,7 @@
  * Harness (frames, contact sheet, timings): tmp/handover/be0-credits/harness/render.mjs in the main checkout.
  */
 import { hash, smooth } from '../systems/cthulhu-scenery.js';
+import { MARK_STAMPS, MARK_CHAINS } from '../systems/atmosphere/sea-marks.js';
 
 export const BLOCK = 2;                 // the smallest block: screen px per scene px on phones and small laptops
 export const MAX_SCENE_PX = 250000;     // the block grows until the scene is no bigger than this (1080p: 640x360)
@@ -76,7 +77,7 @@ const FLOOR = Object.freeze({ bass: 0.3, high: 0.1, loud: 0.26 });
 export function createSeaState() {
     return {
         t: 0,
-        swell: builtInSwell(0), glint: 0.15, rain: 0.06, cloud: 0.3, mist: 0.5, loud: 0, slowLoud: 0, storm: 0,
+        swell: builtInSwell(0), glint: 0.15, rain: 0.06, cloud: 0.3, mist: 0.5, loud: 0, slowLoud: 0, storm: 0, bite: 0,
         ceilBass: CEIL0.bass, ceilHigh: CEIL0.high, ceilLoud: CEIL0.loud, live: 0, liveMs: 0,
         quietMs: 0, strikeAt: -Infinity, strikes: 0, shapeAt: -Infinity, head: 0,
     };
@@ -116,14 +117,20 @@ export function stepSea(state, raw, dtMs, { reduced = false } = {}) {
     s.glint = ease(s.glint, glintT, dt, glintT > s.glint ? 350 : 1100);
     // Rain: overall loudness; a quiet passage nearly clears. With no music, a thin drizzle comes and goes.
     const drizzle = 0.06 + 0.05 * Math.sin(s.t / 23000 * 2 * Math.PI);
-    const rainMusic = 0.02 + 0.98 * smooth((lN - 0.32) / 0.58);
+    const rainMusic = 0.02 + 0.98 * smooth((lN - 0.32) / 0.58) * (0.45 + 0.55 * smooth((s.bite - 0.15) / 0.6));
     const rainT = drizzle + (rainMusic - drizzle) * L;
     s.rain = ease(s.rain, rainT, dt, rainT > s.rain ? 2000 : 3200);
     s.loud = ease(s.loud, lN * L, dt, lN * L > s.loud ? 300 : 1500);
     s.slowLoud = ease(s.slowLoud, s.loud, dt, 8000);
     // Storm: how loud the passage is, eased over seconds so the sea breathes with the music and never beats with it.
     // It drives the big rolling swell, the spindrift, the rain's slant and how far the wash runs up the shingle.
-    const stormT = smooth((lN - 0.42) / 0.4) * L;
+    // Bite: how much of the time the highs sit near their own peak, eased over seconds. The calm sea tracks keep their
+    // highs low most of the time (median about half their peak); the threat tracks hold them near it. Loudness alone
+    // cannot tell the two apart once each has set its own ceiling, so the storm and the rain take bite into account.
+    const biteT = smooth((hN - 0.3) / 0.38) * L;
+    s.bite = ease(s.bite, biteT, dt, 2000);
+    const bite = 0.15 + 0.85 * s.bite;
+    const stormT = smooth((lN - 0.42) / 0.4) * L * bite;
     s.storm = ease(s.storm, stormT, dt, stormT > s.storm ? 3500 : 7000);
     s.quietMs = (L < 0.5 || lN < 0.3) ? s.quietMs + dt : 0;
 
@@ -247,37 +254,49 @@ export function headsAt(tMs, out) {
 }
 
 // ---- palette --------------------------------------------------------------------------------------------------------
+// Drawn the way the lodge quay's water is drawn (tmp/handover/be0-sea-style/STYLE.md): flat tones from one short
+// ladder, no dither, no per-pixel noise; ripples are whole marks copied from the lodge sea's PixelLab loop
+// (systems/atmosphere/sea-marks.js); the water holds each picture for 125 ms (8 steps a second) and the shore lap
+// for 167 ms, as the lodge's loops do. Rain and the Deep Ones move smoothly over it.
 
 /** 0xRRGGBB as an ImageData pixel (little-endian 0xAABBGGRR). */
 export function px32(rgb) {
     return (0xff000000 | ((rgb & 0xff) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 0xff)) >>> 0;
 }
-// Sea, dark to light: slate blue-green of the quay picture's water, then crest, moonlit crest, foam
-export const SEA_RAMP = [0x04070a, 0x070c11, 0x0a1117, 0x0d161d, 0x111b23, 0x151f28, 0x19252e, 0x1e2c35, 0x26363f,
-    0x31434b, 0x45585e, 0x63777a, 0x93a5a4, 0xc9d4d0].map(px32);
-// Sky, dark to light: night blue, then horizon haze
-export const SKY_RAMP = [0x04060a, 0x06090e, 0x080c13, 0x0b1018, 0x0e141d, 0x111823, 0x151d29, 0x1a2330, 0x212b38,
-    0x293442, 0x323e4c].map(px32);
+// The lodge sea's ladder: seven base bands (0-6, darkest first), then its four mark tones (7-10)
+export const WATER_RGB = Object.freeze([0x05090f, 0x070d14, 0x091018, 0x0c141d, 0x0e1821, 0x111c26, 0x13202a,
+    0x152633, 0x213e4d, 0x2d4a5a, 0x3e6274]);
+// The lodge channel's broken water: dim streak ends, streaks, lit streaks, a pixel or two near white
+export const FOAM_RGB = Object.freeze([0x35565f, 0x6f939c, 0x8cb0ba, 0xb6d2d8]);
+// Sky, dark to light: seven flat bands, night blue to the horizon haze
+export const SKY_RGB = Object.freeze([0x04070b, 0x070b11, 0x0a0f17, 0x0e141e, 0x131a26, 0x19212f, 0x212a39]);
+const WATER = WATER_RGB.map(px32), FOAM = FOAM_RGB.map(px32), SKY = SKY_RGB.map(px32);
+const GAP = px32(0x0b1c25);                    // the dark between foam streaks
 const MOON = [0x6e7468, 0x8d9284, 0xadb09f, 0xcfcfbb].map(px32);
-const CLOUD = [0x05080c, 0x080c12, 0x0c1118, 0x121923, 0x1d2734, 0x2f3c49, 0x46525c].map(px32);
-const MIST = [0x26313c, 0x34404b, 0x45515b, 0x58636b].map(px32);
+const CLOUD = [0x070a10, 0x0c1119, 0x141b25, 0x222c38, 0x3a4652].map(px32);
+const MIST = [0x1e2833, 0x2a3540, 0x38444f].map(px32);
 const LAND = [0x020305, 0x05070b, 0x0b0f15].map(px32);
 const LAMP = [0x4a3418, 0x9a6a2c, 0xe0aa58].map(px32);
 const SHORE = [0x040508, 0x07090d, 0x0b0e13, 0x10141a, 0x171d24, 0x232c35].map(px32);
 const STAR = px32(0x8a96a0), STAR_DIM = px32(0x3e4854);
 const EYE = [0x5a6236, 0x9aa25c, 0xd0cc84].map(px32);   // a sickly pale yellow, never white
 const HEAD = [0x020406, 0x070c10, 0x0e161c, 0x18242b, 0x2a3a40].map(px32);
-const RAIN_RGB = [0x5a6874, 0x7a8a96, 0xa2b0b8];
+const RAIN = [0x2c3843, 0x47545f, 0x66747e].map(px32);   // far, mid, near: solid, no blending
+// A mark's tone codes 1-5 (the sheet's #091018 #152633 #213e4d #2d4a5a #3e6274): open sea, the moon's path, its middle
+const MARK_PX = [0, WATER[2], WATER[7], WATER[8], WATER[9], WATER[10]];
+const MOON_PX = [0, WATER[7], WATER[9], WATER[10], FOAM[1], FOAM[2]];
+const MOON_PX_C = [0, WATER[8], WATER[10], FOAM[1], FOAM[2], FOAM[3]];
+const FAR_PX = [0, WATER[3], WATER[7], WATER[7], WATER[8], WATER[9]];   // far out: one step dimmer, no glint
 
-const BAYER = new Float32Array([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16));
 const LUT_N = 4096, LUT_MASK = LUT_N - 1, LUT_K = LUT_N / (2 * Math.PI);
 const SIN = new Float32Array(LUT_N);
 for (let i = 0; i < LUT_N; i++) SIN[i] = Math.sin(i / LUT_K);
 const sinL = (p) => SIN[(p * LUT_K | 0) & LUT_MASK];
 const QUARTER = LUT_N >> 2;            // cosine is the sine a quarter of the table on
+export const WATER_FPS = 8, SHORE_FPS = 6;
 
 // Swell trains: wavenumber, direction (x, z), angular speed (rad/s), share of the swell. The long one rolls straight
-// in (the near swell); the shorter ones cross it (the far sea's texture).
+// in and draws the sea's bands; the other two only decide how much a Deep One is hidden.
 const WAVES = [
     [7, 0.1, 1.0, 0.7, 1.0],
     [9, -0.5, 0.86, 1.05, 0.42],
@@ -297,6 +316,17 @@ export function wavePhase(n, xInv, zw, t) {
 
 // ---- shapes built once ----------------------------------------------------------------------------------------------
 
+// The lodge's marks, unpacked: each stamp's tone codes as bytes; each chain a mark's life, one stamp a step.
+const STAMPS = MARK_STAMPS.map(([sw, sh, s]) => ({ w: sw, h: sh, px: Uint8Array.from(s, (c) => +c) }));
+const CHAINS = MARK_CHAINS;              // narrowest first
+const CHAIN_W = Int16Array.from(CHAINS, (c) => c.w);
+/** How many chains (from the narrowest) are no wider than maxW. */
+function chainsUpTo(maxW) {
+    let n = 0;
+    while (n < CHAINS.length && CHAIN_W[n] <= maxW) n++;
+    return Math.max(1, n);
+}
+
 // A tileable fractal value-noise sheet (clouds, mist), built on first use: wide cells across, few down, so the banks
 // it makes are long and flat with ragged edges from the fine octaves.
 const NT_W = 1024, NT_H = 128, NT_MASK = NT_W - 1;
@@ -304,7 +334,7 @@ let NOISE = null;
 function noiseTex() {
     if (NOISE) return NOISE;
     NOISE = new Float32Array(NT_W * NT_H);
-    const OCT = [[10, 2, 0.5], [24, 4, 0.26], [56, 9, 0.14], [128, 18, 0.07], [256, 36, 0.035]];
+    const OCT = [[10, 2, 0.55], [24, 4, 0.28], [56, 9, 0.1]];
     let tot = 0;
     for (const o of OCT) tot += o[2];
     for (let o = 0; o < OCT.length; o++) {
@@ -323,35 +353,6 @@ function noiseTex() {
         }
     }
     return NOISE;
-}
-
-// Two tileable noise sheets for storm foam, square cells so a clump is as tall as it is wide whatever the depth:
-// FOAM_C the clumps (cells ~1/16 of the sheet, finer octaves rag their edges), FOAM_H the lace (small holes).
-const FT_N = 256, FT_MASK = FT_N - 1;
-let FOAM_C = null, FOAM_H = null;
-function foamTex() {
-    if (FOAM_C) return;
-    const sheet = (oct, seed) => {
-        const out = new Float32Array(FT_N * FT_N);
-        let tot = 0;
-        for (const o of oct) tot += o[1];
-        for (let o = 0; o < oct.length; o++) {
-            const [c, wt] = oct[o];
-            for (let y = 0; y < FT_N; y++) {
-                const fy = y * c / FT_N, iy = Math.floor(fy), sy = smooth(fy - iy), j0 = iy % c, j1 = (iy + 1) % c;
-                for (let x = 0; x < FT_N; x++) {
-                    const fx = x * c / FT_N, ix = Math.floor(fx), sx = smooth(fx - ix), i0 = ix % c, i1 = (ix + 1) % c;
-                    const a = hash(i0 * 257 + j0, seed + o), b = hash(i1 * 257 + j0, seed + o);
-                    const cc = hash(i0 * 257 + j1, seed + o), d = hash(i1 * 257 + j1, seed + o);
-                    const top = a + (b - a) * sx, bot = cc + (d - cc) * sx;
-                    out[y * FT_N + x] += (top + (bot - top) * sy) * wt / tot;
-                }
-            }
-        }
-        return out;
-    };
-    FOAM_C = sheet([[16, 0.5], [32, 0.3], [64, 0.2]], 90);
-    FOAM_H = sheet([[64, 0.6], [128, 0.4]], 95);
 }
 
 // The near Deep One, drawn at native size after the game's Deep One (characters/deep_one_headshot.png): a wide,
@@ -405,408 +406,705 @@ const FAR_HEADS = FAR_MAPS.map((m) => compileHead(m, (y, hh) => (y >= hh - 2 ? 0
 // In a storm the long swell bunches and spreads: a phase shift that is a function of the wave's own phase, so each
 // wave keeps its place in the set as it rolls in (never steep enough to fold one wave over another).
 const crestWarp = (phase, storm) => storm * (1.3 * Math.sin(phase * 0.39 + 1.3) + 0.7 * Math.sin(phase * 0.53));
+const BREAKER_ROWS = 7, BREAKER_CAP = 80;   // crests a wave of at least this many rows apart are drawn as breakers; size cap
+const q32 = (v) => Math.round(v * 32) / 32;   // levels the water is drawn from, in 1/32 steps (the layer's key)
 
 /**
  * A renderer for a w x h scene (scene px). render(tMs, lv) draws a frame into .buf and returns it. target: a w * h
  * Uint32Array to draw into (the view passes its ImageData's own pixels, so a frame is not copied).
  * lv: { swell, glint, rain, cloud, mist, head, storm, strikeMs, strikeN, shapeMs, still } (levelsOf gives all but
- * still: reduced motion, the sea frozen and no falling rain; creatures: false leaves the water empty). The near head is drawn from NEAR_MAP.
+ * still: reduced motion, the sea frozen and no falling rain; creatures: false leaves the water empty).
+ * The sky, sea and shore are drawn into a kept layer only when a step or a level changes; each frame copies it and
+ * draws the heads and the rain on top.
  */
 export function createSeaRenderer(w, h, target = null) {
     w = Math.max(16, w | 0); h = Math.max(16, h | 0);
     const NT = noiseTex();
     const buf = target?.length === w * h ? target : new Uint32Array(w * h);
+    const layer = new Uint32Array(w * h);
+    const preShore = new Uint32Array(w * (h - Math.round(h * 0.5)));   // the sea half before the shore is drawn on it
+    const foamed = new Uint8Array(w * h);            // water px a foam streak or gap owns: marks leave them be
+    // storm breakers: each column's crests found while the sea rows are drawn (row, wave, rows a cycle, depth), up to 4
+    const PCYC = new Float32Array(w), CN = new Uint8Array(w);
+    const CY = new Int16Array(w * 4), CWV = new Int32Array(w * 4), CS = new Float32Array(w * 4), CD = new Float32Array(w * 4);
     const hy = Math.round(h * 0.5);                  // horizon row
     const shoreY = h - Math.max(8, Math.round(h * 0.17));   // the water's edge with the wash drawn back
     const mx = Math.round(w * 0.79), my = Math.round(hy * 0.4), mr = Math.max(5, Math.round(h * 0.045));
-    // per sea row: depth d (0 far, 1 near) and the lateral scale
+    // per sea row: depth d (0 far, 1 near), the lateral scale, and the flat base band
     const rows = h - hy;
-    const D = new Float32Array(rows), INV = new Float32Array(rows), ZW = new Float32Array(rows), FADE = new Float32Array(rows);
-
+    const D = new Float32Array(rows), INV = new Float32Array(rows), ZW = new Float32Array(rows);
+    const BAND = new Int8Array(rows), JOIN = new Int8Array(rows);
     for (let r = 0; r < rows; r++) {
         const d = (r + 1) / rows;
         D[r] = d;
         INV[r] = 1 / (d * h);
         ZW[r] = 1 / (d + 0.03);
-        FADE[r] = smooth(d * 6);                      // fine waves fade out toward the horizon (no shimmer)
     }
-    foamTex();
-    // foam texels per scene px: one scale for the whole sea. A scale that changed row by row would shear the texture
-    // sideways (by x times the change), which is what combed the old foam into slanted slabs
-    const fsc = 1.1 * 220 / Math.max(160, Math.min(w, 2.2 * h));
-    // clouds: texture rows per sky row, texels per scene px
-    const kx = NT_W / (w * 4.2), ky = 124 / hy;   // the coarse cells are ~4 times wider than tall: flat banks
+    // bands lighter far out (the far sea holds the sky's light), darker near; a row of checker where two meet
+    for (let r = 0; r < rows; r++) BAND[r] = Math.max(1, Math.min(6, Math.floor(6.7 - 4.6 * smooth(D[r] * 2.2) - 0.5 * D[r])));
+    for (let r = 0; r < rows; r++) JOIN[r] = r + 1 < rows && BAND[r + 1] !== BAND[r] ? BAND[r + 1] : -1;
+    // the sky's bands, the same way: one checker row at each join
+    const SKYB = new Int8Array(hy), SKYJ = new Int8Array(hy);
+    const skyVal = (y) => { const v = y / hy; return 0.6 + 4.6 * v * v * v + 0.9 * v; };
+    for (let y = 0; y < hy; y++) SKYB[y] = Math.min(6, skyVal(y) | 0);
+    for (let y = 0; y < hy; y++) SKYJ[y] = y + 1 < hy && SKYB[y + 1] !== SKYB[y] ? SKYB[y + 1] : -1;
+
+    // Lanes of marks from the horizon down to the breaker: a lane is a few rows deep (deeper near), its slots a cell
+    // wide (wider near); a mark plays one of the lodge's lives while sliding toward the shore at the swell's speed.
+    const laneTop = [], laneH = [], laneCW = [], laneD = [], laneV = [], laneR = [];
+    for (let r = 1; r < rows;) {
+        const d = D[r], lh = Math.max(2, Math.round(1.5 + 9 * d));
+        if (hy + r >= shoreY - 3) break;
+        laneTop.push(hy + r); laneH.push(lh); laneR.push(r); laneD.push(d);
+        laneCW.push(Math.round(10 + 22 * d));
+        // the long swell's crest speed here, in rows a water step (d moves at 0.1 (d + 0.03)^2 a second)
+        laneV.push(rows * 0.1 * (d + 0.03) * (d + 0.03) / WATER_FPS);
+        r += lh;
+    }
+    const lanes = laneTop.length;
     // the headland on the left: a stepped ridge, highest near its seaward end, a dark tower and one lit window
     const landW = Math.round(w * 0.24);
     const LANDH = new Int16Array(w);
     for (let x = 0; x < w; x++) {
         if (x >= landW) { LANDH[x] = 0; continue; }
-        const u = x / landW;
+        const u = (x & ~1) / landW;                    // in 2 px steps: a stepped ridge, not a smooth one
         const ridge = (0.55 + 0.45 * Math.sin(u * 2.4 + 0.3)) * (1 - smooth((u - 0.7) / 0.3)) + 0.12 * hash(x >> 2, 77);
         LANDH[x] = Math.max(0, Math.round(ridge * h * 0.055));
     }
     const towerX = Math.round(landW * 0.34);
     const lampX = Math.round(landW * 0.62);
-    // the shore line's resting shape per column (two octaves of value noise), and each column's lap phase lag
+    // the shore line's resting shape per column (two octaves of value noise, held for 3 px), and each column's lap lag
     const EDGE = new Float32Array(w), LAG = new Float32Array(w);
     for (let x = 0; x < w; x++) {
-        const n1 = valueNoise(x / 23, 41), n2 = valueNoise(x / 7, 43);
-        EDGE[x] = (n1 - 0.5) * 3.2 + (n2 - 0.5) * 1.2;
-        LAG[x] = valueNoise(x / 60, 47) * 0.15;
+        const xs = x - x % 3;
+        const n1 = valueNoise(xs / 23, 41), n2 = valueNoise(xs / 7, 43);
+        EDGE[x] = Math.round((n1 - 0.5) * 3.2 + (n2 - 0.5) * 1.2);
+        LAG[x] = valueNoise(xs / 60, 47) * 0.15;
     }
-    // where along its length a storm crest is white: smooth noise in two sizes, read at a different place for each wave
+    // where along its length a storm crest is broken: smooth noise in two sizes, read at a different place each wave
+    // the shore lip's pieces: lengths 2-11 with gaps of 1-3, and how far the row under each is pulled in at each end
+    const LIP_ID = new Int16Array(1024).fill(-1), LIP_E = new Int8Array(1024), LIP_L = new Int8Array(1024);
+    const LIP_IN = new Int8Array(2048);
+    for (let i = 0, n = 0; i < 1024; n++) {
+        const L = 2 + (hash(n, 9) * 10 | 0), gp = 1 + (hash(n, 10) * 3 | 0);
+        const inL = hash(n, 11) * 3 | 0, inR = hash(n, 12) * 3 | 0;
+        for (let e = 0; e < L && i < 1024; e++, i++) { LIP_ID[i] = n; LIP_E[i] = e; LIP_L[i] = L; LIP_IN[i] = inL; LIP_IN[i + 1024] = inR; }
+        i += gp;
+    }
+    // a storm's piled lip: how high it heaps along the shore (two sizes of smooth noise, riding with the lip)
+    const LIPN = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) LIPN[i] = valueNoise(i / 16, 63, 64) * 0.7 + valueNoise(i / 4, 64, 256) * 0.3;
     const BREAK = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) BREAK[i] = valueNoise(i / 64, 51) * 0.7 + valueNoise(i / 16, 53) * 0.3;
+    // (wrapping at 1024: indexes run off the end, and a seam there drew a crest's start as a hard vertical edge)
+    for (let i = 0; i < 1024; i++) BREAK[i] = valueNoise(i / 64, 51, 16) * 0.7 + valueNoise(i / 16, 53, 64) * 0.3;
     const stars = Math.round(w * hy / 700);
     const drops = Math.round(w * 1.5);
     const W2 = w / 2;
     const sky = new Uint32Array(w * hy);             // the last sky drawn, and what it was drawn from
-    let skyDrift = NaN, skyCover = NaN, skyGlow = NaN, skyStrikeX = NaN;
+    let skyDrift = NaN, skyCover = NaN, skyGlow = NaN, skyStrikeX = NaN, skyHeavy = NaN;
+    const KEY = new Float64Array(12).fill(NaN), key = new Float64Array(12);
     const HEADS_OUT = Array.from({ length: 8 }, () => ({ x: 0, d: 0, k: 0, near: 0, ms: 0, seed: 0 }));
     const lapH = h * 0.075;
-
-    function mixPx(dst, rgb, a) {
-        const r0 = dst & 0xff, g0 = (dst >> 8) & 0xff, b0 = (dst >> 16) & 0xff;
-        const r = r0 + (((rgb >> 16) & 0xff) - r0) * a, g = g0 + (((rgb >> 8) & 0xff) - g0) * a, b = b0 + ((rgb & 0xff) - b0) * a;
-        return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
-    }
+    const kx = NT_W / (w * 4.2), ky = 124 / hy;     // clouds: texels per scene px (wide, flat banks)
 
     function render(tMs, lv) {
         const still = !!lv.still;
         const t = still ? 0 : (tMs || 0) / 1000;
-        const swell = num01(lv.swell / 1.5) * 1.5, glint = num01(lv.glint), rain = num01(lv.rain);
-        const cloud = num01(lv.cloud), mist = num01(lv.mist), storm = still ? 0 : num01(lv.storm);
-        const glow = still ? 0 : strikeGlow(lv.strikeMs);
-        const strikeX = w * (0.18 + 0.64 * hash(lv.strikeN | 0, 5));
+        const ws = Math.floor(t * WATER_FPS), ss = Math.floor(t * SHORE_FPS);   // the water's and the lap's steps
+        const swell = q32(num01(lv.swell / 1.5) * 1.5), glint = q32(num01(lv.glint)), rain = num01(lv.rain);
+        const cloud = num01(lv.cloud), mist = q32(num01(lv.mist)), storm = still ? 0 : q32(num01(lv.storm));
+        const glow = still ? 0 : Math.round(strikeGlow(lv.strikeMs) * 16) / 16;
+        const strikeN = lv.strikeN | 0;
         const creatures = lv.creatures !== false;
-        const shapeK = creatures && lv.shapeMs >= 0 && !still ? lv.shapeMs / SHAPE_MS : -1;
-
-        // ---- sky: it changes slowly, so it is drawn a few times a second (each frame in a strike) and copied otherwise
-        const drift = Math.floor(t * 3.6) / 4;                   // 0.9 texels a second (about 2.5 scene px), by quarters
-        const cover = Math.round(cloud * 200) / 200;
-        const sx0 = glow > 0 ? strikeX : 0;
-        if (drift !== skyDrift || cover !== skyCover || glow !== skyGlow || sx0 !== skyStrikeX) {
-            drawSky(drift, cover, glow, sx0);
-            skyDrift = drift; skyCover = cover; skyGlow = glow; skyStrikeX = sx0;
+        const shapeQ = creatures && lv.shapeMs >= 0 && !still ? Math.floor(lv.shapeMs / 125) : -1;
+        key[0] = ws; key[1] = ss; key[2] = swell; key[3] = glint; key[4] = Math.round(cloud * 200); key[5] = mist;
+        key[6] = storm; key[7] = glow; key[8] = glow > 0 ? strikeN : 0; key[9] = shapeQ; key[10] = still ? 1 : 0; key[11] = 0;
+        let same = true, lapOnly = true;
+        for (let i = 0; i < 12; i++) if (KEY[i] !== key[i]) { same = false; if (i !== 1) { lapOnly = false; break; } }
+        if (!same && lapOnly) {
+            // only the lap stepped: the sea under it is as it was, so put that back and draw the shore again
+            layer.set(preShore, hy * w);
+            drawShore(ss / SHORE_FPS, ss, swell, storm, still);
+            KEY.set(key);
+        } else if (!same) {
+            drawLayer(ws, ss, swell, glint, cloud, mist, storm, glow, w * (0.18 + 0.64 * hash(strikeN, 5)), shapeQ, still);
+            KEY.set(key);
         }
-        buf.set(sky);
-        // stars where the sky is clear, fewer as cloud thickens; each twinkles on its own slow beat
-        for (let i = 0; i < stars; i++) {
-            if (hash(i, 3) < cloud * 0.8) continue;
-            const sx = hash(i, 1) * w | 0, sy = hash(i, 2) * hy * 0.75 | 0;
-            const p = sy * w + sx;
-            if (buf[p] !== SKY_RAMP[0] && buf[p] !== SKY_RAMP[1] && buf[p] !== SKY_RAMP[2] && buf[p] !== SKY_RAMP[3]) continue;
-            if (sinL(t * (0.4 + 0.6 * hash(i, 4)) + i) > -0.7) buf[p] = hash(i, 4) > 0.7 ? STAR : STAR_DIM;
-        }
-        // the headland, its dark tower, and one warm window low down
-        for (let x = 0; x < landW; x++) {
-            const top = hy - LANDH[x];
-            for (let y = Math.max(0, top); y < hy; y++) buf[y * w + x] = LAND[y === top && hash(x, 3) > 0.6 ? 2 : 0];
-        }
-        {
-            const th = Math.round(h * 0.05), top = hy - LANDH[towerX] - th;
-            for (let y = top; y < hy - LANDH[towerX]; y++) for (let x = towerX; x < towerX + 3; x++) buf[y * w + x] = LAND[1];
-            for (let x = towerX - 1; x < towerX + 4; x++) buf[top * w + x] = LAND[1];
-            buf[(top - 1) * w + towerX + 1] = LAND[1];
-            const ly = hy - 2 - Math.round(LANDH[lampX] * 0.3);
-            const flick = sinL(t * 1.7) + sinL(t * 4.3 + 1) * 0.4 > 1.2 ? 1 : 2;   // a lamp, now and then guttering
-            buf[ly * w + lampX] = LAMP[flick];
-            buf[ly * w + lampX + 1] = LAMP[1];
-        }
-
-        // ---- sea
+        buf.set(layer);
+        const tw = ws / WATER_FPS;
         const amp = 0.3 + swell * 0.95 + storm * 0.6;
-        const chop = 0.5 + glint * 0.6 + storm * 0.3;
-        const glitW = mr * 0.9;
-        let shapeCx = 0;
-        if (shapeK >= 0) shapeCx = 3.6 - 5.4 * shapeK;   // right to left, through the moon's path
-        const shapeA = shapeK >= 0 ? smooth(shapeK * 4) * smooth((1 - shapeK) * 4) : 0;
-        const ta = (t * 1.3) | 0;               // the moon path's slow re-sparkle tick
-        const crestF = 0.55 - 0.1 * storm, crestLo = -0.35 - 0.15 * storm;
-        // a big or stormy swell leans toward the shore: its crest comes forward over a short, steep, dark front face
-        // and the back runs long and gentle out to sea. None on a quiet sea, so its look is as it was.
-        const lean = clamp01((storm + (swell > 0.6 ? (swell - 0.6) * 0.8 : 0) - 0.03) / 0.97);
-        const skew = 0.6 * lean * LUT_K, faceK = 2.6 * lean;
-        let cycPrev = NaN;                                  // the long swell's phase mid-screen on the row above
-        const fDrift = t * 1.6, fBoil = (t * 3) | 0;       // the foam slides a little along the crest and seethes
-        for (let r = 0; r < rows; r++) {
-            const y = hy + r, row = y * w, d = D[r], inv = INV[r], zw = ZW[r], fade = FADE[r], by = (y & 3) * 4;
-            const base = 7.0 - 3.6 * smooth(d * 2.2) - 0.5 * d;    // the far sea holds the sky's light
-            const contrast = (0.75 + 1.1 * amp) * (0.3 + 0.7 * smooth(d * 3));
-            const near = smooth((d - 0.12) / 0.45);
-            const x0 = -W2;
-            // the three trains' phases, counted in sine table entries
-            let p0 = wavePhase(0, x0 * inv, zw, t) * LUT_K;
-            let p1 = wavePhase(1, x0 * inv, zw, t) * LUT_K;
-            let p2 = wavePhase(2, x0 * inv, zw, t) * LUT_K;
-            const mid = wavePhase(0, 0, zw, t);
-            p0 += crestWarp(mid, storm) * LUT_K;
-            // how far along the crest noise a pixel reads: longer pieces of crest near, shorter far off
-            const breakStep = 0.55 + 1.1 * (1 - d), gap = 0.45 * storm;
-            const s0 = WAVES[0][0] * WAVES[0][1] * inv * LUT_K, s1 = WAVES[1][0] * WAVES[1][1] * inv * LUT_K, s2 = WAVES[2][0] * WAVES[2][1] * inv * LUT_K;
-            const a0 = amp * WAVES[0][4], a1 = amp * WAVES[1][4] * (0.4 + 0.6 * fade), a2 = chop * WAVES[2][4] * fade;
-            const crestHi = a0 * crestF, crestB = 0.9 * (0.25 + 0.75 * near) * (0.4 + 0.6 * amp);
-            // broken surf on the crests: how much there is (storm, or a big swell) and how far down the back it runs
-            const foamK = (storm * (0.3 + 0.7 * near) + (swell > 0.6 ? (swell - 0.6) * 0.9 : 0) * near) * (0.35 + 0.65 * fade);
-            const fFront = 0.025 + 0.02 * storm, fBack = 0.06 + 0.2 * storm * (0.3 + 0.7 * near);
-            // scene rows per cycle of the long swell here, measured mid-screen (the storm's bunching included), so
-            // the foam texture is read at one texel a row whatever the perspective
-            const cycMid = (p0 + s0 * W2) / LUT_N, dcy = cycPrev - cycMid;
-            cycPrev = cycMid;
-            const rowC = dcy > 1e-5 ? 1 / dcy : 1e5;
-            // the foam band in rows: thin in front of the crest line, longer down the back, but never wider than a
-            // few rows near the shore, where one cycle of the swell spans hundreds of rows (a band set in phase there
-            // became a slab, its edges set by the slow sideways change of phase: straight and slanted)
-            const fF = Math.min(fFront * rowC, 1 + h * 0.008), fB = Math.min(fBack * rowC, 2 + h * (0.025 + 0.05 * storm * near));
-            const glintOdds = glint * 0.2 * (0.3 + d);
-            const glitR = glitW * (0.6 + d * 5);
-            // the shape: a long dark mass under the far-middle sea that flattens the swell above it
-            const zz = (zw - 5.2) / 2.6, zz2 = zz * zz;
-            const shapeRow = shapeA > 0 && zz2 < 1;
-            const lampRow = r < rows * 0.35;
-            for (let x = 0; x < w; x++, p0 += s0, p1 += s1, p2 += s2) {
-                // slope toward the viewer lights a face; the height finds the crests
-                const i0 = p0 | 0, i1 = p1 | 0, i2 = p2 | 0;
-                const c0 = SIN[(i0 + QUARTER) & LUT_MASK];
-                // the leaning profile: phase + skew * (sin - 1), the same at the crest, quicker through the front
-                const j0 = skew > 0 ? i0 + ((SIN[i0 & LUT_MASK] - 1) * skew | 0) : i0;
-                const h0 = SIN[j0 & LUT_MASK];
-                const slope = a0 * SIN[(j0 + QUARTER) & LUT_MASK] + a1 * SIN[(i1 + QUARTER) & LUT_MASK] + a2 * SIN[(i2 + QUARTER) & LUT_MASK];
-                const ht = a0 * h0 + a1 * SIN[i1 & LUT_MASK] + a2 * SIN[i2 & LUT_MASK];
-                const th = BAYER[by + (x & 3)];
-                let calm = 1, mask = 0;
-                if (shapeRow) {
-                    const xw = (x - W2) * inv - shapeCx;
-                    const e = xw * xw / 1.9 + zz2;
-                    if (e < 1) { mask = shapeA * (1 - e * e); calm = 1 - mask * 0.85; }
-                }
-                let v = base + (slope * contrast * 0.6 + ht * 0.3) * calm - mask * 2.4;
-                // the long swell's crest line catches the light as it rolls in; in a storm the crests are broad and white
-                // which wave this pixel is on, from its own phase (the crest is at 0.25 of a cycle), and how far behind
-                // its crest it lies: dq > 0 is up the screen, down the wave's back
-                const cyc = p0 / LUT_N - 0.25, wv = Math.floor(cyc + 0.5), dq = cyc - wv;
-                const onCrest = a0 * h0 > crestHi && c0 > crestLo && c0 < 0.6 && BREAK[(wv * 397 + 4096 * 1024 + x * breakStep) & 1023] >= gap;
-                if (crestB > 0 && onCrest) v += crestB * calm;
-                // the front face, just in front of (below) the crest line: in shadow, darkest a little under the lip
-                if (faceK > 0 && dq < -0.02 && dq > -0.34) {
-                    const u = (-dq - 0.02) / 0.32;
-                    v -= faceK * (0.3 + 0.7 * near) * (u < 0.25 ? u * 4 : (1 - u) * 1.333) * calm;
-                }
-                if (glow > 0 && d < 0.35) { const ex = (x - strikeX) / (w * 0.25); v += glow * 2 * Math.exp(-ex * ex) * (1 - d * 2.8); }
-                // the moon's broken path: light on the faces that tilt toward it, re-sparkling slowly
-                const gx = x > mx ? x - mx : mx - x;
-                if (gx < glitR && mask < 0.2) {
-                    const g = 1 - gx / glitR;
-                    if (slope > 0.5 - g * 0.5 - 0.15 * (1 - d) && hash(x >> 1, y * 3 + ta + (hash(x >> 1, y) * 4 | 0)) < 0.35 + g * 0.65) v += 2.2 + 3 * g * (1 - d * 0.6);
-                } else if (lampRow && x >= lampX - 1 && x <= lampX + 2 && slope > 0.2 && hash(x, y + ta) < 0.4) {
-                    v += 1.2;   // the lamp's faint streak
-                }
-                let i = v + th - 0.5 | 0;
-                if (mask < 0.2) {
-                    // broken surf: ragged clumps riding each crest, thickest on the crest line, thinning down the back,
-                    // lacy with holes; the texture is read in rows from the crest, so it rides the wave and is never
-                    // stretched by the perspective
-                    let foam = 0;
-                    const rfc = dq * rowC;                          // rows above the crest line
-                    if (foamK > 0.01 && rfc > -fF && rfc < fB) {
-                        const prof = rfc < 0 ? 1 + rfc / fF : 1 - rfc / fB;
-                        // texels across and up from the crest; read turned by about 37 degrees and nudged by the lace
-                        // sheet, so the value noise's square cells never show as straight edges
-                        const fx = x * fsc + wv * 97 + fDrift, fy = wv * 53 - rfc * fsc;
-                        // the lace is read stretched along the crest (streaks, not pickets) and bites inside the
-                        // clump more than at its thin back edge, where narrow holes stood up as a comb of wisps
-                        const ho = FOAM_H[(((fy * 4 + fBoil) & FT_MASK) * FT_N) + (((fx * 1.4) | 0) & FT_MASK)];
-                        const wx = ho * 5;
-                        const cl = FOAM_C[(((fy * 0.8 - fx * 0.6 + wx) | 0) & FT_MASK) * FT_N + (((fx * 0.8 + fy * 0.6 + wx) | 0) & FT_MASK)];
-                        foam = prof * foamK * (cl * 3.2 - 1.05) * (1.15 - 0.5 * rfc / fB) - (ho - 0.45) * 1.1 * (0.35 + prof * 0.6);
-                        foam += (hash(x, y) - 0.5) * 0.18;
-                    }
-                    if (foam > 0.62) i = foam > 1.05 ? 13 : foam > 0.8 ? 12 : 11;
-                    else if (foam > 0.42) i = i < 10 ? 10 : i + 1;
-                    else if (ht > 0.8 * amp && hash(x, y * 7 + ((t * 4 + hash(x, y) * 9) | 0)) < glintOdds) i += 4;
-                }
-                buf[row + x] = SEA_RAMP[i > 13 ? 13 : i < 0 ? 0 : i];
-            }
-        }
-        drawMist(t, mist);
-        drawShore(t, swell, storm, still);
-
-        // ---- Deep Ones
-        if (creatures) drawHeads(tMs, lv, still, amp, t, storm);
-
-        // ---- rain: three depths on one slant; rings where drops meet the water
+        if (creatures) drawHeads(tMs, lv, still, amp, tw, storm);
         if (rain > 0.005 && !still) drawRain(t, rain, storm);
         return buf;
     }
 
-    // Sky, with ragged cloud banks drifting slowly right to left, their edges lit near the moon.
-    function drawSky(drift, cloud, glow, strikeX) {
+    function drawLayer(ws, ss, swell, glint, cloud, mist, storm, glow, strikeX, shapeQ, still) {
+        const tw = ws / WATER_FPS, ts = ss / SHORE_FPS;
+        // ---- sky: it changes slowly, so it is kept and drawn again only when its drift, cover or a strike changes
+        const drift = Math.floor(tw * 3.6) / 4 * 2;   // in whole 2 px cloud columns
+        const cover = Math.round(cloud * 200) / 200;
+        const sx0 = glow > 0 ? strikeX : 0;
+        // a heavy storm sky: thicker, lower cloud over the moon, growing from a middling storm to a loud one
+        const heavy = Math.round(smooth((cloud - 0.5) / 0.4) * smooth((storm - 0.25) / 0.65) * 32) / 32;
+        if (drift !== skyDrift || cover !== skyCover || glow !== skyGlow || sx0 !== skyStrikeX || heavy !== skyHeavy) {
+            drawSky(drift, cover, glow, sx0, heavy);
+            skyDrift = drift; skyCover = cover; skyGlow = glow; skyStrikeX = sx0; skyHeavy = heavy;
+        }
+        layer.set(sky);
+        // stars where the sky is clear, fewer as cloud thickens; each comes and goes on its own slow beat; the few
+        // brightest are small crosses
+        for (let i = 0; i < stars; i++) {
+            if (hash(i, 3) < cloud * 0.8) continue;
+            const sx = 1 + (hash(i, 1) * (w - 2) | 0), sy = 1 + (hash(i, 2) * hy * 0.72 | 0);
+            const p = sy * w + sx, c = layer[p];
+            if (c !== SKY[0] && c !== SKY[1] && c !== SKY[2] && c !== SKY[3]) continue;
+            if (sinL(tw * (0.4 + 0.6 * hash(i, 4)) + i) < -0.7) continue;
+            const hb = hash(i, 4);
+            layer[p] = hb > 0.7 ? STAR : STAR_DIM;
+            if (hb > 0.96) { layer[p - 1] = STAR_DIM; layer[p + 1] = STAR_DIM; layer[p - w] = STAR_DIM; layer[p + w] = STAR_DIM; }
+        }
+        // the headland, its dark tower, and one warm window low down
+        for (let x = 0; x < landW; x++) {
+            const top = hy - LANDH[x];
+            for (let y = Math.max(0, top); y < hy; y++) layer[y * w + x] = LAND[y === top && hash(x >> 1, 3) > 0.6 ? 2 : 0];
+        }
+        {
+            const th = Math.round(h * 0.05), top = hy - LANDH[towerX] - th;
+            for (let y = top; y < hy - LANDH[towerX]; y++) for (let x = towerX; x < towerX + 3; x++) layer[y * w + x] = LAND[1];
+            for (let x = towerX - 1; x < towerX + 4; x++) layer[top * w + x] = LAND[1];
+            layer[(top - 1) * w + towerX + 1] = LAND[1];
+            const ly = hy - 2 - Math.round(LANDH[lampX] * 0.3);
+            const flick = sinL(tw * 1.7) + sinL(tw * 4.3 + 1) * 0.4 > 1.2 ? 1 : 2;   // a lamp, now and then guttering
+            layer[ly * w + lampX] = LAMP[flick];
+            layer[ly * w + lampX + 1] = LAMP[1];
+        }
+        drawSea(tw, ws, swell, glint, storm, glow, strikeX, shapeQ);
+        drawMist(tw, mist);
+        preShore.set(layer.subarray(hy * w));
+        drawShore(ts, ss, swell, storm, still);
+    }
+
+    // The sea: flat bands by depth, lifted and lowered a whole tone at a time by the long swell rolling in (a dark
+    // front face under each crest in a storm), crests in foam streaks, then the lodge's marks on top.
+    function drawSea(tw, ws, swell, glint, storm, glow, strikeX, shapeQ) {
+        const amp = 0.3 + swell * 0.95 + storm * 0.6;
+        let shapeCx = 0, shapeA = 0;
+        if (shapeQ >= 0) {
+            const k = shapeQ * 125 / SHAPE_MS;
+            shapeCx = 3.6 - 5.4 * k;                  // right to left, through the moon's path
+            shapeA = smooth(k * 4) * smooth((1 - k) * 4);
+        }
+        const crestF = 0.55 - 0.1 * storm, crestLo = -0.35 - 0.15 * storm;
+        // a big or stormy swell leans toward the shore: its crest comes forward over a short, steep, dark front face
+        const lean = clamp01((storm + (swell > 0.6 ? (swell - 0.6) * 0.8 : 0) - 0.03) / 0.97);
+        const skew = 0.6 * lean * LUT_K;
+        let cycPrev = NaN;
+        foamed.fill(0, hy * w);
+        // the storm's breakers: from a middling storm up, the near crests are drawn whole (drawBreakers) and the small
+        // foam clumps stay only far out
+        const sb = smooth((storm - 0.12) / 0.6);
+        if (sb > 0) { PCYC.fill(NaN); CN.fill(0); }
+        for (let r = 0; r < rows; r++) {
+            const y = hy + r, row = y * w, d = D[r], inv = INV[r], zw = ZW[r];
+            const near = smooth((d - 0.12) / 0.45);
+            const contrast = (0.75 + 1.1 * amp) * (0.25 + 0.75 * smooth(d * 3));
+            let p0 = wavePhase(0, -W2 * inv, zw, tw) * LUT_K;
+            const mid = wavePhase(0, 0, zw, tw);
+            p0 += crestWarp(mid, storm) * LUT_K;
+            const s0 = WAVES[0][0] * WAVES[0][1] * inv * LUT_K, a0 = amp;
+            const breakStep = 0.55 + 1.1 * (1 - d), gap = 0.45 * storm;
+            const crestHi = a0 * crestF;
+            const crestOn = (0.25 + 0.75 * near) * (0.4 + 0.6 * amp) > 0.35;
+            const cycMid = (p0 + s0 * W2) / LUT_N, dcy = cycPrev - cycMid;
+            cycPrev = cycMid;
+            const rowC = dcy > 1e-5 ? 1 / dcy : 1e5;
+            const big = sb > 0 && rowC >= BREAKER_ROWS && rowC < 1e4;   // a breaker row: drawBreakers draws its crests
+            const foamK = (storm * (0.3 + 0.7 * near) + (swell > 0.6 ? (swell - 0.6) * 0.9 : 0) * near) * (0.35 + 0.65 * smooth(d * 6))
+                * (big ? 1 - sb : 1);
+            const zz = (zw - 5.2) / 2.6, zz2 = zz * zz;
+            const shapeRow = shapeA > 0 && zz2 < 1;
+            const band = BAND[r], join = JOIN[r];
+            // the most the swell may move this row's tone: none where a whole wave spans under 6 rows, one step under 14
+            const dvMax = rowC < 6 ? 0 : rowC < 14 ? 1 : near > 0.5 && storm > 0.6 ? 3 : 2;
+            const faceDk = storm > 0.6 && near > 0.5 ? 3 : 2;   // a storm's near faces go darker still
+            // foam clumps along each crest: one may sit in each cell (cells wider near, so no clump passes ~40 px)
+            const cellW = Math.round(16 + 28 * near), clumpP = 0.3 + 0.65 * foamK;
+            let fWv = NaN, fOx = 0, fCi = -1, fHas = false, fEnv = 0, fSK = 0, fIhw = 0, fCx = 0, fDep = 0;
+            let fSecond = false, fGk = 0, fLg = 4, fXs = 0, fSg = -1, fRun = 0, fPick = 1;
+            const gRow = glow > 0 && d < 0.35 ? glow * 2 * (1 - d * 2.8) : 0;
+            for (let x = 0; x < w; x++, p0 += s0) {
+                const i0 = p0 | 0;
+                const c0 = SIN[(i0 + QUARTER) & LUT_MASK];
+                const j0 = skew > 0 ? i0 + ((SIN[i0 & LUT_MASK] - 1) * skew | 0) : i0;
+                const h0 = SIN[j0 & LUT_MASK];
+                const v = (a0 * SIN[(j0 + QUARTER) & LUT_MASK] * contrast * 0.55 + a0 * h0 * 0.35);
+                // the swell in whole tones: the face toward the viewer one or two lighter, the back one or two darker
+                let dv = v > 1.5 ? 2 : v > 0.45 ? 1 : v < -1.5 ? -2 : v < -0.6 ? -1 : 0;
+                let mask = 0;
+                if (shapeRow) {
+                    const xw = (x - W2) * inv - shapeCx, e = xw * xw / 1.9 + zz2;
+                    if (e < 1) mask = shapeA * (1 - e * e);
+                }
+                if (mask > 0.15) dv = (dv > 0 ? 0 : dv) - (mask > 0.55 ? 2 : 1);   // the long dark mass flattens the swell
+                const cyc = p0 / LUT_N - 0.25, wv = Math.floor(cyc + 0.5), dq = cyc - wv;
+                if (sb > 0) {
+                    // a crest lies between this row and the one above: note it for drawBreakers
+                    const pc = PCYC[x];
+                    if (big && mask < 0.15 && Math.floor(pc) > Math.floor(cyc)) {
+                        // up to 4 a column, the nearest kept: a full column drops its farthest (a nearer crest
+                        // covers it), never the near breaker (dropping that cut it off with a hard vertical edge)
+                        const n0 = x * 4;
+                        if (CN[x] === 4) {
+                            CY.copyWithin(n0, n0 + 1, n0 + 4); CWV.copyWithin(n0, n0 + 1, n0 + 4);
+                            CS.copyWithin(n0, n0 + 1, n0 + 4); CD.copyWithin(n0, n0 + 1, n0 + 4);
+                        } else CN[x]++;
+                        const n = n0 + CN[x] - 1;
+                        CY[n] = y; CWV[n] = Math.floor(pc); CS[n] = rowC; CD[n] = d;
+                    }
+                    PCYC[x] = cyc;
+                }
+                if (mask < 0.15) {
+                    if (crestOn && a0 * h0 > crestHi && c0 > crestLo && c0 < 0.6 && BREAK[(wv * 397 + 4096 * 1024 + x * breakStep) & 1023] >= gap) dv += 1;
+                    if (lean > 0 && dq < -0.02 && dq > -0.3) dv -= lean > 0.55 && dq > -0.2 && !big ? faceDk : 1;   // the front face's shadow
+                }
+                dv = dv > dvMax ? dvMax : dv < -dvMax ? -dvMax : dv;   // far out a wave is a few rows: no thin stripes
+                if (gRow > 0) { const ex = (x - strikeX) / (w * 0.25); dv += Math.round(gRow * Math.exp(-ex * ex)); }
+                let b = (join >= 0 && ((x + y) & 1) ? join : band) + dv;
+                b = b < 0 ? 0 : b > 8 ? 8 : b;
+                let c = WATER[b];
+                // broken surf on a storm crest: horizontal streaks keyed to the wave and the row from its crest, so
+                // they ride it in; thickest on the crest line, thinning down the back, dim at their ends
+                if (foamK > 0.02 && mask < 0.15) {
+                    const k = dq * rowC + 1;                   // rows behind the crest line (the clump's top row is 0)
+                    if (k >= 0 && k < 7.5) {
+                        // A clump lives a few seconds riding its crest: it grows, holds, then loses streaks one by one,
+                        // and the next one in that cell starts somewhere else along it. Its depth tapers to the ends,
+                        // so a clump is a lens of separate streaks, 2-6 rows only at its heart. What a clump, a streak
+                        // row or a piece needs is worked out once, when x enters it.
+                        if (wv !== fWv) { fWv = wv; fOx = (hash(wv, 74) * 4093) | 0; fCi = -1; }
+                        const xo = x + fOx, ci = (xo / cellW) | 0;
+                        if (ci !== fCi) {
+                            fCi = ci;
+                            const life = tw * 0.27 + hash(wv * 53 + ci, 77), lc = Math.floor(life), fr = life - lc;
+                            const cs = (wv * 7919 + ci * 131 + lc * 977) | 0;
+                            fHas = hash(cs, 75) < clumpP;
+                            if (fHas) {
+                                fEnv = smooth(fr * 5) * smooth((1 - fr) * 2.2);
+                                fSK = foamK * (0.55 + 0.45 * hash(cs, 76));
+                                fIhw = 1 / (cellW * (0.2 + 0.25 * hash(cs, 79)) * (0.55 + 0.45 * fEnv));
+                                fCx = ci * cellW + cellW * (0.25 + 0.5 * hash(cs, 78));
+                                fDep = 1 + 5 * fSK * fEnv;
+                                // streaks one or two rows deep (pairs of screen rows, set per clump), 3-16 px with gaps
+                                const yy = y + (cs & 1);
+                                fSecond = (yy & 1) === 1;
+                                fGk = (cs * 29 + (yy >> 1) * 17) | 0;
+                                fLg = 4 + (hash(fGk, 80) * (3 + 10 * fSK) | 0);
+                                fXs = hash(fGk, 81) * 16 | 0;
+                                fSg = -1;
+                            }
+                        }
+                        if (fHas) {
+                            const u = (xo - fCx) * fIhw, au = u < 0 ? -u : u;
+                            const dep = au < 1 ? fDep * (1 - au * au) : au < 1.4 ? 0.9 : 0;
+                            if (k < dep + 0.6) {
+                                const xs = xo + fXs, sg = (xs / fLg) | 0, e = xs - sg * fLg;
+                                if (sg !== fSg) { fSg = sg; fRun = fLg - 1 - (hash(sg * 7 + fGk, 82) * 3 | 0); fPick = hash(sg * 13 + fGk, 83); }
+                                const kd = dep > 0.5 ? k / dep : 1;
+                                const run = fRun;                       // the piece, then a gap of 1-3 px
+                                let on = e < run && fPick < fEnv * (1.2 - 0.55 * au - 0.7 * kd) + 0.25 * fSK;
+                                if (on && fSecond && run > 3 && (e === 0 || e === run - 1)) on = false;   // under a piece: shorter
+                                if (on && au > 1 && run > 2) on = e < 3;          // past the ends: dashes only
+                                if (on) {
+                                    c = au > 0.75 || kd > 0.7 || (e === 0 && au > 0.4) ? FOAM[0]
+                                        : k < 1 && au < 0.6 ? (fSK > 0.8 && au < 0.15 && e === 1 && !fSecond ? FOAM[3] : FOAM[2]) : FOAM[1];
+                                    foamed[row + x] = 1;
+                                } else if (au < 1 && k < dep) {
+                                    if (au < 0.55 && kd < 0.6 && e >= run) c = GAP;   // dark water between pieces at the heart
+                                    foamed[row + x] = 1;
+                                }
+                            }
+                        }
+                    }
+                }
+                layer[row + x] = c;
+            }
+        }
+        if (sb > 0) drawBreakers(ws, sb, amp);
+        drawMarks(ws, glint, storm, amp, shapeCx, shapeA, sb);
+    }
+
+    // A storm's breakers, column by column from the crests the sea rows found. Each crest bends and rises and falls
+    // along its length (noise keyed to its wave, so the shape rides in with it); where it breaks it carries a heavy
+    // clump of foam streaks, white water spilling a little down a dark front face, and streaks trailing out to sea
+    // behind it; where it has not broken yet it is a dark face under a lit top edge. All in 2 px columns, flat tones.
+    // Nearer crests come later in each column, so they cover the ones behind them.
+    function drawBreakers(ws, sb, amp) {
+        const ampK = Math.min(1.2, amp / 2);
+        for (let x = 0; x < w; x++) {
+            const nC = CN[x];
+            if (!nC) continue;
+            const xb = x & ~1;
+            const yLim = shoreY - 3 + (hash(xb, 7) * 3 | 0);   // a ragged lower limit, not a ruled line
+            for (let n = x * 4, nEnd = n + nC; n < nEnd; n++) {
+                const wv = CWV[n], d = CD[n];
+                const S = Math.min(BREAKER_CAP, CS[n]) * sb * ampK;   // the wave's size in rows
+                if (S < 2.5) continue;
+                const nearB = smooth((d - 0.12) / 0.4);
+                const kb = (wv * 397 + 4096 * 1024) | 0, bs = 0.5 + 1.1 * (1 - d);
+                const bend = BREAK[(((xb * bs * 0.45) | 0) + kb + 211) & 1023] - 0.5;
+                const yc = CY[n] + Math.round(bend * S * 0.22);
+                // how much of this crest has broken: more in a bigger storm and the nearer the shore
+                const brkL = sb * (0.3 + 0.7 * nearB);
+                const B = BREAK[(((xb * bs) | 0) + kb + 600) & 1023];
+                const thr = 0.8 - 0.45 * brkL;
+                const e = (B - thr) / (1 - thr);
+                const sk = (wv * 31 + (xb >> 1) * 7) | 0;
+                // where a crest starts to break, the clump and the face grow in over the first stretch (a big crest
+                // jumped straight to a clump several rows high there: a hard vertical edge)
+                const ramp = e > 0 ? smooth(e / 0.3) : 0;
+                let Hf = 0;
+                if (e > 0) Hf = 1 + Math.round((S * 0.11 * (0.3 + 0.7 * e) + (e > 0.25 ? hash(sk, 9) * 2.2 : 0)) * ramp + (hash(sk, ws >> 1) < 0.35 ? 1 : 0));
+                const F = Math.round(S * (0.1 + 0.07 * ramp) * (0.6 + 0.4 * nearB));
+                const T = Math.round(S * 0.28 * (0.4 + 0.6 * clamp01((B - thr + 0.3) / 0.5)));
+                // the front face, darkest just under the crest; white water spills over its top
+                const spill = e > 0.15 ? (hash(sk, 5) * (1 + 2.5 * e) | 0) : 0;
+                for (let k = 1; k <= F; k++) {
+                    const y = yc + k;
+                    if (y <= hy || y >= yLim) continue;
+                    const q = y * w + x;
+                    layer[q] = k <= spill ? (k === spill ? FOAM[0] : FOAM[1]) : WATER[k <= (F * 0.6 | 0) + 1 ? 0 : 1];
+                    foamed[q] = 1;
+                }
+                // the trough under a near face: a few ripple marks and the odd streak of old foam, every other row,
+                // keyed to the wave so they ride in with it
+                if (nearB > 0.3) {
+                    const span = Math.round(S * 0.4 * nearB), y0 = yc + F + 2, dens = 0.065 * sb;
+                    for (let k = 0; k < span; k += 2) {
+                        const y = y0 + k;
+                        if (y >= yLim) break;
+                        if (y <= hy) continue;
+                        const kk = (wv * 23 + k * 13) | 0;
+                        const L = 3 + (hash(kk, 45) * 8 | 0), xo = x + (hash(kk, 46) * 32 | 0);
+                        const sg = (xo / L) | 0, ee = xo - sg * L;
+                        if (ee >= L - 1) continue;
+                        const hp = hash(sg * 5 + kk, 47);
+                        if (hp >= dens) continue;
+                        const q = y * w + x;
+                        if (foamed[q]) continue;
+                        layer[q] = hp < dens * 0.2 ? FOAM[0] : hp < dens * 0.55 ? WATER[7] : WATER[5];
+                    }
+                }
+                const top = yc - Hf;                  // the foam's top row (the crest line where it has not broken)
+                if (Hf > 0) {
+                    // the clump: piled horizontal streaks, lit high up, dim at its thin ends, a dark gap here and there
+                    for (let rel = 0; rel < Hf; rel++) {
+                        const y = yc - rel;
+                        if (y <= hy || y >= yLim) continue;
+                        const kk = (wv * 13 + rel * 7) | 0;
+                        const L = 4 + (hash(kk, 31) * 11 | 0), xo = x + (hash(kk, 32) * 24 | 0);
+                        const sg = (xo / L) | 0, ee = xo - sg * L;
+                        const hs = hash(sg * 5 + kk, 33);
+                        let c;
+                        const up = rel / Hf;                   // 0 at the crest line, near 1 at the clump's top
+                        if (e < 0.1) c = FOAM[0];
+                        else if (rel === Hf - 1) c = e > 0.7 && nearB > 0.5 && ee === 2 && hs < 0.3 ? FOAM[3] : e > 0.3 ? FOAM[2] : FOAM[1];
+                        else if (rel === 0 && ee === 0 && hs < 0.4) c = GAP;   // a ragged foot over the face
+                        else c = up > 0.35 && e > 0.3 && hs > 0.3 ? FOAM[2] : e < 0.22 && ee === 0 ? FOAM[0] : FOAM[1];
+                        const q = y * w + x;
+                        layer[q] = c; foamed[q] = 1;
+                    }
+                } else if (yc > hy && yc < yLim) {
+                    // not broken here: the crest's lit top edge, one row, a darker row under it joining the face
+                    const q = yc * w + x;
+                    if (e > -0.3 || hash(sk, 6) < 0.3) { layer[q] = e > -0.15 ? WATER[9] : WATER[8]; foamed[q] = 1; }
+                }
+                // foam trailing behind the crest, out to sea: streaks keyed to the wave and the row, thinning out
+                for (let k = 1; k <= T; k++) {
+                    const y = top - k;
+                    if (y <= hy) break;
+                    if (y >= yLim) continue;
+                    const f = 1 - k / (T + 1), dens = 0.8 * f * f * (0.35 + 0.65 * clamp01((B - thr + 0.25) / 0.45));
+                    const kk = (wv * 17 + k * 11) | 0;
+                    const L = 5 + (hash(kk, 41) * 15 | 0), xo = x + (hash(kk, 42) * 40 | 0);
+                    const sg = (xo / L) | 0, ee = xo - sg * L;
+                    if (ee >= L - 1 - (hash(sg + kk, 43) * 3 | 0)) continue;
+                    if (hash(sg * 3 + kk, 44) >= dens) continue;
+                    const q = y * w + x;
+                    layer[q] = k <= 2 + (T >> 3) && f > 0.5 ? FOAM[1] : FOAM[0]; foamed[q] = 1;
+                }
+            }
+        }
+    }
+
+    // Stamp one of the lodge's marks (tone codes 1-5 through pal) with its top-left at (x0, y0), rows y < yMax only.
+    function stamp(st, x0, y0, pal, yMax) {
+        const sw = st.w, px = st.px;
+        for (let sy = 0; sy < st.h; sy++) {
+            const y = y0 + sy;
+            if (y <= hy || y >= yMax) continue;
+            const row = y * w;
+            for (let sx = 0; sx < sw; sx++) {
+                const c = px[sy * sw + sx];
+                if (!c) continue;
+                const x = x0 + sx;
+                if (x < 0 || x >= w || foamed[row + x]) continue;
+                layer[row + x] = pal[c];
+            }
+        }
+    }
+
+    function drawMarks(ws, glint, storm, amp, shapeCx, shapeA, sb = 0) {
+        const occ = 0.42 + 0.3 * glint + 0.3 * storm;
+        const yMax = shoreY - 2;
+        const glitW = mr * 0.9;
+        for (let L = 0; L < lanes; L++) {
+            const d = laneD[L], cw = laneCW[L], lh = laneH[L], top = laneTop[L], v = laneV[L];
+            // in a storm the near water's marks shrink to dashes and thin out: the breakers' faces and streaks take over
+            const calmN = 1 - 0.75 * sb * smooth((d - 0.15) / 0.3);
+            const nMax = chainsUpTo(Math.max(9, 2 + d * 46 * (0.6 + 0.25 * amp) * calmN));
+            const slots = Math.ceil(w / cw) + 1, shift = hash(L, 80) * cw;
+            const occL = occ * (0.3 + 0.7 * smooth(d * 3.5)) * (0.7 + 0.3 * calmN), pal = d < 0.12 ? FAR_PX : MARK_PX;
+            const zz = (ZW[laneR[L]] - 5.2) / 2.6, zz2 = zz * zz, inv = INV[laneR[L]];
+            for (let j = 0; j < slots; j++) {
+                const sd = L * 977 + j * 131;
+                const st = ws + (hash(sd, 81) * 16 | 0), cyc = st >> 4, k = st & 15;
+                const cs = (sd * 7 + cyc * 1013) | 0;
+                if (hash(cs, 82) > occL) continue;
+                const ch = CHAINS[hash(cs, 83) * nMax | 0];
+                if (k >= ch.s.length) continue;
+                const f = ch.s[k];
+                const x = Math.round((j + hash(cs, 84) * 0.8) * cw - shift) + f[0];
+                if (shapeA > 0 && zz2 < 1) {
+                    const xw = (x - W2) * inv - shapeCx;
+                    if (xw * xw / 1.9 + zz2 < 1 && hash(cs, 86) < shapeA) continue;   // the mass stills the water
+                }
+                const y = top + (hash(cs, 85) * lh | 0) + f[1] + Math.round(v * k);
+                stamp(STAMPS[f[2]], x, y, pal, yMax);
+            }
+            // the moon's broken path: narrow cells of the same marks in moonlit tones, densest under the moon
+            const glitR = glitW * (0.4 + d * 3.2), cwm = Math.max(3, Math.round(cw / 3));
+            const nMoon = chainsUpTo(2 + d * 30);
+            for (let j = -Math.ceil(glitR / cwm) - 1; j <= Math.ceil(glitR / cwm); j++) {
+                const sd = L * 613 + (j + 64) * 37 + 5;
+                const st = ws + (hash(sd, 91) * 16 | 0), cyc = st >> 4, k = st & 15;
+                const cs = (sd * 5 + cyc * 709) | 0;
+                const xc = mx + Math.round((j + hash(cs, 94)) * cwm);
+                const g = 1 - Math.abs(xc - mx) / glitR;
+                if (g <= 0 || hash(cs, 92) > (0.35 + 0.65 * g) * (0.65 + 0.35 * glint)) continue;
+                const ch = CHAINS[hash(cs, 93) * nMoon | 0];
+                if (k >= ch.s.length) continue;
+                const f = ch.s[k], s = STAMPS[f[2]];
+                const y = top + (hash(cs, 95) * lh | 0) + f[1] + Math.round(v * k);
+                stamp(s, xc - (s.w >> 1) + f[0], y, g > 0.55 ? MOON_PX_C : MOON_PX, yMax);
+            }
+            // the lamp's faint streak: a short warm dash now and then in the far lanes under it
+            if (d < 0.35 && hash(L * 29 + ws, 97) < 0.45) {
+                const y = top + (hash(L * 31 + ws, 98) * lh | 0), x = lampX - 1 + (hash(L * 37 + ws, 99) * 3 | 0);
+                if (y < yMax) { layer[y * w + x] = LAMP[0]; layer[y * w + x + 1] = d < 0.15 ? LAMP[1] : LAMP[0]; }
+            }
+        }
+    }
+
+    // Sky: flat bands with a checker row at each join, the moon's halo as flat rings, cloud banks as flat slabs in
+    // 2 px columns drifting right to left, their upper edges lit near the moon.
+    function drawSky(drift, cloud, glow, strikeX, heavy = 0) {
         const invMr2 = 1 / (mr * mr);
-        const cT = 0.7 - cloud * 0.3;                            // cover: the threshold the noise must clear
+        const cT = 0.7 - cloud * 0.3 - 0.17 * heavy;
+        const lowK = 1 - 0.55 * heavy;               // how much the low sky stays clear (less in a heavy storm)
+        const moonC = 0.24 * heavy;                  // extra cloud gathered over the moon
+        // is the moon's middle behind thick cloud? (then it shows only as a glow in the cloud)
+        const vM = my / hy;
+        const biasM = 0.06 * Math.sin(vM * 6.0 + 0.6) - 0.05 + 0.04 * vM - (0.3 * smooth((vM - 0.68) / 0.27) + 0.6 * smooth((vM - 0.8) / 0.14)) * lowK;
+        const moonHid = NT[(((my * ky) | 0) & 127) * NT_W + ((((mx & ~1) + drift) * kx | 0) & NT_MASK)] + biasM - cT + moonC > 0.06;
         for (let y = 0; y < hy; y++) {
             const v = y / hy;
-            const base = 0.7 + 4.2 * v * v * v + 0.8 * v;
-            const row = y * w, by = (y & 3) * 4;
-            const ty = ((y * ky) | 0) & 127, tyU = (((y - 2) * ky) | 0) & 127;
+            const row = y * w;
+            const ty = ((y * ky) | 0) & 127, tyU = (((y - 1) * ky) | 0) & 127;
             const nRow = ty * NT_W, nRowU = tyU * NT_W;
-            // banks thin out toward the zenith and just above the horizon haze
-            // (and none sits on the horizon itself, where a dark bank would read as land)
-            const bias = 0.06 * Math.sin(v * 6.0 + 0.6) - 0.05 + 0.04 * v - 0.3 * smooth((v - 0.68) / 0.27) - 0.6 * smooth((v - 0.8) / 0.14);
+            const bias = 0.06 * Math.sin(v * 6.0 + 0.6) - 0.05 + 0.04 * v - (0.3 * smooth((v - 0.68) / 0.27) + 0.6 * smooth((v - 0.8) / 0.14)) * lowK;
             const gRow = glow > 0 ? glow * 3.4 * v * v * v : 0;
-            const dy = y - my, dy2 = dy * dy;
+            const dy = y - my, dy2 = dy * dy, band = SKYB[y], join = SKYJ[y];
             for (let x = 0; x < w; x++) {
                 const dx = x - mx, r2 = (dx * dx + dy2) * invMr2;
-                const th = BAYER[by + (x & 3)];
-                const tx = ((x * kx + drift) | 0) & NT_MASK;
-                const c = NT[nRow + tx] + bias - cT;
-                if (r2 < 1) {
-                    // the moon: a whole pale disc with a few dark seas. Ragged cloud crosses it: a finer sheet drifting
-                    // with the banks tears their edges, thin margins let it through dimly, thick cloud hides it
-                    const u = ((x * kx + drift) * 3) | 0, vv = ((y * ky * 4) | 0) + 41;    // ragged wisps, a little flattened
-                    const veil = c * 0.7 + (NT[(vv & 127) * NT_W + (u & NT_MASK)] - 0.5) * 0.7 + (th - 0.5) * 0.05;
+                const xc = x & ~1;
+                const tx = ((xc * kx + drift * kx) | 0) & NT_MASK;
+                const c = NT[nRow + tx] + bias - cT + (moonC > 0 && r2 < 40 ? moonC * (1 - r2 / 40) : 0);
+                if (r2 < 1 && c < 0.06) {
+                    // the moon: a flat pale disc with a few dark seas; a thin cloud edge dims it, thick cloud hides it
                     const spot = hash((dx + 40) >> 1, (dy + 40) >> 1) > 0.78;
-                    sky[row + x] = veil > 0.1 ? CLOUD[4] : veil > 0 ? MOON[0] : MOON[spot ? 1 : r2 > 0.75 ? 2 : 3];
+                    sky[row + x] = c > -0.02 ? MOON[0] : MOON[spot ? 1 : r2 > 0.75 ? 2 : 3];
                     continue;
                 }
-                if (c > (th - 0.5) * 0.03) {
-                    // cloud: a dark body; its upper edge and thin margins catch the moon, more the nearer the moon
-                    const moonLit = 3.2 / (1 + r2 * 0.02);
+                if (c > 0) {
+                    // cloud: a dark body, lighter high up; its upper edge catches the moon, more the nearer the moon
                     const above = NT[nRowU + tx] + bias - cT;
-                    // the body: lit grey-blue high up, darker low down where it stands against the horizon haze
-                    let ci = 2.9 - 1.9 * v + (c > 0.1 ? -0.5 : 0) + glow * 3 * v * v + moonLit * 0.35;
-                    if (above < 0) ci += 0.7 + moonLit;                  // the upper edge catches the moon
-                    else if (c < 0.03 && r2 < 40) ci += moonLit * 0.5;  // thin margins near the moon
-                    const k = ci + th - 0.5 | 0;
-                    sky[row + x] = CLOUD[k > 6 ? 6 : k < 0 ? 0 : k];
+                    // the dark body only inside a wide bank, so a small thick patch never floats on its own
+                    let ci = c > 0.12 + 0.16 * heavy && (cloud < 0.4 || NT[nRow + ((tx - 10) & NT_MASK)] + bias - cT > 0.05 && NT[nRow + ((tx + 10) & NT_MASK)] + bias - cT > 0.05
+                        && NT[(((y - 3) * ky) & 127) * NT_W + tx] + bias - cT > 0.03) ? 1 : 2;
+                    if (above <= 0) {
+                        // a lit top only where the edge runs level for a few px either side: short stepped pieces
+                        if (levelAt(xc - 4 + drift, ty, bias - cT) && levelAt(xc + 6 + drift, ty, bias - cT)) ci = r2 < 60 ? 4 : 3;
+                    }
+                    // the moon behind thick cloud: a soft flat glow one or two tones up, smaller where the cloud is
+                    // thicker, so its edge follows the cloud and not a circle
+                    if (moonHid && r2 < 9) {
+                        const gm = r2 * (1 + c * 9) * (0.75 + 0.5 * hash(xc >> 1, y >> 1));   // edge broken in 2 px steps
+                        if (gm < 5.5) ci = Math.min(3, ci + (gm < 1 ? 2 : 1));
+                    }
+                    if (glow > 0 && v > 0.4) ci++;
+                    sky[row + x] = CLOUD[ci > 4 ? 4 : ci];
                     continue;
                 }
-                let val = base + 2.4 / (1 + r2 * 0.09);                 // the moon's halo
-                if (gRow > 0) { const ex = (x - strikeX) / (w * 0.22); val += gRow * Math.exp(-ex * ex); }
-                const i = val + th - 0.5 | 0;
-                sky[row + x] = SKY_RAMP[i > 10 ? 10 : i < 0 ? 0 : i];
+                let i = join >= 0 && ((x + y) & 1) ? join : band;
+                // the halo: flat rings, one tone each
+                i += r2 < 2.4 ? 2 : r2 < 6 ? 1 : 0;
+                if (gRow > 0) { const ex = (x - strikeX) / (w * 0.22); i += Math.round(gRow * Math.exp(-ex * ex)); }
+                sky[row + x] = SKY[i > 6 ? 6 : i];
             }
         }
     }
 
-    function drawMist(t, mist) {
-        // one long, low bank lying flat on the horizon, sliding slowly
+    // Is the cloud's upper edge in column sx (scene px, drift included) within one texel row of row ty? (cut = bias - cT)
+    function levelAt(sx, ty, cut) {
+        const t = ((sx * kx) | 0) & NT_MASK;
+        const at = (r) => NT[(r & 127) * NT_W + t] + cut > 0;
+        return at(ty) ? !at(ty - 1) || !at(ty - 2) : at(ty + 1);
+    }
+
+    function drawMist(tw, mist) {
+        // one long, low bank lying flat on the horizon, sliding slowly; in 3 px runs, three flat tones
         const up = Math.max(2, Math.round(h * 0.022)), down = Math.max(3, Math.round(h * 0.045));
+        const sl = Math.floor(tw * 1.6);
         for (let y = hy - up; y <= hy + down && y < h; y++) {
             const dyH = y - hy;
-            let prof;
-            if (dyH < 0) prof = (1 + dyH / (up + 1)) * mist;
-            else if (dyH <= down) prof = (1 - dyH / (down + 1)) * mist;
-            else continue;
+            const prof = (dyH < 0 ? 1 + dyH / (up + 1) : 1 - dyH / (down + 1)) * mist;
             if (prof < 0.02) continue;
-            const row = y * w, by = (y & 3) * 4;
+            const row = y * w;
             const nRow = ((40 + (dyH >> 1)) & 127) * NT_W;
-            const sl = t * 1.6;
             for (let x = 0; x < w; x++) {
                 if (y < hy && x < landW && y >= hy - LANDH[x]) continue;   // behind the headland: it is in front
-                const n = NT[nRow + (((x * 0.45 + sl) | 0) & NT_MASK)];
-                const pm = prof * (n * 2.6 - 0.55), th = BAYER[by + (x & 3)];
-                if (pm > 0.7 + (th - 0.5) * 0.12) buf[row + x] = MIST[2];
-                else if (pm > 0.45 + (th - 0.5) * 0.12) buf[row + x] = MIST[1];
-                else if (pm > 0.22 + (th - 0.5) * 0.12) buf[row + x] = MIST[0];
+                const xs = x - x % 3;
+                const pm = prof * (NT[nRow + (((xs * 0.45 + sl) | 0) & NT_MASK)] * 2.6 - 0.55);
+                if (pm > 0.7) layer[row + x] = MIST[2];
+                else if (pm > 0.45) layer[row + x] = MIST[1];
+                else if (pm > 0.22) layer[row + x] = MIST[0];
             }
         }
     }
 
-    function drawShore(t, swell, storm, still) {
-        // Each wave rears up a few rows out (a dark face under a bright lip), breaks, runs up the shingle toward the
-        // viewer as a band of foam lace, and drains back, leaving the stones wet and glistening. Loud music sends the
-        // wash much further up.
+    function drawShore(ts, ss, swell, storm, still) {
+        // Each wave rears up a few rows out (a dark face under a lip of foam streaks), breaks, runs up the shingle
+        // toward the viewer as a band of streaks, and drains back, leaving the stones wet. Loud music sends the wash
+        // much further up. Drawn at the lodge lap's 6 steps a second.
         const reach = lapH * (0.25 + 0.5 * Math.min(1, swell) + 1.0 * storm);
         const brk = Math.max(3, Math.round(h * 0.03 * (1 + 0.9 * storm)));
         const faceH = 1 + Math.round(brk * 0.5 + 2 * storm);
-        const top = Math.max(hy + 1, shoreY - brk - 4);
-        const drift = (t * 2.5) | 0;
-        // The lap keeps time with the long swell: a crest reaching the breaker row (brk rows out) starts the breaker,
-        // which rolls in as that crest covers the last brk rows; at the water's edge the wash runs up, drains back and
-        // waits for the next crest. qc is the swell's cycle since its crest passed the breaker row; qS the share of a
-        // cycle the crest takes from there to the edge. Both are smooth in t, x and the storm, so a change in the
-        // music never jumps the lap.
+        const top = Math.max(hy + 1, shoreY - brk - 4 - Math.round(6 * storm));
+        // The lap keeps time with the long swell (see wavePhase): qc is the swell's cycle since its crest passed the
+        // breaker row, qS the share of a cycle the crest takes from there to the edge.
         const rB = Math.min(rows - 1, Math.max(0, shoreY - brk - hy)), rS = Math.min(rows - 1, shoreY - hy);
-        const midB = wavePhase(0, 0, ZW[rB], t), midS = wavePhase(0, 0, ZW[rS], t);
+        const midB = wavePhase(0, 0, ZW[rB], ts), midS = wavePhase(0, 0, ZW[rS], ts);
         const phB0 = midB + crestWarp(midB, storm), phS0 = midS + crestWarp(midS, storm);
         const kxB = WAVES[0][0] * WAVES[0][1] * INV[rB], kxS = WAVES[0][0] * WAVES[0][1] * INV[rS];
         const TAU = 2 * Math.PI;
         for (let x = 0; x < w; x++) {
-            const phB = phB0 + kxB * (x - W2), phS = phS0 + kxS * (x - W2);
+            const xs = x - x % 3;                      // the lap moves in 3 px columns: clean steps along the edge
+            const phB = phB0 + kxB * (xs - W2), phS = phS0 + kxS * (xs - W2);
             const qS = Math.min(0.5, Math.max(0.04, (phB - phS) / TAU));
             let qc = (phB - Math.PI / 2) / TAU + LAG[x] * 0.3;
             qc -= Math.floor(qc);
-            // the old lap's cycle: 0..0.18 the wash runs up, then drains; 0.76..1 the breaker rolls in
-            // (reduced motion keeps its held picture: the wash just come in)
             const p = still ? LAG[x] : qc < qS ? 0.76 + 0.24 * qc / qS : 0.76 * (qc - qS) / (1 - qS);
             const wa = p < 0.18 ? smooth(p / 0.18) : 1 - smooth((p - 0.18) / 0.82);
-            const edge = shoreY + EDGE[x] + wa * reach;           // the water's lip: sea above, shingle below
-            const wetEdge = shoreY + EDGE[x] + reach * 1.02;      // as far as the wash came: wet above this
-            const foamN = 1.2 + 3.5 * (p < 0.18 ? wa : wa * wa);  // the foam band, thick as it runs in, thin as it drains
-            const bq = p > 0.76 ? (p - 0.76) / 0.24 : -1;          // the breaker rolling in
+            const edge = Math.round(shoreY + EDGE[x] + wa * reach);
+            const wetEdge = shoreY + EDGE[x] + reach * 1.02;
+            const foamN = Math.round(1.2 + 3.5 * (p < 0.18 ? wa : wa * wa));
+            const bq = p > 0.76 ? (p - 0.76) / 0.24 : -1;
             const lipY = bq >= 0 ? Math.round(shoreY + EDGE[x] - brk * (1 - bq) - 1) : -99;
-            // it rises out of the swell and sinks into the wash: no hard ends where neighbouring columns differ
             const grow = bq >= 0 ? smooth(bq * 3.5) * smooth((1 - bq) * 6) : 0;
-            const lipOn = grow > 0.02 && hash((x + drift) >> 1, 7) < 0.25 + 0.65 * grow;
-            const faceN = Math.round(faceH * grow * (0.6 + 0.4 * hash(x >> 1, 29)));
+            // the lip in pieces of irregular length (LIP table), each on or off as a whole; the row under it shorter
+            const li = (x + 2 * ss) & 1023, lseg = LIP_ID[li], le = LIP_E[li], lL = LIP_L[li];
+            const lipOn = grow > 0.02 && lseg >= 0 && hash(lseg, 7) < 0.3 + 0.65 * grow;
+            const lipLow = lipOn && hash(lseg, 8) < 0.35 + 0.5 * grow && le >= LIP_IN[li] && le < lL - LIP_IN[li + 1024];
+            const faceN = Math.round(faceH * grow);
+            // in a storm a piece of the lip piles up into a clump a few rows high, each piece its own height: highest
+            // in its middle, low at its ends, the top ragged in 2 px steps that ride with the lip
+            // across the lip's own gaps, its height from smooth noise and a ragged top in 2 px steps, so it heaps in
+            // uneven clumps of 10-30 px and dips or breaks where the noise is low
+            let lipH = lipOn ? 1 : 0;
+            if (storm > 0 && grow > 0.02) {
+                const hc = storm * grow * (8 * LIPN[li] - 2.2) + (hash(li >> 1, 15) - 0.5) * 2.2 * storm;
+                if (hc >= 0.6) lipH = 1 + Math.round(hc);
+            }
             const moonX = x > mx ? x - mx : mx - x;
-            const moonCol = moonX < mr * 3;
-            const moonDeep = (h - edge) / 3;                    // the moon reaches a third of the way down the sand
+            const moonDeep = (h - edge) / 3;
             for (let y = top; y < h; y++) {
                 const q = y * w + x, dy = y - edge;
                 if (dy < -foamN) {
-                    if (lipOn && y >= lipY - 1 && y <= lipY) {
-                        buf[q] = SEA_RAMP[y < lipY ? (grow > 0.6 ? 13 : 12) : grow > 0.4 ? 12 : 10];   // the lip
+                    const m = lipY - 1 - y;          // rows above the lip's first row (storm clumps only)
+                    if ((lipOn && (y === lipY - 1 || (y === lipY && lipLow))) || (lipH > 1 && m >= 0 && m < lipH)) {
+                        if (m > 0 || !lipOn) {
+                            // a storm clump: piled streaks of uneven length, a dark gap between some, dim at the ends
+                            const xs2 = li + (hash(m, 16) * 8 | 0), sL = 3 + (hash(m * 5, 17) * 5 | 0);
+                            const sg2 = (xs2 / sL) | 0, e2 = xs2 - sg2 * sL;
+                            const endP = lipH < 3;
+                            layer[q] = m === lipH - 1 ? FOAM[endP ? 0 : 2]
+                                : e2 === sL - 1 && hash(sg2, m + 18) < 0.45 ? GAP
+                                : FOAM[endP || hash(sg2 * 7 + m, 19) < 0.5 ? 1 : 2];
+                        } else {
+                            layer[q] = le === 0 || le === lL - 1 ? FOAM[0] : y < lipY ? FOAM[grow > 0.6 ? 2 : 1] : FOAM[1];
+                        }
                     } else if (faceN > 0 && y > lipY && y <= lipY + faceN) {
-                        // the face: darkest just under the lip, back to the sea's own tone at its foot, dithered
-                        const u = (y - lipY) / (faceN + 1), th = BAYER[(y & 3) * 4 + (x & 3)];
-                        const k = 2 + 4 * u * u + (th - 0.5) * 1.5;
-                        buf[q] = hash(x >> 1, y + drift) < 0.08 ? SEA_RAMP[8] : SEA_RAMP[k < 1 ? 1 : k > 6 ? 6 : k | 0];
+                        layer[q] = WATER[y - lipY <= (faceN + 1) >> 1 ? 0 : 2];   // the face: two flat darks
                     } else if (dy > -foamN - 3) {
-                        buf[q] = SEA_RAMP[(hash((x + drift) >> 1, y) < 0.3 ? 9 : 7)];   // shallows
+                        // the shallows: flat, with a light dash now and then
+                        layer[q] = hash(((x + 3 * ss) >> 2), y * 3 + 1) < 0.18 ? WATER[8] : WATER[6];
                     }
                     continue;
                 }
                 if (dy < 0) {
-                    // foam lace at the lip, densest at its front
+                    // the wash: foam streaks, lit at its front, the dark between them
                     const f = (dy + foamN) / foamN;
-                    const on = hash((x + drift) >> 1, y + ((t * 1.5) | 0)) < 0.3 + 0.6 * f;
-                    buf[q] = SEA_RAMP[on ? (f > 0.6 ? 13 : 11) : 9];
+                    const sl = 3 + (hash(y, 31 + ss) * 6 | 0), xo = x + (hash(y + 7, ss) * 16 | 0);
+                    const sg = (xo / sl) | 0, e = xo - sg * sl;
+                    const on = hash(sg, y * 13 + ss) < 0.35 + 0.6 * f;
+                    layer[q] = on ? (e === 0 ? FOAM[0] : f > 0.6 ? FOAM[2] : FOAM[1]) : GAP;
                     continue;
                 }
-                const by = (y & 3) * 4, th = BAYER[by + (x & 3)];
+                // the shingle: flat bands, wet above the wash line, darker low down; 2 px pebbles, the odd wet glint
                 const wet = y < wetEdge;
-                const speck = hash(x, y);
+                const pb = hash(x >> 1, y);
                 let i = wet ? 2 : 3;
-                if (y > h - (h - shoreY) * 0.4) i = 2;              // the shingle's lower, darker half
-                if (speck > 0.93) i += 1; else if (speck < 0.12) i -= 1;
-                if (wet && speck > 0.97) i = 5;                     // the odd wet stone catching light
-                if (moonCol && dy < moonDeep) {
-                    // the moon on the wet sand: brightest at the lip, narrowing downward, ragged and dithered like its path
+                if (y > h - (h - shoreY) * 0.4) i = 2;
+                if (pb > 0.94) i += 1; else if (pb < 0.05) i -= 1;
+                if (wet && pb > 0.985) i = 5;
+                if (moonX < mr * 3 && dy < moonDeep) {
+                    // the moon on the wet sand: brightest at the lip, narrowing downward, in 2 px dashes
                     const u = dy / moonDeep;
                     const g = 1 - moonX / (mr * (1.1 + 1.9 * (1 - u)) * (0.65 + 0.35 * hash(y, 61)));
-                    if (g > 0 && speck > 1 - (1 - u) * Math.min(1, g * 1.8) * (0.3 + 0.5 * th)) i = 5;
+                    if (g > 0 && pb > 1 - (1 - u) * Math.min(1, g * 1.8) * 0.55) i = 5;
                 }
-                buf[q] = SHORE[i < 0 ? 0 : i];
+                layer[q] = SHORE[i < 0 ? 0 : i];
             }
         }
     }
 
     function drawRain(t, rain, storm) {
         // three depths share one slant, steeper with the storm: far drops are dots, mid ones short dashes, near ones
-        // long streaks; gusts sweep denser sheets across the view
+        // long streaks, each a solid tone; gusts sweep denser sheets across the view; rings are short flat dashes
         const slant = 0.14 + 0.5 * storm;
         const xSpan = w + h * slant;
-        for (let i = 0; i < drops; i++) {
+        // a loud storm brings up to twice the drops (the same drops, more of them, so it builds without a jump)
+        const nDrops = Math.round(drops * (1 + 1.1 * smooth((storm - 0.3) / 0.6)));
+        for (let i = 0; i < nDrops; i++) {
             const gate = hash(i, 11);
             if (gate > rain) continue;
             const lh = hash(i, 16);
-            const layer = lh < 0.5 ? 0 : lh < 0.83 ? 1 : 2;
-            const speed = (0.7 + layer * 0.65) * h * (1 + 0.35 * storm);   // scene px a second
-            const len = layer === 0 ? 1 + (storm > 0.5 ? 1 : 0) : layer === 1 ? 3 + Math.round(storm * 2) : 7 + Math.round(storm * 6);
-            const land = hy + 2 + (h - hy - 2) * (layer === 0 ? 0.3 * hash(i, 12) : layer === 1 ? 0.2 + 0.4 * hash(i, 12) : 0.45 + 0.5 * hash(i, 12));
+            const layerN = lh < 0.5 ? 0 : lh < 0.83 ? 1 : 2;
+            const speed = (0.7 + layerN * 0.65) * h * (1 + 0.35 * storm);
+            const len = layerN === 0 ? 1 + (storm > 0.5 ? 1 : 0) : layerN === 1 ? 3 + Math.round(storm * 2) : 7 + Math.round(storm * 6);
+            const land = hy + 2 + (h - hy - 2) * (layerN === 0 ? 0.3 * hash(i, 12) : layerN === 1 ? 0.2 + 0.4 * hash(i, 12) : 0.45 + 0.5 * hash(i, 12));
             const fall = (land + len) / speed;
-            const ringT = 0.35 + 0.15 * layer;
+            const ringT = 0.35 + 0.15 * layerN;
             const cyc = fall + ringT + 0.4 * hash(i, 13);
             const tt = t + hash(i, 14) * 37;
             const ph = tt % cyc;
@@ -814,33 +1112,27 @@ export function createSeaRenderer(w, h, target = null) {
             const xb = hash(i * 7 + cycN, 15) * xSpan;
             const gust = 0.55 + 0.45 * sinL(xb * 0.011 - t * 0.35);
             if (gate > rain * (0.6 + 0.6 * gust)) continue;
-            const a = Math.min(1, (rain - gate) / 0.06);
             if (ph < fall) {
-                const yh = ph * speed - len;
-                const al = a * (0.28 + 0.2 * layer);
+                const yh = ph * speed - len, col = RAIN[layerN];
                 for (let k = 0; k < len; k++) {
                     const yy = (yh + k) | 0, xx = (xb - yy * slant) | 0;
                     if (yy < 0 || yy >= h || xx < 0 || xx >= w || yy > land) continue;
-                    buf[yy * w + xx] = mixPx(buf[yy * w + xx], RAIN_RGB[layer], al);
+                    buf[yy * w + xx] = col;
                 }
             } else if (ph < fall + ringT) {
                 const yy = land | 0;
                 if (yy >= h || yy >= shoreY - 3) continue;
                 const k = (ph - fall) / ringT, xx = (xb - land * slant) | 0;
                 const d = (yy - hy) / rows;
-                const rr = Math.round(1 + k * (1 + layer) * (0.5 + 1.5 * d));
-                const al = a * (1 - k) * (0.35 + 0.15 * layer);
-                const pl = xx - rr, pr = xx + rr;
-                if (pl >= 0 && pl < w) buf[yy * w + pl] = mixPx(buf[yy * w + pl], RAIN_RGB[2], al);
-                if (pr >= 0 && pr < w) buf[yy * w + pr] = mixPx(buf[yy * w + pr], RAIN_RGB[2], al);
-                if (rr >= 2) {
-                    const hr = rr >> 1;
-                    for (let q = -hr; q <= hr; q++) {
-                        const px_ = xx + q;
-                        if (px_ < 0 || px_ >= w) continue;
-                        if (yy - 1 > hy) buf[(yy - 1) * w + px_] = mixPx(buf[(yy - 1) * w + px_], RAIN_RGB[1], al * 0.7);
-                        if (yy + 1 < h) buf[(yy + 1) * w + px_] = mixPx(buf[(yy + 1) * w + px_], RAIN_RGB[1], al * 0.5);
-                    }
+                const rr = Math.round(1 + k * (1 + layerN) * (0.5 + 1.5 * d));
+                const col = k < 0.5 ? WATER[9] : WATER[8];
+                for (let q = -rr; q <= rr; q++) {
+                    if (q > -rr && q < rr && rr > 1) continue;   // a broken ring: its two ends, and a dash above
+                    const px_ = xx + q;
+                    if (px_ >= 0 && px_ < w) buf[yy * w + px_] = col;
+                }
+                if (rr >= 2 && yy - 1 > hy) {
+                    for (let q = -(rr >> 1); q <= rr >> 1; q++) { const px_ = xx + q; if (px_ >= 0 && px_ < w) buf[(yy - 1) * w + px_] = WATER[7]; }
                 }
             }
         }
@@ -874,15 +1166,14 @@ export function createSeaRenderer(w, h, target = null) {
             const r = Math.min(rows - 1, Math.round(o.d * rows));
             const wl = hy + r;                                     // the head holds still; the sea moves round it
             const cover = still ? 0 : crestCover(cx, r, amp, t, o.d, storm);
-            const surf = wl - cover;                               // the surface in front of it
-            // the eyes open once risen and close before it sinks
+            const surf = wl - cover;
             const eyes = o.ms > HEAD_RISE * 0.85 && o.ms < HEAD_RISE + HEAD_HOLD + HEAD_SINK * 0.15;
             const hd = o.near ? NEAR_HEAD : FAR_HEADS[o.d > 0.16 ? 1 : 0];
             const above = o.near ? NEAR_WL : hd.h;
             const top = wl - Math.round(above * o.k);
-            if (o.near) drawUnder(cx, surf, wl, hd, top, o.k);
+            if (o.near) drawUnder(cx, surf, wl, top, o.k);
             drawHead(hd, cx - (hd.w >> 1), top, surf, eyes);
-            // a broken ring of disturbed water round the neck, on the surface in front of it
+            // a broken ring of disturbed water round the neck: short dashes on the surface in front of it
             const hw = hd.w >> 1;
             if (o.k > 0.35 && surf > hy && surf + 1 < h) {
                 const rw = hw + 1 + (o.near ? 3 : o.d > 0.16 ? 2 : 1);
@@ -891,8 +1182,8 @@ export function createSeaRenderer(w, h, target = null) {
                     if (x < 0 || x >= w) continue;
                     const ax = x > cx ? x - cx : cx - x;
                     if (hash((x + tick) >> 1, o.seed + 17) > 0.6 * o.k + 0.15) continue;
-                    if (ax > hw) buf[(surf - 1) * w + x] = SEA_RAMP[o.near ? 9 : 8];
-                    if (ax < rw - 1) buf[(surf + 1) * w + x] = SEA_RAMP[o.near ? 10 : 9];
+                    if (ax > hw) buf[(surf - 1) * w + x] = WATER[o.near ? 9 : 8];
+                    if (ax < rw - 1) buf[(surf + 1) * w + x] = WATER[o.near ? 9 : 8];
                 }
             }
         }
@@ -913,17 +1204,16 @@ export function createSeaRenderer(w, h, target = null) {
         }
     }
 
-    // The near head's shoulders and lower face as a dark mass seen through the water, fading with depth.
-    function drawUnder(cx, surf, wl, hd, top, k) {
+    // The near head's shoulders as a dark mass seen through the water: solid near the surface, a checker row below,
+    // gone deeper down.
+    function drawUnder(cx, surf, wl, top, k) {
         for (let y = Math.max(surf, hy + 1); y < wl + 9 && y < h; y++) {
-            const j = y - surf;
-            const dk = k * 0.6 * (1 - j / 10);
-            if (dk <= 0) break;
+            const dk = k * 0.6 * (1 - (y - surf) / 10);
+            if (dk <= 0.12) break;
             const hw = 15 + Math.round((y - wl + 2) * 1.6);
-            const by = (y & 3) * 4;
             for (let x = cx - hw; x <= cx + hw; x++) {
                 if (x < 0 || x >= w) continue;
-                if (BAYER[by + (x & 3)] < dk) buf[y * w + x] = SEA_RAMP[(x + y) & 1 ? 1 : 2];
+                if (dk > 0.3 || ((x + y) & 1)) buf[y * w + x] = WATER[1];
             }
         }
     }
@@ -931,8 +1221,9 @@ export function createSeaRenderer(w, h, target = null) {
     return { w, h, buf, hy, render, moon: { x: mx, y: my, r: mr } };
 }
 
+
 /** Smooth 1-D value noise 0..1 (for shapes fixed at build time, not per frame). */
-function valueNoise(x, seed) {
-    const i = Math.floor(x), f = x - i;
-    return hash(i, seed) + (hash(i + 1, seed) - hash(i, seed)) * smooth(f);
+function valueNoise(x, seed, period = 0) {
+    const i = Math.floor(x), f = x - i, j = period > 0 && i + 1 >= period ? i + 1 - period : i + 1;
+    return hash(i, seed) + (hash(j, seed) - hash(i, seed)) * smooth(f);
 }

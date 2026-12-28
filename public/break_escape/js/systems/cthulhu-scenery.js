@@ -40,7 +40,14 @@ export const SCENERY = Object.freeze({
         endLineShort: 180,
         endTopRows: 340,
         endPlayerBottomPx: 16,
-        endEaseMs: 1200
+        endEaseMs: 1200,
+        // The lost ram (the player held, the bottom HUD faded): the held player's feet may go to heldEdgePx from the
+        // bottom edge. When his eyes and the whole player cannot both fit, the player's head and shoulders win: the
+        // sprite down to heldShouldersPx below the player's y stays heldEdgePx above the bottom edge, and his eyes go as
+        // high as that leaves them. Measured on the 193 character atlases' north idle frames (80 px, centre at row 40):
+        // rows 0 to 11-16 are empty, the head runs to about row 29, the shoulders are full width by rows 38-40.
+        heldEdgePx: 4,
+        heldShouldersPx: 0
     }),
     sea: Object.freeze({
         base: 0x1e2e2d,       // sampled from the room picture's open sea
@@ -133,6 +140,20 @@ export function framingOffset(o) {
     const below = F.wheelPlayerY - waterlineY;
     const offsetY = Math.round(line + below - o.viewH / 2);
     return { line, offsetY, playerY: o.viewH / 2 + offsetY };
+}
+
+/**
+ * The lost ram's follow offset (y) with the player held dy px below the wheel and `rows` of him above the water: `want`
+ * (the at-the-wheel target) kept between his eyes' top at eyesTopPx and the player's feet (`feet` below his y)
+ * heldEdgePx from the bottom edge. Too short for both: the player's head and shoulders stay in view and his eyes go
+ * higher, off the top only where nothing else fits (a 360 px view, held far below the wheel, in the recoil). Whole pixels.
+ */
+export function heldFramingY({ viewH, dy, feet, rows, want, waterlineY = 24, F = SCENERY.framing }) {
+    const half = viewH / 2, below = F.wheelPlayerY - waterlineY;
+    const eyes = Math.ceil(F.eyesTopPx - half + dy + below + rows - F.eyeRow);   // his eyes' top at eyesTopPx (under the call-out strip)
+    const feetY = Math.floor(half - F.heldEdgePx - feet);                         // the player's feet at the bottom edge
+    if (eyes <= feetY) return Math.min(Math.max(Math.round(want), eyes), feetY);
+    return Math.min(eyes, Math.floor(half - F.heldEdgePx - F.heldShouldersPx));   // too short: the player's head and shoulders first
 }
 
 /** The screen rows of his parts with the waterline at `line` and `rows` of him above it. */
@@ -305,9 +326,11 @@ export function drawSeaBlend(g, rx, rw, top, bottom, blendPx = 96, free = () => 
  * Night sky above the waterline and dark sea below it, round the room picture (rx, ry, rw, rh) and over its pale top
  * band, continuing the wake where it meets the picture's edges and the deck below the picture's last row. Nothing is
  * painted over a real room below the picture (rooms: other rooms' { x, y, w, h }), so the next room shows there.
- * Drawn once per framing and view size; Graphics `g`.
+ * Drawn once per framing and view size; Graphics `g`. wakeG: the wake's streaks go there instead (the room has a wake
+ * picture, and the view fades both with the streaming sea).
  */
-export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = [] }) {
+export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = [], wakeG = null }) {
+    const wg = wakeG ?? g;
     const S = SCENERY.sea;
     const { L, R, T, B } = worldEdges({ lineY, rx, ry, rw, rh, viewW, viewH });
     const bot = ry + rh;
@@ -342,20 +365,27 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = 
                 const x = x0 + dir * (k * 4 + 2) - (dir < 0 ? 4 : 0);
                 const yy = even(c + k * 2 + (hash(k, a) - 0.5) * 4);   // spreading back as it runs out
                 if (!free(x, yy)) continue;
-                g.fillStyle(k < 4 && hash(k, b) > 0.5 ? S.foam : S.foamDim, 1);
-                g.fillRect(x, yy, 4, 2);
-                if (k < 6 && b - a > 14) g.fillRect(x, yy + 4, 4, 2);
+                wg.fillStyle(k < 4 && hash(k, b) > 0.5 ? S.foam : S.foamDim, 1);
+                wg.fillRect(x, yy, 4, 2);
+                if (k < 6 && b - a > 14) wg.fillRect(x, yy + 4, 4, 2);
             }
         }
     };
     wake(S.wakeLeft, rx, -1);
     wake(S.wakeRight, rx + rw, 1);
-    drawWakeBelow(g, rx, rw, bot, B, free);
+    drawWakeBelow(wg, rx, rw, bot, B, free);
     // The deck carries on below the picture, to the next real room or into the dark.
     const deckStop = stopAt(rx + DECK.x0, rx + DECK.x1);
     if (deckStop > bot) drawDeckEdge(g, rx, bot, deckStop);
     return { L, R, T, B };
 }
+
+/**
+ * The ship's speed through the run (cthulhu-view.js seaSpeed): vmax px/s at the ram (the end of the run-up, eased in
+ * with smooth()); hitMs / missMs: the ease to a stop after a hit / a miss. Only the wake picture's fade uses it now;
+ * a restyled moving sea can take it up again (see git branch eh-next/fight-sea for the paused foam layer).
+ */
+export const FLOW = Object.freeze({ vmax: 280, hitMs: 200, missMs: 500 });
 
 /**
  * One gate pillar: big rough blocks in uneven courses, each with a lit top, a shadowed foot and chipped corners, stepping
