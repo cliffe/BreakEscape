@@ -56,7 +56,7 @@ test('(b) data: the trick earns questions, with its globals, roll and synced var
     assert.ok(J.globalVariables.lodge_push_oduya_trick >= 1 && J.globalVariables.lodge_push_oduya_trick <= 100);
     const sv = J.social.characters.ded_l_oduya.syncedVars;
     assert.ok(sv.includes('oduya_trick_done') && sv.includes('oduya_trick_won'));
-    assert.match(erb, /"oduya" => %w\[show gossip trick\]/);
+    assert.match(erb, /push_values = %w\[[^\]]*\boduya_trick\b/);
 });
 
 test('(c) the setup needs no credential: the collectors mail is on the guest terminal, whose account is given', () => {

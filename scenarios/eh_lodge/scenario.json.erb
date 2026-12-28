@@ -12,8 +12,11 @@
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
     Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip trick], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya trick] } %>
-<% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
+<%# Push rolls (1..100), one per push an ink still reads: Quayle and Wrona show, Oduya trick (ded_l_<name>.ink), and the
+    secretary three (secretary_trick in ded_l_secretary.ink; menon and oduya kept for the desk-line ink, unchecked). The
+    retired gossip, show and witness pushes still draw, unused, so every later rand per seed (the deal) is unchanged. %>
+<% push_rolls = %w[quayle_show quayle_gossip quayle_trick menon_show menon_gossip oduya_show oduya_gossip oduya_trick wrona_show wrona_gossip wrona_trick steward_witness secretary_menon secretary_oduya secretary_trick].to_h { |k| [k, Kernel.rand(100) + 1] } %>
+<% push_values = %w[quayle_show oduya_trick wrona_show secretary_menon secretary_oduya secretary_trick].to_h { |k| ["lodge_push_#{k}", push_rolls[k]] } %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
   tide_ft = lambda { |l| tenths = (Rational(l * 0.05) * 10 + Rational(1, 2)).floor; "#{tenths / 10}.#{tenths % 10}" }
