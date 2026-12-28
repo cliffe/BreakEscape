@@ -769,14 +769,15 @@ v_objs = {
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' } }], v_password.call(v_stills_pc)),
-    v_box.call('safe', 'desk_drawer', 'Desk drawer', 'exec_desk_drawer1', 8.2, 4, 'A drawer beside the office PC. It is not locked.',
+    # The office's bottom two rows sit under the lobby's back wall (y 4 and below is hidden), so keep things above y 3.6.
+    v_box.call('safe', 'desk_drawer', 'Desk drawer', 'exec_desk_drawer1', 8.0, 3.2, 'A drawer beside the office PC. It is not locked.',
                [{ 'type' => 'notes', 'id' => 'camera_manual', 'name' => 'Door system manual', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Someone never changed the password it came with.',
                   'text' => "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is #{v_desk_pc}. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account." }]),
     v_box.call('safe', 'cabinet_drawer', 'Filing cabinet drawer', 'filing_cabinet', 4.4, 0.4, 'An unlocked filing cabinet drawer.',
                [{ 'type' => 'notes', 'id' => 'recorder_sticky', 'name' => 'Sticky note', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Stuck inside the drawer.', 'text' => "Camera recorder: #{v_stills_pc}" }]),
-    v_box.call('safe', 'filing_tray', 'Filing tray', 'm01_paper_tray1', 4.8, 4.2, 'Post waiting to be filed.', [])
+    v_box.call('safe', 'filing_tray', 'Filing tray', 'm01_paper_tray1', 4.8, 3.2, 'Post waiting to be filed.', [])
       .merge('emptyText' => 'Bills and brochures. Nothing here is any use to you.'),
     # The spare for Lorna's locker, on the office key board (the no-tool way into her break-in).
     v_small_key.call('locker_key', 'Key on the office board', v_locker_pins, 'A small key on the office key board, tagged STAFF LOCKER.', 1.2, 0.8),
