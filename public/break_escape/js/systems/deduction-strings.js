@@ -62,7 +62,7 @@ export const OVERRIDABLE_KEYS = [
     'logPickIntro', 'logPickSealed', 'logPickSealedAfter', 'logPickOpen', 'logPickConfirm', 'logPickYes', 'logPickNo',
     'logPickKnown', 'logPickTime', 'logPickDoor', 'logPickFound', 'logPickInCasebook', 'logPickFailed', 'logPickRefusedKnown', 'logPickNotServed', 'logPickClosed',
     // the casebook as a book (casebook: "book"): the clue text's lead words and clauses, the tabs and the page words
-    'bookCertain', 'bookHearsay', 'bookTabAll', 'bookTabKey', 'bookTabQuests', 'bookTabPerson',
+    'bookCertain', 'bookHearsay', 'bookTabAll', 'bookTabKey', 'bookToKey', 'bookKeyBack', 'bookKeyOnLine', 'bookKeyOnLines', 'bookKeyOnNone', 'bookKeySaysNo', 'bookTabQuests', 'bookTabPerson',
     'bookTabCounts', 'bookNotYet', 'bookNotYetHow', 'bookCluesOf', 'bookCopies', 'bookInk', 'bookPencil', 'bookKeyIntro', 'bookNoCopies',
     'bookCopyOne', 'bookCopiesMany', 'bookHaveOne', 'bookHaveMany', 'bookAtLeastOf', 'bookNotAtLeastOf', 'bookCountsKeyOnly', 'bookKeyCopies', 'bookToldSame', 'questInOrder', 'questNotInOrder', 'threatStopped', 'stayedNoProof', 'askCostLine', 'errandKnew', 'callOpen', 'askLeftMany', 'askLeftOne', 'questGateOutside', 'bookWrongShows', 'bookWrongShow',
     'bookCloseClue', 'bookNotYetAsk', 'bookMoreHeard', 'bookKeyGuilty', 'bookNotes',
@@ -282,6 +282,13 @@ const TABLE = {
     bookHearsay: 'Hearsay',
     bookTabAll: 'Everyone',
     bookTabKey: 'Key',
+    // from a clue on a person's page to the key and back. They say where the clue is on the key, never who fits
+    bookToKey: '<clue>. Find it on the key.',
+    bookKeyBack: 'Back to <name>',
+    bookKeyOnLine: '<clue>: on the marked line.',
+    bookKeyOnLines: '<clue>: on the marked lines.',
+    bookKeyOnNone: '<clue>: not on the key.',
+    bookKeySaysNo: '"No" means they must not have it.',
     bookTabQuests: 'Quests',
     bookTabPerson: 'Person',
     bookTabCounts: 'Counts',

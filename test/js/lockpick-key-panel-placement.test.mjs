@@ -89,7 +89,7 @@ function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { 
             ...(opts.sheet ? { bitmapText: (x, y, _font, s, size) => thing({ x, y, text: s, size, type: 'BitmapText' }) } : {})
         },
         ...(opts.sheet ? { cache: { bitmapFont: { get: (k) => (k === PIXEL_FONT ? { data: GNF } : null) } } } : {}),
-        cameras: { main: { setScroll() {} } }
+        cameras: { main: { scrollY: 0, setScroll(_x, y) { this.scrollY = y; } } }
     };
     const sec = document.getElementById('sec');
     const p = Object.assign(Object.create(H), {
@@ -112,7 +112,7 @@ function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { 
 function rects({ p, scale }) {
     const c = p.keySelectionContainer;
     const bg = c.list[0];
-    const top = p._portraitCameraOffset?.y || 0;
+    const top = p._portraitCameraOffset?.y ?? p.scene.cameras.main.scrollY;
     return {
         panel: { x: c.x, y: c.y, w: bg.size.w, h: bg.size.h },
         view: { top, bottom: top + scale.height }
@@ -158,7 +158,7 @@ for (const keys of [2, 4]) {
 }
 
 test('a desktop window too low for both keeps the 400px canvas and the old position', () => {
-    const t = open(1280, 700, 2, { full: { w: 1260, h: 470 }, compact: { w: 1260, h: 500 } });
+    const t = open(1280, 700, 2, { full: { w: 1260, h: 370 }, compact: { w: 1260, h: 500 } });
     assert.equal(rects(t).panel.y, 230);
     assert.equal(t.scale.height, 400);
 });
@@ -166,8 +166,26 @@ test('a desktop window too low for both keeps the 400px canvas and the old posit
 test('the item strip does not go compact just to make room for the panel', () => {
     const t = open(1280, 720, 2, { full: { w: 1260, h: 460 }, compact: { w: 1260, h: 560 } });
     assert.ok(!t.p._itemSection.classList.contains('lockpicking-compact'));
-    assert.equal(rects(t).panel.y, 230);
-    assert.equal(t.scale.height, 400);
+    below(t, '1280x720');
+    assert.deepEqual([t.scale.height, t.scale.zoom], [480, 0.95]);
+});
+
+test('a room a little short of 520px loses the empty top rows, then the zoom, down to 16px text', () => {
+    for (const [h, height, zoom, y, scroll] of [
+        [520, 520, 1, 358, 0], [519, 519, 1, 358, 1], [482, 482, 1, 358, 38], [480, 480, 1, 358, 40],
+        [479, 480, 0.99, 358, 40], [380, 480, 0.79, 358, 40], [379, 400, 0.94, 230, 0]]) {
+        const t = open(1280, 800, 2, { full: { w: 1260, h }, compact: { w: 1260, h } });
+        const seen = [];
+        t.p.scene.cameras.main.setScroll = (_x, sy) => seen.push(sy);
+        t.p._lockCanvasH = 400;
+        t.p._fitLockZoom();
+        assert.deepEqual([t.scale.height, t.scale.zoom, rects(t).panel.y, seen.at(-1) ?? 0], [height, zoom, y, scroll], `room ${h}`);
+        if (height > 400) {
+            assert.ok(scroll + height >= y + 160, `room ${h}: panel inside the canvas`);
+            assert.ok(height * zoom <= h, `room ${h}: canvas fits`);
+            assert.ok(20.48 * zoom >= 16, `room ${h}: panel text 16px or more`);
+        }
+    }
 });
 
 test('where the lock itself needs the compact strip, the panel goes below if that room holds it', () => {
@@ -183,20 +201,13 @@ test('the lock never drops a zoom step to put the panel below it', () => {
     }
 });
 
-test('the panel goes below from a 520px room', () => {
-    for (const [h, y] of [[519, 230], [520, 358]]) {
-        const t = open(1280, 800, 2, { full: { w: 1260, h }, compact: { w: 1260, h } });
-        assert.equal(rects(t).panel.y, y, `room ${h}`);
-    }
-});
-
 test('resize tall to short and back: the refit moves the panel both ways', () => {
     for (const [sw, sh] of [[844, 390], [390, 844], [1280, 640]]) {
         const rooms = { full: { w: 1380, h: 650 }, compact: { w: 1380, h: 770 } };
         const t = open(1400, 1000, 4, rooms);
         below(t, 'start');
         window.innerWidth = sw; window.innerHeight = sh;
-        if (!L.lockFitState().fit) Object.assign(rooms, { full: { w: 1260, h: 420 }, compact: { w: 1260, h: 490 } });
+        if (!L.lockFitState().fit) Object.assign(rooms, { full: { w: 1260, h: 370 }, compact: { w: 1260, h: 490 } });
         t.p._refitLock();
         const r = rects(t);
         assert.equal(r.panel.y, sh === 640 ? 230 : sh === 390 ? 206 : 196, `${sw}x${sh}`);

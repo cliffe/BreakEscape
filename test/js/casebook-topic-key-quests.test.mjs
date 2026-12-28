@@ -106,7 +106,7 @@ for (const [w, h] of [[1920, 1080], [390, 844]]) {
 
     test(`Key of a topicClues case at ${w}x${h}`, { skip }, async () => {
         const { ctx, page, errs } = await open('open');
-        if (narrow) await page.click('[data-control="key-sheet"]');
+        await page.click('[data-control="key-sheet"]');
         await page.evaluate(() => Promise.all([...document.querySelectorAll('.ded-book-key img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; })))));
         const f = await page.evaluate(keyFacts);
         const profiles = sc.social.deduction.profiles;

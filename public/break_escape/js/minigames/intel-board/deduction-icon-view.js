@@ -38,7 +38,7 @@ function pic(id, cls, alt = '') {
 /** A clue icon with the in-tile slash when it is a /none icon. Returns null for an unusable id. */
 function glyph(id, alt = '') {
     if (!okIcon(id)) return null;
-    const box = h('span', { class: `ded-glyph${/\/none$/.test(id) ? ' ded-glyph-none' : ''}` }, pic(id, 'ded-glyph-img', alt));
+    const box = h('span', { class: `ded-glyph${/\/none$/.test(id) ? ' ded-glyph-none' : ''}`, 'data-icon': id }, pic(id, 'ded-glyph-img', alt));
     if (/\/none$/.test(id)) box.appendChild(pic('overlay-none', 'ded-glyph-slash'));
     return box;
 }
@@ -62,6 +62,15 @@ function saveWords(on) {
     try { window.localStorage.setItem(WORDS_KEY, on ? '1' : '0'); } catch (e) { /* private window: the toggle still works for this visit */ }
 }
 
+/** The casebook book's key, opened from a clue (deduction-book-view.js): go back to that person, with the focus on the clue. */
+export function leaveKeyMark(st) {
+    const bs = st.book;
+    const m = bs.keyMark;
+    bs.keyMark = null; bs.person = m.suspect; bs.page = 'person'; bs.phone = 'person';
+    st.keyOpen = false; st.clueTip = null;
+    st.focusSel = `[data-control="${m.control}"]`;
+}
+
 /** Close the topmost open layer (tile popover, key sheet, (i) panel, count tip). True when one was open. */
 export function closeIconLayers(st, refresh) {
     if (!st) return false;
@@ -70,6 +79,7 @@ export function closeIconLayers(st, refresh) {
     if (st.clueTip || st.tipFor) { st.shut = '*'; st.clueTip = null; st.tipFor = null; done = true; }
     else if (st.tilePop) { st.tilePop = null; done = true; }
     else if (st.supplyPop) { st.supplyPop = null; done = true; }
+    else if (st.book?.keyMark) { leaveKeyMark(st); done = true; }
     else if (st.keyOpen) { st.keyOpen = false; done = true; }
     else if (st.infoOpen) { st.infoOpen = false; done = true; }
     else if (st.tipOpen) { st.tipOpen = false; done = true; }

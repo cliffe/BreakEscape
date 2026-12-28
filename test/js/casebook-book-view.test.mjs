@@ -111,6 +111,7 @@ async function open({ social, globals, caseView = {}, params = {}, heard = [] })
 const card = (scene, id) => scene.container.querySelector(`.ded-card[data-suspect="${A}${id}"]`);
 const tiles = (scene, id) => [...card(scene, id).querySelectorAll('.ded-tile')];
 const click = (el) => el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+const openKeyTab = (scene) => click(scene.container.querySelector('[data-control="key-sheet"]'));
 const rowOf = (scene, id) => scene.container.querySelector(`.ded-book-row[data-suspect="${A}${id}"]`);
 const boxes = (scene, id) => [...rowOf(scene, id).querySelectorAll('.ded-book-tiles .ded-book-tile, .ded-book-tiles .ded-book-hs')];
 const tipOf = (scene) => scene.container.querySelector('.ded-cluetip:not([hidden])');
@@ -344,6 +345,7 @@ test('the key says how to read it, above the lines, and its count has no "x" (x2
     f.deduction.guiltyCount = 2;
     const { social, globals } = pub(['a_okafor_pass'], null, f);
     const { scene } = await open({ social, globals });
+    openKeyTab(scene);
     const key = scene.container.querySelector('.ded-book-key');
     const how = key.querySelector('.ded-book-keyhow');
     assert.equal(how.textContent, S0.bookKeyIntro);
@@ -424,7 +426,7 @@ const phone = async (fn) => {
     try { return await fn(); } finally { window.matchMedia = mm; }
 };
 
-test('openKey with the book: a phone opens on the Key tab; a desktop keeps the key as a static page, with no sheet to eat Esc', async () => {
+test('openKey with the book: a phone opens on the Key tab; a desktop opens on the person page, with no sheet to eat Esc', async () => {
     await phone(async () => {
         const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
         const { scene } = await open({ social, globals, params: { openKey: true } });
@@ -434,7 +436,8 @@ test('openKey with the book: a phone opens on the Key tab; a desktop keeps the k
     const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
     const { scene } = await open({ social, globals, params: { openKey: true } });
     assert.equal(scene._deduction._icon.keyOpen, false);
-    assert.ok(scene.container.querySelector('.ded-book-key'));
+    assert.ok(scene.container.querySelector('.ded-book-person'));
+    assert.equal(scene.container.querySelector('.ded-book-key'), null);
 });
 
 test('no leak in the book: a not-found tile has no clue, icon, fact id or label in any attribute or text', async () => {
@@ -544,6 +547,7 @@ test('a case that words its own keyGuilty keeps it in the book; the new book str
     f.deduction.strings.bookCloseClue = 'Shut this note';
     const { social, globals } = pub(['a_okafor_pass'], null, f);
     const { scene } = await open({ social, globals });
+    openKeyTab(scene);
     assert.equal(scene.container.querySelector('.ded-book-key [data-control="guilty-count"]').textContent, 'Two of them are in it');
     click(boxes(scene, 'okafor')[0]);
     assert.equal(tipOf(scene).querySelector('.ded-cluetip-close').getAttribute('aria-label'), 'Shut this note');
@@ -592,6 +596,7 @@ test('the column heads and the key\'s clue icons name themselves on hover, keybo
     assert.ok(words.length > 0 && words === heads[0].getAttribute('aria-label'), 'hover shows the topic name');
     leave(heads[0]);
     assert.equal(tipOf(scene), null);
+    openKeyTab(scene);
     const keys = [...scene.container.querySelectorAll('.ded-book-key .ded-book-keybtn')];
     assert.ok(keys.length > 0, 'the key\'s clue icons are buttons');
     keys[0].focus();
@@ -897,4 +902,175 @@ test('ledgerPlaces: one box per clue, however many told it; a found clue keeps i
     assert.deepEqual([...out.also.entries()], [[1, [1]], [0, [3]]]);
     assert.deepEqual(out.over, { a: [[2, 4]] });
     assert.deepEqual(out.extra, { a: 1 });
+});
+
+// ---- the Key tab, and the way from a clue to the key and back
+
+const ctl = (scene, c) => scene.container.querySelector(`[data-control="${c}"]`);
+const tabNames = (scene) => [...scene.container.querySelectorAll('.ded-book-tab')].map((t) => t.dataset.control);
+const clueLinks = (scene) => [...scene.container.querySelectorAll('.ded-book-person .ded-book-tokey')];
+/** The key lines that show the clue picture `icon`, worked out from the case, not from the marks. */
+const linesWith = (scene, icon) => [...scene.container.querySelectorAll('.ded-book-key .ded-book-keyline')]
+    .filter((l) => [...l.querySelectorAll('.ded-glyph-img')].some((g) => g.getAttribute('src').endsWith(`/${icon}.png`)));
+
+test('the key is a tab on the right page and is drawn nowhere else; the book opens on the person page', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    assert.deepEqual(tabNames(scene).slice(0, 3), ['book-person', 'key-sheet', 'book-counts']);
+    assert.ok(scene.container.querySelector('.ded-book-right .ded-book-person'), 'opens on the person page');
+    assert.equal(scene.container.querySelectorAll('.ded-book-key').length, 0, 'no key under the list');
+    openKeyTab(scene);
+    assert.equal(scene.container.querySelectorAll('.ded-book-key').length, 1);
+    assert.ok(scene.container.querySelector('.ded-book-right .ded-book-key'));
+    assert.ok(rowOf(scene, 'okafor'), 'the people stay in view on the left');
+    assert.equal(ctl(scene, 'key-back'), null, 'no way back is offered when the tab was pressed');
+    assert.equal(scene.container.querySelectorAll('.is-marked').length, 0, 'nothing is marked');
+    openKeyTab(scene);
+    assert.ok(scene.container.querySelector('.ded-book-key'), 'a second press keeps the page open');
+});
+
+for (const phoneSize of [false, true]) {
+    test(`a clue on a person's page opens the key with its own lines marked, and one press goes back (${phoneSize ? 'phone' : 'desktop'})`, async () => {
+        const run = async () => {
+            const { scene } = await openBook(['a_okafor_pass']);
+            click(rowOf(scene, 'okafor').querySelector('.ded-book-who, [data-control^="person-"]') || ctl(scene, `person-${A}okafor`));
+            const link = clueLinks(scene)[0];
+            assert.ok(link, 'a found clue is a button');
+            const { control } = link.dataset;
+            const icon = link.closest('.ded-book-clue').querySelector('.ded-glyph-img').getAttribute('src').split('/').pop().replace(/\.png$/, '');
+            assert.equal(link.getAttribute('aria-label'), `${link.textContent.replace(/\.$/, '')}. Find it on the key.`);
+            click(link);
+            const marked = [...scene.container.querySelectorAll('.ded-book-keyline.is-marked')];
+            assert.deepEqual(marked, linesWith(scene, icon), 'exactly the lines that use the clue');
+            assert.ok(marked.every((l) => l.getAttribute('aria-current') === 'true'));
+            const says = scene.container.querySelector('.ded-book-keymark').textContent;
+            assert.match(says, marked.length > 1 ? /on the marked lines\.$/ : marked.length ? /on the marked line\.$/ : /not on the key\.$/);
+            assert.doesNotMatch(says, /Okafor|cult|guilty/i, 'it says nothing about the person');
+            const back = ctl(scene, 'key-back');
+            assert.equal(document.activeElement, back, 'the way back has the focus');
+            assert.match(back.textContent, /^Back to .*Okafor/);
+            click(back);
+            assert.equal(scene.container.querySelector('.ded-book-key'), null);
+            assert.match(scene.container.querySelector('.ded-book-person').textContent, /Okafor/);
+            assert.equal(document.activeElement.dataset.control, control, 'back on the clue it left from');
+        };
+        if (phoneSize) await phone(run); else await run();
+    });
+}
+
+test('a tap anywhere on a found clue opens the key; a clue not found yet is no button', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    click(rowOf(scene, 'okafor').querySelector('[data-control^="person-"]') || ctl(scene, `person-${A}okafor`));
+    assert.equal(scene.container.querySelectorAll('.ded-book-person .is-empty .ded-book-tokey').length, 0);
+    click(scene.container.querySelector('.ded-book-person .ded-book-cluebtn.is-tokey .ded-book-clueart'));
+    assert.ok(ctl(scene, 'key-back'));
+});
+
+test('two clues that share a picture ("x" and "x/none") mark only their own lines', async () => {
+    const plain = await openBook(['a_okafor_pass']);
+    openKeyTab(plain.scene);
+    const icons = [...new Set([...plain.scene.container.querySelectorAll('.ded-book-key .ded-glyph')].map((g) => g.dataset.icon))];
+    click(ctl(plain.scene, 'book-person'));
+    click(ctl(plain.scene, `person-${A}okafor`) || rowOf(plain.scene, 'okafor').querySelector('[data-control^="person-"]'));
+    const own = clueLinks(plain.scene)[0].closest('.ded-book-clue').querySelector('.ded-glyph').dataset.icon;
+    const other = icons.find((i) => i !== own);
+    assert.ok(own && other, 'the key uses the clue and another one');
+    const fx = bookFx();
+    for (const c of Object.values(fx.clues || fx.deduction.clues)) if (c.icon === other) c.icon = `${own}/none`;
+    const { social, globals } = pub(['a_okafor_pass'], null, fx);
+    const { scene } = await open({ social, globals });
+    click(ctl(scene, `person-${A}okafor`) || rowOf(scene, 'okafor').querySelector('[data-control^="person-"]'));
+    click(clueLinks(scene)[0]);
+    const using = (id) => [...scene.container.querySelectorAll('.ded-book-key .ded-glyph')].filter((g) => g.dataset.icon === id);
+    assert.ok(using(`${own}/none`).length > 0, 'the key shows the slashed clue too');
+    assert.ok(using(`${own}/none`).every((g) => !g.closest('.ded-book-keybtn.is-marked')), 'the slashed clue is not marked');
+    assert.ok(using(own).every((g) => g.closest('.ded-book-keybtn.is-marked')), 'the clue itself is');
+});
+
+test('a clue on a "no" line: the line is marked and the words say what "no" means; a "none" clue marks it without them', async () => {
+    const plain = await openBook(['a_okafor_pass']);
+    click(ctl(plain.scene, `person-${A}okafor`) || rowOf(plain.scene, 'okafor').querySelector('[data-control^="person-"]'));
+    const own = clueLinks(plain.scene)[0].closest('.ded-book-clue').querySelector('.ded-glyph').dataset.icon;
+    for (const none of [false, true]) {
+        const fx = bookFx();
+        const clues = fx.clues || fx.deduction.clues;
+        const id = Object.keys(clues).find((c) => clues[c].icon === own);
+        // the Courier's first part becomes "none of the thing found"; for a "none" clue the thing is a second clue with the same picture
+        const thing = none ? 'the_thing' : id;
+        if (none) { clues[thing] = clone(clues[id]); clues[id].icon = `${own}/none`; }
+        const turn = (x) => {
+            if (Array.isArray(x)) return x.map(turn);
+            if (!x || typeof x !== 'object') return x;
+            if (x.has === 'archive_pass' && Object.keys(x).length === 1) return { not: { has: thing } };
+            return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, turn(v)]));
+        };
+        const { scene } = await (async () => { const { social, globals } = pub(['a_okafor_pass'], null, turn(fx)); return open({ social, globals }); })();
+        click(ctl(scene, `person-${A}okafor`) || rowOf(scene, 'okafor').querySelector('[data-control^="person-"]'));
+        const from = clueLinks(scene)[0];
+        assert.equal(from.closest('.ded-book-clue').querySelector('.ded-glyph').dataset.icon, none ? `${own}/none` : own);
+        click(from);
+        const hit = [...scene.container.querySelectorAll('.ded-book-key .ded-term-not .ded-book-keybtn')].find((b) => b.querySelector('.ded-glyph').dataset.icon === own);
+        assert.ok(hit, 'the key has a "no" line');
+        assert.doesNotMatch(hit.getAttribute('aria-label'), /^no no /i, 'the word is said once');
+        assert.match(hit.getAttribute('aria-label'), /^no /i);
+        assert.ok(hit.classList.contains('is-marked'));
+        const says = scene.container.querySelector('.ded-book-keymark').textContent;
+        if (none) assert.match(says, /on the marked lines?\.$/);
+        else assert.match(says, /on the marked lines?\. "No" means they must not have it\.$/);
+    }
+});
+
+test('Escape on a key opened from a clue goes back to the clue; the next Escape closes the casebook', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    click(ctl(scene, `person-${A}okafor`) || rowOf(scene, 'okafor').querySelector('[data-control^="person-"]'));
+    const { control } = clueLinks(scene)[0].dataset;
+    click(clueLinks(scene)[0]);
+    const back = ctl(scene, 'key-back');
+    assert.equal(document.getElementById(back.getAttribute('aria-describedby')), scene.container.querySelector('.ded-book-keymark'), 'the way back is read with what the marks mean');
+    let ended = 0;
+    window.MinigameFramework.endMinigame = () => { ended += 1; };
+    scene.requestClose();
+    assert.equal(ended, 0);
+    assert.ok(scene.container.querySelector('.ded-book-person'), 'back on the person page');
+    assert.equal(document.activeElement.dataset.control, control);
+    scene.requestClose();
+    assert.ok(ended > 0 || !scene.container.querySelector('.ded-book'), 'the second Escape closes the casebook');
+});
+
+test('pressing a tab drops the mark; coming back to the key shows it plain', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    click(clueLinks(scene)[0]);
+    assert.ok(ctl(scene, 'key-back'));
+    click(ctl(scene, 'book-counts'));
+    openKeyTab(scene);
+    assert.equal(ctl(scene, 'key-back'), null);
+    assert.equal(scene.container.querySelectorAll('.is-marked').length, 0);
+});
+
+test('the arrow keys, Home and End move between the tabs without changing the page', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    const press = (key) => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    ctl(scene, 'book-person').focus();
+    press('ArrowDown');
+    assert.equal(document.activeElement.dataset.control, 'key-sheet');
+    assert.ok(scene.container.querySelector('.ded-book-person'), 'moving is not opening');
+    press('ArrowRight');
+    assert.equal(document.activeElement.dataset.control, 'book-counts');
+    press('Home');
+    assert.equal(document.activeElement.dataset.control, 'book-person');
+    press('ArrowUp');
+    assert.equal(document.activeElement.dataset.control, 'book-person', 'it stops at the first');
+    press('End');
+    assert.equal(document.activeElement.dataset.control, tabNames(scene).at(-1));
+});
+
+test('a window that crosses the fold keeps the key open, both ways', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    openKeyTab(scene);
+    await phone(async () => {
+        scene._deduction.render();
+        assert.ok(scene.container.querySelector('.ded-narrow .ded-book-key'));
+    });
+    scene._deduction.render();
+    assert.ok(scene.container.querySelector('.ded-book-right .ded-book-key'));
+    assert.equal(scene._deduction._icon.keyOpen, false, 'no phone sheet is left to eat Esc');
 });

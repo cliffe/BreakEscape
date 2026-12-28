@@ -1618,7 +1618,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     }
                     unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
-                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification, { noPick: !!wardedLine, onWrongKey });
+                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification, { wardedMessage: wardedSource(lockable)?.wardedMessage, noPick: !!wardedLine, onWrongKey });
             } else if (hasLockpick) {
                 // Only lockpick available (or no held key fits) - launch lockpicking minigame directly
                 console.log('LOCKPICK AVAILABLE - STARTING LOCKPICKING MINIGAME');
@@ -2239,14 +2239,19 @@ export const STORY_LOCK_DEFAULT_LINE = "This door won't open.";
 // pick (reason not_pickable); the client offers none and shows this line instead. Other lock types
 // and unlocked locks ignore the flag. Not the needs layer's runtime `pickable` (npc-needs.js).
 export const WARDED_DEFAULT_MESSAGE = 'This lock is too fine to pick.';
-export function wardedLockMessage(lockable) {
+function wardedSource(lockable) {
     if (!lockable || typeof lockable !== 'object') return null;
     for (const src of [lockable.doorProperties, lockable.scenarioData, lockable.properties]) {
         if (!src || src.pickable !== false || src.locked === false) continue;
         if (src.lockType && src.lockType !== 'key') continue;
-        return (typeof src.wardedMessage === 'string' && src.wardedMessage.trim()) ? src.wardedMessage : WARDED_DEFAULT_MESSAGE;
+        return src;
     }
     return null;
+}
+export function wardedLockMessage(lockable) {
+    const src = wardedSource(lockable);
+    if (!src) return null;
+    return (typeof src.wardedMessage === 'string' && src.wardedMessage.trim()) ? src.wardedMessage : WARDED_DEFAULT_MESSAGE;
 }
 
 export function getLockRequirementsForDoor(doorSprite) {

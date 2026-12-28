@@ -146,7 +146,7 @@ for (const [w, h] of SIZES) {
     test(`2: copies explained under the key's title, the same number on the Person page, at ${w}x${h}`, { skip }, async () => {
         const { ctx, page, errs } = await open(w, h);
         const people = ([n, words]) => /^\d+$/.test(n) && /^(One person has|[A-Z][a-z]+ people have) one of these$/.test(words || '');
-        if (w < 1000) await page.click('[data-control="key-sheet"]');
+        await page.click('[data-control="key-sheet"]');
         const k = await page.evaluate(() => {
             const t = document.querySelector('.ded-book-key .ded-key-title');
             const next = t && t.nextElementSibling;
@@ -154,7 +154,7 @@ for (const [w, h] of SIZES) {
         });
         assert.equal(k.next, 'The number by a clue: how many of the five have it.');
         assert.ok(k.copies.length && k.copies.every(people), `key numbers: ${k.copies}`);
-        if (w < 1000) await page.click('[data-control="key-sheet"]');
+        if (w < 1000) await page.click('[data-control="book-all"]');
         await page.click('[data-control="person-cole"]');
         const p = await page.evaluate(() => [...document.querySelectorAll('.ded-book-person .ded-copies')].map((c) => [c.textContent, c.getAttribute('aria-label')]));
         assert.ok(p.length && p.every(people), `person page numbers in the Counts page's words: ${p}`);
@@ -243,7 +243,7 @@ for (const [w, h] of SIZES) {
 for (const [w, h] of [...SIZES, [844, 390], [390, 844], [1920, 1080]]) {
     test(`7: every "+" on the key stays on the row of the term after it, at ${w}x${h}`, { skip }, async () => {
         const { ctx, page, errs } = await open(w, h);
-        if (w < 1000) await page.click('[data-control="key-sheet"]');
+        await page.click('[data-control="key-sheet"]');
         const f = await page.evaluate(() => [...document.querySelectorAll('.ded-book-key .ded-alt .ded-join')].map((j) => {
             let n = j.nextElementSibling;
             const a = j.getBoundingClientRect(), b = n.getBoundingClientRect();
@@ -360,6 +360,47 @@ for (const [w, h] of [[360, 844], [390, 844], [667, 375], [844, 390]]) {
         assert.equal(f.toggle, false, 'no bar to tap');
         assert.equal(f.title, 'Quests');
         assert.ok(f.cards > 0, 'quest cards showing');
+        assert.deepEqual(errs, []);
+        await ctx.close();
+    });
+}
+
+// the Key tab: every tab stays on the page, its words on one line at 16 px or more, and a clue leads to its lines and back
+for (const [w, h] of [[1280, 720], [1366, 768], [844, 390], [390, 844], [667, 375]]) {
+    test(`Key tab: the tabs fit, and a clue opens the key at its marked lines and goes back, at ${w}x${h}`, { skip }, async () => {
+        const { ctx, page, errs } = await open(w, h);
+        const wide = !(await page.$('.ded-narrow'));
+        const tabs = await page.evaluate(() => [...document.querySelectorAll('.ded-book-tab')].map((t) => {
+            const b = t.getBoundingClientRect();
+            const words = document.createRange(); words.selectNodeContents(t.querySelector('.ded-book-tabword').firstChild);
+            const lines = new Set([...words.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(getComputedStyle(t).writingMode.startsWith('vertical') ? r.left : r.top)));
+            return { name: t.dataset.control, on: b.top >= 0 && b.left >= 0 && b.bottom <= innerHeight && b.right <= innerWidth, w: b.width, h: b.height, top: b.top, bottom: b.bottom, left: b.left, right: b.right,
+                font: parseFloat(getComputedStyle(t).fontSize), lines: lines.size, cut: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1 };
+        }));
+        assert.deepEqual(tabs.map((t) => t.name), wide ? ['book-person', 'key-sheet', 'book-counts', 'book-quests'] : ['book-all', 'key-sheet', 'book-quests']);
+        for (const t of tabs) assert.ok(t.on && t.lines === 1 && !t.cut && t.font >= 16, `tab ${JSON.stringify(t)}`);
+        for (let i = 1; i < tabs.length; i += 1) assert.ok(tabs[i].top >= tabs[i - 1].bottom - 1 || tabs[i].left >= tabs[i - 1].right - 1, `tabs ${i - 1} and ${i} do not overlap`);
+        await page.click('[data-control="person-cole"]');
+        await shot(page, `person_${w}x${h}.png`);
+        const n = await page.locator('.ded-book-person .ded-book-tokey').count();
+        assert.ok(n > 0, 'found clues are buttons');
+        for (let i = 0; i < n; i += 1) {
+            const link = page.locator('.ded-book-person .ded-book-tokey').nth(i);
+            const control = await link.getAttribute('data-control');
+            await link.click();
+            const f = await page.evaluate(() => {
+                const vis = (e) => { const b = e.getBoundingClientRect(); const x = b.left + Math.min(b.width / 2, 40), y = b.top + Math.min(b.height / 2, 12); return e.contains(document.elementFromPoint(x, y)); };
+                const back = document.querySelector('[data-control="key-back"]');
+                const first = document.querySelector('.ded-book-keyline.is-marked');
+                const b = back.getBoundingClientRect();
+                return { backSeen: vis(back), backH: b.height, font: parseFloat(getComputedStyle(back).fontSize), marked: document.querySelectorAll('.ded-book-keyline.is-marked').length, firstSeen: !first || vis(first), says: document.querySelector('.ded-book-keymark').textContent };
+            });
+            await shot(page, `keymark${i}_${w}x${h}.png`);
+            assert.ok(f.backSeen && f.backH >= 44 && f.font >= 16, `the way back is in reach: ${JSON.stringify(f)}`);
+            assert.ok(f.firstSeen, `the first marked line is in view: ${JSON.stringify(f)}`);
+            await page.click('[data-control="key-back"]');
+            assert.equal(await page.evaluate(() => document.activeElement.dataset.control), control);
+        }
         assert.deepEqual(errs, []);
         await ctx.close();
     });
