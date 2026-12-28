@@ -4,12 +4,11 @@
  {"talk":"wrona","picks":["harbour pilot actually do"]},
  {"said":["Tomasz. Harbour pilot.","(6 options)","[choice] Ask about...","[choice] Can I look out for anything for you tonight?","[choice] About something you found","[choice-tag] needs:tc_mark_ded_l_wrona","[choice] Can I see your pipe tin?","[choice] I'll let you get back to your drink.","rope ladder"],
   "notSaid":["a hand?","tablet has locked me out","rite moved","tattoos","other members","Morwenna Treloar","tide log"]},
- {"expect":{"pq_ded_l_wrona_taken":false}},
  {"talk":"wrona","knot":"hub","picks":[]},
  {"said":["[choice] Are you working tonight?"],"notSaid":["[choice] What does a harbour pilot actually do?"]},
  {"talk":"wrona","knot":"hub","picks":["working tonight","pipe in your pocket"]},
  {"said":["out by the porch I go","The tin I kept"],"notSaid":["sea steps","stays on my back"]},
  {"talk":"wrona","knot":"hub","picks":["duffel","back to your drink"]},
- {"said":["A pilot's business","Keep to the lit side"]},
+ {"said":["A pilot's business","Go well, friend. Fair winds."]},
  {"maxRun":9}
 ]}

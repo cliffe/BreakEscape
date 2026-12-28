@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "early fights: telling Wrona about Eddie gets his disbelief, then the case question while it is not handed in; offered once"
+   "note": "early fights: telling Wrona about Eddie gets his disbelief, no case question any more (the tablet errand is gone); offered once"
   },
   {
    "set": {
@@ -18,7 +18,9 @@
   },
   {
    "said": [
-    "Turned? Eddie mended my stove last winter. Have you been drinking with him?",
+    "Turned? Eddie mended my stove last winter. Have you been drinking with him?"
+   ],
+   "notSaid": [
     "Did you get my case?"
    ]
   },
