@@ -169,6 +169,8 @@ v_roles = [
     "se_osint_state": {},
     "lap_bell_laptop_warned": false,
     "lap_bell_laptop_shut": false,
+    "lap_bridge_pc_warned": false,
+    "lap_bridge_pc_shut": false,
     "cap_rules_told": false,
     "cap_asked_night": false,
     "cap_asked_engine": false,
@@ -652,6 +654,48 @@ v_bell_laptop_lock = {
       ] }
   ]
 }
+# CR3C: the camera recorder, reached only over the ship's Wi-Fi. It still has the account its maker shipped it with
+# (the ship's page names the maker). The account is account-only, admitted by role. A wrong technique only warns.
+# Its password is never shown anywhere: the default-logins card is the way in.
+v_recorder_password = SecureRandom.hex(8)
+v_recorder_lock = {
+  'lockType' => 'login', 'access' => { 'roles' => ['recorder_service'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
+  'host' => 'bridge-camera-recorder',
+  'services' => [
+    { 'name' => 'admin', 'label' => 'Recorder admin page', 'port' => 80, 'product' => 'Keelson Recorder', 'version' => '3.4',
+      'weaknesses' => [
+        { 'id' => 'maker_login', 'class' => 'default_creds', 'family' => 'maker_account', 'severity' => 'high',
+          'summary' => 'The admin page still takes the sign-in the recorder came with from its maker.',
+          'grants' => { 'session' => { 'account' => 'recorder_svc', 'access' => 'user' } } }
+      ],
+      'decoys' => [
+        { 'id' => 'recorder_old', 'class' => 'unpatched', 'severity' => 'medium',
+          'summary' => 'The recorder may be running an old version with a known hole.',
+          'falseBecause' => "Version 3.4 is the maker's latest. There is no newer fix to be missing." }
+      ] }
+  ]
+}
+# CR3C: the bridge PC signs in with Ingrid's watch account (creds on her NPC). Over the Wi-Fi it takes the shared crew
+# login and never limits the tries; the recorder's upload note gives the account name. A wrong technique warns once,
+# then closes that way in (fixedIf). The captain's note, the incident card and the keylogger capture open it at the keyboard.
+v_bridge_pc_lock = {
+  'lockType' => 'login', 'access' => { 'people' => ['solheim'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
+  'host' => 'bridge-pc',
+  'services' => [
+    { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 3389, 'product' => 'Orme Bridge Desk', 'version' => '1.0',
+      'weaknesses' => [
+        { 'id' => 'shared_login', 'class' => 'weak_auth', 'severity' => 'medium',
+          'summary' => 'The remote desktop takes the crew\'s shared bridge login and never limits how many passwords are tried.',
+          'needs' => { 'item' => 'recorder_upload_note' },
+          'grants' => { 'session' => { 'account' => 'solheim', 'access' => 'user' } }, 'fixedIf' => 'lap_bridge_pc_shut' }
+      ],
+      'decoys' => [
+        { 'id' => 'bridge_maker', 'class' => 'default_creds', 'severity' => 'medium',
+          'summary' => 'The PC may still have an account from its maker.',
+          'falseBecause' => 'The maker\'s account was removed when the crew login was set up.' }
+      ] }
+  ]
+}
 v_key = lambda do |id, name, pins, obs, opens = id|
   { 'type' => 'key', 'id' => id, 'opens_lock' => opens, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
 end
@@ -682,6 +726,15 @@ v_objs = {
                 v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
                 v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
                v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 8 },
+    # CR3C: the camera recorder, on the middle console. No keyboard: it is reached over the ship's Wi-Fi.
+    v_box.call('pc', 'camera_recorder', 'Camera recorder', 'aes_dvr1', 4.5, 2.2,
+               'The camera recorder. It keeps stills from the ship\'s cameras. It has no screen or keyboard.',
+               [{ 'type' => 'ops_log_terminal', 'id' => 'recorder_stills', 'name' => 'Camera stills', 'takeable' => false,
+                  'minigameData' => { 'logSource' => 'camera_stills' }, 'observations' => 'Stills from the ship\'s cameras.' },
+                { 'type' => 'notes', 'id' => 'recorder_upload_note', 'name' => 'Upload settings', 'takeable' => true, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => "The recorder's upload settings.",
+                  'text' => "Stills copy to the bridge PC every hour.\nSigned in on the bridge PC as: bridge" }],
+               v_recorder_lock.merge('headless' => true)).tap { |h| h['position']['elevation'] = 8 },
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"Feed offline since the storm.",
                [], v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 10 },
     v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
@@ -842,6 +895,9 @@ end
         <%= v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 8.25, 3.75,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }])) %>,
+<%# CR3C: the camera recorder's maker account. Account-only: no person, no tile, never in an answer about people. %>
+        { "id": "recorder_svc", "displayName": "Recorder service", "npcType": "person", "accountOnly": true,
+          "role": "recorder_service", "staff": false, "creds": { "username": "svc_keelson", "password": <%= v_recorder_password.to_json %> } },
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
@@ -870,6 +926,9 @@ end
                   { 'eventPattern' => 'network_technique_refused:bell_laptop.remote.old_remote', 'condition' => cond, 'onceOnly' => true,
                     'setGlobal' => { flag => true },
                     'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>,
+<%# CR3C: a wrong technique on the camera recorder only warns. Nothing closes, so the stills stay reachable. %>
+            { "eventPattern": "network_technique_refused:camera_recorder.admin.maker_login", "condition": "data.reason && data.reason.includes('wrong_')", "onceOnly": true,
+              "sendTimedMessage": { "delay": 500, "message": "That technique doesn't fit the camera recorder. It has logged the attempt, nothing more. Try another.", "overMinigame": true, "urgent": true } },
 <%# Kits: a reload lifts the hold when the opening (handler_here) has started and the last bell has not rung. Two rows: mapping conditions take no ||. They stay on this record because it always registers. %>
             { "eventPattern": "game_loaded", "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
