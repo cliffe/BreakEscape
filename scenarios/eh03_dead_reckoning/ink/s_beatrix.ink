@@ -116,8 +116,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         }
         {pq_beatrix_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Beatrix Lund: Keep it, then.
@@ -134,8 +132,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         }
         {pq_beatrix_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Beatrix Lund: Keep it, then.
@@ -152,8 +148,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         }
         {pq_beatrix_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Beatrix Lund: Keep it, then.
@@ -170,8 +164,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         }
         {pq_beatrix_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Beatrix Lund: Keep it, then.
@@ -188,8 +180,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         }
         {pq_beatrix_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Beatrix Lund: Keep it, then.
@@ -206,8 +196,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         }
         {pq_beatrix_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Beatrix Lund: Keep it, then.
@@ -224,8 +212,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         }
         {pq_beatrix_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Beatrix Lund: Keep it, then.
@@ -242,8 +228,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         }
         {pq_beatrix_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Beatrix Lund: Keep it, then.
@@ -272,11 +256,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 ~ beatrix_found_seen = true
 Beatrix Lund: After every change of watch I send our position ashore. They're following us to the spot, minute by minute.
 Beatrix Lund: I've waited my whole life to see it come up. I'll be standing at the bow.
-->->
-
-// Not one of them: her small confession after the hand-in (the credits' helped_innocent line follows it).
-= confess
-Beatrix Lund: A friend of mine was lost at the spot with a survey crew. I promised the families I'd tell them when we pass it.
 ->->
 
 // Kits: the technician's use. She signs in on the mess PC, so the keylogger on its lead catches the login.

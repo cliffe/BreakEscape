@@ -105,8 +105,6 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Luis Ferreira: No matter, my friend, it stays with you.
@@ -119,8 +117,6 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Luis Ferreira: No matter, my friend, it stays with you.
@@ -133,8 +129,6 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Luis Ferreira: No matter, my friend, it stays with you.
@@ -147,8 +141,6 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Luis Ferreira: No matter, my friend, it stays with you.
@@ -161,8 +153,6 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Luis Ferreira: No matter, my friend, it stays with you.
@@ -175,8 +165,6 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Luis Ferreira: No matter, my friend, it stays with you.
@@ -189,8 +177,6 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Luis Ferreira: No matter, my friend, it stays with you.
@@ -203,8 +189,6 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
-        - else:
-            -> confess ->
         }
     - else:
         Luis Ferreira: No matter, my friend, it stays with you.
@@ -230,14 +214,8 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 // The reveal after a hand-in that gives him away (a tunnel; no choices).
 = reveal
 ~ luis_found_seen = true
-Luis Ferreira: The hold's mine again at night, and nobody counts my trays.
 Luis Ferreira: The ones who climb up out of the sea are hungry. I feed them, and I keep a door open for them.
 Luis Ferreira: Soon there'll be more of them aboard than of us.
-->->
-
-// Not one of them: his small confession after the hand-in (the credits' helped_innocent line follows it).
-= confess
-Luis Ferreira: There's a stowaway lad in the paint locker. Nobody goes hungry on my ship, so don't tell the captain.
 ->->
 
 === job ===
