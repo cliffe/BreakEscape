@@ -172,18 +172,21 @@ export const SILHOUETTE_URL = '/break_escape/assets/icons/pc-user-silhouette.png
  * silhouette. The talk image is never cropped here (standing rule: only the authored headshot,
  * else the silhouette). `ImageCtor` is injectable for tests. `onResult` hears what was drawn
  * ({ src, width, height, left, top, kind }, offsets as background positions) or null when
- * nothing was, so a caller can keep it (the taskbar, pc-taskbar.js).
+ * nothing was, so a caller can keep it (the taskbar, pc-taskbar.js). `scaled` leaves the picture's size and place to the
+ * box's stylesheet (the casebook book's 2x and 3x faces).
  */
 export function applyHeadshotBox(el, source, { ImageCtor = (typeof Image !== 'undefined' ? Image : null),
-                                               onMissing = noteMissingHeadshot, onResult = null } = {}) {
+                                               onMissing = noteMissingHeadshot, onResult = null,
+                                               scaled = false } = {}) {
     if (!el?.style) return;
     const keys = headshotKeys(source);
     const urls = keys.map(headshotUrl);
     const show = (src, size, pos, kind) => {
         el.style.backgroundImage = `url("${src}")`;
         el.style.backgroundRepeat = 'no-repeat';
-        el.style.backgroundSize = size;
-        el.style.backgroundPosition = pos;
+        // `scaled`: the box is bigger than 32px and its stylesheet sets a whole-number size (64px, 96px) and centres it
+        el.style.backgroundSize = scaled ? '' : size;
+        el.style.backgroundPosition = scaled ? '' : pos;
         el.dataset.frame = kind;
         el.hidden = false;
         if (onResult) {

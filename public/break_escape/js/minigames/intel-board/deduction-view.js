@@ -26,6 +26,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings, fillString, heldItemIds } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
 import { ICON_ART_PX } from './icon-art.js';
+import { renderBookBoard } from './deduction-book-view.js';
 import { renderIconBoard, settleTilePop, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
@@ -38,6 +39,11 @@ export const DEDUCTION_SKINS = ['safetynet'];
 export function deductionSkin(social) {
     const skin = social?.deduction?.skin;
     return DEDUCTION_SKINS.includes(skin) ? skin : null;
+}
+/** The case's casebook look (social.deduction.casebook): "book" draws the icon board as an open book (deduction-book-view.js).
+    Appearance only. Anything else, or absent, is today's board (returns null, so the root gets no attribute). */
+export function deductionCasebook(social) {
+    return social?.deduction?.casebook === 'book' ? 'book' : null;
 }
 /** The icon art size in px: the one source is icon-art.js (the board shows it at 1x, and at 2x when the board's measured width fits). */
 export const ICON_PX = ICON_ART_PX;
@@ -350,13 +356,13 @@ export function closePopover(root) {
     return true;
 }
 
-export function headshot(suspectId, social) {
+export function headshot(suspectId, social, { scaled = false } = {}) {
     const person = (Array.isArray(social?.people) ? social.people : []).find((p) => p && p.id === suspectId) || {};
     const box = h('span', { class: 'ded-headshot', 'aria-hidden': 'true' });
     const record = npcRecordFor({ npcId: person.npcId || person.npc || suspectId });
     const silhouette = () => { box.hidden = false; box.style.backgroundImage = `url("${SILHOUETTE_URL}")`; box.dataset.frame = 'silhouette'; };
     if (!record) { silhouette(); return box; }
-    applyHeadshotBox(box, headshotSourceFor({}, record), { onResult: (r) => { if (!r) silhouette(); } });
+    applyHeadshotBox(box, headshotSourceFor({}, record), { scaled, onResult: (r) => { if (!r) silhouette(); } });
     return box;
 }
 
@@ -584,6 +590,8 @@ export function renderDebrief(root, dm, handlers) {
         card.append(h('h4', { class: 'ded-h', text: H.held }), c.held.length || !c.heldNone
             ? h('ul', { class: 'ded-list ded-held' }, c.held.map((l) => h('li', { text: l })))
             : h('p', { class: 'ded-line ded-held ded-held-none', text: c.heldNone }));
+        // the book: hearsay about them, under its own heading
+        if (c.told && c.told.length) card.append(h('h4', { class: 'ded-h ded-told-heading', text: H.told }), h('ul', { class: 'ded-list ded-told' }, c.told.map((l) => h('li', { text: l }))));
         card.append(h('h4', { class: 'ded-h', text: H.why }), h('ul', { class: 'ded-list ded-why' }, c.why.map((w) => h('li', { class: `ded-why-line ${w.met ? 'ded-met' : 'ded-unmet'}`, text: w.line }))));
         if (c.alreadyHeld) {
             card.append(h('h4', { class: 'ded-h', text: H.alreadyHeld }), h('ul', { class: 'ded-list ded-already' }, c.alreadyHeld.labels.map((l) => h('li', { text: l }))));
@@ -708,10 +716,19 @@ export class DeductionBoard {
         const head = h('header', { class: 'ib-head ded-head' }, this.title, this.progress, sc.buildCloseControl());
         this.moreCue = moreBelowCue();
         // a click on the cue scrolls the board down one page, so the rows under the fold are reachable by mouse or tap
-        this.moreCue.addEventListener('click', () => { if (this.body) this.body.scrollBy({ top: pageDownStep(this.body) }); });
+        this.moreCue.addEventListener('click', () => { const sc = this._moreScroller(); if (sc) sc.scrollBy({ top: pageDownStep(sc) }); });
         sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
         const skin = deductionSkin(this.social);
         if (skin) sc.root.setAttribute('data-skin', skin);
+        if (deductionCasebook(this.social)) {
+            sc.root.setAttribute('data-casebook', 'book');
+            // The book's own stylesheet, only for a book case (every rule in it is scoped to [data-casebook="book"])
+            if (typeof document !== 'undefined' && !document.getElementById('intel-board-casebook-book-css')) {
+                const ver = typeof window !== 'undefined' ? window.breakEscapeConfig?.assetsVersion : null;
+                document.head.appendChild(h('link', { id: 'intel-board-casebook-book-css', rel: 'stylesheet',
+                    href: `/break_escape/css/intel-board-casebook-book.css${ver ? `?v=${encodeURIComponent(ver)}` : ''}` }));
+            }
+        }
         sc.gameContainer.appendChild(sc.root);
         this._watchMore();
         this.showView(this.pickView(sc.params.view));
@@ -874,14 +891,16 @@ export class DeductionBoard {
         const st = this._icon;
         const ib = this.model.iconBoard;
         if (ib.tip.fire) { st.tipOpen = true; st.tipShown = true; }
-        let msgs = renderIconBoard(this.body, this.model, handlers, st) || [];
+        const draw = deductionCasebook(this.social) === 'book' ? renderBookBoard : renderIconBoard;
+        let msgs = draw(this.body, this.model, handlers, st) || [];
         if (st.openKeyFirst) {
             st.openKeyFirst = false;
             // Off a phone the key is a static section: an open sheet there could not be closed and would eat an Esc
             if (st.keyOpen && !this.body.querySelector('.ded-icons.ded-narrow')) {
                 st.keyOpen = false;
-                msgs = renderIconBoard(this.body, this.model, handlers, st) || [];
+                msgs = draw(this.body, this.model, handlers, st) || [];
             }
+            if (st.keyOpen) globalThis.window?.tutorialCasebook?.noteKeyShown?.(); // an opening's sheet
         }
         if (ib.ready !== null) { st.session.readySeen = true; if (ib.readyAppears) msgs.push(ib.labels.readyLive); }
         if (ib.rows.some((r) => r.newlyFull)) st.session.fullPulsed = true;
@@ -1060,14 +1079,31 @@ export class DeductionBoard {
     }
 
     /** Show the "more below" tab while the scroll area has more under the fold; hide it at the end (or with no overflow). */
+    /**
+     * What scrolls: the board's body, or in the casebook book (whose body never scrolls) the first page with more below,
+     * the left page first (the ledger, then the key under it), else the left page.
+     */
+    _moreScroller() {
+        const b = this.body;
+        if (!b) return null;
+        const pages = [...b.querySelectorAll('.ded-book-page')];
+        if (!pages.length) return b;
+        return pages.find((p) => p.scrollHeight - p.scrollTop - p.clientHeight > 2) || pages[0];
+    }
+
     updateMoreCue() {
         const b = this.body;
         if (!b || !this.moreCue) return;
-        // Not while a modal layer sits over the board (the final-call confirm, the phone key sheet) or the verdict picker is open
+        const sc = this._moreScroller();
+        // Not while a modal layer sits over the board (the final-call confirm, the phone key sheet) or the verdict picker is open.
+        // The casebook's Key tab shares the key sheet's data-control, but it is a page, not a layer over one.
         // (the cue would sit on the picker's lower edge, by Done).
-        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]'))
+        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]:not(.ded-book-tab)'))
             || !!b.querySelector('.ded-popover');
-        this.moreCue.hidden = covered || !(b.scrollHeight - b.scrollTop - b.clientHeight > 2);
+        this.moreCue.hidden = covered || !(sc.scrollHeight - sc.scrollTop - sc.clientHeight > 2);
+        // the book: the cue sits at the foot of the page that has more (left or right)
+        if (sc !== b) this.moreCue.dataset.page = sc.classList.contains('ded-book-right') ? 'right' : 'left';
+        else delete this.moreCue.dataset.page;
     }
 
     /** Watch the board's content box too (the body's own box does not change when the content does), after each render. */
@@ -1082,8 +1118,9 @@ export class DeductionBoard {
     _watchMore() {
         const b = this.body;
         const update = () => this.updateMoreCue();
-        b.addEventListener('scroll', update);
-        const stops = [() => b.removeEventListener('scroll', update)];
+        // capture: the casebook book's pages scroll inside the body, and scroll events do not bubble
+        b.addEventListener('scroll', update, true);
+        const stops = [() => b.removeEventListener('scroll', update, true)];
         if (typeof window !== 'undefined') { window.addEventListener('resize', update); stops.push(() => window.removeEventListener('resize', update)); }
         if (typeof ResizeObserver !== 'undefined') {
             const ro = new ResizeObserver(update);

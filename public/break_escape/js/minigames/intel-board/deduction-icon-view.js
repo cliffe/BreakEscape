@@ -66,7 +66,9 @@ function saveWords(on) {
 export function closeIconLayers(st, refresh) {
     if (!st) return false;
     let done = false;
-    if (st.tilePop) { st.tilePop = null; done = true; }
+    // the casebook book's clue text (deduction-book-view.js), pinned or shown on hover or focus: it closes and stays closed
+    if (st.clueTip || st.tipFor) { st.shut = '*'; st.clueTip = null; st.tipFor = null; done = true; }
+    else if (st.tilePop) { st.tilePop = null; done = true; }
     else if (st.supplyPop) { st.supplyPop = null; done = true; }
     else if (st.keyOpen) { st.keyOpen = false; done = true; }
     else if (st.infoOpen) { st.infoOpen = false; done = true; }
@@ -180,7 +182,11 @@ function keySection(ib, st, handlers, rerender) {
     const bar = h('button', { type: 'button', class: 'ded-keybar', 'data-control': 'key-sheet', 'aria-expanded': String(st.keyOpen), 'aria-label': ib.keyHeading },
         h('span', { class: 'ded-keybar-word', text: ib.keyHeading }),
         lines.map((l) => (okIcon(l.icon) ? pic(l.icon, 'ded-keybadge') : null)));
-    bar.addEventListener('click', () => { st.keyOpen = !st.keyOpen; rerender(); });
+    bar.addEventListener('click', () => {
+        st.keyOpen = !st.keyOpen;
+        if (st.keyOpen) globalThis.window?.tutorialCasebook?.noteKeyShown?.();
+        rerender();
+    });
     const head = h('div', { class: 'ded-key-head' }, h('h3', { class: 'ded-h ded-key-title', text: ib.keyHeading }));
     if (ib.tip.enabled && (ib.tip.seen || st.tipShown)) {
         const bulb = h('button', { type: 'button', class: `ded-bulb${ib.tip.seen || st.tipShown ? ' is-lit' : ''}`, 'data-control': 'tip-toggle', 'aria-expanded': String(st.tipOpen), 'aria-label': ib.tip.text, title: ib.tip.text },
@@ -847,3 +853,6 @@ export function settleTilePop(body, st) {
     const box = open && body.querySelector('.ded-tilepop[data-tile]');
     if (box) scrollBoxIntoView(body, box);
 }
+
+// the casebook book (deduction-book-view.js) draws its pages from the same pieces
+export { pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, DIR, BASE };

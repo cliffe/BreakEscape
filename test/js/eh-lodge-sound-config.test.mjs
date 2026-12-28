@@ -1,10 +1,10 @@
-// Lodge sound config: the 'eh' and 'eh_threat' playlists, every other playlist unchanged,
+// Eldritch Hacker sound config: its five playlists, every other playlist unchanged,
 // and every music and ambience file they or the lodge loop registry name exists.
 // Run with: node test/js/eh-lodge-sound-config.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -18,11 +18,11 @@ const musicDir = join(root, 'public/break_escape/assets/music');
 const soundsDir = join(root, 'public/break_escape/assets/sounds');
 const smSrc = readFileSync(join(root, 'public/break_escape/js/systems/sound-manager.js'), 'utf8');
 
-const NEW = ['eh', 'eh_threat'];
+const NEW = ['eh', 'eh_sea', 'eh_deep', 'eh_threat', 'eh_rite'];
 // sha256 of JSON.stringify of the playlists that existed before the lodge ones (origin/main, 22 Dec)
 const OTHERS_SHA = '699867642b7a204f50d514d5ce8dd4087bb461fdfbe13d1fcf72e35145c0bdc1';
 
-test('every playlist except eh and eh_threat is unchanged', () => {
+test('every playlist but the Eldritch Hacker ones is unchanged', () => {
     const others = {};
     for (const [k, v] of Object.entries(MUSIC_CONFIG.playlists)) if (!NEW.includes(k)) others[k] = v;
     assert.deepEqual(Object.keys(others), ['noir', 'threat', 'spy-action', 'cutscene', 'vocals', 'end', 'victory', 'peacefolk', 'silence']);
@@ -30,17 +30,23 @@ test('every playlist except eh and eh_threat is unchanged', () => {
     assert.equal(MUSIC_CONFIG.defaultPlaylist, 'noir');
 });
 
-test('eh is the five PeaceFolk tracks, shuffled', () => {
-    const eh = MUSIC_CONFIG.playlists.eh;
-    assert.equal(eh.shuffle, 'shuffle');
-    assert.deepEqual(eh.tracks.map(t => t.file), MUSIC_CONFIG.playlists.peacefolk.tracks.map(t => t.file));
-    assert.equal(eh.tracks.length, 5);
+test('the Eldritch Hacker playlists use every Horror track, and nothing from the other scores', () => {
+    const used = new Set();
+    for (const k of NEW) {
+        const { tracks, displayName } = MUSIC_CONFIG.playlists[k];
+        assert.ok(displayName && tracks.length >= 2, k);
+        for (const t of tracks) {
+            assert.equal(t.file, `Horror/${t.title}.mp3`);
+            used.add(t.file.slice('Horror/'.length));
+        }
+    }
+    assert.deepEqual([...used].sort(), readdirSync(join(musicDir, 'Horror')).sort());
 });
 
-test('eh_threat is Shadow Code 1 then Shadow Code 0, in order', () => {
-    const t = MUSIC_CONFIG.playlists.eh_threat;
-    assert.equal(t.shuffle, 'sequential');
-    assert.deepEqual(t.tracks.map(x => x.file), ['CutScene/Shadow Code 1.mp3', 'CutScene/Shadow Code 0.mp3']);
+test('the sung chants are in eh_rite alone', () => {
+    const sung = (t) => /Shanty/.test(t.title);
+    assert.ok(MUSIC_CONFIG.playlists.eh_rite.tracks.every(sung));
+    for (const k of NEW.filter((n) => n !== 'eh_rite')) assert.ok(!MUSIC_CONFIG.playlists[k].tracks.some(sung), k);
 });
 
 test('the end playlist still carries the credits track Shadow Code 2', () => {

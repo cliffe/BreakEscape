@@ -1,0 +1,7 @@
+{ "steps": [
+  {"note":"kits: the opening's first line marks it answered, even if it is shut at once (X or Esc lifts the fight hold)"},
+  {"expect":{"v_call_answered":false}},
+  {"talk":"handler_here","knot":"opening","picks":[],"cutAfter":1},
+  {"expect":{"v_call_answered":true}},
+  {"expect":{"v_briefing_done":false}}
+] }

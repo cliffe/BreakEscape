@@ -90,6 +90,7 @@ const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirec
 const VIEWPORT = /innerWidth|innerHeight|visualViewport|clientWidth|clientHeight|\bvw\b|\bvh\b|matchMedia/;
 const NUM = '(?:899(?:\\.98)?|900|500(?:\\.02)?|501)';
 const COMPARE = new RegExp(`(?:[<>]=?\\s*${NUM}\\b)|(?:\\b${NUM}\\s*[<>]=?)|(?:m(?:ax|in)-(?:width|height):\\s*${NUM}px)`);
+const MAIL_SMALL = '(max-width: 1000px), (max-height: 500px)';
 for (const f of walk(join(root, 'js')).filter(p => p.endsWith('.js'))) {
   if (f.endsWith('ui/hud-lanes.js')) continue;
   readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
@@ -98,6 +99,12 @@ for (const f of walk(join(root, 'js')).filter(p => p.endsWith('.js'))) {
     // A matchMedia query with no width term is a height-only rule (base-minigame.js subtitles), not the compact rule.
     // Drop just that call, so the rest of the line is still checked.
     const rest = line.replace(/matchMedia\??\.?\(\s*(['"`])((?:(?!\1).)*)\1\s*\)/g, (m, q, mq) => /width/.test(mq) ? m : '');
+    // The mail window's own layout query is not the compact HUD rule. Only this line, and only while it
+    // matches a query the mail sheet really has.
+    if (f === join(root, 'js/minigames/mail-client/mail-composer.js') && line.trim() === `return win?.matchMedia?.('${MAIL_SMALL}')?.matches === true;`) {
+      assert.ok(mediaQueries(readFileSync(join(root, 'css/mail-client-minigame.css'), 'utf8')).some(q => q.prelude === MAIL_SMALL), `mail-client-minigame.css has no @media ${MAIL_SMALL}`);
+      return;
+    }
     assert.ok(!COMPARE.test(rest), `${f}:${i + 1} restates the compact rule: ${line.trim()}`);
   });
 }

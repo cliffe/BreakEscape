@@ -1,0 +1,10 @@
+{ "steps": [
+  {"note":"a reload part-way through the opening plays it all again; the seen global is set only at the end"},
+  {"talk":"handler_here","knot":"opening","picks":[],"cutAfter":6},
+  {"expect":{"v_call_answered":true}},
+  {"expect":{"v_briefing_done":false}},
+  {"talk":"handler_here","knot":"opening","reload":"wipe","picks":["Understood"]},
+  {"lines":{"Handler":6,"*":12}},
+  {"visits":{"opening":2}},
+  {"expect":{"v_briefing_done":true}}
+] }

@@ -57,21 +57,25 @@
   "map:ama_phone:17": a
 
 "eh02_low_season":
-  "map:v_hax:2": a
-  "map:v_hax:3": a
-  "map:v_hax:4": a
-  "map:v_hax:5": a
-  "map:v_hax:6": a
-  "map:v_hax:7": a
-  "map:v_hax:8": a
-  "map:v_hax:9": a
-  "map:v_hax:10": a
-  "map:v_hax:11": a
-  "map:v_hax:12": a
-  "map:v_hax:13": a
-  "map:v_hax:14": a
-  "map:v_hax:15": a
-  "map:v_hax:16": a
+  "map:v_handler:2": a
+  "map:v_handler:3": a
+  "map:v_handler:4": a
+  "map:v_handler:5": a
+  "map:v_handler:6": a
+  "map:v_handler:7": a
+  "map:v_handler:8": a
+  "map:v_handler:9": a
+  "map:v_handler:10": a
+  "map:v_handler:11": a
+  "map:v_handler:12": a
+  "map:v_handler:13": a
+  "map:v_handler:14": a
+  "map:v_handler:15": a
+  "map:v_handler:16": a
+  "map:v_handler:21": c
+  "map:v_handler:22": c
+  "map:v_handler:23": c
+  "map:v_handler:24": c
 
 "eh03_dead_reckoning":
   "map:handler:46": c
