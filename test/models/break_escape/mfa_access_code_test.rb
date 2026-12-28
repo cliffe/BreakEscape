@@ -1,9 +1,11 @@
 require 'test_helper'
 require_relative '../../support/keyring_login_scenario'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # S8a unit 09: the subject functions of the second sign-in step, code kind.
   class MfaAccessCodeTest < ActiveSupport::TestCase
+    include MfaWrongCode
     KS = KeyringLoginScenario
     T0 = Time.zone.at(1_800_000_000)
     SUBJECT = { kind: 'test_only', id: 'x1' }.freeze
@@ -35,7 +37,7 @@ module BreakEscape
     end
 
     def wrong_code
-      current == '000000' ? '000001' : '000000'
+      wrong_mfa_code(@game, 'dev1')
     end
 
     test 'issue writes the record, counts the start, and a new one overwrites' do

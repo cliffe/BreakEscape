@@ -1106,7 +1106,7 @@ export class DeductionBoard {
     /** Show the "more below" tab while the scroll area has more under the fold; hide it at the end (or with no overflow). */
     /**
      * What scrolls: the board's body, or in the casebook book (whose body never scrolls) the first page with more below,
-     * the left page first (the ledger, then the key under it), else the left page.
+     * the left page first (the ledger), else the left page.
      */
     _moreScroller() {
         const b = this.body;
