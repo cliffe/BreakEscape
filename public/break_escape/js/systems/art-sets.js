@@ -958,6 +958,23 @@ export const ART_SETS = {
             image('room_eh04_lab_hut', 'art_holding/eh04/rooms/room_eh04_lab_hut.png'),
         ],
     },
+    // eh04 R'lyeh outdoor scenery; loaded when a room's outdoor.surround names one of them
+    eh04_surround: {
+        note: 'eh04 outdoor.surround layers (tools/eh_art/rlyeh_surround.py)',
+        files: [
+            image('eh04_surround_door_steps_sea', 'art_holding/eh04_surround/eh04_surround_door_steps_sea.png'),
+            image('eh04_surround_door_steps_city', 'art_holding/eh04_surround/eh04_surround_door_steps_city.png'),
+            image('eh04_surround_door_steps_ruins', 'art_holding/eh04_surround/eh04_surround_door_steps_ruins.png'),
+            image('eh04_surround_basin_sea', 'art_holding/eh04_surround/eh04_surround_basin_sea.png'),
+            image('eh04_surround_basin_ruins', 'art_holding/eh04_surround/eh04_surround_basin_ruins.png'),
+            image('eh04_surround_square_sea', 'art_holding/eh04_surround/eh04_surround_square_sea.png'),
+            image('eh04_surround_square_ruins', 'art_holding/eh04_surround/eh04_surround_square_ruins.png'),
+            image('eh04_surround_run_deck_sea', 'art_holding/eh04_surround/eh04_surround_run_deck_sea.png'),
+            image('eh04_surround_run_deck_city', 'art_holding/eh04_surround/eh04_surround_run_deck_city.png'),
+            image('eh04_surround_open_deck_sea', 'art_holding/eh04_surround/eh04_surround_open_deck_sea.png'),
+            image('eh04_surround_open_deck_ruins', 'art_holding/eh04_surround/eh04_surround_open_deck_ruins.png'),
+        ],
+    },
     // outdoor.surround engine test: script-drawn placeholders (tools/make_surround_placeholders.py), loaded when a
     // room's outdoor.surround names one of them
     test_outdoor_surround: {
