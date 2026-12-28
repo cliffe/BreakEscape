@@ -243,7 +243,7 @@ Luis Ferreira: There's a stowaway lad in the paint locker. Nobody goes hungry on
 === job ===
 ~ luis_job_heard = true
 Luis Ferreira: Fish stew, if the sea lets it sit in the pot. Bread in the morning, or the crew sulk.
-Luis Ferreira: My stores are in the cold store behind the galley. Take an apple on your way out.
+Luis Ferreira: Everything comes out of the cold store behind the galley, my friend.
 -> hub.topics
 
 === after_beaten ===
