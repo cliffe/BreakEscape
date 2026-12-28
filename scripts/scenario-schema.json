@@ -192,7 +192,7 @@
                 "steps": {
                   "type": "object",
                   "additionalProperties": false,
-                  "description": "Words per step: title, text (the point), objective (desktop), objectiveTouch, objectiveCompact (the phone layout), objectiveCovered (the laptop is over the casebook button), textOpen and objectiveOpen (review, while the casebook shows the clue). Each left out keeps its default.",
+                  "description": "Words per step: title, text (the point), objective (desktop), objectiveTouch, objectiveCompact (the phone layout), objectiveBook (the casebook drawn as a book, off a phone), objectiveCovered (the laptop is over the casebook button), textOpen and objectiveOpen (review, while the casebook shows the clue). Each left out keeps its default.",
                   "properties": {
                     "open": {
                 "type": "object",
@@ -203,6 +203,7 @@
                   "objective": { "type": "string" },
                   "objectiveTouch": { "type": "string" },
                   "objectiveCompact": { "type": "string" },
+                  "objectiveBook": { "type": "string" },
                   "objectiveCovered": { "type": "string" },
                   "textOpen": { "type": "string" },
                   "objectiveOpen": { "type": "string" }
@@ -217,6 +218,7 @@
                   "objective": { "type": "string" },
                   "objectiveTouch": { "type": "string" },
                   "objectiveCompact": { "type": "string" },
+                  "objectiveBook": { "type": "string" },
                   "objectiveCovered": { "type": "string" },
                   "textOpen": { "type": "string" },
                   "objectiveOpen": { "type": "string" }
@@ -231,6 +233,7 @@
                   "objective": { "type": "string" },
                   "objectiveTouch": { "type": "string" },
                   "objectiveCompact": { "type": "string" },
+                  "objectiveBook": { "type": "string" },
                   "objectiveCovered": { "type": "string" },
                   "textOpen": { "type": "string" },
                   "objectiveOpen": { "type": "string" }
@@ -245,6 +248,7 @@
                   "objective": { "type": "string" },
                   "objectiveTouch": { "type": "string" },
                   "objectiveCompact": { "type": "string" },
+                  "objectiveBook": { "type": "string" },
                   "objectiveCovered": { "type": "string" },
                   "textOpen": { "type": "string" },
                   "objectiveOpen": { "type": "string" }
@@ -259,6 +263,7 @@
                   "objective": { "type": "string" },
                   "objectiveTouch": { "type": "string" },
                   "objectiveCompact": { "type": "string" },
+                  "objectiveBook": { "type": "string" },
                   "objectiveCovered": { "type": "string" },
                   "textOpen": { "type": "string" },
                   "objectiveOpen": { "type": "string" }
@@ -273,6 +278,7 @@
                   "objective": { "type": "string" },
                   "objectiveTouch": { "type": "string" },
                   "objectiveCompact": { "type": "string" },
+                  "objectiveBook": { "type": "string" },
                   "objectiveCovered": { "type": "string" },
                   "textOpen": { "type": "string" },
                   "objectiveOpen": { "type": "string" }
@@ -3501,6 +3507,12 @@
             "bookCountsKeyOnly": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"How many of the <n> have each clue on the key.\""},
             "bookHaveOne": {"type": "string", "minLength": 1, "description": "Casebook (book view), Counts tab; default \"<n> person has one of these\""},
             "bookHaveMany": {"type": "string", "minLength": 1, "description": "Casebook (book view), Counts tab; default \"<n> people have one of these\""},
+            "bookToKey": {"type": "string", "minLength": 1, "description": "Casebook book: the name read out for a found clue, which opens the key; default \"<clue>. Find it on the key.\""},
+            "bookKeyBack": {"type": "string", "minLength": 1, "description": "Casebook book: the way back from the key to that person; default \"Back to <name>\""},
+            "bookKeyOnLine": {"type": "string", "minLength": 1, "description": "Casebook book: the key opened from a clue that one line uses; default \"<clue>: on the marked line.\""},
+            "bookKeyOnLines": {"type": "string", "minLength": 1, "description": "Casebook book: the same, where several lines use it; default \"<clue>: on the marked lines.\""},
+            "bookKeyOnNone": {"type": "string", "minLength": 1, "description": "Casebook book: the same, where no line uses it; default \"<clue>: not on the key.\""},
+            "bookKeySaysNo": {"type": "string", "minLength": 1, "description": "Casebook book: added after the same where a marked line has the clue as a \"no\"; default \"\"No\" means they must not have it.\""},
             "bookKeyCopies": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"The number by a clue: how many of the <n> have it.\""},
             "bookToldSame": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"<source> told you the same.\""},
             "questInOrder": {"type": "string", "minLength": 1, "description": "Errand page; default \"<name> is one of the <noun>.\""},

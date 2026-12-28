@@ -1,6 +1,7 @@
 require 'test_helper'
 require_relative '../../support/network_ops_scenario'
 require Rails.root.join('../../tools/playtest/lib/access_leak_scanner').to_s
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # Ops S8a unit 23 (feature A22, the leak scanner's second-step rules): the scanner run over REAL answers of a game of
@@ -12,6 +13,7 @@ module BreakEscape
   # (another account's device, a code on the wrong route, a number in a sign-in answer, a forged-looking body, the wrong
   # HTTP status) is still a finding.
   class AccessLeakScannerMfaRealTest < ActionDispatch::IntegrationTest
+    include MfaWrongCode
     include Engine.routes.url_helpers
     include NetworkOpsRequests
 
@@ -95,7 +97,7 @@ module BreakEscape
       sign_in_row('code_pc1', HANA, :hana_required)
       take_row('hana_device', 'code_device', 'Code device', :take_device, npc: 'hana')
       get_row('mfa/device', { item_id: 'hana_device' }, :device)
-      post_row('mfa/verify', { pc_id: 'code_pc1', code: '000000' }, :wrong_code)
+      post_row('mfa/verify', { pc_id: 'code_pc1', code: wrong_mfa_code(@game, 'hana_device') }, :wrong_code)
       right = @marks[:device]['body']['code']
       post_row('mfa/verify', { pc_id: 'code_pc1', code: right }, :pass_code)
       get_row('scenario', {}, :boot_signed)
