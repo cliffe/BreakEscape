@@ -293,8 +293,8 @@ def basin_edges():
 
     # silt lies in uneven tongues over the deck plates, down the whole line
     mud = plain.crop((288, 164, 328, 204))
-    reach = ragged(rng, 66, 300, 3, 44)
-    for i, y in enumerate(range(66, 300)):
+    reach = ragged(rng, 60, 300, 3, 44)
+    for i, y in enumerate(range(60, 300)):
         for x in range(reach[i]):
             if x > reach[i] - 10 and (x + y) % 2:
                 continue
@@ -302,18 +302,16 @@ def basin_edges():
     for xy in ((0, 70), (24, 96), (2, 150), (30, 206), (6, 232), (18, 268)):
         deck.alpha_composite(clump, xy)
 
-    # above the wall the ground breaks off unevenly, with loose stone lying over the line
+    # one floor above the wall: lose the light rule along the basin's top edge, and let loose stone lie over the seam
     seam = steps.height - OVERLAP
-    spans = ((98, 330), (460, 512))
-    for x0, x1 in spans:
-        depth = ragged(rng, x0, x1, 0, 15, 4)
-        for i, x in enumerate(range(x0, x1)):
-            for y in range(seam - depth[i], seam):
-                shade(steps, x, y, 0.8)
+    for y in range(3):
+        for x in range(98, basin.width):
+            basin.putpixel((x, y), basin.getpixel((x, y + 4)))
     stones = quay_blocks(square)
     for n, x in enumerate((112, 150, 205, 238, 296, 476)):
         stone = stones[n % 3].crop((2, 2, 2 + rng.choice((9, 12, 15)), 11))
-        for cx, cy in ((0, 0), (1, 0), (0, 1), (stone.width - 1, 0), (stone.width - 2, 0), (stone.width - 1, 1)):
+        for cx, cy in ((0, 0), (1, 0), (0, 1), (stone.width - 1, 0), (stone.width - 2, 0), (stone.width - 1, 1),
+                       (0, 8), (1, 8), (0, 7), (stone.width - 1, 8), (stone.width - 2, 8), (stone.width - 1, 7)):
             stone.putpixel((cx, cy), (0, 0, 0, 0))
         for y in range(stone.height):
             for sx in range(stone.width):
@@ -479,6 +477,10 @@ def gap_doors():
         out = Image.new('RGBA', (192, h))
         for i in range(6):
             out.paste(crop, (i * 32, 0))
+        if name == 'deck_side':                                 # a silted doorway, not a square of plate laid in the mud
+            mud = sheet(BASIN).crop((288, 164, 320, 196))
+            for i in range(6):
+                out.paste(mud, (i * 32, 0))
         out.save(os.path.join(ROOT, f'public/break_escape/assets/tiles/door_eh_gap_{name}.png'))
 
 
