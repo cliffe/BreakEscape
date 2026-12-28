@@ -326,6 +326,81 @@ module BreakEscape
     end
 
     # ------------------------------------------------------------------ opt-in (DT5, DT13)
+    # ------------------------------------------------------------------ seen fight (doom.witness)
+    def witness_doom
+      DoomScenario.doom('witness' => { 'source' => 'seen_fight', 'line' => 'Someone saw that.' }).tap do |d|
+        d['sources'] = d['sources'].merge('seen_fight' => { 'amount' => 3, 'repeat' => 3, 'reason' => 'Seen fighting', 'toast' => false })
+      end
+    end
+
+    def stamp_finale(game)
+      Game.find(game.id).tap do |g|
+        g.player_state['deduction'] = (g.player_state['deduction'] || { 'v' => 1 }).merge('finale' => { 'at' => 1 })
+        g.save!
+      end
+    end
+
+    test 'seen fight: applies with its count, capped by repeat; other sources answer as before' do
+      game = game_for(DoomScenario.scenario(doom_block: witness_doom))
+      assert_equal 'seen_fight', stored(game).dig('serverDoom', 'witness')
+      first = add(game, 'seen_fight', 1)
+      assert_equal true, first['applied']
+      assert_equal 1, first['count']
+      assert_equal 13, first.dig('doom', 'level')
+      assert_equal 2, add(game, 'seen_fight', 2)['count']
+      assert_equal 3, add(game, 'seen_fight', 3)['count']
+      capped = add(game, 'seen_fight', 4)
+      assert_equal({ 'applied' => false, 'reason' => 'used' }, capped.slice('applied', 'reason'))
+      assert_not capped.key?('count')
+      assert_equal 19, stored(game).dig('globalVariables', 'doom_level')
+      assert_not add(game, 'bell', 1).key?('count'), 'only the witness source carries a count'
+    end
+
+    test 'seen fight: refused once the finale record exists, nothing applied' do
+      game = game_for(DoomScenario.scenario(doom_block: witness_doom))
+      stamp_finale(game)
+      body = add(game, 'seen_fight', 1)
+      assert_equal({ 'applied' => false, 'reason' => 'finale' }, body.slice('applied', 'reason'))
+      assert_not body.key?('count')
+      assert_nil stored(game).dig('doom', 'applied', 'seen_fight')
+      assert_equal true, add(game, 'bell', 1)['applied'], 'other sources still apply after the finale'
+    end
+
+    test 'seen fight: two reports at once both pass the game lock and the cap still holds' do
+      game = game_for(DoomScenario.scenario(doom_block: witness_doom))
+      add(game, 'seen_fight', 1)
+      add(game, 'seen_fight', 2)
+      answers = Array.new(2) do |i|
+        Thread.new do
+          ActiveRecord::Base.connection_pool.with_connection do
+            Game.transaction do
+              g = Game.lock.find(game.id)
+              res = g.doom_add!('source' => 'seen_fight', 'n' => 3 + i)
+              res[:body]
+            end
+          end
+        end
+      end.map(&:value)
+      assert_equal 1, answers.count { |b| b[:applied] }, answers.inspect
+      assert_equal 3, stored(game).dig('doom', 'applied', 'seen_fight')
+    end
+
+    test 'seen fight: an old game whose memo lacks the source answers unknown; the public view carries source and line' do
+      game = game_for(DoomScenario.scenario(doom_block: witness_doom))
+      Game.find(game.id).tap do |g|
+        g.player_state['serverDoom'].delete('witness')
+        g.player_state['serverDoom']['sources'].delete('seen_fight')
+        g.save!
+      end
+      assert_equal({ 'applied' => false, 'reason' => 'unknown' }, add(game, 'seen_fight', 1).slice('applied', 'reason'))
+      get scenario_game_url(game), as: :json
+      assert_equal({ 'source' => 'seen_fight', 'line' => 'Someone saw that.' }, response.parsed_body.dig('doom', 'witness'))
+      plain = game_for
+      get scenario_game_url(plain), as: :json
+      assert_not response.parsed_body['doom'].key?('witness')
+      assert_not stored(plain)['serverDoom'].key?('witness')
+    end
+
     test 'DT5: a game without doom has no record, no memo, no key, and both routes 404' do
       s = DeductionCaseScenario.scenario.deep_dup
       game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s)
