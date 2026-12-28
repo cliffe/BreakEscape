@@ -233,6 +233,10 @@ v_rewards = {
     "v_briefing_done": false,
     "v_key_shown": false,
     "v_debrief_go": false,
+    "case_call_open": false,
+    "pq_all_revealed": false,
+    "pq_report_failed": false,
+    "v_rite_stopped": false,
     "v_nar_lobby": false,
     "v_nar_landing": false,
     "v_nar_night": false,
@@ -521,6 +525,15 @@ v_tc = {
   'places' => { 'lobby' => 'the lobby', 'lounge' => 'the lounge', 'kitchen' => 'the kitchen', 'laundry' => 'the laundry',
                 'back_office' => 'the back office', 'staff_room' => 'the staff room' },
   'askCap' => { 'perSpeaker' => 3 },
+  # Scoring (README "Scoring and the early catch"): the server ticks these seven at the end, nothing else may. Five
+  # verdicts (14 each), every cultist stopped and the rite stopped (15 each). No cultist knocked out loses the ending.
+  'score' => {
+    'verdicts' => v_g.to_h { |g| ["v_#{g}", "v_call_#{g}"] },
+    'allCultists' => 'v_all_stopped',
+    'ending' => 'v_rite_held',
+    'wonGrades' => %w[best middle],
+    'lostIfNoneStopped' => true
+  },
   'chat' => {
     'questions' => {
       'location' => { 'other' => 'Where was {name} last night?', 'self' => 'Where were you last night?' },
@@ -614,6 +627,10 @@ v_case = {
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure of, then go to bed in room 12 and go below from your phone.',
     'closeRoute' => 'Go to bed in room 12 when you are ready, then go below from your phone. Anyone you have not knocked out is left alone.',
+    'strings' => {
+      'callWaiting' => "You can go to bed whenever you like. Any cultist you haven't caught by then stays free.",
+      'goBelowNote' => 'This ends the case.'
+    },
     'boardView' => 'icons',
     'nudge' => true,
     'gate' => 0,
@@ -633,7 +650,8 @@ v_case = {
       'finaleRoom' => 'promenade',
       # The server unlocks the promenade at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'promenade' }] },
-      'finaleGlobals' => { 'village_grade' => 'grade', 'village_lost_ids' => 'lost_ids', 'v_wronged_n' => 'wronged', 'v_standing_n' => 'standing' },
+      'finaleGlobals' => { 'village_grade' => 'grade', 'village_lost_ids' => 'lost_ids', 'v_wronged_n' => 'wronged', 'v_standing_n' => 'standing',
+                           'v_rite_stopped' => 'rite_stopped' },
       'credits' => v_g.to_h { |g| ["v_#{g}", v_credit[g]] }
     }
   }
@@ -1086,18 +1104,25 @@ v_objs = {
   },
 
   "objectives": [
-    { "aimId": "v_stay", "title": "A night at the hotel", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1,
+<%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
+    { "aimId": "v_stay", "title": "A night at the hotel", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "v_go_below" } },
+        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_go_below" } },
         { "taskId": "v_go_below", "title": "Go below (your handler's messages)", "type": "manual", "status": "locked", "scored": false }
       ] },
-    { "aimId": "v_night", "title": "Get out to the promenade", "description": "Something is at your door. Leave by the back stairs.", "status": "locked", "order": 2,
+    { "aimId": "v_night", "title": "Get out to the promenade", "description": "Something is at your door. Leave by the back stairs.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "v_reach_promenade", "title": "Go down the back stairs to the promenade", "type": "enter_room", "targetRoom": "promenade", "status": "active", "onComplete": { "unlockTask": "v_take_debrief" } },
-        { "taskId": "v_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked" }
-      ] }
+        { "taskId": "v_reach_promenade", "title": "Go down the back stairs to the promenade", "type": "enter_room", "targetRoom": "promenade", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_take_debrief" } },
+        { "taskId": "v_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false }
+      ] },
+    { "aimId": "v_verdicts", "title": "Call each guest", "description": "Knock out the cultists. Leave the rest alone.", "status": "active", "order": 3, "scored": false,
+      "tasks": <%= JSON.generate(v_g.map { |g| { 'taskId' => "v_call_#{g}", 'title' => v_full[g], 'type' => 'manual', 'status' => 'active' } }) %> },
+    { "aimId": "v_all_cultists", "title": "Stop every cultist", "description": "Every cultist knocked out, nobody else.", "status": "active", "order": 4,
+      "tasks": [ { "taskId": "v_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
+    { "aimId": "v_hold_tide", "title": "Stop the rite", "description": "Go below with the rite stopped.", "status": "active", "order": 5,
+      "tasks": [ { "taskId": "v_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] }
   ],
 
   "triggers": [
