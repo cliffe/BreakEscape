@@ -1,7 +1,10 @@
 // Ingrid Solheim: the Skerry's mate, at the Orme's wheel. Clipped, a sailor's short orders, no small talk.
 // Same words whoever is dealt.
-// Quest: the Skerry's recorder from the radio spares drawer (item solheim_recorder; steps solheim_p, solheim_k).
+// Quest: a relic from the deal (pq_solheim_wants, set by #quest_ask:solheim). Her thank-you is her watch login.
 // Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
+
+// Relic quest: the clue id she asks for (server). The engine sets pq_solheim_ready while the player holds it.
+VAR pq_solheim_wants = ""
 
 // Server and engine globals
 VAR pq_solheim_taken = false
@@ -31,7 +34,6 @@ VAR solheim_wronged_seen = false
 VAR solheim_found_seen = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR solheim_lost_seen = false
-VAR solheim_errand_heard = false
 VAR pq_finale = false
 // Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
 VAR cap_rules_told = false
@@ -40,6 +42,10 @@ VAR r_bridge_pc_captured = false
 
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
+
+// The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
+=== function relic_open() ===
+~ return not solheim_done() and not pq_solheim_lost and not pq_finale and not pq_solheim_handed
 
 === start ===
 { solheim_met or solheim_done(): -> hub }
@@ -79,14 +85,18 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 }
 -> topics
 
-// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the job, the log check,
-// the marks (a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// At most six on show: the relic slot (ask, then the hand-in while the relic is held), the job, the log check,
+// the marks (a short sub-menu), and the exit. #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
-+ {not pq_solheim_taken and not pq_solheim_lost and not solheim_errand_heard} [Is there anything you need? #kind:help] -> errand
-+ {not pq_solheim_taken and not pq_solheim_lost and solheim_errand_heard} [About the recorder. #kind:help] -> errand
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder. #kind:show] -> early
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder. #kind:show] -> give
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted? #kind:help] -> reminder
++ {relic_open() and pq_solheim_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
++ {pq_solheim_ready and pq_solheim_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_songs" and relic_open()} [Here's the old concertina. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_finds" and relic_open()} [Here's the clay jar off the seabed. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_bottles" and relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 * {not solheim_done() and not solheim_job_heard} [What happened on the Skerry? #kind:ask] -> job
 * {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
 + {not solheim_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
@@ -116,29 +126,6 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 
 === function marks_open() ===
 ~ return (se_intel_solheim_e and not solheim_asked_e) or (se_intel_solheim_c and not solheim_asked_c) or (se_intel_solheim_p and not solheim_asked_p) or (se_intel_solheim_k and not solheim_asked_k)
-
-// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the recorder.
-=== errand ===
-{ pq_solheim_early or pq_solheim_ready:
-    #set_global:pq_solheim_taken:true
-    ~ pq_solheim_taken = true
-    Ingrid Solheim: That's the Skerry's recorder you've got. I'll want it back at the wheel.
-    -> hub.topics
-}
-{ solheim_errand_heard:
-    Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
-- else:
-    ~ solheim_errand_heard = true
-    Ingrid Solheim: The Skerry's recorder. It's in the radio spares drawer, over there. Jun has the key, and I can't leave the wheel.
-    Ingrid Solheim: Bring it to me. I want to hear the Skerry's last night for myself.
-}
-+ [I'll bring it. #kind:help]
-    #set_global:pq_solheim_taken:true
-    ~ pq_solheim_taken = true
-    Ingrid Solheim: Good. I'll be at the wheel.
-    -> hub.topics
-+ [Maybe later. #kind:say]
-    -> hub.topics
 
 === job ===
 ~ solheim_job_heard = true
@@ -194,62 +181,58 @@ Ingrid Solheim: You've been in my bag.
     Ingrid Solheim: Fine. Put it back how you found it.
     -> hub.topics
 
-=== reminder ===
-Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You keep hold of it for now. You haven't finished checking up on Ingrid.
+// Relic quest: what she asks for. The server picks it on #quest_ask and writes pq_solheim_wants.
+=== ask_relic ===
+Ingrid Solheim: Let me think. #quest_ask:solheim
 {
-- not se_intel_solheim_p and not se_intel_solheim_k:
-    Narrator: Still to look at: the recorder dock on the bridge, and Ingrid's kit bag in the brig.
-- not se_intel_solheim_p:
-    Narrator: Still to look at: the recorder dock on the bridge.
-- else:
-    Narrator: Still to look at: Ingrid's kit bag in the brig.
+- pq_solheim_wants == "key_bells": Ingrid Solheim: I would like the bell from a drowned chapel, if you find it.
+- pq_solheim_wants == "key_towns": Ingrid Solheim: I would like the print of a drowned town, if you find it.
+- pq_solheim_wants == "int_diving": Ingrid Solheim: Find me the old brass diving helmet, please.
+- pq_solheim_wants == "int_songs": Ingrid Solheim: I want the old concertina, if it turns up.
+- pq_solheim_wants == "int_finds": Ingrid Solheim: There is a clay jar off the seabed I would like.
+- pq_solheim_wants == "int_bottles": Ingrid Solheim: Bring me the ship in a bottle when you see it.
+- pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Keep an eye out for the little lighthouse model for me.
+- pq_solheim_wants == "int_charts": Ingrid Solheim: I am after the old chart of these waters.
+- else: Ingrid Solheim: Not just now.
 }
--> hub
-
-=== give ===
-Narrator: You hold out the recorder. #quest:solheim
-{ pq_solheim_refused == "kept":
-    Ingrid Solheim: Then it stays where it is. I'll manage.
-    -> hub.topics
-}
-{ pq_solheim_refused == "finale":
-    Ingrid Solheim: Too late for that now. The muster's been called.
-    -> hub.topics
-}
-{ pq_solheim_refused == "accused":
-    Narrator: After that fight, Ingrid won't take anything from you.
-    -> hub.topics
-}
-{ pq_solheim_refused != "":
-    -> refused
-}
-{ pq_solheim_beaten:
-    -> after_beaten
-}
-{ pq_solheim_helped:
-    -> errand_done
-}
-{ pq_solheim_handed:
-    Ingrid Solheim: Thank you. I trusted the alarm instead of the numbers. I'll keep this by the wheel and read it properly.
-    -> hub.topics
-}
--> refused
-
-=== errand_done ===
-~ solheim_found_seen = true
-Ingrid Solheim: Thank you. Whatever that recorder holds from the Skerry's last night leaves this ship with me.
-Ingrid Solheim: I've stood my last watch on your wheel.
-Ingrid Solheim: I want that Door open, and I'll be on the steps to see it. Goodbye.
 -> hub.topics
 
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
+// The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever her role.
+=== hand_in ===
+Ingrid Solheim: Let me see. #quest:solheim
+{
+- pq_solheim_refused == "finale":
+    Ingrid Solheim: Too late for that now. The muster's been called.
+- pq_solheim_refused == "accused":
+    Narrator: After that fight, Ingrid won't take anything from you.
+- pq_solheim_handed:
+    {
+    - pq_solheim_wants == "key_bells": Ingrid Solheim: Thank you for the chapel bell, that is kind.
+    - pq_solheim_wants == "key_towns": Ingrid Solheim: Thank you for the print, I will keep it safe.
+    - pq_solheim_wants == "int_diving": Ingrid Solheim: Thank you for the diving helmet, I am grateful.
+    - pq_solheim_wants == "int_songs": Ingrid Solheim: Thank you for the concertina.
+    - pq_solheim_wants == "int_finds": Ingrid Solheim: The clay jar is exactly right, thank you.
+    - pq_solheim_wants == "int_bottles": Ingrid Solheim: Thank you for the ship in a bottle.
+    - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Thank you for the lighthouse model.
+    - pq_solheim_wants == "int_charts": Ingrid Solheim: The old chart, thank you, I am grateful.
+    }
+    Ingrid Solheim: Here's my watch login. #give_item:notes:solheim_watch_login
+    Ingrid Solheim: Don't make a habit of it.
+    -> errand_done
+- else:
+    Ingrid Solheim: Very well, keep it for now.
+}
+-> hub.topics
+
+// After the hand-in (from hand_in, or from hub on the next talk if she was helped and it has not played).
+=== errand_done ===
+{ pq_solheim_helped:
+    ~ solheim_found_seen = true
+    Ingrid Solheim: I've stood my last watch on your wheel.
+    Ingrid Solheim: I want that Door open, and I'll be on the steps to see it. Goodbye.
+- else:
+    Ingrid Solheim: I'll keep it by the wheel.
+}
 -> hub.topics
 
 === after_beaten ===
