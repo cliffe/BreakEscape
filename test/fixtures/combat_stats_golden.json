@@ -6332,6 +6332,15 @@
     "ded_b_tomas"
    ]
   },
+  "test_casebook_book": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ok_host",
+    "ok_marlow",
+    "ok_sethi"
+   ]
+  },
   "test_casebook_tutorial": {
    "fightDifficulty": "story",
    "hostile": {},
