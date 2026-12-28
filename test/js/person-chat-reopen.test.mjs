@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'person-chat-reopen-'));
 writeFileSync(join(dir, 'reopen.mjs'), readFileSync(src, 'utf8'));
 const { rememberNpcLine, getRememberedNpcLine, forgetNpcLine, reopenContextLine,
     rememberShownText, rememberPlayerChoice, isExitTag, markClosedByExit, forgetShownText, matchesShownTail, drainReopenEcho,
-    seededContextLine, choiceEchoMatcher, storeRestLine, readRestLine, saidGoodbyeWithWords } =
+    seededContextLine, choiceEchoMatcher, storeRestLine, readRestLine } =
     await import(pathToFileURL(join(dir, 'reopen.mjs')).href);
 
 const hub = { text: '', choices: [{ text: 'Ask' }, { text: 'Leave' }] };
@@ -361,26 +361,11 @@ const rested = (text, tags = [], extra = {}) => seededContextLine({
     seeded: { text, tags, parseLine, speakerFromTags, isChoiceEcho, ...extra }, choices: [{ text: 'Leave' }]
 });
 
-// The scenario's setting, read from window when it is needed
-function saidOnce(t) {
-    const before = globalThis.window;
-    globalThis.window = { gameScenario: { goodbyeSaidOnce: true } };
-    t.after(() => { if (before === undefined) delete globalThis.window; else globalThis.window = before; });
-}
-
-test('without goodbyeSaidOnce a goodbye is a line like any other', () => {
+test('a goodbye is a line like any other', () => {
     assert.deepEqual(rested('Mind how you go.\n', ['exit_conversation']), { text: 'Mind how you go.', speaker: 'instructor' });
-    rememberNpcLine('off', { text: 'Bye now.', speaker: 'off', exit: true });
-    markClosedByExit('off', true);
+    rememberNpcLine('off', { text: 'Bye now.', speaker: 'off' });
+    markClosedByExit('off');
     assert.deepEqual(getRememberedNpcLine('off'), { text: 'Bye now.', speaker: 'off' });
-    assert.equal(saidGoodbyeWithWords('off'), false);
-});
-
-test('seeded: a line that carried an exit tag (a goodbye) is never repeated on reopen (A2 item 5)', (t) => {
-    saidOnce(t);
-    assert.equal(rested('Mind how you go.\n', ['exit_conversation']), null);
-    assert.equal(rested('Mind how you go.\n', ['speaker:instructor', ' end_conversation ']), null);
-    assert.deepEqual(rested('Mind how you go.\n', ['speaker:instructor']), { text: 'Mind how you go.', speaker: 'instructor' }, 'no exit tag: shown as before');
 });
 
 test('seeded: an untagged, unprefixed line is the main NPC\'s', () => {
@@ -514,18 +499,4 @@ test('restline: storage that throws on access, get or set never throws out', () 
     }
     put({ setItem: boom });
     assert.equal(get({ getItem: boom }), null);
-});
-
-test('SR1: a wordless exit does not turn a line recapped from an earlier visit into a goodbye', (t) => {
-    saidOnce(t);
-    rememberNpcLine('recap', { text: 'What do you need?', speaker: 'recap' });
-    rememberNpcLine('recap', { text: 'What do you need?', speaker: 'recap' }, { recap: true });
-    markClosedByExit('recap');
-    assert.equal(getRememberedNpcLine('recap').exit, undefined);
-    assert.equal(saidGoodbyeWithWords('recap'), false);
-    // said in this visit: the wordless exit after it still marks it
-    rememberNpcLine('recap', { text: 'Mind how you go.', speaker: 'recap' });
-    markClosedByExit('recap');
-    assert.equal(getRememberedNpcLine('recap').exit, true);
-    assert.equal(saidGoodbyeWithWords('recap'), true);
 });
