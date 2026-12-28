@@ -1,0 +1,7 @@
+{
+  "display_name": "Room Effects Test",
+  "description": "Technical test for four room effects: window daylight, screen light on faces, steam and cold breath, plus lit floor shadows. Open rooms, no puzzles.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

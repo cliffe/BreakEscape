@@ -344,6 +344,8 @@ export function isMounting() { return state?.phase === 'mount'; }
 export function drivesPlayer() { return state?.phase === 'mount' || !!(stepOff && !stepOff.arrived); }
 export function currentSeat() { return state?.chair || null; }
 export function currentPose() { return state?.pose || null; }
+/** The sprite drawn for the player while window.player is hidden (on a seat, or jumping off it), else null. */
+export function playerFigure() { return stepOff?.proxy || (state?.phase === 'seated' ? state.sprite : null); }
 /** A chair the map marked fixed (Tiled property `fixed`, rooms.js sets `fixedChair`): it never moves. */
 export function isFixed(chair) { return !!chair?.fixedChair; }
 
@@ -3259,7 +3261,7 @@ const seating = {
     settleRoomNPCs,
     seatSpec, isSeat, isStaticSeatTexture, hasSitFrames, canPlayerSit, trySit, standUp, onJumpKey, queueSit, cancelPendingSit,
     seatApproach, seatTaken, canMountFrom, pickSeatStand, SEAT_UNREACHABLE,
-    isSeated, isMounting, drivesPlayer, currentSeat, currentPose, canRoll, afterPlayerMovement, onMoveIntent, place, installSeating,
+    isSeated, isMounting, drivesPlayer, currentSeat, currentPose, playerFigure, canRoll, afterPlayerMovement, onMoveIntent, place, installSeating,
     chairFacing, setChairFacing, snapFacing, seatNPC, unseatNPC, endNpcBreath, updateSeatedNPC, cancelFetch
 };
 window.seating = seating;
