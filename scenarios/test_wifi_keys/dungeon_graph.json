@@ -1,0 +1,188 @@
+{
+  "scenario": "test_wifi_keys",
+  "start_room": "reception",
+  "nodes": [
+    {
+      "id": "wifiap_wk_guest_ap",
+      "label": "Guest access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "reception",
+      "label": "Reception",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "net_wk_guest",
+      "label": "Harbour guest Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifikey_wk_guest",
+      "label": "Wi-Fi key<br/>(Harbour Guest)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "clue_wk_guest_note",
+      "label": "Guest Wi-Fi note",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "clue_wk_guest_sticker",
+      "label": "Desk sticker",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "wifiap_wk_staff_ap",
+      "label": "Staff access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_wk_staff",
+      "label": "Harbour staff Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifikey_wk_staff",
+      "label": "Wi-Fi key<br/>(Harbour Staff)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "clue_wk_staff_card",
+      "label": "Staff Wi-Fi card",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "wifiap_wk_store_ap",
+      "label": "Store room access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Store room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "net_wk_store",
+      "label": "Store room Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifikey_wk_store",
+      "label": "Wi-Fi key<br/>(Harbour Store)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "clue_wk_store_note",
+      "label": "Store room note",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "reception",
+      "to": "wifiap_wk_guest_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_wk_guest_ap",
+      "to": "net_wk_guest",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "clue_wk_guest_note",
+      "soft": false
+    },
+    {
+      "from": "clue_wk_guest_note",
+      "to": "wifikey_wk_guest",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "clue_wk_guest_sticker",
+      "soft": false
+    },
+    {
+      "from": "clue_wk_guest_sticker",
+      "to": "wifikey_wk_guest",
+      "soft": false
+    },
+    {
+      "from": "wifikey_wk_guest",
+      "to": "wifiap_wk_guest_ap",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "wifiap_wk_staff_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_wk_staff_ap",
+      "to": "net_wk_staff",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "clue_wk_staff_card",
+      "soft": false
+    },
+    {
+      "from": "clue_wk_staff_card",
+      "to": "wifikey_wk_staff",
+      "soft": false
+    },
+    {
+      "from": "wifikey_wk_staff",
+      "to": "wifiap_wk_staff_ap",
+      "soft": false
+    },
+    {
+      "from": "store",
+      "to": "wifiap_wk_store_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_wk_store_ap",
+      "to": "net_wk_store",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "clue_wk_store_note",
+      "soft": false
+    },
+    {
+      "from": "clue_wk_store_note",
+      "to": "wifikey_wk_store",
+      "soft": false
+    },
+    {
+      "from": "wifikey_wk_store",
+      "to": "wifiap_wk_store_ap",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "store",
+      "soft": false
+    }
+  ]
+}

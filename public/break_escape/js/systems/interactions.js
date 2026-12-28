@@ -957,6 +957,29 @@ if (typeof window !== 'undefined') window.openOpsLogTerminal = openOpsLogTermina
 // The sprite whose click started the scripted call now starting or open, and that call's record
 let callOpenedBy = null;
 
+// Review R1 M3: the wifiCardsSeen record for a fixed text read in place (see the call site).
+// The server keeps an id only for such an object holding a Wi-Fi key that it has served.
+export function recordWifiCardSeen(data, resolvedText) {
+    if (!data || !resolvedText || data.takeable === true || !window.gameState) return;
+    if (!(data.readable || data.type === 'text_file')) return;
+    if (!(data.addToNotes === false || data.type === 'text_file')) return;
+    if (typeof data.id !== 'string' || !data.id) return;
+    const seen = (window.gameState.wifiCardsSeen ||= {});
+    if (seen[data.id] === true) return;
+    seen[data.id] = true;
+    // The capture log asks for the found keys a moment later (its tray badge)
+    window.eventDispatcher?.emit?.('wifi_card_seen', { id: data.id });
+}
+
+// Review R1 m4: the saved ids come back into gameState on load, so the next card read does not
+// send each saved id as removed (null) beside the new one.
+export function restoreWifiCardsSeen(saved) {
+    if (!Array.isArray(saved) || !window.gameState) return;
+    for (const id of saved) {
+        if (typeof id === 'string' && id) (window.gameState.wifiCardsSeen ||= {})[id] = true;
+    }
+}
+
 export function handleObjectInteraction(sprite) {
     console.log('OBJECT INTERACTION', {
         name: sprite.name,
@@ -2124,6 +2147,12 @@ export function handleObjectInteraction(sprite) {
     }
 
     const { observations: resolvedObservations, text: resolvedText } = examineTextFor(sprite);
+
+    // A fixed text read in place that never goes to the Notepad on its own (a card with
+    // addToNotes false, or any fixed text file: the reader adds a note only on request): record
+    // its id for the server (state-sync wifiCardsSeen), which lists a Wi-Fi key on it as found
+    // only once it is read. Before every branch that returns, the text file reader's included.
+    recordWifiCardSeen(data, resolvedText);
 
     // Toast body: the observation, then the text on its own line. The toast title is the name.
     let message = '';

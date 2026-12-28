@@ -1,6 +1,6 @@
 // Slice 9.3b sub-slice W (docs/achitechture/ACCESS_MODEL_SLICE_9_3B_PLAN.md 5.3): the
 // password minigame's Wi-Fi join mode. The key field has no attempt counter; submit calls
-// networkLinks.join; a wrong key shows "That key was not accepted" and clears the field; a
+// networkLinks.join; a wrong key shows "That password was not accepted" and clears the field; a
 // success or already closes. The real password-minigame.js runs against jsdom.
 // Run with: node test/js/password-join-mode.test.mjs
 import test from 'node:test';
@@ -67,7 +67,7 @@ test('the join mode shows a key field and no attempt counter', () => {
     const mg = open();
     assert.ok(q('#password-field'), 'a key field');
     assert.equal(q('.attempts-counter'), null, 'no attempts counter');
-    assert.ok(q('label[for="password-field"]').textContent.includes('Network key'));
+    assert.ok(q('label[for="password-field"]').textContent.includes('Wi-Fi password'));
     assert.equal(mg.getTestState().join.apId, 'guest_ap');
 });
 
@@ -77,7 +77,7 @@ test('a wrong key shows the message, clears the field and stays open', async () 
     q('#password-field').value = 'nope';
     await mg.submitPassword();
     assert.deepEqual(joins[0], ['guest_ap', 'nope']);
-    assert.equal(mg.joinMessage, 'That key was not accepted.');
+    assert.equal(mg.joinMessage, 'That password was not accepted.');
     assert.equal(q('#password-field').value, '', 'the field clears');
     assert.equal(mg.gameState.isActive, true, 'still open');
     assert.equal(ended.length, 0);

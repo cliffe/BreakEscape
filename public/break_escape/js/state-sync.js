@@ -83,7 +83,9 @@ function flushKeyOf(changes, partNames) {
 
 // Keyed sections: only changed keys are sent, and a key that has gone is sent
 // as null (the server deletes it for globalVariables and ignores it elsewhere).
-const KEYED_SECTIONS = ['globalVariables', 'npcVisibility', 'npcHostility', 'triggeredEvents', 'npcInkVariables', 'mailState', 'npcStoryStates'];
+// wifiCardsSeen: { objectId: true } for each fixed card (addToNotes:false) the player has read;
+// the server keeps only those holding a Wi-Fi key in a room it served (found Wi-Fi keys). Grow-only.
+const KEYED_SECTIONS = ['globalVariables', 'npcVisibility', 'npcHostility', 'triggeredEvents', 'npcInkVariables', 'mailState', 'npcStoryStates', 'wifiCardsSeen'];
 
 // Keys of a keyed section compared by something other than their whole value.
 // mailState.jobs: remainingMs counts down every tick, so only which jobs exist
@@ -288,6 +290,10 @@ export function seedFromSaved(saved, mailKeys = {}) {
 
   for (const note of Array.isArray(saved?.savedNotes) ? saved.savedNotes : []) {
     if (note && note.id !== undefined) put('notes', note.id, pickNote(note));
+  }
+
+  for (const id of Array.isArray(saved?.savedWifiCardsSeen) ? saved.savedWifiCardsSeen : []) {
+    if (typeof id === 'string' && id) put('wifiCardsSeen', id, true);
   }
 
   if (Array.isArray(saved?.savedCommandBoardLog)) confirmed.commandBoardLog = stableJson(saved.savedCommandBoardLog);
@@ -789,6 +795,10 @@ export class StateSync {
 
     // show_scenario_brief "once": the brief popup has been shown in this game
     if (window.gameState?.scenarioBriefShown) out.scenarioBriefShown = true;
+
+    // Fixed cards read in place (found Wi-Fi keys): ids only, sent as a delta
+    const wifiCardsSeen = window.gameState?.wifiCardsSeen;
+    if (wifiCardsSeen && typeof wifiCardsSeen === 'object' && Object.keys(wifiCardsSeen).length > 0) out.wifiCardsSeen = { ...wifiCardsSeen };
 
     // The player's HP, so a reload mid-fight isn't a free full heal (m05 E6)
     const playerHealth = window.playerHealth?.exportState?.();

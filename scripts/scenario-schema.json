@@ -655,7 +655,7 @@
           "wifi": {
             "type": "object",
             "description": "Slice 9.3b (Wi-Fi, 5.3): an in-game SSID and pre-shared key for this network. Never sent in the bootstrap. psk absent means an open network. An access point object (wifiAp) joins it in the key minigame.",
-            "properties": { "ssid": { "type": "string", "minLength": 1 }, "psk": { "type": "string" }, "_comment": { "type": "string" } },
+            "properties": { "ssid": { "type": "string", "minLength": 1 }, "psk": { "type": "string" }, "toldWhen": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Found Wi-Fi keys: a global the scenario sets when an NPC tells the player this key in a chat, call or message. Once it is true, the key is listed in the capture log and on the Join screen (GET /capture_secrets wifiKeys). Optional: a key written in a note needs nothing here." }, "toldBy": { "type": "string", "minLength": 1, "maxLength": 60, "description": "With toldWhen: the label shown for where the key was found, such as the NPC's name. Default \"Told in a chat\"." }, "_comment": { "type": "string" } },
             "required": ["ssid"],
             "additionalProperties": false,
             "patternProperties": { "^_": {} }

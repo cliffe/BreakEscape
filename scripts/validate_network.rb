@@ -40,6 +40,68 @@ def offwhen_holds_on?(cond, globals, nm)
   end
 end
 
+# Found Wi-Fi keys: networks.<id>.wifi.toldWhen names the global set when an NPC tells the key.
+# It must be declared in globalVariables, start false, and be one the scenario can set: an action
+# (setVariable, set_global) in the scenario, or a "#set_global:<name>" tag or "~ <name> =" line in its ink.
+# It is for keys spoken in ink only (the global is client-writable, and GET /ink already serves the
+# story): the ink file that sets it must hold the psk, else a forged global could list a held-back key.
+def wifi_told_when_issues(json_data, scenario_dir, net_id, wifi)
+  where = "'networks/#{net_id}/wifi'"
+  told = wifi['toldWhen']
+  out = []
+  if wifi.key?('toldBy') && !told
+    out << [:warn, "#{where} has toldBy but no toldWhen; toldBy is only the label for a key told in a chat."]
+  end
+  return out unless wifi.key?('toldWhen')
+  unless told.is_a?(String) && told.match?(/\A\w+\z/)
+    return out << [:err, "#{where} toldWhen must be a global name (letters, digits, _)."]
+  end
+  unless wifi['psk'].is_a?(String) && !wifi['psk'].strip.empty?
+    out << [:warn, "#{where} toldWhen is set on a network with no key; there is nothing to list."]
+  end
+  globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  unless globals.key?(told)
+    return out << [:err, "#{where} toldWhen '#{told}' is not in globalVariables, so the key is never listed as found."]
+  end
+  if globals[told] == true
+    out << [:warn, "#{where} toldWhen '#{told}' starts true, so the key is listed as found from the start."]
+  end
+  out << [:err, "#{where} toldWhen '#{told}' is never set by the scenario (no setVariable, set_global, " \
+                '#set_global tag or ink assignment), so the key is never listed as found.'] unless wifi_global_set_anywhere?(json_data, scenario_dir, told)
+  psk = wifi['psk']
+  if scenario_dir && psk.is_a?(String) && !psk.strip.empty? && wifi_global_set_anywhere?(json_data, scenario_dir, told) &&
+     wifi_setting_inks(scenario_dir, told).none? { |text| text.include?(psk) }
+    out << [:err, "#{where} toldWhen '#{told}' is for a key spoken in ink: the psk must appear in the ink file " \
+                  'that sets the global (#set_global tag or assignment).']
+  end
+  out
+end
+
+# The text of each ink file under the scenario that sets the global.
+def wifi_setting_inks(scenario_dir, name)
+  return [] unless scenario_dir && Dir.exist?(scenario_dir.to_s)
+
+  pattern = /(?:#\s*set_global:#{Regexp.escape(name)}\b|~\s*#{Regexp.escape(name)}\s*=)/
+  Dir.glob(File.join(scenario_dir.to_s, '**', '*.ink')).map { |f| File.read(f) }.grep(pattern)
+end
+
+def wifi_global_set_anywhere?(json_data, scenario_dir, name)
+  found = false
+  walk = lambda do |node|
+    return if found
+    case node
+    when Hash
+      found = true if node['setVariable'].is_a?(Hash) && node['setVariable'].key?(name)
+      found = true if node['type'] == 'set_global' && node['key'] == name
+      node.each_value { |v| walk.call(v) }
+    when Array then node.each { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  return true if found
+  wifi_setting_inks(scenario_dir, name).any?
+end
+
 def check_network_model(json_data, scenario_dir = nil)
   issues = []
   return issues unless json_data.is_a?(Hash)
@@ -290,6 +352,7 @@ def check_network_model(json_data, scenario_dir = nil)
       err.call("'networks/#{net_id}/wifi' psk is only whitespace; omit the key or use '' for an open network " \
                '(the server treats a blank psk as open, so a whitespace key would never be asked for).')
     end
+    wifi_told_when_issues(json_data, scenario_dir, net_id, wifi).each { |level, msg| level == :err ? err.call(msg) : warn.call(msg) }
   end
   readable = BreakEscape::NpcHabits::Clues.readable_texts(json_data, scenario_dir).map { |t| t[:text].to_s }.join("\n")
   networks.each do |net_id, net|

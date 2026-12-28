@@ -13,6 +13,10 @@
 // anything the player typed and nothing real. `revealSecret` is a per-scenario opt-in that is
 // OFF by default, so an awareness lab reusing the minigame withholds the secret and only
 // acknowledges that a sign-in was captured.
+//
+// Found Wi-Fi keys (cleanWifiKeys, rememberWifiKeys, knownWifiKeys) live here too: GET
+// /capture_secrets's `wifiKeys` list, shaped and held for the capture log and the Join screen.
+// The held list is this module's own memory (no window), filled by capture-rows.js's loader.
 
 export const CAPTURES_KEY = 'se_captures';
 
@@ -126,4 +130,50 @@ export function earnedFootholds(social, globals) {
     out.push({ ...entry, displayOnly: true });
   }
   return out;
+}
+
+// ---- found Wi-Fi keys --------------------------------------------------------------------
+
+/** At most this many found keys are kept from one answer, and this many characters of each field. */
+export const MAX_WIFI_KEYS = 50;
+const MAX_WIFI_FIELD = 200;
+
+const wifiStr = (v) => (typeof v === 'string' && v.length > 0 && v.length <= MAX_WIFI_FIELD ? v : null);
+
+/**
+ * GET /capture_secrets's `wifiKeys` ([{ id, secret, where, network?, harvested? }], the server's
+ * found Wi-Fi keys) as a clean list: entries without an id, a secret or a where are dropped, as
+ * is a second entry with the same id or the same secret; `network` is a string or null and
+ * `harvested` a boolean. Anything that is not a list gives [].
+ */
+export function cleanWifiKeys(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  const ids = new Set();
+  const secrets = new Set();
+  for (const e of list) {
+    if (out.length >= MAX_WIFI_KEYS) break;
+    if (!isObj(e)) continue;
+    const id = wifiStr(e.id);
+    const secret = wifiStr(e.secret);
+    const where = wifiStr(e.where);
+    if (!id || !secret || !where || ids.has(id) || secrets.has(secret)) continue;
+    ids.add(id);
+    secrets.add(secret);
+    out.push({ id, secret, where, network: wifiStr(e.network), harvested: e.harvested === true });
+  }
+  return out;
+}
+
+let wifiKeysHeld = [];
+
+/** Keep the latest found-key list (cleaned) for the capture log's rows; returns it. */
+export function rememberWifiKeys(list) {
+  wifiKeysHeld = cleanWifiKeys(list);
+  return wifiKeysHeld.map((e) => ({ ...e }));
+}
+
+/** The found keys from the latest answer, as copies ([] before any). */
+export function knownWifiKeys() {
+  return wifiKeysHeld.map((e) => ({ ...e }));
 }

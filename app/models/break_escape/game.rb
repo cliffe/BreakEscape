@@ -12,6 +12,7 @@ module BreakEscape
     include EarnedFacts
     include QuestEvidence
     include FoundMail # found-account mailboxes: withheld until the account is found
+    include FoundWifiKeys # found Wi-Fi keys: GET /capture_secrets wifiKeys, wifiCardsSeen merge
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
     include DeductionQuests # personal quests slice 4: deduction/quest hand-ins (no-op without social.deduction.quests)
     include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
@@ -316,7 +317,7 @@ module BreakEscape
       @carried_step_ids @collect_reads_cache @declared_grants @deduction_truth @hard_access_capture_values
       @held_item_global_sources @key_pins_index @lock_referenced_object_ids @needs_npc_ids
       @npc_story_delta_rules @npc_story_scenario @reach_cache @scenario_room_ids @second_step_ids
-      @secret_sources @step_object_homes @usb_habit_stick_ids
+      @secret_sources @step_object_homes @usb_habit_stick_ids @wifi_psks @wifi_text_sources
     ].freeze
 
     def forget_scenario_memos!
