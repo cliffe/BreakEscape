@@ -21,7 +21,11 @@ VAR pq_luis_refused = ""
 // Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
 VAR s_luis_fought = false
 
+// The other one in the mess is knocked out (mission global): one line about it, and no cheer afterwards.
+VAR s_down_beatrix = false
+
 // Story state
+VAR luis_saw_ko = false
 VAR luis_met = false
 VAR luis_job_heard = false
 VAR luis_beaten_seen = false
@@ -46,7 +50,8 @@ VAR luis_lost_seen = false
 === start ===
 { luis_met or luis_done(): -> hub }
 ~ luis_met = true
-{ luis_fought(): -> hub }
+// With Beatrix down, no soup and no introduction: the hub says the one line.
+{ luis_fought() or s_down_beatrix: -> hub }
 Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 -> hub
 
@@ -61,6 +66,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 { pq_luis_beaten and not luis_beaten_seen: -> after_beaten }
 { pq_luis_wronged and not luis_wronged_seen: -> after_wronged }
 { pq_luis_helped and not luis_found_seen: -> reveal -> }
+{ s_down_beatrix and not luis_saw_ko and not luis_done() and not luis_fought(): -> saw_ko }
 {
 - luis_done():
     {
@@ -77,6 +83,8 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 // Cold after the lost line: one cold line each visit, never a friendly one.
 - luis_cold():
     Luis Ferreira: Say what you need.
+- returning and s_down_beatrix:
+    Luis Ferreira: Say what you need, my friend. Quietly.
 - returning:
     Luis Ferreira: {&Hello again.|Back for more? Sit, sit.|Come in, come in.}
 }
@@ -88,7 +96,12 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 = topics
 + {not luis_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {not luis_done() and not luis_fought() and not pq_finale and pq_luis_wants == "" and not pq_luis_handed} [Anything I can find for you? #kind:help]
-    Luis Ferreira: Ah, since you ask. #quest_ask:luis
+    {
+    - s_down_beatrix:
+        Luis Ferreira: Now? All right. #quest_ask:luis
+    - else:
+        Luis Ferreira: Ah, since you ask. #quest_ask:luis
+    }
     {
     - pq_luis_wants == "key_bells": Luis Ferreira: My friend, I would love the bell from a drowned chapel, if you find it.
     - pq_luis_wants == "key_towns": Luis Ferreira: If you find the map of the drowned villages, please bring it to me.
@@ -234,6 +247,8 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     {
     - luis_done():
         Luis Ferreira: Go.
+    - not luis_cold() and s_down_beatrix:
+        Luis Ferreira: Watch your step on the way out.
     - not luis_cold():
         Luis Ferreira: Come back when you're hungry. Everybody does.
     }
@@ -270,6 +285,13 @@ Luis Ferreira: Everything comes out of the cold store behind the galley, my frie
 === after_wronged ===
 ~ luis_wronged_seen = true
 -> wronged_speech ->
+-> hub.topics
+
+// His one line after Beatrix is knocked out. Says nothing of anyone's guilt.
+=== saw_ko ===
+~ back = 0
+~ luis_saw_ko = true
+Luis Ferreira: Somebody's gone down hard in my mess. Ask what you need, my friend, but from that side of the table.
 -> hub.topics
 
 === wronged_speech ===

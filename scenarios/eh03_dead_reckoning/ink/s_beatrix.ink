@@ -27,7 +27,11 @@ VAR s_beatrix_fought = false
 VAR s_mess_pc_bugged = false
 VAR s_mess_pc_captured = false
 
+// The other one in the mess is knocked out (mission global): one line about it, and no cheer afterwards.
+VAR s_down_luis = false
+
 // Story state
+VAR beatrix_saw_ko = false
 VAR beatrix_met = false
 VAR beatrix_job_heard = false
 VAR beatrix_beaten_seen = false
@@ -52,7 +56,8 @@ VAR beatrix_lost_seen = false
 === start ===
 { beatrix_met or beatrix_done(): -> hub }
 ~ beatrix_met = true
-{ beatrix_fought(): -> hub }
+// With Luis down, no cheery introduction: the hub says the one line.
+{ beatrix_fought() or s_down_luis: -> hub }
 Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's very patient with me.
 -> hub
 
@@ -67,6 +72,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 { pq_beatrix_beaten and not beatrix_beaten_seen: -> after_beaten }
 { pq_beatrix_wronged and not beatrix_wronged_seen: -> after_wronged }
 { pq_beatrix_helped and not beatrix_found_seen: -> reveal -> }
+{ s_down_luis and not beatrix_saw_ko and not beatrix_done() and not beatrix_fought(): -> saw_ko }
 {
 - beatrix_done():
     {
@@ -83,6 +89,8 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 // Cold after the lost line: one cold line each visit, never a friendly one.
 - beatrix_cold():
     Beatrix Lund: Well?
+- returning and s_down_luis:
+    Beatrix Lund: Yes, dear? Quickly, please.
 - returning:
     Beatrix Lund: {&Hello again, dear.|There you are, dear.|Oh, it's you. Come and sit down.}
 }
@@ -95,7 +103,12 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 = topics
 + {not beatrix_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_wants == "" and not pq_beatrix_handed} [Anything I can find for you? #kind:help]
-    Beatrix Lund: How kind of you to ask, dear. #quest_ask:beatrix
+    {
+    - s_down_luis:
+        Beatrix Lund: Now? Very well, dear. #quest_ask:beatrix
+    - else:
+        Beatrix Lund: How kind of you to ask, dear. #quest_ask:beatrix
+    }
     {
     - pq_beatrix_wants == "key_bells": Beatrix Lund: I'd quite like the bell from a drowned chapel, if it's going spare.
     - pq_beatrix_wants == "key_towns": Beatrix Lund: If the map of the drowned villages turns up, I'd love it.
@@ -317,6 +330,13 @@ Beatrix Lund: I'm not complaining about the food. Luis would hear.
 === after_wronged ===
 ~ beatrix_wronged_seen = true
 -> wronged_speech ->
+-> hub.topics
+
+// Her one line after Luis is knocked out. Says nothing of anyone's guilt.
+=== saw_ko ===
+~ back = 0
+~ beatrix_saw_ko = true
+Beatrix Lund: Somebody's taken a nasty knock in here, dear. Ask me what you like, but stay over there.
 -> hub.topics
 
 === wronged_speech ===
