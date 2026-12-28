@@ -161,6 +161,10 @@ export function makeLodgeWorld(sc, opts = {}) {
         setGlobal: (name, v) => { globals[name] = v; },
         getGlobal: name => globals[name],
         globalValue: name => globals[name],
+        // offWhen's requireGlobal form: a name (truthy) or { name: value, ... } (every one equal). Without it the
+        // engine reads every offWhen as not holding, and the bar's empty snack dish counted as a hunger source.
+        globalHolds: cond => (typeof cond === 'string' ? !!globals[cond]
+            : (cond && typeof cond === 'object' ? Object.entries(cond).every(([k, v]) => globals[k] === v) : false)),
         playerHears: () => false,
         npcThoughtsOn: () => true
     };
