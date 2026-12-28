@@ -258,6 +258,7 @@ v_roles = [
     "r_altar_n": 0
   },
   "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
+  "tutorial": { "casebook": { "clueFacts": ["tc_solheim_interests_0", "tc_brooks_interests_0", "tc_bell_interests_0", "tc_ito_interests_0", "tc_karimi_interests_0"] } },
 <%# Topic clues: the two readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
   "gameClock": { "start": "Mon 08:00" },
   "logSources": {
@@ -324,12 +325,12 @@ v_credit = {
 
 # Clues by topic (README "Topic clues"; CLUE_PLAN_eh04_V3). 25 cells, five per person, dealt by the server at creation.
 # Location 0 is read by the door log, belongings 0 by the camera stills, interests 0 by the person's crew page
-# (planned: CR3 builds the pages), interests 1 by a favour. Belongings 1 has no route of its own.
+# (the web search below), interests 1 by a favour. Belongings 1 has no route of its own.
 v_facts = {}
 v_s.each do |s|
   v_facts["tc_#{s}_location_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'location', 'routes' => [
     { 'via' => 'ops', 'id' => 'door_log', 'place' => 'The door log' }] } }
-  v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
+  v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'source' => "post_#{s}", 'deduction' => {'suspect' => s, 'topic' => 'interests', 'routes' => [
     { 'via' => 'osint', 'id' => "post_#{s}", 'place' => "#{v_first[s]}'s crew page", 'room' => 'bridge' }] } }
   v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
     { 'via' => 'favour', 'id' => s, 'place' => "A favour for #{v_first[s]}" }] } }
@@ -411,12 +412,43 @@ v_frames = {
             ['I saw {name} with {x}.', 'Only {x}, nothing special.']],
   'karimi' => [['{name} was {x}.', 'I was {x}.'], ['{name} likes {x}.', 'Into {x}, mostly.'], ['Seen {name} with {x}.', 'Got {x}.']]
 }
+# The crew pages' post lines (CLUE_PLAN_eh04_V3 3b): per clue, in the order Ingrid, Aaliyah, Marcus, Jun, Hamid.
+# Only the server serves them, one line per page, for the clue dealt to that person.
+v_post_lines = {
+  'key_bells' => ['Read another account of bells heard ringing under the sea.', 'Found another great tale of bells ringing under the sea!',
+                  'Found another marvellous old tale of bells ringing beneath the waves.', 'I read another old story about bells under the sea.',
+                  'Another tale of bells under the sea.'],
+  'key_towns' => ['Finished another history of a village the sea has taken.', 'Three books in on villages the sea has taken, and counting!',
+                  'Deep in yet another book about villages the sea has swallowed.', 'I am reading another book on villages lost to the sea.',
+                  'Another book on drowned villages.'],
+  'int_diving' => ['Logged one more wreck dive, with good visibility throughout.', "Booked another wreck dive for the weekend, can't wait!",
+                   'Went down on another wreck dive at the weekend, and it was glorious.', 'I did another short wreck dive at the weekend.',
+                   'Another wreck dive, done and logged.'],
+  'int_songs' => ['Learned two more verses of the old capstan songs.', 'Learned another of the old sea songs off by heart!',
+                  "Learned another of the old sea songs, much to the neighbours' dismay.", 'I learned one more of the old sea songs.',
+                  'Learned another of the old sea songs.'],
+  'int_finds' => ['Catalogued another pot raised from the seabed, fully labelled.', 'Another pot off the seabed catalogued, what a beauty!',
+                  'Catalogued another lovely pot raised from the seabed, a real treat.', 'I catalogued another old pot from the seabed.',
+                  'Catalogued another pot off the seabed.'],
+  'int_bottles' => ['Finished another ship in a bottle, three weeks of evenings.', 'Finished another ship in a bottle, and my eyes hate me!',
+                    'Finished another ship in a bottle, and only dropped the tweezers twice.', 'I finished another small ship in a bottle.',
+                    'Another ship in a bottle, finished.'],
+  'int_lighthouses' => ['Completed another lighthouse model, built exactly to scale.', 'Another little lighthouse model done, nearly straight this time!',
+                        'Built another lighthouse model, a little wonky but terribly proud of it.', 'I built another small lighthouse model.',
+                        'Another lighthouse model, finished.'],
+  'int_charts' => ['Added another old sea chart to the collection, properly framed.', 'Picked up another old sea chart, running out of wall!',
+                   "Found another old sea chart in a junk shop, and it's beautiful.", 'I found another old sea chart for my box.',
+                   'Another old sea chart for the box.']
+}
+
 v_tc = {
   'cultists' => { 'min' => 1, 'max' => 3 },
   'tiles' => { 'location' => 1, 'interests' => 2, 'belongings' => 2 },
   'clues' => v_tc_clues,
   'readers' => v_readers,
-  # Opening cell and the crew pages' postTexts: CR3 (the posts slice).
+  # The free first clue: Ingrid stands on the bridge, where the player starts.
+  'opening' => { 'cell' => 'tc_solheim_interests_0', 'place' => "Ingrid's crew page" },
+  'postTexts' => v_s.each_with_index.to_h { |s, i| ["post_#{s}", { 'texts' => v_post_lines.transform_values { |lines| lines[i] } }] },
   'questConfirm' => 'vouch',
   # Openers (TC22: never a location cell): the crew page (interests 0), the favour (interests 1), the camera stills.
   'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
@@ -468,7 +500,8 @@ v_sites = [
         v_staff.call("crew_#{s}", s, v_first[s], v_role[s]),
         { 'id' => "bio_#{s}", 'text' => v_bio.fetch(s) },
         # The shown words come from topicClues.postTexts; this text is never shown.
-        { 'id' => "post_#{s}", 'kind' => 'post', 'text' => 'Latest post.' }
+        { 'id' => "post_#{s}", 'kind' => 'post', 'text' => 'Latest post.', 'fact' => "tc_#{s}_interests_0" }
+          .merge(s == 'solheim' ? { 'claimOnOpen' => true } : {})
       ] }
     end },
   { 'id' => 'sailors_forum', 'name' => "Sailors' forum", 'url' => 'deckhands.example', 'type' => 'company-site',
