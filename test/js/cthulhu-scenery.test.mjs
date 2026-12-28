@@ -388,3 +388,32 @@ test('SEA12: nothing static beside the picture: drawWorld paints no wake; the se
     const keys = new Set(below(tall[0]).map((r) => r.slice(0, 4).join(',')));
     assert.ok(below(tall[1]).every((r) => !keys.has(r.slice(0, 4).join(','))), 'below the picture: every piece moved');
 });
+
+test('SEA13: the waterline foam is solid uneven streaks 1-2 rows deep on the line, in the sea\'s foam tones; never over 4 px up; covers the line at least as much as the old cells', async () => {
+    const S = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    const tones = new Set(S.SEA_TONES.foam), [, , , hi] = S.SEA_TONES.foam;
+    const fL = 64, fR = 624, line = 100;
+    let covered = 0, hiPx = 0, lens = new Set();
+    for (let p = 0; p < 40; p++) {
+        const out = []; let col = 0;
+        const g = { fillStyle(c) { col = c; }, fillRect(x, y, w, h) { out.push([x, y, w, h, col]); } };
+        S.drawFoam(g, fL, fR, line, p * 320, {});
+        const row = new Uint8Array(fR - fL);
+        for (const [x, y, w, h, c] of out) {
+            assert.ok(tones.has(c), `a foam tone (${c.toString(16)})`);
+            assert.ok(y >= line - 4 && y + h <= line + 1, 'never over 4 px up, at most a row under the line');
+            assert.ok(h >= 1 && h <= 2, '1-2 rows deep');
+            assert.equal(Math.round(x), x); assert.equal(Math.round(w), w);
+            if (c === hi) hiPx += w * h;
+            if (y + h === line) lens.add(w);
+            if (y <= line - 1 && y + h > line - 1) for (let i = Math.max(fL, x); i < Math.min(fR, x + w); i++) row[i - fL] = 1;
+        }
+        covered += row.reduce((a, b) => a + b, 0) / row.length;
+    }
+    assert.ok(covered / 40 >= 0.31, `the line marked at least as much as before (${(covered / 40).toFixed(2)} of it)`);
+    assert.ok(hiPx / 40 <= 12, 'the highlight on a few px only');
+    assert.ok(lens.size >= 8, 'uneven lengths');
+    // Same with time under reduced motion: it never moves.
+    const draw = (t) => { const o = []; S.drawFoam({ fillStyle() {}, fillRect: (...a) => o.push(a.join()) }, fL, fR, line, t, { reduced: true }); return o.join(';'); };
+    assert.equal(draw(0), draw(5000));
+});

@@ -871,23 +871,33 @@ export function maskWingTops(g, { left, top, lineY, spans = [[39, 178], [504, 64
 // ---- foam ------------------------------------------------------------------------------------------------------------
 
 /**
- * Broken foam along the waterline from x0 to x1: clumps of 2 px cells that shift slowly with time t (ms), thick where
- * he meets the water (round focusX) and thinning to scraps towards x0 and x1. Never more than 4 px above the line.
+ * Broken foam along the waterline from x0 to x1 (SEA13, style rule 6): solid uneven streaks 1-2 rows deep sitting on the
+ * line (bottom row lineY - 1), 3-16 px long with uneven gaps, the dim tone at each end of a long one; thick where he meets the water
+ * (round focusX), stacked into a short crest there, and thinning to scraps towards x0 and x1. Shifts slowly with time
+ * t (ms). The sea's foam tones (SEA_TONES.foam), the highlight on a few px only. Never more than 4 px above the line.
  */
 export function drawFoam(g, x0, x1, lineY, t, { reduced = false, alpha = 0.9, s = 1, focusX = (x0 + x1) / 2, focusHalf = (x1 - x0) * 0.32 } = {}) {
-    const S = SCENERY.sea;
+    const [dim, body, lit, hi] = SEA_TONES.foam;
     const phase = reduced ? 0 : Math.floor(t / 320);
-    for (let x = even(x0), i = 0; x < x1; i++) {
+    for (let x = Math.round(x0), i = 0; x < x1; i++) {
         const near = Math.max(0, 1 - Math.abs(x - focusX) / Math.max(1, focusHalf * 1.6));
-        const k = hash(i, phase + (i % 3));
-        const step = (6 + 2 * Math.floor(hash(i, 91) * 5)) * s;            // uneven spacing
-        if (k < 0.75 - 0.55 * near) { x += step; continue; }
-        const w = Math.min(x1 - x, (2 + 2 * Math.floor(k * (2 + 3 * near))) * s);
-        g.fillStyle(k > 0.8 ? S.foam : S.foamDim, alpha);
-        g.fillRect(x, lineY - 2 * s, w, 2 * s);
-        if (k > 0.65 && w > 2 * s) { g.fillStyle(S.foam, alpha); g.fillRect(x + 2 * s, lineY - 4 * s, Math.min(w - 2 * s, 4 * s), 2 * s); }
-        if (near > 0.3 && k > 0.5) { g.fillStyle(S.foamDim, alpha * 0.7); g.fillRect(x - 2 * s, lineY, w + 2 * s, 2 * s); }
-        x += Math.max(step, w + 2 * s);
+        const k = hash(i, phase + (i % 3)), k2 = hash(i, 57 + phase + (i % 2));
+        const gap = Math.round((2 + hash(i, 91) * (8 - 5 * near)) * s);          // uneven gaps, tighter by him
+        if (k < 0.5 - 0.45 * near) { x += gap + 3 * s; continue; }               // a piece missing: scraps at the ends
+        const len = Math.min(x1 - x, Math.round((3 + k2 * (6 + 7 * near)) * s)); // 3-16 px
+        if (len < s) break;
+        const deep = (k > 0.62 ? 2 : 1) * s, y = lineY - deep;
+        const ends = len >= 5 * s ? s : 0;                                        // the ends dim; a scrap is solid
+        if (ends) { g.fillStyle(dim, alpha); g.fillRect(x, y, len, deep); }
+        g.fillStyle(k > 0.4 ? lit : body, alpha); g.fillRect(x + ends, y, len - 2 * ends, deep);
+        // A crest by him: a shorter streak on top, 1 row, never above lineY - 4 (a glint of the highlight now and then).
+        if (near > 0.25 && k > 0.72 && len > 6 * s) {
+            const w2 = Math.round(len * (0.4 + 0.3 * k2)), x2 = x + Math.round((len - w2) * k2);
+            g.fillStyle(k > 0.95 && w2 <= 5 * s ? hi : lit, alpha); g.fillRect(x2, y - s, w2, s);
+        }
+        // The lap just under the line by him: a dim streak a row deep.
+        if (near > 0.3 && k > 0.5) { g.fillStyle(dim, alpha * 0.7); g.fillRect(x - s, lineY, len + 2 * s, s); }
+        x += len + gap;
     }
 }
 
