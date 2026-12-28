@@ -119,5 +119,38 @@ module BreakEscape
         assert_equal 100, game.raw_task_score.round
       end
     end
+
+    # A seed for each number of cultists a deal can hold.
+    def seeds_by_count
+      span = data.dig('social', 'deduction', 'topicClues', 'cultists')
+      wanted = (span['min']..span['max']).to_a
+      found = {}
+      (1..80).each do |seed|
+        game = create_game(seed)
+        found[SUSPECTS.count { |s| game.send(:deduction_guilty?, s) }] ||= seed
+        break if (wanted - found.keys).empty?
+      end
+      assert_empty wanted - found.keys, 'a deal for each cultist count'
+      found.values
+    end
+
+    # Beats the members the block picks, goes below and closes the gate: the best end that evening can have.
+    def evening_score(seed, &pick)
+      game = create_game(seed)
+      SUSPECTS.select { |s| pick.call(game, s) }.each { |s| beat(game, s) }
+      game.player_state['globalVariables']['pq_seal'] = true
+      assert_equal true, game.do_deduction_go_below![:body][:finale], 'the finale is stamped'
+      %w[lodge_go_down lodge_find_gate lodge_close_gate].each { |t| game.complete_task!(t, {}, trusted: true) }
+      game.raw_task_score.round
+    end
+
+    test 'solving it beats knocking out all five, by 20 points or more, in every size of deal' do
+      seeds_by_count.each_with_index do |seed, i|
+        solved = evening_score(seed) { |game, s| game.send(:deduction_guilty?, s) }
+        fists = evening_score(seed) { true }
+        assert_equal 100, solved, "deal #{i}"
+        assert_operator solved - fists, :>=, 20, "deal #{i}"
+      end
+    end
   end
 end
