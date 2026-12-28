@@ -1363,7 +1363,7 @@ v_objs = {
       ] },
     { "aimId": "v_verdicts", "title": "Judge each guest", "description": "Knock out the cultists. Leave the rest alone.", "status": "active", "order": 3, "scored": false,
       "tasks": <%= JSON.generate(v_g.map { |g| { 'taskId' => "v_call_#{g}", 'title' => v_full[g], 'type' => 'manual', 'status' => 'active' } }) %> },
-    { "aimId": "v_all_cultists", "title": "Stop every cultist", "description": "Every cultist knocked out, nobody else.", "status": "active", "order": 4,
+    { "aimId": "v_all_cultists", "title": "Stop every cultist, hurt nobody else","description": "Every cultist knocked out, nobody else.", "status": "active", "order": 4,
       "tasks": [ { "taskId": "v_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
     { "aimId": "v_hold_tide", "title": "Stop the rite", "description": "Go below with the rite stopped.", "status": "active", "order": 5,
       "tasks": [ { "taskId": "v_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] }
