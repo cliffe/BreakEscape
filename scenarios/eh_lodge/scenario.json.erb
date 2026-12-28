@@ -1630,6 +1630,14 @@
               "onePerType": true,
               "takeable": true,
               "observations": "Gwen's pick set. She'll want it back."
+            },
+            {
+              "type": "relic_chart",
+              "id": "relic_chart",
+              "name": "Chart of the bay, 1801",
+              "sprite": "relic_chart",
+              "takeable": true,
+              "observations": "A rolled chart of the bay, dated 1801, the corners foxed."
             }
           ]
         },
@@ -1694,7 +1702,7 @@
               "opens_lock": "lodge_revolver_case_lock",
               "keyPins": [45, 25, 60, 35],
               "takeable": true,
-              "observations": "A small key tagged for the display case in the library."
+              "observations": "A small key tagged \"Display cases: library and hall\"."
             }
           ]
         },
@@ -1794,6 +1802,8 @@
             }
           }
         },
+<%# A2 relic places: the collection store's keypad code (on the raffle printer's job list) and the robing chest's code (Siobhan's mail in Gwen's inbox). Drawn per game. %>
+<% lodge_store_pin = rand(1000..9999).to_s; lodge_robe_pin = rand(1000..9999).to_s %>
         {
           "type": "pc",
           "id": "lodge_raffle_printer",
@@ -1811,7 +1821,7 @@
           "contents": [
             {
               "type": "text_file", "id": "lodge_printer_jobs", "name": "Job list", "takeable": false, "readable": true,
-              "text": "Raffle cards x60. Raffle cards x60. Poster: LOST CAT. Answers to Dagon. Does not come when called.",
+              "text": "Raffle cards x60. Shelf label: Collection store, code <%= lodge_store_pin %>. Raffle cards x60. Poster: LOST CAT. Answers to Dagon. Does not come when called.",
               "observations": "What the printer has printed."
             },
             {
@@ -1845,15 +1855,50 @@
           }
         },
         {
-          "type": "filing_cabinet",
+          "type": "safe",
           "id": "lodge_av_cupboard",
-          "name": "AV cupboard",
+          "_comment": "A2: was the AV cupboard. Now the collection store, PIN-locked (code on the raffle printer's job list; Gwen can also tell it). The lecture kit affordance moved to lodge_av_shelf so staff don't carry kit into the store.",
+          "name": "Collection store",
           "takeable": false,
           "position": {
             "x": 7.5,
             "y": 6.25
           },
-          "observations": "A tall cupboard of lecture kit.",
+          "observations": "A tall steel locker where the lodge keeps its collection between displays.",
+          "sprite": "eh_locker_closed",
+          "locked": true,
+          "lockType": "pin",
+          "requires": "<%= lodge_store_pin %>",
+          "wrongPinHint": "Gwen looks after the collection store.",
+          "contents": [
+            {
+              "type": "relic_village",
+              "id": "relic_village",
+              "name": "Map of Old Ravensey",
+              "sprite": "relic_village",
+              "takeable": true,
+              "observations": "A hand-drawn parish map of Old Ravensey, from before the sea took it."
+            },
+            {
+              "type": "relic_helmet",
+              "id": "relic_helmet",
+              "name": "Diving helmet faceplate",
+              "sprite": "relic_helmet",
+              "takeable": true,
+              "observations": "The faceplate of a brass diving helmet, with one round window."
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "id": "lodge_av_shelf",
+          "name": "AV shelf",
+          "takeable": false,
+          "position": {
+            "x": 8.5,
+            "y": 6.25
+          },
+          "observations": "A shelf of lecture kit: cables, a clicker, a spare bulb for the projector.",
           "sprite": "comms_cabinet1",
           "affordance": {
             "accepts": [
@@ -2301,11 +2346,27 @@
           }
         },
         {
-          "type": "table",
+          "type": "suitcase",
           "id": "lodge_display_case",
+          "_comment": "A2: a real container. Shares lodge_revolver_case_lock with the library's revolver case, so the key-safe key opens both; picks too.",
           "name": "Athenaeum display case",
           "takeable": false,
           "position": "as-type:display_case",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_revolver_case_lock",
+          "keyPins": [ 45, 25, 60, 35 ],
+          "difficulty": "easy",
+          "contents": [
+            {
+              "type": "relic_bell",
+              "id": "relic_bell",
+              "name": "Saltings chapel bell",
+              "sprite": "relic_bell",
+              "takeable": true,
+              "observations": "A hand bell of green bronze, with dried weed caught in the crown."
+            }
+          ],
           "observations": "Old brass and yellowed cards under glass. The lamp inside hums, and your reflection hangs over the exhibits like a second visitor.",
           "sprite": "display_case3",
           "affordance": {
@@ -4960,6 +5021,14 @@
             "type": "notes", "id": "lodge_doorctl_manual", "noticeStyle": "paper", "name": "Door controller manual", "takeable": true, "readable": true,
             "text": "Latchwell Controller 1.4. Admin access is Siobhan's staff badge. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
             "observations": "A folded quick guide."
+            },
+            {
+              "type": "relic_lighthouse",
+              "id": "relic_lighthouse",
+              "name": "Lighthouse album",
+              "sprite": "relic_lighthouse",
+              "takeable": true,
+              "observations": "An album of photographs taken from the lamp rooms of the coast lights."
             }
           ]
         },
@@ -5138,7 +5207,7 @@
           "type": "suitcase",
           "id": "lodge_unclaimed_box",
           "name": "Unclaimed box",
-          "sprite": "office-misc-box1",
+          "sprite": "eh_sea_chest_closed",
           "takeable": false,
           "locked": false,
           "position": {
@@ -5163,6 +5232,14 @@
               "takeable": true,
               "rogueDevice": true,
               "observations": "Someone's travel router. It'll plug into any socket in the building."
+            },
+            {
+              "type": "relic_bottle_ship",
+              "id": "relic_bottle_ship",
+              "name": "Ship in a bottle",
+              "sprite": "relic_bottle_ship",
+              "takeable": true,
+              "observations": "A three-master in a green bottle, the cork sealed with wax."
             }
           ]
         },
@@ -5275,8 +5352,27 @@
           "observations": "A chest of officers' robes.",
           "emptyText": "Only empty hangers now. The one robe here is already in your notes.",
           "sprite": "lodge_robing_chest1",
-          "locked": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "<%= lodge_robe_pin %>",
+          "wrongPinHint": "Siobhan changed this code tonight and told Gwen.",
           "contents": [
+            {
+              "type": "relic_concertina",
+              "id": "relic_concertina",
+              "name": "Concertina",
+              "sprite": "relic_concertina",
+              "takeable": true,
+              "observations": "A small concertina, its bellows patched with sailcloth."
+            },
+            {
+              "type": "relic_amphora",
+              "id": "relic_amphora",
+              "name": "Clay jar handle",
+              "sprite": "relic_amphora",
+              "takeable": true,
+              "observations": "A barnacled handle off a clay jar, with a museum tag on a string."
+            },
             {
               "type": "notes",
               "id": "lodge_item_09", "noticeStyle": "panel",
@@ -7368,6 +7464,17 @@ CREDITS
           "bel_souwester": {"text": "Keeps a yellow sou'wester.", "said": "Keeps a yellow sou'wester.", "x": "a yellow sou'wester"},
           "bel_whistle": {"text": "Has a bosun's whistle on a cord.", "said": "Got an old bosun's whistle.", "x": "a bosun's whistle"}
         },
+        <%# A2 relic places (PLAN 5.1): one relic per interests clue, all placed every game. The quests that ask for them are the next chunk. %>
+        "relics": {
+          "key_bells": { "name": "the Saltings chapel bell", "items": ["relic_bell"] },
+          "key_towns": { "name": "the map of Old Ravensey", "items": ["relic_village"] },
+          "int_diving": { "name": "the diving helmet faceplate", "items": ["relic_helmet"] },
+          "int_songs": { "name": "the concertina", "items": ["relic_concertina"] },
+          "int_finds": { "name": "the clay jar handle", "items": ["relic_amphora"] },
+          "int_bottles": { "name": "the ship in a bottle", "items": ["relic_bottle_ship"] },
+          "int_lighthouses": { "name": "the lighthouse album", "items": ["relic_lighthouse"] },
+          "int_charts": { "name": "the 1801 chart of the bay", "items": ["relic_chart"] }
+        },
         <%# One door log, three terminals (vestry reader, door controller, office panel), one pick a game (PLAN 11). Every row names a door. %>
         "readers": {
           "lodge_door_log": { "topic": "location", "index": 0, "place": "The door log",
@@ -7642,6 +7749,18 @@ CREDITS
           "subject": "Tonight: rite moved to 21:40",
           "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: athenaeum-maritime.example/rite-time\n\nThe Committee",
           "time": "20:15",
+          "unread": true,
+          "folder": "inbox"
+        },
+        {
+          "id": "lodge_gw_robing_chest",
+          "_comment": "A2 relic places: the robing chest's code, read in Gwen's mail on the front desk PC (or asked of Gwen). A capture note may not carry a lock code (validator: capture fields ride the bootstrap).",
+          "mailbox": "lodge_gwen",
+          "from": { "name": "Siobhan Doyle", "address": "secretary@athenaeum-maritime.example" },
+          "to": "gwen@athenaeum-maritime.example",
+          "subject": "Robing chest",
+          "body": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's <%= lodge_robe_pin %> now. Please don't write it on the noticeboard this time.\n\nSiobhan",
+          "time": "18:55",
           "unread": true,
           "folder": "inbox"
         },
