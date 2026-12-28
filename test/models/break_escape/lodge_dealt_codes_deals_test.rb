@@ -2,12 +2,10 @@
 
 require 'test_helper'
 require_relative 'lodge_dealt_codes_test'
-require_relative '../../../scripts/validate_social'
-require_relative '../../../scripts/validate_social/deduction'
 require_relative '../../../scripts/validate_capture_log'
 
 # Dealt codes S3 (tmp/handover/eh/codes/PLAN.md sections 0 and 5): the codes dealt per game, over many renders and
-# cultist deals. The matching and walking helpers are the inventory test's (loading this file loads that one too).
+# topic-clue deals. The matching and walking helpers are the inventory test's (loading this file loads that one too).
 #
 # Rule for this file, as there: no code, PIN, password or text field is ever printed or put in a failure message.
 # Only lock ids, object ids, NPC ids, field names, route names and counts. Never assert_equal on a value.
@@ -26,7 +24,8 @@ module BreakEscape
       'lock:lodge_oduya_phone' => { post: 'lodge_tid_a', fact: 'lodge_oduya_date' },
       'lock:lodge_hargreaves_phone' => { post: 'lodge_tid_b', fact: 'lodge_hargreaves_date' }
     }.freeze
-    PIN_LOCKS = (PHONES.keys + %w[lock:lodge_key_safe lock:lodge_till lock:wrona_tablet]).freeze
+    PIN_LOCKS = (PHONES.keys + %w[lock:lodge_key_safe lock:lodge_till lock:wrona_tablet
+                                  lock:lodge_av_cupboard lock:lodge_robing_chest]).freeze
     DEALT_PASSWORDS = %w[lock:lodge_av_laptop lock:lodge_siobhan_pc account:ded_l_menon.password
                          account:ded_l_secretary.password account:ded_l_barman.password].freeze
     STAFF_NO = 'account:ded_l_quayle.recovery.staff_no'
@@ -36,12 +35,6 @@ module BreakEscape
     SECRETARY_KNOTS = %w[give_code repeat_code].freeze
     # The lodge_ask_* globals of the srand(1) render, pinned on the dealt build (not compared with the pre-build erb)
     ASK_DIGEST = 'fc24c306c1a001d4567cc648283165da91f594ef9fd3171d32555edd22a43f4e'
-
-    LintCtx = Struct.new(:json) do
-      def repo_root
-        Engine.root.to_s
-      end
-    end
 
     # ---------------------------------------------------------------- helpers
 
@@ -168,12 +161,6 @@ module BreakEscape
       faults
     end
 
-    # R12's required locks as the validator derives them from the lock graph, and its opening facts (R4)
-    def dealer_inputs(data)
-      lint = ValidateSocial::Deduction::Data.new(LintCtx.new(data), data.dig('social', 'deduction'))
-      [ValidateSocial::Deduction.derived_required_locks(lint), ValidateSocial::Deduction.opening_facts(lint).to_a]
-    end
-
     # ---- per render and deal
 
     def deal_faults(data, answers, patterns, expected, sources)
@@ -185,6 +172,8 @@ module BreakEscape
         want = expected.fetch(id, {})
         (want.keys - have.keys).each { |path| faults << "#{id}: missing from #{path}" }
         have.each do |path, forms|
+          next if ENGINE_NUMBER.match?(path) # an engine timing that happens to share the digits
+
           if want.key?(path)
             faults << "#{id}: changed form at #{path}" unless want[path].sort == forms.sort
           elsif !(forms - DATE_FORMS).empty? # a story date may fall on a dealt day (plan D7)
@@ -231,7 +220,7 @@ module BreakEscape
       assert_empty faults.tally, 'a public capture string quotes a lock answer (counts are renders)'
     end
 
-    test 'every render and cultist deal holds each code exactly where the inventory says, under the dealt rules' do
+    test 'every render and clue deal holds each code exactly where the inventory says, under the dealt rules' do
       quietly do
         expected = expected_holders
         faults = Hash.new { |h, k| h[k] = [] }
@@ -246,17 +235,13 @@ module BreakEscape
           render_faults(authored, answers, patterns).each { |f| faults[f] << seed }
           PHONES.each_key { |id| months[id] << answers[id][2, 2] }
           shapes << shape(answers[STAFF_NO])
-          locks, opening = dealer_inputs(authored)
-          assert locks.any?, "seed #{seed}: no required lock is derived, so R12 would check nothing"
-          failures = DeductionDealer.run(authored, locks: locks, opening: opening).fetch(:failures)
-          failures.each { |f| faults["dealer rule #{f.rule} fails"] << seed }
 
           DEAL_SEEDS.each do |deal_seed|
             game = Game.new(scenario_data: render(seed))
-            game.deal_deduction_case!(seed: deal_seed)
+            assert game.deal_topic_clues!(seed: deal_seed), "seed #{seed}/#{deal_seed}: not dealt"
             data = game.scenario_data
             dealt_answers, dealt_sources = inv.answers_in(data)
-            faults['the cultist deal changed an answer'] << "#{seed}/#{deal_seed}" unless dealt_answers == answers
+            faults['the clue deal changed an answer'] << "#{seed}/#{deal_seed}" unless dealt_answers == answers
             deal_faults(data, answers, patterns, expected, sources.merge(dealt_sources)).each { |f| faults[f] << "#{seed}/#{deal_seed}" }
             _path, pc = node_by_id(data, 'lodge_catalogue_pc')
             catalogue << pc.slice('routeFacts', 'owner', 'owners', 'private')
@@ -291,7 +276,10 @@ module BreakEscape
     NUMBER_WORD = /zero|nought|oh|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|teen|ty|hundred|thousand/i
 
     # Layout, lighting and ask-about numbers: the player never reads them, and digits in them match by chance
-    NOT_PLAYER_TEXT = /\.position\.[xy]\z|\.lighting\.|\AglobalVariables\.lodge_ask_|\.globalVariables\.lodge_ask_/
+    ENGINE_NUMBER_KEYS = %w[attackCooldown delay delayMs dwellTime ms holdMs revealGraceMs settleMs cooldownMs
+                            recoveryMs minFightMs idleForMs windUpMs].freeze
+    ENGINE_NUMBER = /\.(?:#{ENGINE_NUMBER_KEYS.join('|')})\z/
+    NOT_PLAYER_TEXT = /\.position\.[xy]\z|\.lighting\.|\AglobalVariables\.lodge_ask_|\.globalVariables\.lodge_ask_|\.(?:#{ENGINE_NUMBER_KEYS.join('|')})\z/
 
     # { answer id => Set of values } over seeded renders, until no render has added one for a while
     def dealt_values
@@ -468,7 +456,7 @@ module BreakEscape
       start = data.fetch('startRoom')
       game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
                                 scenario: data, player_state: { 'currentRoom' => start, 'unlockedRooms' => [start] })
-      game.deal_deduction_case!(seed: seed)
+      assert game.deal_topic_clues!(seed: seed), 'eh_lodge is dealt'
       game.save!(validate: false)
       game.reload
     end
@@ -489,9 +477,21 @@ module BreakEscape
         siobhan << 'room/lodge_office:room.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text'
       end
       plain = ->(paths) { paths.to_h { |path| [path, ['plain']] } }
+      open_clue = {}
+      # The store cupboard and robing chest codes lie in the open in the foyer (printer job list, front desk memo); Gwen's
+      # two cards say the same, so they add nothing while the open copy is there
+      { 'lock:lodge_av_cupboard' => %w[lodge_raffle_printer lodge_printer_jobs lodge_note_store_code],
+        'lock:lodge_robing_chest' => %w[front_desk_pc lodge_robing_chest_memo lodge_note_chest_code] }.each do |id, (pc_id, file, card)|
+        _path, pc = node_by_id(data, pc_id)
+        next if pc['locked'] || pc['lockType']
+
+        open_clue[id] = plain.call(["room/lodge_foyer:room.objects[#{pc_id}].contents[#{file}].text",
+                                    "room/lodge_foyer:room.npcs[ded_l_steward].itemsHeld[#{card}].text"])
+      end
       out = { 'lock:lodge_till' => plain.call(till),
               'lock:lodge_av_laptop' => plain.call([booking]), 'account:ded_l_menon.password' => plain.call([booking]),
               'lock:lodge_siobhan_pc' => plain.call(siobhan), 'account:ded_l_secretary.password' => plain.call(siobhan) }
+      out.merge!(open_clue)
       # The date facts and post dates ship in the bootstrap: a clue, not the PIN, and in words only
       PHONES.each_key do |id|
         out[id] = INVENTORY['served_other_forms'].fetch(id).to_h do |entry|

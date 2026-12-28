@@ -16,11 +16,10 @@ const sc = JSON.parse(r.stdout);
 const words = (t) => t.trim().split(/\s+/).length;
 const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
 
-test('the board tip teaches Deduced in 30 words or fewer and names no suspect', () => {
-    const tip = sc.social.deduction.strings.countTip;
-    assert.match(tip, /Deduced/);
-    assert.ok(words(tip) <= 30, `${words(tip)} words`);
-    assert.doesNotMatch(tip, /Quayle|Menon|Oduya|Wrona|Hargreaves/);
+test('no count-tip words of its own: the casebook draws no tip bubble, and the old one spoke of signs', () => {
+    // the lodge's casebook ("book") never draws the icon board's tip; the Handler's deduced stitch teaches Deduced instead
+    assert.equal(sc.social.deduction.casebook, 'book');
+    assert.ok(!('countTip' in sc.social.deduction.strings));
 });
 
 test('the handler tips teach Deduced after the first call, within 25 words a line', () => {
@@ -31,12 +30,6 @@ test('the handler tips teach Deduced after the first call, within 25 words a lin
     assert.match(ink, /= deduced\n~ handler_tip_deduced_seen = true\n/);
     assert.doesNotMatch(ink, /Tidings is on it too/);
     assert.match(ink, /Some members post their dates on Tidings, on the library catalogue PC/);
-});
-
-test('the tamper toast no longer claims a door was wiped (the fade picks the fact)', () => {
-    const tamper = sc.social.deduction.tamperText; // PQ 7b: the text lives on the deduction block, not in a deduction_tamper action
-    assert.doesNotMatch(tamper, /door/);
-    assert.match(tamper, /Your board shows what was lost/);
 });
 
 test('the timed tool texts carry the how and point at the kit menu or the notice board, 25 words or fewer', () => {
@@ -61,5 +54,6 @@ test('the timed tool texts carry the how and point at the kit menu or the notice
 test('the desk line previews a calling card', () => {
     const line = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_secretary_line');
     assert.equal(line.livePreview, true);
-    assert.match(readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_secretary_line.ink'), 'utf8'), /Secretary.s office\. Ring through any time\./);
+    // a bare true/false: a failed match would print the whole story file
+    assert.ok(/Secretary.s office\. Ring through any time\./.test(readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_secretary_line.ink'), 'utf8')), 'the desk line opens with its calling card');
 });

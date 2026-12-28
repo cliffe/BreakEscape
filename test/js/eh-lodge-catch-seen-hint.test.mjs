@@ -198,12 +198,6 @@ test('no influence config for the NPC: no cue (nothing to say who)', { skip }, a
     assert.equal(got.seen.length, 0);
 });
 
-test('menon: after Ravi asked for his stick the post catch is silent (he sent the player to the bag)', { skip }, async () => {
-    outcome = applied(-20);
-    const got = await fire('t_lodge_catch_menon_post', 'npc_caught_at_post:ded_l_menon', { npcId: 'ded_l_menon', objectId: 'x', playerDistance: 10, inMinigame: true }, { globals: { pq_ded_l_menon_taken: true } });
-    assert.equal(got.seen.length, 0);
-});
-
 test('a warning toast is not held while a minigame is open, so Seen shows during the pick (live proof leg 3)', async () => {
     const { shouldHoldNotification } = await import(join(root, 'public/break_escape/js/systems/notifications.js'));
     assert.equal(shouldHoldNotification('info', true), true, 'info is held: the leg 3 failure');

@@ -1,0 +1,7 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"wrona, topic mode: show-me below the price asks Not yet / Ask anyway, in tin words"},
+ {"talk":"wrona","knot":"hub","picks":["see your pipe tin","Not yet"]},
+ {"said":["A man's tin is his own business","[choice] Ask anyway"],"notSaid":["met an hour ago"]},
+ {"maxRun":9}
+]}

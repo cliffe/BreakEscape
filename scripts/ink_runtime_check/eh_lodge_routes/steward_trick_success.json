@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "steward: at the price the ticket works, the page is handed over and the won flag set; the cell is granted after the give, same knot"
+   "note": "steward: at the price the ticket works, she puts in a word and the won flag is set"
   },
   {
    "set": {
@@ -20,12 +20,12 @@
   {
    "said": [
     "Number twenty-seven",
-    "pass the bag back for Delphine to collect"
+    "puts the bag by her chair"
    ]
   },
   {
    "facts": [
-    "lodge_oduya_o"
+    "lodge_ask_ded_l_hargreaves"
    ]
   },
   {

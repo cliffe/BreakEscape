@@ -58,7 +58,7 @@ Father Dagon: ...I am here. #exit_conversation
 === fed ===
 Father Dagon in full flood: ...every one of you... mine... #set_global:lodge_fed_chat_open:true
 { lodge_fed and fed_list_has_items():
-    Narrator[none]: By then Dagon had fed on every mistake of the night:
+    Narrator[none]: Four mistakes are enough to finish the rite. These were yours:
     {
     - pq_ded_l_quayle_wronged:
         Narrator[none]: Professor Harriet Quayle, struck for nothing.

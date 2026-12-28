@@ -28,6 +28,7 @@
   },
   {
    "talk": "quayle",
+   "knot": "hub",
    "picks": []
   },
   {
@@ -35,7 +36,7 @@
     "you were wrong"
    ],
    "notSaid": [
-    "[choice] I've brought your slides"
+    "[choice] I've found what you asked for."
    ]
   },
   {
