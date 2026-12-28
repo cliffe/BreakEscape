@@ -60,8 +60,6 @@ for (const [npc, topics] of Object.entries(SCOPE)) {
             const body = t.split(`=== ${knot} ===`)[1].split(/\n=== /)[0];
             assert.ok(/se_influence\(5, "talk"\)/.test(body), `${knot} still pays`);
         }
-        // the trick options that needed the hook line read the saved flag, not the visit count
-        if (npc === 'hargreaves') assert.ok(/hargreaves_trick\n?/.test(t) && /lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and/.test(t));
     });
     test(`${npc}: a reload route fixture exists`, () => {
         assert.ok(existsSync(join(routesDir, `smalltalk_reload_${npc}.json`)));

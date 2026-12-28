@@ -23,7 +23,6 @@ VAR kwame_robes_noted = false
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR ded_l_barman_wary = false
-VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
@@ -94,7 +93,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you. #s
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
 }
 // Tide slice 5: said once, after the Deep One is gone (tide_deep_clear). The same line in every deal.
-{ tide_deep_clear and not kwame_tide_said and not ded_l_barman_reported:
+{ tide_deep_clear and not kwame_tide_said:
     ~ kwame_tide_said = true
     Kwame Mensah: Right. Kettle's on. Anyone who comes back in here tonight gets tea, not rum.
 }
@@ -114,8 +113,6 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you. #s
     Kwame Mensah: Would you look on the terrace for her? I can't leave the bar.
 }
 {
-- ded_l_barman_reported:
-    Kwame Mensah: I told them. You pushed. #delivery: flat, not sorry
 - ded_l_barman_wary:
     Kwame Mensah: Back? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
 - pq_ded_l_barman_ready and not pq_ded_l_barman_handed and not kwame_ready_noted:
@@ -236,10 +233,10 @@ Kwame Mensah: I'd zipped the bag before I thought to ring the chairman. He'd nev
 VAR kwame_glasses_heard = false
 VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: this member will take questions about the others
 === function kwame_offer_live() ===
-{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported:
+{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held:
     ~ return true
 }
-{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40:
+{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and ded_l_barman_influence > -40:
     ~ return true
 }
 ~ return false
@@ -248,11 +245,11 @@ VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: this me
 // were under "Busy night?" until then; that is now small talk only. The trick needs only the tab slip from the bar
 // counter and this question, so Ravi can always be opened from the bar; Ravi's cup is one of the glasses just named.
 === kwame_glasses_offers ===
-{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported and not kwame_offer_passed:
+{ tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not kwame_offer_passed:
     -> kwame_bar_offer
 }
 ~ kwame_offer_passed = false
-{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40:
+{ lodge_bar_tabs_read and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and ded_l_barman_influence > -40:
     -> kwame_glasses_more
 }
 -> hub.topics
@@ -268,11 +265,7 @@ VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: this me
     ~ kwame_kind_counted = true
     ~ se_influence(20, "kind_word")
 }
-{ ded_l_barman_reported:
-    Kwame Mensah: Bit late for thanks. Still. Tea's on the house.
-- else:
-    Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house. It's only tea.
-}
+Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house. It's only tea.
 -> hub.topics
 
 === kwame_trick ===
@@ -294,7 +287,7 @@ Kwame Mensah: Whisky, for Ravi? How well do you know him?
     ~ se_influence(-20, "trick_failed")
 }
 Kwame Mensah: Nice try. Members' habits stay behind this bar. #set_global:barman_trick_done:true #delivery: flat
-Narrator: Kwame takes his tab slip back, picks up the house phone and rings the AV desk.
+Narrator: Kwame takes his tab slip back and turns to the till.
 -> hub.topics
 
 === kwame_trick_push_ok ===

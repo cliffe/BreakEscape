@@ -22,8 +22,8 @@ const EXCEPTIONS = {
     ded_l_barman: {
         kwame_lp_menu: [7, 'lost property: "Never mind" plus one line per owner (six owners), each item once'],
         'hub.topics': [7, 'after the hand-in, when the till and printout questions were never asked (the till can be solved '
-            + 'without them): terrace and lost property open beside them, with the glasses, the press and the exit. All seven '
-            + 'are useful. Or six of those plus one small-talk line, since two of them give technique cards'],
+            + 'without them): lost property opens beside them, with the glasses, one small-talk line, the thanks and the exit. '
+            + 'All seven are useful; two of them give technique cards'],
     },
     ded_l_steward: {
         gwen_lp_menu: [7, 'lost property: "Never mind" plus one line per owner (six owners), each item once'],

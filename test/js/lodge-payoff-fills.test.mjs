@@ -18,13 +18,9 @@ const trig = (id) => sc.triggers.find((t) => t.id === id);
 const objects = Object.fromEntries(Object.values(sc.rooms).flatMap((rm) => (rm.objects || []).map((o) => [o.id, o])));
 const item = (obj, id) => (objects[obj].contents || []).find((c) => c.id === id);
 
-// PQ 7e: the fills that survive the dealt case. The handbag summons still grants the fixed Tidemark degree fact; the zipped
-// pouch (Quayle B) and the loan slip (Hargreaves B) are second routes on the general B cells. The other old fills (forum
-// printout, zoomed photo, website proof, bar receipt, notice-board photos, the mail routes) grant nothing now: their cells
-// are dealt, and an object's own text is neutral.
+// One payoff fill is left as a trigger (the Hargreaves loan slip). Quayle's zipped pouch is now read as her dealt
+// bag clue, and the other old fills (forum printout, website proof, bar receipt, mail routes) grant nothing.
 const FILLS = [
-    { t: 't_lodge_30', item: 'lodge_item_39', obj: 'lodge_quayle_handbag', fact: 'lodge_quayle_have_3', room: null, text: /Tidemark degree/ },
-    { t: 't_lodge_31', item: 'lodge_item_20', obj: 'lodge_quayle_handbag', fact: 'lodge_quayle_b', room: 'lodge_library', text: /zipped inner pocket/ },
     { t: 't_lodge_33', item: 'lodge_item_38', obj: 'lodge_hargreaves_tote', fact: 'lodge_hargreaves_b', room: 'lodge_library', text: /LOAN SLIP/ },
 ];
 
@@ -49,6 +45,15 @@ for (const f of FILLS) {
     });
 }
 
+test('Quayle\'s zipped pouch is still in her locked handbag and is the find for her bag clue', () => {
+    const it = item('lodge_quayle_handbag', 'lodge_item_20');
+    assert.ok(it && it.takeable && it.readable);
+    assert.equal(objects.lodge_quayle_handbag.locked, true);
+    const routes = facts.tc_ded_l_quayle_belongings_1.deduction.routes;
+    assert.ok(routes.some((x) => x.via === 'object' && x.id === 'lodge_item_20'));
+    for (const id of ['t_lodge_30', 't_lodge_31']) assert.equal(trig(id), undefined, id);
+});
+
 test('the retired fills grant nothing: no trigger on the forum printout, website proof or bar receipt, and the notice board gives no fact', () => {
     for (const id of ['lodge_item_40', 'lodge_item_47', 'lodge_item_41']) {
         assert.deepEqual(sc.triggers.filter((t) => t.where && t.where.itemId === id).map((t) => t.id), [], `${id} grants nothing`);
@@ -59,7 +64,6 @@ test('the retired fills grant nothing: no trigger on the forum printout, website
 });
 
 test('H R1 m2-m5: wording of the fills stays route-neutral and consistent', () => {
-    assert.doesNotMatch(facts.lodge_quayle_have_3.text, /member file/i);
     const rec = item('lodge_wrona_duffel', 'lodge_item_41').text;
     assert.doesNotMatch(rec, /tobacco|hatch/i);
     assert.doesNotMatch(item('lodge_oduya_briefcase', 'lodge_item_40').text, /dealer|leaf/i);
@@ -78,7 +82,7 @@ test('the fills add no tamper fade: no deduction_faded global anywhere in the lo
     assert.ok(!JSON.stringify(sc).includes('deduction_faded_'));
 });
 
-test('every lodge member has a member file on Siobhan\'s PC, in one format; only Quayle\'s grants and holds a degree', () => {
+test('every lodge member has a member file on Siobhan\'s PC, in one format; none grants anything', () => {
     const files = (objects.lodge_siobhan_pc.contents || []).filter((c) => /^Member file: /.test(c.name));
     assert.deepEqual(files.map((c) => c.name.slice(13)).sort(), ['Hargreaves', 'Menon', 'Oduya', 'Quayle', 'Wrona']);
     const re = /^MEMBER FILE\. [A-Za-z ]+, [A-Za-z ]+( \(Prof\.\))?\. Joined [^.]+\. Standing: [^.]+\. Degrees: [^.]+\. Sponsor: .+\. Subscription paid to [^.]+\.$/;
@@ -86,14 +90,8 @@ test('every lodge member has a member file on Siobhan\'s PC, in one format; only
         assert.match(c.text, re, c.name);
         assert.equal(c.takeable, true);
         assert.equal(c.readable, true);
-        const grants = sc.triggers.filter((t) => t.where && t.where.itemId === c.id);
-        if (c.name.endsWith('Quayle')) {
-            assert.match(c.text, /Degrees: Tidemark degree/);
-            assert.equal(grants.length, 1);
-        } else {
-            assert.match(c.text, /Degrees: none conferred/);
-            assert.equal(grants.length, 0, `${c.name} grants nothing`);
-        }
+        assert.match(c.text, /Degrees: none conferred/);
+        assert.deepEqual(sc.triggers.filter((t) => t.where && t.where.itemId === c.id), [], `${c.name} grants nothing`);
     }
     // Quayle's file agrees with the portal and the ink on the year she joined
     assert.match(files.find((c) => c.name.endsWith('Quayle')).text, /Joined 1987/);

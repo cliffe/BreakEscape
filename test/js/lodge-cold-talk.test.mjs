@@ -14,11 +14,13 @@ const SUSPECTS = {
 for (const [npc, knots] of Object.entries(SUSPECTS)) {
     for (const knot of knots) {
         test(`${npc}: ${knot} option hides when Cold or went cold`, () => {
-            // Small talk is once-only (*), and the old hub and the topic-mode hub each offer it (Quayle, B1: one hub).
+            // Small talk is once-only (*), in the member's one hub. A member with no push left has no went-cold flag.
             const opts = ink(npc).split('\n').filter((l) => /^[*+]/.test(l) && l.endsWith(`-> ${knot}`));
-            assert.ok(opts.length >= (npc === 'quayle' ? 1 : 2), 'every hub offers it');
+            assert.ok(opts.length >= 1, 'the hub offers it');
+            const canGoCold = ink(npc).includes(`VAR ${npc}_went_cold`);
             for (const opt of opts) {
-                assert.ok(opt.includes(`not ded_l_${npc}_cold`) && opt.includes(`not ${npc}_went_cold`), opt);
+                assert.ok(opt.includes(`not ded_l_${npc}_cold`), opt);
+                if (canGoCold) assert.ok(opt.includes(`not ${npc}_went_cold`), opt);
             }
         });
     }

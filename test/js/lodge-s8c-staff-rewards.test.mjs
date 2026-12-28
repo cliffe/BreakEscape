@@ -71,74 +71,34 @@ test('Siobhan: the door log is a badge lock for her alone; the Lockpick no longe
     const badge = find('lodge_office', 'lodge_secretary_badge');
     assert.equal(badge.card_id, log.requires);
     assert.ok(find('lodge_office', 'lodge_siobhan_pc').contents.includes(badge));
-    assert.ok(log.routeFacts.every((f) => ['lodge_menon_w', 'lodge_oduya_w'].includes(f)), 'R11: only the W list');
 });
 
-test('Gwen: the cloakroom is locked until her reward; the coats hold the B route for Quayle, Oduya and Hargreaves only', () => {
+test('Gwen: the cloakroom is locked until her reward; the coat tree holds one pocket per member, all read the same way', () => {
     assert.equal(sc.rooms.lodge_cloakroom.locked, true);
     const reward = quests.ded_l_steward.reward;
     assert.ok(reward.some((a) => a.type === 'unlock_door' && a.room_id === 'lodge_cloakroom'));
     const rail = find('lodge_cloakroom', 'lodge_coat_rail');
     assert.equal(rail.type, 'suitcase');
     assert.notEqual(rail.locked, true, 'the room is the gate, not the coats');
-    assert.deepEqual(rail.contents.map((c) => c.id).filter((i) => i !== 'lodge_coat_empty_hooks').sort(), ['lodge_coat_hargreaves', 'lodge_coat_oduya', 'lodge_coat_quayle']);
-    assert.deepEqual([...rail.routeFacts].sort(), ['lodge_hargreaves_b', 'lodge_oduya_b', 'lodge_quayle_b']);
+    const members = ['hargreaves', 'menon', 'oduya', 'quayle', 'wrona'];
+    const coats = rail.contents.filter((c) => c.id.startsWith('lodge_coat_'));
+    assert.deepEqual(coats.map((c) => c.id).sort(), members.map((m) => `lodge_coat_${m}`));
     // M1: a coat never hints at its owner's mark. Every pocket line is the same bar the name, hook and garment.
-    for (const c of rail.contents.filter((x) => x.id !== 'lodge_coat_empty_hooks')) assert.match(c.text, /hook \d\. You go through the pockets\. What you find goes in your casebook\.$/, `${c.id} reads the same neutral way`);
-    for (const c of rail.contents.filter((x) => x.id !== 'lodge_coat_empty_hooks')) assert.ok(!/folded|flat|stiff|lining|gone through|page|leaf/i.test(c.text), `${c.id} text`);
-    for (const who of ['quayle', 'oduya', 'hargreaves']) {
-        const t = sc.triggers.find((x) => x.id === `t_lodge_coat_${who}`);
-        assert.ok(t, `trigger for ${who}`);
-        assert.equal(t.where.itemId, `lodge_coat_${who}`);
-        assert.deepEqual(t.actions, [{ type: 'grant_fact', fact: `lodge_${who}_b` }]);
-        const routes = sc.social.intelFacts[`lodge_${who}_b`].deduction.routes;
-        assert.ok(routes.some((x) => x.via === 'trigger' && x.id === `t_lodge_coat_${who}` && x.room === 'lodge_cloakroom'));
-    }
+    for (const c of coats) assert.match(c.text, /hook \d\. You go through the pockets\. What you find goes in your casebook\.$/, `${c.id} reads the same neutral way`);
+    for (const c of coats) assert.ok(!/folded|flat|stiff|lining|gone through|page|leaf/i.test(c.text), `${c.id} text`);
 });
 
-test('R11 for containers: every member a shared container lists is a member the slot is general for', () => {
-    // A slot is general for a member unless roleSets.questOnly holds it back (the dealer's model.general). A container
-    // that serves several members (the coat rail) must list only members for whom its slot is general: a quest-only
-    // route would otherwise sit in a place every player can reach.
-    const questOnly = sc.social.deduction.roleSets.questOnly;
-    const general = (who, slot) => !(questOnly[`ded_l_${who}`] || []).includes(slot.toUpperCase());
-    const shared = [];
-    for (const room of Object.values(sc.rooms)) {
-        for (const o of allObjects(room)) {
-            const facts = (o.routeFacts || []).map((f) => /^lodge_([a-z]+)_([wobm])$/.exec(f)).filter(Boolean);
-            if (new Set(facts.map((m) => m[1])).size < 2) continue;
-            shared.push(o.id);
-            for (const [f, who, slot] of facts) assert.ok(general(who, slot), `${o.id}: ${f} is quest-only for ${who}`);
-        }
-    }
-    assert.ok(shared.includes('lodge_coat_rail'), 'the coat rail is covered (the check is not vacuous)');
-    // the coat items themselves: each trigger grants one fact, and that fact is general for its owner
-    for (const who of ['quayle', 'oduya', 'hargreaves']) {
-        const t = sc.triggers.find((x) => x.id === `t_lodge_coat_${who}`);
-        for (const a of t.actions.filter((x) => x.type === 'grant_fact')) {
-            const m = /^lodge_([a-z]+)_([wobm])$/.exec(a.fact);
-            assert.equal(m[1], who, `${t.id} grants only ${who}'s own fact`);
-            assert.ok(general(who, m[2]), `${t.id}: ${a.fact} is general`);
-        }
-    }
-    // the coat texts never name a quest-only member; the empty-hooks note names exactly the two and is no route
-    const rail = find('lodge_cloakroom', 'lodge_coat_rail');
-    for (const c of rail.contents.filter((x) => x.id !== 'lodge_coat_empty_hooks')) assert.ok(!/Menon|Wrona/.test(c.text), `${c.id} names a quest-only member`);
-    const empty = rail.contents.find((c) => c.id === 'lodge_coat_empty_hooks');
-    assert.match(empty.text, /^Ravi Menon's and Tomasz Wrona's hooks are empty\./);
-    assert.ok(!empty.takeable && !empty.routeFacts, 'a plain reason in the world, not a route or an item');
-    assert.ok(!sc.triggers.some((x) => x.where?.itemId === 'lodge_coat_empty_hooks'), 'no trigger grants anything from it');
-});
-
-test('Kwame: lost property and the terrace are not offered before the reward, are offered straight after the hand-in, and the reason is given once at the ask', () => {
+test('Kwame: lost property is not offered before the reward, is offered straight after the hand-in, and the reason is given once at the ask', () => {
+    // The terrace question was staff hearsay and went with topic mode (staff answer no clue questions).
     const hidden = (vars) => offered('barman', 'hub.topics', vars).filter((c) => /handed in|tide bell/.test(c));
     assert.deepEqual(hidden({}), [], 'not offered before the hand-in');
-    assert.equal(hidden({ pq_ded_l_barman_tool: true }).length, 2, 'offered once the reward global is set');
-    assert.equal(hidden({ pq_ded_l_barman_handed: true }).length, 2, 'offered as soon as the hand-in lands in the same chat');
+    assert.equal(hidden({ pq_ded_l_barman_tool: true }).length, 1, 'offered once the reward global is set');
+    assert.equal(hidden({ pq_ded_l_barman_handed: true }).length, 1, 'offered as soon as the hand-in lands in the same chat');
     const ask = play('barman', 'start');
     assert.match(ask, /lost property/i);
-    assert.match(ask, /who was on the terrace at the bell/i);
-    for (const knot of ['kwame_lost_property', 'kwame_terrace']) {
+    assert.ok(!/terrace at the bell/i.test(ask), 'no terrace question left in the ask');
+    assert.ok(!/=== kwame_terrace ===/.test(fs.readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_barman.ink'), 'utf8')), 'the terrace knot is gone');
+    for (const knot of ['kwame_lost_property']) {
         const t = play('barman', knot, { pq_ded_l_barman_tool: true });
         assert.ok(!/won't open|that's locked|Open the till/.test(t), `${knot} has no refusal left`);
     }
