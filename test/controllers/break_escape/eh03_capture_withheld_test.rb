@@ -52,7 +52,8 @@ module BreakEscape
     end
 
     test 'nobody\'s conversation script carries the value' do
-      npcs = @game.scenario_data['rooms'].values.flat_map { |room| room['npcs'] || [] }.select { |n| n['storyPath'] }
+      everyone = @game.scenario_data['rooms'].values.flat_map { |room| room['npcs'] || [] } + Array(@game.scenario_data['npcs'])
+      npcs = everyone.select { |n| n['storyPath'] }
       assert npcs.size >= 7, 'too few conversations were found to check'
       told = npcs.map { |n| n['id'] }.select { |id| shown_in(ink_game_url(@game, npc: id)) }
       assert_empty told, 'these conversations carry the value'
@@ -62,12 +63,18 @@ module BreakEscape
       held = @game.scenario_data['rooms']['captain_cabin']['npcs'].find { |n| n['id'] == 'captain' }['itemsHeld']
       %w[captain_login master_card].each do |id|
         item = held.find { |i| i['id'] == id }
-        post inventory_game_url(@game), params: { action_type: 'add', item: { type: item['type'], id: id, name: item['name'] } }, as: :json
-        assert_equal 200, response.status, "the captain's #{id} was refused"
-        assert response.body.include?(@caught), "the give of #{id} brought no words"
+        # Posted as the page posts it, and twice: a player whose first answer was lost asks again.
+        2.times do |again|
+          post inventory_game_url(@game), params: { action_type: 'add', source_npc_id: 'captain',
+                                                    item: { type: item['type'], id: id, name: item['name'] } }, as: :json
+          assert_equal 200, response.status, "the captain's #{id} was refused (try #{again + 1})"
+          assert response.body.include?(@caught), "the give of #{id} brought no words (try #{again + 1})"
+        end
       end
       assert_equal 0, leaking_rooms, 'the value is in the room data of this many rooms after the give'
-      assert shown_in(game_url(@game)) || shown_in(scenario_game_url(@game)), 'the given note is empty after a reload'
+      shown_in(scenario_game_url(@game))
+      worded = response.parsed_body['playerInventory'].select { |i| i.to_json.include?(@caught) }.map { |i| i['id'] }
+      assert_equal %w[captain_login master_card], worded.sort, 'a given item has no words after a reload'
     end
 
     test 'before the capture is given its value is in neither the first load nor the mess room data' do
