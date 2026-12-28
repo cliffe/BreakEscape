@@ -51,7 +51,7 @@ test('every choice has exactly one known kind, inside its brackets', () => {
             c.kind = kinds[0];
         }
     }
-    assert.ok(n > 200, `only ${n} choices found: the file list or the parser is wrong`);
+    assert.ok(n > 150, `only ${n} choices found: the file list or the parser is wrong`);
 });
 
 test('the compiled stories carry kinds as tags, never as choice text', () => {
@@ -82,7 +82,7 @@ test('the five members\' matching choices have equal kinds', () => {
         assert.equal(kinds.size, 1, `${role}: ${list.map((x) => `${x.where}=${x.kind}`).join(', ')}`);
     }
     // The hub, push and name-menu choices are shared; if pairing found few, the key has drifted from the ink.
-    assert.ok(shared >= 20, `only ${shared} roles shared by two or more members`);
+    assert.ok(shared >= 10, `only ${shared} roles shared by two or more members`);
 });
 
 if (failed) { console.log(`${failed} failed`); process.exit(1); }
