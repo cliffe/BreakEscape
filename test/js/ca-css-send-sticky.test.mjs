@@ -13,7 +13,7 @@ test('mail composer Send bar offset follows the composer vertical padding', () =
     const mail = strip('mail-client-minigame.css');
     // Every composer rule that sets padding sets the matching custom property, and the bar's offset is its negative.
     const rules = [...mail.matchAll(/\.mail-composer \{([^}]*)\}/g)].map((m) => m[1]).filter((b) => /--mail-composer-pad-y/.test(b));
-    assert.equal(rules.length, 3, 'base, short-window and sideways-phone composer rules');
+    assert.equal(rules.length, 4, 'base, short-window, sideways-phone and short-screen composer rules');
     for (const b of rules) {
         const v = /--mail-composer-pad-y: (\d+)px/.exec(b);
         assert.ok(v, 'custom property set to px');
@@ -23,7 +23,10 @@ test('mail composer Send bar offset follows the composer vertical padding', () =
     const offsets = [...mail.matchAll(/\.mail-compose-send-bar \{[^}]*?position: sticky;\s*bottom: ([^;]+);/g)].map((m) => m[1].trim());
     assert.equal(offsets.length, 4, 'base, narrow, sideways-phone and phone-frame rules');
     for (const o of offsets) assert.equal(o, 'calc(var(--mail-composer-pad-y, 16px) * -1)');
-    assert.doesNotMatch(mail, /bottom: -8px/);
+    // No Send bar or foot rule goes back to a fixed offset (other sticky things may use -8px).
+    for (const [, sel, body] of mail.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (/\.mail-compose-(send-bar|foot)\b/.test(sel)) assert.doesNotMatch(body, /bottom: -\d/, sel.trim());
+    }
 });
 
 test('a phone on its side keeps the red-flag meter in the form, with only the Send bar pinned', () => {
