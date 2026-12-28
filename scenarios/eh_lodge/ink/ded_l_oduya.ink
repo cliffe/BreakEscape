@@ -131,6 +131,7 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
 // behind `not lodge_topic_mode`, so a game baked before the switch reads exactly as before.
 VAR lodge_topic_mode = false // Synced scenario global (set true by the new scenario; false in games baked before it)
 VAR pq_ded_l_oduya_wants = "" // engine-written by #quest_ask:ded_l_oduya: the interests clue id of the relic she asks for
+VAR tc_open_ded_l_oduya = false // Synced scenario global, server-owned: this member will take questions about the others
 VAR tc_mark_ded_l_oduya = false // Synced scenario global: the player has found the notices sent in her name (story mark)
 VAR oduya_mark_heard = false // NPC-local, saved with her variables: the story mark was talked through
 
@@ -397,9 +398,10 @@ Delphine Oduya: No. Our business is finished. #delivery: cold
 
 === oduya_trick_grant ===
 Delphine Oduya: Always glad to hear from a collector. #delivery: warm, a little brisk
-// Topic mode: the belongings cell (slice 4 adds its npc route). The narration says you got a look, never what it was.
+// Topic mode: no clue here. It earns the right to ask her about the others, and what she says is hearsay.
 { lodge_topic_mode:
-    Narrator: She opens her briefcase for a business card, and you get a good look inside. #grant_fact:tc_ded_l_oduya_belongings_1 #set_global:oduya_trick_won:true
+    Narrator: She gives you her business card. #grant_fact:lodge_ask_ded_l_oduya #set_global:oduya_trick_won:true
+    Delphine Oduya: Ask me about the others, if you like. I've sold books to most of them.
 - else:
     Narrator: She opens the forum on her phone and shows you her profile. #grant_fact:lodge_oduya_o #set_global:oduya_trick_won:true
 }
@@ -637,7 +639,7 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the At
 + {not oduya_done() and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_handed} [I've found what you asked for. #kind:show] -> oduya_relic_give
 + {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: The notices in your name were sent from somewhere else.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya] -> oduya_mark
 // Her trick: the trade small talk is the only setup (no lead or forum fact needed in this mode).
-+ {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
++ {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not tc_open_ded_l_oduya and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
 + [I'll leave you to your drink. #kind:leave] -> oduya_leave
 
 // The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.

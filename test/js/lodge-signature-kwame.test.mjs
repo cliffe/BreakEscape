@@ -99,7 +99,7 @@ test('a lost roll sets the done flag and never reaches the grant knot; the optio
     assert.ok(knot(ink, 'kwame_glasses_offers').includes('-> kwame_glasses_more'), 'gate sits with the offers');
     assert.ok(!knot(ink, 'kwame_talk_bar').includes('kwame_glasses_more'), 'small talk does not open the trick');
     const gateBlock = knot(ink, 'kwame_glasses_offers');
-    assert.ok(gateBlock.includes('lodge_bar_tabs_read and pq_ded_l_menon_taken'), 'gate line present');
+    assert.ok(gateBlock.includes('lodge_bar_tabs_read and (lodge_topic_mode or pq_ded_l_menon_taken)'), 'gate line present');
     for (const g of ['lodge_bar_tabs_read', 'pq_ded_l_menon_taken', 'not barman_trick_done', 'not barman_trick_won', 'not ded_l_barman_reported', 'ded_l_barman_influence > -40', 'not se_intel_lodge_menon_b']) {
         assert.ok(gateBlock.includes(g), `option gate has ${g}`);
     }

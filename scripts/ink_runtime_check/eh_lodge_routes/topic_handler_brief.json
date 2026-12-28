@@ -62,13 +62,13 @@
    }
   },
   {
-   "note": "late opt-in in the thread after Quayle has shown: the directions name nobody"
+   "note": "late opt-in in the thread after Quayle has been won over: the directions name nobody"
   },
   {
    "set": {
     "lodge_lesson_on": false,
     "lodge_lesson_off": true,
-    "se_intel_lodge_quayle_b": true,
+    "quayle_show_won": true,
     "pq_ded_l_hargreaves_beaten": true
    }
   },
@@ -82,7 +82,7 @@
   },
   {
    "said": [
-    "Get a member to show you something"
+    "Pick a member and ask about the others"
    ],
    "notSaid": [
     "Mei Lin Hargreaves",

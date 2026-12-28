@@ -1,0 +1,13 @@
+{"globals":{"lodge_topic_mode": true},
+ "steps":[
+ {"note": "kwame, topic mode: his trick needs the tab slip, not Ravi's relic; he vouches for the player, with no card and no clue"},
+ {"set": {"lodge_bar_tabs_read": true, "ded_l_barman_influence": 20}},
+ {"talk": "barman", "knot": "kwame_glasses", "picks": ["I owe Ravi a whisky"]},
+ {"said": ["Ravi doesn't touch spirits", "Tell him I sent you"], "notSaid": ["keep a card on every regular", "laptop bag"]},
+ {"facts": ["lodge_ask_ded_l_menon"]},
+ {"noFacts": ["lodge_menon_b"]},
+ {"expect": {"barman_trick_won": true}},
+ {"talk": "barman", "knot": "kwame_glasses", "picks": []},
+ {"notSaid": ["[choice] I owe Ravi a whisky"]},
+ {"maxRun": 9}
+]}

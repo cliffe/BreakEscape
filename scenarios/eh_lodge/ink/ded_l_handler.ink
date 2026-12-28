@@ -73,6 +73,8 @@ VAR lodge_rapport_hargreaves = false // Synced scenario global
 VAR handler_rapport_told = false
 VAR lodge_lesson_quiet = false // Synced scenario global: holds back a nudge for a lesson already read
 VAR se_intel_lodge_quayle_b = false // Synced scenario global
+VAR quayle_show_won = false // Synced scenario global
+VAR tc_open_ded_l_quayle = false // Synced scenario global, server-owned: this member will take questions about the others
 VAR se_intel_lodge_hargreaves_b = false // Synced scenario global
 VAR ded_l_quayle_show_refused = false // Synced scenario global
 VAR ded_l_quayle_cold = false // Synced scenario global
@@ -281,16 +283,23 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 #exit_conversation
 -> DONE
 
+=== function quayle_shown() ===
+// Topic mode: her cuff pocket is off the menu once it has worked, or once she takes questions anyway
+{ lodge_topic_mode:
+    ~ return quayle_show_won or tc_open_ded_l_quayle
+}
+~ return se_intel_lodge_quayle_b
+
 === lesson_directions ===
 // Where to get the first clue: said in the call, and again by the thread's late opt-in.
 // Topic mode: Hargreaves's folder is no longer shown, so the fallback names nobody.
 {
-- lodge_topic_mode and not se_intel_lodge_quayle_b:
+- lodge_topic_mode and not quayle_shown():
     Find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
-    If she won't show you, try another member. Be friendly first.
+    Once she trusts you, ask her about the others. If she won't, try another member.
     When you've found something, I'll text you.
 - lodge_topic_mode:
-    Get a member to show you something. Ask one friendly question first.
+    Pick a member and ask about the others. If they won't say, be friendly first.
     When you've found something, I'll text you.
 - not se_intel_lodge_quayle_b:
     Find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
@@ -382,9 +391,13 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     ~ lodge_lesson_waiting = true
     Fine. You've found something already. #set_global:lodge_lesson_waiting:true
     -> hub
-- (not se_intel_lodge_quayle_b and (pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten)) or (not lodge_topic_mode and (pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten)):
+- (not quayle_shown() and (pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten)) or (not lodge_topic_mode and (pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten)):
     // The directions name these two. Thread text only: the voiced call keeps its own lines.
-    Fine. Get a member to show you something. Ask one friendly question first. I'll text you when you've found something.
+    { lodge_topic_mode:
+        Fine. Pick another member and be friendly. Then ask about the others. I'll text you when you've found something.
+    - else:
+        Fine. Get a member to show you something. Ask one friendly question first. I'll text you when you've found something.
+    }
     -> hub.choices
 - else:
     -> lesson_directions ->
@@ -498,7 +511,11 @@ The catalogue PC in the library has the forum. Who posts, and under what name.
 { not lodge_topic_mode:
     Kwame and Gwen see everything. Bartenders and stewards always do.
 }
-Ask people to show you things. What you see counts.{not lodge_topic_mode: What they claim doesn't.}
+{ lodge_topic_mode:
+    Win people over and they'll take your questions. What they tell you is a lead, not proof.
+- else:
+    Ask people to show you things. What you see counts. What they claim doesn't.
+}
 -> hub.choices
 
 = key
@@ -660,7 +677,7 @@ Does it show the sign?
     -> hub.choices
 
 = after
-{ not handler_rapport_told and lodge_lesson_what == "Bag" and ((lodge_rapport_quayle and lodge_lesson_who == "Prof. Harriet Quayle") or (lodge_rapport_hargreaves and lodge_lesson_who == "Mei Lin Hargreaves")):
+{ not lodge_topic_mode and not handler_rapport_told and lodge_lesson_what == "Bag" and ((lodge_rapport_quayle and lodge_lesson_who == "Prof. Harriet Quayle") or (lodge_rapport_hargreaves and lodge_lesson_who == "Mei Lin Hargreaves")):
     ~ handler_rapport_told = true
     She showed you because you asked something friendly first. That's called rapport.
 }
@@ -669,10 +686,14 @@ Does it show the sign?
     {
     - not lodge_topic_mode and will_show(se_intel_lodge_hargreaves_b, ded_l_hargreaves_show_refused, ded_l_hargreaves_cold, pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_revealed):
         Next, Mei Lin Hargreaves. Something friendly, then her folder.
-    - will_show(se_intel_lodge_quayle_b, ded_l_quayle_show_refused, ded_l_quayle_cold, pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten or pq_ded_l_quayle_revealed):
+    - will_show(quayle_shown(), ded_l_quayle_show_refused, ded_l_quayle_cold, pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten or pq_ded_l_quayle_revealed):
         Next, Professor Quayle. Something friendly, then her cuff pocket.
     - else:
-        Next, get another member to show you something. Be friendly first.
+        { lodge_topic_mode:
+            Next, get another member talking. Be friendly first.
+        - else:
+            Next, get another member to show you something. Be friendly first.
+        }
     }
 - 2:
     Next, try a bag or a phone. Members leave them about. "The kit?" here covers the tools.

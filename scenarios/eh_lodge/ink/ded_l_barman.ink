@@ -280,11 +280,12 @@ Narrator: Hearsay. Noted, unconfirmed.
 // True while the Cover story offer or the card trick can be opened: the hub's glasses question then reads "Anything new
 // behind the bar?", so the player can see there is something to go back for. Same conditions as kwame_glasses_offers.
 VAR kwame_glasses_heard = false
+VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: this member will take questions about the others
 === function kwame_offer_live() ===
 { tech_cover_story_held and not kwame_keylogger_given and not lodge_keylogger_held and not ded_l_barman_reported:
     ~ return true
 }
-{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+{ lodge_bar_tabs_read and (lodge_topic_mode or pq_ded_l_menon_taken) and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
     ~ return true
 }
 ~ return false
@@ -297,13 +298,15 @@ VAR kwame_glasses_heard = false
     -> kwame_bar_offer
 }
 ~ kwame_offer_passed = false
-{ lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
+{ lodge_bar_tabs_read and (lodge_topic_mode or pq_ded_l_menon_taken) and not tc_open_ded_l_menon and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b:
     -> kwame_glasses_more
 }
 -> hub.topics
 
 === kwame_glasses_more ===
-+ [Ravi carries nothing in that laptop bag but cables. #kind:trick] -> kwame_trick
++ {not lodge_topic_mode} [Ravi carries nothing in that laptop bag but cables. #kind:trick] -> kwame_trick
+// Topic mode: a wrong detail, said on purpose, so that he puts it right and sends the player to Ravi
++ {lodge_topic_mode} [I owe Ravi a whisky. Put one on my tab? #kind:trick] -> kwame_trick
 + [Right. Thanks. #kind:say] -> hub.topics
 
 === kwame_kind ===
@@ -373,7 +376,11 @@ Kwame Mensah: Forgotten already.
 -> kwame_trick_grant
 
 === kwame_trick_price ===
-Kwame Mensah: Funny thing to tell a barman. Why do you care what's in Ravi's bag?
+{ lodge_topic_mode:
+    Kwame Mensah: Whisky, for Ravi? How well do you know him?
+- else:
+    Kwame Mensah: Funny thing to tell a barman. Why do you care what's in Ravi's bag?
+}
 + [Not yet. #kind:say] -> hub.topics
 + [Try anyway (risk: refused for the night, and trust drops). #kind:trick] -> kwame_trick_push
 
@@ -401,6 +408,13 @@ Kwame Mensah: All right. But you've got Ravi wrong. #delivery: reluctant
 === kwame_trick_grant ===
 // The card is dealt (roleSets.texts): the scene shows the fact. The give is gated on the tab slip being held.
 ~ barman_trick_won = true
+// Topic mode: no card and no clue. Kwame vouches, so Ravi will take questions; what Ravi says is hearsay.
+{ lodge_topic_mode:
+    Kwame Mensah: Ravi doesn't touch spirits. It's coffee, every time.
+    Kwame Mensah: Tell him I sent you. He'll talk to you.
+    Narrator: Kwame takes his tab slip back. #grant_fact:lodge_ask_ded_l_menon #set_global:barman_trick_won:true
+    -> hub.topics
+}
 { kwame_trick_from_push:
     Kwame Mensah: I keep a card on every regular. Here's his.
 - else:

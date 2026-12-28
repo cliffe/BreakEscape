@@ -1,0 +1,13 @@
+{"globals":{"lodge_topic_mode": true},
+ "steps":[
+ {"note": "gwen, topic mode: the claim ticket is Mei Lin's; Gwen puts in a word, with no page and no clue"},
+ {"set": {"lodge_cloak_ticket_found": true, "ded_l_steward_influence": 20}},
+ {"talk": "steward", "knot": "hub", "picks": ["How's the night going", "come for Mei Lin's bag"]},
+ {"said": ["One scarf, one lunch box", "Go and have a chat"], "notSaid": ["Delphine", "forum"]},
+ {"facts": ["lodge_ask_ded_l_hargreaves"]},
+ {"noFacts": ["lodge_oduya_o"]},
+ {"expect": {"steward_trick_won": true}},
+ {"talk": "steward", "knot": "hub", "picks": []},
+ {"notSaid": ["[choice] I've come for Mei Lin's bag", "[choice] I've come for Delphine"]},
+ {"maxRun": 12}
+]}

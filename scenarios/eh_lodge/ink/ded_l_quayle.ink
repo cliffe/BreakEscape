@@ -100,6 +100,7 @@ VAR quayle_caught = false
 // behind `not lodge_topic_mode`, so a game baked before the switch reads exactly as before.
 VAR lodge_topic_mode = false // Synced scenario global (set true by the new scenario; false in games baked before it)
 VAR pq_ded_l_quayle_wants = "" // engine-written by #quest_ask:ded_l_quayle: the interests clue id of the relic she asks for
+VAR tc_open_ded_l_quayle = false // Synced scenario global, server-owned: this member will take questions about the others
 VAR tc_mark_ded_l_quayle = false // Synced scenario global: the player has found the phone password reset (story mark)
 VAR quayle_mark_heard = false // NPC-local, saved with her variables: the story mark was talked through
 // Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
@@ -378,12 +379,9 @@ Prof. Harriet Quayle: And this was a seamen's chapel, after all. #delivery: dry
 -> quayle_show_grant
 
 === quayle_show_grant ===
-// Topic mode: the belongings cell (slice 4 adds its npc route). The narration says she showed it, never what it is.
-{ lodge_topic_mode:
-    Narrator: She turns out her cuff pocket for you. #grant_fact:tc_ded_l_quayle_belongings_1 #set_global:quayle_show_won:true
-- else:
-    Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b #set_global:quayle_show_won:true
-}
+// Topic mode: no clue here. It earns the right to ask her about the others, and what she says is hearsay.
+{ lodge_topic_mode: -> quayle_show_open }
+Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b #set_global:quayle_show_won:true
 ~ se_intel_lodge_quayle_have_1 = true
 ~ quayle_show_won = true
 ~ se_intel_lodge_quayle_b = true
@@ -391,6 +389,15 @@ Prof. Harriet Quayle: And this was a seamen's chapel, after all. #delivery: dry
     ~ lodge_rapport_quayle = true
 }
 Prof. Harriet Quayle: There. Nothing more to see.
+-> quayle_push_close
+
+=== quayle_show_open ===
+Narrator: She turns out her cuff pocket: a handkerchief and a stub of pencil. #grant_fact:lodge_ask_ded_l_quayle #set_global:quayle_show_won:true
+~ quayle_show_won = true
+{ ded_l_quayle_questions > 0 and not quayle_push_owed:
+    ~ lodge_rapport_quayle = true
+}
+Prof. Harriet Quayle: There. Now, what did you want to ask me?
 -> quayle_push_close
 
 === quayle_show_price ===
@@ -633,7 +640,7 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a com
 + {not quayle_done() and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
 + {not quayle_done() and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_handed} [I've found what you asked for. #kind:show] -> quayle_relic_give
 + {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle] -> quayle_mark
-+ {not quayle_done() and not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
++ {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
 + [I'll let you get back to your book. #kind:leave] -> quayle_leave
 
 // The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.

@@ -90,6 +90,8 @@ VAR wrona_caught = false
 // behind `not lodge_topic_mode`, so a game baked before the switch reads exactly as before.
 VAR lodge_topic_mode = false // Synced scenario global (set true by the new scenario; false in games baked before it)
 VAR pq_ded_l_wrona_wants = "" // engine-written by #quest_ask:ded_l_wrona: the interests clue id of the relic he asks for
+VAR tc_open_ded_l_wrona = false // Synced scenario global, server-owned: this member will take questions about the others
+VAR wrona_tin_shown = false // Topic mode: he has shown the tin, so the choice is spent
 VAR tc_mark_ded_l_wrona = false // Synced scenario global: the player has found his tablet PIN came from his own dates (story mark)
 VAR wrona_mark_heard = false // NPC-local, saved with his variables: the story mark was talked through
 // Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
@@ -368,12 +370,11 @@ Tomasz Wrona: The sea is strange tonight. Flat as a plate, and the gulls won't s
 -> wrona_show_grant
 
 === wrona_show_grant ===
-// Topic mode: the belongings cell (slice 4 adds its npc route), from his pipe tin, never the tattoos. The narration
-// says he let the player look, never what they saw: the card shows it.
+// Topic mode: no clue here. It earns the right to ask him about the others, and what he says is hearsay.
 { lodge_topic_mode:
-    Narrator: He opens his tin and fills his pipe slowly, and you get a good look. #grant_fact:tc_ded_l_wrona_belongings_1
-    ~ se_intel_lodge_wrona_have_1 = true
-    Tomasz Wrona: My father had the same tin. It has outlived two boats.
+    ~ wrona_tin_shown = true
+    Narrator: He hands you the tin. It's dented, and it smells of old tobacco. #grant_fact:lodge_ask_ded_l_wrona
+    Tomasz Wrona: My father had the same tin. It has outlived two boats. So, ask me what you like.
 - else:
     Narrator: He pushes up a sleeve. Among the faded anchors curls a blue wave.
     ~ se_intel_lodge_wrona_have_1 = true
@@ -634,7 +635,7 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
 + {not wrona_done() and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
 + {not wrona_done() and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed} [I've found what you asked for. #kind:show] -> wrona_relic_give
 + {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: Your tablet PIN was made from your own dates.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona] -> wrona_mark
-+ {not wrona_done() and not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
++ {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
 + [I'll let you get back to your drink. #kind:leave] -> wrona_leave
 
 === function wrona_eddie_due() ===

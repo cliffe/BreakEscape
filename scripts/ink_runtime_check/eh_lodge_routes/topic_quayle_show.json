@@ -1,11 +1,13 @@
-{"globals":{"lodge_topic_mode":true},
+{"globals":{"lodge_topic_mode": true},
  "steps":[
- {"note":"quayle, topic mode: show-me grants the belongings cell, not the old fact, and closes"},
- {"set":{"ded_l_quayle_influence":10}},
- {"talk":"quayle","knot":"hub","picks":["cuff pocket"]},
- {"facts":["tc_ded_l_quayle_belongings_1"]},
- {"said":["turns out her cuff pocket"]},
- {"talk":"quayle","knot":"hub","picks":[]},
- {"notSaid":["[choice] What's in your cuff pocket?"]},
- {"maxRun":9}
+ {"note": "quayle, topic mode: the cuff pocket opens the right to ask her, grants no clue, and closes"},
+ {"set": {"ded_l_quayle_influence": 10}},
+ {"talk": "quayle", "knot": "hub", "picks": ["cuff pocket"]},
+ {"facts": ["lodge_ask_ded_l_quayle"]},
+ {"noFacts": ["tc_ded_l_quayle_belongings_1", "lodge_quayle_b"]},
+ {"said": ["a stub of pencil", "what did you want to ask me"]},
+ {"expect": {"quayle_show_won": true}},
+ {"talk": "quayle", "knot": "hub", "picks": []},
+ {"notSaid": ["[choice] What's in your cuff pocket?"]},
+ {"maxRun": 9}
 ]}
