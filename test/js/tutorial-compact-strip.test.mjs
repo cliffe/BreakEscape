@@ -65,9 +65,11 @@ test('a portrait phone (390x844) gets the strip too', () => {
     t.skip();
 });
 
-test('desktop (1280x800) keeps the full panel', () => {
+test('desktop (1280x800) gets the strip too, so the panel never covers the player', () => {
     const { t, overlay } = start({ w: 1280, h: 800, ua: DESKTOP_UA });
-    assert.ok(!overlay.classList.contains('tutorial-compact'));
+    assert.ok(overlay.classList.contains('tutorial-compact'));
+    const combat = t.steps.find(s => s.title === 'Combat Mode');
+    assert.doesNotMatch(combat.instruction + combat.short, /touch|tap|button/i);
     t.skip();
 });
 
@@ -95,14 +97,14 @@ test('inventory and combat steps keep the strip at the top, clear of the bottom 
     t.skip();
 });
 
-test('turning the phone or resizing the window switches the strip on and off; skip drops the listener', () => {
+test('turning the phone or resizing the window keeps the strip; skip drops the listener', () => {
     const { t, overlay } = start({ w: 1280, h: 800, ua: DESKTOP_UA });
     setSize(844, 390);
     win.dispatchEvent(new win.Event('resize'));
     assert.ok(overlay.classList.contains('tutorial-compact'));
     setSize(1280, 800);
     win.dispatchEvent(new win.Event('resize'));
-    assert.ok(!overlay.classList.contains('tutorial-compact'));
+    assert.ok(overlay.classList.contains('tutorial-compact'));
     t.skip();
     assert.equal(t.resizeHandler, null);
 });
@@ -135,7 +137,11 @@ test('CSS: the strip sits at an edge, never scrolls, and hides the long text', (
     assert.match(p, /background-color:\s*var\(--ui-surface-opaque/);
     // one upright-phone layout: a second, wider media rule used to win and squeeze the line beside the buttons
     assert.match(css, /@media \(max-width: 600px\) \{\s*\.tutorial-overlay\.tutorial-compact \.tutorial-panel \{\s*grid-template-areas:\s*"prog  next  skip"\s*"short short short"/);
-    assert.equal((css.match(/grid-template-areas:/g) || []).length, 2);
+    assert.equal((css.match(/grid-template-areas:/g) || []).length, 3);
+    // a computer: the bottom left corner, above the tray, clear of the player in the middle
+    assert.match(css, /@media \(min-width: 1001px\) and \(min-height: 561px\) \{\s*\.tutorial-overlay\.tutorial-compact:not\(\.tutorial-over-minigame\) \.tutorial-panel \{\s*top: auto;\s*bottom: 112px;\s*left: 8px;/);
+    // the caption at the bottom centre moves right of that box, which hid its first words
+    assert.match(css, /:not\(\.tutorial-over-minigame\) \.tutorial-panel\) #hud-info-label \{\s*left: calc\(\(568px \+ 100vw/);
     assert.match(css, /\.tutorial-skip-rest \{ display: none; \}/);
     assert.match(css, /\.tutorial-progress \{ white-space: nowrap; \}/);
     assert.match(rule('.tutorial-overlay.tutorial-compact[data-place="bottom"] .tutorial-panel'), /bottom:\s*4px/);

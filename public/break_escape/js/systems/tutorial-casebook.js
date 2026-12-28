@@ -274,14 +274,15 @@ export function startTracker(w = win(), cfg = casebookConfig(w?.gameScenario), {
 
 /**
  * What this load does about the tutorial, given the basic tutorial's answer.
- *   'resume'  the casebook steps were under way when the page went: carry on with no prompt
- *             (the basic steps follow them when they are still owed)
+ *   'resume'  the tutorial was under way when the page went: carry on with no prompt, whether that
+ *             was in the casebook steps or in the basic ones after them
  *   'full'    no answer yet: the usual prompt, the casebook steps first and then the basic ones
  *   'prompt'  the basics are settled (maybe in another game): ask about the casebook steps alone
  *   'none'    no casebook config, or they are done or declined in this game
  */
 export function planRun(w = win(), cfg = casebookConfig(w?.gameScenario), basicsSettled = false) {
-    if (cfg && !isSettled(w) && flag(w, FLAGS.started)) return 'resume';
+    const underWay = !isSettled(w) || (!basicsSettled && !flag(w, FLAGS.declined));
+    if (cfg && flag(w, FLAGS.started) && underWay) return 'resume';
     if (!basicsSettled) return 'full';
     return !cfg || isSettled(w) ? 'none' : 'prompt';
 }
