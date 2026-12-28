@@ -63,6 +63,7 @@ VAR oduya_met = false
 VAR oduya_lure_heard = false
 VAR oduya_caught = false
 VAR pq_ded_l_oduya_wants = "" // engine-written by #quest_ask:ded_l_oduya: the interests clue id of the relic she asks for
+VAR pq_finale = false // server-written when the last bell, a full tide or the way down opens the finale: relic asks and hand-ins are refused from then on
 VAR tc_open_ded_l_oduya = false // Synced scenario global, server-owned: this member will take questions about the others
 VAR tc_mark_ded_l_oduya = false // Synced scenario global: the player has found the notices sent in her name (story mark)
 VAR oduya_mark_heard = false // NPC-local, saved with her variables: the story mark was talked through
@@ -190,8 +191,8 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 * {not oduya_done() and not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
 * {not oduya_done() and not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase? #kind:ask] -> oduya_bag
 + {not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold} [Ask about... #kind:ask #ask_about] -> oduya_ask_t
-+ {not oduya_done() and pq_ded_l_oduya_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> oduya_relic_ask
-+ {not oduya_done() and pq_ded_l_oduya_wants != "" and pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed} [I've found what you asked for. #kind:show] -> oduya_relic_give
++ {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> oduya_relic_ask
++ {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed} [I've found what you asked for. #kind:show] -> oduya_relic_give
 + {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya] -> oduya_mark
 // Her trick: the trade small talk is the only setup.
 + {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not tc_open_ded_l_oduya and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick

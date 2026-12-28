@@ -23,6 +23,7 @@ VAR pq_ded_l_menon_refused = "" // client-written: "" when the hand-in landed, e
 VAR pq_ded_l_menon_beaten = false // server-written (accused, fought, beaten; guilty)
 VAR pq_ded_l_menon_wronged = false // server-written (accused, fought, beaten; innocent)
 VAR pq_ded_l_menon_wants = "" // engine-written by #quest_ask:ded_l_menon: the interests clue id of the relic he asks for
+VAR pq_finale = false // server-written when the last bell, a full tide or the way down opens the finale: relic asks and hand-ins are refused from then on
 VAR ded_l_menon_questions = 0
 VAR menon_bag_asked = false // NPC-local, saved with their variables: the bag refusal was heard (a reload keeps it, a knot read count would not)
 VAR menon_lecture_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
@@ -180,8 +181,8 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 * {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
 * {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold} [What's in the laptop bag? #kind:ask] -> menon_bag
 + {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
-+ {not menon_done() and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
-+ {not menon_done() and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed} [I've found what you asked for. #kind:show] -> menon_relic_give
++ {not menon_done() and not pq_finale and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
++ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed} [I've found what you asked for. #kind:show] -> menon_relic_give
 + {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon] -> menon_mark
 + [I'll let you get on. #kind:leave]
     Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation

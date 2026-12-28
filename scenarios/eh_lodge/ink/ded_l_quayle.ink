@@ -25,6 +25,7 @@ VAR ded_l_quayle_questions = 0
 VAR quayle_lecture_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR quayle_society_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
 VAR quayle_sea_heard = false // NPC-local, saved with their variables: this small-talk topic was heard (a reload keeps it, a knot read count would not)
+VAR quayle_bag_asked = false // NPC-local, saved with their variables: the handbag refusal was heard (a reload keeps it, a knot read count would not)
 VAR ded_l_quayle_wary = false
 VAR ded_l_quayle_influence = 0 // Synced scenario global (MCI: the one influence number; se_influence moves it)
 VAR ded_l_quayle_caught_n = 0 // Synced scenario global (counted catches, 0..2: the catch-only greeting needs one)
@@ -58,6 +59,7 @@ VAR quayle_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR quayle_caught = false
 VAR pq_ded_l_quayle_wants = "" // engine-written by #quest_ask:ded_l_quayle: the interests clue id of the relic she asks for
+VAR pq_finale = false // server-written when the last bell, a full tide or the way down opens the finale: relic asks and hand-ins are refused from then on
 VAR tc_open_ded_l_quayle = false // Synced scenario global, server-owned: this member will take questions about the others
 VAR tc_mark_ded_l_quayle = false // Synced scenario global: the player has found the phone password reset (story mark)
 VAR quayle_mark_heard = false // NPC-local, saved with her variables: the story mark was talked through
@@ -191,10 +193,10 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 * {not quayle_done() and not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How was the lecture? #kind:ask] -> quayle_talk_lecture
 * {not quayle_done() and not quayle_society_heard and quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair? #kind:ask] -> quayle_talk_society
 * {not quayle_done() and not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea? #kind:ask] -> quayle_talk_sea
-* {not quayle_done() and not quayle_bag and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag? #kind:ask] -> quayle_bag
+* {not quayle_done() and not quayle_bag_asked and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag? #kind:ask] -> quayle_bag
 + {not quayle_done() and not ded_l_quayle_cold and not quayle_went_cold} [Ask about... #kind:ask #ask_about] -> quayle_ask_t
-+ {not quayle_done() and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
-+ {not quayle_done() and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed} [I've found what you asked for. #kind:show] -> quayle_relic_give
++ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
++ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed} [I've found what you asked for. #kind:show] -> quayle_relic_give
 + {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle] -> quayle_mark
 + {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
 + [I'll let you get back to your book. #kind:leave]
@@ -325,6 +327,7 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 ->->
 
 === quayle_bag ===
+~ quayle_bag_asked = true
 Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinch. Not yours, I'm afraid.
 -> hub.topics
 
