@@ -6367,6 +6367,14 @@
     "usher"
    ]
   },
+  "test_chat_goodbye": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ines",
+    "sam"
+   ]
+  },
   "test_chat_skip_all": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7393,6 +7401,14 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_ko_bark": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "guard_left",
+    "guard_right"
+   ]
   },
   "test_ko_calls": {
    "fightDifficulty": "standard",
