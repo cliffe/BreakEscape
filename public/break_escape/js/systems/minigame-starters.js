@@ -452,6 +452,9 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
         itemName: itemName,
         itemImage: itemImage,
         itemObservations: itemObservations,
+        // A lock with no pick: its own lines on the key screen (never the default warded line)
+        lockText: opts.noPick ? [opts.wardedMessage, getLockedHint(lockable)]
+            .filter(line => typeof line === 'string' && line.trim()) : [],
         // Same predicate as the pick-first path uses for its "Switch to Key Mode": once the
         // player has gone to pick mode they need the way back to the keys.
         canSwitchToKeyMode: window.inventory.items.some(item =>

@@ -15,6 +15,8 @@ module BreakEscape
     LOCS = %w[key_place loc_a loc_b loc_c loc_d loc_e].freeze
 
     setup do
+      # The game page prints when the session was played: a real clock between 21:11 and 21:55 looks like a row's time.
+      travel_to Time.utc(2026, 1, 5, 9, 0, 0)
       @player = break_escape_demo_users(:test_user)
       PlayerPreference.find_or_create_by!(player: @player) do |pref|
         pref.selected_sprite = 'female_hacker_hood_v2'
