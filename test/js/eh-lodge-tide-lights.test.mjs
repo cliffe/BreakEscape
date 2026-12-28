@@ -45,7 +45,7 @@ const trigger = (id) => SC.triggers.find((t) => t.id === id);
 const fresh = (extra = {}) => ({ ...SC.globalVariables, ...extra });
 const reload = (g) => JSON.parse(JSON.stringify(g));
 const DIM_ROOMS = ['lodge_foyer', 'lodge_hall', 'lodge_bar', 'lodge_library', 'lodge_office', 'lodge_cloakroom'];
-const FINALES = ['pq_finale', 'pq_all_revealed', 'doom_threshold_rite', 'pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale'];
+const FINALES = ['pq_finale', 'doom_threshold_rite', 'pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale'];
 const WARNED = { tide_lights_due: true, tide_lights_warned: true };
 const DARK = { ...WARNED, tide_lights_cost: true };
 
