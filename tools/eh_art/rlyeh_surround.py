@@ -155,11 +155,26 @@ def hidden_seam_rows(rid):
     return rows
 
 
+# rlyeh_joins.py square_cap: the square's cap rows over its drowned top-left are sea painted opaque (to undo the
+# lighting cap); here they count as water, so no edge, lip or shore is drawn from them.
+SQUARE_CAP = (0, 0, 30, 12)
+
+
+def sheet_rgba(rid, path):
+    img = Image.open(os.path.join(ART, path)).convert('RGBA')
+    if rid == 'square':
+        a = np.array(img)
+        x0, y0, x1, y1 = SQUARE_CAP
+        a[y0:y1, x0:x1, 3] = 0
+        img = Image.fromarray(a, 'RGBA')
+    return img
+
+
 def own_alpha(rid):
     """Where this room's own sheet is reliably opaque, in world pixels (W x H bool): its hidden seam column, in the
     rows where the engine hides it, does not count."""
     rx, ry, rw, rh, path = ROOMS[rid]
-    a = np.asarray(Image.open(os.path.join(ART, path)).convert('RGBA'))[..., 3] > 127
+    a = np.asarray(sheet_rgba(rid, path))[..., 3] > 127
     a[hidden_seam_rows(rid), :SEAM] = False
     out = np.zeros((H, W), bool)
     out[ry - Y0:ry - Y0 + rh, rx - X0:rx - X0 + rw] = a
@@ -168,7 +183,7 @@ def own_alpha(rid):
 
 def lit_sheet(rid, path):
     """A room sheet as the engine renders it (LIGHT fit), alpha kept."""
-    a = np.asarray(Image.open(os.path.join(ART, path)).convert('RGBA'), dtype=float).copy()
+    a = np.asarray(sheet_rgba(rid, path), dtype=float).copy()
     k, b = LIGHT[rid]
     a[..., :3] = a[..., :3] * k + b
     if rid == 'lab_hut':
@@ -180,7 +195,7 @@ def room_canvas(lit=True):
     """The room sheets laid out in the world, as the engine stacks them (lit, as they render, by default)."""
     can = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     for rid, (rx, ry, rw, rh, path) in ROOMS.items():
-        im = lit_sheet(rid, path) if lit else Image.open(os.path.join(ART, path)).convert('RGBA')
+        im = lit_sheet(rid, path) if lit else sheet_rgba(rid, path)
         can.alpha_composite(im, (rx - X0, ry - Y0))
     return can
 
@@ -770,11 +785,17 @@ def west_lips(rooms, rng):
             gap = 0.18 if kind == 'mirror' else 0.08
             w = 0 if rng.random() < gap else int(rng.integers(2, 10) if kind == 'mirror' else rng.integers(3, 9))
             rows = list(range(y, min(y + h, y1)))
-            flat = np.median(can[rows[0] - Y0:rows[-1] + 1 - Y0, ex + skip + 1:ex + skip + 9, :3].reshape(-1, 3), 0)
+            # Rows where the sheet's edge is cut to water (the square's drowned top-left, sheet y < 56) get no lip:
+            # its stone would come from transparent pixels and show as a black notch. Same rng draws either way.
+            solid = [r for r in rows if can[r - Y0, ex + skip, 3] > 127]
+            px = can[[r - Y0 for r in solid], ex + skip + 1:ex + skip + 9, :3].reshape(-1, 3)
+            flat = np.median(px, 0) if len(px) else np.zeros(3)
             for j, yy in enumerate(rows):
                 ww = w + int(rng.integers(-1, 2)) if w > 2 else w
                 if j == 0 or j == len(rows) - 1:                      # rounded ends
                     ww = max(0, ww - 1 - int(rng.random() < 0.5))
+                if yy not in solid:
+                    continue
                 src = can[yy - Y0, ex + skip:ex + skip + 12, :3]
                 for k in range(ww):
                     fx = ex - 1 - k

@@ -1029,6 +1029,30 @@ def square_tl():
     return {SQUARE: Image.fromarray(a.round().clip(0, 255).astype('uint8'), 'RGBA')}
 
 
+# The square's north wall cap (systems/lighting.js wallRegions: rows y..y+12, the square's north side is not open)
+# darkens whatever shows there, the sea too: over the drowned top-left it read as a hard strip (~0.81x, live5
+# square_tl.png). Those cap rows take the surround sea's own pixels, opaque, lifted by the cap's measured factor, so
+# under the cap they render as the open sea beside them. rlyeh_surround.py treats SQUARE_CAP as water (no edge).
+SQUARE_CAP = (0, 0, 30, 12)                     # sheet x0, y0, x1, y1
+SQUARE_CAP_LIVE = (26 / 32, 39 / 47, 39 / 48)   # live: sea under the cap / sea beside it (R, G, B)
+
+
+def square_cap():
+    import numpy as np
+    a = np.array(sheet(SQUARE)).astype(float)
+    sea = np.array(Image.open(os.path.join(ROOT, f'{ART}/eh04_surround/eh04_surround_square_sea.png')).convert('RGBA'),
+                   dtype=float)
+    ox, oy = -960 - 512, 256 - 320                              # square sea layer origin (x -16, y -10 tiles)
+    x0, y0, x1, y1 = SQUARE_CAP
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if a[y, x, 3] > 0:
+                continue
+            c = sea[256 + y - oy, -960 + x - ox, :3]
+            a[y, x, :3], a[y, x, 3] = c / np.array(SQUARE_CAP_LIVE), 255
+    return {SQUARE: Image.fromarray(a.round().clip(0, 255).astype('uint8'), 'RGBA')}
+
+
 def steps_sky():
     """The door steps sheet's pale green sky either side of the Door takes the grey-green of the sky round it: each
     pale pixel's light is kept, its colour moved onto the surround's sky ramp (painted through the render factor)."""
@@ -1364,7 +1388,7 @@ def deck_passage():
 JOINS = {'basin_square': basin_square,'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls,
          'deck_break': deck_break, 'thick_bulkhead': thick_bulkhead, 'basin_edges': basin_edges,
          'orme_hull': orme_hull, 'drowned_channel': drowned_channel, 'water_lift': water_lift,
-         'steps_sky': steps_sky, 'steps_east': steps_east, 'square_tl': square_tl, 'run_horizon': run_horizon,
+         'steps_sky': steps_sky, 'steps_east': steps_east, 'square_tl': square_tl, 'square_cap': square_cap, 'run_horizon': run_horizon,
          'open_cut': open_cut, 'deck_passage': deck_passage, 'way_aboard': way_aboard}   # passage before the lantern's glow
 
 
