@@ -927,7 +927,7 @@ test('stepped sea: still under reduced motion and a paused clock; a stopped or l
 
 // ---- SEA4: the wake picture (the room picture's own key + "_wake"), faded with the ship's speed ---------------------------
 
-function wakeScene(loaded, hull = false) {
+function wakeScene(loaded, hull = false, city = false) {
     const nodes = [];
     const node = (kind) => (...args) => {
         const n = { kind, key: kind === 'image' ? args[2] : null, x: 0, y: 0, alpha: 1, alphas: 0, visible: true, depth: 0, destroyed: false, fills: 0 };
@@ -944,13 +944,14 @@ function wakeScene(loaded, hull = false) {
         nodes.push(n); return p;
     };
     const handlers = {};
-    return { nodes, handlers, textures: { exists: (k) => (k !== 'eh04k_run_deck_wake' || loaded) && (k !== 'eh04k_run_deck_hull' || hull) }, add: { image: node('image'), graphics: node('graphics'), container: node('container') },
+    return { nodes, handlers, textures: { exists: (k) => (k !== 'eh04k_run_deck_wake' || loaded) && (k !== 'eh04k_run_deck_hull' || hull) && (k !== 'eh04k_run_deck_city' || city) }, add: { image: node('image'), graphics: node('graphics'), container: node('container') },
         make: { graphics: node('shape') }, events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
         cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } } };
 }
-function wakeView({ loaded = true, hull = false, reduced = false, tilesets = [{ name: 'eh04k_run_deck', columns: 16, image: { key: 'eh04k_run_deck' } }] } = {}) {
+function wakeView({ loaded = true, hull = false, city = false, light = null, reduced = false, tilesets = [{ name: 'eh04k_run_deck', columns: 16, image: { key: 'eh04k_run_deck' } }] } = {}) {
     globalThis.window = { rooms: { run_deck: { position: { x: 64, y: 32 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320, tilesets } } } };
-    const sc = wakeScene(loaded, hull);
+    if (light) globalThis.window.lightingSystem = { setRoomExtension: (id, ext) => light.push([id, ext]) };
+    const sc = wakeScene(loaded, hull, city);
     const clock = { t: 1000 };
     const cfg = resolveFightConfig({ room: 'run_deck' });
     const v = createCthulhuView(sc, cfg, { reducedMotion: reduced, touch: true, now: () => clock.t, viewMetrics: () => ({ viewH: 390, hudPx: 58 }) });
@@ -959,7 +960,8 @@ function wakeView({ loaded = true, hull = false, reduced = false, tilesets = [{ 
     for (let i = 0; i < 3; i++) step(16);
     const img = sc.nodes.find((n) => n.key === 'eh04k_run_deck_wake');
     const hullImg = sc.nodes.find((n) => n.key === 'eh04k_run_deck_hull');
-    return { sc, v, clock, step, cfg, img, hullImg };
+    const cityImg = sc.nodes.find((n) => n.key === 'eh04k_run_deck_city');
+    return { sc, v, clock, step, cfg, img, hullImg, cityImg };
 }
 
 test('wake picture: at the room origin, over the room picture and under him; hidden still, faded in with the run-up in 1/20 steps set only on change, out with the hit', async () => {
@@ -1044,4 +1046,56 @@ test('hull sheet: not loaded, none is made and the marks stay clear of the hull;
     const world = (w) => w.sc.nodes[PICTURE.layers.length + 1].fills;
     assert.notEqual(world(S.with), world(S.without), 'with the sheet the world fills under the whole picture');
     for (const w of Object.values(S)) w.v.destroy();
+});
+
+// ---- SEA10: the night city on the horizon (the room picture's own key + "_city") ----------------------------------
+
+test('city layer: made from the room key + "_city", top-left (cx - 284, waterline - 184), over the sky and under the sea, wake, hull, gateway, stone and him; shown with the fight, hidden on hide, freed on destroy', async () => {
+    const { SCENERY } = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    const w = wakeView({ city: true, hull: true });
+    const { cityImg, hullImg, img, sc, v, cfg } = w;
+    assert.ok(cityImg, 'made from the room picture\'s key');
+    const cx = Math.round(64 + cfg.pictureX), lineY = Math.round(32 + cfg.waterlineY);
+    assert.deepEqual([cityImg.x, cityImg.y], [cx - 284, lineY - 184], 'its last row just above the waterline');
+    assert.deepEqual([SCENERY.city.w, SCENERY.city.h], [1281, 184]);
+    const world = sc.nodes[PICTURE.layers.length + 1], d0 = sc.nodes[0].depth;
+    const seaG = sc.nodes.find((n) => n.kind === 'graphics' && Math.abs(n.depth - (world.depth + 0.00005)) < 1e-7);
+    const stone = sc.nodes.filter((n) => n.kind === 'graphics' && Math.abs(n.depth - (d0 + 0.0002)) < 1e-7);
+    const gateway = sc.nodes.filter((n) => n.kind === 'graphics' && (Math.abs(n.depth - (d0 - 0.001)) < 1e-7 || Math.abs(n.depth - (d0 - 0.0009)) < 1e-7));
+    assert.ok(seaG && stone.length === 2);
+    assert.ok(cityImg.depth > world.depth, 'over the sky');
+    for (const [n, what] of [[seaG, 'sea marks'], [img, 'wake'], [hullImg, 'hull sheet'], ...stone.map((n) => [n, 'stone']), ...gateway.map((n) => [n, 'gateway'])])
+        assert.ok(cityImg.depth < n.depth, `under the ${what}`);
+    assert.ok(cityImg.depth < d0, 'under him');
+    assert.equal(cityImg.visible, true, 'shown with the fight');
+    v.setVisible(false);
+    assert.equal(cityImg.visible, false, 'hidden with the fight');
+    w.step(100);
+    assert.equal(cityImg.visible, false, 'and stays hidden');
+    v.setVisible(true); w.step(16);
+    assert.equal(cityImg.visible, true, 'back with the fight');
+    assert.equal(cityImg.alphas, 0, 'never faded');
+    const at = [cityImg.x, cityImg.y];
+    v.runUp(true, { at: w.clock.t, ms: cfg.ms.runUp });
+    for (let e = 0; e < 2000; e += 16) { w.step(16); assert.deepEqual([cityImg.x, cityImg.y], at, 'no drift'); }
+    v.destroy();
+    assert.equal(cityImg.destroyed, true);
+});
+
+test('city layer: its 184 rows join the room\'s lit area; not loaded, none is made and the nodes and lit area are exactly as now', () => {
+    const lit = [], bare = [];
+    const w = wakeView({ city: true, light: lit }), none = wakeView({ light: bare });
+    const ext = (calls) => calls.filter(([, e]) => e).at(-1)[1];
+    const cx = Math.round(64 + w.cfg.pictureX), lineY = Math.round(32 + w.cfg.waterlineY);
+    assert.deepEqual(ext(lit).rects.slice(1), [{ x: cx - 284, y: lineY - 184, w: 1281, h: 184 }], 'the city\'s box');
+    assert.deepEqual(ext(lit).rects[0], ext(bare).rects[0], 'the sea and deck as before');
+    assert.equal(ext(lit).rects[0].y, lineY, 'the city meets the sea rect at the waterline');
+    assert.equal(ext(bare).rects.length, 1, 'not loaded: the sea and deck only');
+    assert.equal(none.cityImg, undefined);
+    const shape = (x) => x.sc.nodes.map((n) => [n.kind, n.key, n.depth, n.fills]);
+    const nocity = wakeView();
+    assert.deepEqual(shape(none), shape(nocity), 'not loaded: as with no city at all');
+    const withCity = wakeView({ city: true });
+    assert.deepEqual(shape(withCity).filter(([, k]) => k !== 'eh04k_run_deck_city'), shape(nocity), 'loaded: only the city is added');
+    for (const x of [w, none, nocity, withCity]) x.v.destroy();
 });

@@ -386,6 +386,10 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         // hull. Shown only with the world. Not loaded: the sea stops at the picture's edges, clear of the hull.
         const h = pictureKey('_hull');
         if (h) hullImg = scene.add.image(0, 0, h).setOrigin(0, 0).setDepth(d0 - 0.0037).setVisible(false);
+        // The night city (room key + '_city'): on the horizon over the sky (the world, d0 - 0.004) and under the sea's
+        // marks (d0 - 0.00395), so under the wake, hull, gateway, stone (d0 + 0.0002) and him. Not loaded: none made.
+        const c = pictureKey('_city');
+        if (c) cityImg = scene.add.image(0, 0, c).setOrigin(0, 0).setDepth(d0 + SCENERY.city.depth).setVisible(false);
         // The sea's marks and foam (drawSeaMarks), over the painted world and under the wake, masked to seaRects.
         seaG = scene.add.graphics().setDepth(d0 - 0.00395).setVisible(false);
         seaShape = scene.make?.graphics?.({ add: false }) ?? null;
@@ -395,14 +399,14 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     // ---- the stepped sea (SEA7/SEA8): still between steps, steps on the fight clock at seaSpeed() ----------------
     // st: the water's step state (seaAdvance); next: the clock time of the next step (-1: start on the next frame);
     // drawn: the area last drawn [x0, y0, x1, y1]; args: drawSeaMarks' one argument object, reused.
-    let hullImg = null, seaG = null, seaShape = null, seaMask = null, seaR = [], seaMargin = 0;
+    let hullImg = null, cityImg = null, seaG = null, seaShape = null, seaMask = null, seaR = [], seaMargin = 0;
     const sea = { st: { n: 0, off: 0, acc: 0, d: 0, k: 0 }, next: -1, last: -1, drawn: [0, 0, 0, 0], dirty: true, draws: 0, rects: 0 };
     const seaArgs = { n: 0, off: 0, d: 0, k: 0, x0: 0, y0: 0, x1: 0, y1: 0, rx: 0, ry: 0, rects: seaR, margin: 0 };
     const SEA_MARGIN = 16;   // px drawn past the view's edges, so a small camera move needs no redraw
     const seaFrame = (t, o, lineY) => {
         if (!seaG) return;
         const on = visible;
-        seaG.setVisible(on); hullImg?.setVisible(on);
+        seaG.setVisible(on); hullImg?.setVisible(on); cityImg?.setVisible(on);
         if (!on) { sea.next = -1; return; }
         let stepped = false;
         if (!reduced) {
@@ -487,6 +491,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             ensureWake();
             if (wakeG) { wakeG.clear(); wakeImg.setPosition(o.x, o.y); }
             hullImg?.setPosition(o.x, o.y);
+            cityImg?.setPosition(cx + SCENERY.city.dx, lineY - SCENERY.city.h);
             drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, wakeG, hull: !!hullImg });
             // Where the sea's marks may show (also their mask): up to the hull under the sheet, else clear of it.
             seaMargin = hullImg ? 0 : SEA_RUN.hullMargin;
@@ -495,7 +500,10 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             sea.dirty = true;
             // The painted sea and deck take the room's light (from the waterline down), and the room's south, east
             // and west lose their wall bands, so the picture meets the painted world with no seam or band.
-            lightExt({ rects: [{ x: edges.L, y: lineY, w: edges.R - edges.L, h: edges.B - lineY }], open: ['south', 'east', 'west'] });
+            // The city's rows above the line take it too, so its foot meets the lit sea with no step at the horizon.
+            const lit = [{ x: edges.L, y: lineY, w: edges.R - edges.L, h: edges.B - lineY }];
+            if (cityImg) lit.push({ x: cx + SCENERY.city.dx, y: lineY - SCENERY.city.h, w: SCENERY.city.w, h: SCENERY.city.h });
+            lightExt({ rects: lit, open: ['south', 'east', 'west'] });
         }
         if (gone) return;
         const sk = `${cx},${lineY},${edges.L},${edges.R}`;
@@ -1127,7 +1135,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             for (const h of stone) h.g.destroy();
             sinkMask?.destroy(); sinkShape?.destroy();
             wakeImg?.destroy(); wakeG?.destroy();
-            hullImg?.destroy(); seaG?.destroy(); seaMask?.destroy(); seaShape?.destroy();
+            hullImg?.destroy(); cityImg?.destroy(); seaG?.destroy(); seaMask?.destroy(); seaShape?.destroy();
         }
     };
 }
