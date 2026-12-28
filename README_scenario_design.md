@@ -5239,7 +5239,7 @@ Run `ruby scripts/validate_scenario.rb <scenario> --strict-social --no-graph`. E
 | DL38 | A trigger route with no room the server can infer |
 | DL39 | A flag reward that also grants the cell |
 | DL40 | W: two irreversible calls in one ink knot with no confirm |
-| TC1 to TC26 | Topic-clue cases ([Topic clues](#topic-clues-socialdeductiontopicclues)): the switch and cultist range, tiles, cells, clue words, key counts and pools, the opening cell, suspects and openers, 200 trial deals, ask and break-in costs, places, readers, solvability, hidden clues, chat lines, one item per errand, the location pick, a clue that settles alone, the score and early-catch blocks (W: a suspect with no break-in, a doom source that repeats too few times) |
+| TC1 to TC27 | Topic-clue cases ([Topic clues](#topic-clues-socialdeductiontopicclues)): the switch and cultist range, tiles, cells, clue words, key counts and pools, the opening cell, suspects and openers, 200 trial deals, ask and break-in costs, places, readers, solvability, hidden clues, chat lines, one item per errand, the location pick, a clue that settles alone, the score and early-catch blocks (W: a suspect with no break-in, a doom source that repeats too few times, no `"casebook": "book"`) |
 | TO1 to TO7 | `topicClues.objectTexts`: shape, a real cell, an object with the field, a text for every clue of the topic, texts that read alike, no clue or suspect named, an object a tap can show it on |
 | TP1 to TP8 | `topicClues.postTexts`: shape, a single selectable osint block, a real cell with an osint route, a text for every dealable clue (none for a hidden clue), texts that read alike, no suspect or other clue of the topic named; a warning when no launcher shows the site; no `showIf` on a global the browser can write |
 
@@ -5308,7 +5308,7 @@ Deadlines pause in chats only when `doom.drift.pauseIn` includes `conversation` 
 
 A topic-clue case deals its clues at game creation, so every game is a new puzzle. Each suspect has three topics (`location`, `interests`, `belongings`) and a fixed number of clue cells per topic. The server picks which clue sits in each cell, how many suspects are guilty (from `topicClues.cultists`, `{ "min": 1, "max": 3 }` by default, each count equally likely; `deduction.cultists` is read when it is absent), and which clues go undealt. Players find clues by reading logs, OSINT, errands, finds, one break-in per suspect, and by asking the suspects about each other. Talk is hearsay: an innocent answers truthfully; a cultist asked about a cultist (themselves included) names a clue nobody holds this game. The browser never sees a role, an unread clue, or whether an answer was a lie.
 
-It is opt-in. The mode is on when `topicClues` is an object; without it nothing changes. It replaces `roleSets` and `guiltyCount` (the validator refuses either beside it). The validator's `TC` rules (TC1 to TC24, `scripts/validate_social/topic_clues.rb`) check it; the full design is in `tmp/handover/be0-clue-build/ENGINE_PLAN_A.md` sections 1 and 6.
+It is opt-in. The mode is on when `topicClues` is an object; without it nothing changes. It replaces `roleSets` and `guiltyCount` (the validator refuses either beside it). The validator's `TC` rules (TC1 to TC27, `scripts/validate_social/topic_clues.rb`) check it; the full design is in `tmp/handover/be0-clue-build/ENGINE_PLAN_A.md` sections 1 and 6.
 
 **How clues are dealt.**
 - **Key clues** are the ones a profile rule names. They carry `count`, and every copy is dealt every game. A lie names an undealt clue, so a key clue is never a lie: hearing one in an answer proves it true. Plan the case with that in mind.
@@ -5327,6 +5327,7 @@ It is opt-in. The mode is on when `topicClues` is an object; without it nothing 
 - TC22: nothing waits on a cell that has no route but the pick, because the player may pick someone else. That covers an `openers` list made only of such cells, and an ink or scenario condition on its `se_intel_tc_...` global or on `tc_held_<suspect>_location`. A break-in does not excuse it here, since it costs threat and may go on another topic.
 - TC23: the pick reader's log has no authored `seedRows` or `eventRows` naming a suspect. Only the dealt rows are filtered by the pick.
 - TC24: a clue that settles a person on its own (a profile that is one bare `has`, or a clue with `count` 1 whose holder always meets a profile) is named in no other profile.
+- TC27 (warning): set `"casebook": "book"` on `social.deduction`. Without it the casebook does not show what people said or where a clue came from.
 
 **Talking.** The ink hub offers one `#ask_about` choice; the engine builds the Who, then Topic menu (at most six choices, with Back). A suspect can be asked once the player holds one of their `openers`. List as openers every cell of theirs the player can find without talking (a reader row, a profile or post, a break-in, an errand), so the first clue found by any of those routes opens the questions; a cell earned only by asking cannot be an opener (TC9, an error). Asked questions disappear. Each new answer costs `askCost` threat, counts towards `askCap`, or both; a replayed answer is free. The answer is the clue's `said` line, or, when the speaker has `chat.frames` for that topic, a frame with the clue's `x` filled in. The server stores the first answer, so asking again on a reload reads the same. A frame must not hint at whether the answer is true, so give each speaker frames that suit every clue, and read each one with every `x`. No portrait shows the dealt belongings, so write them as things a person has or keeps, never wears.
 
@@ -5393,6 +5394,8 @@ A doom source named by `askCost` or `breakInCost` needs a `repeat` high enough t
   "deduction": {
     "suspects": ["ash", "bram", "cole", "dara", "eve"],
     "solution": {},
+    <%# ---- The open-book casebook: it shows what people said and where each clue came from (TC27). %>
+    "casebook": "book",
     <%# ---- Exactly these three slot ids, in menu order. The label is per mission; the icon is the casebook's topic picture. %>
     "slots": [
       { "id": "location",   "label": "Last night", "perSuspect": "exactlyOne", "icon": "relic-where" },

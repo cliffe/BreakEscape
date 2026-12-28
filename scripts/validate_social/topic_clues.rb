@@ -4,7 +4,7 @@ require 'set'
 require_relative '../../lib/break_escape/topic_clues' unless defined?(BreakEscape::TopicClues)
 require_relative '../../lib/break_escape/ops_log_events' unless defined?(BreakEscape::OpsLogEvents)
 
-# Topic-clue cases (clue engine, ENGINE_PLAN_A.md 6.1; README_scenario_design.md "Topic clues"): rules TC1 to TC26.
+# Topic-clue cases (clue engine, ENGINE_PLAN_A.md 6.1; README_scenario_design.md "Topic clues"): rules TC1 to TC27.
 # Called from ValidateSocial::Deduction.check after DL61. Silent without `social.deduction.topicClues`.
 #
 # Messages name authored ids only. They never say what a deal put where, who is guilty, or what a cell holds: TC10
@@ -23,6 +23,7 @@ require_relative '../../lib/break_escape/ops_log_events' unless defined?(BreakEs
 # TC21 a pick reader has words for every clue         TC22 nothing waits on a cell only the pick earns
 # TC23 no authored row in a pick reader's log         TC24 a clue that settles alone is in one profile only
 # TC25 score (five verdicts, two aims) and earlyCatch  TC26 a tag that waits for the server ends a spoken line
+# TC27 (warn) no open-book casebook
 #
 # A "pick reader" is a reader whose topic is location: the player opens one person's row on it, once.
 module ValidateSocial
@@ -94,7 +95,7 @@ module ValidateSocial
       issues = tc1(c) + tc2(c) + tc3(c)
       return issues if issues.any? { |i| ValidateSocial.error?(i) && i.include?('TC3') }
 
-      %i[tc4 tc5 tc6 tc7 tc8 tc9 tc11 tc12 tc13 tc14 tc15 tc16 tc17 tc18 tc19 tc20 tc21 tc22 tc23 tc24 tc25].each { |r| issues.concat(send(r, c)) }
+      %i[tc4 tc5 tc6 tc7 tc8 tc9 tc11 tc12 tc13 tc14 tc15 tc16 tc17 tc18 tc19 tc20 tc21 tc22 tc23 tc24 tc25 tc27].each { |r| issues.concat(send(r, c)) }
       issues.concat(tc10(c)) if issues.none? { |i| ValidateSocial.error?(i) }
       issues
     end
@@ -1014,6 +1015,13 @@ module ValidateSocial
     TASK_ACTIONS = %w[complete_task skip_task].freeze
 
     # topicClues.score and earlyCatch (app/models/break_escape/topic_case_score.rb). Both opt-in.
+    def self.tc27(c)
+      return [] if c.d.ded['casebook'] == 'book'
+
+      [warn_('TC27: set social.deduction "casebook": "book"; without it the casebook does not show what people said ' \
+             'or where a clue came from')]
+    end
+
     def self.tc25(c)
       score_issues(c) + early_catch_issues(c)
     end
