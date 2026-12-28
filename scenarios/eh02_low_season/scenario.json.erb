@@ -1283,7 +1283,14 @@ v_objs = {
             { "text": "Morning at Innsmouth. Two figures from the reef are still standing on the shingle.", "condition": "globalVars.village_grade === 'full'" },
             { "text": "Morning at Innsmouth. You are on the first bus out, and you keep your eyes on the road.", "condition": "globalVars.village_grade === 'fed'" },
             { "text": "The rite was stopped.", "condition": "globalVars.v_rite_stopped === true" },
-            { "text": "The rite went ahead.", "condition": "globalVars.v_rite_stopped === false" },
+<%# Why the rite went ahead, in the one line (the card shows five at most). It goes ahead when no cultist was beaten, or %>
+<%# when the mistakes reach three: innocents hurt plus cultists not caught (standing or handed a keepsake). With some %>
+<%# caught and nobody hurt that cannot happen (three cultists at most), so the last line is only a fallback. %>
+<% v_rite_none = v_g.map { |g| "globalVars.pq_v_#{g}_beaten !== true" }.join(' && ') %>
+            { "text": "The rite went ahead because you caught no cultist.", "condition": <%= "globalVars.v_rite_stopped === false && #{v_rite_none}".to_json %> },
+            { "text": "The rite went ahead because you hurt too many innocent people.", "condition": <%= "globalVars.v_rite_stopped === false && !(#{v_rite_none}) && globalVars.v_wronged_n >= 1 && globalVars.v_standing_n === 0 && globalVars.pq_altar_waves === 0".to_json %> },
+            { "text": "The rite went ahead. You hurt innocent people. Not every cultist was caught.", "condition": <%= "globalVars.v_rite_stopped === false && !(#{v_rite_none}) && globalVars.v_wronged_n >= 1 && (globalVars.v_standing_n >= 1 || globalVars.pq_altar_waves >= 1)".to_json %> },
+            { "text": "The rite went ahead.", "condition": <%= "globalVars.v_rite_stopped === false && !(#{v_rite_none}) && globalVars.v_wronged_n === 0".to_json %> },
             { "text": "You hurt one innocent person.", "condition": "globalVars.v_wronged_n === 1" },
             { "text": "You hurt two innocent people.", "condition": "globalVars.v_wronged_n === 2" },
             { "text": "You hurt three or more innocent people.", "condition": "globalVars.v_wronged_n >= 3" },
