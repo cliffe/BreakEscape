@@ -385,16 +385,11 @@ export function seaTones(hull) { return hull ? SEA_TONES : SEA_LADDERS.picture; 
  * speed to run at full speed (eased with it), drift px a second aft at rest (1 px a step). Marks: one per cellW x cellH
  * cell (rows staggered by half a cell), each living one of the lodge's chains once every life steps. While running,
  * every second row's marks (28 px apart) always show and the odd rows go once a step passes thin1 px, each cell at
- * its own point in [px, px + span), so a full-speed step (18 px) is about two thirds of the gap. Tails (SEA12, restyled
- * SEA12B): past tail.from px a step, a share of the wide marks (minW px and up) drag broken foam up the screen behind
- * them (the water runs down it), grown in over fade px of step to mul x the step + 0..extra px: clumps of 1-3 streaks
- * 1-2 rows deep (patch px wide, narrower, shallower and thinned further back), gap px apart (gapAft more at the far
- * end), wandering a px or two and leaning towards the ship's middle further back (lean px a row, full at leanAt px
- * out); top tone on the first and some others. The mark narrows to its middle (by narrow, not below head px each side)
- * so nothing makes a cross. A step stays at most two thirds of a trail, and trails overlap where they were.
- * Foam: broken pieces along the hull from picture row foam.from down (where the hull runs straight), in lanes lane px
- * apart outward, one streak per period px in a lane (+10 a lane further out), len px long, cut into pieces piece px
- * long with gap px between; zone: the strip beside the hull they stay inside. Lace (SEA12): the painted wake's foam
+ * its own point in [px, px + span), so a full-speed step (18 px) is about two thirds of the gap. Crests (crest): past
+ * from px a step, wide flat wave tops across the water come in over fade px of step (drawSeaCrests).
+ * Foam (SEA15): flat pieces 1-2 rows deep, piece px long, one per rowH rows down (moved by up to rowJ), in lanes lane px
+ * apart outward: on the painted wake's outer edge from picture row vFrom down, and beside the hull from row foam.from
+ * down; zone: the strip beside the hull they stay inside. Lace (SEA12): the painted wake's foam
  * carried on past the picture's edges (SCENERY.sea.wakeLeft/Right rows) and below its last row, in pieces that live in
  * the water's rows, so they run aft with it, spreading out and fading over lace.zone px. Margins keep the marks off the
  * waterline and the hull.
@@ -644,7 +639,7 @@ function laceLane(g, edge, dir, yS, len, u0, slope, off, p, y0, y1, seed) {
 /**
  * The sea's marks and foam at one step on Graphics `g`, over x0..x1, y0..y1 (the camera's view and a margin): the
  * water has moved off px aft (down the screen); d: this step's px; k: the ship's speed share (foam only while > 0).
- * rects (seaRects): marks whose box (tail included) misses them all are skipped (the layer is also masked to them);
+ * rects (seaRects): marks whose box misses them all are skipped (the layer is also masked to them);
  * whole: a mark must lie wholly inside one (for a layer with no mask). margin: the foam's gap from the hull (seaRects'
  * margin). rw, rh: the picture's size; lace: how strong the lace past its edges is at rest (1 with no hull sheet: the
  * picture's painted wake reaches its edges; 0: lace only while the ship moves). Returns the fillRects drawn. Nothing

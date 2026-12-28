@@ -925,6 +925,23 @@ test('stepped sea: still under reduced motion and a paused clock; a stopped or l
     }
 });
 
+test('foam at the waterline: with him still under, only the dark horizon foam shows; risen, the bright foam gathers by him', async () => {
+    const S = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    const [dim, body, lit, hi] = S.SEA_TONES.foam;
+    const waterline = async (h) => {
+        const f = await flowView();
+        f.v.setHeight(h); f.step(50);
+        const line = f.cfg.waterlineY, seen = new Set();   // the room sits at 0, 0
+        for (const n of f.sc.nodes) for (const [, y, , rh, col] of n.drawn) if (y < line && y + rh >= line) seen.add(col);
+        f.v.destroy();
+        return seen;
+    };
+    const under = await waterline(0), up = await waterline(310);
+    assert.ok(under.has(dim) || under.has(body), 'some foam under');
+    assert.ok(!under.has(lit) && !under.has(hi), 'none of it bright');
+    assert.ok(up.has(lit), 'bright by him once he is up');
+});
+
 // ---- SEA4: the wake picture (the room picture's own key + "_wake"), faded with the ship's speed ---------------------------
 
 function wakeScene(loaded, hull = false, city = false) {
