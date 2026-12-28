@@ -772,6 +772,8 @@ def check_outdoor_rooms(json_data, repo_root = nil)
 
   type_map = repo_root ? geom_type_to_tilemap(repo_root) : {}
   map_cache = {}
+  dim_cache = {}
+  room_types = rooms.values.grep(Hash).filter_map { |r| r['type'] }
   game_js = repo_root ? File.join(repo_root, 'public/break_escape/js/core/game.js') : nil
   preloaded = game_js && File.exist?(game_js) ? File.read(game_js).scan(/load\.image\('([^']+)'/).flatten : nil
 
@@ -818,6 +820,9 @@ def check_outdoor_rooms(json_data, repo_root = nil)
         issues << "❌ ERROR: Room '#{id}' opens its #{side} side towards '#{target}' but one of the two rooms is locked: an open join cannot be locked"
       end
     end
+    dims = r['outdoor']['surround'] && repo_root ? geom_room_dimensions(r['type'], type_map, repo_root, dim_cache) : nil
+    issues.concat(check_outdoor_surround(id, r['outdoor'], open, repo_root, preloaded, room_types: room_types,
+                                         room_px: dims && [dims[:width_px], dims[:h_tiles] * 32]))
     next unless r['outdoor']['backdrop']
 
     if !open.include?('north') || r.dig('connections', 'north')
@@ -825,6 +830,124 @@ def check_outdoor_rooms(json_data, repo_root = nil)
     end
     if preloaded && !preloaded.include?(r['outdoor']['backdrop'])
       issues << "❌ ERROR: Room '#{id}' outdoor.backdrop '#{r['outdoor']['backdrop']}' is not preloaded in core/game.js (this.load.image('#{r['outdoor']['backdrop']}', ...)), so no backdrop would be drawn"
+    end
+  end
+  issues
+end
+
+# outdoor.surround (systems/outdoor-surround.js): painted scenery beyond the open sides. Each layer needs an image key
+# the engine can load (preloaded in core/game.js, or an image() in an art set) whose PNG exists, finite x and y (tiles
+# from the room's top-left) and parallax 0..0.3. The engine draws at most 8 layers.
+SURROUND_MAX_PARALLAX = 0.3
+SURROUND_MAX_LAYERS = 8
+
+def surround_image_paths(repo_root)
+  @surround_image_paths ||= {}
+  @surround_image_paths[repo_root] ||= art_sets_loader_source(repo_root).scan(/image\('([^']+)',\s*'([^']+)'\)/).to_h
+end
+
+# The art sets as systems/art-sets.js writes them, reduced to what decides whether a set ever loads: its image keys,
+# its sprite triggers (every picture unless it lists `sprites`), its room types (its maps unless it lists `roomTypes`),
+# and whether something a static check cannot follow (`when`, door styles, another set's `requires`) may select it.
+def surround_set_triggers(repo_root)
+  @surround_set_triggers ||= {}
+  @surround_set_triggers[repo_root] ||= begin
+    blocks = art_sets_loader_source(repo_root).scan(/^    (\w+): \{\n(.*?)^    \},?$/m)
+    required = blocks.flat_map { |_, b| b[/^\s+requires:\s*\[(.*?)\]/m, 1].to_s.scan(/'([^']+)'/).flatten }
+    blocks.map do |id, body|
+      listed = lambda do |field|
+        next nil unless body =~ /^\s+#{field}:/
+
+        body[/^\s+#{field}:\s*\[(.*?)\]/m, 1].to_s.scan(/'([^']+)'/).flatten
+      end
+      pictures = body.scan(/\b(?:image|spritesheet|atlas)\('([^']+)'/).flatten
+      maps = body.scan(/tilemapTiledJSON\('([^']+)'/).flatten
+      { id: id, pictures: pictures, sprites: listed.call('sprites') || pictures, room_types: listed.call('roomTypes') || maps,
+        other: required.include?(id) || body.match?(/^\s+(when|doorStyles):/) }
+    end
+  end
+end
+
+# The ids of the sets holding `key` when none of them would ever be loaded for this scenario, else nil.
+def surround_key_stranded_in(key, repo_root, room_types)
+  holding = surround_set_triggers(repo_root).select { |s| s[:pictures].include?(key) }
+  return nil if holding.empty?
+  return nil if holding.any? { |s| s[:other] || s[:sprites].include?(key) || !(s[:room_types] & room_types).empty? }
+
+  holding.map { |s| s[:id] }
+end
+
+# Width and height from a PNG's IHDR, or nil.
+def surround_png_size(path)
+  head = File.binread(path, 24)
+  return nil unless head && head.bytesize == 24 && head.byteslice(0, 8) == "\x89PNG\r\n\x1A\n".b
+
+  head.byteslice(16, 8).unpack('NN')
+end
+
+# A moving layer slides up to 48 px, so one that touches the floor's edge opens a gap or overlaps there. A layer that
+# covers the whole room (a sea or sky under the floor) keeps its own edges clear of it and is left alone.
+def surround_touches_room?(layer, size, room_px)
+  x = layer['x'] * 32.0
+  y = layer['y'] * 32.0
+  w, h = size
+  rw, rh = room_px
+  return false if x <= 0 && y <= 0 && x + w >= rw && y + h >= rh
+
+  x <= rw && x + w >= 0 && y <= rh && y + h >= 0
+end
+
+def check_outdoor_surround(id, outdoor, open, repo_root, preloaded, room_types: [], room_px: nil)
+  list = outdoor['surround']
+  return [] if list.nil?
+  return ["❌ ERROR: Room '#{id}' outdoor.surround must be a list of { image, x, y, parallax } layers"] unless list.is_a?(Array)
+
+  issues = []
+  if open.empty?
+    issues << "❌ ERROR: Room '#{id}' has an outdoor.surround but no outdoor.openSides: the engine draws scenery only beyond an open side"
+  end
+  if list.size > SURROUND_MAX_LAYERS
+    issues << "⚠️ WARNING: Room '#{id}' outdoor.surround has #{list.size} layers; the engine draws only the first #{SURROUND_MAX_LAYERS}"
+  end
+  art = repo_root ? surround_image_paths(repo_root) : {}
+  list.each_with_index do |layer, i|
+    where = "Room '#{id}' outdoor.surround[#{i}]"
+    unless layer.is_a?(Hash)
+      issues << "❌ ERROR: #{where} is not an object"
+      next
+    end
+    %w[x y].each do |k|
+      v = layer[k]
+      next if v.is_a?(Numeric) && v.to_f.finite?
+
+      issues << "❌ ERROR: #{where}.#{k} must be a number (tiles from the room's top-left), got #{v.inspect}: the engine skips this layer"
+    end
+    p = layer['parallax']
+    unless p.nil? || (p.is_a?(Numeric) && p >= 0 && p <= SURROUND_MAX_PARALLAX)
+      issues << "❌ ERROR: #{where}.parallax must be a number from 0 to #{SURROUND_MAX_PARALLAX}, got #{p.inspect}"
+    end
+    key = layer['image']
+    unless key.is_a?(String) && !key.empty?
+      issues << "❌ ERROR: #{where}.image must be a texture key"
+      next
+    end
+    next unless repo_root
+
+    if art.key?(key)
+      png = File.join(repo_root, 'public/break_escape/assets', art[key])
+      if !File.exist?(png)
+        issues << "❌ ERROR: #{where}.image '#{key}' points at #{art[key]}, which does not exist under public/break_escape/assets"
+      elsif p.is_a?(Numeric) && p > 0 && room_px && layer['x'].is_a?(Numeric) && layer['y'].is_a?(Numeric) &&
+            (size = surround_png_size(png)) && surround_touches_room?(layer, size, room_px)
+        issues << "⚠️ WARNING: #{where} has parallax and touches the room's edge: it slides up to 48 px there, leaving a gap or overlap; " \
+                  'give anything that touches the floor parallax 0'
+      end
+      if !preloaded&.include?(key) && (sets = surround_key_stranded_in(key, repo_root, room_types))
+        issues << "❌ ERROR: #{where}.image '#{key}' is in art set #{sets.join(', ')}, which this scenario never selects " \
+                  "(the key is not one of its sprites triggers), so it would never load"
+      end
+    elsif preloaded && !preloaded.include?(key)
+      issues << "❌ ERROR: #{where}.image '#{key}' is neither preloaded in core/game.js nor an image() in an art set (systems/art-sets.js), so it would never load"
     end
   end
   issues

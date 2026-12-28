@@ -118,7 +118,8 @@ test('game.js: the tap loop and the single near pick send the seat through the s
     assert.match(GAME, /if \(swallowWorldPressAfterClose\(\)\) [^\n]*\n\s*seatTap\.newTap\(\);/);
     // The one near pick (no menu) of a seat goes through it too; a menu pick ("Sit: ...") does not
     assert.match(GAME, /onTap: seat \? \(\) => useObjectInReachOrWalk\(seatTap\.target\(obj\)\) : null/);
-    assert.match(GAME, /const one = nearbyInteractables\[0\];\s*\n\s*\(one\.onTap \|\| one\.onSelect\)\(\);/);
+    // (only a person standing beside a tapped body is passed over first: tapYieldsToBody)
+    assert.match(GAME, /const one = nearbyInteractables\[0\];\s*\n(?:\s*\/\/[^\n]*\n)*\s*if \(!\(one\.kind === 'npc' && tapYieldsToBody\([^\n]*\n\s*\(one\.onTap \|\| one\.onSelect\)\(\);/);
     // The live io finds the seat at the owner's post from the post itself (needs home, else the approach cell);
     // _ownChairId is only a hint, as it is unset when the player comes in while the owner is away
     assert.match(GAME, /postChair: \(id, data, chair\) => postSeatKey\(\{ post: ownerPost\(id, data\.id\), seats: seatRoomSeats\(chair\)/);

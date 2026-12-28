@@ -136,7 +136,7 @@ module BreakEscape
     # order under the game lock: the shotId repeat check, eligibility, the spend, the accusations (before the finale,
     # through open_deduction_accusation!), the noise (before the finale), the answer. It never settles, never reads the
     # truth or a cell, and answers `{ ok: true, rounds: n }` for every deal. Staff ids are never read.
-    SHOT_REFUSALS = %w[empty bad_target finale_calm busy not_here].freeze
+    SHOT_REFUSALS = %w[empty bad_target finale_calm busy not_here not_dealt].freeze
     SHOT_ID_PATTERN = /\A[A-Za-z0-9_-]{1,64}\z/.freeze
     SHOT_IDS_KEPT = 8
     SHOT_MEMBERS_MAX = 32
@@ -190,7 +190,7 @@ module BreakEscape
       return shot_refusal('bad_target') unless shot_id.is_a?(String) && shot_id.match?(SHOT_ID_PATTERN)
 
       done = deduction_shot_repeat(shot_id)
-      return deduction_shot_repeat_answer(done) if done
+      return deduction_shot_repeat_answer(*done) if done
 
       # shot.accuses "target" (opt-in): the shot accuses its target only, and only one the player stands beside
       target_only = shot['accuses'] == 'target'
@@ -199,35 +199,50 @@ module BreakEscape
       return shot_refusal(refusal) if refusal
 
       finale = deduction_finale?
-      left = deduction_shot_rounds_left(shot) - 1
-      write_server_globals!(DeductionAccusation.shot_rounds_global(shot) => left) # the answer carries the count
       # T5 S3: a tide creature (the scenario's own `tideCreature` flag, never the request) is shot with no accusation;
       # the round and the noise still count.
       creature = find_npc_in_scenario(params['target'].to_s)&.dig('tideCreature') == true
-      deduction_shot_accuse!(params['target'].to_s, target_only ? [] : params['members']) unless finale || creature
+      accused = finale || creature ? [] : deduction_shot_named(params['target'].to_s, target_only ? [] : params['members'])
+      # A failed topic deal refuses the accusation (not_dealt): a shot whose own target is a member is refused before any
+      # write; one at a fighter still fires, and the calm members in its line are left out, which the answer says
+      # (members: false) so the browser turns none of them
+      left_out = false
+      if accused.any? && deduction_topic_undealt?
+        return shot_refusal('not_dealt') if accused.include?(params['target'].to_s)
+
+        accused = []
+        left_out = true
+      end
+
+      left = deduction_shot_rounds_left(shot) - 1
+      write_server_globals!(DeductionAccusation.shot_rounds_global(shot) => left) # the answer carries the count
+      deduction_shot_accuse!(params['target'].to_s, accused)
       noise = shot['noiseSource']
       apply_doom_source!(noise, server: true) if !finale && noise.is_a?(String) && !noise.empty?
       rec = deduction_record!
-      rec['shots'] = (Array(rec['shots']).select { |e| e.is_a?(Array) } + [[shot_id, left]]).last([SHOT_IDS_KEPT, deduction_shot_max_rounds(shot)].max) # every round's id
+      rec['shots'] = (Array(rec['shots']).select { |e| e.is_a?(Array) } + [left_out ? [shot_id, left, false] : [shot_id, left]]).last([SHOT_IDS_KEPT, deduction_shot_max_rounds(shot)].max) # every round's id
       save!
-      { status: :ok, body: { ok: true, rounds: left } }
+      body = { ok: true, rounds: left }
+      body[:members] = false if left_out
+      { status: :ok, body: body }
     end
 
     private
 
     # A repeat's answer: the stored count and the tide as it stands now (the public view the first answer carried, so a
     # browser whose first answer was lost can still draw the noise). No effects, nothing spent, nothing saved.
-    def deduction_shot_repeat_answer(left)
+    def deduction_shot_repeat_answer(left, members = nil)
       body = { ok: true, rounds: left }
+      body[:members] = false if members == false
       view = doom_client_view
       body[:doom] = view if view
       { status: :ok, body: body }
     end
 
-    # The stored answer of a shot already spent under this id, or nil.
+    # [rounds left, false if members were left out] of a shot already spent under this id, or nil.
     def deduction_shot_repeat(shot_id)
       entry = Array(deduction_record&.dig('shots')).find { |e| e.is_a?(Array) && e[0] == shot_id }
-      entry && entry[1].is_a?(Integer) ? entry[1] : nil
+      entry && entry[1].is_a?(Integer) ? entry[1..2] : nil
     end
 
     # The first refusal that applies, or nil. Reads nothing role-dependent: the inventory, the rounds, the scenario's
@@ -308,12 +323,17 @@ module BreakEscape
       end
     end
 
-    # Before the finale: an accusation on every named member (and a member target), in a fixed order. Unknown or
-    # ineligible ids are dropped silently; nothing is echoed.
-    def deduction_shot_accuse!(target, members)
+    # The suspects a shot names (its target and, unless shot.accuses is "target", the members), sorted. Reads no role.
+    def deduction_shot_named(target, members)
       named = Array(members).first(SHOT_MEMBERS_MAX).grep(String)
       named << target
-      (named.uniq & deduction_suspects).sort.each do |s|
+      (named.uniq & deduction_suspects).sort
+    end
+
+    # Before the finale: an accusation on every named member (and a member target), in a fixed order (deduction_shot_named). Unknown or
+    # ineligible ids are dropped silently; nothing is echoed.
+    def deduction_shot_accuse!(target, named)
+      named.each do |s|
         outcome = open_deduction_accusation!(s)
         backdate_shot_accusation!(s) if s == target && !outcome.is_a?(String)
       end

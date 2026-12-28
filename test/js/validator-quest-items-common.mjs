@@ -29,6 +29,11 @@ function copyTree(src, dest) {
     }
 }
 
+// The lodge's errands ask for a dealt relic now and name no `item`, so the rule is probed on the lodge with one
+// item errand added: Wrona asks for the concertina, which sits takeable in the robing chest.
+export const PROBE_ITEM = 'relic_concertina';
+export const withItemQuest = (erb) => erb.replace(/("title": "Tomasz Wrona's keepsake",)/, `$1 "item": "${PROBE_ITEM}",`);
+
 export function makeValidate(probeName) {
     return function validate(erbText, inkAppend = null) {
         const dir = mkdtempSync(join(tmpdir(), 'dl53-'));

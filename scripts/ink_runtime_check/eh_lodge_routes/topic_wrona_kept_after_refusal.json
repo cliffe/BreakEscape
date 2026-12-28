@@ -1,0 +1,13 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"wrona, topic mode: refused once (not held), then the player keeps it at the confirm: the kept line, no thanks, the choice stays"},
+ {"set":{"pq_ded_l_wrona_wants":"key_bells","pq_ded_l_wrona_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_wrona_refused":"item not held"}}},
+ {"talk":"wrona","knot":"hub","picks":["found what you asked for"]},
+ {"said":["do not have it on you"]},
+ {"answer":{"quest":{"pq_ded_l_wrona_refused":"kept"}}},
+ {"talk":"wrona","knot":"hub","picks":["found what you asked for"]},
+ {"said":["Then hold on to it. Bring it when you like.","[choice] I've found what you asked for."],"notSaid":["the Saltings bell. My mother","harbour lamp","do not have it on you"]},
+ {"expect":{"pq_ded_l_wrona_handed":false}},
+ {"maxRun":9}
+]}

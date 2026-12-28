@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "oduya: Try anyway with a winning roll grants the O cell at a cost of 10 influence"
+   "note": "oduya: Try anyway with a winning roll grants the right to ask her at a cost of 10 influence"
   },
   {
    "set": {
@@ -22,12 +22,12 @@
   {
    "said": [
     "Very well",
-    "opens the forum on her phone"
+    "gives you her business card"
    ]
   },
   {
    "facts": [
-    "lodge_oduya_o"
+    "lodge_ask_ded_l_oduya"
    ]
   },
   {

@@ -208,7 +208,7 @@ const pick = (v, re) => {
 };
 const EDDIE_ASIDE = /Have you seen Eddie/;
 const NOISE_ASIDE = /noise in the cloakroom/;
-const TICKET = /Delphine Oduya's bag/;
+const TICKET = /Mei Lin's bag/; // the claim ticket is Mei Lin's since topic mode
 const GWEN = { gwen_met: true, lodge_cloak_ticket_found: true, gwen_night_heard: true };
 
 test('9. Gwen: the noise aside only after fight B is won, once', () => {
@@ -240,15 +240,13 @@ test('11. Gwen: no Eddie aside unless the scene happened, and none while she is 
     assert.ok(!EDDIE_ASIDE.test(cold.text) && !NOISE_ASIDE.test(cold.text), 'cold');
 });
 
-test('12. Wrona: the Eddie exchange only after the scene, once; the case question only before the hand-in', () => {
+test('12. Wrona: the Eddie exchange only after the scene, once', () => {
     const W = { wrona_met: true };
     const EX = /Eddie Tarrant turned/;
     assert.ok(!visit('ded_l_wrona', W).choices.some((c) => EX.test(c)), 'not before the scene');
     const v = pick(visit('ded_l_wrona', { ...W, lodge_deep_a_turned: true }), EX);
-    assert.ok(/stove/.test(v.text) && /my case\?/.test(v.text), 'both lines before the hand-in');
+    assert.ok(/stove/.test(v.text), 'his answer');
     assert.ok(!v.choices.some((c) => EX.test(c)), 'once');
-    const h = pick(visit('ded_l_wrona', { ...W, lodge_deep_a_turned: true, pq_ded_l_wrona_handed: true }), EX);
-    assert.ok(/stove/.test(h.text) && !/my case\?/.test(h.text), 'no case question after the hand-in');
 });
 
 // The handler's conditions are plain JS on data and globalVars (eventMappings' condition form)
@@ -323,9 +321,17 @@ test('opening the tablet case before meeting Eddie brings one text pointing to h
     const tide = (x) => x.eventPattern === 'global_variable_changed:tide_deep_warned';
     assert.deepEqual(later.slice(-1).map((x) => x.eventPattern), ['global_variable_changed:tide_deep_warned']);
     assert.equal(later.filter(tide).length, 1);
-    assert.ok(later.every((x) => (x.completeTask || x.skipTask) === 'lodge_ready_below' || told(x) || laptop(x) || gun(x) || tide(x)), 'only the go-below task entries, the public-clues text, the laptop text, the gun warning and the tide warning were appended after it, so older mapping indexes hold');
+    // rows retired with topicClues keep their slot under a pattern nothing emits
+    const retired = (x) => /_retired$/.test(x.eventPattern);
+    assert.ok(later.every((x) => (x.completeTask || x.skipTask) === 'lodge_ready_below' || retired(x) || told(x) || laptop(x) || gun(x) || tide(x)), 'only the go-below task entries, the public-clues text, the laptop text, the gun warning and the tide warning were appended after it, so older mapping indexes hold');
     assert.equal(m.onceOnly, true);
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true }), true, 'not met');
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true, lodge_eddie_met: true }), false, 'met: the scene comes instead');
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true, lodge_gone_below: true }), false, 'too late');
+});
+
+test('every deep one met above ground is marked a creature, so fighting it is never "seen fighting"', () => {
+    const above = roomNpcs(sc).filter((n) => /^deep_one/.test(n.spriteSheet || '') && n.behavior?.hostile && !/undercroft/.test(n.roomId));
+    assert.ok(above.some((n) => n.id === DEEP_B) && above.some((n) => n.id === 'ded_l_early_deep_a'), 'both early ones are covered');
+    for (const n of above) assert.equal(n.tideCreature, true, n.id);
 });

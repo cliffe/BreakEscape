@@ -1,0 +1,7 @@
+{"globals":{"lodge_topic_mode": true, "tc_open_ded_l_quayle": true},
+ "steps":[
+ {"note": "quayle, topic mode: already takes questions, so the trick is off the menu"},
+ {"talk": "quayle", "knot": "hub", "picks": []},
+ {"notSaid": ["[choice] What's in your cuff pocket?"]},
+ {"maxRun": 9}
+]}

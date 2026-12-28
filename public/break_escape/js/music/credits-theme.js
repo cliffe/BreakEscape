@@ -11,6 +11,13 @@
  *              visualiser (SIEM feed, matrix rain), but no agency, no stamps,
  *              no fake "ATTACK: X → Y" threat map; headings come from the
  *              scenario's own name and credits.
+ *   eldritch   Eldritch Hacker: the credits roll over a pixel-art night sea that ebbs
+ *              with the music (scene 'sea'), with only the mission name, the
+ *              credits and the buttons over it.
+ *
+ * Optional per-theme keys: scene ('sea' replaces the visualiser's own drawing),
+ * creditStyles (the credit looks, else bond-visualiser.js STYLE_MAP) and
+ * creditsAlign (the label's vertical place, else centre).
  *
  * Each theme lists the visualiser modes it enables. To add a theme, add an entry
  * to CREDITS_THEMES, give it an overlay() for its header/panel/ticker text (or
@@ -27,6 +34,20 @@ export function creditsSetting(credits) {
     const line = (credits || []).find(l => l && l.style === 'subtitle' && l.text && l.text.trim());
     return line ? line.text.trim() : '';
 }
+
+// The eldritch theme's credit looks: bone and sea-teal on the label's near-black plate, pixel fonts
+// on their own grids (Press Start 2P at 16/24 px, VT323 at 24 px), a hard 2px outline, no italics.
+// Every colour is at least 7:1 on the plate (#030606), so the brightest sea under it does not matter.
+const ELDRITCH_OUTLINE = '2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000';
+export const ELDRITCH_STYLES = Object.freeze({
+    'title':          `font-family:'Press Start 2P',monospace;font-size:24px;line-height:32px;color:#E8E2CF;letter-spacing:1px;text-shadow:${ELDRITCH_OUTLINE};`,
+    'subtitle':       `font-family:VT323,monospace;font-size:24px;color:#7FC8BE;letter-spacing:4px;text-shadow:${ELDRITCH_OUTLINE};`,
+    'section-header': `font-family:'Press Start 2P',monospace;font-size:16px;line-height:24px;color:#6FB5AB;letter-spacing:2px;text-shadow:${ELDRITCH_OUTLINE};`,
+    'entry':          `font-family:VT323,monospace;font-size:24px;color:#D9D3BF;letter-spacing:2px;text-shadow:${ELDRITCH_OUTLINE};`,
+    'warning':        `font-family:VT323,monospace;font-size:24px;color:#E3A86F;letter-spacing:2px;text-shadow:${ELDRITCH_OUTLINE};`,
+    'card':           `font-family:VT323,monospace;font-size:24px;line-height:32px;color:#E8E2CF;letter-spacing:1px;text-shadow:${ELDRITCH_OUTLINE};`,
+    'teaser':         `font-family:VT323,monospace;font-size:24px;line-height:32px;color:#9CCFC6;letter-spacing:2px;text-shadow:${ELDRITCH_OUTLINE};`,
+});
 
 export const CREDITS_THEMES = {
     safetynet: {
@@ -99,6 +120,47 @@ export const CREDITS_THEMES = {
                 footer:     name.toUpperCase(),
                 ticker:     `██ ${ticker.join(' ██ ')} ██`,
                 mapLabel:   'BREAK ESCAPE // INCIDENT REVIEW',
+            };
+        },
+    },
+
+    eldritch: {
+        // The Eldritch Hacker close: credits roll over a night sea (eldritch-sea.js, drawn by
+        // eldritch-sea-view.js) in place of the visualiser. No panels, stamps, map, ticker, matrix
+        // rain or logo (bond-visualiser.css .bv-eldritch). modes keeps one entry so code that reads
+        // it still works; nothing draws it while scene is 'sea'.
+        modes:         ['wave'],
+        scene:         'sea',
+        matrixChars:   ' ',
+        logo:          'none',
+        centreLabel:   '',
+        cctvFallback:  [],
+        stamp:         false,
+        rotateOps:     false,
+        logCredits:    false,
+        logMessages:   [['> THE TIDE TURNS', '']], // never shown (no log tick runs), but never empty
+        // The label plate sits high, in the sky above the horizon, so the sea shows under it
+        creditsAlign:  'flex-start',
+        creditStyles:  ELDRITCH_STYLES,
+        trackLabel: () => ({ label: 'MUSIC:', detail: 'CLOSING THEME' }),
+        overlay: ({ missionName }) => {
+            const name = ((missionName || '').trim() || 'BREAK ESCAPE').toUpperCase();
+            return {
+                heading:    name,
+                subheading: '',
+                liveBadge:  '',
+                badge:      '',
+                scene:      ['', ''],
+                status:     '',
+                phase:      ['', ''],
+                leftTitle:  '',
+                logTitle:   '',
+                logFirst:   '',
+                rightTitle: '',
+                rows:       [],
+                footer:     '',
+                ticker:     '',
+                mapLabel:   '',
             };
         },
     },

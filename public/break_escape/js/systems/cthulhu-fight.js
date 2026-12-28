@@ -16,7 +16,12 @@
  *
  * Post helps come from owned lamp globals (v_lamp_<post> == 'green'): sonar (early call before each sinking),
  * lookout (side call for an off-screen slam), engine (shorter run-up), wheel (shorter coming about), radio (the
- * foghorn drives back the first slam that would land, once per fight).
+ * foghorn drives back the first slam that would land, once per fight). Obeying the sonar call always works: a ram
+ * begun in the high after this cycle's call counts as begun once he began to sink (it waits for the low, and slams
+ * are called off the same way). A ram before the call is judged as before.
+ *
+ * Opt-in postLamps ({ <post>: object id or { object, dx, dy } }) draws a small lamp on each named post, lit while
+ * that post helps (systems/post-lamps.js, loaded only then). Without it nothing is drawn.
  *
  * Time: the fight keeps its own clock. It stands still while anything covers the screen (isCovered below) and for
  * COVER.graceMs after, and slams already warned are called off, so nothing lands behind a chat, the brief or a menu.
@@ -26,7 +31,8 @@
  * fake clock without Phaser. Pure maths at the top.
  *
  * Callout keys (cthulhuFight.callouts, each a string or { speaker, text }; a missing key is silent): miss, sonar,
- * lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, and in the ending ending_mist (beat 2 starts: the fog
+ * lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, respawn (the cycle starts again after a knock-out: in the
+ * page, or on the load a KO Respawn makes, once), and in the ending ending_mist (beat 2 starts: the fog
  * goes back into the doorway), ending_reform (beat 3 starts: he re-forms) and ending_shut (beat 3 at BEAT3.shut: the
  * pillars have closed on him). Each ending line is said once per page load, though leaving the room replays the ending.
  */
@@ -58,6 +64,8 @@ export const FIGHT_DEFAULTS = Object.freeze({
     globals: Object.freeze({ turned: 'v_turned', riseSeen: 'v_rise_seen', rams: 'v_rams', down: 'v_cthulhu_down' }),
     lamps: Object.freeze({ sonar: 'v_lamp_sonar', lookout: 'v_lamp_lookout', engine: 'v_lamp_engine', wheel: 'v_lamp_wheel', radio: 'v_lamp_radio' }),
     lampGreen: 'green',
+    // Opt-in: a lamp drawn on each named post (systems/post-lamps.js), lit while that post helps. By post: { object, dx, dy }.
+    postLamps: Object.freeze({}),
     // Words: all from the scenario. { speaker, text } or a plain string; a missing one says nothing.
     callouts: Object.freeze({}),
     labels: Object.freeze({ fullAhead: 'Full ahead', comingAbout: 'Coming about' }),
@@ -77,6 +85,18 @@ const POSTS = ['sonar', 'lookout', 'engine', 'wheel', 'radio'];
 
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+/** postLamps entries: a post's object id, or { object, dx, dy } (world px from the post's top centre). Unknown posts drop. */
+function postLampsOf(raw) {
+    const out = {};
+    for (const [post, v] of Object.entries(obj(raw))) {
+        if (!POSTS.includes(post)) continue;
+        const e = typeof v === 'string' ? { object: v } : obj(v);
+        if (typeof e.object !== 'string' || !e.object) continue;
+        out[post] = { object: e.object, dx: Math.round(num(e.dx, 0)), dy: Math.round(num(e.dy, 0)) };
+    }
+    return out;
+}
 
 /** The block merged over the defaults, numbers checked. Null when the block has no room. */
 export function resolveFightConfig(raw) {
@@ -105,6 +125,7 @@ export function resolveFightConfig(raw) {
         globals: strs(D.globals, r.globals),
         lamps: strs(D.lamps, r.lamps),
         lampGreen: typeof r.lampGreen === 'string' ? r.lampGreen : D.lampGreen,
+        postLamps: postLampsOf(r.postLamps),
         callouts: { ...obj(r.callouts) },
         labels: strs(D.labels, r.labels),
         sounds: strs(D.sounds, r.sounds)
@@ -239,6 +260,7 @@ function defaultEnv(scene) {
         // the difficulty the rest of combat uses (the Story toggle, else the scenario's)
         story: () => (w.npcHostileSystem?.fightDifficulty ? w.npcHostileSystem.fightDifficulty() === 'story' : w.beStoryMode === true),
         reducedMotion: () => { try { return w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; } },
+        respawned: () => w.loadIsRespawn === true,   // this page load is a KO Respawn's
         playSound: (key) => { try { w.soundManager?.play?.(key); } catch (e) { /* no sound */ } },
         shake: () => {},
         onScreen: () => true,
@@ -271,6 +293,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let rams = 0;
     let helps = {};
     let atWheel = null;     // { x, y } where the wheel was taken
+    let pendingWheel = null; // a wheel tap between the turn and the cycle's start, taken when it starts
     let runUp = null;       // { at, ms, startState }
     let comeAboutUntil = 0;
     let slams = [];         // { warnAt, x, y, side }
@@ -279,6 +302,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let freeUsed = false;
     let hornUsed = false;
     let sonarCalled = false;
+    let respawnSeen = false;  // the Respawn load's callout is said once
     let endEmitted = false;
     let beat = 0;
     let combatHidden = false;
@@ -339,6 +363,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         slams = [];
         runUp = null;
         atWheel = null;
+        pendingWheel = null;
         env.hold(false);
         try { ui.hideButton(); } catch (e) { /* none */ }
         beat = 1;
@@ -373,7 +398,21 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             enter(S.RISE, cfg.ms.rise);
             return;
         }
+        const back = !respawnSeen && env.respawned?.() === true;
+        respawnSeen = true;
         resume();
+        takePendingWheel();
+        if (back) say('respawn');
+    };
+
+    /** A wheel tap made before the cycle started counts if the player is still there. */
+    const takePendingWheel = () => {
+        const tap = pendingWheel;
+        pendingWheel = null;
+        const p = env.player();
+        if (!tap || !p || Math.hypot(p.x - tap.x, p.y - tap.y) > cfg.wheelLeavePx) return;
+        atWheel = tap;
+        log.push({ t: now(), what: 'wheel' });
     };
 
     const endRise = () => {
@@ -383,6 +422,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         height = 0;
         firstHigh = false;   // after the rise the normal high follows
         enter(S.FLAT, cfg.ms.flat);
+        takePendingWheel();
     };
 
     const suspend = () => {
@@ -391,6 +431,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         slams = [];
         runUp = null;
         atWheel = null;
+        pendingWheel = null;
         if (state !== S.DOWN) state = S.IDLE;
         shown = false;
         view?.setVisible?.(false);
@@ -401,9 +442,15 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     // ---- the ram --------------------------------------------------------------------------------------------------
 
     const onWheel = () => {
-        if (!CYCLE.has(state) || env.room() !== cfg.room) return false;
+        if (env.room() !== cfg.room) return false;
         const p = env.player();
         if (!p) return false;
+        // The turn is in but the fight has not started (the grace after the captain's chat): keep the tap.
+        if (state === S.IDLE && env.readGlobal(cfg.globals.turned) === true && env.readGlobal(cfg.globals.down) !== true) {
+            pendingWheel = { x: p.x, y: p.y };
+            return true;
+        }
+        if (!CYCLE.has(state)) return false;
         if (atWheel && env.byKey() === true) return onFullAhead();   // E again at the wheel: the keyboard's Full ahead
         atWheel = { x: p.x, y: p.y };
         log.push({ t: now(), what: 'wheel' });
@@ -413,17 +460,21 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     // Not while he rears or rises: that ram could only miss, and would hold the player under a slam already warned.
     const canRam = () => !frozen && !!atWheel && !runUp && CYCLE.has(state) && state !== S.RECOIL && state !== S.RISING && now() >= comeAboutUntil;
 
+    /** The state a ram counts as begun in: a ram begun in the high after this cycle's sonar call counts as sinking. */
+    const startOf = (r) => (r.startState === S.HIGH && r.cued ? S.SINKING : r.startState);
+
     const onFullAhead = () => {
         if (!canRam()) return false;
         const ms = runUpMs();
-        runUp = { at: now(), ms, startState: state };
+        runUp = { at: now(), ms, startState: state, cued: state === S.HIGH && sonarCalled };
         env.hold(true);
-        // Committing once he began to sink throws off every slam already telegraphed.
-        if (state === S.SINKING || state === S.LOW) { for (const s of slams) view?.slamCancel?.(s); slams = []; }
+        // Committing once he began to sink (or on the sonar's call) throws off every slam already telegraphed.
+        const from = startOf(runUp);
+        if (from === S.SINKING || from === S.LOW) { for (const s of slams) view?.slamCancel?.(s); slams = []; }
         sound('roar');
         if (!reduced()) env.shake(2, ms);
         view?.runUp?.(true);
-        log.push({ t: now(), what: 'runup', state, ms });
+        log.push({ t: now(), what: 'runup', state, ms, cued: runUp.cued });
         return true;
     };
 
@@ -431,7 +482,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const r = runUp;
         runUp = null;
         view?.runUp?.(false);
-        if (ramHits(r.startState, state)) {
+        if (ramHits(startOf(r), state)) {
             rams += 1;
             env.writeGlobal(cfg.globals.rams, rams);
             log.push({ t: now(), what: 'hit', rams });
@@ -539,6 +590,8 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const t0 = now();
         const inRoom = env.room() === cfg.room;
         if (!inRoom) {
+            pendingWheel = null;
+            try { ui.hideCallout?.(); } catch (e) { /* none */ }   // no line lies over what opens next
             if (state !== S.IDLE && state !== S.DOWN) suspend();
             else if (state === S.DOWN && shown) { shown = false; view?.setVisible?.(false); }   // the view puts the camera back
             return;
@@ -577,7 +630,13 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             return;
         }
         if (wait) { try { ui.hideButton(); } catch (e) { /* none */ } return; }
-        if (state === S.KO) { resume(); return; }
+        if (state === S.KO) {
+            // All rams landed before the knock-out: play the ending, never a new cycle.
+            if (rams >= cfg.rams) { view?.damage?.(2); setCombatHidden(true); toEnding(); return; }
+            resume();
+            say('respawn');
+            return;
+        }
 
         // Off the wheel once the player has walked away from it.
         const p = env.player();
@@ -602,14 +661,15 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         }
 
         // The run-up's impact.
-        // A ram begun as he sinks counts only once he is low: the impact waits for that.
-        const holding = runUp && runUp.startState === S.SINKING && state === S.SINKING;
+        // A ram begun as he sinks (or on the sonar's call, still high) counts only once he is low: the impact waits.
+        const from = runUp ? startOf(runUp) : null;
+        const holding = from === S.SINKING && (state === S.SINKING || state === S.HIGH);
         if (runUp && !holding && t0 - runUp.at >= runUp.ms) resolveRam();
         if (state === S.ENDING) return;
 
         // Slams: warnings in the low window, each landing slamWarn ms later (a telegraphed one still lands after it).
         const tNow = t0 - stateAt;
-        const hitBound = runUp && (runUp.startState === S.SINKING || runUp.startState === S.LOW);
+        const hitBound = runUp && (from === S.SINKING || from === S.LOW);
         if (state === S.LOW && !hitBound) {
             const times = slamWarnTimes(cfg.ms, stateMs, cfg.slam.perWindow);
             if (lowSlamsWarned < times.length && tNow >= times[lowSlamsWarned]) warnSlam();
@@ -706,8 +766,10 @@ export async function installCthulhuFight(scene) {
     let shutDown = false;
     let cleanup = null;
     scene.events.once('shutdown', () => { shutDown = true; cleanup?.(); });
-    const [{ createCthulhuView }, { createFightUi }, gw, kb] = await Promise.all([
-        import('./cthulhu-view.js'), import('./cthulhu-fight-ui.js'), import('./global-writer.js'), import('../utils/knockback.js')
+    const wantLamps = Object.keys(cfg.postLamps).length > 0;
+    const [{ createCthulhuView }, { createFightUi }, gw, kb, lampMod] = await Promise.all([
+        import('./cthulhu-view.js'), import('./cthulhu-fight-ui.js'), import('./global-writer.js'), import('../utils/knockback.js'),
+        wantLamps ? import('./post-lamps.js') : null
     ]);
     if (shutDown) return null;   // the scene closed while the modules loaded
     let fight = null;
@@ -726,7 +788,8 @@ export async function installCthulhuFight(scene) {
         ui,
         view
     }, scene);
-    const onUpdate = () => fight.tick();
+    const lamps = lampMod ? lampMod.createPostLamps(scene, cfg, { readGlobal: (n) => gw.readGlobal(n) }) : null;
+    const onUpdate = () => { fight.tick(); try { lamps?.tick(); } catch (e) { /* the lamps only */ } };
     scene.events.on('update', onUpdate);
     document.addEventListener('keydown', onKey, true);
     const hides = (target) => fight.hidesPrompt(target);
@@ -738,6 +801,7 @@ export async function installCthulhuFight(scene) {
         if (window.__worldPromptHidden === hides) delete window.__worldPromptHidden;
         if (window.cthulhuFight === fight) delete window.cthulhuFight;
         fight.destroy();
+        lamps?.destroy();
     };
     return fight;
 }

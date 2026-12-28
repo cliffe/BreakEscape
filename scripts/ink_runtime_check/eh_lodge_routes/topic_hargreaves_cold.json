@@ -1,0 +1,9 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"hargreaves, topic mode, Cold: small talk and Ask about hide; the relic ask and the exit stay"},
+ {"set":{"ded_l_hargreaves_influence":-45,"ded_l_hargreaves_cold":true}},
+ {"talk":"hargreaves","knot":"hub","picks":[]},
+ {"said":["[choice] Can I look out for anything for you tonight?","[choice] I'll let you get back to it."],
+  "notSaid":["[choice] What are you studying?","[choice] Ask about...","tote"]},
+ {"maxRun":9}
+]}

@@ -38,7 +38,7 @@ test('a whole evening: sea, unease, dread, the rite, dread, unease, one switch e
   e.fire('npc_hostile_state_changed', { isHostile: true });
   e.fire('all_hostiles_ko');
   assert.deepEqual(e.s.switches, ['eh_sea', 'eh']);
-  e.set('pq_all_revealed', true);
+  e.set('pq_last_bell', true);
   e.fire('all_hostiles_ko');
   e.set('lodge_gone_below', true);
   e.set('pq_seal', true);
@@ -72,7 +72,7 @@ test('the last opponent falling only ends the threat music', () => {
 });
 
 test('a reload starts one list, the right one, in every state', () => {
-  const RITE = ['doom_threshold_rite', 'pq_all_revealed', 'pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale'];
+  const RITE = ['doom_threshold_rite', 'pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale'];
   const starts = g => { const e = evening(g); e.load(); return e.s.switches; };
   assert.deepEqual(starts({}), ['eh_sea']);
   assert.deepEqual(starts({ lodge_inside: true }), ['eh']);

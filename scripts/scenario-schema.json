@@ -288,8 +288,8 @@
     },
     "creditsTheme": {
       "type": "string",
-      "enum": ["safetynet", "cyber"],
-      "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. Each theme sets which visualiser modes are enabled."
+      "enum": ["safetynet", "cyber", "eldritch"],
+      "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. 'eldritch' (Eldritch Hacker) rolls the credits over a pixel-art night sea that ebbs with the music, headed by the mission name (or the credits entry's headerText), with no panels, stamps, map, ticker, matrix rain or logo. Each theme sets which visualiser modes are enabled."
     },
     "creditsOverlay": {
       "type": "object",
@@ -1188,9 +1188,22 @@
           "additionalProperties": false
         },
         "lampGreen": { "type": "string" },
+        "postLamps": {
+          "type": "object",
+          "description": "Opt-in (systems/post-lamps.js): a small pixel-art lamp drawn on each named post's object, lit green while that post helps (its lamps global equals lampGreen), unlit and dark otherwise. Each entry is the post's object id in the fight room, or { object, dx, dy } to move the lamp from the object's top centre (world px). Absent: no lamps.",
+          "properties": {
+            "sonar": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "lookout": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "engine": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "wheel": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "radio": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
         "callouts": {
           "type": "object",
-          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
+          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, respawn (the cycle starts again after a knock-out and Respawn), ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
           "properties": {
             "miss": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "sonar": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
@@ -1200,6 +1213,7 @@
             "hit1": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit2": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit3": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "respawn": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "ending_mist": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "ending_reform": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "ending_shut": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] }
@@ -7184,6 +7198,22 @@
             "openSides": { "type": "array", "items": { "type": "string", "enum": ["north", "south", "east", "west"] }, "uniqueItems": true },
             "backdrop": { "type": "string", "minLength": 1 },
             "joinFeatherPx": { "type": "number", "minimum": 0 },
+            "surround": {
+              "type": "array",
+              "description": "At most 8 layers are drawn (the validator warns beyond that). Painted scenery beyond the open sides (systems/outdoor-surround.js), drawn behind every room at native size, listed back to front. x and y are tiles from the room's top-left (negative or fractional allowed). parallax 0 (default, fixed to the ground) to 0.3 (furthest): the layer shifts up to 48 px each way on whole pixels (a big room scales all its parallax values down to stay within that), so moving art needs 48 px spare on each edge. image is a preloaded texture key or an image() in an art set. Needs at least one open side.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "image": { "type": "string", "minLength": 1 },
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "parallax": { "type": "number", "minimum": 0, "maximum": 0.3 },
+                  "_comment": { "type": "string" }
+                },
+                "required": ["image", "x", "y"],
+                "additionalProperties": false
+              }
+            },
             "_comment": { "type": "string" }
           },
           "additionalProperties": false
