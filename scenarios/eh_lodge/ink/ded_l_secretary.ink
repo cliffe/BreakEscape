@@ -178,7 +178,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
     ~ se_influence(5, "talk")
 }
 Siobhan Doyle: One door system, and a volunteer who installed it himself.
-Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
+Siobhan Doyle: Gwen's doing the raffle, and the forum password hasn't changed since dial-up. It's a normal Members' Night.
 Siobhan Doyle: My badge stays on its lanyard all night. It's what opens the door log in the office.
 -> hub.topics
 
