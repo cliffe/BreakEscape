@@ -448,5 +448,21 @@ module BreakEscape
       skip "only the last catch changes: #{extra.sort.join(', ')}" if extra.any?
       assert_empty extra
     end
+
+    test 'the promenade is a story door that going below opens, by the bed and by a full storm' do
+      { 'last_bell' => ->(game) { game.player_state['globalVariables']['pq_last_bell'] = true },
+        'tide' => ->(game) { game.define_singleton_method(:deduction_tide_full?) { true } } }.each do |way, end_night|
+        game = create_game(seeds.first)
+        assert_equal 'story', game.scenario_data['rooms']['promenade']['lockType']
+        assert_equal false, game.validate_unlock('door', 'promenade', nil, 'password'), 'shut before the night ends'
+
+        end_night.call(game)
+        assert_equal way, game.do_deduction_go_below![:body][:trigger]
+
+        reloaded = Game.find(game.id)
+        assert_includes reloaded.player_state['unlockedRooms'], 'promenade', way
+        assert_equal false, reloaded.filtered_scenario_for_bootstrap.dig('rooms', 'promenade', 'locked'), "#{way}: open after a reload"
+      end
+    end
   end
 end

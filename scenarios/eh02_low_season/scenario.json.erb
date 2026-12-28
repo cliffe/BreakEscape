@@ -33,8 +33,6 @@ v_store_code   = v_code.call
 # Account words for the two computer break-ins; no note shows them (the laptop routes go round them).
 v_rhys_cam     = v_word.call
 v_colin_finder = v_word.call
-# The promenade is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
-v_promenade    = SecureRandom.hex(8)
 
 v_night = [{ 'condition' => 'globalVars.pq_finale === true', 'mode' => 'dark', 'ambient' => '#59627a' }]
 v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
@@ -1245,8 +1243,8 @@ v_objs = {
         { "x": 6.5, "y": 7, "color": "#ffd9a0", "radius": 90, "intensity": 0.5 }
       ] },
       "outdoor": { "openSides": ["east", "west"] },
-      "locked": true, "lockType": "password", "requires": <%= v_promenade.to_json %>,
-      "connections": { "south": "landing_3" },
+      "locked": true, "lockType": "story",
+      "lockedHint": "Shut for the night. Finish with the guests, go to bed in room 12, then go below from your phone.",      "connections": { "south": "landing_3" },
       "npcs": [
 <% [1, 2].each do |n| %>
         { "id": "v_deep_<%= n %>", "displayName": "Figure on the shingle", "npcType": "person",
