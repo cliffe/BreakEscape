@@ -1556,6 +1556,10 @@ export function installDeductionRuntime({
             if (typeof s !== 'string' || !suspects.includes(s) || openAccusations.has(s)) continue;
             openAccusations.set(s, Date.now());
             if (koNow(s)) { if (bodySearch) bodySearch.restore(s); else settleAfterKo(s); }
+            // Standing and calm with the accusation open: a shot answered behind a rite screen that the reload took away,
+            // so the player plays on as after its X (releaseHeldShots). With the tide standing the screen comes back and
+            // a member calmed at the fight ceiling stays calm.
+            else if (readG('doom_threshold_rite') !== true && !isLocked(s)) turnOnPlayer(s);
         }
     }
     // ---- searching the body (accusation.searchBody): the search is the settle ---------------------------
@@ -1836,8 +1840,45 @@ export function installDeductionRuntime({
         if (typeof g === 'string' && g && !isObj(answer.serverGlobals) && Number.isInteger(answer.rounds)) {
             try { window.stateSync?.applyServerWrites?.({ serverGlobals: { [g]: answer.rounds } }); } catch (e) { /* the next sync carries it */ }
         }
-        if (kase.finale !== true && !kase.closed) shotAccused(body && body.target, targetOnly ? [] : body && body.members);
+        const members = targetOnly ? [] : body && body.members;
+        // Gun fault B: answered while the rite screen is up (or still opening). The round is the server's, but nothing
+        // lands behind the screen: the answer is marked so the gun stays silent, and the accusations the server opened
+        // are held. Going below drops them (the finale counts an open accusation only for a member knocked out); the X
+        // and playing on mirrors them then, with the target turned hostile too, as he took no hit (releaseHeldShots).
+        if (riteUp()) {
+            if (kase.finale !== true && !kase.closed) holdShot(body && body.target, members);
+            return { ...answer, dropped: 'rite' };
+        }
+        if (kase.finale !== true && !kase.closed) shotAccused(body && body.target, members);
         return answer;
+    }
+    const heldShots = []; // { target, members } of shots answered behind the rite screen, until it closes
+    const riteUp = () => !!riteOpening || !!(riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen());
+    function holdShot(target, members) {
+        heldShots.push({ target, members: Array.isArray(members) ? [...members] : [] });
+        // An open still in flight may come to nothing ("Not yet", blocked for good): then nothing is up to wait for
+        const opening = riteOpening;
+        if (opening) Promise.resolve(opening).then(() => releaseHeldShots(), () => releaseHeldShots());
+    }
+    /** The rite screen is gone and the player plays on: each held shot's accusations are mirrored, once. */
+    function releaseHeldShots() {
+        if (!heldShots.length || riteUp()) return;
+        const list = heldShots.splice(0);
+        if (!installed || kase.finale === true || kase.closed || readG('pq_finale') === true) return; // went below: dropped
+        for (const { target, members } of list) {
+            shotAccused(target, members);
+            if (typeof target !== 'string' || !openAccusations.has(target)) continue;
+            turnOnPlayer(target);
+        }
+    }
+    /** A calm, standing accused turns hostile as a punched one does (the reload seed and the held shot's target). */
+    function turnOnPlayer(s) {
+        try {
+            if (!hostileNow(s) && !koNow(s)) {
+                window.npcHostileSystem?.setNPCHostile?.(s, true);
+                window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+            }
+        } catch (e) { /* the accusation stands either way */ }
     }
     function shotAccused(target, members) {
         const named = [target, ...(Array.isArray(members) ? members : [])];
@@ -2674,7 +2715,11 @@ export function installDeductionRuntime({
                 onRestart: restart,
                 confirm: window.gameConfirm,
                 // The go-below effects wait for the screen to close, so the scene is already running when doors open
-                onClose: () => { const tail = afterRiteClose; afterRiteClose = null; if (tail) tail(); }
+                onClose: () => {
+                    const tail = afterRiteClose; afterRiteClose = null;
+                    if (tail) tail();
+                    releaseHeldShots(); // a shot held behind the screen: dropped below, a fight on the X
+                }
             });
         } catch (e) {
             console.warn('[deduction] rite screen failed:', e);

@@ -429,6 +429,26 @@ test('not_dealt: no shot on screen or heard, no line from the gun, the round kep
     delete window.eventDispatcher;
 });
 
+// Gun fault B: an answer that came back with the rite screen up (deduction-runtime.js shot() marks it dropped): the
+// round is the server's, but nothing lands behind the screen, so no knock-out reaches what the finale counts.
+test('a shot answered behind the rite screen lands nothing and is not heard; the rounds still follow the server', async () => {
+    const sounds = [];
+    const { handle, down, said, globals } = live({ suspects: ['member'], sprites: [sprite('member', 100)],
+        answer: () => { globals.bs_rounds = 5; return { ok: true, rounds: 5, dropped: 'rite' }; } });
+    window.soundManager = { play: (k) => sounds.push(k) };
+    const shotEvents = [];
+    window.eventDispatcher = { emit: (name) => shotEvents.push(name) };
+    handle.draw();
+    handle.handleTap(100, 120, { people: [sprite('member', 100)] });
+    await settle();
+    assert.equal(down.size, 0);
+    assert.deepEqual(said, []);
+    assert.equal(sounds.includes('revolver_shot'), false);
+    assert.deepEqual(shotEvents, []);
+    assert.equal(handle.rounds(), 5);
+    delete window.eventDispatcher;
+});
+
 test('empty: a dry click and "Empty.", and no request', async () => {
     const { handle, said, rt } = live({ hostile: ['h'], sprites: [sprite('h', 200)], rounds: 0 });
     handle.draw();

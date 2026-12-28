@@ -561,7 +561,10 @@ export function installPlayerGun(scene, deps = {}) {
             // not_dealt: the case file has already said the accusation's own refusal line (deduction-runtime.js shot())
             onRefused: (reason) => { if (reason !== 'not_dealt') say(MSG.refused[reason] || MSG.refused.bad_target); },
             onLost: () => say(MSG.lost),
-            onHit: () => {
+            onHit: (_target, answer) => {
+                // Answered behind the rite screen (deduction-runtime.js shot()): the server took the round, but nothing
+                // lands, sounds or is seen; the runtime holds the accusation until the screen closes
+                if (answer?.dropped === 'rite') return;
                 lastShotAt = now();
                 // Seen fight (fight-witness.js): only when the scenario opts in; it skips the finale and tide creatures
                 try { w.fightWitness?.shot?.(npc); } catch (e) { /* the shot stands */ }
