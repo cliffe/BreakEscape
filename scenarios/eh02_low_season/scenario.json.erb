@@ -1023,7 +1023,30 @@ v_objs = {
     v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch, with a small lock on the door.',
                [v_mark_note.call('lorna', 'The delivery book')], v_key_lock.call('hatch_key', v_hatch_pins)),
     v_box.call('safe', 'water_crates', 'Water crates', 'eh_lodge_crate', 6.8, 7.4, 'Crates of bottled water, delivered this week.', [])
-      .merge('emptyText' => 'Bottles of Harbour Spring water, the caps all sealed.'),
+      .merge('emptyText' => 'Bottles of Harbour Spring water, the caps all sealed.',
+             'affordance' => { 'satisfies' => ['samples'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
+                               'useFrom' => { 'dx' => -1, 'dy' => 0 }, 'seat' => 'stand' }),
+    # Office life (OB2): the kitchen is where everyone eats, drinks and warms up (the staff room is locked, so Lorna and
+    # the housekeeper use it too). The kettle and radiator claim the map's own; there is no stove art, so the fridge
+    # feeds and the radiator warms. Stand cells sit below the back counter, clear of both door columns.
+    v_at.call({ 'type' => 'kettle1', 'id' => 'kitchen_kettle', 'name' => 'Kettle', 'takeable' => false, 'sprite' => 'kettle1',
+                'observations' => 'The kitchen kettle, with a tray of mugs beside it.',
+                'affordance' => { 'satisfies' => %w[thirst caffeine], 'restores' => 60, 'useSeconds' => 40, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0.2, 'dy' => 1.5 }, 'seat' => 'stand' } }, 0, 0)
+      .merge('position' => 'as-type:kettle'),
+    v_at.call({ 'type' => 'qdc_fridge1', 'id' => 'kitchen_fridge', 'name' => 'Fridge', 'takeable' => false, 'sprite' => 'qdc_fridge1',
+                'observations' => 'The kitchen fridge. Milk, cheese, and a plate of sandwiches under film.',
+                'affordance' => { 'satisfies' => ['hunger'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 1.5 }, 'seat' => 'stand' } }, 5.0, 0.5),
+    v_at.call({ 'type' => 'uni_radiator1', 'id' => 'kitchen_radiator', 'name' => 'Radiator', 'takeable' => false, 'sprite' => 'uni_radiator1',
+                'observations' => 'An old radiator, ticking as it warms up.',
+                'affordance' => { 'satisfies' => ['warmth'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 2,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'stand' } }, 0, 0)
+      .merge('position' => 'as-type:uni_radiator'),
+    v_at.call({ 'type' => 'notes', 'id' => 'kitchen_stool', 'name' => 'Kitchen stool', 'takeable' => false, 'sprite' => 'eh_lodge_stool',
+                'observations' => 'A spare stool by the table.',
+                'affordance' => { 'satisfies' => %w[rest social], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 0.3 }, 'seat' => 'stay' } }, 6.0, 3.5),
     # Zadok's seat. After the last bell he has gone home (Z8, unvoiced text).
     v_at.call({ 'type' => 'notes', 'id' => 'zadok_seat', 'name' => "Zadok's stool", 'takeable' => false, 'sprite' => 'eh_lodge_stool',
                 'observations' => "Old and wobbly. Nobody else sits on it.",
@@ -1053,7 +1076,17 @@ v_objs = {
     # Break-in (Lorna): her staff locker. The spare key hangs on the back-office board; a pick opens it too.
     v_break_in.call('lorna_locker', "Lorna's locker", 'eh_locker', 7.6, 2.2,
                     "A staff locker with Lorna's name on a strip of tape. It takes a small key.",
-                    v_key_lock.call('locker_key', v_locker_pins))
+                    v_key_lock.call('locker_key', v_locker_pins)),
+    # Office life (OB2): the housekeeper's laundry, on the floor below the shelves, clear of the east door and of the
+    # cupboard, finder and locker in front of them.
+    v_at.call({ 'type' => 'dishwasher1', 'id' => 'laundry_washer', 'name' => 'Washing machine', 'takeable' => false, 'sprite' => 'dishwasher1',
+                'observations' => 'A washing machine, halfway through a load of towels.',
+                'affordance' => { 'satisfies' => ['laundry'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 1.0, 'dy' => 0 }, 'seat' => 'stand' } }, 2.2, 3.9),
+    v_at.call({ 'type' => 'linen_cart1', 'id' => 'laundry_linen', 'name' => 'Linen cart', 'takeable' => false, 'sprite' => 'linen_cart1',
+                'observations' => 'Clean sheets and towels, folded and stacked.',
+                'affordance' => { 'satisfies' => ['laundry'], 'restores' => 60, 'useSeconds' => 45, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => -1.2, 'dy' => 0 }, 'seat' => 'stand' } }, 5.8, 3.9)
   ],
   'staff_room' => [
     v_small_key.call('hatch_key', 'Small key on a nail', v_hatch_pins, 'A small key on a nail, with a paper tag: HATCH.', 6.2, 7)
@@ -1274,6 +1307,7 @@ end
         <%= v_lantern.call('lantern_landing_1_w', 'to the lobby', 1.1, 3.05).to_json %>,
         <%= v_lantern.call('lantern_landing_1_e', 'further along the Landing', 8.15, 3.05).to_json %>,
         { "type": "safe", "id": "hk_trolley", "name": "Housekeeping trolley", "takeable": false, "sprite": "cleaning_trolley1", "position": { "x": 6, "y": 3 }, "locked": false,
+          "affordance": { "satisfies": ["rooms"], "restores": 60, "useSeconds": 40, "capacity": 1, "useFrom": { "dx": -1, "dy": 0 }, "seat": "stand" },
           "observations": "The housekeeper's trolley. The drawer is not locked.",
           "contents": [
             { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
