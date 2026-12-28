@@ -118,6 +118,7 @@ option only while a matching item is present (section 5.2).
 | `needsSpeed` | Walk speed for needs moves (px/s). Default `behavior.patrol.speed`, else 80 |
 | `needsRooms` | Room leash, allow list: the only rooms this NPC's needs use objects in or walk through. The home room is always allowed. Fixed per NPC (no global conditions) |
 | `needsAvoidRooms` | Room leash, deny list: rooms its needs never use or cross, even as a short cut; it goes round or waits. May not list the home room |
+| `needsMinHomeS` | 0 to 300, default off. After a job (any kind), no new need is picked until the NPC has reached home and stood there this many seconds of the needs clock; an urgent need waits too. Not held: a dropped-food lure, sent visits, mends, a borrowed PC, a mapping that sets a need to urgent, suspend and resume, interests and print errands. A turn-back's fallback to another source is part of the same trip |
 | `awayTiming` | `{minSeconds, warnLeadSeconds}`: a real leave lasts at least `minSeconds`; `npc_return_warning:<id>` fires `warnLeadSeconds` before the return (5.12) |
 
 **Room leash and private objects (slice 2a, built 2026-11-06).** Room field `needsPrivateTo: [npcIds]`
@@ -1115,7 +1116,8 @@ elsewhere, and someone may mend it. The block sits inside `affordance`, so it su
 | `mend.by` | An NPC id, a list of ids (may include `"player"`), `"player"`, or `"never"` (alone; also the default) |
 | `mend.seconds` | 1 to 60: the mender's time at the object (default 20) |
 | `mend.afterSeconds` | 0 to 3600: delay before the mender is sent (default 30) |
-| `mend.label`, `result`, `detail`, `needsItem`, `missingText` | The player's mend entry, when `by` includes `"player"` |
+| `mend.label`, `detail`, `needsItem`, `missingText` | The player's mend entry, when `by` includes `"player"` |
+| `mend.result` | Shown after the player mends; said by an NPC mender on finishing, if the player can hear them |
 
 **State** is the global `<id>_spoiled`, declared `false` in `globalVariables`. A mapping may spoil or
 mend with `setGlobal` on it, and the state comes back after a reload. A reload is quiet: no event
@@ -1130,11 +1132,12 @@ their reaction is that one try. Whoever finds it spoiled turns back with reason 
 the next source or parks. Mending wakes parked needs.
 
 **Menders.** After `afterSeconds`, the first mender in `by` who is registered and available is sent
-on a `mend` visit, and writes the global back to `false`. A mender who is away, knocked out or gone
-leaves it spoiled; the engine retries every 60 s of needs clock. A dropped visit (no route, room
-forbidden) passes to the next in `by`; when none is left to try, the list starts again after 5
-minutes. A mender knocked out or hidden with a visit still to do does not hold up the next, whose
-sending cancels it. A mend by the player or a script cancels the mender's visit. A mender needs `needs` or
+on a `mend` visit, showing a toolbox (`npc-upkeep.png`; override with `actionIcons.mend`), and
+writes the global back to `false`. A mender who is away, knocked out or gone leaves it spoiled; the
+engine retries every 60 s of needs clock. A mender who becomes unavailable (knocked out, hidden)
+drops the visit without that counting against them. A visit that fails (no route, room forbidden)
+passes to the next in `by`. Only when every listed mender has failed does the list wait 5 minutes;
+a single failure is also forgotten after 5 minutes. A mend by the player or a script cancels the mender's visit. A mender needs `needs` or
 `interests`, and their room rules (`needsRooms`, `needsAvoidRooms`, private rooms) still apply.
 There is no role form of `by`: NPC `role` is server-only, so list the ids.
 

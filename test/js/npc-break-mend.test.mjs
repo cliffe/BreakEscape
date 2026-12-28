@@ -330,7 +330,7 @@ test('an unavailable mender does not hold up the next; on recovery only one mend
         const dan = o.sys.states.get('dan'), sue = o.sys.states.get('sue');
         assert.equal(dan.visits.length, phase === 'queued' ? 1 : 0, phase);
         o.unavailable.add('dan');
-        o.ticks(phase === 'queued' ? secs(62) : 2);   // queued: at the next retry
+        o.ticks(2);   // passed on at once, queued or under way
         assert.equal(sue.job?.visit?.kind, 'mend', phase);
         o.unavailable.delete('dan');
         o.sys._reachable = reach;
@@ -341,4 +341,170 @@ test('an unavailable mender does not hold up the next; on recovery only one mend
         o.ticks(secs(25));
         assert.deepEqual(o.emitted('object_mended:').map(e => e.data.by), ['sue'], phase);
     }
+});
+
+// ── fixes after the live proof ──
+
+const S = 1000 / NEEDS_TICK_MS;   // ticks per second of needs clock
+const mendStarts = (o, id) => sent(o, id);
+const dan = { pos: { x: 500, y: 500 }, rec: { needs: coffee(100) } };
+
+test('a sole mender knocked out for 5 s is sent again within about 60 s', () => {
+    const o = office({ dan }, { objects: [officeMachine()] });
+    o.set(true);
+    o.ticks(12 * S);
+    assert.equal(mendStarts(o, 'dan'), 1);
+    o.unavailable.add('dan');
+    o.ticks(5 * S);
+    o.unavailable.delete('dan');
+    o.ticks(62 * S);
+    assert.equal(mendStarts(o, 'dan'), 2);
+});
+
+test('a queued mend of a mender who goes unavailable is dropped, not timed out against them', () => {
+    const o = office({ dan }, { objects: [officeMachine()] });
+    o.set(true);
+    const s = o.sys.states.get('dan');
+    s.call = { phoneId: 'p', until: Infinity };   // busy: the visit stays queued
+    o.sys.enqueueVisit('dan', { kind: 'mend', at: { objectId: 'office_coffee' }, data: { objectId: 'office_coffee' } });
+    s.call = null;
+    o.unavailable.add('dan');
+    o.ticks(2);
+    assert.equal(s.visits.length, 0);
+    assert.equal(o.sys._spoil.get('office_coffee').failed, undefined);
+});
+
+test('one mender failed and one hidden: no 5 minute wait, the hidden one is sent soon after coming back', () => {
+    const o = office({ dan, sue: { ...dan, pos: { x: 600, y: 500 } } }, {
+        objects: [officeMachine({ mend: { by: ['dan', 'sue'], afterSeconds: 10 } })], unavailable: new Set(['sue']) });
+    const reach = o.sys._reachable.bind(o.sys);
+    o.sys._reachable = (s, obj) => s.npcId !== 'dan' && reach(s, obj);
+    o.set(true);
+    o.ticks(150 * S);
+    assert.equal(mendStarts(o, 'sue'), 0);
+    o.unavailable.delete('sue');
+    o.ticks(62 * S);
+    assert.equal(mendStarts(o, 'sue'), 1);
+});
+
+test('every mender failing still waits 5 minutes', () => {
+    const o = office({ dan, sue: { ...dan, pos: { x: 600, y: 500 } } }, {
+        objects: [officeMachine({ mend: { by: ['dan', 'sue'], afterSeconds: 10 } })] });
+    o.sys._reachable = () => false;
+    o.set(true);
+    const dropped = () => o.evs('visit_dropped').length;
+    for (let i = 0; i < 600 * S && dropped() < 2; i++) o.ticks(1);
+    assert.equal(dropped(), 2);
+    const tried = mendStarts(o, 'dan') + mendStarts(o, 'sue');
+    o.ticks(290 * S);
+    assert.equal(mendStarts(o, 'dan') + mendStarts(o, 'sue'), tried, 'the 5 minute wait');
+    o.ticks(80 * S);
+    assert.ok(mendStarts(o, 'dan') + mendStarts(o, 'sue') > tried);
+});
+
+test('the mender says mend.result only when the player can hear', () => {
+    for (const overheard of [true, false]) {
+        const o = office({ dan }, { objects: [officeMachine({ mend: { by: 'dan', seconds: 5, afterSeconds: 1, result: 'There. Fresh pot.' } })], hears: () => ({ overheard }) });
+        o.set(true);
+        o.ticks(3 * S);
+        assert.equal(o.sys.getState('dan').job.visitKind, 'mend');
+        o.arriveNow('dan');
+        o.ticks(6 * S);
+        assert.equal(o.globals.office_coffee_spoiled, false);
+        assert.equal(o.sys.getState('dan').talking?.line === 'There. Fresh pot.', overheard);
+    }
+});
+
+// ── needsMinHomeS ──
+
+const homer = (minHome, extra = {}) => ({ amara: { pos: { x: 100, y: 500 }, rec: { needs: coffee(), needsMinHomeS: minHome, ...extra } } });
+const uses = o => o.evs('job_start').length;
+/** A need gone urgent by decay (a scripted set would skip the hold). */
+const urge = o => { o.sys.states.get('amara').levels.caffeine = 5; };
+/** One coffee drunk, leaving Amara walking home. */
+function afterCoffee(minHome, opts) {
+    const o = office(homer(minHome), { objects: [officeMachine(null)], ...opts });
+    o.want('amara');
+    o.ticks(2);
+    o.arriveNow('amara');
+    o.ticks(11 * S);
+    assert.equal(o.sys.getState('amara').mode, 'returning');
+    return o;
+}
+const goHome = o => { o.w.pos.amara.x = 100; o.w.pos.amara.y = 500; o.sys.onArrived('amara', 'needs'); o.ticks(1); };
+
+test('needsMinHomeS: an urgent need waits while walking home and for the stay at home', () => {
+    const o = afterCoffee(30);
+    urge(o);
+    o.ticks(100 * S);
+    assert.equal(o.sys.getState('amara').job, null, 'held while returning, however long');
+    goHome(o);
+    o.ticks(29 * S);
+    assert.equal(o.sys.getState('amara').job, null, 'held at home');
+    o.ticks(2 * S);
+    assert.equal(o.sys.getState('amara').job?.targetId, 'office_coffee');
+    assert.equal(o.sys.getState('amara').parked.length, 0);
+});
+
+test('needsMinHomeS off: the next pick is on the way home', () => {
+    for (const minHome of [undefined, 0]) {
+        const o = afterCoffee(minHome);
+        urge(o);
+        o.ticks(2);
+        assert.equal(o.sys.getState('amara').job?.targetId, 'office_coffee');
+        assert.equal(o.sys.states.get('amara').homeHold, undefined);
+    }
+});
+
+test('needsMinHomeS does not hold a sent visit, a mend, a mapping set, or suspend and resume', () => {
+    const sent = afterCoffee(300);
+    sent.sys.control('amara', { visit: { objectId: 'office_coffee' } });
+    sent.ticks(2);
+    assert.equal(sent.sys.getState('amara').job?.kind, 'visit');
+
+    const mend = afterCoffee(300);
+    mend.sys.enqueueVisit('amara', { kind: 'mend', at: { objectId: 'office_coffee' }, data: { objectId: 'office_coffee' } });
+    mend.ticks(2);
+    assert.deepEqual(mend.evs('visiting').concat(mend.evs('visit_done')).map(e => e.kind)[0], 'mend');
+
+    const set = afterCoffee(300);
+    set.sys.control('amara', { set: { caffeine: 5 } });
+    set.ticks(2);
+    assert.equal(set.sys.getState('amara').job?.targetId, 'office_coffee');
+
+    const held = afterCoffee(300);
+    held.sys.control('amara', 'suspend');
+    held.sys.control('amara', 'resume');
+    urge(held);
+    held.ticks(2);
+    assert.equal(held.sys.getState('amara').job?.targetId, 'office_coffee');
+});
+
+test('needsMinHomeS does not hold a lure: dropped food', () => {
+    const food = { id: 'biscuits', x: 200, y: 500, affordance: { satisfies: 'caffeine', restores: 30, useSeconds: 5, magnet: { servings: 3 } } };
+    const o = afterCoffee(300);
+    o.w.objs.push({ roomId: "office", pickable: true, ...food });
+    assert.equal(o.sys.onItemDropped('biscuits'), true);
+    urge(o);
+    o.ticks(2 * S);
+    assert.equal(o.sys.getState('amara').job?.targetId, 'biscuits');
+});
+
+// ── the menu on a fixed object ──
+
+test('a takeable: false object gets the menu; a carried one and one with no block do not change', async () => {
+    let spoiled = false;
+    const info = { breakable: { useLabel: 'Look at it', spoil: { label: 'Tip salt in the coffee' }, mend: { by: 'player', label: 'Fit a new fuse' } }, playerMends: true };
+    const window = { npcNeedsSystem: { spoilInfo: id => (id === 'office_coffee' ? { ...info, spoiled } : null) }, inventory: { items: [] } };
+    globalThis.window = window;
+    const { objectActions } = await import('../../public/break_escape/js/systems/action-menu.js');
+    const sprite = { objectId: 'office_coffee', scenarioData: { id: 'office_coffee', type: 'coffee_station1', name: 'Office Coffee Station', takeable: false } };
+    assert.deepEqual(objectActions(sprite).map(a => a.label), ['Look at it', 'Tip salt in the coffee']);
+    spoiled = true;
+    assert.deepEqual(objectActions(sprite).map(a => a.label), ['Look at it', 'Fit a new fuse']);
+    window.inventory.items.push(sprite);
+    assert.deepEqual(objectActions(sprite), []);
+    window.inventory.items.length = 0;
+    assert.deepEqual(objectActions({ objectId: 'fridge', scenarioData: { id: 'fridge', takeable: false } }), []);
+    delete globalThis.window;
 });

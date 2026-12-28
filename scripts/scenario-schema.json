@@ -8087,6 +8087,7 @@
             ]
           }
         },
+        "needsMinHomeS": { "type": "number", "minimum": 0, "maximum": 300, "description": "NPC needs system: after a job, no new need is picked until this NPC has reached home and stood there this many seconds of the needs clock (default 0: off). An urgent need waits too. Player lures (dropped food), sent visits, mends, a borrowed PC, a mapping that sets a need urgent, and suspend and resume are not held; nor are interests and print errands." },
         "needsHome": {
           "description": "NPC needs system: where the NPC idles and returns. An object id (it stands at that object's approach cell) or a { room, x, y, facing? } tile (facing: which way a coordinate home faces, one of the 8 compass names). Default: spawn point.",
           "oneOf": [

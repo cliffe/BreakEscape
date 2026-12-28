@@ -987,6 +987,7 @@ export class NPCNeedsSystem {
         s.mode = 'idle';
         s.prevMode = null;
         s.scriptSuspended = true;
+        s.homeHold = null;
         s.holdPending = false;   // held by the script now: a later "resume" must free it
         s.atPost = false;
         s.caughtEmitted = true;   // the walk back from a scripted move is not a return to be caught at
@@ -1176,13 +1177,27 @@ export class NPCNeedsSystem {
         }
     }
 
-    /** A mend visit dropped while still spoiled: the next mender in the list is tried. */
+    /**
+     * A mend visit dropped while still spoiled: the next mender in the list is tried. One dropped
+     * because its mender became unavailable (knocked out, hidden) is no failure of theirs: they are
+     * sent again at the ordinary retry, or another mender now.
+     */
     _mendDropped(s, v, reason) {
         // Passed to another mender is no failure of this one
         const e = v?.kind === 'mend' && reason !== 'other_mender' ? this._spoil.get(v.data?.objectId) : null;
         if (!e) return;
-        (e.failed || (e.failed = new Set())).add(s.npcId);
+        if (reason !== 'unavailable' && this.isAvailable(s.npcId)) (e.failed || (e.failed = new Map())).set(s.npcId, this.clockMs);
         e.mendAt = this.clockMs;
+    }
+
+    /** A mender who becomes unavailable gives up a mend not yet started, so it cannot time out on return. */
+    _dropQueuedMends(s) {
+        for (const v of s.visits.filter(v => v.kind === 'mend')) {
+            this._mendDropped(s, v, 'unavailable');
+            this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at.objectId, reason: 'unavailable' });
+            this._emit(`npc_visit_dropped:${s.npcId}`, { npcId: s.npcId, kind: v.kind, at: { ...v.at }, data: v.data, reason: 'unavailable' });
+        }
+        s.visits = s.visits.filter(v => v.kind !== 'mend');
     }
 
     /**
@@ -1218,8 +1233,8 @@ export class NPCNeedsSystem {
     /**
      * Each tick with a spoiled object: after afterSeconds, queue a `mend` visit for the first mender
      * who is registered and available. A mender away, knocked out or gone just leaves it spoiled;
-     * retried every MEND_RETRY_MS. A dropped visit passes to the next mender; when none of the list
-     * is left to try, it starts again after MEND_FAIL_WAIT_MS. One spoiled before a reload is picked up when it is first seen
+     * retried every MEND_RETRY_MS. A dropped visit passes to the next mender; when every one of the
+     * list has failed, it starts again after MEND_FAIL_WAIT_MS. One spoiled before a reload is picked up when it is first seen
      * (a pick reads it, or any object list is read), not by a scan of its own.
      */
     _tickSpoiled() {
@@ -1234,9 +1249,12 @@ export class NPCNeedsSystem {
             if (!ids.length) { e.mendAt = Infinity; continue; }
             // One already sent holds the others back only while able to go (a chat only delays them)
             if (ids.some(n => this.states.has(n) && this.isAvailable(n) && this._mending(this.states.get(n), id))) continue;
+            // A failure is forgotten after the wait, so a list with one long away still retries the rest
+            for (const [n, at] of e.failed || []) if (this.clockMs - at >= MEND_FAIL_WAIT_MS) e.failed.delete(n);
             const who = ids.find(n => !e.failed?.has(n) && this.states.has(n) && this.isAvailable(n) && this.world.npcPos(n));
             if (!who) {
-                if (e.failed?.size) { e.failed.clear(); e.mendAt = this.clockMs + MEND_FAIL_WAIT_MS; }
+                // The long wait only when every mender has failed; one merely unavailable is retried
+                if (ids.every(n => e.failed?.has(n))) { e.failed.clear(); e.mendAt = this.clockMs + MEND_FAIL_WAIT_MS; }
                 continue;
             }
             const secs = Number(b.mend?.seconds);
@@ -1627,6 +1645,8 @@ export class NPCNeedsSystem {
             if (cmd === 'resume') this._saveHold(npcId, false);
             return false;
         }
+        // needsMinHomeS does not outlast a suspend or a resume
+        if (cmd === 'suspend' || cmd === 'suspend_at_post' || cmd === 'resume') s.homeHold = null;
         if (cmd === 'suspend_at_post') {
             this._saveHold(npcId, !opts.walks);
             if (s.scriptSuspended) {
@@ -1725,6 +1745,8 @@ export class NPCNeedsSystem {
                     if (s.parked[name]) this._unpark(s, name, 'set');
                     s.levels[name] = clamp(Number(v), 0, 100);
                     this._log(npcId, 'level_set', { need: name, level: round2(s.levels[name]) });
+                    // A scripted send: a need set urgent does not wait out needsMinHomeS
+                    if (s.homeHold && s.levels[name] <= s.needs[name].urgentAt) { (s.homeSkip || (s.homeSkip = new Set())).add(name); s.selectRetryAt = 0; }
                     // A tempted walk to a magnet ends quietly when the level is set above its tempt band
                     // (a held NPC does not finish a walk it would no longer start); an urgent walk stands
                     const j = s.job;
@@ -2066,6 +2088,7 @@ export class NPCNeedsSystem {
                 s.mode = 'idle';
                 s.blocked = true;
                 this._log(id, 'blocked');
+                this._dropQueuedMends(s);
             }
             return;
         }
@@ -2203,6 +2226,9 @@ export class NPCNeedsSystem {
             return;
         }
 
+        // needsMinHomeS: read before the visits and back-off below, so the time at home is counted from arrival
+        const held = !!s.homeHold && this._heldAtHome(s);
+
         // Access 9.2 A (plan 5.3): a queued visit starts before the selector runs
         if (s.visits.length && this._startVisit(s)) return;
 
@@ -2218,7 +2244,7 @@ export class NPCNeedsSystem {
             return;
         }
         this._selectSearched = false;
-        const pick = this._select(s, pos);
+        const pick = this._select(s, pos, null, held);
         if (pick) {
             s.selectRetryAt = 0;
             s.returnAbandon = null;   // a job moves it on; its walk home is a fresh return
@@ -2238,6 +2264,19 @@ export class NPCNeedsSystem {
             s.selectRetryAt = this.tickCount + SELECT_BACKOFF_TICKS;
             this.stats.backoffs++;
         }
+    }
+
+    /** needsMinHomeS: true until the NPC has reached home after a job and stood there that long. */
+    _heldAtHome(s) {
+        const h = s.homeHold;
+        if (h.since === null) {
+            if (s.mode === 'idle' && (s.atPost || !s.home)) h.since = this.clockMs;
+            return true;
+        }
+        if (this.clockMs - h.since < h.ms) return true;
+        s.homeHold = null;
+        s.selectRetryAt = 0;
+        return false;
     }
 
     _decay(s) {
@@ -2358,7 +2397,7 @@ export class NPCNeedsSystem {
      * this one selection for that need (the fallback chain). A need with no acceptable source is
      * parked here (_useCandidate sets `s.giveUp`).
      */
-    _select(s, pos, exclude = null) {
+    _select(s, pos, exclude = null, held = false) {
         if (s.holdPending) return null;   // "suspend_at_post": walking home, nothing new
         // Nothing urgent or starved and no interests: nothing to choose, so no object scan
         // ... and no due print errand (slice 17: Tom has no interests, so without this he never fetches)
@@ -2390,6 +2429,8 @@ export class NPCNeedsSystem {
             const mags = this._magnets.size ? this._magnetsFor(s, name) : null;
             if (mags?.length) cand = this._useCandidate(s, name, mags, pos, excludeId, true);
             s.giveUp = null;
+            // needsMinHomeS: held at home, only a lure (a magnet), a borrow or a mapping's send gets it up
+            if (!cand && held && s.borrow?.need !== name && !s.homeSkip?.has(name)) continue;
             if (tempted) {
                 if (!cand) { this._selectSearched = true; continue; }   // the quiet look's back-off
             } else if (!cand) {
@@ -3536,10 +3577,20 @@ export class NPCNeedsSystem {
         if (v.kind === 'check' && v.at.objectId) this._emit(`npc_checked:${v.at.objectId}`, { npcId: id, objectId: v.at.objectId, data: v.data });
         // q21: the start line can cover a short visit's whole icon, so it stays a moment after
         if (v.kind === 'workaround') this._showWorkaround(s);
-        if (v.kind === 'mend' && v.data?.objectId && this._spoiledNow(this.world.getObject?.(v.data.objectId))) this.setSpoiled(v.data.objectId, false, id);
+        if (v.kind === 'mend' && v.data?.objectId && this._spoiledNow(this.world.getObject?.(v.data.objectId))) {
+            const objectId = v.data.objectId;
+            if (this.setSpoiled(objectId, false, id)) this._sayMended(s, objectId);
+        }
         const stayPut = s.atPost && this._targetsOwnPost(s);
         s.job = null;
         this._goHome(s, { stayPut });
+    }
+
+    /** The mender's line when the job is done (mend.result), if the player is there to hear it. */
+    _sayMended(s, objectId) {
+        const line = breakableOf(this.world.getObject?.(objectId))?.mend?.result;
+        if (typeof line !== 'string' || !line.trim() || this._unheard(s, 'mend_result')) return;
+        this._showSaying(s, { line, idx: 0, picture: null, pool: {} }, 'mend_result', objectId);
     }
 
     // ── frustration from the server (5.4) ──
@@ -4064,6 +4115,9 @@ export class NPCNeedsSystem {
         // the barrier comes back after it (failCause stays: q17's fade needs it). A phone use too.
         s.workaroundShow = null;
         s.failedShow = null;
+        // needsMinHomeS: after this job, home and a stay there before the next need
+        const minHomeS = Number(this._rec(s).needsMinHomeS);
+        if (minHomeS > 0) { s.homeHold = { ms: Math.min(minHomeS, 300) * 1000, since: null }; s.homeSkip = null; }
         if (pick.kind === 'self') { this._startSelfJob(s, pick); return; }
         s.job = {
             need: pick.need, kind: pick.kind, targetId: pick.targetId,
@@ -6249,7 +6303,7 @@ export class NPCNeedsSystem {
         return {
             npcId, mode: s.mode, levels, atPost: s.atPost, scriptSuspended: s.scriptSuspended, holdPending: s.holdPending,
             // workaround (q21): a workaround visit, or the use of a PC borrowed by a workaround
-            job: s.job ? { workaround: !!(s.job.borrowed || (s.job.kind === 'visit' && s.job.visit?.kind === 'workaround')), windingUp: !!s.job.windupUntil, need: s.job.need, kind: s.job.kind, phase: s.job.phase, targetId: s.job.targetId, itemId: s.job.itemId, carrying: s.job.carrying, tag: s.job.tag || null, leashed: !!s.job.leashed, privateSkipped: !!s.job.privateSkipped, prints: !!s.job.prints, errand: !!s.job.errand, files: !!(s.job.stowAt && s.job.slot), phone: !!s.job.phone, ...(s.job.kind === 'visit' && s.job.visit?.kind === 'open_room' ? { visitKind: 'open_room' } : {}), queuePlace: s.job.phase === 'queued' ? this._queuers(s.job.targetId).indexOf(s) + 1 : null } : null,
+            job: s.job ? { workaround: !!(s.job.borrowed || (s.job.kind === 'visit' && s.job.visit?.kind === 'workaround')), windingUp: !!s.job.windupUntil, need: s.job.need, kind: s.job.kind, phase: s.job.phase, targetId: s.job.targetId, itemId: s.job.itemId, carrying: s.job.carrying, tag: s.job.tag || null, leashed: !!s.job.leashed, privateSkipped: !!s.job.privateSkipped, prints: !!s.job.prints, errand: !!s.job.errand, files: !!(s.job.stowAt && s.job.slot), phone: !!s.job.phone, ...(s.job.kind === 'visit' && (s.job.visit?.kind === 'open_room' || s.job.visit?.kind === 'mend') ? { visitKind: s.job.visit.kind } : {}), queuePlace: s.job.phase === 'queued' ? this._queuers(s.job.targetId).indexOf(s) + 1 : null } : null,
             pressing: this._pressing(s),
             talking: this._talking(npcId),
             chatPartner: this._chatPartner(npcId),

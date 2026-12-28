@@ -1550,10 +1550,24 @@ module ValidateNpcNeeds
     (v.is_a?(Array) ? v : [v]).select { |x| x.is_a?(String) && !x.empty? }
   end
 
+  # needsMinHomeS: a stay at home between a job and the next need pick (seconds of the needs clock).
+  def self.check_min_home(npc, issues)
+    return unless npc.key?('needsMinHomeS')
+
+    v = npc['needsMinHomeS']
+    unless v.is_a?(Numeric) && v.between?(0, 300)
+      issues << "❌ ERROR: NPC '#{npc['id']}' needsMinHomeS must be a number of seconds from 0 to 300."
+    end
+    return if npc['needs'].is_a?(Hash) && !npc['needs'].empty?
+
+    issues << "⚠️ WARNING: NPC '#{npc['id']}' sets needsMinHomeS but has no needs, so it does nothing."
+  end
+
   def self.check_npc(json, npc, npc_room, objs, issues, npcs = [])
     nid = npc['id']
     needs = npc['needs']
     interests = npc['interests']
+    check_min_home(npc, issues)
     return unless needs.is_a?(Hash) || interests.is_a?(Hash)
 
     where = "NPC '#{nid}'"
