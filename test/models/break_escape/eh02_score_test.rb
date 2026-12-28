@@ -173,6 +173,62 @@ module BreakEscape
       end
     end
 
+    # --- a night that stopped no cultist (MB19) ---------------------------------------------------------------------
+
+    def grade_for(game, mistakes)
+      game.send(:deduction_finale_grade, { 'fed' => false, 'mistakes' => mistakes })
+    end
+
+    def globals(game)
+      game.player_state['globalVariables']
+    end
+
+    # The closing card's lines for a set of globals. The card's conditions are plain comparisons, so Ruby can read them.
+    def card_lines(values)
+      lines = @sc.dig('music', 'events').filter_map { |e| e.dig('closingCard', 'lines') }.first
+      held = lines.select do |line|
+        next true unless line['condition']
+
+        source = line['condition'].gsub(/globalVars\.(\w+)/) { values.fetch(Regexp.last_match(1)).inspect }
+        eval(source.gsub('===', '==').gsub('!==', '!=')) # rubocop:disable Security/Eval
+      end
+      held.map { |line| line['text'] }
+    end
+
+    NONE_STOPPED_LINE = "You fell short because you didn't stop a single cultist."
+
+    test 'nobody stopped takes the none-stopped grade; one stopped keeps the grade of the mistakes' do
+      seeds.each do |seed|
+        game = create_game(seed)
+        assert_equal %w[full full full], [0, 1, 2].map { |m| grade_for(game, m) }, "seed #{seed}: nobody stopped"
+        catch_suspect(game, cultists(game).first)
+        assert_equal %w[best middle middle], [0, 1, 2].map { |m| grade_for(game, m) }, "seed #{seed}: one stopped"
+      end
+    end
+
+    test 'the stamp says whether any cultist was stopped' do
+      seeds.each do |seed|
+        none = play_night(seed) { |_g| nil }
+        assert_equal ['full', true], globals(none).values_at('village_grade', 'v_none_stopped'), "seed #{seed}"
+        one = play_night(seed) { |g| catch_suspect(g, cultists(g).first) }
+        assert_equal false, globals(one)['v_none_stopped'], "seed #{seed}"
+      end
+    end
+
+    test 'the card gives one reason on a night that stopped nobody, and a fed night keeps its own' do
+      base = { 'v_rite_stopped' => false, 'pq_altar_waves' => 0 }
+      [0, 1, 2].product([0, 1, 2]).each do |wronged, standing|
+        night = base.merge('v_wronged_n' => wronged, 'v_standing_n' => standing)
+        none = card_lines(night.merge('village_grade' => 'full', 'v_none_stopped' => true))
+        assert_equal [NONE_STOPPED_LINE], none.grep(/\AYou /), "#{wronged}/#{standing}"
+        assert_equal 5, none.size, "#{wronged}/#{standing}"
+
+        fed = card_lines(night.merge('village_grade' => 'fed', 'v_none_stopped' => true))
+        assert_equal card_lines(night.merge('village_grade' => 'fed', 'v_none_stopped' => false)), fed
+        assert_not_includes fed, NONE_STOPPED_LINE
+      end
+    end
+
     def snapshot(game)
       state = game.reload.player_state
       {
