@@ -287,6 +287,12 @@ def basin_edges():
     for i, y in enumerate(range(64, 108)):
         for x in range(447 - tip[i], 448):
             basin.putpixel((x, y), plain.getpixel((x + 24, y)))
+    torn = basin.copy()                                     # one more tear where the colour still stopped on a ruled line
+    lean = ragged(random.Random(448), 0, 64, -9, 9, 4)
+    for y in range(0, 64):
+        cut = 448 + lean[y]
+        for x in range(min(448, cut), max(448, cut)):
+            basin.putpixel((x, y), torn.getpixel((895 - x, y)))
     clump = weed_clump(deck)
     for xy in ((334, 40), (340, 8), (440, 30), (437, 4)):
         basin.alpha_composite(clump, xy)
@@ -307,6 +313,11 @@ def basin_edges():
     for y in range(3):
         for x in range(98, basin.width):
             basin.putpixel((x, y), basin.getpixel((x, y + 4)))
+    for y in range(12):                                     # the game darkens a room's top 12 rows: lift the mud to meet it
+        for x in range(98, basin.width):
+            r, g, b, a = basin.getpixel((x, y))
+            if abs(r - g) <= 6 and 0 <= g - b <= 8 and 60 < g < 100:
+                basin.putpixel((x, y), (round(r * 1.18), round(g * 1.18), round(b * 1.18), a))
     stones = quay_blocks(square)
     for n, x in enumerate((112, 150, 205, 238, 296, 476)):
         stone = stones[n % 3].crop((2, 2, 2 + rng.choice((9, 12, 15)), 11))
