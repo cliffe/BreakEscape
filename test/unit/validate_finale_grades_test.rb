@@ -75,8 +75,39 @@ class ValidateFinaleGradesTest < ActiveSupport::TestCase
     assert_empty issues({ 'finaleGlobals' => { 'n' => 'none_stopped' } }, drop: %w[fedAt grades])
   end
 
-  test 'noneStoppedGrade naming one of the grades passes' do
-    assert_empty issues({ 'noneStoppedGrade' => 'grim' })
+  def none_stopped_issues(score, changes = {})
+    ded = { 'accusation' => GOOD.merge('noneStoppedGrade' => 'grim').merge(changes) }
+    ded['topicClues'] = { 'score' => score } if score
+    ValidateSocial::Deduction.dl52(D.new(ded, {}))
+  end
+
+  def assert_one_warning(found, pattern)
+    assert_equal 1, found.size, found.inspect
+    assert_match pattern, found.first
+    assert_equal ValidateSocial::Deduction.warn_(found.first[/DL52.*/]), found.first
+  end
+
+  test 'a correctly set noneStoppedGrade gives no warning' do
+    assert_empty none_stopped_issues({ 'lostIfNoneStopped' => true })
+    assert_empty none_stopped_issues({ 'lostIfNoneStopped' => true, 'wonGrades' => %w[clean costly] })
+  end
+
+  test 'noneStoppedGrade without lostIfNoneStopped warns' do
+    [nil, {}, { 'lostIfNoneStopped' => false }, { 'wonGrades' => %w[clean] }].each do |score|
+      assert_one_warning(none_stopped_issues(score), /'grim'.*won.*topicClues\.score\.lostIfNoneStopped to true/)
+    end
+  end
+
+  test 'noneStoppedGrade listed in wonGrades warns' do
+    found = none_stopped_issues({ 'lostIfNoneStopped' => true, 'wonGrades' => %w[clean grim] })
+    assert_one_warning(found, /'grim'.*won.*topicClues\.score\.wonGrades/)
+  end
+
+  test 'noneStoppedGrade with no grade finale global warns that it does nothing' do
+    [{}, { 'l' => 'lost_ids' }, nil].each do |globals|
+      found = none_stopped_issues({ 'lostIfNoneStopped' => true }, { 'finaleGlobals' => globals })
+      assert_one_warning(found, /does nothing.*'grade'.*finaleGlobals/)
+    end
   end
 
   test 'noneStoppedGrade must name one of the mission\'s own grades' do
