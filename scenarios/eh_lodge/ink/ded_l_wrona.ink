@@ -405,7 +405,7 @@ Tomasz Wrona: Which of them?
 - pq_ded_l_wrona_wants == "int_finds":
     Tomasz Wrona: A trawler friend of mine pulled up a clay jar handle. The lodge has it now, with a museum tag. I would like to see it again.
 - pq_ded_l_wrona_wants == "int_bottles":
-    Tomasz Wrona: A three-master in a green bottle is here somewhere. I broke two bottles trying to make one. Bring it, so I can see how it is done.
+    Tomasz Wrona: A ship in a green bottle is here somewhere. I broke two bottles trying to make one. Bring it, so I can see how it is done.
 - pq_ded_l_wrona_wants == "int_lighthouses":
     Tomasz Wrona: They keep an album of photographs of the coast lights. I know every lamp from the sea. I would like to see them from the land.
 - pq_ded_l_wrona_wants == "int_charts":

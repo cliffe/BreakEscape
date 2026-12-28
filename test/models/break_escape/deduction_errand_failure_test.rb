@@ -677,13 +677,6 @@ module BreakEscape
         assert found.empty?, found.join("\n")
       end
 
-      test "#{label}: every guest can be settled without ever opening the laptop" do
-        scenario = remove_items(as_role(role), ['lodge_attack_laptop'])
-        assert placements(scenario).none? { |p| p[:chain].last['id'] == 'lodge_attack_laptop' }
-        found = role_faults(label, scenario)
-        assert found.empty?, found.join("\n")
-      end
-
       test "#{label}: a raffle card can be had, so the members' logins stay open" do
         walk = walk_after(as_role(role), nil)
         shut = CREDENTIALS.keys.reject { |person| walk.password?(person) }

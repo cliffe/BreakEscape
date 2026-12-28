@@ -62,14 +62,14 @@ test('2. each gift opens what it names', () => {
 test('3. each place has a second way in that does not need Gwen', () => {
     const jobs = findById(scenario.rooms, 'lodge_printer_jobs');
     assert.ok(jobs && jobs.text.includes(String(store.requires)), 'printer job list carries the store code');
-    const mail = findById(scenario, 'lodge_gw_robing_chest');
-    assert.ok(mail && String(mail.body).includes(String(chest.requires)), 'robing chest mail carries the chest code');
+    const memo = findById(scenario.rooms, 'lodge_robing_chest_memo');
+    assert.ok(memo && String(memo.text).includes(String(chest.requires)), 'the memo on the front desk PC carries the chest code');
     const drawer = findById(scenario.rooms, 'lodge_gwen_drawer');
     assert.equal(drawer.locked, false, 'her drawer is open');
     assert.ok((drawer.contents || []).some((i) => i.type === 'lockpick'), 'picks in the drawer');
     assert.equal(lectern.lockType, 'key', 'lectern is a key lock');
     assert.notEqual(lectern.pickable, false, 'lectern lock takes a pick');
-    for (const id of ['lodge_printer_jobs', 'lodge_gw_robing_chest', 'lockpick']) assert.ok(!held(id), `${id} is not hers to give`);
+    for (const id of ['lodge_printer_jobs', 'lodge_robing_chest_memo', 'lockpick']) assert.ok(!held(id), `${id} is not hers to give`);
 });
 
 // ── the ink ─────────────────────────────────────────────────────────────────────────────────────────────────────────

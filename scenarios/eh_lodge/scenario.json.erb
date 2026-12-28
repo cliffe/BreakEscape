@@ -1606,6 +1606,15 @@
               "onRead": { "setVariable": { "lodge_read_signins": true } }
             },
             {
+              "type": "text_file",
+              "id": "lodge_robing_chest_memo",
+              "_comment": "A2 relic places: the robing chest's code, on the front desk PC (or asked of Gwen). A file on the PC and not a mail: seeded mail of a given account goes out with the first page load, a room's contents only once the room is reached.",
+              "name": "Robing chest, from Siobhan",
+              "takeable": false,
+              "readable": true,
+              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's <%= lodge_robe_pin %> now. Please don't write it on the noticeboard this time.\n\nSiobhan"
+            },
+            {
               "type": "ops_log_terminal",
               "id": "lodge_proxy_log",
               "name": "Mail link log",
@@ -7630,18 +7639,6 @@ CREDITS
           "subject": "Tonight: rite moved to 21:40",
           "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: athenaeum-maritime.example/rite-time\n\nThe Committee",
           "time": "20:15",
-          "unread": true,
-          "folder": "inbox"
-        },
-        {
-          "id": "lodge_gw_robing_chest",
-          "_comment": "A2 relic places: the robing chest's code, read in Gwen's mail on the front desk PC (or asked of Gwen). A capture note may not carry a lock code (validator: capture fields ride the bootstrap).",
-          "mailbox": "lodge_gwen",
-          "from": { "name": "Siobhan Doyle", "address": "secretary@athenaeum-maritime.example" },
-          "to": "gwen@athenaeum-maritime.example",
-          "subject": "Robing chest",
-          "body": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's <%= lodge_robe_pin %> now. Please don't write it on the noticeboard this time.\n\nSiobhan",
-          "time": "18:55",
           "unread": true,
           "folder": "inbox"
         },

@@ -389,7 +389,7 @@ Prof. Harriet Quayle: Who did you have in mind?
 - pq_ded_l_quayle_wants == "int_finds":
     Prof. Harriet Quayle: Somewhere here is a clay jar handle with a museum tag on it. Bring it to me if you see it. I suspect the tag is wrong.
 - pq_ded_l_quayle_wants == "int_bottles":
-    Prof. Harriet Quayle: There's a three-master in a green bottle about the place. Bring it to me if you see it. My grandfather built them.
+    Prof. Harriet Quayle: There's a ship in a green bottle about the place. Bring it to me if you see it. My grandfather built them.
 - pq_ded_l_quayle_wants == "int_lighthouses":
     Prof. Harriet Quayle: The lodge has an album of photographs from the old lighthouses. Find it for me, would you? Nobody's opened it in years.
 - pq_ded_l_quayle_wants == "int_charts":
