@@ -523,3 +523,50 @@ test('seated, an NPC who has just left this PC gives way to it in the label as i
         assert.equal(pressESeated(142, 170, 'up').id, 'pc');
     } finally { delete window.seating; delete window.npcManager; delete window.workstationState; delete room.npcSprites; }
 });
+
+test('E: beside a knocked-out person with nothing else in reach, says they are out cold; seated, stands up instead', () => {
+    const said = [];
+    const body = { x: 100, y: 100, width: 80, height: 80, displayWidth: 80, displayHeight: 80, originX: 0.5, originY: 0.5,
+        active: true, visible: true, _isNPC: true, npcId: 'ravi' };
+    setRoom();
+    globalThis.__testRooms.r.npcSprites = [body];
+    window.npcHostileSystem = { isNPCKO: (id) => id === 'ravi' };
+    window.sayOutCold = (s) => said.push(s.npcId);
+    try {
+        pressE(100, 110);
+        assert.deepEqual(said, ['ravi']);
+        pressE(400, 400);
+        assert.equal(said.length, 1, 'too far to talk: nothing');
+        let stood = 0;
+        window.seating = { currentSeat: () => ({}), standUp: () => stood++ };
+        pressE(100, 110);
+        assert.equal(stood, 1);
+        assert.equal(said.length, 1);
+    } finally {
+        delete window.npcHostileSystem; delete window.sayOutCold; delete window.seating;
+    }
+});
+
+test('E: beside a knocked-out person: no line of theirs while a fight is on, and a hidden body does not block a visible one', () => {
+    const said = [];
+    const lying = (npcId, extra = {}) => ({ x: 100, y: 100, width: 80, height: 80, displayWidth: 80, displayHeight: 80, originX: 0.5,
+        originY: 0.5, active: true, visible: true, _isNPC: true, npcId, ...extra });
+    setRoom();
+    window.npcHostileSystem = { isNPCKO: () => true };
+    window.sayDownedLine = (list) => { said.push(`ko:${list[0].npcId}`); return true; };
+    window.sayOutCold = (s) => said.push(`cold:${s.npcId}`);
+    try {
+        globalThis.__testRooms.r.npcSprites = [lying('deep')];
+        for (const fight of ['roomHasActiveHostile', 'playerInCombat']) {
+            window[fight] = () => true;
+            pressE(100, 110);
+            delete window[fight];
+        }
+        assert.deepEqual(said, []);
+        globalThis.__testRooms.r.npcSprites = [lying('gone', { visible: false }), lying('off', { active: false }), lying('seen')];
+        pressE(100, 110);
+        assert.deepEqual(said, ['ko:seen']);
+    } finally {
+        delete window.npcHostileSystem; delete window.sayDownedLine; delete window.sayOutCold;
+    }
+});

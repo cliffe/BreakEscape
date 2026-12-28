@@ -600,6 +600,8 @@ export class DoorGates {
                 if (side && !sprite.doorProperties?.sloped) {
                     W().ensureSideDoorBacking?.(sprite, [props?.roomId, props?.connectedRoom].filter(Boolean));
                 }
+                if (!side) W().ensureNsDoorBacking?.(sprite, parts);
+                sprite.sdBacking?.setVisible?.(sprite.visible !== false);
                 const anim = parts.openAnim;
                 if (sprite.scene?.anims?.exists?.(anim)) {
                     sprite.play(anim);
@@ -610,6 +612,7 @@ export class DoorGates {
                 sprite.playReverse(sprite.anims.currentAnim.key);
                 sprite.once?.('animationcomplete', () => {
                     if (!props?.open && sprite.scene) {
+                        if (!side) sprite.sdBacking?.setVisible?.(false);
                         if (sprite.texture?.key !== sheet) {
                             sprite.setTexture?.(sheet, parts.closedFrame || 0);
                             // re-apply: the style's tint must survive the texture swap
@@ -623,6 +626,7 @@ export class DoorGates {
                 swinging();
             } else {
                 sprite.setFrame?.(parts.closedFrame || 0);
+                if (!side) sprite.sdBacking?.setVisible?.(false);
             }
         } catch (e) {
             console.warn('door-gates: door animation failed', e);

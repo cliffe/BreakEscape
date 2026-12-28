@@ -149,10 +149,6 @@
       "type": "boolean",
       "description": "When false the map's decor cups cannot be picked up and the decor kettle, coffee machine and the like are plain scenery (no pour). The server enforces the same switch: a decor cup add is refused, and so is a scripted give_item of a decor cup (`decor: true` with a cup type). Default true. For a mystery whose props must not look like leads."
     },
-    "goodbyeSaidOnce": {
-      "type": "boolean",
-      "description": "When true a goodbye (a line said as #exit_conversation closes a chat) is not shown again when that chat is reopened, on the same page or after a reload: the choices open under the name alone. Left out or false: the last line said is shown again above the choices, goodbye or not. Turn it on only once no goodbye holds a code or instruction the player may need to read again."
-    },
     "techniqueHints": {
       "type": "string",
       "enum": ["ask", "show"],
@@ -389,6 +385,7 @@
       "type": "object",
       "description": "Music system configuration. Events trigger music changes based on game events.",
       "properties": {
+        "voiceDuck": { "type": "boolean", "description": "false: the music is not lowered while a voiced line plays (default true). Read by core/game.js; see music/voice-duck.js." },
         "events": {
           "type": "array",
           "items": {
@@ -2289,8 +2286,8 @@
       "type": "object",
       "description": "Atmosphere effects (systems/atmosphere/). Off unless the scenario sets this key, at the top level or inside a room's lighting block. Each effect is true, false or an object; in a room false switches the effect off there and an object merges over the top level. The player's Settings choice (off, reduced, full) always wins. An unknown key is ignored by the engine and warned about by the validator.",
       "properties": {
-        "dropShadows": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "alpha": { "type": "number", "minimum": 0, "maximum": 1 }, "props": { "type": "boolean" }, "npcs": { "type": "boolean" } }, "additionalProperties": false } ] },
-        "vignette": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "strength": { "type": "number", "minimum": 0, "maximum": 0.6 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } }, "additionalProperties": false } ] },
+        "dropShadows": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "alpha": { "type": "number", "minimum": 0, "maximum": 1 }, "props": { "type": "boolean" }, "npcs": { "type": "boolean" }, "style": { "type": "string", "enum": ["dither", "smooth", "shaped", "lit"], "description": "dither (default, today's look); smooth: soft gradient edge; shaped: smooth, and wide furniture gets a band along its base; lit: shaped, and weaker and leaning away inside light pools." } }, "additionalProperties": false } ] },
+        "vignette": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "strength": { "type": "number", "minimum": 0, "maximum": 0.6 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "style": { "type": "string", "enum": ["dither", "smooth"], "description": "dither (default): banded edge; smooth: one continuous ramp." } }, "additionalProperties": false } ] },
         "ditherFalloff": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "steps": { "type": "integer", "minimum": 4, "maximum": 6 } }, "additionalProperties": false } ], "description": "Light pools fade in a pixel dither instead of a smooth gradient (systems/lighting.js). steps is the number of brightness steps, 5 when left out." },
         "fogParallax": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "layers": { "type": "integer", "minimum": 1, "maximum": 3 } }, "additionalProperties": false } ] },
         "dust": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "rects": { "$ref": "#/definitions/lightingRects" }, "count": { "type": "integer", "minimum": 4, "maximum": 24 } }, "additionalProperties": false } ] },
@@ -2298,6 +2295,10 @@
         "rain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 }, "spray": { "type": "boolean" } }, "additionalProperties": false } ] },
         "lightning": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "gapS": { "type": "array", "items": { "type": "number", "minimum": 8 }, "minItems": 2, "maxItems": 2 }, "strength": { "type": "number", "minimum": 0, "maximum": 0.2 } }, "additionalProperties": false } ] },
         "windowRain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false } ], "description": "Drops and trickles on the glass of window sprites that have pane data (systems/atmosphere/window-panes.js). Full level only." },
+        "windowLight": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "strength": { "type": "number", "minimum": 0.05, "maximum": 0.7 }, "color": { "type": "string", "pattern": "^#?[0-9a-fA-F]{6}$" }, "length": { "type": "number", "minimum": 1, "maximum": 6 }, "blinds": { "type": "boolean" }, "clouds": { "type": "boolean" }, "night": { "oneOf": [ { "type": "boolean" }, { "type": "string", "minLength": 1 } ] }, "windows": { "type": "array", "maxItems": 8, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } } }, "additionalProperties": false } ], "description": "Soft daylight patches on the floor below back-wall window sprites (or the tile spans in windows, [x, w] from the room's left), drawn through the light map: needs the lighting system. blinds stripes them (default: windows whose texture key has 'blinds'); clouds dims them slowly (held still at Reduced); night (true, or a globalVars condition such as \"globalVars.night === true\") fades them out. Stays on at Reduced." },
+        "screenLight": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "strength": { "type": "number", "minimum": 0.05, "maximum": 0.6 }, "reach": { "type": "number", "minimum": 1, "maximum": 3 } }, "additionalProperties": false } ], "description": "In a dim room, a person near a lit screen (reach in tiles) and facing it or in front of it is gently tinted in its colour, through the light map: needs the lighting system. Goes when they walk away, the screen goes off or the room lights come up. Stays on at Reduced." },
+        "steam": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "props": { "type": "array", "items": { "type": "string", "minLength": 1 } }, "at": { "type": "array", "items": { "oneOf": [ { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "when": { "type": "string" } }, "required": ["x", "y"], "additionalProperties": false } ] } }, "when": { "type": "string" }, "strength": { "type": "number", "minimum": 0.1, "maximum": 0.5 } }, "additionalProperties": false } ], "description": "Soft puffs rising above steaming props (texture names containing kettle, coffee_station, coffee_machine, espresso, hot_water_boiler or urn, or the props list) and at extra tile positions (at: [[x, y]] or [{ x, y, when }]) for pipes and vents. when: a globalVars condition; steam only while it holds. A prop hidden, or whose lighting emitter is at intensity 0, stops. Up to 4 sources. Off at Reduced, Off and under reduced motion." },
+        "coldBreath": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "every": { "type": "number", "minimum": 3, "maximum": 12 }, "strength": { "type": "number", "minimum": 0.1, "maximum": 0.4 } }, "additionalProperties": false } ], "description": "In a cold room, people and the player let out a faint puff every few seconds (every, default 5), each on their own clock, from the side they face. Off at Reduced, Off and under reduced motion." },
         "roomGrade": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "saturation": { "type": "number", "minimum": -0.8, "maximum": 0.3 }, "contrast": { "type": "number", "minimum": -0.3, "maximum": 0.3 } }, "additionalProperties": false } ] },
         "probe": { "type": "boolean", "description": "A test effect (systems/atmosphere/probe.js): one marker per visible room, to prove the lifecycle. Used by test scenarios only." }
       },
@@ -3241,7 +3242,8 @@
             "bossFraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
             "staffCool": {"type": "integer", "minimum": -100, "maximum": 0},
             "calmTargets": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "uniqueItems": true, "description": "NPC ids a tap shoots while they are calm (each needs an authored behavior.hostile block, or the server refuses it). Optional, default none: any other calm person is talked to. Browser only; the server cannot see calm, so its target check is unchanged."},
-            "warnGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$", "description": "A bool global the browser sets true once per game, on the first of role pick, finding the revolver or first draw; the scenario hangs the handler's gun warning on its change."}
+            "warnGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$", "description": "A bool global the browser sets true once per game, on the first of role pick, finding the revolver or first draw; the scenario hangs the handler's gun warning on its change."},
+            "accuses": {"type": "string", "enum": ["target"], "description": "Optional. \"target\": a shot accuses only its target (no room members), and a new accusation needs the player in the suspect's server-known room (else not_here, nothing spent). Absent: every calm member in the room is accused, as in the lodge."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -3440,7 +3442,7 @@
             "logPickKnown": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Already known\""},
             "logPickTime": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Time\""},
             "logPickDoor": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Door\""},
-            "logPickFound": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Found: <name> was <found>.\""},
+            "logPickFound": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Where <name> was: <found>.\""},
             "logPickInCasebook": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Added to your casebook.\""},
             "logPickFailed": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Couldn't reach the log. Nothing was used up. Try again.\""},
             "logPickRefusedKnown": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"You already know where <name> was. Nothing was used up.\""},
@@ -7062,6 +7064,7 @@
               "connectedRoom": { "type": "string" },
               "doorStyle": { "$ref": "#/definitions/doorStyle" },
               "direction": { "type": "string", "enum": ["north", "south", "east", "west"] },
+              "tile": { "type": "integer", "minimum": 1, "description": "North and south doors only: the wall tile the door stands on, counted from this room's left edge (0 is the corner). Without it the engine puts the door on the second tile from the left or right. Use it when that spot can't be walked, for example a ship's deck with sea at both ends. Set it on one of the two rooms; both sides follow it. Each room must list only the other in that direction." },
               "gate": {
                 "type": "object",
                 "description": "Gate door (systems/door-gates.js): opens for the listed NPCs as they near, holds open for holdMs, then shuts and relocks. Put it on the door entry that leads into the locked room. The player cannot open it by clicking from outside; a credential satisfying the door's requires opens it for one holdMs window, and a player inside opens it to leave. Works on north, south, east and west doors. See README_scenario_design.md, 'Gate doors'.",
@@ -7162,6 +7165,7 @@
         "dustable": { "type": "boolean", "description": "PIN door only: true lets a fingerprint kit dust this door's keypad (opt-in, default off)." },
         "dustHint": { "type": "string", "description": "PIN door only: shown after dusting, for example to say a digit repeats." },
         "combatOpen": { "type": "boolean", "description": "Set on the room a door leads into: that door's lock panel still opens with a hostile on the player. Default false: the panel refuses to start in a fight." },
+        "codeFoundIn": { "x-serverOnly": true, "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Captured passwords button: ids of the readable objects that state this PIN or password lock's code (requires) outright. The server lists the code once the player has read one; never a code the player must work out. Server-only: never sent to the browser. Checked by scripts/validate_found_codes.rb." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
         "outdoor": {
@@ -8718,6 +8722,7 @@
           "type": "array",
           "items": { "type": "integer" }
         },
+        "codeFoundIn": { "x-serverOnly": true, "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Captured passwords button: ids of the readable objects that state this PIN or password lock's code (requires) outright. The server lists the code once the player has read one; never a code the player must work out. Server-only: never sent to the browser. Checked by scripts/validate_found_codes.rb." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
         "accessDeniedLine": { "type": "string", "minLength": 1, "maxLength": 199, "description": "Opt-in, on an object with lockType rfid and an access list: the reader's refusal line in the world's terms, in place of the engine's sentence. Shown in the refusal toast when no held card is on the list, and in the card copier when a tapped card or a played-back copy is refused (after 'The clone works.' for a copy). Not read on doors or rooms. Plain text, one or two short sentences, no line breaks, under 200 characters; UI only, not voiced. It ships to the client with the room, so describe the reader, never name the people on its list (a role or kind of badge is fine). Linted by scripts/validate_social/options.rb" },

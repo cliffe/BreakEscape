@@ -962,7 +962,7 @@ export class DustingMinigame extends MinigameScene {
             </div>
             <p class="dusting-feedback" data-dyn="feedback"></p>
             <div class="dusting-buttons">
-                <button class="dusting-btn dusting-primary" data-action="peel" title="Peel and mount (P)"><span data-slot="tape-roll" data-scale="2"></span> ${lblSpan([{ x: 'Peel and ' }, { v: ['mount', 'Mount'] }, { k: ' (P)' }, { s: ', peel and mount' }])}</button>
+                <button class="dusting-btn dusting-primary" data-action="peel" title="Peel and mount (P)"><span data-slot="tape-roll" data-scale="1"></span> ${lblSpan([{ x: 'Peel and ' }, { v: ['mount', 'Mount'] }, { k: ' (P)' }, { s: ', peel and mount' }])}</button>
                 <button class="dusting-btn" data-action="back-dust" title="Back to dusting">${lblSpan(['Back', { x: ' to dusting' }, { s: ', back to dusting' }])}</button>
             </div>
             </div>`;

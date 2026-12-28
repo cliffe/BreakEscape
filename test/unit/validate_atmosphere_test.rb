@@ -16,6 +16,86 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     { 'type' => 'room_reception', 'connections' => {}, 'objects' => [] }.merge(extra)
   end
 
+  test 'windowLight and screenLight need the lighting system' do
+    %w[windowLight screenLight].each do |key|
+      assert_match(/atmosphere #{key} is set but the scenario has no lighting block/, check_atmosphere('atmosphere' => { key => true }, 'rooms' => { 'a' => room('type' => 'room_uni_staff') }).join)
+      lit = check_atmosphere('atmosphere' => { key => true }, 'lighting' => { 'enabled' => true }, 'rooms' => { 'a' => room('type' => 'room_uni_staff') }).join
+      assert_no_match(/#{key} is set but/, lit)
+    end
+  end
+
+  test 'windowLight warns for a room with no window sprite unless windows spans are given' do
+    lit = { 'enabled' => true }
+    on = ->(cfg) { { 'lighting' => { 'atmosphere' => { 'windowLight' => cfg } } } }
+    assert_empty check_atmosphere('lighting' => lit, 'rooms' => { 'a' => room(on.call(true).merge('type' => 'room_uni_staff')) })
+    assert_match(/windowLight on room a: its map places no back-wall window sprite/, check_atmosphere('lighting' => lit, 'rooms' => { 'a' => room(on.call(true)) }).join)
+    assert_empty check_atmosphere('lighting' => lit, 'rooms' => { 'a' => room(on.call('windows' => [[2, 1]])) })
+    assert_match(/windowLight is on for the scenario but no room places a back-wall window sprite/, check_atmosphere('lighting' => lit, 'atmosphere' => { 'windowLight' => true }, 'rooms' => { 'a' => room }).join)
+    assert_empty check_atmosphere('lighting' => lit, 'atmosphere' => { 'windowLight' => true }, 'rooms' => { 'a' => room('type' => 'room_zds_office') })
+  end
+
+  test 'windowLight counts only windows on the back wall' do
+    lit = { 'enabled' => true }
+    on = { 'atmosphere' => { 'windowLight' => true } }
+    low = room('type' => 'none_such', 'lighting' => on)
+    assert room_has_window_sprite?(low), 'no map file: left to other validators'
+    Dir.mktmpdir do |dir|
+      tiles = [{ 'id' => 0, 'image' => 'x/window_blinds1.png', 'imageheight' => 32 }]
+      { 'high' => 50, 'low' => 200 }.each do |name, y|
+        map = { 'tilesets' => [{ 'firstgid' => 1, 'tiles' => tiles }], 'layers' => [{ 'objects' => [{ 'gid' => 1, 'y' => y, 'height' => 32 }] }] }
+        File.write(File.join(dir, "#{name}.json"), JSON.generate(map))
+      end
+      assert room_has_window_sprite?({ 'type' => 'high' }, dir)
+      assert_not room_has_window_sprite?({ 'type' => 'low' }, dir)
+      assert_not room_has_window_sprite?({ 'type' => 'low', 'objects' => [{ 'type' => 'window_blinds1' }] }, dir)
+      assert room_has_window_sprite?({ 'type' => 'low', 'objects' => [{ 'type' => 'window_blinds1', 'position' => { 'x' => 2, 'y' => 1 } }] }, dir)
+    end
+    assert_empty check_atmosphere('lighting' => lit, 'rooms' => { 'a' => room('type' => 'room_uni_staff', 'lighting' => on) })
+  end
+
+  test 'scenario-wide steam is checked against the rooms' do
+    none = /steam is on for the scenario but no room places a steaming prop/
+    assert_match(none, check_atmosphere('atmosphere' => { 'steam' => true }, 'rooms' => { 'a' => room }).join)
+    assert_empty check_atmosphere('atmosphere' => { 'steam' => true }, 'rooms' => { 'a' => room, 'b' => room('type' => 'room_uni_staff') })
+    off = room('type' => 'room_uni_staff', 'lighting' => { 'atmosphere' => { 'steam' => false } })
+    assert_match(none, check_atmosphere('atmosphere' => { 'steam' => true }, 'rooms' => { 'a' => room, 'b' => off }).join)
+    at = room('lighting' => { 'atmosphere' => { 'steam' => { 'at' => [[1, 1]] } } })
+    assert_empty check_atmosphere('atmosphere' => { 'steam' => true }, 'rooms' => { 'a' => at })
+  end
+
+  test 'steam warns for a room with nothing to steam from unless at positions are given' do
+    on = ->(cfg, type = 'room_reception') { room('type' => type, 'lighting' => { 'atmosphere' => { 'steam' => cfg } }) }
+    assert_match(/steam on room a: its map places no steaming prop/, check_atmosphere('rooms' => { 'a' => on.call(true) }).join)
+    assert_empty check_atmosphere('rooms' => { 'a' => on.call({ 'at' => [[3, 2]] }) })
+    assert_empty check_atmosphere('rooms' => { 'a' => on.call(true, 'room_uni_staff') })
+    assert_empty check_atmosphere('rooms' => { 'a' => on.call(true).merge('objects' => [{ 'type' => 'kettle1' }]) })
+    assert_match(/no steaming prop \(boiler_pipe\)/, check_atmosphere('rooms' => { 'a' => on.call({ 'props' => ['boiler_pipe'] }, 'room_uni_staff') }).join)
+    assert_empty check_atmosphere('atmosphere' => { 'steam' => { 'at' => [[1, 1]] } }, 'rooms' => { 'a' => on.call(true) })
+  end
+
+  test 'steam when must read globalVars' do
+    staff = ->(cfg) { room('type' => 'room_uni_staff', 'lighting' => { 'atmosphere' => { 'steam' => cfg } }) }
+    assert_match(/steam when on room a \("on"\) does not read globalVars/, check_atmosphere('rooms' => { 'a' => staff.call({ 'when' => 'on' }) }).join)
+    assert_match(/steam when on room a \("hot"\)/, check_atmosphere('rooms' => { 'a' => staff.call({ 'at' => [{ 'x' => 1, 'y' => 1, 'when' => 'hot' }] }) }).join)
+    assert_match(/steam when on the scenario/, check_atmosphere('atmosphere' => { 'steam' => { 'when' => 'x' } }, 'rooms' => {}).join)
+    assert_empty check_atmosphere('rooms' => { 'a' => staff.call({ 'when' => 'globalVars.kettle_on === true' }) })
+  end
+
+  test 'steam and coldBreath are known keys and need no lighting block' do
+    assert_includes known_atmosphere_keys, 'steam'
+    assert_includes known_atmosphere_keys, 'coldBreath'
+    out = check_atmosphere('atmosphere' => { 'coldBreath' => { 'every' => 4 }, 'steam' => true }, 'rooms' => { 'a' => room('type' => 'room_uni_staff') }).join
+    assert_no_match(/lighting block|unknown/i, out)
+  end
+
+  test 'windowLight night must be true or a globalVars condition' do
+    lit = { 'enabled' => true }
+    zds = room('type' => 'room_zds_office')
+    assert_match(/windowLight night on the scenario \("night"\) does not read globalVars/, check_atmosphere('lighting' => lit, 'atmosphere' => { 'windowLight' => { 'night' => 'night' } }, 'rooms' => { 'a' => zds }).join)
+    assert_empty check_atmosphere('lighting' => lit, 'atmosphere' => { 'windowLight' => { 'night' => 'globalVars.night === true' } }, 'rooms' => { 'a' => zds })
+    assert_match(/windowLight night on room a/, check_atmosphere('lighting' => lit, 'rooms' => { 'a' => zds.merge('lighting' => { 'atmosphere' => { 'windowLight' => { 'night' => 'dark' } } }) }).join)
+  end
+
   test 'no atmosphere anywhere gives no line' do
     assert_empty check_atmosphere('rooms' => { 'a' => room })
   end

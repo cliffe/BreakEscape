@@ -167,10 +167,13 @@ test('module: bodyOf gives the body a live spot lies on, and null for a removed 
     const body = world.npcs.ded_a._sprite || world.npcs.ded_a.sprite;
     assert.ok(body);
     assert.equal(h.bodyOf(a), body);
+    assert.equal(h.spot('ded_a'), a, 'a far tap on the body walks to this');
+    assert.equal(h.spot('ded_b'), null);
     assert.equal(h.bodyOf({ scenarioData: { type: 'body_search', suspect: 'ded_a' } }), null, 'a look-alike is not the spot');
     assert.equal(h.bodyOf(null), null);
     h.remove('ded_a');
     assert.equal(h.bodyOf(a), null);
+    assert.equal(h.spot('ded_a'), null);
     h.uninstall();
 });
 
@@ -625,5 +628,19 @@ test('on: accusing the next member first settles the beaten one not yet searched
     assert.deepEqual(await t.rt.startFight('ded_b'), { started: true });
     assert.deepEqual(t.posts, [{ suspect: 'ded_a', search: true, auto: true }, { route: 'accuse', suspect: 'ded_b' }]);
     assert.equal(spotOf(t, 'ded_a'), undefined);
+    t.rt.uninstall();
+});
+
+test('on: just after a reload a body still owed its search is pending, before and after the restore; then not', async () => {
+    const t = setup({ fighting: ['ded_a'], koAtLoad: ['ded_a'] });
+    assert.equal(t.rt.bodyPending('ded_a'), true, 'before the case has loaded');
+    assert.equal(t.rt.bodyPending('ded_b'), false);
+    await load(t);
+    await until(() => spotOf(t, 'ded_a'), 'the spot');
+    assert.equal(t.rt.bodyPending('ded_a'), true);
+    window.bodySearch.tap(spotOf(t, 'ded_a'));
+    await until(() => !spotOf(t, 'ded_a'), 'the spot to go');
+    await polls();
+    assert.equal(t.rt.bodyPending('ded_a'), false);
     t.rt.uninstall();
 });

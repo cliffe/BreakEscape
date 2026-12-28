@@ -112,10 +112,11 @@ export const DOOR_STYLES = {
     sd2_grey: {
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_grey', leaf: 'door_sd2_leaf_grey', square: 'door_sd2_square_grey', closedFrame: 0, openAnim: 'door_sd2_grey_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     },
+    // `through` (N/S only): an image drawn under the open doorway, below figures (doors.js ensureNsDoorBacking).
     // The ship's steel doors (eh03). `lazy`: the sheets load only with art set eh03_ship_doors (art-sets.js).
     eh_ship: {
         lazy: true,
-        ns: { closed: 'door_eh_ship_ns', sheet: 'door_eh_ship_ns', openAnim: 'door_eh_ship_open', topAnim: 'door_eh_ship_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        ns: { closed: 'door_eh_ship_ns', sheet: 'door_eh_ship_ns', openAnim: 'door_eh_ship_open', topAnim: 'door_eh_ship_top', staticOpenFrame: 5, staticTopFrame: 4, through: 'door_eh_ship_ns_through' },
         side: { kind: 'flat', sheet: 'door_eh_ship_side', closedFrame: 0, openAnim: 'door_eh_ship_side_open', openFrame: 4 }
     },
     // Doorways with no door (eh04): the wall is cut under one, so the sheets are opaque crops of the owner room's own
@@ -685,6 +686,7 @@ function addStyleTextures(entry, out) {
             if (key && !GAME_JS_DOOR_KEYS.has(key)) out.set(key, { kind: 'sheet', height: p.kind === 'flat' ? 32 : 64 });
         }
         if (p.square && !GAME_JS_DOOR_KEYS.has(p.square)) out.set(p.square, { kind: 'image' });
+        if (p.through) out.set(p.through, { kind: 'image' });
     }
 }
 
