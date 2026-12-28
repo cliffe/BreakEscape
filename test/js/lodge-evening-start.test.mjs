@@ -98,10 +98,9 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
     const errand = handler.eventMappings.find((m) => m.eventPattern === 'npc_picked_up:*');
     assert.match(errand.condition, /globalVars\.lodge_evening_started === true/);
     assert.doesNotMatch(errand.condition, /eh_briefing_done/);
-    // The call rings, is skipped and ticks its task on the whole briefing only
-    const tc = handler.timedConversation;
-    assert.match(tc.ring.ringWhile, /^!globalVars\.eh_briefing_done/);
-    assert.equal(tc.skipIfGlobal, 'eh_briefing_done');
+    // In-person opening (27 Dec): no call rings; the opening's closing step sets the briefing flag and the evening
+    // together, as the call's last line did, and the task still ticks on the briefing flag
+    assert.equal(handler.timedConversation, undefined);
     assert.equal(trig('t_lodge_brief_answered').on, 'global_variable_changed:eh_briefing_done');
     // Nothing else in the scenario names the briefing flag, but the turn call's three rows (it rings only after the first call)
     // and the narrator line's row, which fires on it
@@ -112,8 +111,6 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
     };
     walk(sc, '');
     assert.deepEqual(uses.map((p) => p.replace(/\.\d+\./g, '.N.')).sort(), [
-        '.rooms.lodge_quay.npcs.N.timedConversation.ring.ringWhile',
-        '.rooms.lodge_quay.npcs.N.timedConversation.skipIfGlobal',
         '.triggers.N.condition',
         '.triggers.N.on',
         '.rooms.lodge_quay.npcs.N.eventMappings.N.condition',
@@ -121,6 +118,29 @@ test('every clock reads lodge_evening_started; the briefing readers keep eh_brie
         '.rooms.lodge_quay.npcs.N.eventMappings.N.eventPattern',
         '.rooms.lodge_quay.npcs.N.eventMappings.N.eventPattern',
     ].sort());
+});
+
+test('the in-person opening plays once, then opens the casebook on its key once and leaves the quay', () => {
+    const npcs = sc.rooms.lodge_quay.npcs;
+    const o = npcs.find((n) => n.id === 'ded_l_opening_handler');
+    assert.equal(npcs.at(-1), o, 'last in the list, so no earlier mapping moves');
+    assert.equal(o.npcType, 'person');
+    assert.equal(o.hiddenIf, 'globalVars.ded_l_opening_done === true');
+    assert.equal(o.unlockableAvatar, false);
+    assert.deepEqual([o.timedConversation.waitForEvent, o.timedConversation.targetKnot, o.timedConversation.skipIfGlobal, o.timedConversation.disableClose],
+        ['game_loaded', 'opening', 'ded_l_opening_done', true]);
+    const [row, ...rest] = o.eventMappings;
+    assert.equal(rest.length, 0);
+    assert.equal(row.eventPattern, 'conversation_closed:ded_l_opening_handler');
+    assert.equal(row.onceOnly, true);
+    assert.match(row.condition, /ded_l_opening_done === true && !globalVars\.ded_l_opening_key_shown/);
+    assert.deepEqual(row.setGlobal, { ded_l_opening_key_shown: true });
+    assert.equal(row.setVisible, false);
+    assert.deepEqual(row.openMinigame, { type: 'case-file', minigameData: { mode: 'deduction', openKey: true } });
+    assert.equal(sc.globalVariables.lodge_inperson_on, true);
+    assert.equal(sc.globalVariables.ded_l_opening_done, false);
+    assert.equal(sc.globalVariables.ded_l_opening_key_shown, false);
+    assert.equal(sc.show_scenario_brief, 'on_resume');
 });
 
 test('the three ways in are wired as described', () => {

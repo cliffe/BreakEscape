@@ -32,7 +32,7 @@ The engine (`DeductionEval`, run on the rendered scenario) says these are the **
 
 ### Part A: the foyer and the brief
 1. **Foyer (start)** — read the scenario brief and the profile card → three profiles shown (Sworn, Scribe, Tidemarked). Player at foyer, `startRoom` `lodge_foyer`.
-2. **Player's phone → Handler** — open the briefing → `eh_briefing_done` true (tag and `~`), the tide bar appears at 23 ft (`doom.showWhen`), drift +0.25 a minute begins and stops at 35. *Skipping the call means no tide bar and no drift, and nothing else is blocked.*
+2. **Handler, in person on the quay** — the opening plays by itself on load; when it closes, the casebook opens on its key → `eh_briefing_done` true (tag and `~`), the tide bar appears at 23 ft (`doom.showWhen`), drift +0.25 a minute begins and stops at 35. *Skipping the call means no tide bar and no drift, and nothing else is blocked.*
 3. **Handler** — "Where do I start?" (four-step hint, `stopping`) and "How does the kit work?" (five topics) → each topic sets `lodge_taught_*` through its `eventMappings`. **Opt-in only** (Problem 8).
 4. **Foyer notice board** (`lodge_notice_board`, line 404) — interact → `grant_fact lodge_wrona_have_1` (Wrona's tattoo) and a panel naming "Saltgate Security Systems". Needed later for the key safe pretext.
 

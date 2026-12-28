@@ -354,7 +354,7 @@ export function performSend(scene, message) {
 
     // A non-target recipient: stored in Sent, never judged, delivers nothing (01 §2).
     if (!target) {
-        const record = buildRecord({ message, result: null, account, social, labels, subjectText: message && message.subject ? String(message.subject) : '', target: null, accountId });
+        const record = buildRecord({ message, result: null, account, social, labels, subjectText: message && message.subject ? String(message.subject) : '', target: null, accountId, payloadKit: config.payloadKit });
         commitRecord(scheduler, mailState, mailboxId, record);
         if (scene.refresh) scene.refresh();
         return { result: null, record, target: null, gameResult: gameResultOf(null, null), claimedFrom: null };
@@ -384,7 +384,7 @@ export function performSend(scene, message) {
     const result = evaluateMessage(judged, message, ctx);
 
     const subjectText = subjectTextOf(target, message.subject);
-    const record = buildRecord({ message, result, account, social, labels, subjectText, target, accountId });
+    const record = buildRecord({ message, result, account, social, labels, subjectText, target, accountId, payloadKit: config.payloadKit });
     const timing = scene.checklistTiming ? scene.checklistTiming() : 'onSend';
     if (timing === 'withReply') {
         record.judgePending = true;
@@ -694,7 +694,19 @@ function linkRecordOf(message) {
     };
 }
 
-function buildRecord({ message, result, account, social, labels, subjectText, target, accountId }) {
+/**
+ * The sent record's attachment, with the label the composer showed (fix audit 3, 56): the
+ * payload-kit item's own label, so the reader never shows the internal id.
+ */
+function attachmentRecordOf(message, payloadKit) {
+    if (!isStr(message.attachment)) return null;
+    const kit = arr(payloadKit).find((k) => k && k.id === message.attachment);
+    const rec = { kitId: message.attachment, kind: message.attachmentKind || null };
+    if (kit && isStr(kit.label)) rec.label = kit.label;
+    return rec;
+}
+
+function buildRecord({ message, result, account, social, labels, subjectText, target, accountId, payloadKit }) {
     const header = resolveHeaderDisplay(message, account, labels);
     // The unscored free-text flavour (01 §2 Body, 00 §13) is shown in the sent mail, so it is
     // appended to the stored body. The judge never reads the body, and the mail runner writes
@@ -714,7 +726,7 @@ function buildRecord({ message, result, account, social, labels, subjectText, ta
         templates: { ...(message.templates || {}) },
         slots: { ...(message.slots || {}) },
         body,
-        attachment: isStr(message.attachment) ? { kitId: message.attachment, kind: message.attachmentKind || null } : null,
+        attachment: attachmentRecordOf(message, payloadKit),
         link: linkRecordOf(message),
         landed: result ? result.landed : null,
         tells: result ? arr(result.tells).slice() : [],

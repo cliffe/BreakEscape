@@ -144,6 +144,7 @@ const OVER = [
   ['m08_the_mole', 'agent_0x99', [82, 98]],
   ['m09_digital_archaeology', 'agent_0x99', [168, 173]],
   ['sis02_energy', 'helen_marsh_phone', [12, 20, 21]],
+  ['eh02_low_season', 'v_handler', [21, 22, 23, 24]],
 ];
 // The demo scenario for this feature carries the flag too; its mappings are not mission rows
 const DEMO = 'test_timed_text_default_hold';

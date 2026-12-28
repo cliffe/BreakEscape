@@ -162,6 +162,134 @@
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."
     },
+    "tutorial": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Extra tutorial steps for this scenario (systems/tutorial-casebook.js). Left out, the tutorial is the usual controls only.",
+      "properties": {
+        "casebook": {
+          "description": "Steps before the controls, each done by doing it: open the casebook, read the key, open the laptop, open OSINT, find a clue, then the casebook open on the person's row, where the strip says what solid and pencil marks and Fits mean; closing the casebook ends the steps. Steps already done are left out. true for the default words, or an object. Steps done early (an opening chat that shows the casebook and its key) count. Players who settled the controls tutorial before are asked about these steps alone, once a game. README_scenario_design.md, Tutorial casebook steps.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean", "description": "false turns the steps off." },
+                "clueFacts": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "social.intelFacts ids whose find completes the clue step (held as se_intel_<id>). Required (the validator gives an error without it): the page cannot see facts the player has not earned, so it cannot pick one."
+                },
+                "culprit": { "type": "string", "description": "The word put in place of {culprit} in the step lines. Default 'cultist'." },
+                "prompt": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The prompt shown to a player who settled the controls tutorial before.",
+                  "properties": {
+                    "title": { "type": "string" },
+                    "text": { "type": "string" },
+                    "yes": { "type": "string" },
+                    "no": { "type": "string" }
+                  }
+                },
+                "steps": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "Words per step: title, text (the point), objective (desktop), objectiveTouch, objectiveCompact (the phone layout), objectiveCovered (the laptop is over the casebook button), textOpen and objectiveOpen (review, while the casebook shows the clue). Each left out keeps its default.",
+                  "properties": {
+                    "open": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "key": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "laptop": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "osint": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "lookup": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "review": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
     "creditsTheme": {
       "type": "string",
       "enum": ["safetynet", "cyber"],
@@ -1913,6 +2041,16 @@
         },
         "strings": {
           "$ref": "#/definitions/doomStrings"
+        },
+        "witness": {
+          "type": "object",
+          "description": "Seen fight (opt-in): a fight that starts, or a shot outside a fight, that a bystander really sees adds the named doom source once per fight or shot (DB23). source must be a declared source with a repeat cap that nothing else fires; line is shown the first time the server applies it, once per game.",
+          "required": ["source", "line"],
+          "properties": {
+            "source": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"},
+            "line": {"type": "string", "minLength": 1, "maxLength": 80}
+          },
+          "additionalProperties": false
         }
       }
     },
@@ -3109,6 +3247,7 @@
         "skin": {"type": "string", "enum": ["paper", "safetynet"], "description": "Colour skin of the board. \"paper\" or absent: the aged-paper look (Eldritch Hacker). \"safetynet\": the spy UI theme's dark kit (for SAFETYNET missions). Text board only for now."},
         "boardView": {"type": "string", "enum": ["icons", "text"], "description": "Which board the player sees. \"icons\": the icon board (every clue and slot needs an icon); \"text\": the text board. Absent means \"text\" until the default flips"},
         "cluePopup": {"type": "boolean", "description": "Opt in to the clue achievement popup (ui/clue-popup.js): a card with the NPC headshot, the clue title and 'n/of clues from <NPC>' with a pip per slot, that flies into the casebook button, in place of the 'Noted' toast for this case's clues (while the popup runs; a favour's batch toast is skipped too). Absent means false"},
+        "casebook": {"type": "string", "enum": ["book"], "description": "Icon board appearance only: \"book\" draws the casebook as an open book (ledger of suspects and the key on the left page; the open person, counts or quests on the right; one page with tabs on a phone), with a hover/tap text for every clue saying where it came from. Absent means today's board. No scoring or rule change"},
         "countTip": {"type": "boolean", "description": "Icon board: the one-time count tip when a row becomes full while a pip is still empty. Absent means true in the icon view; ignored in the text view"},
         "cultists": {"type": "object", "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 0}}, "patternProperties": {"^_": {}}, "additionalProperties": false, "description": "Dealt case (personal-quests plan 2.1): the range the server draws the cultist count from at game creation. Public by design; the draw never is. Needs roleSets and maxRangeProven covering it."},
         "gate": {"type": "integer", "minimum": 0, "description": "Dealt case: innocent member hand-ins needed for the seal. Fixed per scenario range, never per deal; innocents at the range maximum must be at least gate + 1 (R12)."},
@@ -3180,6 +3319,36 @@
             "searching": {"type": "string", "minLength": 1, "description": "accusation.searchBody: shown while the search waits for the server; <name>"},
             "searchNothing": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a search that found no clue; <name>"},
             "searchPockets": {"type": "string", "minLength": 1, "description": "accusation.searchBody: before the clue cards of a search made on the way out; <name>"},
+            "bookCertain": {"type": "string", "minLength": 1, "description": "Casebook book: the lead word of a found clue's text"},
+            "bookHearsay": {"type": "string", "minLength": 1, "description": "Casebook book: the lead word of a heard clue's text"},
+            "bookTabAll": {"type": "string", "minLength": 1, "description": "Casebook book: the phone tab for the ledger of everyone"},
+            "bookTabKey": {"type": "string", "minLength": 1, "description": "Casebook book: the key tab"},
+            "bookTabQuests": {"type": "string", "minLength": 1, "description": "Casebook book: the quests tab"},
+            "bookTabPerson": {"type": "string", "minLength": 1, "description": "Casebook book: the open person tab"},
+            "bookTabCounts": {"type": "string", "minLength": 1, "description": "Casebook book: the clue counts tab"},
+            "bookNotYet": {"type": "string", "minLength": 1, "description": "Casebook book: an empty clue on the person page; <topic>"},
+            "bookNotYetHow": {"type": "string", "minLength": 1, "description": "Casebook book: the line under an empty clue"},
+            "bookCluesOf": {"type": "string", "minLength": 1, "description": "Casebook book: the clue count; <found>, <total>"},
+            "bookCopies": {"type": "string", "minLength": 1, "description": "Casebook book: copies of a key clue in play; <n>"},
+            "bookInk": {"type": "string", "minLength": 1, "description": "Casebook book: the ink legend"},
+            "bookPencil": {"type": "string", "minLength": 1, "description": "Casebook book: the pencil legend"},
+            "bookKeyIntro": {"type": "string", "minLength": 1, "description": "Casebook book: the line under the key heading"},
+            "bookNoCopies": {"type": "string", "minLength": 1, "description": "Casebook book: a key clue with no copies in play"},
+            "bookCloseClue": {"type": "string", "minLength": 1, "description": "Casebook book: the label of the X on pinned clue text"},
+            "bookNotYetAsk": {"type": "string", "minLength": 1, "description": "Casebook book: the line under an empty clue when the case has no search"},
+            "bookMoreHeard": {"type": "string", "minLength": 1, "description": "Casebook book: hearsay a ledger row has no room for; <n>"},
+            "bookKeyGuilty": {"type": "string", "minLength": 1, "description": "Casebook book: the key's count line; <k>. A case's keyGuilty, when set, is shown instead"},
+            "bookNotes": {"type": "string", "minLength": 1, "description": "Casebook book: the line under the book when the call is made at the end"},
+            "bookTruthClear": {"type": "string", "minLength": 1, "description": "Casebook book: the outcome line for someone no key line fits; <noun>"},
+            "bookSummaryNamed": {"type": "string", "minLength": 1, "description": "Casebook book: outcome count of rightly named people; <right_guilty>, <guilty total>. Shown only when someone fits"},
+            "bookSummaryWrong": {"type": "string", "minLength": 1, "description": "Casebook book: outcome count of people named whom no key line fits; <wrong_guilty>. Shown only when above 0"},
+            "bookSummaryClear": {"type": "string", "minLength": 1, "description": "Casebook book: outcome count of people rightly left alone; <right_clear>. Shown only when someone fits no line"},
+            "bookWhyNo": {"type": "string", "minLength": 1, "description": "Casebook book: the outcome page's why line when a key line does not fit; <profile>, <clause> (clauses joined by '; ', first letter a capital, no full stop)"},
+            "bookWhyNoClue": {"type": "string", "minLength": 1, "description": "Casebook book: a clue the person did not have, in that why line; <label> (lower case unless a name). A clue's notClause wins"},
+            "bookHeadingTold": {"type": "string", "minLength": 1, "description": "Casebook book: the outcome card's heading over hearsay about the person, apart from What you held"},
+            "originIn": {"type": "string", "minLength": 1, "description": "Origin line: the in-person part; <place>"},
+            "originPhone": {"type": "string", "minLength": 1, "description": "Origin line: the phone part"},
+            "originEmail": {"type": "string", "minLength": 1, "description": "Origin line: the email part"},
             "searchKnown": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a tapped search of a cultist whose clues were all held already; <name>"},
             "footerReach": {"type": "string", "minLength": 1, "description": "The board footer count; <n>, <total>, <k>"},
             "alreadyInCasebook": {"type": "string", "minLength": 1, "description": "The tag on a lead whose cell is already held"},

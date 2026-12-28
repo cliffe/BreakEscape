@@ -87,8 +87,7 @@ function message(overrides = {}) {
 }
 
 let clock = 0;
-function openClient(globals = {}, timing = 'onSend') {
-    const sc = social();
+function openClient(globals = {}, timing = 'onSend', sc = social()) {
     sc.mailClient.checklistTiming = timing;
     window.gameScenario = { social: sc };
     window.gameState = { globalVariables: { phish_hampshire_attempts: 0, phish_hampshire_landed: false, ...globals } };
@@ -97,7 +96,7 @@ function openClient(globals = {}, timing = 'onSend') {
     const host = document.getElementById('host');
     host.textContent = '';
     const scene = new MailClientMinigame(host, {
-        social: sc, mailClient: sc.mailClient, accountIds: ['guest'],
+        social: sc, mailClient: sc.mailClient, accountIds: sc.mailClient.accounts.map((a) => a.id),
         scheduler, mailState: scheduler.state, globals: window.gameState.globalVariables
     });
     window.MinigameFramework = { currentMinigame: scene, endMinigame() {} };
@@ -110,8 +109,8 @@ function openClient(globals = {}, timing = 'onSend') {
 import { readFileSync as readCss } from 'node:fs';
 const css = readCss(join(root, 'public/break_escape/css/mail-client-minigame.css'), 'utf8');
 
-function open(timing, globals = {}) {
-    return openClient({ se_intel_hampshire_careers: true, se_intel_hampshire_cv_backlog: true, ...globals }, timing);
+function open(timing, globals = {}, data) {
+    return openClient({ se_intel_hampshire_careers: true, se_intel_hampshire_cv_backlog: true, ...globals }, timing, data);
 }
 const sentRow = (host) => { host.querySelector('.mail-folder-btn[data-folder="sent"]').click(); return host.querySelector('.mail-row'); };
 
@@ -138,7 +137,7 @@ test('a forced From puts its hint on the Send as row', () => {
     scheduler.init({ scenario: window.gameScenario, saved: null });
     const host = document.getElementById('host');
     host.textContent = '';
-    const scene = new MailClientMinigame(host, { social: sc, mailClient: sc.mailClient, accountIds: ['guest'],
+    const scene = new MailClientMinigame(host, { social: sc, mailClient: sc.mailClient, accountIds: sc.mailClient.accounts.map((a) => a.id),
         scheduler, mailState: scheduler.state, globals: window.gameState.globalVariables });
     window.MinigameFramework = { currentMinigame: scene, endMinigame() {} };
     scene.init(); scene.start();
@@ -223,10 +222,12 @@ test('withReply: an unopened data-only send gets a silent job that only reveals 
 test('a panel over the reader makes the toolbar and reader inert, and Tab-order controls come back on close', () => {
     clock = 0;
     const { scene, host } = open('onSend');
-    const inert = () => [host.querySelector('.mail-toolbar'), host.querySelector('.mail-reader')].map((n) => n.hasAttribute('inert'));
+    // [every toolbar control but the X, the reader]; the toolbar itself is never inert
+    const controls = () => [...host.querySelector('.mail-toolbar').children].filter((n) => !n.classList.contains('se-overlay-close'));
+    const inert = () => [controls().every((n) => n.hasAttribute('inert')), host.querySelector('.mail-reader').hasAttribute('inert')];
     assert.deepEqual(inert(), [false, false]);
     scene.openContacts();
-    assert.deepEqual(inert(), [true, true]);
+    assert.deepEqual(inert(), [false, true]); // Contacts sits below the toolbar
     scene.closeContacts();
     assert.deepEqual(inert(), [false, false]);
     // The window's X shows above the composer, so it alone stays live
@@ -238,6 +239,78 @@ test('a panel over the reader makes the toolbar and reader inert, and Tab-order 
     scene.closeCompose();
     assert.equal(live().length, all, 'the toolbar is back');
     assert.deepEqual(inert(), [false, false]);
+});
+
+/** A phone or a short window when `small`: what the mail's matchMedia query answers. */
+function windowSize(small) {
+    window.matchMedia = () => ({ matches: small });
+}
+const xLive = (host, what) => {
+    const x = host.querySelector('.mail-toolbar .se-overlay-close');
+    assert.ok(x && !x.closest('[inert]'), `the X is live with ${what} open`);
+};
+
+for (const small of [false, true]) {
+    test(`the X is never inert and shuts the mail, whatever panel is open (${small ? 'phone' : 'large window'})`, () => {
+        clock = 0;
+        windowSize(small);
+        const panels = {
+            contacts: (s) => s.openContacts(),
+            'Create account': (s) => assert.ok(s.openCreateAccount('burner')),
+            compose: (s) => s.openCompose(),
+            'the pick list': (s, host) => {
+                s.openCompose();
+                s.composer.openPicker({ id: 'x', options: [] }, host.querySelector('.mail-compose-send'));
+                assert.ok(s.composer.pickerOpen);
+            },
+            'the send result': (s) => { s.openCompose(); s._handleComposeSend(message({ attachment: null, attachmentKind: null }), s.composer); assert.ok(s.checklistPanel); }
+        };
+        for (const [what, openPanel] of Object.entries(panels)) {
+            const data = social();
+            data.mailClient.accounts.push({ id: 'burner', kind: 'created', person: null, mailbox: 'burner', spoofsFrom: false,
+                createMenu: [{ id: 'b1', address: 'a@freemail.example', displayName: 'A' }] });
+            const { scene, host } = open('onSend', {}, data);
+            if (what === 'the pick list') scene.openCompose(), scene.composer.optionsFor = () => [{ value: 'a', label: 'A' }];
+            openPanel(scene, host);
+            xLive(host, what);
+            let closed = 0;
+            const close = scene.requestClose.bind(scene);
+            scene.requestClose = () => { closed++; close(); };
+            host.querySelector('.mail-toolbar .se-overlay-close').click();
+            assert.equal(closed, 1, `the X shuts the mail with ${what} open`);
+        }
+        delete window.matchMedia;
+    });
+}
+
+for (const small of [false, true]) test(`the toolbar works beside Contacts and Create account, and choosing from it leaves them (${small ? 'phone' : 'large window'})`, () => {
+    clock = 0;
+    windowSize(small);
+    const data = social();
+    data.mailClient.accounts.push({ id: 'burner', kind: 'created', person: null, mailbox: 'burner', spoofsFrom: false,
+        createMenu: [{ id: 'b1', address: 'a@freemail.example', displayName: 'A' }] });
+    const { scene, host } = open('onSend', {}, data);
+    const tab = (f) => host.querySelector(`.mail-folder-btn[data-folder="${f}"]`);
+    scene.openContacts();
+    assert.equal(host.querySelector('.mail-toolbar [inert]'), null, 'nothing drawn in the toolbar is dead');
+    assert.equal(host.querySelector('.mail-toolbar .mail-folder-btn.active'), null, 'no folder drawn as open');
+    tab('sent').click();
+    assert.equal(scene.contactsOpen, false);
+    assert.ok(tab('sent').classList.contains('active'));
+    scene.openContacts();
+    tab('sent').click(); // the folder already chosen
+    assert.equal(scene.contactsOpen, false);
+    scene.openContacts();
+    host.querySelector('.mail-compose-btn').click();
+    assert.deepEqual([scene.contactsOpen, scene.composeOpen], [false, true]);
+    scene.closeCompose();
+    scene.openCreateAccount('burner');
+    tab('inbox').click();
+    assert.equal(scene.createOpen, false);
+    scene.openCreateAccount('burner');
+    host.querySelector('.mail-contacts-btn').click();
+    assert.deepEqual([!!scene.createOpen, scene.contactsOpen], [false, true]);
+    delete window.matchMedia;
 });
 
 test('the checklist makes the composer under it inert until Edit & resend (lab R20 F20-4)', () => {
