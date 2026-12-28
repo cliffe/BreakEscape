@@ -488,7 +488,11 @@ v_tc = {
                          'notSeen' => 'Nothing on show' }
   },
   'opening' => { 'cell' => 'tc_v_samira_interests_0', 'place' => v_cp_title['samira'] },
-  'openers' => v_g.to_h { |g| ["v_#{g}", ["tc_v_#{g}_interests_0"]] },
+  # Openers: every cell with a route that needs no asking. Posts (interests 0), stills (belongings 0), the favour
+  # (interests 1) and the door-log pick (location 0, never on its own: TC22). Belongings 1 has no route of its own (TC9).
+  'openers' => v_g.to_h do |g|
+    ["v_#{g}", %w[interests_0 belongings_0 interests_1 location_0].map { |c| "tc_v_#{g}_#{c}" }]
+  end,
   'storyMarks' => v_g.to_h { |g| ["v_#{g}", "v_mark_#{g}"] },
   # Case pack posts (decision 16): each guest's post shows their own line for the dealt clue. Interests has no hidden clue.
   'postTexts' => v_g.each_with_index.to_h { |g, i| ["v_cp_#{g}", { 'texts' => v_post_lines.transform_values { |row| row[i] } }] },
