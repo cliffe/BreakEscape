@@ -269,7 +269,7 @@ module BreakEscape
       return false if cfg.is_a?(Hash) && cfg['lostIfNoneStopped'] == true && topic_none_stopped?
 
       grades = cfg.is_a?(Hash) ? cfg['wonGrades'] : nil
-      !grades.is_a?(Array) || grades.include?(deduction_finale_grade(finale))
+      !grades.is_a?(Array) || grades.include?(deduction_mistakes_grade(finale))
     end
 
     # --- the early catch ----------------------------------------------------------------------------------------------

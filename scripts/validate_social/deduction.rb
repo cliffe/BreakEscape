@@ -5231,7 +5231,8 @@ module ValidateSocial
     # DL52 (PQ S7a): the finale config under `accusation`. `finaleGlobals` values are known kinds; every `onGoBelow` list
     # holds only the allowed action types, a `set_global` carries no condition (its value comes from `finaleGlobals`), a
     # `lose_ally` carries no `text` (a replay would speak it twice), and `byTier` names real tiers.
-    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids rite_stopped].freeze
+    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids rite_stopped
+                      none_stopped].freeze
     GO_BELOW_TYPES = %w[unlock_door set_global lose_ally reveal_hostiles hint lighting_dip complete_task].freeze
     FINALE_ROLE_KEYS = %w[riteMembers altarObjects].freeze
     CREDIT_MEMBER_KEYS = %w[beaten wronged handed_cultist helped_innocent standing standing_downed untouched errand_open].freeze
@@ -5252,7 +5253,7 @@ module ValidateSocial
           issues << err('DL52: accusation.finaleGlobals must be an object { global: kind }')
         end
       end
-      issues.concat(dl52_grades(acc, Array(d.ded['suspects']).length))
+      issues.concat(dl52_grades(acc, Array(d.ded['suspects']).length, d.ded['topicClues']))
       issues.concat(dl52_credits(acc['credits'], d.ded))
       og = acc['onGoBelow']
       if og
@@ -5313,8 +5314,9 @@ module ValidateSocial
     end
 
     # DL52, graded endings: `fedAt` and `grades`, and both behind a `grade` finaleGlobals kind. The last grade must
-    # reach fedAt - 1, or a count short of fed would have no grade of its own.
-    def self.dl52_grades(acc, members = 0)
+    # reach fedAt - 1, or a count short of fed would have no grade of its own. `noneStoppedGrade` (NG1) names one of
+    # the grades: a night not fed with no cultist beaten takes it.
+    def self.dl52_grades(acc, members = 0, topic = nil)
       issues = []
       fed_at = acc['fedAt']
       fed_ok = fed_at.is_a?(Integer) && fed_at.positive?
@@ -5329,6 +5331,11 @@ module ValidateSocial
       issues << err("DL52: a grade id may not be 'fed'; that is the grade of a fed night") if ids.include?('fed')
       issues << err('DL52: accusation.grades repeats an id') if ids.uniq.length != ids.length
       issues << err('DL52: a grade max may not be negative') if rows.any? { |g| g['max'].is_a?(Integer) && g['max'].negative? }
+      if acc.key?('noneStoppedGrade') && !(acc['noneStoppedGrade'].is_a?(String) && grades_ok && ids.include?(acc['noneStoppedGrade']))
+        issues << err("DL52: accusation.noneStoppedGrade must name one of accusation.grades (#{ids.join(', ')})")
+      elsif acc.key?('noneStoppedGrade')
+        issues.concat(dl52_none_stopped(acc, topic))
+      end
       if fed_ok && members.positive? && fed_at > members
         issues << warn_("DL52: accusation.fedAt (#{fed_at}) is above the number of suspects (#{members}); no night can be fed")
       end
@@ -5337,6 +5344,27 @@ module ValidateSocial
       issues << err("DL52: the finaleGlobals kind 'grade' needs accusation.grades and accusation.fedAt") unless acc.key?('grades') && acc.key?('fedAt')
       if fed_ok && grades_ok && grades.last['max'] < fed_at - 1
         issues << err("DL52: the last grade's max (#{grades.last['max']}) must be at least fedAt - 1 (#{fed_at - 1})")
+      end
+      issues
+    end
+
+    # DL52: `noneStoppedGrade` changes only the ending's words, so warn where the score could still say won under them,
+    # or where no `grade` global shows them.
+    def self.dl52_none_stopped(acc, topic)
+      id = acc['noneStoppedGrade']
+      score = topic.is_a?(Hash) && topic['score'].is_a?(Hash) ? topic['score'] : {}
+      issues = []
+      unless score['lostIfNoneStopped'] == true
+        issues << warn_("DL52: accusation.noneStoppedGrade: a night that stopped nobody shows the '#{id}' ending but can " \
+                        'still be scored as won; set topicClues.score.lostIfNoneStopped to true')
+      end
+      if Array(score['wonGrades']).include?(id)
+        issues << warn_("DL52: accusation.noneStoppedGrade: the '#{id}' ending a stopped-nobody night shows is also a " \
+                        "won one; remove '#{id}' from topicClues.score.wonGrades or name a grade not listed there")
+      end
+      unless acc['finaleGlobals'].is_a?(Hash) && acc['finaleGlobals'].value?('grade')
+        issues << warn_("DL52: accusation.noneStoppedGrade does nothing, so the player never sees '#{id}'; add a " \
+                        "global of kind 'grade' to accusation.finaleGlobals")
       end
       issues
     end

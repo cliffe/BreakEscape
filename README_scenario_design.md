@@ -5650,7 +5650,16 @@ In a case without `accusation.searchBody`, knocking out any suspect, innocent or
   { "condition": "globalVars.rite_stopped_now === false", "body": "The rite went ahead." } ] }
 ```
 
-Declare the global in the scenario like any other. If going below ends the case with no fight after it, set `deduction.strings.goBelowNote` (at most 60 characters, e.g. "This ends the case.") to put that warning on the GO BELOW button.
+Declare the global in the scenario like any other.
+
+The `grade` kind counts mistakes only, so a night that stopped no cultist but made only one or two mistakes would read as a mild grade above a lost score. `accusation.noneStoppedGrade` (optional, one of the `grades` ids, checked by DL52) fixes the words: when the night is not fed and no cultist was beaten, the `grade` global takes this grade whatever the mistakes. A fed night is still graded `fed`. The score, `wonGrades` and `rite_stopped` still read the grade the mistakes give, so the option never changes a score. DL52 warns unless `topicClues.score.lostIfNoneStopped` is true, the named grade is left out of `wonGrades` and a `grade` finale global shows it. The finaleGlobals kind `none_stopped` is true when no cultist was beaten. Both are written by the server at the stamp only, like every finale global: declare them with a neutral starting value (`""`, `false`), and the browser cannot write them.
+
+```json
+"accusation": { "fedAt": 4, "grades": [ { "max": 0, "id": "clean" }, { "max": 2, "id": "costly" }, { "max": 3, "id": "grim" } ],
+  "noneStoppedGrade": "grim", "finaleGlobals": { "night_grade": "grade", "night_none_stopped": "none_stopped" } }
+```
+
+If going below ends the case with no fight after it, set `deduction.strings.goBelowNote` (at most 60 characters, e.g. "This ends the case.") to put that warning on the GO BELOW button.
 
 `earlyCatch`: if the clues the player has found (not ones only heard or sent) already prove a cultist when the accusation opens, beating them applies the doom source once and the casebook says "Proved and stopped: the tide falls back.", with `doom.label` supplying the threat's name. A cultist beaten without that proof gets one message instead, after the search: "You had no proof on <name>, so the Tide stays." (`deduction.strings.stayedNoProof`; the threat's name is `doom.label`). Nothing is said for an innocent.
 
