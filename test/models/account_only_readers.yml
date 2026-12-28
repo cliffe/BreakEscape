@@ -100,6 +100,10 @@ app/models/break_escape/earned_facts.rb#hearsay_recovered?:
   action: keep
   why: a yes or no about one fact, naming nobody; each id goes through find_npc_in_scenario,
     which already answers nil for an account-only NPC
+app/models/break_escape/found_codes.rb#build_code_found_in_locks:
+  action: keep
+  why: reads the accounts a sign-in PC admits; an account-only account can sign in
+    there, so a password written on a note for it must still be listed
 app/models/break_escape/found_wifi_keys.rb#room_wifi_sources:
   action: skip
   why: an account hands over nothing, so no Wi-Fi key is found in what it holds
