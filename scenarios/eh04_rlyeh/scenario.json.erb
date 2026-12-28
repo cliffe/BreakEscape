@@ -274,6 +274,7 @@ v_roles = [
     "r_standing_n": 0,
     "r_altar_n": 0,
     "r_rite_stopped": "",
+    "r_none_stopped": false,
     "s_door_shown": false,
     "s_door_ajar": false,
     "s_door_opening": false,
@@ -675,13 +676,15 @@ v_case = {
       'reportIn' => false,
       'fedAt' => 5,
       'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
+      # A night that stopped no cultist, and was not fed, reads as this grade whatever the mistakes.
+      'noneStoppedGrade' => 'full',
       'finaleRoom' => 'run_deck',
       # The server unlocks run_deck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'run_deck' }] },
       # A lost fight opens the Door further (the lost_fight source, server-run).
       'onLost' => [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
       'finaleGlobals' => { 'rlyeh_grade' => 'grade', 'rlyeh_lost_ids' => 'lost_ids', 'r_wronged_n' => 'wronged', 'r_standing_n' => 'standing', 'r_altar_n' => 'altar',
-                           'r_rite_stopped' => 'rite_stopped' },
+                           'r_rite_stopped' => 'rite_stopped', 'r_none_stopped' => 'none_stopped' },
       'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
     }
   }
