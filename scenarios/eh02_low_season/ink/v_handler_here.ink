@@ -24,7 +24,7 @@ Handler: Work out who it is. Tonight, you're the visitor.
 // THE KEY: the three profile texts from the brief, said once, here only. The phone Handler sends the player to the
 // casebook instead of repeating them. If the profiles change, change these three lines.
 Handler: Anyone with a pale-gold pendant is a cultist.
-Handler: So is anyone down at the slipway and into the drowned bells, unless they have a lifeboat medal.
+Handler: So is anyone who was at the slipway last night and is into the drowned bells. A lifeboat medal rules that out.
 Handler: Or anyone with three of these: the slipway, the drowned bells, drowned villages, a wave tattoo. It's all in your casebook.
 + [And if I get it wrong? #kind:ask]
     Handler: Then someone innocent gets hurt, or a cultist walks free. Be sure before you swing.

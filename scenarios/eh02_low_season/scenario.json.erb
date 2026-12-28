@@ -548,7 +548,7 @@ v_tc = {
     'questions' => {
       'location' => { 'other' => 'Where was {name} last night?', 'self' => 'Where were you last night?' },
       'interests' => { 'other' => "What's {name} into?", 'self' => 'What do you do with your time?' },
-      'belongings' => { 'other' => "What's {name} got on them?", 'self' => "What's that you've got on you?" }
+      'belongings' => { 'other' => 'What does {name} carry around?', 'self' => "What's that you've got on you?" }
     },
     # Frames fit every clue of their topic and never hint at whether the answer is true.
     'frames' => {
@@ -625,7 +625,7 @@ v_case = {
     'profiles' => [
       { 'id' => 'line1', 'label' => 'The gold', 'text' => 'Anyone with a pale-gold pendant.',
         'rule' => { 'has' => 'key_pendant' } },
-      { 'id' => 'line2', 'label' => 'The bells', 'text' => 'Anyone down at the slipway and into the drowned bells, unless they have a lifeboat medal.',
+      { 'id' => 'line2', 'label' => 'The bells', 'text' => 'Anyone who was at the slipway last night and is into the drowned bells. A lifeboat medal rules that out.',
         'rule' => { 'all' => [{ 'has' => 'key_tide' }, { 'has' => 'key_bells' }, { 'not' => { 'has' => 'key_medal' } }] } },
       { 'id' => 'line3', 'label' => 'Three signs', 'text' => 'Anyone with any three of: the slipway, the drowned bells, drowned villages, a wave tattoo.',
         'rule' => { 'atLeast' => { 'n' => 3, 'of' => %w[key_tide key_bells key_towns key_tattoo] } } }
