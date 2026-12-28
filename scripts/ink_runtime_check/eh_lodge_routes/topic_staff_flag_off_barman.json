@@ -1,9 +1,0 @@
-{
- "steps": [
-  { "note": "flag off (games made before slice 4): Kwame keeps the terrace question and the press" },
-  { "set": { "pq_ded_l_barman_tool": true } },
-  { "talk": "barman", "knot": "hub", "picks": [] },
-  { "said": ["[choice] Who was on the terrace when the tide bell went?", "[choice] Come on, Kwame. Who's been acting strangely?"] },
-  { "maxRun": 9 }
- ]
-}

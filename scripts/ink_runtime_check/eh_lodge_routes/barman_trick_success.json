@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "barman: at the price the card works, the card is handed over and the won flag set; the cell is granted after the give, same knot"
+   "note": "barman: at the price the whisky works: he vouches, the won flag is set and Ravi will take questions"
   },
   {
    "set": {
@@ -15,18 +15,18 @@
    "knot": "hub",
    "picks": [
     "Anything here worth",
-    "Ravi carries nothing"
+    "I owe Ravi a whisky"
    ]
   },
   {
    "said": [
-    "Cables? I keep a card on every regular",
-    "slides Ravi's card"
+    "Ravi doesn't touch spirits",
+    "Tell him I sent you"
    ]
   },
   {
    "facts": [
-    "lodge_menon_b"
+    "lodge_ask_ded_l_menon"
    ]
   },
   {
@@ -43,7 +43,7 @@
   },
   {
    "notSaid": [
-    "Ravi carries nothing"
+    "I owe Ravi a whisky"
    ]
   },
   {
