@@ -206,13 +206,14 @@ module BreakEscape
     end
 
     # Only a declared global syncs into an ink. An undeclared pq_<s>_wants leaves the guest saying "nothing comes to mind"
-    # after the request is stored, and the hand-in choice never shows.
-    test 'every errand value a guest ink reads is a declared global' do
+    # after the request is stored, and the hand-in choice never shows. The same goes for tc_mark_<s>: the server writes it,
+    # but the page syncs only the names in the scenario's own list, so the story-mark choice would stay locked.
+    test 'every errand or story-mark value a guest ink reads is a declared global' do
       SUSPECTS.each do |id|
         names = ink(id).scan(/^VAR ((?:pq|tc)_\w+)/).flatten
         assert_includes names, "pq_#{id}_wants"
-        own = BreakEscape::TopicClues.ink_var_names(data)
-        missing = names.reject { |g| data['globalVariables'].key?(g) || own.include?(g) }
+        assert_includes names, "tc_mark_#{id}"
+        missing = names.reject { |g| data['globalVariables'].key?(g) }
         assert_empty missing, "#{id}: read by the ink, not declared"
       end
     end

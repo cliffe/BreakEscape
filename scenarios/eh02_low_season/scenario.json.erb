@@ -294,6 +294,9 @@ v_rewards = {
 <%# _wants: the clue id of the relic asked for, written by the server's quest_ask. Undeclared, it never reaches the ink. %>
     "pq_v_<%= g %>_wants": "",
     "pq_v_<%= g %>_refused": "",
+<%# Also written by the server: whether the player can ask about this guest, and whether they hold the guest's mark. %>
+    "tc_open_v_<%= g %>": false,
+    "tc_mark_v_<%= g %>": false,
     "v_seen_<%= g %>_p": false,
 <% end %>
     "village_grade": "",
