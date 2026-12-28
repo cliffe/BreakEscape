@@ -11,8 +11,7 @@ module BreakEscape
 
     SECRET_KEYS = %w[dealt guilty undealt seed lie lies solution readers logPicks].freeze
     S = TopicCluesTest::SUSPECTS
-    # 87:61 .. 87:65, one per person: never a real clock time, as the pages carry some (a "Played" line)
-    TIMES = S.each_with_index.to_h { |s, i| [s, "87:#{i + 61}"] }
+    TIMES = S.each_with_index.to_h { |s, i| [s, "21:#{i + 1}#{i + 1}"] } # 21:11 .. 21:55, one per person
     LOCS = %w[key_place loc_a loc_b loc_c loc_d loc_e].freeze
 
     setup do
@@ -82,8 +81,8 @@ module BreakEscape
         # two people can share a place (and so its door words); the time is each person's own
         (secrets_of(game, x) - shown).each { |w| refute_includes raw, w, "#{where}: #{x}'s row leaked (#{w})" }
       end
-      refute_match(/Zinc|xplace|87:6[1-5]/, raw.gsub(Regexp.union(secrets_of(game, open)), '')) if open
-      refute_match(/Zinc|xplace|87:6[1-5]/, raw, where) unless open
+      refute_match(/Zinc|xplace|21:[1-5][1-5]/, raw.gsub(Regexp.union(secrets_of(game, open)), '')) if open
+      refute_match(/Zinc|xplace|21:[1-5][1-5]/, raw, where) unless open
       return unless raw.lstrip.start_with?('{')
 
       body = JSON.parse(raw)
@@ -156,7 +155,7 @@ module BreakEscape
       list = JSON.parse(rows(game))['rows']
       opened = list.find { |r| r['opened'] }
       assert_equal 's3', opened['suspect']
-      assert_equal 'Mon 87:63', opened['at']
+      assert_equal 'Mon 21:33', opened['at']
       assert_equal "Zinc#{clue_of(game, 's3').delete('_')} door", opened['note']
       assert_equal "xplace #{clue_of(game, 's3')}", opened['found']
       assert_equal 4, list.count { |r| r['sealed'] }
