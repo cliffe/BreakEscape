@@ -58,7 +58,10 @@ for (const fed of [true, false]) {
 
     test(`the rows are appended last and wait for a clear screen, cp_fed ${fed}`, () => {
         assert.equal(rows.length, 3);
-        assert.deepEqual(handler.eventMappings.slice(-3), rows, 'the three rows are the last in the list');
+        // appended after the last row before them (the lost evening's closing scene), so older indexes hold
+        const at = handler.eventMappings.findIndex((m) => m.setGlobal?.lodge_fed_speaks === true) + 1;
+        assert.ok(at > 0);
+        assert.deepEqual(handler.eventMappings.slice(at, at + 3), rows, 'the three rows follow it, together');
         assert.equal(sc.globalVariables.lodge_wronged_warned, false);
         for (const m of rows) {
             assert.equal(m.onceOnly, true);
