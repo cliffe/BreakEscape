@@ -712,6 +712,82 @@ module BreakEscape
       assert_equal({ 'text' => true, 'pin' => false }, page_flags(signin_note_game(**bare)))
     end
 
+    # A shared PC that names `source`, which sits in `room`
+    def named_source_game(source, room: 'office', player_state: {}, code_found_in: nil)
+      data = scenario
+      data['rooms'][room]['objects'] << source
+      data['rooms']['office']['objects'].find { |o| o['id'] == 'shared_pc' }['codeFoundIn'] = code_found_in || [source['id']]
+      data['rooms']['office']['npcs'].first['creds']['resetPassword'] = AVERY_ISSUED
+      Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                   scenario_data: data, player_state: base_state.merge(player_state))
+    end
+
+    def signin_slip
+      card('avery_slip', 'Sign-in slip', "Avery's sign-in: #{AVERY_PW}").except('addToNotes').merge('takeable' => true)
+    end
+
+    # Booleans, so that a failure prints no value
+    def signin_listed?(game, value = AVERY_PW)
+      values(game, screen: 'signin').include?(value)
+    end
+
+    def sync_note(game, text)
+      put sync_state_game_url(game), params: { notes: [note('n1', text)] }, as: :json
+      assert_response :success
+    end
+
+    test 'CP1: a synced note quoting the named sign-in slip lists the password' do
+      game = named_source_game(signin_slip)
+      assert !signin_listed?(game), 'listed before any note'
+      sync_note(game, signin_slip['text'])
+      assert signin_listed?(game), 'not listed from the quoting note'
+    end
+
+    test 'CP1: a made-up note for a source in an unserved room lists nothing' do
+      game = named_source_game(signin_slip, room: 'vault')
+      sync_note(game, signin_slip['text'])
+      assert !signin_listed?(game), 'listed from an unserved room'
+    end
+
+    test 'CP1: a note copying an unnamed card lists nothing' do
+      game = named_source_game(signin_slip)
+      text = "Spare copy: #{AVERY_PW}"
+      game.scenario_data['rooms']['office']['objects'] << card('copy_card', 'Copy', text)
+      game.save!
+      sync_note(game, text)
+      assert !signin_listed?(game), 'listed from a copy of an unnamed card'
+    end
+
+    test 'CP1: a sign-in codeFoundIn of the wrong shape or naming no object neither crashes nor lists' do
+      source = card('avery_card', 'Sticky note', "Avery's sign-in: #{AVERY_PW}")
+      ['no_such_card', { 'avery_card' => true }, 7, ['no_such_card'], [7]].each do |shape|
+        game = named_source_game(source, code_found_in: shape, player_state: { 'wifiCardsSeen' => ['avery_card'] })
+        see_cards(game, 'avery_card')
+        assert !signin_listed?(game), "listed for #{shape.inspect}"
+      end
+    end
+
+    test 'CP1: a sign-in PC admitting no account with a password lists nothing' do
+      source = card('avery_card', 'Sticky note', "Avery's sign-in: #{AVERY_PW}")
+      game = named_source_game(source, player_state: { 'wifiCardsSeen' => ['avery_card'] })
+      game.scenario_data['rooms']['office']['objects'].find { |o| o['id'] == 'shared_pc' }['access'] =
+        { 'people' => ['nobody'] }
+      game.save!
+      assert !signin_listed?(game), 'listed with no admitted account'
+      assert Game.find(game.id).found_codes_for_client.empty?, 'the note reader gave a row'
+    end
+
+    test 'CP1: a note stating the issued password lists it only after the desk reset' do
+      source = card('issued_card', 'Desk reply', "Your new password: #{AVERY_ISSUED}")
+      game = named_source_game(source)
+      see_cards(game, 'issued_card')
+      assert !signin_listed?(game, AVERY_ISSUED), 'listed before the reset'
+      game.update!(player_state: game.reload.player_state.merge('accountResets' => { 'avery' => { 'password' => true } }))
+      # The desk's own row has the same value, so ask the note reader itself
+      rows = Game.find(game.id).found_codes_for_client
+      assert rows.any? { |r| r[:value] == AVERY_ISSUED && r[:where] == 'Desk reply' }, 'the note does not list it'
+    end
+
     # ---- the real test scenario's decoy ---------------------------------------------------
 
     test 'test_captured_passwords: reading only the toolbox note lists no cabinet code; reading the slip does' do
