@@ -21,6 +21,7 @@ require_relative 'topic_clues'
 # (KO), DL13 (declared globals), DL14 (references, action keys), DL15 (banned terms), DL17 (final call), DL21 (cell
 # layout), DL22 (a lost case reaches its ending), DL23 (profile words), DL27 (command boards), DL30 (the server can earn
 # or check every cell), DL31 (truth only), DL32 (nothing shipped names the answer) and DL33 (server-written globals).
+# DL63: a server-written global an ink reads is listed in globalVariables, or it never reaches the ink.
 # DL5 to DL9, DL12 and DL18 are P10-C2b's; DL21 (like C2b's DL5, DL6 and DL8) is skipped once DL1 to DL4 report an
 # error. DL32(e) and (f) leave out C2b's *opening facts*.
 module ValidateSocial
@@ -94,6 +95,7 @@ module ValidateSocial
       issues.concat(dl11(d))
       issues.concat(dl12(d))
       issues.concat(dl13(d))
+      issues.concat(dl63(d))
       issues.concat(dl14(d))
       issues.concat(dl14_favour_rooms(d))
       issues.concat(dl15(d))
@@ -835,6 +837,59 @@ module ValidateSocial
     def self.ink_texts(d)
       d.npcs.filter_map { |n| ValidateSocial.ink_source_path(d.ctx.repo_root, n['storyPath']) }.uniq.flat_map do |src|
         File.exist?(src) ? ValidateSocial.ink_files(src).map { |f| File.read(f, encoding: 'UTF-8') } : []
+      end
+    end
+
+    # ---- DL63: a server-written global the ink reads is listed in globalVariables -----------------------------
+
+    # The page copies a global into a story only when the name starts global_ or the scenario's globalVariables lists
+    # it (npc-conversation-state.js isGlobalVariable; imports are merged into globalVariables). A server-written name
+    # left out stays at the ink's own default, with no message. An error in a topic-clue case, a warning otherwise.
+    def self.dl63(d)
+      return [] unless d.ctx.repo_root
+
+      listed = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
+      names = server_owned_names(d.json)[0].reject { |n| n.start_with?('global_') || listed.key?(n) }
+      return [] if names.empty?
+
+      topic = ValidateSocial::TopicClues.on?(d.json)
+      found = {}
+      d.npcs.filter_map { |n| ValidateSocial.ink_source_path(d.ctx.repo_root, n['storyPath']) }.uniq.each do |src|
+        ValidateSocial.ink_files(src).each do |f|
+          text = File.read(f, encoding: 'UTF-8').gsub(%r{/\*.*?\*/}m, '').gsub(%r{//.*$}, '')
+          names.each do |n|
+            next if found.key?(n)
+
+            var = text[/^\s*VAR\s+#{Regexp.escape(n)}\s*=\s*(.+?)\s*$/, 1]
+            next unless var || text.match?(/(?<![A-Za-z0-9_])#{Regexp.escape(n)}(?![A-Za-z0-9_])/)
+
+            found[n] = [f, var]
+          end
+        end
+      end
+      # Only the file's name, the global's name and a typed empty start value: some inks are closed to readers, so no
+      # line or value of the ink is ever printed.
+      found.sort.map do |n, (f, var)|
+        msg = "DL63: ink #{File.basename(f)} reads '#{n}', which the server writes, but globalVariables does not list " \
+              "it, so the page never passes it into the ink: #{dl63_harm(n)}. Add \"#{n}\": #{dl63_start(var)} to globalVariables"
+        topic ? err(msg) : warn_(msg)
+      end
+    end
+
+    # The empty value of the ink default's type: "" for a string, 0 for a number, false otherwise.
+    def self.dl63_start(var)
+      case var.to_s
+      when /\A"/ then '""'
+      when /\A-?\d/ then '0'
+      else 'false'
+      end
+    end
+
+    def self.dl63_harm(name)
+      case name
+      when /\Apq_.+_wants\z/ then 'the errand ask always answers "Nothing comes to mind" and the errand can never be handed in'
+      when /\Atc_mark_/ then 'choices that wait on the story mark never unlock'
+      else 'the ink keeps its own default, so whatever waits on it never changes'
       end
     end
 
