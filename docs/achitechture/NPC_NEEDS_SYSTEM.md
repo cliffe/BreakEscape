@@ -660,6 +660,14 @@ during the walk home (exists). Player-facing behaviour:
 
 ### 5.6a Voiced chatter, scripted exchanges and picture chat (office life slice 15, `OFFICE_LIFE_PLAN.md` section 11)
 
+- **Thought pictures for a scenario's own needs.** A need with no built-in icon (anything but
+  caffeine, thirst, hunger, rest, social, work: `tea`, `fresh_air`, `warmth`...) takes its grumble
+  and word-of-mouth picture from the scenario's `actionIcons[need]`, the same entry its action icon
+  uses, when that is a texture: `"icon:tea_cup"` (assets/icons/tea_cup.png) or
+  `{ "sprite": "kettle1" }` (assets/objects/kettle1.png). A text glyph or no entry keeps today's
+  picture (the topic's). `npc-needs.js needPicture` picks the name and `npc-world-bubbles.js
+  pictureTexture` reads it; built-in needs never change. Example:
+  `"actionIcons": { "tea": "icon:npc-caffeine", "fresh_air": { "sprite": "window1" } }`.
 - **Turning picture chat off.** Two switches: `"chatter": false` (all chat) and `"npcThoughts": false` (picture chat and the action icons; spoken lines stay, see the flag paragraph earlier in this document).
 - **Where lines live.** Barks are strings in a scenario `chatter` pool or an NPC's `chatter`; they are
   voiced by the speaker's TTS voice on first play and cached like any bark. The server accepts them
