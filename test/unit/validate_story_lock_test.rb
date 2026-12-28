@@ -51,6 +51,18 @@ class ValidateStoryLockTest < ActiveSupport::TestCase
     assert_match(/inner/, issues[1])
   end
 
+  test 'a story door an NPC can open needs npcUnlockRequires' do
+    [{ 'unlockable' => ['vault'] }, { 'eventMappings' => [{ 'eventPattern' => 'x', 'unlockDoor' => 'vault' }] }].each do |how|
+      data = scenario
+      data['rooms']['hall']['npcs'] = [{ 'id' => 'warden' }.merge(how)]
+      issues = check_story_locks(data)
+      assert_equal 1, issues.size, issues.inspect
+      assert_match(/ERROR.*vault.*warden.*npcUnlockRequires/, issues.first)
+      data['rooms']['vault']['npcUnlockRequires'] = { 'objectUnlocked' => 'log_box' }
+      assert_empty check_story_locks(data)
+    end
+  end
+
   test 'other lock types are untouched' do
     data = scenario({ 'lockType' => 'key', 'lockedHint' => nil, 'requires' => 'k' },
                     [{ 'id' => 'p', 'type' => 'safe', 'locked' => true, 'lockType' => 'pin', 'requires' => '1' }])

@@ -3756,6 +3756,13 @@ def check_story_locks(json_data)
       unless room['locked'] == true
         issues << "❌ ERROR: door to room '#{rid}' has lockType \"story\" but is not locked: true, so nothing keeps it shut."
       end
+      openers = BreakEscape::ServerEvidence.npc_openers(json_data, rid)
+      unless openers.empty? || room.key?('npcUnlockRequires')
+        issues << "❌ ERROR: door to room '#{rid}' has lockType \"story\" and NPC '#{openers.join("', '")}' can open it, but " \
+                  'it has no npcUnlockRequires, so a made-up request opens it before the story moment. Add ' \
+                  "rooms/#{rid}/npcUnlockRequires naming that moment with evidence the server holds, for example " \
+                  '{ "task": "submit_flag_1" }, { "objectUnlocked": "duty_log" } or { "serverGlobal": "name" }.'
+      end
     end
     walk = lambda do |node, path|
       case node

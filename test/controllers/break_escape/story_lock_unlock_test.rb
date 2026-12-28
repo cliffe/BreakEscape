@@ -16,7 +16,8 @@ module BreakEscape
         'rooms' => {
           'hall' => {
             'type' => 'room_office', 'locked' => false, 'connections' => { 'north' => 'vault' },
-            'objects' => [],
+            'objects' => [{ 'id' => 'log_box', 'type' => 'safe', 'name' => 'Log box', 'locked' => true,
+                            'lockType' => 'key', 'requires' => 'log_key', 'contents' => [] }],
             'npcs' => [
               { 'id' => 'warden', 'displayName' => 'Warden', 'npcType' => 'person', 'unlockable' => ['vault'] },
               { 'id' => 'clerk', 'displayName' => 'Clerk', 'npcType' => 'person',
@@ -27,7 +28,7 @@ module BreakEscape
           # A `requires` here is an authoring slip the validator would not ask for; it is set so
           # a claimed key that really matches it is shown to be refused as well.
           'vault' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'story', 'requires' => 'vault_key',
-                       'lockedHint' => HINT, 'connections' => { 'south' => 'hall' }, 'objects' => [] }
+                       'lockedHint' => HINT, 'npcUnlockRequires' => { 'objectUnlocked' => 'log_box' }, 'connections' => { 'south' => 'hall' }, 'objects' => [] }
         }
       }
       @game = Game.create!(
@@ -47,6 +48,13 @@ module BreakEscape
 
     def unlock(params)
       post unlock_game_url(@game), params: params, as: :json
+    end
+
+    # The story moment the vault names: the log box opened, by the real unlock route.
+    def story_moment!
+      unlock(targetType: 'object', targetId: 'log_box', method: 'lockpick')
+      assert_equal true, response.parsed_body['success'], response.body
+      @game.reload
     end
 
     def snapshot
@@ -69,8 +77,6 @@ module BreakEscape
                    unlocked story login npc made_up]
       methods.each do |m|
         ['vault_key', '0000', 'password', 'stranger', 'no_such_npc', '', nil].each do |attempt|
-          next if m == 'npc' && attempt == 'warden'
-
           assert_refused_and_unchanged(targetType: 'door', targetId: 'vault', method: m, attempt: attempt)
         end
       end
@@ -88,6 +94,7 @@ module BreakEscape
     end
 
     test 'an NPC the player has not met, or one with no permission, is refused' do
+      story_moment!
       @game.player_state['encounteredNPCs'] = %w[stranger]
       @game.save!
       %w[warden clerk stranger nobody].each do |npc|
@@ -112,7 +119,20 @@ module BreakEscape
       refute vault.key?('requires')
     end
 
+    test 'before the story moment an NPC with permission cannot open it, and nothing is written' do
+      %w[warden clerk].each do |npc|
+        assert_refused_and_unchanged(targetType: 'door', targetId: 'vault', method: 'npc', attempt: npc)
+      end
+    end
+
+    test 'the browser cannot supply the story moment' do
+      put sync_state_game_url(@game), params: { unlockedObjects: ['log_box'],
+                                                 globalVariables: { 'log_signed' => true } }, as: :json
+      assert_refused_and_unchanged(targetType: 'door', targetId: 'vault', method: 'npc', attempt: 'warden')
+    end
+
     test 'an NPC with permission opens it (unlock_door tag), and it stays open after a reload' do
+      story_moment!
       unlock(targetType: 'door', targetId: 'vault', method: 'npc', attempt: 'warden')
       assert_response :success, response.body
       assert_equal true, response.parsed_body['success']
@@ -124,7 +144,8 @@ module BreakEscape
       assert_equal true, response.parsed_body['success'], response.body
     end
 
-    test 'an unlockDoor event mapping opens it' do
+    test 'an unlockDoor event mapping opens it after the story moment' do
+      story_moment!
       unlock(targetType: 'door', targetId: 'vault', method: 'npc', attempt: 'clerk')
       assert_equal true, response.parsed_body['success'], response.body
       assert_includes @game.reload.player_state['unlockedRooms'], 'vault'

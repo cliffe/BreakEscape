@@ -16,13 +16,13 @@
     "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
     "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
   },
-  "globalVariables": {},
+  "globalVariables": { "log_signed": false },
   "objectives": [
-    { "aimId": "enter", "title": "Reach the east room", "description": "The captain keeps the door shut. Have a word.", "status": "active", "order": 0,
+    { "aimId": "enter", "title": "Reach the east room", "description": "The captain keeps the door shut. Open the log box, sign the duty log, then have a word.", "status": "active", "order": 0,
       "tasks": [ { "taskId": "enter_east", "title": "Enter the east room", "type": "enter_room", "targetRoom": "east_room", "status": "active" } ] }
   ],
   "startItemsInInventory": [
-    { "type": "lockpick", "name": "Lock Pick Kit", "takeable": true, "observations": "A set of picks." },
+    { "type": "lockpick", "name": "Lock Pick Kit", "takeable": true, "puzzle_graph_unlocks": "log_box", "observations": "A set of picks." },
     { "type": "pin-cracker", "name": "PIN Cracker", "takeable": true, "observations": "Works out keypad codes." }
   ],
   "rooms": {
@@ -37,7 +37,17 @@
           "storyPath": "scenarios/test_story_lock/ink/captain.json", "currentKnot": "start",
           "unlockable": ["east_room"] }
       ],
-      "objects": []
+      "objects": [
+        { "type": "safe", "id": "log_box", "name": "Log box", "position": { "x": 6, "y": 6 },
+          "takeable": false, "locked": true, "lockType": "key", "requires": "log_box_key", "keyPins": [40, 35, 30, 45],
+          "observations": "A locked box. The duty log is inside.",
+          "contents": [
+            { "type": "notes", "id": "duty_log", "name": "Duty log", "takeable": true, "readable": true,
+              "text": "Duty log. You sign the next empty line.",
+              "observations": "The captain's duty log.",
+              "onRead": { "setVariable": { "log_signed": true } } }
+          ] }
+      ]
     },
     "east_room": {
       "type": "room_lw_ceo",
@@ -45,6 +55,7 @@
       "locked": true,
       "lockType": "story",
       "lockedHint": "The captain keeps this shut until the log is signed.",
+      "npcUnlockRequires": { "objectUnlocked": "log_box" },
       "connections": { "west": "west_room" },
       "npcs": [],
       "objects": [
