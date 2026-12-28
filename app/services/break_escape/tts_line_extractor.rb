@@ -39,7 +39,8 @@ module BreakEscape
   # batch walks only voiced hosts unless the scenario sets
   # `"ttsNarrateUnvoicedStories": true`: then the stories of person NPCs and
   # start-room objects with no voice are walked too, for their narrator lines
-  # only (eh_lodge, where the narrator tells every suspect conversation and the
+  # and the lines they give a voiced phone contact (the Handler cutting into a
+  # scene), nothing else (eh_lodge, where the narrator tells every suspect conversation and the
   # suspects are silent). The endpoint's index (spoken_lines, delivered_lines)
   # gains the same lines, so with the flag on it voices a narrator line's
   # `#delivery:` note from such a story, as it does for voiced hosts (the
@@ -231,7 +232,8 @@ module BreakEscape
     end
 
     # Person NPCs and start-room objects with a story and no voice, walked for
-    # narrator lines only, when the scenario opts in (`ttsNarrateUnvoicedStories`).
+    # narrator lines and voiced phone contacts' lines only (voiced_phone_speaker?),
+    # when the scenario opts in (`ttsNarrateUnvoicedStories`).
     # A story a voiced person-chat host already loads is left out: its lines are
     # walked there. A voiced phone host walks only its call knots, so a story it
     # shares is still walked here.
@@ -791,7 +793,7 @@ module BreakEscape
         walker = InkLineWalker.from_file(ink_path, variables: @variables, dynamic: dynamic_variables)
         walker.lines.each do |line|
           npc_id, text = resolve(line, npc['id'], notes: false)
-          yield npc['id'], ink_path, line, npc_id, text if npc_id == 'narrator'
+          yield npc['id'], ink_path, line, npc_id, text if npc_id == 'narrator' || voiced_phone_speaker?(npc_id)
         end
       end
     end
@@ -901,6 +903,14 @@ module BreakEscape
         return host_id if t == 'npc'
       end
       host_id
+    end
+
+    # A phone contact with a voice, named as a line's speaker (prefix, displayName, id or
+    # #speaker tag) in an unvoiced person NPC's story: person-chat asks for that line in
+    # the contact's voice (eh_lodge's Handler cutting into ded_l_manifest_fed's scene).
+    def voiced_phone_speaker?(npc_id)
+      char = characters[npc_id]
+      char.is_a?(Hash) && char['npcType'] == 'phone' && char['voice'].is_a?(Hash)
     end
 
     # phone-chat-speaker.js tagsSayNarrator: the last speaker tag wins.

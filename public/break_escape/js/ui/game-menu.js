@@ -217,6 +217,10 @@ export class GameMenu {
                 <input type="checkbox" data-setting="storyMode" ${s.storyMode ? 'checked' : ''}>
             </label>
             <label class="game-menu-field">
+                <span>Password hints: show when a captured password fits</span>
+                <input type="checkbox" data-setting="passwordHints" ${s.passwordHints ? 'checked' : ''}>
+            </label>
+            <label class="game-menu-field">
                 <span>Dialogue</span>
                 <select data-setting="textAdvance">${optionList(TEXT_ADVANCE_MODES, textAdvanceMode(s.textAdvance))}</select>
             </label>
@@ -237,7 +241,7 @@ export class GameMenu {
                 <select data-setting="atmosphereLevel">${optionList(ATMOSPHERE_LEVELS, s.atmosphereLevel)}</select>
             </label>
             <div class="game-menu-atmosphere-rows"></div>
-            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn. Room lighting Off shows every room fully lit; turning it off or back on applies when the game next loads.</p>
+            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn. Password hints marks the Captured passwords button AVAILABLE when one of them opens the lock in front of you. Room lighting Off shows every room fully lit; turning it off or back on applies when the game next loads.</p>
             <button type="button" class="game-menu-reset">Reset to defaults</button>
             <div class="game-menu-technique-hints"></div>
         `;
@@ -250,8 +254,8 @@ export class GameMenu {
             this._syncAtmosphereRows();
         };
         window.addEventListener('be:atmosphere-changed', this._onAtmosphereChanged);
-        page.querySelectorAll('input[data-setting="storyMode"]').forEach(box => {
-            box.addEventListener('change', () => updateDisplaySettings({ storyMode: box.checked }));
+        page.querySelectorAll('input[data-setting]').forEach(box => {
+            box.addEventListener('change', () => updateDisplaySettings({ [box.dataset.setting]: box.checked }));
         });
         page.querySelectorAll('select[data-setting]').forEach(sel => {
             sel.addEventListener('change', () => {

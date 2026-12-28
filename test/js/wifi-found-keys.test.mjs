@@ -1,6 +1,6 @@
 // Found Wi-Fi keys on the page (be0-wifi-keys W2): GET /capture_secrets `wifiKeys` as a
-// "Wi-Fi password" row in the capture log's Sign-ins, and as tiles on the Wi-Fi Join screen
-// (the password minigame's join mode) that fill the key field. The pure parts are imported from
+// "Wi-Fi password" row in the capture log's Sign-ins. The Wi-Fi Join screen (the password
+// minigame's join mode) lists them under its Captured passwords button; it has no tiles now. The pure parts are imported from
 // the source tree; the Join screen runs the real password-minigame.js against jsdom, with
 // capture-rows.js and captures.js copied beside it and a stub api-client.js.
 // Run with: node test/js/wifi-found-keys.test.mjs
@@ -137,7 +137,7 @@ test('loadWifiKeys waits for the sync, reads wifiKeys, and is null on failure', 
     assert.equal(await loadWifiKeys({ stateSync: null, ApiClient: api(new Error('500')) }), null);
 });
 
-// ---- the Join screen tiles ------------------------------------------------------------------
+// ---- the Join screen ------------------------------------------------------------------------
 
 const dir = mkdtempSync(join(tmpdir(), 'wifi-found-keys-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
@@ -149,13 +149,14 @@ put('api-client.js', 'export const ApiClient = { get: async (path) => globalThis
 for (const rel of ['utils/escape-html.js', 'utils/scroll-cue.js', 'utils/more-below.js', 'utils/lock-scope-refusal.js', 'utils/dispense-on-unlock.js',
     'minigames/container/container-item-image.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js', 'utils/npc-headshot.js',
     'utils/display-dashes.js', 'minigames/framework/base-minigame.js', 'utils/remote-host-text.js',
-    'systems/captures.js', 'minigames/capture-log/capture-rows.js', 'minigames/password/password-minigame.js']) copy(rel);
+    'systems/captures.js', 'minigames/capture-log/capture-rows.js', 'ui/captured-passwords.js', 'minigames/password/password-minigame.js']) copy(rel);
 const { PasswordMinigame } = await import(pathToFileURL(join(dir, 'minigames/password/password-minigame.js')));
 
 const settle = () => new Promise((r) => setTimeout(r, 30));
 let joins;
-async function openJoin(answer) {
+async function openJoin(answer, { flag = false } = {}) {
     joins = [];
+    window.breakEscapeConfig = { gameId: 1, capturedPasswords: flag ? { text: true, pin: false } : null };
     globalThis.__wifiAnswer = typeof answer === 'function' ? answer : async () => answer;
     document.body.innerHTML = '<div id="mg"></div>';
     window.stateSync = undefined;
@@ -173,76 +174,38 @@ async function openJoin(answer) {
     return mg;
 }
 const q = (sel) => document.querySelector(sel);
-const tiles = () => [...document.querySelectorAll('.wifi-key-tile')];
+const capturedRows = [{ id: desk.id, value: desk.secret, source: 'wifi', where: 'Desk note' }];
 
-test('found keys show as tiles labelled by where, every key, none marked', async () => {
-    const mg = await openJoin({ secrets: {}, wifiKeys: [desk, decoy, harvested] });
-    const box = q('#wifi-key-tiles');
-    assert.ok(box, 'a tiles block');
-    assert.equal(box.getAttribute('role'), 'group');
-    assert.deepEqual(tiles().map((t) => t.textContent), ['Desk note', 'Sticky note', 'Capture']);
-    assert.deepEqual(tiles().map((t) => t.getAttribute('aria-label')), [
-        'Fill in the Wi-Fi password found in Desk note', 'Fill in the Wi-Fi password found in Sticky note', 'Fill in the Wi-Fi password found in Capture']);
-    assert.equal(q('.wifi-key-tiles-heading').textContent, 'Wi-Fi passwords you found');
-    assert.equal(box.getAttribute('aria-label'), 'Wi-Fi passwords you found');
-    assert.ok(tiles().every((t) => t.type === 'button'));
-    assert.ok(!box.innerHTML.includes(desk.secret) && !box.innerHTML.includes('HB-Staff'), 'no key or network in the markup');
-    assert.equal(box.compareDocumentPosition(q('#submit-password')) & 4, 4, 'the tiles come before Submit (tab order)');
-    assert.deepEqual(mg.getTestState().wifiTiles, [
-        { id: desk.id, where: 'Desk note' }, { id: decoy.id, where: 'Sticky note' }, { id: harvested.id, where: 'Capture' }]);
-});
-
-test('a tap fills the field and moves to Submit; the player still joins', async () => {
-    const mg = await openJoin({ secrets: {}, wifiKeys: [desk, decoy] });
-    q('#password-field').value = 'typed';
-    tiles()[1].click();
-    assert.equal(q('#password-field').value, decoy.secret);
+// The found keys are no longer tiles under the field (owner call, be0-captured): the Join screen's
+// Captured passwords button lists them (test/js/captured-passwords-screens.test.mjs has the rest)
+test('Join: no tiles and no /capture_secrets; the button lists the keys and a pick fills, the player still joins', async () => {
+    const paths = [];
+    const mg = await openJoin(async (path) => {
+        paths.push(path);
+        return path.startsWith('/captured_passwords') ? { rows: capturedRows, available: false } : { secrets: {}, wifiKeys: [desk] };
+    }, { flag: true });
+    await mg.capturedReady;
+    await settle();
+    assert.equal(q('.wifi-key-tile'), null);
+    assert.equal(q('#wifi-key-tiles'), null);
+    assert.ok(!paths.includes('/capture_secrets'), 'Join asks only for its list');
+    assert.equal(mg.getTestState().wifiTiles, undefined);
+    assert.ok(!document.body.innerHTML.includes(desk.secret), 'no key in the markup');
+    q('.captured-pw-btn').click();
+    q('.captured-pw-row').click();
+    assert.equal(q('#password-field').value, desk.secret);
     assert.equal(document.activeElement, q('#submit-password'));
     assert.equal(joins.length, 0, 'no join until Submit');
-    tiles()[0].click();
-    assert.equal(q('#password-field').value, desk.secret);
     await mg.submitPassword();
     assert.deepEqual(joins, [['guest_ap', desk.secret]]);
 });
 
-test('no found keys, no block; a failed answer, no block', async () => {
-    await openJoin({ secrets: {}, wifiKeys: [] });
-    assert.equal(q('#wifi-key-tiles'), null);
-    await openJoin({ secrets: {} });
-    assert.equal(q('#wifi-key-tiles'), null);
-    await openJoin(async () => { throw new Error('offline'); });
-    assert.equal(q('#wifi-key-tiles'), null);
-    const mg = await openJoin({ secrets: {}, wifiKeys: [{ id: 'wk_bad', secret: '', where: 'x' }] });
-    assert.equal(q('#wifi-key-tiles'), null);
-    assert.deepEqual(mg.getTestState().wifiTiles, []);
-});
-
-test('two keys from one place get told apart; hostile where text stays text', async () => {
-    await openJoin({ secrets: {}, wifiKeys: [
-        { id: 'wk_1', secret: 'one', where: '<b>Desk</b>' }, { id: 'wk_2', secret: 'two', where: '<b>Desk</b>' }] });
-    assert.deepEqual(tiles().map((t) => t.textContent), ['<b>Desk</b>', '<b>Desk</b> (2)']);
-    assert.equal(q('#wifi-key-tiles b'), null);
-});
-
-test('an answer that lands after the screen closed draws nothing', async () => {
-    let release;
-    const gate = new Promise((r) => { release = r; });
-    const mg = await openJoin(async () => { await gate; return { secrets: {}, wifiKeys: [desk] }; });
-    mg.gameState.isActive = false;
-    release();
-    await settle();
-    assert.equal(q('#wifi-key-tiles'), null);
-});
-
-test('a sign-in or a plain password screen asks for no Wi-Fi keys', async () => {
+test('Join in a mission with nothing to list: no button, nothing asked', async () => {
     let asked = 0;
-    globalThis.__wifiAnswer = async () => { asked++; return { secrets: {}, wifiKeys: [desk] }; };
-    document.body.innerHTML = '<div id="mg"></div>';
-    window.MinigameFramework = { currentMinigame: null, endMinigame: () => {} };
-    const mg = new PasswordMinigame(document.getElementById('mg'), { title: 'Safe', lockable: null, password: 'x', requiresKeyboardInput: true });
-    mg.init();
-    mg.start();
+    const mg = await openJoin(async () => { asked++; return { secrets: {}, wifiKeys: [desk] }; });
+    await mg.capturedReady;
     await settle();
     assert.equal(asked, 0);
-    assert.equal(q('#wifi-key-tiles'), null);
+    assert.equal(q('.captured-pw-host'), null);
+    assert.equal(mg.getTestState().capturedPasswords, null);
 });

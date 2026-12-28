@@ -14,6 +14,8 @@ module BreakEscape
     include FoundMail # found-account mailboxes: withheld until the account is found
     include TopicPostServe # clue rules: osint posts showing a dealt clue, served by GET /osint_texts (no-op without postTexts)
     include FoundWifiKeys # found Wi-Fi keys: GET /capture_secrets wifiKeys, wifiCardsSeen merge
+    include FoundCodes # codeFoundIn: a lock's code, listed once its named source is found
+    include CapturedPasswords # GET /captured_passwords: the Captured passwords list and its hint
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
     include DeductionOrigins # clue rules 4.1: how and where each clue was first earned (written by the earn points)
     include TopicClueGlobals # clue rules 5.7: engine-set ink values of a topic-clue case (no-op without topicClues)
@@ -8535,7 +8537,7 @@ module BreakEscape
       npc_story_text?(id) && id.match?(NPC_STORY_ID)
     end
 
-    # The bytes an entry counts against the caps: the whole entry (s, h, k, c, x, w, d, at) as
+    # The bytes an entry counts against the caps: the whole entry (s, h, k, c, x, d, at) as
     # ActiveSupport encodes it for storage and the sync answer, so <, > and & count as the six
     # bytes they become.
     def npc_story_weight(entry)
@@ -8544,7 +8546,7 @@ module BreakEscape
       ActiveSupport::JSON.encode(entry).bytesize
     end
 
-    # The stored form of one entry, or nil to refuse it. Keys other than s, h, k, c, x, w, d, at are
+    # The stored form of one entry, or nil to refuse it. Keys other than s, h, k, c, x, d, at are
     # dropped; k / c only on a knot match; x only when it is exactly true; d only when it has names;
     # at (the client's settle time, the cap order) only when it is a safe number, and a bad at drops
     # just that key. A NUL in s refuses the entry (Postgres jsonb cannot store it).
@@ -8565,7 +8567,6 @@ module BreakEscape
         clean[key] = value[key] if npc_story_text?(value[key]) && value[key].match?(NPC_STORY_KNOT)
       end
       clean['x'] = true if value['x'] == true
-      clean['w'] = true if clean['x'] && value['w'] == true
       clean['d'] = delta unless delta.empty?
       clean['at'] = value['at'] if npc_story_number?(value['at'])
       npc_story_weight(clean) > MAX_NPC_STORY_STATE_BYTES ? nil : clean
@@ -10277,9 +10278,11 @@ module BreakEscape
     # (public/break_escape/js/systems/consumables.js, hasScenarioRole).
     PUZZLE_GRAPH_CLIENT_KEYS = %w[puzzle_graph_role puzzle_graph_unlocks].freeze
 
+    # Also codeFoundIn (FoundCodes): it names the text that holds a lock's code, so it never ships.
     def self.strip_puzzle_graph_keys!(hash)
       hash.delete_if do |k, _|
-        k.is_a?(String) && k.start_with?('puzzle_graph_') && !PUZZLE_GRAPH_CLIENT_KEYS.include?(k)
+        k.is_a?(String) &&
+          ((k.start_with?('puzzle_graph_') && !PUZZLE_GRAPH_CLIENT_KEYS.include?(k)) || k == FoundCodes::CODE_FOUND_IN_KEY)
       end
     end
 

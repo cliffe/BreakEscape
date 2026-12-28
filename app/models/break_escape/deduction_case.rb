@@ -356,7 +356,7 @@ module BreakEscape
       used = rec['breakIns'].is_a?(Hash) ? rec['breakIns'].keys : []
       held = Set.new(earned_fact_ids)
       out = { 'tiles' => tc['tiles'].is_a?(Hash) ? tc['tiles'].deep_dup : {},
-              'openers' => suspects.to_h { |s| [s, topic_view_opener_held?(tc, s, held)] },
+              'openers' => suspects.to_h { |s| [s, topic_opener_held?(s, held)] },
               'asked' => asked }
       if tc['breakIns'].is_a?(Hash)
         out['breakIns'] = tc['breakIns'].each_with_object({}) do |(s, b), acc|
@@ -391,16 +391,6 @@ module BreakEscape
         entry = %w[phone email].each_with_object({}) { |k, e| e[k] = c[k] if c[k].is_a?(String) && !c[k].empty? }
         acc[s] = entry unless entry.empty?
       end
-    end
-
-    # Whether the player holds one of the suspect's openers (the opening cell opens its own suspect). A boolean only.
-    def topic_view_opener_held?(tc, suspect, held)
-      ids = tc.dig('openers', suspect)
-      ids = ids.is_a?(Array) ? ids.grep(String) : []
-      opening = tc.dig('opening', 'cell')
-      owner = opening.is_a?(String) ? BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(opening, 'deduction', 'suspect') : nil
-      ids += [opening] if owner == suspect
-      ids.any? { |id| held.include?(id) }
     end
 
     # { fact => { suspect, slot } }, one entry per cell in fact order, nothing else (§4.1). A fact's

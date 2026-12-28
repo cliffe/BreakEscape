@@ -69,7 +69,8 @@ module BreakEscape
       assert_equal 3, view['askCap']
       assert view['askCost']
       assert view['openers']['s4'], 'the opening cell opens its suspect'
-      refute view['openers']['s1']
+      assert view['openers']['s1'], 'a finished break-in opens its suspect'
+      refute view['openers']['s2']
       refute view['chat'].key?('frames')
       json = JSON.generate(view)
       assert_empty keys_in(view) & SECRET_KEYS

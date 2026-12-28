@@ -264,5 +264,63 @@ module BreakEscape
       get container_path(game, 's1_bag')
       assert_response :not_found
     end
+
+    # A finished break-in opens "Ask about..." for that person, whichever clue it gave (lodge evening two).
+    def every_object_open(data = scenario)
+      { data: data, 'unlockedObjects' => ['s2_locker'], 'unlockedRooms' => %w[lobby office],
+        'sessions' => { 's4_pc' => { 'id' => 's4', 'via' => 'claim' } } }
+    end
+
+    # The people open to questions, read the three ways the game does: server check, page view and ink value.
+    def open_to_questions(game)
+      game = Game.find(game.id)
+      people = game.send(:deduction_suspects)
+      server = people.select { |s| game.topic_opener_held?(s) }
+      assert_equal server, people.select { |s| game.topic_clues_public_view['openers'][s] }, 'the page and the server agree'
+      assert_equal server, people.select { |s| game.topic_clue_ink_values["tc_open_#{s}"] }, 'the ink and the server agree'
+      server
+    end
+
+    test 'a finished break-in opens that person and nobody else, whichever clue it gave' do
+      data = scenario
+      data['social']['deduction']['topicClues']['openers'] = data['social']['deduction']['suspects'].to_h { |s| [s, []] }
+      %w[s1 s2 s3 s4].product(TopicClues::TOPICS).each do |suspect, topic|
+        game = make_game(**every_object_open(data))
+        assert_empty open_to_questions(game)
+        assert breakin(game, suspect: suspect, topic: topic)['found'], "#{suspect} #{topic}"
+        assert_equal [suspect], open_to_questions(game), "#{suspect} #{topic}"
+        assert_equal true, game.reload.player_state.dig('globalVariables', "tc_open_#{suspect}"), 'sent with the answer'
+      end
+    end
+
+    test 'a refused break-in opens nobody' do
+      game = make_game
+      %w[s2 s3 s4].each { |s| refute breakin(game, suspect: s, topic: 'interests')['found'] }
+      breakin(game, { suspect: 's1', topic: 'motive' }, status: :unprocessable_entity)
+      assert_empty open_to_questions(game)
+      game.player_state['deduction']['earned'] = ['tc_s1_location_0']
+      game.save!
+      assert_equal 'nothing_new', breakin(game, suspect: 's1', topic: 'location')['reason']
+      assert_empty open_to_questions(game)
+    end
+
+    test 'a game saved before the rule, with a break-in stored, opens that person on load' do
+      game = make_game
+      game.player_state['deduction']['breakIns'] = { 's1' => 'tc_s1_location_0' }
+      game.player_state['globalVariables'] = (game.player_state['globalVariables'] || {}).merge('tc_open_s1' => false)
+      game.save!
+      assert_equal ['s1'], open_to_questions(game)
+      assert_equal 'no_opener', Game.find(game.id).send(:topic_ask_refusal, 's2', 'person')
+      refute_equal 'no_opener', Game.find(game.id).send(:topic_ask_refusal, 's1', 'person')
+    end
+
+    test 'an odd or missing break-in record opens nobody and still loads' do
+      [nil, [], 'x', {}, { 's1' => nil }, { 's1' => true }].each do |stored|
+        game = make_game
+        game.player_state['deduction']['breakIns'] = stored
+        game.save!
+        assert_empty open_to_questions(game), stored.inspect
+      end
+    end
   end
 end

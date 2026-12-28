@@ -12,6 +12,7 @@
 
 import { ApiClient } from '../api-client.js';
 import MusicController from '../music/music-controller.js';
+import voiceDuck from '../music/voice-duck.js';
 import { envelopeFromSamples, alignToEnvelope, outputLeadMs } from '../minigames/person-chat/lip-sync.js';
 
 class TTSManager {
@@ -55,6 +56,18 @@ class TTSManager {
             this.playing = false;
             this.onErrorCallback?.();
         });
+
+        // The music drops while this element is audible (voice-duck.js). Driven by the
+        // element, so every caller is covered
+        this.audio.addEventListener('playing', () => { if (!this.audio.paused) voiceDuck.hold(this); });
+        for (const type of ['pause', 'ended', 'error', 'emptied', 'abort']) {
+            this.audio.addEventListener(type, () => this._releaseDuck());
+        }
+    }
+
+    /** @private */
+    _releaseDuck() {
+        voiceDuck.release(this);
     }
 
     /**
@@ -185,6 +198,7 @@ class TTSManager {
         } catch (error) {
             if (superseded()) return null;   // the newer play's state, not ours
             this.playing = false;
+            this._releaseDuck?.();
             console.warn('[TTS] Play failed:', error.message);
             return null;
         }
@@ -236,6 +250,8 @@ class TTSManager {
             this.audio.removeAttribute('src');
             this._hasSrc = false;
         }
+        // Now, not when the queued 'pause' event lands
+        this._releaseDuck?.();
     }
 
     /**
@@ -287,6 +303,12 @@ class TTSManager {
             }
             else if (!this._ttsAudioRouted) this.audio.volume = v * this.volume;
         } catch (_) { /* a gain that cannot be set leaves the line at its last volume */ }
+        this._reconcileDuck?.();   // the line may have crossed the faint-line threshold
+    }
+
+    /** @private */
+    _reconcileDuck() {
+        voiceDuck.reconcile();
     }
 
     /**

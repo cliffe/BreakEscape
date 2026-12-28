@@ -6328,6 +6328,14 @@
     "sofia"
    ]
   },
+  "test_captured_passwords": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "avery",
+    "backup"
+   ]
+  },
   "test_casebook": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6365,6 +6373,14 @@
     "dispatch",
     "sentry",
     "usher"
+   ]
+  },
+  "test_chat_goodbye": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ines",
+    "sam"
    ]
   },
   "test_chat_skip_all": {
@@ -7393,6 +7409,14 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_ko_bark": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "guard_left",
+    "guard_right"
+   ]
   },
   "test_ko_calls": {
    "fightDifficulty": "standard",
@@ -9519,6 +9543,18 @@
    "hostile": {},
    "defaultNpcs": [
     "caller"
+   ]
+  },
+  "test_room_effects": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "cold_stander",
+    "cold_walker",
+    "desk_worker",
+    "off_panel_person",
+    "screen_passer",
+    "under_panel_person"
    ]
   },
   "test_room_preload": {

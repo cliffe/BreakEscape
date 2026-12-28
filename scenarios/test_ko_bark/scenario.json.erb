@@ -1,0 +1,95 @@
+{
+  "scenario_id": "test_ko_bark",
+  "scenario_name": "Test: a knocked-out person stays silent",
+  "scenario_brief": "Engine check.\n\n1. Try the vault door: both guards comment.\n2. Press F to punch the Left Guard until they're knocked out: their own line shows.\n3. Try the vault door again: only the Right Guard comments.\n4. Unlock the vault (PIN 1234): the sign changes to OPEN, and the Left Guard says nothing.",
+  "endGoal": "Check that a knocked-out person speaks no event lines, and that the same row's other effects still happen.",
+  "startRoom": "lobby",
+  "globalVariables": {
+    "vault_open": false
+  },
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "door_sign": "Lobby",
+      "connections": { "north": "vault" },
+      "npcs": [
+        {
+          "id": "guard_left",
+          "displayName": "Left Guard",
+          "npcType": "person",
+          "position": { "x": 3, "y": 4 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'vault'",
+              "cooldown": 0,
+              "bark": "Left Guard: that door stays shut."
+            },
+            {
+              "_comment": "The line is dropped when this guard is down; the global is still set.",
+              "eventPattern": "door_unlocked",
+              "condition": "data.connectedRoom === 'vault'",
+              "onceOnly": true,
+              "setGlobal": { "vault_open": true },
+              "bark": "Left Guard: who gave you the code?"
+            },
+            {
+              "eventPattern": "npc_ko:guard_left",
+              "onceOnly": true,
+              "bark": "Left Guard: ow."
+            }
+          ]
+        },
+        {
+          "id": "guard_right",
+          "displayName": "Right Guard",
+          "npcType": "person",
+          "position": { "x": 7, "y": 4 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'vault'",
+              "cooldown": 0,
+              "bark": "Right Guard: I can hear you trying that."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "smartscreen",
+          "id": "vault_sign",
+          "name": "Vault Sign",
+          "position": { "x": 5, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "VAULT SHUT",
+          "observationVariants": [
+            { "condition": "globalVars.vault_open === true", "value": "VAULT OPEN" }
+          ],
+          "text": "VAULT SHUT",
+          "textVariants": [
+            { "condition": "globalVars.vault_open === true", "value": "VAULT OPEN" }
+          ]
+        }
+      ]
+    },
+    "vault": {
+      "type": "room_office",
+      "door_sign": "Vault",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "1234",
+      "connections": { "south": "lobby" },
+      "objects": []
+    }
+  }
+}

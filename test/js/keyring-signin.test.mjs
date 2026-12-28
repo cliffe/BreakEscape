@@ -327,7 +327,7 @@ test('8.1 the merge gives one tile per account, never per entry, with tags by ki
     const lena = merged[0], jake = merged[1];
     assert.deepEqual(lena.kinds, ['saved_connection', 'captured']);
     assert.deepEqual(lena.credentials.map(c => [c.id, c.accepted]), [['k_rdp', true], ['k_rdp3', false]]);
-    assert.equal(lena.keyPassword, 'Ledger-Lena-9', 'a captured password the server served fills the field');
+    assert.ok(!JSON.stringify(merged).includes('Ledger-Lena-9'), 'a served password stays off the tile');
     assert.deepEqual(jake.kinds, ['in_file']);
     assert.deepEqual(jake.found.map(f => f.label), ['passwords.txt']);
     assert.deepEqual(jake.credentials, []);
@@ -395,7 +395,7 @@ test('8.1 choosing an account shows its ways in: a button per credential with "C
     assert.equal(order('.signin-selected-row', '#signin-ways'), true, 'ways come after the chosen account row');
     assert.equal(order('#signin-ways', '#signin-username-row'), true, 'and before the fields');
     assert.equal(order('#signin-ways-more', '#signin-username-row'), true);
-    assert.equal(q('#password-field').value, 'Ledger-Lena-9', 'a captured password the server served fills it');
+    assert.equal(q('#password-field').value, '', 'nothing is filled: a captured password is a pick from Captured passwords');
     assert.equal(ways.querySelectorAll('.signin-found').length, 0);
     // Jake: no buttons, the found-password lines
     q('#signin-change').click();
@@ -582,7 +582,7 @@ test('8.1 keyboard screen, picker accounts: the PC\'s own tiles are tagged; an u
     assert.deepEqual(dataUsernames(), ['lfox']);
     assert.deepEqual(tagsOf(tileFor('lfox')), ['Captured']);
     tileFor('lfox').click();
-    assert.equal(q('#password-field').value, 'Ledger-Lena-9');
+    assert.equal(q('#password-field').value, '', 'nothing is filled');
     assert.equal(q('#signin-ways').hidden, true, 'a captured password has no button');
 });
 
@@ -653,7 +653,7 @@ test('8.1 a late keyring answer redraws the keyboard row in place, keeping the c
     assert.equal(q('#password-field').value, '', 'a late answer never writes into the field the player is on');
 });
 
-test('a captured account is tagged Captured and autofilled on the keyboard screen, as on a remote one', () => {
+test('a captured account is tagged Captured on the keyboard screen, as on a remote one; no tile carries its password', () => {
     setup({ declared: false });
     const captured = [{ targetId: 'staff_pc_2', label: 'Ledgerwell Ltd, reception', username: 'lfox', password: 'Ledger-Lena-9' }];
     const mg = openKeyboard({ picker: 'accounts', tiles: TILES });
@@ -661,8 +661,9 @@ test('a captured account is tagged Captured and autofilled on the keyboard scree
     mg.setCapturedSignIns({ captured });
     assert.deepEqual(tagsOf(tileFor('lfox')), ['Captured']);
     assert.equal(document.querySelectorAll('.signin-tag').length, 1, 'only the captured account is tagged');
-    assert.equal(mg.signInState.tiles.find(t => t.username === 'lfox').password, 'Ledger-Lena-9');
-    assert.equal(mg.signInState.tiles.find(t => t.username === 'jjones').password, null);
+    assert.equal(mg.signInState.tiles.find(t => t.username === 'lfox').password, undefined);
+    assert.equal(mg.signInState.tiles.find(t => t.username === 'jjones').password, undefined);
+    assert.ok(!JSON.stringify(mg.signInState.tiles).includes('Ledger-Lena-9'), 'under no other name either');
     // a capture of an account the PC does not list is not offered under picker accounts
     mg.setCapturedSignIns({ captured: [{ targetId: 'x', label: 'X', username: 'stranger', password: 'pw' }] });
     assert.equal(mg.signInState.tiles.some(t => t.username === 'stranger'), false);
@@ -964,7 +965,7 @@ test('R2 t2: TextFileMinigame.init records the file as opened', () => {
     assert.match(src, /init\(\)\s*\{[\s\S]*?window\.keyring\?\.noteOpened\?\.\(this\.textFileData\?\.itemId\)/);
 });
 
-test('R5a a Connect refusal fills the password the keyring already shows, as the tile click does', () => {
+test('R5a a Connect refusal chooses the account and, as the tile click does, fills nothing', () => {
     for (const reason of ['kind_refused', 'locked_out']) {
         setup();
         document.body.innerHTML = '<div id="mg"></div>';
@@ -982,8 +983,8 @@ test('R5a a Connect refusal fills the password the keyring already shows, as the
         mg.start();
         answerRemote(mg, { keyring: [RDP, LENA_CAPTURED], captured: [{ username: 'lfox', displayName: 'Lena Fox', password: 'Ledger-Lena-9' }] });
         assert.equal(mg.signInState.selected, 'lfox', `${reason}: the account is chosen`);
-        assert.equal(q('#password-field').value, 'Ledger-Lena-9', `${reason}: the shown password fills the field`);
-        assert.equal(mg.gameData.password, 'Ledger-Lena-9', `${reason}: and the game data`);
+        assert.equal(q('#password-field').value, '', `${reason}: the field starts empty`);
+        assert.equal(mg.gameData.password, '', `${reason}: and the game data`);
     }
 });
 
@@ -995,7 +996,6 @@ test('S7 R2-2: a cracked password has its own tag, no file line, and its own tea
     const jake = merged.find(t => t.username === 'jjones');
     assert.deepEqual(jake.kinds, ['cracked']);
     assert.deepEqual(jake.found, [], 'never the "Type the password from" file line');
-    assert.equal(jake.keyPassword, null, 'an entry with no password fills nothing');
     const teach = text.teachLine('cracked', { displayName: 'Jake Jones' });
     assert.match(teach, /^A password can be worked out from a hash/);
     const mg = openRemote();
@@ -1012,33 +1012,32 @@ test('S7 R2-2: a cracked password has its own tag, no file line, and its own tea
 // A3 (S7-1): a cracked password fills like any held password. The row comes from the shared fixture.
 const CRACKED_ROW = OPS_CRACK.keyringCracked.entries.find(e => e.source === 'cracked');
 const CRACKED_USER = CRACKED_ROW.account.username;
-test('A3: a cracked password with a value fills the tile on both screens, kinds stay cracked', () => {
+test('A3: a cracked password tags the tile on both screens and stays off it', () => {
     assert.ok(CRACKED_ROW.password);
     const remote = mergeRemoteTiles({ picker: 'accounts', tiles: [{ username: CRACKED_USER }], captured: [], keyring: [CRACKED_ROW] });
     assert.deepEqual(remote[0].kinds, ['cracked']);
-    assert.equal(remote[0].keyPassword, CRACKED_ROW.password);
+    assert.ok(!JSON.stringify(remote).includes(CRACKED_ROW.password));
     assert.deepEqual(remote[0].found, []);
     assert.deepEqual(remote[0].credentials, []);
     const kb = mergeKeyboardTiles({ picker: 'accounts', tiles: [{ username: CRACKED_USER }], keyring: [CRACKED_ROW] });
     assert.deepEqual(kb[0].kinds, ['cracked']);
-    assert.equal(kb[0].keyPassword, CRACKED_ROW.password);
+    assert.ok(!JSON.stringify(kb).includes(CRACKED_ROW.password));
 });
 
-test('A3: a captured value wins over a cracked one in either order', () => {
+test('A3: captured and cracked make one tile with both tags, holding neither value, in either order', () => {
     const cap = { id: 'c1', kind: 'password', source: 'capture', label: 'Seen', account: CRACKED_ROW.account, password: 'Seen-Value-1', accepted: true };
     for (const keyring of [[CRACKED_ROW, cap], [cap, CRACKED_ROW]]) {
         const t = mergeRemoteTiles({ picker: 'accounts', tiles: [{ username: CRACKED_USER }], captured: [], keyring });
-        assert.equal(t[0].keyPassword, 'Seen-Value-1');
+        for (const v of ['Seen-Value-1', CRACKED_ROW.password]) assert.ok(!JSON.stringify(t).includes(v));
         assert.deepEqual([...t[0].kinds].sort(), ['captured', 'cracked']);
         const k = mergeKeyboardTiles({ picker: 'accounts', tiles: [{ username: CRACKED_USER }], keyring });
-        assert.equal(k[0].keyPassword, 'Seen-Value-1');
+        for (const v of ['Seen-Value-1', CRACKED_ROW.password]) assert.ok(!JSON.stringify(k).includes(v));
     }
 });
 
-test('A3: no password fills nothing, and an unlisted account is still dropped', () => {
+test('A3: an unlisted account is dropped', () => {
     const { password, ...bare } = CRACKED_ROW;
     const t = mergeRemoteTiles({ picker: 'accounts', tiles: [{ username: CRACKED_USER }], captured: [], keyring: [bare, { ...CRACKED_ROW, password: '' }] });
-    assert.equal(t[0].keyPassword, null);
     const dropped = mergeRemoteTiles({ picker: 'accounts', tiles: [{ username: 'someone_else' }], captured: [], keyring: [CRACKED_ROW] });
     assert.deepEqual(dropped.map(x => x.username), ['someone_else']);
     const dropKb = mergeKeyboardTiles({ picker: 'accounts', tiles: [{ username: 'someone_else' }], keyring: [CRACKED_ROW] });

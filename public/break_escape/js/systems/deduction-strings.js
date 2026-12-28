@@ -485,7 +485,7 @@ const TABLE = {
     logPickKnown: 'Already known',
     logPickTime: 'Time',
     logPickDoor: 'Door',
-    logPickFound: 'Found: <name> was <found>.',
+    logPickFound: 'Where <name> was: <found>.',
     logPickInCasebook: 'Added to your casebook.',
     logPickFailed: "Couldn't reach the log. Nothing was used up. Try again.",
     logPickRefusedKnown: 'You already know where <name> was. Nothing was used up.',
@@ -724,6 +724,8 @@ export const QUESTS_STRINGS = Object.freeze({
     relicHeldNone: 'You have what <name> asked for. Take it to them.',
     relicGiven: 'You gave <item> to <name>.',
     relicGivenNone: 'You gave <name> what they asked for.',
+    // beaten in a fight before any hand-in: the errand is over, whoever they turned out to be
+    relicOff: 'Off. You fought <name>.',
     stampCircle: 'In the circle',
     departedCircle: 'Gone below to join the rite.',
     stampHelped: 'Helped',
