@@ -1,7 +1,7 @@
 {"globals":{"lodge_topic_mode":true},
  "steps":[
  {"note":"hargreaves, topic mode: hand-in to a cultist: thanks and tote key first, then the reveal; a re-talk shows the done line"},
- {"set":{"pq_ded_l_hargreaves_wants":"int_lighthouses"}},
+ {"set":{"pq_ded_l_hargreaves_wants":"int_lighthouses","pq_ded_l_hargreaves_ready":true}},
  {"answer":{"quest":{"pq_ded_l_hargreaves_handed":true,"pq_ded_l_hargreaves_revealed":true}}},
  {"talk":"hargreaves","knot":"hub","picks":["found what you asked for"]},
  {"said":["read every single note","take my tote key","It's really happening tonight","I copied the Codex","She makes for the vestry stairs"],"notSaid":["photos are the last leaves","drops the phone","circle"]},

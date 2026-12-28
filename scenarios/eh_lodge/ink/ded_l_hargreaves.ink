@@ -70,7 +70,7 @@ VAR hargreaves_heard_noted = false
 { tide_deep_clear:
     ~ hargreaves_tide_said = true
 }
-Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month and I still can't find the toilets.
+Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring and I still can't find the toilets.
 { ded_l_hargreaves_cascade_heard and not hargreaves_cascade_noted and not ded_l_hargreaves_burned: -> hub }
 { ded_l_hargreaves_heard and not hargreaves_heard_noted: -> hub }
 -> hub.topics

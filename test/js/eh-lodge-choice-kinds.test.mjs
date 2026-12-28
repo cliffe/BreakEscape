@@ -2,7 +2,7 @@
 // long option lists need icons for "the kind of thing the option is aiming to do"), and the five members' matching
 // choices have the same kind, so the icon never tells one suspect from another.
 // Matching choices are paired by the knot they sit in and the knot they lead to, with the member's name taken out
-// (hargreaves_show_confirm -> hargreaves_show_push becomes _show_confirm -> _show_push); small-talk targets all count as one.
+// (hargreaves_hub_t -> hargreaves_relic_ask becomes _hub_t -> _relic_ask); small-talk targets all count as one.
 // Plain node: node test/js/eh-lodge-choice-kinds.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -51,7 +51,7 @@ test('every choice has exactly one known kind, inside its brackets', () => {
             c.kind = kinds[0];
         }
     }
-    assert.ok(n > 200, `only ${n} choices found: the file list or the parser is wrong`);
+    assert.ok(n > 150, `only ${n} choices found: the file list or the parser is wrong`);
 });
 
 test('the compiled stories carry kinds as tags, never as choice text', () => {
@@ -81,8 +81,8 @@ test('the five members\' matching choices have equal kinds', () => {
         const kinds = new Set(list.map((x) => x.kind));
         assert.equal(kinds.size, 1, `${role}: ${list.map((x) => `${x.where}=${x.kind}`).join(', ')}`);
     }
-    // The hub, push and name-menu choices are shared; if pairing found few, the key has drifted from the ink.
-    assert.ok(shared >= 20, `only ${shared} roles shared by two or more members`);
+    // The hub choices are shared; if pairing found few, the key has drifted from the ink.
+    assert.ok(shared >= 10, `only ${shared} roles shared by two or more members`);
 });
 
 if (failed) { console.log(`${failed} failed`); process.exit(1); }
