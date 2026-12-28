@@ -276,19 +276,19 @@
     min-width: 180px;
 }
 
-.person-chat-choice-button:hover {
+.person-chat-choice-button:hover:where(:not([data-greyed="true"])) {
     background-color: rgba(58, 58, 58, 0.95);
     border-color: #4a9eff;
     color: #4a9eff;
 }
 
-.person-chat-choice-button:active {
+.person-chat-choice-button:active:where(:not([data-greyed="true"])) {
     background-color: #4a9eff;
     color: #000;
     border-color: #4a9eff;
 }
 
-.person-chat-choice-button:focus {
+.person-chat-choice-button:focus:where(:not([data-greyed="true"])) {
     outline: none;
     border-color: #4a9eff;
     background-color: rgba(58, 58, 58, 0.95);
@@ -1163,10 +1163,11 @@
 }
 
 /* Topic clues (plan B 5.3): a greyed choice keeps its label and its click (aria-disabled), with its
-   reason on the button; a hidden one stays in the DOM so the number labels keep their place. */
+   reason on the button; a hidden one stays in the DOM so the number labels keep their place. The hover,
+   focus and press looks leave greyed choices out (:where, so nothing else's weight changes): only the
+   keyboard's focus outline is drawn on one. */
 .person-chat-choice-button[hidden] { display: none !important; }
 .person-chat-choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
-.person-chat-choice-button[data-greyed="true"]:hover { color: #fff; border-color: #555; }
 /* A locked choice: greyed at once, its reason on the button under the label, in VT323 so it reads
    smaller than the label and stays compact. It wraps; it is never clipped. */
 .person-chat-choice-button[data-reason] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; opacity: 0.6; filter: grayscale(1); }
