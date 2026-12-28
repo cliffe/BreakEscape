@@ -46,6 +46,11 @@ export const image = (key, url) => ({ kind: 'image', key, url });
 export const spritesheet = (key, url, frameConfig) => ({ kind: 'spritesheet', key, url, frameConfig });
 export const atlas = (key, url, atlasUrl) => ({ kind: 'atlas', key, url, atlasUrl });
 
+const M04_SIDE_WALL_ROOMS = [
+    'room_aes_reception', 'room_aes_ops', 'room_aes_control', 'room_aes_workshop', 'room_aes_security',
+    'room_aes_hall1', 'room_aes_hall2', 'room_aes_plant', 'room_aes_dock',
+];
+
 export const ART_SETS = {
     // ---------------------------------------------------------------------------------------------------------------
     // Mission 1 (m01), one set per room type (the two hallways share one). Add mission 2's after these.
@@ -335,6 +340,53 @@ export const ART_SETS = {
             image('camp_k_planter_tall', 'art_holding/camp_k/objects/camp_k_planter_tall.png'),
             image('camp_n_bench', 'art_holding/camp_k/objects/camp_n_bench.png'),
             image('camp_n_jacket_hooks', 'art_holding/camp_k/objects/camp_n_jacket_hooks.png'),
+        ],
+    },
+    // ---------------------------------------------------------------------------------------------------------------
+    // Mission 4 angled side walls: the sheets of the room_aes_* maps (scripts/room_gen/aes_side_walls.py).
+    // Chosen by `when`, not roomTypes: those are the types whose maps a set registers, and game.js registers these.
+    // The bootstrap has each room's type, so the sheets load in the preload pass, for a saved game too.
+    // ---------------------------------------------------------------------------------------------------------------
+    m04_side_walls: {
+        note: 'm04 room sheets with angled side walls',
+        sprites: [],
+        when: (s) => Object.values(s.rooms || {}).some(r => M04_SIDE_WALL_ROOMS.includes(r?.type)),
+        files: [
+            image('room_aes_reception_sw', 'tiles/rooms/room_aes_reception_sw.png'),
+            image('room_aes_ops_sw', 'tiles/rooms/room_aes_ops_sw.png'),
+            image('room_aes_control_sw', 'tiles/rooms/room_aes_control_sw.png'),
+            image('room_aes_workshop_sw', 'tiles/rooms/room_aes_workshop_sw.png'),
+            image('room_aes_security_sw', 'tiles/rooms/room_aes_security_sw.png'),
+            image('room_aes_hall1_sw', 'tiles/rooms/room_aes_hall1_sw.png'),
+            image('room_aes_hall2_sw', 'tiles/rooms/room_aes_hall2_sw.png'),
+            image('room_aes_plant_sw', 'tiles/rooms/room_aes_plant_sw.png'),
+            image('room_aes_dock_sw', 'tiles/rooms/room_aes_dock_sw.png'),
+        ],
+    },
+    eh04k_run_deck: {
+        note: 'eh04 run deck (the sea run and the Cthulhu fight); gallery scenarios/test_cthulhu_fight',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04k_run_deck', 'rooms/room_eh04k_run_deck.json'),
+            image('eh04k_run_deck', 'art_holding/eh04k/room_eh04k_run_deck.png'),
+            image('eh04k_lookout', 'art_holding/eh04k/objects/eh04k_lookout.png'),
+            image('eh04k_sonar', 'art_holding/eh04k/objects/eh04k_sonar.png'),
+            image('eh04k_radio', 'art_holding/eh04k/objects/eh04k_radio.png'),
+            image('eh04k_engine', 'art_holding/eh04k/objects/eh04k_engine.png'),
+            image('eh04k_wheel', 'art_holding/eh04k/objects/eh04k_wheel.png'),
+        ],
+    },
+    // ART1's close picture of him (688x384, five layers), drawn by systems/cthulhu-view.js; any cthulhuFight block loads it
+    eh04_cthulhu_close: {
+        note: 'eh04 finale: Cthulhu close, behind the bow; gallery scenarios/test_cthulhu_fight',
+        sprites: [],
+        when: (s) => Boolean(s?.cthulhuFight),
+        files: [
+            image('eh04_cthulhu_base', 'art_holding/eh04_cthulhu_close/layers/base.png'),
+            image('eh04_cthulhu_tentacle_left', 'art_holding/eh04_cthulhu_close/layers/tentacle_left.png'),
+            image('eh04_cthulhu_tentacle_right', 'art_holding/eh04_cthulhu_close/layers/tentacle_right.png'),
+            image('eh04_cthulhu_eye_left', 'art_holding/eh04_cthulhu_close/layers/eye_left.png'),
+            image('eh04_cthulhu_eye_right', 'art_holding/eh04_cthulhu_close/layers/eye_right.png'),
         ],
     },
     // ---------------------------------------------------------------------------------------------------------------
@@ -904,32 +956,6 @@ export const ART_SETS = {
             image('eh04b_sensor', 'art_holding/eh04/objects/eh04b_sensor.png'),
             image('eh04b_strips', 'art_holding/eh04/objects/eh04b_strips.png'),
             image('room_eh04_lab_hut', 'art_holding/eh04/rooms/room_eh04_lab_hut.png'),
-        ],
-    },
-    eh04k_run_deck: {
-        note: 'eh04 run deck (the sea run and the Cthulhu fight); gallery scenarios/test_cthulhu_fight',
-        sprites: [],
-        files: [
-            tilemapTiledJSON('room_eh04k_run_deck', 'rooms/room_eh04k_run_deck.json'),
-            image('eh04k_run_deck', 'art_holding/eh04k/room_eh04k_run_deck.png'),
-            image('eh04k_lookout', 'art_holding/eh04k/objects/eh04k_lookout.png'),
-            image('eh04k_sonar', 'art_holding/eh04k/objects/eh04k_sonar.png'),
-            image('eh04k_radio', 'art_holding/eh04k/objects/eh04k_radio.png'),
-            image('eh04k_engine', 'art_holding/eh04k/objects/eh04k_engine.png'),
-            image('eh04k_wheel', 'art_holding/eh04k/objects/eh04k_wheel.png'),
-        ],
-    },
-    // ART1's close picture of him (688x384, five layers), drawn by systems/cthulhu-view.js; any cthulhuFight block loads it
-    eh04_cthulhu_close: {
-        note: 'eh04 finale: Cthulhu close, behind the bow; gallery scenarios/test_cthulhu_fight',
-        sprites: [],
-        when: (s) => Boolean(s?.cthulhuFight),
-        files: [
-            image('eh04_cthulhu_base', 'art_holding/eh04_cthulhu_close/layers/base.png'),
-            image('eh04_cthulhu_tentacle_left', 'art_holding/eh04_cthulhu_close/layers/tentacle_left.png'),
-            image('eh04_cthulhu_tentacle_right', 'art_holding/eh04_cthulhu_close/layers/tentacle_right.png'),
-            image('eh04_cthulhu_eye_left', 'art_holding/eh04_cthulhu_close/layers/eye_left.png'),
-            image('eh04_cthulhu_eye_right', 'art_holding/eh04_cthulhu_close/layers/eye_right.png'),
         ],
     },
 };

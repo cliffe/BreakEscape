@@ -292,7 +292,7 @@
 .tutorial-skip:hover,
 .btn:hover,
 .modal-close-button:hover,
-.person-chat-choice-button:hover,
+.person-chat-choice-button:hover:where(:not([data-greyed="true"])),
 .person-chat-continue-button:hover,
 .person-chat-skipall-button:hover,
 .session-overlay-btn:hover {
@@ -310,7 +310,7 @@
 .modal-button:active,
 .tutorial-btn:active,
 .btn:active,
-.person-chat-choice-button:active,
+.person-chat-choice-button:active:where(:not([data-greyed="true"])),
 .person-chat-continue-button:active,
 .person-chat-skipall-button:active,
 .session-overlay-btn:active {
@@ -320,7 +320,7 @@
 .modal-button:active,
 .tutorial-btn:active,
 .btn:active,
-.person-chat-choice-button:active,
+.person-chat-choice-button:active:where(:not([data-greyed="true"])),
 .person-chat-continue-button:active,
 .person-chat-skipall-button:active,
 .session-overlay-btn:active {
