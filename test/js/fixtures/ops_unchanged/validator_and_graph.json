@@ -8012,6 +8012,14 @@
       ],
       "reason": "m01 and m02 atmosphere, on top of their choices review",
       "date": "2026-12-28"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact",
+        "m02_ransomed_trust"
+      ],
+      "reason": "m01 and m02 atmosphere (merged with the labs' refresh)",
+      "date": "2026-12-28"
     }
   ]
 }
