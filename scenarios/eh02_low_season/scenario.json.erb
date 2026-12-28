@@ -661,7 +661,8 @@ v_case = {
       'questNotInOrder' => "<name> isn't a cultist, and trusts you now."
     },
     'boardView' => 'icons',
-    'nudge' => true,
+    # Off: "You have enough on <name>" gives the answer away.
+    'nudge' => false,
     'gate' => 0,
     # No tiers: nothing after going below gets harder with the storm here, so the "Below now" lines would only mislead.
     # Relic quests (README "Relic quests"): each guest asks for the relic of their dealt interests_1. No item, no reward
@@ -1151,6 +1152,9 @@ v_objs = {
     }
   },
 
+  <%# The casebook steps before the controls tutorial (README "tutorial.casebook"). Any guest's case-pack post finishes the clue step. %>
+  "tutorial": { "casebook": { "clueFacts": <%= v_g.map { |g| "tc_v_#{g}_interests_0" }.to_json %> } },
+
   "creditsTheme": "cyber",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "Low Season",
@@ -1185,7 +1189,7 @@ v_objs = {
 
 <%# ===== The Storm (METER_PLAN_eh02 V2, slice M1): noise has a price the player can see. No drift: a quiet player %>
 <%# never fills it. Every source is server-run (askCost, breakInCost, shot noise, accusation.onLost, earlyCatch). A full bar opens %>
-<%# the rite (no X); it is never a loss. The witness (seen_fight) is M2. Bands hold 8 characters. %>
+<%# the rite (no X); it is never a loss. A fight or shot someone saw costs seen_fight (doom.witness). Bands hold 8 characters. %>
   "doom": {
     "label": "The Storm",
     "description": "If it comes ashore the night starts early, but you haven't lost. Catching a cultist you can prove pushes it back.",
@@ -1205,8 +1209,10 @@ v_objs = {
       "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
       "shot_noise": { "amount": 4, "repeat": 6, "reason": "The shot carried." },
       "lost_fight": { "amount": 5, "repeat": 3, "reason": "Word got round that you lost a fight." },
-      "early_catch": { "amount": -4, "repeat": 5, "reason": "Proved and stopped." }
+      "early_catch": { "amount": -4, "repeat": 5, "reason": "Proved and stopped." },
+      "seen_fight": { "amount": 3, "repeat": 3, "reason": "Someone saw you fight or shoot", "toast": false }
     },
+    "witness": { "source": "seen_fight", "line": "Someone saw that. Word will get around." },
     "thresholds": [
       { "id": "squall", "at": 55, "label": "The bay", "icon": "eye", "toast": "The wind's getting up." },
       <%# The handler's warning is a v_handler mapping on this event (the last rows there). %>
