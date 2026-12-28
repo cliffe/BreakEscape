@@ -1,7 +1,7 @@
-// Signature tricks slice 9 (eh_lodge): Kwame's card on Ravi.
-// (a) the route is an npc route on Menon B closed by barman_trick_done; (b) the grant sits after the give in the success knot only;
-// (c) the slip triggers: the slip sets its flag, the card takes the slip back and grants nothing, Kwame keeps the slip on a failed try;
-// (d) the card is gated on the slip and dealt; (e) the failure triggers Menon's warning: -10 once, one stage, skipped when Cold or Burned;
+// Signature tricks slice 9 (eh_lodge): Kwame's trick on Ravi, topic mode.
+// (a) the ask fact names Kwame and is granted in the success knot only; (b) a lost roll never grants;
+// (c) the slip triggers: the slip sets its flag, a win takes the slip back and grants nothing, Kwame keeps the slip on a failed try;
+// (e) the failure triggers Menon's warning: -10 once, one stage, skipped when Cold or Burned;
 // (f) the once-guards on every influence write in the barman ink.
 // The scenario is the rendered eh_lodge template (plain ruby ERB, no database); the influence side runs on the real
 // social-influence and scenario-triggers modules. No static import is added, so the harness copy lists do not change.
@@ -65,23 +65,17 @@ const allNpcs = Object.values(J.rooms).flatMap((r) => r.npcs || []);
 const kwame = allNpcs.find((n) => n.id === 'ded_l_barman');
 const trig = (id) => J.triggers.find((x) => x.id === id);
 
-test('Menon B has a barman npc route closed by a failed try, beside its two others', () => {
-    const routes = J.social.intelFacts.lodge_menon_b.deduction.routes;
-    assert.equal(routes.length, 3);
-    const r = routes.find((x) => x.via === 'npc' && x.id === 'ded_l_barman');
-    assert.ok(r, 'barman route');
-    assert.deepEqual(r.closedBy, ['barman_trick_done', 'ded_l_barman_reported']);
-    assert.equal(r.room, 'lodge_bar');
-    assert.equal(r.place, "Bar: Kwame's card on Ravi");
-    assert.ok(!Object.values(J.social.intelFacts).some((f) => (f.deduction?.routes || []).some((x) => x.id === 'ded_l_barman' && f !== J.social.intelFacts.lodge_menon_b)), 'no other cell');
-});
-
-test('the fact is granted after the give, in the success knot only', () => {
-    const tags = ink.match(/#grant_fact:lodge_menon_b/g) || [];
+// Topic mode (S4 step 2): the trick no longer hands over a card or grants a clue. A win grants only the right to ask
+// Ravi (lodge_ask_ded_l_menon) and Kwame takes his slip back; a loss closes the trick, never Ravi.
+test('the ask fact names Kwame as its source and is granted once, in the success knot only', () => {
+    const f = J.social.intelFacts.lodge_ask_ded_l_menon;
+    assert.equal(f.subject, 'ded_l_menon');
+    assert.equal(f.source, 'ded_l_barman');
+    const tags = ink.match(/#grant_fact:lodge_ask_ded_l_menon/g) || [];
     assert.equal(tags.length, 1);
     const k = knot(ink, 'kwame_trick_grant');
-    assert.ok(k.indexOf('#give_item:notes:lodge_kwame_menon_card') >= 0);
-    assert.ok(k.indexOf('#give_item:notes:lodge_kwame_menon_card') < k.indexOf('#grant_fact:lodge_menon_b'));
+    assert.match(k, /#grant_fact:lodge_ask_ded_l_menon #set_global:barman_trick_won/);
+    assert.ok(!k.includes('#give_item'), 'no card is handed over');
     for (const n of ['kwame_trick', 'kwame_trick_price', 'kwame_trick_push', 'kwame_trick_push_ok']) {
         assert.ok(!knot(ink, n).includes('grant_fact'), `${n} grants nothing`);
     }
@@ -92,17 +86,18 @@ test('a lost roll sets the done flag and never reaches the grant knot; the optio
     assert.match(lost, /barman_trick_done = true/);
     const lossStart = lost.indexOf('barman_trick_done = true');
     assert.ok(!lost.slice(lossStart).includes('-> kwame_trick_grant'), 'loss branch does not divert to the grant');
-    // The option sits in a sub-choice under the glasses topic, not small talk (the hub would crowd), gated on the slip and a first meeting with Ravi.
-    assert.ok(knot(ink, 'kwame_glasses_more').includes('[Ravi carries nothing in that laptop bag but cables. #kind:trick]'), 'option present');
-    assert.ok(!knot(ink, 'hub').includes('Ravi carries nothing'), 'not on the hub');
+    assert.ok(!/menon_(cold|burned|show_refused)/.test(lost), 'a loss writes nothing that shuts Ravi off');
+    // The option sits in a sub-choice under the glasses topic, not small talk (the hub would crowd), gated on the slip.
+    assert.ok(knot(ink, 'kwame_glasses_more').includes('[I owe Ravi a whisky. Put one on my tab? #kind:trick]'), 'option present');
+    assert.ok(!knot(ink, 'hub').includes('I owe Ravi'), 'not on the hub');
     assert.ok(knot(ink, 'kwame_glasses').includes('-> kwame_glasses_offers'), 'glasses topic leads to the offers');
     assert.ok(knot(ink, 'kwame_glasses_offers').includes('-> kwame_glasses_more'), 'gate sits with the offers');
     assert.ok(!knot(ink, 'kwame_talk_bar').includes('kwame_glasses_more'), 'small talk does not open the trick');
     const gateBlock = knot(ink, 'kwame_glasses_offers');
-    assert.ok(gateBlock.includes('lodge_bar_tabs_read and (lodge_topic_mode or pq_ded_l_menon_taken)'), 'gate line present');
-    for (const g of ['lodge_bar_tabs_read', 'pq_ded_l_menon_taken', 'not barman_trick_done', 'not barman_trick_won', 'not ded_l_barman_reported', 'ded_l_barman_influence > -40', 'not se_intel_lodge_menon_b']) {
+    for (const g of ['lodge_bar_tabs_read', 'not tc_open_ded_l_menon', 'not barman_trick_done', 'not barman_trick_won', 'ded_l_barman_influence > -40']) {
         assert.ok(gateBlock.includes(g), `option gate has ${g}`);
     }
+    assert.ok(!/ded_l_barman_reported|lodge_topic_mode/.test(ink), 'no reports band or old-mode branch left');
 });
 
 test('Kwame has no bark mapping for the failure; his eventMappings are unchanged', () => {
@@ -125,7 +120,7 @@ test('Kwame has no bark mapping for the failure; his eventMappings are unchanged
     assert.deepEqual(kwame.eventMappings.slice(1, 1 + runOut.length).map((m) => m.eventPattern), runOut);
 });
 
-test('the slip is a takeable counter checklist object (a notes item cannot be removed); picking it up sets its flag; the card takes it back and grants nothing', () => {
+test('the slip is a takeable counter checklist object (a notes item cannot be removed); picking it up sets its flag; a win takes it back and grants nothing', () => {
     const slip = J.rooms.lodge_bar.objects.find((o) => o.id === 'lodge_bar_tab_slip');
     assert.ok(slip && slip.takeable && slip.type === 'checklist');
     assert.match(slip.observations, /R\. Menon, AV desk: coffee, black, never spirits/);
@@ -134,31 +129,21 @@ test('the slip is a takeable counter checklist object (a notes item cannot be re
     assert.equal(f.where.itemId, 'lodge_bar_tab_slip');
     assert.equal(f.once, true);
     assert.deepEqual(f.actions, [{ type: 'set_global', key: 'lodge_bar_tabs_read', value: true }]);
-    const back = trig('t_lodge_kwame_slip_back');
-    assert.deepEqual(back.actions.map((a) => a.type), ['remove_item']);
-    assert.equal(back.actions[0].item, 'lodge_bar_tab_slip');
-    assert.equal(back.where.itemId, 'lodge_kwame_menon_card');
-    assert.equal(back.condition, '!globalVars.barman_trick_done');
+    const back = trig('t_lodge_kwame_takes_slip');
+    assert.equal(back.on, 'global_variable_changed:barman_trick_won');
+    assert.deepEqual(back.where, { value: true });
+    assert.deepEqual(back.actions, [{ type: 'remove_item', item: 'lodge_bar_tab_slip' }]);
     assert.equal(back.once, true);
     const keeps = trig('t_lodge_kwame_keeps_slip');
     assert.deepEqual(keeps.actions.map((a) => a.type), ['remove_item']);
     assert.equal(keeps.on, 'global_variable_changed:barman_trick_done');
     assert.deepEqual(keeps.where, { value: true });
     assert.equal(keeps.once, true);
-});
-
-test('the card is gated on the slip and dealt with exactly the hip-flask clean variant', () => {
-    const c = kwame.itemsHeld.find((i) => i.id === 'lodge_kwame_menon_card');
-    assert.deepEqual(c.giveRequires, { holding: 'lodge_bar_tab_slip' });
-    const e = J.social.deduction.roleSets.texts.find((x) => x.id === 'lodge_kwame_menon_card');
-    assert.equal(e.member, 'ded_l_menon');
-    assert.equal(e.slot, 'B');
-    assert.deepEqual(Object.keys(e.clean), ['hip_flask']);
-    assert.match(e.mark, /laptop bag/);
-    assert.match(e.clean.hip_flask, /laptop bag/);
-    assert.ok(!/flight case|duffel|sleeve|forearm/.test(e.mark + e.clean.hip_flask), 'names only the laptop bag');
+    assert.ok(!trig('t_lodge_kwame_slip_back'), 'the card trigger is gone');
+    assert.ok(!(kwame.itemsHeld || []).some((i) => i.id === 'lodge_kwame_menon_card'), 'no card in his items');
     const sv = J.social.characters.ded_l_barman.syncedVars;
     assert.ok(sv.includes('barman_trick_done') && sv.includes('barman_trick_won'), 'synced vars');
+    assert.ok(!sv.includes('ded_l_barman_reported') && !J.social.characters.ded_l_barman.thresholds.some((t) => t.id === 'reports'), 'no reports band');
     for (const k of ['lodge_bar_tabs_read', 'barman_trick_done', 'barman_trick_won', 'lodge_menon_warned_kwame', 'lodge_push_barman_trick']) assert.ok(k in J.globalVariables, `global ${k}`);
 });
 

@@ -208,7 +208,7 @@ const pick = (v, re) => {
 };
 const EDDIE_ASIDE = /Have you seen Eddie/;
 const NOISE_ASIDE = /noise in the cloakroom/;
-const TICKET = /Delphine Oduya's bag/;
+const TICKET = /Mei Lin's bag/; // the claim ticket is Mei Lin's since topic mode
 const GWEN = { gwen_met: true, lodge_cloak_ticket_found: true, gwen_night_heard: true };
 
 test('9. Gwen: the noise aside only after fight B is won, once', () => {
