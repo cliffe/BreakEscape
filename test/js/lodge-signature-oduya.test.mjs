@@ -26,10 +26,10 @@ test('(a) ink: the option is gated on the setup, the hook and its own closers; t
     const o = ink('ded_l_oduya.ink');
     const line = o.split('\n').find((l) => l.startsWith('+') && l.endsWith('-> oduya_trick'));
     assert.ok(line, 'the option line');
-    for (const c of ['se_intel_lodge_oduya_trade', 'se_intel_lodge_oduya_online', 'oduya_trade_heard', 'not se_intel_lodge_oduya_o', 'not oduya_trick_done', 'not oduya_trick_won', 'not ded_l_oduya_cold', 'not oduya_went_cold', 'not pq_ded_l_oduya_revealed', 'not pq_ded_l_oduya_beaten', 'not pq_ded_l_oduya_wronged']) assert.ok(line.includes(c), c);
+    for (const c of ['not oduya_done()', 'oduya_trade_heard', 'not oduya_trick_done', 'not oduya_trick_won', 'not tc_open_ded_l_oduya', 'not ded_l_oduya_cold', 'not oduya_went_cold']) assert.ok(line.includes(c), c);
     assert.ok(line.includes('[I collect sea charts. Is there a name I can message you under? #kind:trick]'));
-    assert.ok(!/^\s*~\s*se_intel_lodge_oduya_o\b/m.test(o), 'the grant tag sets se_intel_lodge_oduya_o, never a pre-write');
-    assert.ok(/#grant_fact:lodge_oduya_o/.test(o) && /#set_global:oduya_trick_done:true/.test(o) && /#set_global:oduya_trick_won:true/.test(o));
+    assert.ok(!/lodge_oduya_o\b|se_intel_lodge_oduya_(trade|online)/.test(line), 'topic hub: the trade small talk is the only setup');
+    assert.ok(/#grant_fact:lodge_ask_ded_l_oduya/.test(o) && !/#grant_fact:lodge_oduya_o\b/.test(o) && /#set_global:oduya_trick_done:true/.test(o) && /#set_global:oduya_trick_won:true/.test(o), 'the card earns the right to ask, no clue');
     assert.ok(/My best sales are private\. A collector gets in touch and I deal with them direct\./.test(o), 'the hook line');
     assert.ok(/Always glad to hear from a collector\./.test(o));
     assert.ok(/I deal with people I know, not strangers at the bar\. Who sent you to me\?/.test(o));
@@ -81,7 +81,7 @@ test('(c) the setup needs no credential: the collectors mail is on the guest ter
 test('(d) her O cell never says "the name she trades under", so the grant uses the plain narrator line', () => {
     const t = JSON.stringify(J.social.intelFacts.lodge_oduya_o);
     assert.ok(!/trades under/i.test(t));
-    assert.ok(/She opens the forum on her phone and shows you her profile\./.test(ink('ded_l_oduya.ink')));
+    assert.ok(/Narrator: She gives you her business card\./.test(ink('ded_l_oduya.ink')));
 });
 
 // PUSH-COLD: the granted push marks the -10 due; oduya_push_charge takes it after the clue line.
