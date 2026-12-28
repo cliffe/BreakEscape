@@ -740,7 +740,13 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
   "creditsTheme": "cyber",
   "creditsOverlay": { "operation": "R'LYEH", "ticker": ["DROWNED ISLAND", "MUSTER CALLED", "STONE DOOR"] },
   "music": { "events": [
-    { "trigger": "game_loaded", "playlist": "eh" },
+<%# The deep, dread in a fight, silence once the player has gone below, the chant on the run deck. %>
+    { "trigger": "game_loaded", "condition": "globalVars.pq_finale !== true", "playlist": "eh_deep" },
+    { "trigger": "game_loaded", "condition": "globalVars.pq_finale === true", "playlist": "silence" },
+    { "trigger": "npc_hostile_state_changed", "condition": "isHostile === true && globalVars.pq_finale !== true", "playlist": "eh_threat" },
+    { "trigger": "all_hostiles_ko", "condition": "globalVars.pq_finale !== true", "playlist": "eh_deep" },
+    { "trigger": "global_variable_changed:pq_finale", "condition": "value === true", "playlist": "silence" },
+    { "trigger": "room_entered:run_deck", "condition": "globalVars.pq_finale === true && globalVars.pq_ram_stub_done !== true", "playlist": "eh_rite" },
     { "trigger": "global_variable_changed:pq_ram_stub_done", "condition": "value === true",
       "playlist": "end", "autoStop": true, "disableClose": true, "fade": true,
       "headerText": "R'LYEH // MUSTER", "statusText": "CASE CLOSED",
