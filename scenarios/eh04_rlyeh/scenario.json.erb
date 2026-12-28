@@ -434,8 +434,8 @@ v_case = {
     ],
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
-    # Kits: six rounds, none to be had on the island; a shot accuses only the person it hits. calmTargets unset.
-    'shot' => { 'roundsGlobal' => 'r_rounds', 'rounds' => 6, 'warnGlobal' => 'r_gun_warned', 'accuses' => 'target' },
+    # Kits: six rounds, none to be had on the island. calmTargets unset.
+    'shot' => { 'roundsGlobal' => 'r_rounds', 'rounds' => 6, 'warnGlobal' => 'r_gun_warned' },
     'solution' => v_s.to_h { |s| [s, s == 'solheim' ? 'cultist' : nil] },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure is a cultist. When you are done, sound the muster call on the bridge.',
