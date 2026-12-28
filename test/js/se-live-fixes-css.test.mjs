@@ -58,7 +58,6 @@ const HEAD32 = [
     ['inbox-triage-minigame.css', '.tri-panel h3'],
     ['inbox-triage-minigame.css', '.tri-sheet-title'],
     ['inbox-triage-minigame.css', '.tri-kind-title'],
-    ['mail-client-minigame.css', '.mail-subject'],
     ['sort-drill-minigame.css', '.sd-situation'],
     ['pretext-prep-minigame.css', '.pretext-debrief-title'],
     ['sis-config-threshold-minigame.css', '.sis-modal h4'],
@@ -68,6 +67,13 @@ const HEAD32 = [
 ];
 test('24px GNF headings sit on a 32px line box', () => {
     for (const [f, s] of HEAD32) everyIs(f, s, 'line-height', '32px');
+    // The open message's subject is a heading too, except on a short screen, where it is set at
+    // 16px body size and takes the body line box.
+    const mail = 'mail-client-minigame.css';
+    const short = /\.mail-client \.mail-read-pane \.mail-subject \{ font-size: 16px; line-height: 24px;[^}]*\}/;
+    assert.match(read(mail), short, 'short-screen subject: 16px on 24px');
+    const v = all(mail, '.mail-subject', 'line-height', read(mail).replace(short, ''));
+    assert.ok(v.length > 0 && v.every((x) => x === '32px'), `.mail-subject line-height elsewhere is 32px, got ${v.join(' | ')}`);
 });
 
 // Sweep: no rule in a sheet this branch touched pairs a px GNF size with a unitless line height that

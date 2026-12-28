@@ -58,49 +58,49 @@ Father Dagon: ...I am here. #exit_conversation
 === fed ===
 Father Dagon in full flood: ...every one of you... mine... #set_global:lodge_fed_chat_open:true
 { lodge_fed and fed_list_has_items():
-    Narrator: By then Dagon had fed on every mistake of the night:
+    Narrator[none]: By then Dagon had fed on every mistake of the night:
     {
     - pq_ded_l_quayle_wronged:
-        Narrator: Professor Harriet Quayle, struck for nothing.
+        Narrator[none]: Professor Harriet Quayle, struck for nothing.
     - pq_ded_l_quayle_revealed and pq_ded_l_quayle_handed:
-        Narrator: Professor Harriet Quayle, whose errand you ran.
+        Narrator[none]: Professor Harriet Quayle, whose errand you ran.
     - lodge_lost_ids ? "ded_l_quayle":
-        Narrator: Professor Harriet Quayle, one of the circle, never caught.
+        Narrator[none]: Professor Harriet Quayle, one of the circle, never caught.
     }
     {
     - pq_ded_l_menon_wronged:
-        Narrator: Ravi Menon, struck for nothing.
+        Narrator[none]: Ravi Menon, struck for nothing.
     - pq_ded_l_menon_revealed and pq_ded_l_menon_handed:
-        Narrator: Ravi Menon, whose errand you ran.
+        Narrator[none]: Ravi Menon, whose errand you ran.
     - lodge_lost_ids ? "ded_l_menon":
-        Narrator: Ravi Menon, one of the circle, never caught.
+        Narrator[none]: Ravi Menon, one of the circle, never caught.
     }
     {
     - pq_ded_l_oduya_wronged:
-        Narrator: Delphine Oduya, struck for nothing.
+        Narrator[none]: Delphine Oduya, struck for nothing.
     - pq_ded_l_oduya_revealed and pq_ded_l_oduya_handed:
-        Narrator: Delphine Oduya, whose errand you ran.
+        Narrator[none]: Delphine Oduya, whose errand you ran.
     - lodge_lost_ids ? "ded_l_oduya":
-        Narrator: Delphine Oduya, one of the circle, never caught.
+        Narrator[none]: Delphine Oduya, one of the circle, never caught.
     }
     {
     - pq_ded_l_wrona_wronged:
-        Narrator: Tomasz Wrona, struck for nothing.
+        Narrator[none]: Tomasz Wrona, struck for nothing.
     - pq_ded_l_wrona_revealed and pq_ded_l_wrona_handed:
-        Narrator: Tomasz Wrona, whose errand you ran.
+        Narrator[none]: Tomasz Wrona, whose errand you ran.
     - lodge_lost_ids ? "ded_l_wrona":
-        Narrator: Tomasz Wrona, one of the circle, never caught.
+        Narrator[none]: Tomasz Wrona, one of the circle, never caught.
     }
     {
     - pq_ded_l_hargreaves_wronged:
-        Narrator: Mei Lin Hargreaves, struck for nothing.
+        Narrator[none]: Mei Lin Hargreaves, struck for nothing.
     - pq_ded_l_hargreaves_revealed and pq_ded_l_hargreaves_handed:
-        Narrator: Mei Lin Hargreaves, whose errand you ran.
+        Narrator[none]: Mei Lin Hargreaves, whose errand you ran.
     - lodge_lost_ids ? "ded_l_hargreaves":
-        Narrator: Mei Lin Hargreaves, one of the circle, never caught.
+        Narrator[none]: Mei Lin Hargreaves, one of the circle, never caught.
     }
 - else:
-    Narrator: The tide came in while the board was still open.
+    Narrator[none]: The tide came in while the board was still open.
 }
 Handler: It's fed. That's it, then. Get out before the sea comes up those stairs.
 #set_global:lodge_lost:true

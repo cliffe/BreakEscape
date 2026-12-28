@@ -397,25 +397,29 @@ for (const onLoad of [false, true]) {
     });
 }
 
-// A reload during the lost cutscene leaves nothing to do, so the ending comes a few seconds after the load. A chat does not
-// pause timers, so the in-play backstop stays long; only a page load starts the short one.
-test('a load with the lost cutscene open ends it within 5 seconds; in play nothing shortens it', async () => {
+// A reload during the lost cutscene replays it when the player walks back into the undercroft (test/js/lodge-cult-penalty.test.mjs),
+// so a load only starts a long fallback that waits for an idle moment; in play nothing starts it.
+test('a load before the lost cutscene has ended starts the long fallback; in play nothing does', async () => {
     const t = lodge.timers.find((x) => x.id === 'lodge_fed_resume_t');
-    assert.ok(t && t.startOnGlobal === 'lodge_fed_resumed' && t.delayMs <= 5000);
+    assert.ok(t && t.startOnGlobal === 'lodge_fed_resumed' && t.delayMs >= 120000 && t.waitUntilIdle === true);
     assert.deepEqual([t.setGlobal, t.cancelOnGlobal], [{ lodge_lost: true }, 'lodge_lost']);
     assert.equal(lodge.globalVariables.lodge_fed_resumed, false);
-    assert.ok(lodge.timers.find((x) => x.id === 'lodge_fed_backstop_t').delayMs >= 60000);
     const live = await makeSim(lodge);
+    await live.set('lodge_fed_below', true);
     await live.set('lodge_fed_chat_open', true);
     assert.equal(live.globals.lodge_fed_resumed, false);
-    const reloaded = await makeSim(lodge);
-    reloaded.globals.lodge_fed_chat_open = true;
-    await reloaded.fire('game_loaded');
-    assert.equal(reloaded.globals.lodge_fed_resumed, true);
-    const ended = await makeSim(lodge);
-    Object.assign(ended.globals, { lodge_fed_chat_open: true, lodge_lost: true });
-    await ended.fire('game_loaded');
-    assert.equal(ended.globals.lodge_fed_resumed, false);
+    for (const saved of [{}, { lodge_fed_speaks: true }, { lodge_fed_speaks: true, lodge_fed_chat_open: true }]) {
+        const reloaded = await makeSim(lodge);
+        Object.assign(reloaded.globals, { lodge_fed_below: true, ...saved });
+        await reloaded.fire('game_loaded');
+        assert.equal(reloaded.globals.lodge_fed_resumed, true);
+    }
+    for (const saved of [{}, { lodge_fed_below: true, lodge_fed_chat_open: true, lodge_lost: true }]) {
+        const other = await makeSim(lodge);
+        Object.assign(other.globals, saved);
+        await other.fire('game_loaded');
+        assert.equal(other.globals.lodge_fed_resumed, false);
+    }
 });
 
 // Build 9C: a thread last left on the kit menu reopens there (the phone re-runs the knot that owns the choices on

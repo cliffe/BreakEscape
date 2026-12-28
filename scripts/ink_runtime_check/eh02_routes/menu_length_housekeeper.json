@@ -1,0 +1,4 @@
+{ "globals": {"v_lorna_bolt_told": true}, "steps": [
+  {"note": "housekeeper: no menu longer than six, whatever the errand, fight and event order"},
+  {"explore": {"talk": "housekeeper", "events": [{"v_lorna_bolt_told": false, "pq_v_lorna_beaten": true}, {"v_role_con_artist": true, "v_lorna_bolt_told": false, "pq_v_lorna_beaten": false}], "maxChoices": 6}}
+] }

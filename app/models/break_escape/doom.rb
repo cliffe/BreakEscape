@@ -63,7 +63,17 @@ module BreakEscape
           'drift' => doom_drift_memo(cfg, data),
           'thresholds' => doom_thresholds_in(cfg).map { |t| [t['id'], t['at']] },
           'serverOnly' => doom_server_only_sources_in(data),
-          'sources' => doom_sources_in(cfg).transform_values { |s| doom_source_tuple(s) } }
+          'sources' => doom_sources_in(cfg).transform_values { |s| doom_source_tuple(s) } }.tap do |memo|
+          witness = doom_witness_source_in(cfg)
+          memo['witness'] = witness if witness
+        end
+      end
+
+      # The `doom.witness` source id (a fight or shot a bystander saw), or nil. Only a declared source counts.
+      def doom_witness_source_in(cfg)
+        w = cfg['witness']
+        src = w.is_a?(Hash) ? w['source'] : nil
+        src.is_a?(String) && doom_sources_in(cfg).key?(src) ? src : nil
       end
 
       # [amount, repeat, reason, quiet?]: the reason is copied into `recent` at apply; `quiet` (a source with
@@ -141,6 +151,9 @@ module BreakEscape
           view['drift'] = { 'on' => true, 'pauseIn' => pause }
         end
         view['thresholds'] = doom_thresholds_in(cfg).map { |t| t.slice('id', 'at', 'label', 'icon') }
+        witness = doom_witness_source_in(cfg)
+        line = cfg.dig('witness', 'line')
+        view['witness'] = { 'source' => witness, 'line' => line.is_a?(String) ? line : '' } if witness
         view
       end
 
@@ -312,7 +325,11 @@ module BreakEscape
         return { status: :unprocessable_entity, body: { applied: false, reason: 'bad_request' } }
       end
 
-      result = apply_doom_source!(source, n: n)
+      witness = source == doom_memo['witness']
+      # Seen-fight: once the finale record exists a late report does nothing (the caller holds the game lock, so two
+      # reports at once are applied one after the other and `repeat` caps them).
+      finale = witness && respond_to?(:deduction_finale?) && deduction_finale?
+      result = finale ? { applied: false, reason: 'finale' } : apply_doom_source!(source, n: n)
       server_write_record[:doom] = true # every 200 carries the view: a "done" retry whose first attempt committed gets its toast data
       save!
       body = { applied: result[:applied] }

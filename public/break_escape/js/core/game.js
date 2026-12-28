@@ -2335,6 +2335,12 @@ export async function create() {
     try {
         const doomBar = installDoomBar({ scenario: gameScenario, dispatcher: window.eventDispatcher });
         if (doomBar) import('../ui/doom-bar-ui.js').then((m) => m.installDoomBarUI()).catch(() => {});
+        // Seen fight (systems/fight-witness.js): only for a scenario whose doom block has `witness`.
+        // Any earlier watcher goes first, so it cannot outlive the scenario that installed it.
+        window.fightWitness?.uninstall?.();
+        if (doomBar && gameScenario?.doom?.witness) {
+            import('../systems/fight-witness.js').then((m) => m.installFightWitness()).catch(e => console.warn('fight witness failed', e));
+        }
     } catch (error) {
         console.error('Failed to install the doom bar:', error);
     }

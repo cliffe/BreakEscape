@@ -75,6 +75,30 @@
       "optional": false
     },
     {
+      "id": "lobby",
+      "label": "Guest House",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "pick_set_forensic_examiner_only",
+      "label": "Pick set (Forensic examiner only)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_tackle_box",
+      "label": "Tackle Box",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kitchen_hatch",
+      "label": "Kitchen Hatch",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_desk_pc",
       "label": "Office PC<br/>Password lock",
       "kind": "lock",
@@ -88,7 +112,7 @@
     },
     {
       "id": "lock_samira_mail",
-      "label": "Guest PC: tour inbox<br/>Password lock",
+      "label": "Guest PC<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -100,7 +124,7 @@
     },
     {
       "id": "lock_grace_laptop",
-      "label": "Grace's laptop<br/>Password lock",
+      "label": "Lounge laptop<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -111,27 +135,45 @@
       "optional": false
     },
     {
-      "id": "lock_kitchen_hatch",
-      "label": "Hatch cupboard<br/>Key lock",
-      "kind": "lock",
+      "id": "signin_v_samira",
+      "label": "Samira Haddad sign-in<br/>(samira)",
+      "kind": "key",
       "optional": false
     },
     {
-      "id": "lock_tackle_box",
-      "label": "Tackle box<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lobby",
-      "label": "Guest House",
+      "id": "lounge",
+      "label": "Guest Lounge",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "back_office",
-      "label": "Back Office",
+      "id": "signin_v_grace",
+      "label": "Grace Adeyemi sign-in<br/>(grace)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "net_hotel_wifi",
+      "label": "Hotel Wi-Fi<br/>Network<br/>(sweep to list)",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_grace_laptop_screen_screen_open",
+      "label": "Lounge laptop<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_grace_laptop_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_samira_mail_remote_support_support_login",
+      "label": "Guest PC<br/>Remote support :5900<br/>default_creds / medium<br/>fixed if lap_samira_mail_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wifiap_hotel_ap",
+      "label": "Hotel Wi-Fi box<br/>Wi-Fi access point",
+      "kind": "lock",
       "optional": false
     },
     {
@@ -141,8 +183,8 @@
       "optional": false
     },
     {
-      "id": "lounge",
-      "label": "Guest Lounge",
+      "id": "back_office",
+      "label": "Back Office",
       "kind": "room",
       "optional": false
     },
@@ -175,6 +217,54 @@
       "label": "Back Stairs",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "tech_no_password",
+      "label": "No password set",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_no_password",
+      "label": "Technique: No password set",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_default_logins",
+      "label": "Default logins",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_default_logins",
+      "label": "Technique: Default logins",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_shared_accounts",
+      "label": "Shared accounts",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_shared_accounts",
+      "label": "Technique: Shared accounts",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_missing_updates",
+      "label": "Missing updates",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_missing_updates",
+      "label": "Technique: Missing updates",
+      "kind": "item",
+      "optional": false
     }
   ],
   "edges": [
@@ -206,6 +296,26 @@
     {
       "from": "door_promenade",
       "to": "promenade",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "pick_set_forensic_examiner_only",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_tackle_box",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_kitchen_hatch",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "door_staff_room",
       "soft": false
     },
     {
@@ -249,6 +359,60 @@
       "soft": false
     },
     {
+      "from": "lounge",
+      "to": "signin_v_samira",
+      "soft": false
+    },
+    {
+      "from": "signin_v_samira",
+      "to": "lock_samira_mail",
+      "soft": false
+    },
+    {
+      "from": "lounge",
+      "to": "signin_v_grace",
+      "soft": false
+    },
+    {
+      "from": "signin_v_grace",
+      "to": "lock_grace_laptop",
+      "soft": false
+    },
+    {
+      "from": "net_hotel_wifi",
+      "to": "lock_grace_laptop",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_hotel_wifi",
+      "to": "lock_samira_mail",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_hotel_wifi",
+      "to": "weak_grace_laptop_screen_screen_open",
+      "soft": false,
+      "label": "screen"
+    },
+    {
+      "from": "net_hotel_wifi",
+      "to": "weak_samira_mail_remote_support_support_login",
+      "soft": false,
+      "label": "remote_support"
+    },
+    {
+      "from": "landing_1",
+      "to": "wifiap_hotel_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_hotel_ap",
+      "to": "net_hotel_wifi",
+      "soft": false
+    },
+    {
       "from": "lobby",
       "to": "back_office",
       "soft": false
@@ -287,6 +451,48 @@
       "from": "landing_2",
       "to": "landing_3",
       "soft": false
+    },
+    {
+      "from": "cred_src_card_no_password",
+      "to": "tech_no_password",
+      "soft": false
+    },
+    {
+      "from": "tech_no_password",
+      "to": "weak_grace_laptop_screen_screen_open",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_default_logins",
+      "to": "tech_default_logins",
+      "soft": false
+    },
+    {
+      "from": "tech_default_logins",
+      "to": "weak_samira_mail_remote_support_support_login",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_shared_accounts",
+      "to": "tech_shared_accounts",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_missing_updates",
+      "to": "tech_missing_updates",
+      "soft": false
+    },
+    {
+      "from": "weak_grace_laptop_screen_screen_open",
+      "to": "lock_grace_laptop",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_samira_mail_remote_support_support_login",
+      "to": "lock_samira_mail",
+      "soft": false,
+      "label": "grants session"
     }
   ]
 }
