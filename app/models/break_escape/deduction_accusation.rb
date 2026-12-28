@@ -336,6 +336,7 @@ module BreakEscape
 
       body = { ok: true, level: view['level'], max: view['max'], drift: view['drift'], causes: view['causes'],
                finale: deduction_finale? }
+      body[:start] = view['start'] if view['start']
       body[:fed] = true if deduction_fed_by_known_acts?
       { status: :ok, body: body }
     end

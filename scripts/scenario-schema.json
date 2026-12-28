@@ -1977,7 +1977,8 @@
             "why": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The causes heading (default \"Why the tide is here\")." },
             "noCauses": { "type": "string", "minLength": 1, "maxLength": 160, "description": "Shown when nothing pushed the meter (default \"Nothing you did pushed it.\")." },
             "go": { "type": "string", "minLength": 1, "maxLength": 24, "description": "The main button (default \"GO BELOW\")." },
-            "below": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The uncaught-cultists sentence (default \"Any cultist you haven't caught will be down there.\"), not the tier's \"Below: <tier>.\" line." }
+            "below": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The uncaught-cultists sentence (default \"Any cultist you haven't caught will be down there.\"), not the tier's \"Below: <tier>.\" line." },
+            "start": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Follows the starting amount, the first line of the causes, shown when doom.start is above 0 (default \"It started here.\")." }
           }
         },
         "label": {

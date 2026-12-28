@@ -19,7 +19,7 @@ const HOSTILE = '<img src=x onerror=alert(1)>';
 test('with no riteStrings, an empty set or junk, the view is exactly today\'s', () => {
   const today = {
     trigger: 'seal', hasX: true, title: 'THE RITE', level: 62, max: 100, fillPercent: 62, tideLine: 'Tide 62 of 100',
-    tierLabel: 'ROUSED', belowLine: 'Below: ROUSED.', because: 'Nothing makes it harder yet.', causes: [], unavailable: false, driftLine: '', atRite: [],
+    tierLabel: 'ROUSED', belowLine: 'Below: ROUSED.', because: 'Nothing makes it harder yet.', causes: [], unavailable: false, startLine: '', driftLine: '', atRite: [],
     sentence: 'Any cultist you haven\'t caught will be down there.', goNote: ''
   };
   for (const strings of [undefined, null, {}, 'THE END', ['x'], 7]) assert.deepEqual(make(strings), today, JSON.stringify(strings));
@@ -64,6 +64,18 @@ test('the screen shows the mission\'s words, and a hostile string stays text', (
 test('the runtime hands the mission\'s doom.riteStrings to the view', () => {
   const src = readFileSync(new URL('../../public/break_escape/js/systems/deduction-runtime.js', import.meta.url), 'utf8');
   assert.match(src, /riteView\(\{[^\n]*strings: scenario\?\.doom\?\.riteStrings/);
+});
+
+test('start gives the starting amount the mission\'s words, at most 80 characters, as text', () => {
+  const withStart = { ...data, start: 20 };
+  assert.equal(RITE_OWN_MAX.start, 80);
+  assert.equal(make({ start: 'The sea was already up.' }, { data: withStart }).startLine, '+20 The sea was already up.');
+  assert.equal(make({ start: 'x'.repeat(81) }, { data: withStart }).startLine, `+20 ${RITE_STRINGS.start}`);
+  assert.equal(make({ start: 'The sea was already up.' }).startLine, '');
+  const handle = openRiteScreen({ doc, view: make({ start: HOSTILE }, { data: withStart }) });
+  assert.equal(doc.querySelectorAll('.rite-overlay img').length, 0);
+  assert.equal(doc.querySelector('.rite-start').textContent, `+20 ${HOSTILE}`);
+  handle.close();
 });
 
 test('<reading> fills like <readout> in a mission\'s tide line', () => {

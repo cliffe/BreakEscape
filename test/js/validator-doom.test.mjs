@@ -818,6 +818,12 @@ test('DB1: doom.riteStrings takes the six keys as strings within their limits, a
   assert.match(errs(results[2], 1)[0], /unknown key 'sentence'/);
 });
 
+test('DB1: doom.riteStrings takes start, at most 80 characters', { skip }, () => {
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([{ start: 'x'.repeat(80) }, { start: 'x'.repeat(81) }].map(withStrings));
+  assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1], JSON.stringify(results.map((r) => only(r, 1))));
+});
+
 test('DB1: doom.riteStrings refuses outer spaces and unknown <placeholders> in the tide line', { skip }, () => {
   const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
   const results = lintAll([
