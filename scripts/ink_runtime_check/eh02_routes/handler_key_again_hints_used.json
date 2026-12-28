@@ -1,0 +1,7 @@
+{ "globals": {"hx_door_n":2,"hx_shoes_n":2,"hx_rooms_n":2,"hx_errand_n":2},
+  "steps": [
+  {"note":"with every evidence hint used, the four signs stay on offer"},
+  {"talk":"handler","knot":"start","picks":["evidence"]},
+  {"choiceCount":2},
+  {"offered":["What were the four signs again?","Something else."]}
+] }
