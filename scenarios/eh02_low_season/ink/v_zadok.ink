@@ -13,6 +13,11 @@ VAR zadok_met = false
 VAR zadok_whole_said = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
+// The storm (scenario globals): once the rain is on (35) and before the squall (55), his warning on the next talk, once.
+// At 55 he goes home when the chat closes (scenario eventMappings). The housekeeper reads v_zadok_rain_said.
+VAR doom_threshold_rain = false
+VAR doom_threshold_squall = false
+VAR v_zadok_rain_said = false
 
 === start ===
 {not zadok_met and not lore_z_stop:
@@ -39,6 +44,10 @@ VAR back = 0
     Zadok Allen: {&Back, are you?|Sit down, then.|Pull up a stool.}
 - back == 1:
     ~ back = 2
+}
+{doom_threshold_rain and not doom_threshold_squall and not v_zadok_rain_said:
+    ~ v_zadok_rain_said = true
+    Zadok Allen: If this gets any worse I'm off home.
 }
 -> choices
 

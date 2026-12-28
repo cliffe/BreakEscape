@@ -26,6 +26,15 @@ VAR hk_18_heard = false
 VAR hk_staff_heard = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
+// The storm (scenario globals). doom_threshold_rain is set at 35, doom_threshold_squall at 55 (Zadok goes home then).
+// One storm line per mark, said once. Her 35 line is either the windows (Zadok has told the player himself) or
+// Zadok's warning passed on; a text-only bark of the warning (scenario eventMapping) sets v_hk_rain_said when shown,
+// so it is never said twice. After 55 only the 55 line, which also closes the 35 one (a jump past both reads sensibly).
+VAR doom_threshold_rain = false
+VAR doom_threshold_squall = false
+VAR v_zadok_rain_said = false
+VAR v_hk_rain_said = false
+VAR v_hk_squall_said = false
 
 === start ===
 { hk_met: -> hub }
@@ -40,6 +49,19 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
     Housekeeper: {&Back again, love?|Still up?|Need something, love?}
 - back == 1:
     ~ back = 2
+}
+{
+- doom_threshold_squall and not v_hk_squall_said:
+    ~ v_hk_squall_said = true
+    ~ v_hk_rain_said = true
+    Housekeeper: Zadok's gone home. He never leaves this early.
+- doom_threshold_rain and not doom_threshold_squall and not v_hk_rain_said:
+    ~ v_hk_rain_said = true
+    {v_zadok_rain_said:
+        Housekeeper: That's the rain on. I've shut every window up here.
+    - else:
+        Housekeeper: Zadok says he's off home if it gets any worse.
+    }
 }
 + [I've a question about one of the rooms. #kind:ask] -> rooms
 + {not hk_key_lent} [Could I borrow your master key? #kind:ask] -> key_ask

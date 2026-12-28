@@ -259,6 +259,9 @@ v_rewards = {
     "doom_threshold_squall": false,
     "doom_threshold_bells": false,
     "doom_threshold_rite": false,
+    "v_zadok_rain_said": false,
+    "v_hk_rain_said": false,
+    "v_hk_squall_said": false,
     "v_nar_lobby": false,
     "v_nar_landing": false,
     "v_nar_night": false,
@@ -1108,7 +1111,16 @@ v_objs = {
           "itemsHeld": [ { "type": "key", "id": "master_key", "opens_lock": "master_key", "name": "Housekeeping master key", "takeable": true,
             "keyPins": <%= v_master_pins.to_json %>, "observations": "A master key for the guest rooms and the staff room." } ],
           "behavior": { "patrol": { "enabled": true, "speed": 40, "waypointMode": "sequential",
-            "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 }, { "x": 7, "y": 3, "dwellTime": 4000 } ] } } }
+            "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 }, { "x": 7, "y": 3, "dwellTime": 4000 } ] } },
+          <%# The storm at 35: Zadok's warning reaches a player who never goes to the kitchen or talks to her again (text only). %>
+          <%# Re-checked after the delay and when a held bark is released: dropped once the squall is in (a jump past 55), %>
+          <%# once Zadok has said it himself, or once she has said her 35 line in a chat. Shown, it sets v_hk_rain_said. %>
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:doom_threshold_rain", "onceOnly": true, "delayMs": 1500,
+              "condition": "globalVars.doom_threshold_rain === true && globalVars.doom_threshold_squall !== true && globalVars.v_zadok_rain_said !== true && globalVars.v_hk_rain_said !== true",
+              "bark": "Zadok says he's off home if it gets any worse.",
+              "setGlobal": { "v_hk_rain_said": true }, "applyOnShow": true }
+          ] }
       ],
       "objects": [
         <%= v_lantern.call('lantern_landing_2_w', 'back along the Landing', 1.1, 3.05).to_json %>,
