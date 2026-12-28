@@ -68,6 +68,10 @@ app/models/break_escape/deduction_case.rb#route_npc_chain:
   action: keep
   why: walks items held on this game's scenario_data for the server's claim check and ships
     nothing to a client; an account-only NPC holds none (privilege_account_only)
+app/models/break_escape/earned_facts.rb#topic_talk_withheld_ids:
+  action: keep
+  why: a yes or no per listed fact (does any story grant it); ships nothing naming an NPC, and a
+    claim goes through find_npc_in_scenario, which answers nil for an account-only NPC
 app/models/break_escape/earned_facts.rb#hearsay_recovered?:
   action: keep
   why: a yes or no about one fact, naming nobody; each id goes through find_npc_in_scenario,

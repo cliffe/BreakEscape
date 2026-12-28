@@ -2891,7 +2891,7 @@
 
 /* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), a click puts one
    nudge line above the replies; a hidden one stays in the DOM so the number labels keep their place. */
-.choice-button[data-greyed="true"] { opacity: 0.7; cursor: help; }
+.choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
 .choice-button[data-greyed="true"]:hover { transform: none; }
 .choice-button[data-reason] { opacity: 0.6; filter: grayscale(1); }
 .choice-button[data-reason]::after { content: attr(data-reason); display: block; font-size: 16px; line-height: 18px; }

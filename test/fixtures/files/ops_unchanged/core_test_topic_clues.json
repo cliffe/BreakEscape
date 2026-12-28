@@ -151,7 +151,8 @@
       "se_intel_tc_eve_interests_1": false,
       "se_intel_tc_eve_belongings_0": false,
       "se_intel_tc_eve_belongings_1": false,
-      "se_intel_eve_mark": false
+      "se_intel_eve_mark": false,
+      "se_intel_dara_trusts_you": false
     },
     "logSources": {
       "door_log": {
@@ -1194,6 +1195,10 @@
           "subject": "eve",
           "text": "Posted about meeting at the slipway after dark.",
           "source": "eve_post"
+        },
+        "dara_trusts_you": {
+          "subject": "dara",
+          "label": "Dara trusts you"
         }
       },
       "deduction": {
@@ -1624,7 +1629,8 @@
               "tc_dara_location_0",
               "tc_dara_interests_0",
               "tc_dara_interests_1",
-              "tc_dara_belongings_0"
+              "tc_dara_belongings_0",
+              "dara_trusts_you"
             ],
             "eve": [
               "tc_eve_location_0",
@@ -2821,7 +2827,8 @@
                   "suspect": "dara",
                   "slot": null
                 }
-              }
+              },
+              "hearsayClaims": true
             },
             "intelFacts": {
               "eve_mark": {
@@ -3000,6 +3007,7 @@
             "deduction_decidable_bram": false,
             "deduction_decidable_cole": false,
             "deduction_decidable_dara": false,
+            "se_intel_dara_trusts_you": false,
             "se_intel_tc_ash_location_0": false,
             "se_intel_tc_eve_location_0": false,
             "se_intel_tc_ash_interests_0": false,
@@ -4273,7 +4281,8 @@
                   "suspect": "dara",
                   "slot": null
                 }
-              }
+              },
+              "hearsayClaims": true
             },
             "intelFacts": {
               "eve_mark": {
@@ -4452,6 +4461,7 @@
             "deduction_decidable_bram": false,
             "deduction_decidable_cole": false,
             "deduction_decidable_dara": false,
+            "se_intel_dara_trusts_you": false,
             "se_intel_tc_ash_location_0": false,
             "se_intel_tc_eve_location_0": false,
             "se_intel_tc_ash_interests_0": false,

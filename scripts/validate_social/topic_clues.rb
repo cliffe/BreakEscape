@@ -336,6 +336,88 @@ module ValidateSocial
       issues
     end
 
+    # A listed plain fact ("she trusts you"): not a cell and not hearsay, so the server must see it earned.
+    def self.plain_listed?(fact, cell)
+      !cell && fact.is_a?(Hash) && !fact['deduction'].is_a?(Hash) && !fact['hearsay'].is_a?(Hash)
+    end
+
+    PLAIN_WORKS = "use an NPC's ink #grant_fact, a flag reward's grant_fact or an item's revealsFacts " \
+                  '(a grant_fact in a server-run list, social.deduction or doom, also works)'.freeze
+
+    def self.plain_source_issues(c, what, fid, mark_of: nil)
+      return [] if server_grants?(c.d, fid) || (mark_of && case_pack_of?(c.d.json, fid, mark_of))
+
+      if named_elsewhere?(c.d.json, fid)
+        [err("TC9: #{what} is granted only by a browser trigger (eventMappings, timers, minigame results, mail or a " \
+             "website page), which the server cannot check, so it is never held; #{PLAIN_WORKS}")]
+      else
+        [err("TC9: #{what} is granted by nothing; #{PLAIN_WORKS}")]
+      end
+    end
+
+    # Whether a route the server itself runs or checks gives the plain fact: an NPC's own ink tag, a server-run action
+    # list, a flag reward, an item's revealsFacts (not one given by a timer or triggerOnInteract), a post on a phone feed.
+    def self.server_grants?(d, fid)
+      tag = /#\s*grant_fact\s*:\s*#{Regexp.escape(fid)}(?![A-Za-z0-9_])/
+      return true if d.npcs.any? { |n| ValidateSocial::Deduction.story_source(d, n['storyPath']).match?(tag) }
+      return true if grant_action?([d.json.dig('social', 'deduction'), d.json['doom']], fid)
+
+      rewards = []
+      ValidateSocial::Deduction.each_hash(d.json) { |h| rewards << h['flagRewards'] if h.key?('flagRewards') }
+      return true if grant_action?(rewards, fid)
+
+      reveals = lambda do |node|
+        case node
+        when Hash
+          Array(node['revealsFacts']).include?(fid) ||
+            node.any? { |k, v| !%w[deduction intelFacts timers triggerOnInteract].include?(k) && reveals.call(v) }
+        when Array then node.any? { |v| reveals.call(v) }
+        else false
+        end
+      end
+      reveals.call(d.json) || feed_post?(d.npcs, fid)
+    end
+
+    def self.grant_action?(node, fid)
+      found = false
+      ValidateSocial::Deduction.each_hash(node) do |h|
+        found ||= (h['type'] == 'grant_fact' && h['fact'] == fid) || (h['type'] == 'grant_facts' && Array(h['facts']).include?(fid))
+      end
+      found
+    end
+
+    def self.osint_sites(json)
+      Array(json.dig('social', 'osint', 'sites')).grep(Hash)
+    end
+
+    # A post on somebody's phone feed. A post on a website profile is not one: the server never counts it as earned.
+    def self.feed_post?(npcs, fid)
+      npcs.any? do |n|
+        BreakEscape::AccessWork.feeds?(n) &&
+          BreakEscape::AccessWork.feed_posts(n).any? { |p| p['fact'].is_a?(String) && p['fact'].delete_prefix('se_intel_') == fid }
+      end
+    end
+
+    # A story mark may also be a case-pack block or post the player noted (topic_mark_noted?): only the owner's counts.
+    def self.case_pack_of?(json, fid, suspect)
+      osint_sites(json).any? do |site|
+        blocks = Array(site['profiles']).grep(Hash).flat_map do |pr|
+          (Array(pr['blocks']) + Array(pr['posts'])).grep(Hash).map { |b| [b, b['author'].to_s.empty? ? pr['person'] : b['author']] }
+        end
+        blocks += Array(site['pages']).grep(Hash).flat_map { |pg| Array(pg['blocks']).grep(Hash).map { |b| [b, b['author']] } }
+        blocks.any? { |b, who| b['fact'] == fid && who == suspect }
+      end
+    end
+
+    def self.named_elsewhere?(json, fid)
+      found = false
+      ValidateSocial::Deduction.each_hash(json) do |h|
+        found ||= h['fact'] == fid || h['grants'] == fid || (h['type'] == 'grant_facts' && Array(h['facts']).include?(fid)) ||
+                  (h['grants'].is_a?(Hash) && Array(h['grants']['intel']).include?(fid))
+      end
+      found
+    end
+
     def self.tc9(c)
       issues = []
       npc_ids = c.d.npcs.map { |n| n['id'] }.to_set
@@ -358,6 +440,7 @@ module ValidateSocial
 
         list.each do |f|
           next issues << err("TC9: topicClues.openers '#{s}' names '#{f}', which is not an intel fact") unless facts[f].is_a?(Hash)
+          issues.concat(plain_source_issues(c, "opener '#{f}' for '#{s}'", f)) if plain_listed?(facts[f], c.d.cells.key?(f))
           next unless c.d.cells.key?(f)
           next if c.d.routes_of(f).any? { |r| r['via'] != 'npc' }
 
@@ -372,6 +455,7 @@ module ValidateSocial
         elsif c.d.cells.key?(f)
           issues << err("TC9: topicClues.storyMarks '#{s}' names '#{f}', a deduction cell; a story mark is an ordinary fact")
         end
+        issues.concat(plain_source_issues(c, "storyMarks '#{s}' fact '#{f}'", f, mark_of: s)) if plain_listed?(facts[f], c.d.cells.key?(f))
       end
       rooms = ValidateSocial.rooms(c.d.json)
       c.hash('places').each do |room, words|

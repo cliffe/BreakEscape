@@ -1165,7 +1165,7 @@
 /* Topic clues (plan B 5.3): a greyed choice keeps its label and its click (aria-disabled), a click puts
    one nudge line under the menu; a hidden one stays in the DOM so the number labels keep their place. */
 .person-chat-choice-button[hidden] { display: none !important; }
-.person-chat-choice-button[data-greyed="true"] { opacity: 0.7; cursor: help; }
+.person-chat-choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
 .person-chat-choice-button[data-greyed="true"]:hover { color: #fff; border-color: #555; }
 /* A locked "Ask about": greyed at once, its reason on the button under the label */
 .person-chat-choice-button[data-reason] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; opacity: 0.6; filter: grayscale(1); }

@@ -33,6 +33,7 @@ class ValidateTopicCluesTest < ActiveSupport::TestCase
     npcs = SUSPECTS.map { |s| { 'id' => s, 'displayName' => s.capitalize, 'npcType' => 'person' } }
     npcs << { 'id' => 'bram_phone', 'displayName' => 'Bram', 'npcType' => 'phone' }
     lockers = SUSPECTS.map { |s| { 'type' => 'safe', 'id' => "#{s}_locker", 'name' => "#{s.capitalize}'s locker", 'locked' => false } }
+    lockers.first['contents'] = [{ 'type' => 'notes', 'id' => 'ash_reply', 'name' => 'A reply', 'revealsFacts' => ['ash_mark'] }]
     json['startRoom'] = 'harbour_office'
     json['rooms'] = { 'harbour_office' => { 'type' => 'room_office', 'objects' => lockers, 'npcs' => npcs } }
     json
@@ -186,6 +187,94 @@ class ValidateTopicCluesTest < ActiveSupport::TestCase
     j = example
     tc(j)['contacts']['bram']['phone'] = 'ash'
     assert_rule(j, 'TC9')
+  end
+
+  # ---- a listed plain opener or story mark must have a route the server sees ----
+
+  PLAIN = 'ash_trusts_you'
+
+  def with_plain(key = 'openers', fact = PLAIN)
+    j = example
+    j['social']['intelFacts'][fact] = { 'subject' => 'ash', 'label' => 'Trusts you', 'text' => 'Trusted.' }
+    key == 'openers' ? tc(j)['openers']['ash'] += [fact] : (tc(j)['storyMarks'] ||= {})['ash'] = fact
+    j
+  end
+
+  def ash(json)
+    json['rooms']['harbour_office']['npcs'].find { |n| n['id'] == 'ash' }
+  end
+
+  def plain_errors(json)
+    errors(json, 'TC9').select { |m| m.include?(PLAIN) || m.include?('dara_trusts_you') }
+  end
+
+  test 'TC9: a plain opener or mark granted by nothing is an error' do
+    %w[openers storyMarks].each do |key|
+      found = plain_errors(with_plain(key))
+      assert_equal 1, found.size, found.inspect
+      assert_match(/granted by nothing/, found.first)
+      assert_match(/ink #grant_fact.*flag reward.*revealsFacts/, found.first)
+    end
+  end
+
+  test 'TC9: a server-run list, a flag reward or an item revealsFacts counts as a source' do
+    grant = { 'type' => 'grant_fact', 'fact' => PLAIN }
+    [->(j) { (j['social']['deduction']['onEarn'] ||= {})['tc_ash_interests_0'] = [grant] },
+     ->(j) { j['doom'] = { 'thresholds' => [{ 'actions' => [{ 'type' => 'grant_facts', 'facts' => [PLAIN] }] }] } },
+     ->(j) { j['rooms']['harbour_office']['objects'].first['flagRewards'] = [grant] },
+     ->(j) { j['rooms']['harbour_office']['objects'] << { 'type' => 'notes', 'id' => 'note', 'revealsFacts' => [PLAIN] } }].each do |add|
+      j = with_plain
+      assert_equal 1, plain_errors(j).size
+      add.call(j)
+      assert_empty plain_errors(j)
+    end
+  end
+
+  test 'TC9: an NPC whose ink grants it counts as a source' do
+    j = with_plain('openers', 'dara_trusts_you')
+    assert_equal 1, plain_errors(j).size
+    ash(j)['storyPath'] = 'scenarios/test_topic_clues/ink/tc_dara.json'
+    assert_empty plain_errors(j)
+  end
+
+  test 'TC9: a grant only a browser trigger runs is an error that says so and names what works' do
+    grant = [{ 'type' => 'grant_fact', 'fact' => PLAIN }]
+    [->(j) { ash(j)['eventMappings'] = [{ 'eventPattern' => 'room_entered:x', 'actions' => grant }] },
+     ->(j) { j['timers'] = [{ 'id' => 't', 'actions' => grant }] },
+     ->(j) { j['rooms']['harbour_office']['objects'].first['minigameData'] = { 'onSuccess' => grant } }].each do |add|
+      %w[openers storyMarks].each do |key|
+        j = with_plain(key)
+        add.call(j)
+        found = plain_errors(j)
+        assert_equal 1, found.size, found.inspect
+        assert_match(/only by a browser trigger.*cannot check.*ink #grant_fact.*flag reward.*revealsFacts/, found.first)
+      end
+    end
+  end
+
+  # The server counts a post only on somebody's phone feed (AccessWork.feeds?), never one on a website profile.
+  test 'TC9: a post on a phone feed counts as a source; the same post on a website profile does not open anything' do
+    post = { 'id' => 'post_plain', 'text' => 'A post.', 'fact' => PLAIN }
+    site = with_plain('openers')
+    ((site['social']['osint'] ||= {})['sites'] ||= []) << { 'id' => 'plain_site', 'profiles' => [{ 'id' => 'pp', 'person' => 'ash', 'posts' => [post] }] }
+    assert_equal 1, plain_errors(site).size
+    [post, post.merge('fact' => "se_intel_#{PLAIN}")].each do |fed|
+      feed = with_plain('openers')
+      ash(feed).merge!('needs' => { 'social_media' => { 'decayPerMin' => 1 } }, 'feed' => { 'posts' => [fed] })
+      assert_empty plain_errors(feed)
+      ash(feed)['needs'] = {}
+      assert_equal 1, plain_errors(feed).size, 'a feed with no need to post never posts'
+    end
+  end
+
+  test 'TC9: a story mark in the owner case-pack post counts; someone else post or an opener does not' do
+    site = lambda do |j, who|
+      j['social']['osint'] = { 'sites' => [{ 'id' => 's', 'profiles' => [{ 'person' => who, 'blocks' => [{ 'fact' => PLAIN }] }] }] }
+      j
+    end
+    assert_empty plain_errors(site.call(with_plain('storyMarks'), 'ash'))
+    assert_equal 1, plain_errors(site.call(with_plain('storyMarks'), 'bram')).size
+    assert_equal 1, plain_errors(site.call(with_plain('openers'), 'ash')).size
   end
 
   test 'TC10: a cultist count the profiles can never reach fails the deal, and the message names no suspect' do
