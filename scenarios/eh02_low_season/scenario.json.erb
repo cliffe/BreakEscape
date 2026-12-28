@@ -831,12 +831,13 @@ v_objs = {
                 { 'type' => 'notes', 'id' => 'maintenance_file', 'name' => 'Maintenance file', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'A file of building jobs on the office PC.',
                   'text' => "MAINTENANCE\nBoiler serviced in March.\nStore cabinet keypad: #{v_store_code}\nRoof door hinge to oil." }],
-               v_password.call(v_desk_pc)),
+               v_password.call(v_desk_pc).merge('codeFoundIn' => ['camera_manual'])),
     v_box.call('pc', 'booking_pc', 'Booking computer', 'laptop6', 2.6, 2.6, 'The bookings laptop. Nobody has logged it out.', [])
       .merge('emptyText' => 'Bookings for the spring. Nothing on here is any use to you.'),
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
-                  'minigameData' => { 'logSource' => 'camera_stills' } }], v_password.call(v_stills_pc)),
+                  'minigameData' => { 'logSource' => 'camera_stills' } }],
+               v_password.call(v_stills_pc).merge('codeFoundIn' => ['recorder_sticky'])),
     # The office's bottom two rows sit under the lobby's back wall (y 4 and below is hidden), so keep things above y 3.6.
     v_box.call('safe', 'desk_drawer', 'Desk drawer', 'exec_desk_drawer1', 8.0, 3.2, 'A drawer beside the office PC. It is not locked.',
                [{ 'type' => 'notes', 'id' => 'camera_manual', 'name' => 'Door system manual', 'takeable' => false, 'readable' => true,
@@ -855,7 +856,7 @@ v_objs = {
                'A grey steel store cabinet with a four-digit keypad.',
                [v_relic.call('relic_bottle_ship', 'Ship in a bottle', 'A three-masted ship inside a green glass bottle.'),
                 v_relic.call('relic_concertina', 'Old concertina', 'A small concertina, the bellows patched with tape.')],
-               { 'lockType' => 'pin', 'requires' => v_store_code,
+               { 'lockType' => 'pin', 'requires' => v_store_code, 'codeFoundIn' => ['maintenance_file'],
                  'lockedHint' => 'A four-digit keypad. Whoever looks after the building will have the code.' })
       .merge('position' => 'as-type:filing_cabinet_locked')
   ],
@@ -877,7 +878,7 @@ v_objs = {
                ])),
     # On the sideboard by the window, away from where anyone stands. elevation draws it on top of the sideboard.
     v_box.call('safe', 'rhys_phone', "Rhys's phone", 'phone4', 14.75, 2.3, "Rhys's phone, left charging on the side. It wants a four-digit PIN.",
-               [v_mark_note.call('rhys', "Rhys's phone photos")], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true,
+               [v_mark_note.call('rhys', "Rhys's phone photos")], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true, 'codeFoundIn' => ['bag_lid'],
                  'lockedHint' => 'A four-digit PIN. People write their codes down near where they sleep.' })
       .merge('position' => { 'x' => 14.75, 'y' => 2.3, 'elevation' => 16 }),
     # Kits: the technician's use. Clip a keylogger on the guest PC's keyboard lead; once Samira signs in for you (her
@@ -940,7 +941,7 @@ v_objs = {
     # Break-in (Grace): her sample chest under her table. The PIN is on a note in her room-desk drawer; print powder shows the keys.
     v_break_in.call('grace_chest', "Grace's sample chest", 'eh_sea_chest', 14.4, 4.4,
                     "A heavy chest of sample kit under Grace's table, shut with a four-digit lock.",
-                    { 'lockType' => 'pin', 'requires' => v_grace_chest, 'dustable' => true,
+                    { 'lockType' => 'pin', 'requires' => v_grace_chest, 'dustable' => true, 'codeFoundIn' => ['grace_chest_note'],
                       'lockedHint' => 'A four-digit lock. People write their codes down near where they sleep.' }),
     # Colin's box stands by his seat, so fetching its key from room 18 is not a walk to the far end of the hotel.
     v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 17.0, 5.0, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
