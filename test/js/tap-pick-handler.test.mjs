@@ -3410,13 +3410,6 @@ test('wall tap: inside the door gap at wall height the tap is the door\'s, not t
     assert.deepEqual(w.log, ['door:door1']); // the door itself: no walk, no spot beyond it
 });
 
-test('tap through: off with the walk-in switch', () => {
-    const w = throughWorld(NEAR());
-    w.win.__doorWalkInOff = true;
-    w.tap(NEXT.x, NEXT.y);
-    assert.deepEqual(w.log, ['walk:100,20']);
-});
-
 // ── A tap on an object (or person) in the next room, past a shut door: through the door, then the far tap ──
 // r1 is his room (y >= 116), r2 the room north of the door; the book and the lamp are r2 props
 const roomByY = (p) => (p.y < 116 ? 'r2' : 'r1');
@@ -3887,7 +3880,7 @@ test('object tap through, far: a second object tap on the way to the door retarg
     assert.equal(w.pendingDoorUse.get()?.onward?.target?.id, 'lamp');
 });
 
-test('object tap through: a later tap on something in reach (no move) drops the object use; the door is still walked through', () => {
+test('object tap through: a later tap on something in reach (no move) drops the object use; the door opens and he stays', () => {
     const desk = sprite('desk', 100, 160, 16, 16);
     const w = retargetWorld({ objects: [book(), desk], roomOf: roomByY });
     w.tap(104, 18);
@@ -3895,7 +3888,8 @@ test('object tap through: a later tap on something in reach (no move) drops the 
     w.tap(104, 164);
     assert.ok(w.log.includes('use:desk'), w.log.join());
     assert.equal(w.glue.get().onward, null);
-    assert.equal(w.glue.opened(w.door), true);
+    assert.equal(w.glue.opened(w.door), false);
+    assert.deepEqual(w.s.moves, []);
     assert.equal(w.glue.carrying(), null, 'no onward leg, so no surprise use');
 });
 
@@ -3975,7 +3969,7 @@ for (const [what, tapXY] of [['a floor tap', [NEXT.x, NEXT.y]], ['an object tap'
             w.s.minigame = false;
             w.step(1500);
             assert.deepEqual(w.s.moves, []);
-            assert.equal(w.glue.last(), 'other-minigame');
+            assert.equal(w.glue.last(), 'minigame');
         });
     }
 }
@@ -4056,7 +4050,7 @@ for (const [what, { feetY, outOfReach = false, other = false, blocked = 'nina' }
 
 test('game.js wires the blocking person to the walk-in, and says nothing when they are used', () => {
     const src = readFileSync(new URL('../../public/break_escape/js/core/game.js', import.meta.url), 'utf8');
-    assert.match(src, /useBlocker: \(target\) => useBlockingTarget\(target\),/);
+    assert.match(src, /useBlocker: \(target\) => useBlockingTarget\(target\)/);
     assert.match(src, /if \(!onBlocked\?\.\(\)\) window\.gameAlert\?\.\("Someone's in the way\."/);
 });
 

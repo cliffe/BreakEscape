@@ -240,12 +240,12 @@ Agent HaX: One patient in Bay B died in the night. She was critical before any o
 
 Agent HaX: Forty-six didn't. I'm not going to dress either of those numbers up for you.
 
-+ [Forty-six people got their morning because we moved fast.]
+* [Forty-six people got their morning because we moved fast.]
     Agent HaX: They did. That's the job.
-+ [One person died. Don't skip past her.]
+* [One person died. Don't skip past her.]
     Agent HaX: She was alive when you walked in. #delivery: plainly, from memory
     Agent HaX: The review will say the attack only brought forward what was coming. I've read that sentence many times, and it's never once done what it's meant to.
-+ [What does a hundred and fifty thousand actually buy them?]
+* [What does a hundred and fifty thousand actually buy them?]
 - -> entropy_funding_discussion
 
 === ghost_keys_outcomes ===
@@ -257,9 +257,9 @@ Agent HaX: One patient in Bay B died in the night, and she was critical before a
 
 Agent HaX: Ghost is still in that network. The trust's incident team has found three ways back in so far, and they don't think that's all of them.
 
-+ [One death. Nothing on the table did better.]
+* [One death. Nothing on the table did better.]
     Agent HaX: Nothing did.
-+ [So I let Ghost back in.]
+* [So I let Ghost back in.]
     Agent HaX: You traded that for the hour. Be ready to defend it, because you'll be asked.
 - -> entropy_funding_discussion
 
@@ -270,9 +270,9 @@ Agent HaX: Four hours. Systems back well inside the window. Two died, both of th
 
 Agent HaX: And you paid ENTROPY nothing. That's the closest thing to a clean result this night had.
 
-+ [Two people still died.]
+* [Two people still died.]
     Agent HaX: They did. The review will say the attack only brought them forward. Don't lean on that.
-+ [Clean enough. What did ENTROPY lose?]
+* [Clean enough. What did ENTROPY lose?]
 - -> entropy_funding_discussion
 
 === manual_recovery_outcomes ===
@@ -323,9 +323,9 @@ Agent HaX: They died in a crisis Ghost built. You were the one trying to put it 
 
 Agent HaX: The review will make a lot of the fact that two of them were already very ill. Better you hear that from me, and better you don't lean on it.
 
-+ [Ghost built it so those deaths would land on me.]
+* [Ghost built it so those deaths would land on me.]
     Agent HaX: Of course they did. They don't get the attack and the guilt. Pick one to give them.
-+ [I made the call I could make with what I had.]
+* [I made the call I could make with what I had.]
 - -> entropy_funding_discussion
 
 // ===========================================

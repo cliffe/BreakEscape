@@ -312,13 +312,13 @@ Val Okonkwo: Go on. But you come past me on the way out and tell me what you fou
 Narrator: She turns the lanyard over. Contractor, issued by IT, no name.
 Val Okonkwo: Blank IT pass. So what are you here for, on an IT pass?
 
-+ [IT. I'm resetting the door readers on this floor.]
+* [IT. I'm resetting the door readers on this floor.]
     Val Okonkwo: Every reader on this floor's dead, and Gary's not let anyone touch them.
     -> pretext_failed
-+ [Estates. I'm checking the doors after the drill.]
+* [Estates. I'm checking the doors after the drill.]
     Val Okonkwo: Estates don't come out at night. Even the drill had two on the form and none turned up.
     -> pretext_failed
-+ [IT sent me for the server room reader. It's on its own controller.]
+* [IT sent me for the server room reader. It's on its own controller.]
     Val Okonkwo: The one reader in the building that still works. Gary's baby.
     Val Okonkwo: That's the first thing anyone's said tonight that matches what they're holding.
     -> show_lanyard_cleared
@@ -698,14 +698,14 @@ Val Okonkwo: And the lad in IT's been shouting about exactly this since May. Gar
 
 Val Okonkwo: He's been right for six months, and they've told him off for it.
 
-+ [Nobody listens to the people who tell them things they don't want to hear.]
+* [Nobody listens to the people who tell them things they don't want to hear.]
     ~ influence += 8
     # influence_increased
     Val Okonkwo: You've worked in a hospital before.
     ~ hub_quiet = true
     -> hub
 
-+ [What's your job in all this?]
+* [What's your job in all this?]
     Val Okonkwo: Stand in front of that door. Stop people. Sounds daft, till you remember everything that decides who's allowed where has gone.
     Val Okonkwo: Tonight I am the access control system. Me, a torch and a radio.
     ~ hub_quiet = true
@@ -848,7 +848,7 @@ Val Okonkwo: I'll not be dramatic. But when they ask afterwards who knew, and th
     #exit_conversation
     -> hub
 
-+ {not insider_asset_arrested and not insider_asset_escaped and not night_security_supervisor_ko} [Stay out of the boardroom until SAFETYNET arrive. He's not what he looks like.]
+* {not insider_asset_arrested and not insider_asset_escaped and not night_security_supervisor_ko} [Stay out of the boardroom until SAFETYNET arrive. He's not what he looks like.]
     ~ influence += 8
     ~ val_reeves_vindicated_heard = true
     # influence_increased
@@ -883,12 +883,12 @@ Val Okonkwo: You've got a nerve, coming back to me. It's all in my log.
 Val Okonkwo: Me.
 Val Okonkwo: Six weeks I've been writing down a man nobody'll let me question. You've only just met me.
 
-+ {read_night_rota and insider_badge_id_found} [Your rota number isn't the badge I'm looking for.]
+* {read_night_rota and insider_badge_id_found} [Your rota number isn't the badge I'm looking for.]
     Val Okonkwo: No. It isn't. Nice to know somebody reads my rota.
     ~ hub_quiet = true
     -> hub
 
-+ [You're right. I had to ask.]
+* [You're right. I had to ask.]
     Val Okonkwo: You did. Now go and ask the right one.
     ~ hub_quiet = true
     -> hub

@@ -5,6 +5,7 @@ require_relative '../../support/lock_step_routes'
 require_relative '../../support/helpdesk_reenrol_scenario'
 require_relative '../../support/helpdesk_answer_shapes'
 require_relative '../../support/network_model_scenario'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # Wire S8b device_in_use? to S8c, unit U2: once a desk has re-enrolled an owner's second step onto
@@ -13,6 +14,7 @@ module BreakEscape
   # real routes with time frozen. Lock answers are read from lock_step/answers.json, device answers from
   # helpdesk_answer_shapes.json.
   class LockStepReenrolDeviceTest < ActionDispatch::IntegrationTest
+    include MfaWrongCode
     include Engine.routes.url_helpers
     include NetworkRequests
     include LockStepRoutes
@@ -164,7 +166,7 @@ module BreakEscape
       gate(SAM_CODE)
       assert shows_code?
       5.times do
-        _status, body = mfa('verify', "object:#{SAM_CODE}", code: '000000')
+        _status, body = mfa('verify', "object:#{SAM_CODE}", code: wrong_mfa_code(@game, 'sam_fob'))
         break if body['dropped'] || body['expired'] || body['codeLocked']
       end
       assert_nil game_state['lockSteps']["object:#{SAM_CODE}"]
@@ -233,7 +235,7 @@ module BreakEscape
       @seen << { path: request.path, status: response.status, body: response.body }
       gate(SAM_CODE)
       shows_code?
-      mfa('verify', "object:#{SAM_CODE}", code: '000000')
+      mfa('verify', "object:#{SAM_CODE}", code: wrong_mfa_code(@game, 'own:sam'))
       own_phone
       assert_nothing_leaked('lockSteps', 'mfaAccounts')
     end

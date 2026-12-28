@@ -3,12 +3,14 @@
 require 'test_helper'
 require_relative '../../support/helpdesk_reenrol_scenario'
 require_relative '../../support/helpdesk_answer_shapes'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # S8b unit 18: the own forms of the controller once a desk has re-enrolled an account's second
   # step onto the player's own phone, through the real routes with time frozen: GET mfa/device?npc_id=,
   # GET mfa/phone?own=1 and POST mfa/approve (own=1). The old phone and the old device no longer pass.
   class HelpdeskReenrolTest < ActionDispatch::IntegrationTest
+    include MfaWrongCode
     include Engine.routes.url_helpers
     include NetworkRequests
     include HelpdeskAnswerShapes
@@ -129,7 +131,7 @@ module BreakEscape
       post game_path('login'), params: { pc_id: 'sam_pc', username: 'sokafor', password: NS::SAM_PASSWORD }, as: :json
       closed = nil
       10.times do
-        closed = verify('000000')
+        closed = verify(wrong_mfa_code(@game, 'sam_fob'))
         break if closed['codeLocked'] || closed['closed']
       end
       failures = state['loginFailures'].deep_dup

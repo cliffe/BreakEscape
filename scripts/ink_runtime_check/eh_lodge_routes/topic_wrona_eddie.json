@@ -1,0 +1,12 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"wrona, topic mode: Eddie's news takes the small-talk slot (menu stays at six), no case question; offered once"},
+ {"set":{"lodge_deep_a_turned":true}},
+ {"talk":"wrona","knot":"hub","picks":[]},
+ {"said":["[choice] Eddie Tarrant turned into something, out on the terrace."],"notSaid":["[choice] What does a harbour pilot actually do?","[choice] Are you working tonight?"]},
+ {"talk":"wrona","knot":"hub","picks":["Eddie Tarrant turned"]},
+ {"said":["Eddie mended my stove last winter"],"notSaid":["Did you get my case?"]},
+ {"talk":"wrona","knot":"hub","picks":[]},
+ {"said":["[choice] What does a harbour pilot actually do?"],"notSaid":["[choice] Eddie Tarrant turned"]},
+ {"maxRun":9}
+]}

@@ -1,5 +1,6 @@
-// MISTAKES_COST_INFO_PLAN slice J (rule 1c): every route object in eh_lodge says what kind of thing it offers, and its
-// examine line becomes "Nothing here you don't already have." once every cell it offers is held (item e).
+// What the clue objects in eh_lodge say when examined. Clues come from documents, one door-log pick, portal profile pages and
+// talk; a preview names the object and never a person, a count or an answer. routeFacts is left only on objects that also
+// give other facts.
 // Pure data plus conditional-text.js (no window). Run with: node test/js/lodge-route-previews.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,31 +27,21 @@ function render(name) {
 const sc = render('eh_lodge');
 const ix = indexScenario(sc);
 
-// object id -> set of cells the audit says it offers (every non-talk route, over every cell)
-const offers = new Map();
-// Two objects can set one trigger's global (the door log: office panel and its network copy). objectOf names only the
-// first, so also take any other room object that sets it and declares routeFacts.
-const objectsFor = (r, c) => {
-    const first = objectOf(ix, r, c);
-    const t = r.via === 'trigger' && r.object === undefined && ix.triggers.get(r.id);
-    if (!t || (t.where && t.where.itemId)) return [first];
-    const g = String(t.on || '').replace(/^global_variable_changed:/, '');
-    const others = [...ix.containers.values()].filter((i) => !i.item && i.node.routeFacts && setsGlobal(i.node, g)).map((i) => i.obj);
-    return [...new Set([first, ...others])];
-};
-for (const c of ix.cells) for (const r of c.routes) {
-    if (r.via === 'npc') continue;
-    for (const o of objectsFor(r, c)) {
-        if (!offers.has(o)) offers.set(o, new Set());
-        offers.get(o).add(c.id);
-    }
-}
+// Where each non-talk clue route is read: a document inside a room object, the door log, or a portal profile page.
+const places = new Set();
+for (const c of ix.cells) for (const r of c.routes) if (r.via !== 'npc' && r.via !== 'favour') places.add(objectOf(ix, r, c));
+const documents = [...places].filter((o) => ix.containers.has(o));
+// The door log is one pick, read at any terminal that opens it.
+const logTerminals = [...ix.containers.values()].filter((i) => !i.item && [i.node, ...(i.node.contents || [])].some((x) => x.minigameData?.logSource === 'lodge_door_log')).map((i) => i.obj);
+const previewIds = [...documents, ...logTerminals];
 const nodeOf = (id) => ix.containers.get(id).node;
-const heldGlobals = (facts) => Object.fromEntries(facts.map((f) => [`se_intel_${f}`, true]));
 
-test('the audit finds the route objects this slice covers (21 in the dealt case, both copies of the door log)', () => {
-    assert.equal(offers.size, 21);
-    for (const id of ['lodge_door_log', 'lodge_doorctl_pc']) assert.ok(offers.has(id), `${id} is a route object`);
+test('the audit finds where the clues are read: ten document objects, the door log on its terminals, five profile pages', () => {
+    assert.equal(documents.length, 10);
+    assert.deepEqual([...places].filter((o) => o.startsWith('log:')), ['log:lodge_door_log']);
+    assert.equal([...places].filter((o) => o.startsWith('site:')).length, 5);
+    assert.equal(places.size, 16, 'and no other kind of place');
+    for (const id of ['lodge_door_log', 'lodge_doorctl_pc']) assert.ok(logTerminals.includes(id), `${id} opens the door log`);
 });
 
 // Non-cell, non-hearsay intel facts a route object grants, found by what the object holds: a mail line's `grants`, a
@@ -77,26 +68,27 @@ function grantedNonCell(id) {
     return out;
 }
 
-// Objects with no cell route that still grant a non-cell fact (the guest PC, the catalogue PC, Siobhan's PC) keep their preview.
-const routeObjects = new Set(offers.keys());
+// Objects that grant a non-cell fact (the guest PC, the catalogue PC, Siobhan's PC, Delphine's phone) keep a routeFacts list.
+const routeObjects = new Set();
 for (const info of ix.containers.values()) if (!info.item && grantedNonCell(info.obj).size) routeObjects.add(info.obj);
 
-test('every route object lists every intel fact it grants: its cells plus the non-cell facts its content gives', () => {
+// routeFacts drives the "nothing here" line, so it never names a fact the object does not give, and an object that gives
+// more than it lists keeps its own text for ever.
+test('every object that grants a non-cell fact has routeFacts it really grants, and no clue among them', () => {
     for (const id of routeObjects) {
-        const cells = offers.get(id) || new Set();
         const node = nodeOf(id);
         assert.ok(Array.isArray(node.routeFacts) && node.routeFacts.length, `${id} has routeFacts`);
-        const want = [...cells, ...grantedNonCell(id)].sort();
-        assert.deepEqual([...node.routeFacts].sort(), want, `${id}: routeFacts is its cells plus the other facts it grants`);
+        const granted = grantedNonCell(id);
+        assert.deepEqual(node.routeFacts.filter((f) => !granted.has(f)), [], `${id}: routeFacts names only facts it grants`);
+        if (node.routeFacts.length < granted.size) assert.equal(node.routeKeepsText, true, `${id} gives more than it lists, so it keeps its text`);
     }
 });
 
 test('the non-cell facts the audit knows about (the PIN dates, the address, the lure pretexts)', () => {
     const got = new Map([...routeObjects].map((id) => [id, [...grantedNonCell(id)].sort()]).filter(([, v]) => v.length));
     assert.deepEqual(Object.fromEntries(got), {
-        lodge_catalogue_pc: ['lodge_hargreaves_date', 'lodge_oduya_date'],
-        lodge_quayle_handbag: ['lodge_quayle_have_3'],
-        lodge_siobhan_pc: ['lodge_quayle_have_3', 'oduya_address'],
+        lodge_catalogue_pc: ['lodge_hargreaves_date', 'lodge_mark_ded_l_menon', 'lodge_oduya_date'],
+        lodge_siobhan_pc: ['oduya_address'],
         lodge_guest_pc: ['lodge_forum_host', 'lodge_oduya_trade'],
         lodge_oduya_phone: ['lodge_oduya_trade'],
     });
@@ -122,7 +114,7 @@ test('an object that also gives a PIN source, a key or password item, a puzzle h
 
 test('no other object carries routeFacts or routeKeepsText', () => {
     for (const info of ix.containers.values()) {
-        if (info.item) continue;
+        if (info.item || documents.includes(info.obj)) continue;
         for (const key of ['routeFacts', 'routeKeepsText']) if (info.node[key] !== undefined) assert.ok(routeObjects.has(info.obj), `${info.obj} is a route object`);
     }
 });
@@ -130,8 +122,8 @@ test('no other object carries routeFacts or routeKeepsText', () => {
 // PQ 7b R2 (M3): a route object's text holds in every deal, so a preview names the object and never promises a kind of
 // data or another member's data ("may show where she was", "what another member has").
 const HINTY = /\b(may show|might show|has with|have with|another member|where (she|he|they|people) (was|were)|appears? online|shows how|post online)\b/i;
-test('every route object has an observations string that names the object and promises no kind of data', () => {
-    for (const id of offers.keys()) {
+test('every clue object has an observations string that names the object and promises no kind of data', () => {
+    for (const id of previewIds) {
         const obs = nodeOf(id).observations;
         assert.equal(typeof obs, 'string', `${id} has observations`);
         assert.doesNotMatch(obs, HINTY, `${id}: the preview names the object only`);
@@ -155,7 +147,7 @@ test('the lint sees every suspect: all names, first names and display names are 
 test('no preview names a suspect as guilty, gives the answer, or shows a route count', () => {
     const FORBID = /\b(guilty|culprit|cultist|cult\b|sworn|scribe|tidemark(ed)?\b|murder|killer|drowned|sigil|tattoo|deepone|codex|belongs?|sunken stars|esoteric)\b/i;
     const COUNT = /\b(two|three|four|five|another|second|third|other|more|extra|several|both|either)\s+(way|ways|route|routes|source|sources|clue|clues|copy|copies)\b|\b\d+\s+(routes?|ways?|clues?)\b/i;
-    for (const id of offers.keys()) {
+    for (const id of previewIds) {
         const obs = nodeOf(id).observations;
         assert.doesNotMatch(obs, FORBID, `${id}: no answer or profile word in the preview`);
         assert.doesNotMatch(obs, COUNT, `${id}: no route count`);
@@ -165,7 +157,7 @@ test('no preview names a suspect as guilty, gives the answer, or shows a route c
 });
 
 test('previews read the same way for every suspect: no preview names any suspect and none counts what it holds', () => {
-    for (const id of offers.keys()) {
+    for (const id of previewIds) {
         const node = nodeOf(id);
         if (node.takeable === true) { assert.doesNotMatch(node.observations, /\bmay show\b/i, `${id}: a takeable note carries no preview`); continue; }
         // the sentences the slice adds are those after the first (the first is the object's own place text, which may name its owner)
@@ -193,7 +185,7 @@ test('the suspect-owned containers and text-only route objects carry no content 
 
 test('examine line: the server flag routeHeld switches a text-only route object; routeKeepsText objects are never flagged by it', () => {
     assert.equal(ROUTE_HELD_TEXT, "Nothing here you don't already have.");
-    for (const id of offers.keys()) {
+    for (const id of previewIds) {
         const node = nodeOf(id);
         assert.equal(resolveObjectField(node, 'observations', null, {}), node.observations, `${id}: no flag, normal text`);
         const flagged = { ...node, routeHeld: true };

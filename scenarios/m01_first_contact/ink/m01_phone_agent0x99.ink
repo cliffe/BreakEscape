@@ -450,10 +450,10 @@ Ask away.
     Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
 }
 
-+ {not entropy_reveal_read} [How do I know who's ENTROPY?]
+* {not entropy_reveal_read} [How do I know who's ENTROPY?]
     Evidence correlation. Look for encrypted communications, connections to known cells, suspicious behaviour.
     -> support_hub
-+ {entropy_reveal_read} [Who's ENTROPY?]
+* {entropy_reveal_read} [Who's ENTROPY?]
     {
     - launch_timed_out and not derek_confronted:
         It was Derek. He's still loose: deal with him.
@@ -465,7 +465,7 @@ Ask away.
         It's Derek. Focus on stopping the launch.
     }
     -> support_hub
-+ {revealed_informant and not maya_ko} [What about Maya?]
+* {revealed_informant and not maya_ko} [What about Maya?]
     Protect her. She's the informant who brought this to us. Don't expose her unless absolutely necessary.
     -> support_hub
 + [Understood]
@@ -602,7 +602,7 @@ That's Derek's office, locked tight.
 + [Got it, I'll find a way in]
     #exit_conversation
     -> support_hub
-+ {not has_lockpick and not kevin_ko} [Where exactly is Kevin?]
+* {not has_lockpick and not kevin_ko} [Where exactly is Kevin?]
     IT room, east side of the main office. You'll need the PIN to get in. Check around for maintenance notes.
     + + [Got it]
         #exit_conversation

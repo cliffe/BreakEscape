@@ -1,0 +1,10 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"oduya, topic mode: the hand-in is offered but the server refuses (relic not held): she says so, repeats the request, and the choice stays"},
+ {"set":{"pq_ded_l_oduya_wants":"int_diving","pq_ded_l_oduya_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_oduya_refused":"item not held"}}},
+ {"talk":"oduya","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","You've not got it on you.","faceplate off a brass diving helmet","[choice] I've found what you asked for."],"notSaid":["place the maker all evening","spare briefcase key"]},
+ {"expect":{"pq_ded_l_oduya_handed":false}},
+ {"maxRun":9}
+]}

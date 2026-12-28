@@ -1,0 +1,18 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"quayle, topic mode: hand-in refused (item not held, kept), then accepted with the tip; innocent, no reveal"},
+ {"set":{"pq_ded_l_quayle_wants":"int_charts","pq_ded_l_quayle_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_quayle_refused":"item not held"}}},
+ {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","don't seem to have it","chart of the bay from 1801","[choice] I've found what you asked for."],"notSaid":["door log"]},
+ {"answer":{"quest":{"pq_ded_l_quayle_refused":"kept"}}},
+ {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},
+ {"said":["Hang on to it"]},
+ {"answer":{"quest":{"pq_ded_l_quayle_handed":true}}},
+ {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},
+ {"said":["The 1801 chart. Thank you","vestry reader keeps a door log"],"notSaid":["circle","Father Dagon"]},
+ {"expect":{"pq_ded_l_quayle_handed":true,"pq_ded_l_quayle_seen":false}},
+ {"talk":"quayle","knot":"hub","reload":"page","picks":[]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"maxRun":9}
+]}

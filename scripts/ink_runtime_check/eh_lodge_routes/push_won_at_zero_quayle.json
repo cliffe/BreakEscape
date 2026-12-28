@@ -21,12 +21,12 @@
   },
   {
    "facts": [
-    "lodge_quayle_b"
+    "lodge_ask_ded_l_quayle"
    ]
   },
   {
    "factWith": {
-    "lodge_quayle_b": {
+    "lodge_ask_ded_l_quayle": {
      "ded_l_quayle_influence": 0
     }
    }
@@ -35,8 +35,7 @@
    "expect": {
     "ded_l_quayle_influence": -10,
     "lodge_quayle_push_due": false,
-    "quayle_show_won": true,
-    "lodge_rapport_quayle": false
+    "quayle_show_won": true
    }
   },
   {

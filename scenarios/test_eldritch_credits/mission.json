@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Eldritch Credits",
+  "description": "Engine check: the eldritch credits theme rolls the credits over the night sea in place of the audio visualiser.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "credits_eldritch",
+  "test_objective": "Read the note: the sea is drawn behind the credits, the visualiser is not, and the buttons and mission name stay usable"
+}

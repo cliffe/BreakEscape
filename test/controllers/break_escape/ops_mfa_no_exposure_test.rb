@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../support/network_ops_scenario'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # Ops S8a unit 22 (feature A22, brief section 3): on the real test_ops_mfa scenario, at each step
@@ -10,6 +11,7 @@ module BreakEscape
   # reach the browser only from GET mfa/device while the device is held, and the choices only from
   # GET mfa/phone while the phone is held.
   class OpsMfaNoExposureTest < ActionDispatch::IntegrationTest
+    include MfaWrongCode
     include Engine.routes.url_helpers
     include NetworkOpsRequests
 
@@ -104,7 +106,7 @@ module BreakEscape
       assert_clean('with a foothold')
       step = signed('first step at a code PC', HANA, 'code_pc1', foothold: OFFICE)
       assert_clean('pending code step', [step])
-      post game_path('mfa/verify'), params: { pc_id: 'code_pc1', code: '000000' }, as: :json
+      post game_path('mfa/verify'), params: { pc_id: 'code_pc1', code: wrong_mfa_code(@game, 'hana_device') }, as: :json
       assert_clean('after a wrong code', [['verify', response.body]])
       step = signed('first step at a push PC', CAL, 'push_pc')
       assert_clean('pending push step', [step])

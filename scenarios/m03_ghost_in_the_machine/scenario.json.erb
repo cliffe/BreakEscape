@@ -622,6 +622,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
   },
 
   "lighting": { "enabled": true, "defaultMode": "on" },
+<%# Atmosphere (be0-atmosphere-m03/PLAN.md): contact shadows everywhere; desks, tables and carts on legs skipped so no oval floats under them. %>
+  "atmosphere": { "dropShadows": { "alpha": 0.3, "skip": ["zds_desk", "desk1", "smalldesk", "zds_conference_table", "glass_coffee_table", "kvm_cart", "bar_cart", "reception_counter", "coffee_station"] } },
 <%# Room tone (office_life/PLAN.md 3.2): only the server room takes a profile. The engine has no night variant, so the day offices stay unmapped. %>
   "roomTone": true,
   "roomToneTypes": { "room_zds_servers": "server" },
@@ -2407,9 +2409,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "storage_array": { "radius": 56, "intensity": 0.7, "floorTint": 0.6 },
           "market_board": [
             { "condition": "globalVars.next_site_sold === true", "color": "#ff5050", "radius": 56, "intensity": 1.0, "offsetY": 4, "effect": "pulse" },
+            { "condition": "globalVars.danny_named_sites === true", "color": "#ffb340", "radius": 56, "intensity": 1.0, "offsetY": 4, "effect": "breathe" },
             { "color": "#a8f0c8", "radius": 56, "intensity": 1.0, "offsetY": 4, "effect": "screen" }
           ]
-        }
+        },
+        "atmosphere": { "roomGrade": { "saturation": -0.15, "contrast": 0.08 } }
       },
       "connections": {
         "south": "main_hallway"
