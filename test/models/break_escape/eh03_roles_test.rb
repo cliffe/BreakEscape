@@ -350,6 +350,11 @@ module BreakEscape
       assert_match(/\AThis lock is too fine to pick\./, object('key_cabinet')['wardedMessage'])
     end
 
+    test 'the old footlocker flag is neither declared nor read anywhere' do
+      assert_not data.to_json.include?('s_seen_footlocker')
+      Dir[File.join(DIR, 'ink', '*.ink')].each { |f| assert_not File.read(f).include?('s_seen_footlocker'), File.basename(f) }
+    end
+
     test "Kit's card counts as copied only once the copy is saved" do
       saved = handler_maps.select { |m| m['eventPattern'] == 'card_cloned' }
       assert_equal [{ 'kit_card_copied' => true }], saved.map { |m| m['setGlobal'] }
