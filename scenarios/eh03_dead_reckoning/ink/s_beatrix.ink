@@ -3,6 +3,9 @@
 // Quest: a relic from the deal (pq_beatrix_wants, set by #quest_ask:beatrix). Her thank-you is the small pick set,
 // or a keylogger for the examiner, who starts with picks.
 
+// Topic clues: story mark, written by the server
+VAR tc_mark_beatrix = false
+
 // Relic quest: the clue id she asks for. The engine sets pq_beatrix_ready while the player holds it.
 VAR pq_beatrix_wants = ""
 VAR pq_beatrix_ready = false
@@ -233,6 +236,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         Beatrix Lund: Keep it, then.
     }
     -> topics
+* {not beatrix_done()} [{tc_mark_beatrix: About your posts|About something you found} #kind:show #needs:tc_mark_beatrix] -> mark_talk
 * {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me? #kind:trick] -> check_posts
 * {not beatrix_done() and not beatrix_job_heard} [Why take a cargo ship, of all things? #kind:ask] -> job
 + [I'll see you later. #kind:leave]
@@ -257,6 +261,16 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 Beatrix Lund: After every change of watch I send our position ashore. They're following us to the spot, minute by minute.
 Beatrix Lund: I've waited my whole life to see it come up. I'll be standing at the bow.
 ->->
+
+// The story mark (oversharing, shared machines). The same words whatever her role; two replies, each with its own answer.
+= mark_talk
+Beatrix Lund: Oh, my little posts? My grandchildren like to know where Gran's got to each day.
++ [Strangers can read where the ship is, too. #kind:say]
+    Beatrix Lund: Surely nobody cares about a cargo ship. Oh dear, I suppose some might. I'll wait till we're in port.
+    -> topics
++ [You stay signed in on the mess PC. #kind:say]
+    Beatrix Lund: Do I? I just get up and hope it forgets me. I'd better learn to sign out.
+    -> topics
 
 // Kits: the technician's use. She signs in on the mess PC, so the keylogger on its lead catches the login.
 === check_posts ===
