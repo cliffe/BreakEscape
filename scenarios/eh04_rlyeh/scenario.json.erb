@@ -726,15 +726,17 @@ v_objs = {
                 v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
                 v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
                v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 },
-    # CR3C: the camera recorder, on the middle console. No keyboard: it is reached over the ship's Wi-Fi.
-    v_box.call('pc', 'camera_recorder', 'Camera recorder', 'aes_dvr1', 4.5, 2.2,
+    # CR3C: the camera recorder, on the deck by the left wall, below the muster panel and above the spares drawer: out of
+    # every other object's reach range, off Ingrid's spot and clear of the west door's lane. No keyboard: it is
+    # reached over the Wi-Fi.
+    v_box.call('pc', 'camera_recorder', 'Camera recorder', 'aes_dvr1', 1.6, 3.0,
                'The camera recorder. It keeps stills from the ship\'s cameras. It has no screen or keyboard.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'recorder_stills', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' }, 'observations' => 'Stills from the ship\'s cameras.' },
                 { 'type' => 'notes', 'id' => 'recorder_upload_note', 'name' => 'Upload settings', 'takeable' => true, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => "The recorder's upload settings.",
                   'text' => "Stills copy to the bridge PC every hour.\nSigned in on the bridge PC as: bridge" }],
-               v_recorder_lock.merge('headless' => true)).tap { |h| h['position']['elevation'] = 8 },
+               v_recorder_lock.merge('headless' => true)),
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"Feed offline since the storm.",
                [], v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 10 },
     v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
