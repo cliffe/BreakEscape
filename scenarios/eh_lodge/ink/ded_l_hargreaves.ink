@@ -354,8 +354,8 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 // The story mark: where her photo was taken, worked out from the picture. Same lines for both roles; the lesson in plain words.
 === hargreaves_mark ===
 ~ hargreaves_mark_heard = true
-Mei Lin Hargreaves: From one photo? I only posted it because the sky looked nice.
-Mei Lin Hargreaves: Oh. The signs in the background, and my phone tags the place as well. I'll turn that off, and look at what's behind me before I post.
+Mei Lin Hargreaves: From one photo? I only posted it because the door looked so creepy.
+Mei Lin Hargreaves: Oh. The signs in the background. I'll check what's behind me before I post anything else.
 -> hub.topics
 
 === caught_bag ===

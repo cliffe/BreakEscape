@@ -12,7 +12,7 @@
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
     Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip trick], "hargreaves" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip trick], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya trick] } %>
+<% push_reqs = { "quayle" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip trick], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya trick] } %>
 <% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
@@ -4078,12 +4078,14 @@
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
-            { "type": "phone_friendface", "id": "lodge_hargreaves_feed_phone", "name": "Hargreaves's Tidings phone", "takeable": true, "owner": "ded_l_hargreaves", "observations": "Open on Tidings." }          ],
+            { "type": "phone_friendface", "id": "lodge_hargreaves_feed_phone", "name": "Hargreaves's Tidings phone", "takeable": true, "owner": "ded_l_hargreaves", "observations": "Open on Tidings." },
+            { "type": "key", "id": "lodge_key_hargreaves_tote", "name": "Hargreaves's tote key", "opens_lock": "lodge_hargreaves_tote_lock", "keyPins": [42, 31, 33, 43], "takeable": true, "giveRequires": { "serverGlobal": "pq_ded_l_hargreaves_handed" }, "koDrop": true, "observations": "A small key on a library lanyard. It opens Mei Lin's tote." }
+          ],
           "feed": {
             "site": "lodge_tidings",
             "person": "ded_l_hargreaves",
             "posts": [
-              { "id": "lodge_feed_hargreaves_photo", "text": "Got one shot of that creepy door before anyone saw. I kept the original; the details are on my phone.", "fact": "hargreaves_photo", "date": "Friday" }
+              { "id": "lodge_feed_hargreaves_photo", "text": "Got one shot of that creepy door downstairs. I kept the original; the details are on my phone.", "fact": "hargreaves_photo", "date": "Friday" }
             ]
           },
           "needsHome": "lodge_hargreaves_tote",
@@ -4145,7 +4147,7 @@
             {
               "_comment": "Phone bark is not line-of-sight gated: object_interacted carries only objectType, objectName and roomId (interactions.js:934), no in-view flag, so it keys on the owner not being away (L4/L5 R3-n2).",
               "eventPattern": "object_interacted",
-              "condition": "data.objectName === \"Hargreaves's phone\" && !globalVars.lodge_away_ded_l_hargreaves && globalVars.pq_ded_l_hargreaves_taken !== true",
+              "condition": "data.objectName === \"Hargreaves's phone\" && !globalVars.lodge_away_ded_l_hargreaves",
               "cooldown": 30000,
               "bark": "Um, that's my phone. Could you not?"
             },
@@ -4293,16 +4295,13 @@
         {
           "type": "notes",
           "id": "lodge_loan_register",
-          "_why": "setup for the Hargreaves pretext: a plain list, the same in every deal, with no clue in it; reading it sets the global that opens her hub option",
+          "_why": "set dressing: a plain list, the same in every deal, with no clue in it",
           "name": "Loan register",
           "takeable": false,
           "readable": true,
           "addToNotes": false,
           "position": { "x": 4.34375, "y": 6.21875, "elevation": 32 },
           "observations": "The restricted shelf's loan register, left open on the reading table.",
-          "triggerOnInteract": [
-            {"type": "set_global", "key": "lodge_hargreaves_pretext_ok", "value": true}
-          ],
           "text": "RESTRICTED SHELF: VOLUMES OUT ON LOAN\n\nHarbour Ledgers, 1840 to 1862: out\nAnnotated Plates of the Wreck Charts: out\nParish Burial Registers, vol. 2: out\n\nMembers only. Return to the reading table."
         },
         {
@@ -4386,12 +4385,11 @@
           "locked": true,
           "lockType": "key",
           "requires": "lodge_hargreaves_tote_lock",
-          "puzzle_graph_pick_only": true,
           "keyPins": [
-            45,
-            30,
-            55,
-            35
+            42,
+            31,
+            33,
+            43
           ],
           "difficulty": "easy",
           "contents": [
@@ -4455,16 +4453,6 @@
           "requires": "<%= dc_hargreaves_pin %>",
           "maxAttempts": 3,
           "contents": [
-            {
-              "type": "notes",
-              "id": "lodge_q_phone", "noticeStyle": "panel",
-              "addToNotes": false,
-              "name": "Hargreaves's phone",
-              "takeable": true,
-              "readable": true,
-              "text": "The phone, unlocked, with her chapter draft still open.",
-              "observations": "Her phone, ready to hand back."
-            },
             {
               "type": "notes",
               "id": "lodge_item_18", "noticeStyle": "panel",
@@ -6550,7 +6538,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_hargreaves_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_show_refused", "ded_l_hargreaves_gossip_refused", "ded_l_hargreaves_wary", "hargreaves_trick_done", "hargreaves_trick_won", "hargreaves_show_won", "lodge_hargreaves_push_due"]
+        "syncedVars": ["ded_l_hargreaves_influence", "ded_l_hargreaves_cold", "ded_l_hargreaves_burned", "ded_l_hargreaves_recovered", "ded_l_hargreaves_cascade_heard", "ded_l_hargreaves_lure", "ded_l_hargreaves_caught_n", "ded_l_hargreaves_caught_at", "ded_l_hargreaves_wary"]
       },
       "ded_l_steward": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6631,8 +6619,8 @@ CREDITS
         "source": "lodge_feed_oduya_trace"
       },
       "hargreaves_photo": {
-        "text": "Mei Lin Hargreaves took one shot of the door, and the upload keeps its details.",
-        "label": "Hargreaves: one shot of the door",
+        "text": "Mei Lin Hargreaves posts photos with enough in the background to show where she took them.",
+        "label": "Hargreaves: her photos give away where she is",
         "subject": "ded_l_hargreaves",
         "source": "lodge_feed_hargreaves_photo"
       },
@@ -6935,24 +6923,10 @@ CREDITS
           "countsToGate": true
         },
         "ded_l_hargreaves": {
-          "title": "Mei Lin Hargreaves's phone",
-          "want": "Get into Mei Lin Hargreaves's locked phone, on charge on her library desk, and bring it to her.",
+          "title": "Mei Lin Hargreaves's keepsake",
+          "want": "Mei Lin Hargreaves wants something back.",
           "room": "lodge_library",
-          "item": "lodge_q_phone",
-          "handOver": "Give Mei Lin her phone back?",
-          "steps": [
-            {
-              "kind": "feed_fact",
-              "id": "se_intel_hargreaves_photo",
-              "label": "Find where her last photo was taken (her public posts)",
-              "or": { "kind": "unlocked", "id": "lodge_hargreaves_phone" }
-            },
-            {
-              "kind": "unlocked",
-              "id": "lodge_hargreaves_phone",
-              "label": "Open the phone"
-            }
-          ],
+          "relic": true,
           "cells": {
             "0": [
               "O"
@@ -6962,18 +6936,6 @@ CREDITS
             ]
           },
           "reward": [
-            {
-              "type": "set_global",
-              "key": "pq_ded_l_hargreaves_tool",
-              "value": true
-            },
-            {
-              "type": "unlock_object",
-              "objectId": "lodge_hargreaves_tote"
-            },
-            {
-              "type": "hint", "title": "Mei Lin", "message": "Tote opens."
-            },
             {
               "type": "doom_add",
               "source": "helped_ded_l_hargreaves"
@@ -7005,11 +6967,6 @@ CREDITS
             }
           ],
           "onWronged": [
-            {
-              "type": "set_global",
-              "key": "pq_ded_l_hargreaves_tool",
-              "value": false
-            },
             {
               "type": "doom_add",
               "source": "wronged_ded_l_hargreaves"
@@ -7225,11 +7182,11 @@ CREDITS
             "beaten": "Mei Lin Hargreaves was one of the circle. You said so to their face, and won the fight.",
             "wronged": "You wrongly knocked out Mei Lin Hargreaves. She has asked you to keep away from her.",
             "handed_cultist": "Mei Lin Hargreaves had your help, and used it for the rite.",
-            "helped_innocent": "Mei Lin Hargreaves got home safe, with three years of photos back.",
+            "helped_innocent": "Mei Lin Hargreaves got home safe, with the keepsake you found for her.",
             "standing": "Mei Lin Hargreaves was still in the circle at the end.",
             "standing_downed": "Mei Lin Hargreaves joined the rite, and you put her down there.",
             "untouched": "Mei Lin Hargreaves was left alone.",
-            "errand_open": "Mei Lin Hargreaves went home without her three years of photos."
+            "errand_open": "Mei Lin Hargreaves went home without the keepsake she asked you for."
           },
           "ded_l_barman": {
             "errand_done": "Kwame Mensah closed the till on time, and every penny tallied.",
@@ -7337,7 +7294,7 @@ CREDITS
         },
         "askCap": { "perSpeaker": 3 },
         "questConfirm": "vouch",
-        "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle", "ded_l_menon": "lodge_mark_ded_l_menon", "ded_l_oduya": "oduya_trace", "ded_l_wrona": "lodge_mark_ded_l_wrona" },
+        "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle", "ded_l_menon": "lodge_mark_ded_l_menon", "ded_l_oduya": "oduya_trace", "ded_l_wrona": "lodge_mark_ded_l_wrona", "ded_l_hargreaves": "hargreaves_photo" },
         "tiles": { "location": 1, "interests": 2, "belongings": 2 },
         "clues": {
           "key_tide": {"text": "Was down at the quay steps.", "said": "Down at the quay steps, late on.", "x": "the quay steps"},
@@ -8398,7 +8355,6 @@ CREDITS
     "pq_ded_l_quayle_early": false,
     "pq_ded_l_menon_early": false,
     "pq_ded_l_oduya_early": false,
-    "pq_ded_l_hargreaves_early": false,
     "pq_ded_l_steward_ready": false,
     "pq_ded_l_barman_ready": false,
     "pq_ded_l_barman_tool": false,
@@ -8408,7 +8364,6 @@ CREDITS
     "pq_ded_l_hargreaves_handed": false,
     "pq_ded_l_hargreaves_revealed": false,
     "pq_ded_l_hargreaves_seen": false,
-    "pq_ded_l_hargreaves_taken": false,
     "pq_ded_l_hargreaves_refused": "",
     "pq_ded_l_hargreaves_beaten": false,
     "pq_ded_l_hargreaves_wronged": false,
@@ -8572,12 +8527,6 @@ CREDITS
     "ded_l_hargreaves_lure": "",
     "ded_l_hargreaves_caught_n": 0,
     "ded_l_hargreaves_caught_at": 0,
-    "ded_l_hargreaves_show_refused": false,
-    "ded_l_hargreaves_gossip_refused": false,
-    "lodge_hargreaves_pretext_ok": false,
-    "hargreaves_trick_done": false,
-    "hargreaves_trick_won": false,
-    "hargreaves_show_won": false,
     "ded_l_steward_influence": 0,
     "ded_l_steward_latched": "",
     "ded_l_steward_cold": false,
@@ -8733,7 +8682,6 @@ CREDITS
      "lodge_quayle_push_due": false,
      "lodge_oduya_push_due": false,
      "lodge_wrona_push_due": false,
-     "lodge_hargreaves_push_due": false,
      "lodge_gwen_push_due": false,
      "lodge_card_copier_held": false,
      "tech_urgency_held": false,
@@ -10269,7 +10217,7 @@ CREDITS
     },
     {
       "id": "t_lodge_catch_hargreaves_machine", "on": "item_unlocked", "where": { "itemId": "lodge_hargreaves_phone" }, "once": false,
-      "condition": "globalVars.lodge_away_ded_l_hargreaves !== true && globalVars.pq_ded_l_hargreaves_taken !== true",
+      "condition": "globalVars.lodge_away_ded_l_hargreaves !== true",
       "_why": "MCI G (plan 4.2): getting into Hargreaves's phone (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
       "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true, "doing": "unlocking her phone" } ]
     },
