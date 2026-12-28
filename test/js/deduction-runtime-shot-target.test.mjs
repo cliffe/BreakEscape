@@ -342,7 +342,9 @@ for (const accuses of [undefined, 'target']) {
         const t = riteSetup({ accuses, fighting: named });
         await t.load();
         assert.deepEqual(sorted(t.turned), named);
-        assert.deepEqual(sorted(t.attacked), named);
+        // (CF5, minor 7) quietly: npc_attacked is not announced again, so no scene mapped to it replays
+        assert.deepEqual(t.attacked, []);
+        assert.deepEqual(warned(t), named.map((s) => `ded_kow:${s}`), 'the first-punch warning counts as shown');
         assert.deepEqual(t.opens(), [], 'an X screen does not come back on a reload');
         t.rt.uninstall();
     });
@@ -467,6 +469,7 @@ test('away on reload: a hidden accused member stays calm, and is turned once wal
     w.hidden.delete('ded_t');
     window.eventDispatcher.emit('npc_arrived:ded_t', { npcId: 'ded_t' });
     assert.deepEqual(t.turned, ['ded_t'], 'back: the fight goes on');
+    assert.deepEqual(t.attacked, [], 'quietly, as any reload turn');
     window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
     assert.deepEqual(t.turned, ['ded_t'], 'once');
     t.rt.uninstall();

@@ -1560,7 +1560,7 @@ export function installDeductionRuntime({
             // so the player plays on as after its X (releaseHeldShots). With the tide standing the screen comes back and
             // a member calmed at the fight ceiling stays calm.
             // A member away (hidden, gone, talk closed by a scene, out of their own room) stays calm until back (turnWhenBack)
-            else if (readG('doom_threshold_rite') !== true && !isLocked(s)) { if (memberAway(s)) awayTurns.add(s); else turnOnPlayer(s); }
+            else if (readG('doom_threshold_rite') !== true && !isLocked(s)) { if (memberAway(s)) awayTurns.add(s); else loadTurn(s); }
         }
     }
     /**
@@ -1587,8 +1587,18 @@ export function installDeductionRuntime({
                 || readG('doom_threshold_rite') === true) { awayTurns.delete(s); continue; }
             if (riteUp() || memberAway(s)) continue;
             awayTurns.delete(s);
-            turnOnPlayer(s);
+            loadTurn(s);
         }
+    }
+    /**
+     * The reload turn: hostile again, quietly. npc_attacked:<id> is not announced a second time, so no scene mapped to it
+     * replays; its runtime listeners need nothing here (the walk-out promote is per session, and the first-punch
+     * warning is marked shown below, as shotAccused does).
+     */
+    function loadTurn(s) {
+        const kow = `${PREFIX.kow}${s}`;
+        if (!truthy(kow)) writeState(kow, true);
+        turnOnPlayer(s, { announce: false });
     }
     // ---- searching the body (accusation.searchBody): the search is the settle ---------------------------
     const searchBusy = new Set();
@@ -1898,12 +1908,12 @@ export function installDeductionRuntime({
             turnOnPlayer(target);
         }
     }
-    /** A calm, standing accused turns hostile as a punched one does (the reload seed and the held shot's target). */
-    function turnOnPlayer(s) {
+    /** A calm, standing accused turns hostile as a punched one does (the held shot's target; the reload seed, unannounced). */
+    function turnOnPlayer(s, { announce = true } = {}) {
         try {
             if (!hostileNow(s) && !koNow(s)) {
                 window.npcHostileSystem?.setNPCHostile?.(s, true);
-                window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+                if (announce) window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
             }
         } catch (e) { /* the accusation stands either way */ }
     }
