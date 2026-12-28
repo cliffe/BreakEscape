@@ -1272,3 +1272,52 @@ test('LR4: with no lost block, and in a win with it configured, no wheel framing
         assert.deepEqual(w.calls.cancel, []);
     }
 });
+
+// ---- LR6: the walk is only ever dropped by the lost ram ---------------------------------------------------------
+
+// A win-route fight (lost configured) taken to the rise, or to the first ram's run-up.
+function winAt(where) {
+    const w = lostWorld({ globals: { v_turned: true } });
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.RISE);
+    if (where === 'run-up') {
+        for (let i = 0; i < 1200 && w.fight.state() !== S.HIGH; i++) w.run(50);
+        w.wheel();
+        for (let i = 0; i < 1200 && w.fight.state() !== S.SINKING; i++) w.run(50);
+        assert.equal(w.fight.onFullAhead(), true);
+        w.run(200);
+        assert.equal(w.calls.hold.at(-1), true, 'held in the run-up');
+    }
+    return w;
+}
+
+for (const where of ['rise', 'run-up']) {
+    test(`LR6: leaving the room or closing in the winning fight's ${where} drops no walk`, () => {
+        const left = winAt(where);
+        left.room('elsewhere'); left.run(100);
+        assert.equal(left.calls.hold.at(-1), false);
+        assert.deepEqual(left.calls.cancel, []);
+        const closed = winAt(where);
+        closed.fight.destroy();
+        assert.deepEqual(closed.calls.cancel, []);
+    });
+}
+
+test('LR6: closing partway through the lost ram drops the held walk once; after its end, nothing more', () => {
+    for (const [at, state] of [[3000, S.RISE], [12000 + 5000, S.LOST]]) {
+        const w = lostWorld();
+        w.start(); w.fight.tick();
+        w.run(at);
+        assert.equal(w.fight.state(), state);
+        assert.deepEqual(w.calls.cancel, []);
+        w.fight.destroy();
+        assert.equal(w.calls.cancel.length, 1, `closed at ${at}`);
+        assert.equal(w.calls.hold.at(-1), false);
+    }
+    const done = lostWorld();
+    done.start(); done.fight.tick();
+    done.run(12000 + LOST_AFTER_RISE + 100);
+    assert.equal(done.fight.state(), S.LOST_DONE);
+    done.fight.destroy();
+    assert.equal(done.calls.cancel.length, 1, 'only the one at the end of the hold');
+});

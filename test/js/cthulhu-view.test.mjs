@@ -594,3 +594,35 @@ test('wheel framing: reduced motion has no look-up there either', () => {
     assert.equal(offs.at(-1), rest);
     v.destroy();
 });
+
+test('wheel framing: a resize or rotation while framed is followed, and the old offset still comes back', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const LAND = { viewW: 844, viewH: 390, hudPx: 58 }, PORT = { viewW: 390, viewH: 844, hudPx: 90 };
+    // A view on a screen that can change size; the centre of what the camera shows.
+    const rig = (size, at) => {
+        const sc = fakeScene(true), p = { x: at.x, y: at.y, body: { bottom: at.y + 36 } };
+        let off = null, t = 0, now = size;
+        const resize = (s) => { now = s; sc.cameras.main.width = s.viewW; sc.cameras.main.height = s.viewH; };
+        resize(size);
+        sc.cameras.main.followOffset = { x: 3, y: -7 };
+        sc.cameras.main.setFollowOffset = (x, y) => { off = [x, y]; };
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }),
+            { reducedMotion: false, touch: true, now: () => t, viewMetrics: () => ({ viewH: now.viewH, hudPx: now.hudPx }), player: () => p });
+        const run = () => { for (let e = 0; e < 3000; e += 16) { t += 16; sc.handlers.update(); } return { cx: p.x - off[0], cy: p.y - off[1] }; };
+        v.setVisible(true); v.setState('high'); v.setHeight(310);
+        return { v, run, resize, off: () => off };
+    };
+    const atWheel = (size) => { const r = rig(size, { x: 256, y: 192 }); const c = r.run(); r.v.destroy(); return c; };
+    assert.notDeepEqual(atWheel(LAND), atWheel(PORT), 'the two sizes frame differently');
+    const r = rig(LAND, { x: 400, y: 290 });
+    r.v.wheelFraming(true);
+    assert.deepEqual(r.run(), atWheel(LAND), 'framed');
+    r.resize(PORT);
+    assert.deepEqual(r.run(), atWheel(PORT), 'framed after rotating to portrait');
+    r.resize(LAND);
+    assert.deepEqual(r.run(), atWheel(LAND), 'and after rotating back');
+    r.resize(PORT); r.run();
+    r.v.setVisible(false);
+    assert.deepEqual(r.off(), [3, -7]);
+    r.v.destroy();
+});
