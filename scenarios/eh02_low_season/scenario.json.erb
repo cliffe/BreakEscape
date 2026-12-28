@@ -47,10 +47,11 @@ v_storm_dim = v_night + [{ 'condition' => 'globalVars.doom_threshold_squall === 
 # lantern art (prefix), never a lantern's id: an id named here would mark the lantern "referenced" and keep it a tap
 # target, and a live lantern swallows taps meant for the door above it. The ids passed in are only a record.
 # storm: false keeps a staff room (the laundry) at full light while the storm rises.
-# lamp: one lamp that fails with the storm (slow pulse once the rain is on, out at the squall). The id is the room, the
-# art and the Tiled id, so a re-save of the room map can change it.
+# lamp: one lamp that fails with the storm: once the rain is on it cuts in and out about once a second (blink, drawn
+# above the light map so it shows in a lit room; the slow pulse it had went unseen, LC9 B), and at the squall it is out.
+# The id is the room, the art and the Tiled id, so a re-save of the room map can change it.
 v_failing_lamp = [{ 'condition' => 'globalVars.doom_threshold_squall === true', 'intensity' => 0 },
-                  { 'condition' => 'globalVars.doom_threshold_rain === true', 'effect' => 'pulse' }]
+                  { 'condition' => 'globalVars.doom_threshold_rain === true', 'effect' => 'blink', 'above' => true }]
 v_lit_doors = ->(*_ids, storm: true, lamp: nil) do
   glow = [{ 'prefix' => 'eh_lodge_storm_lantern', 'color' => '#ffc46b', 'radius' => 28, 'intensity' => 0.5, 'effect' => 'fire', 'offsetY' => 2 }]
   light = { 'mode' => 'on', 'variants' => storm ? v_storm_dim : v_night, 'glow' => glow }
@@ -378,12 +379,12 @@ v_p_line = {
   'samira' => "Samira's tour inbox: an email from the hotel, offering fifteen free rooms. She said yes within the hour.",
   'rhys' => "Rhys's phone: every lock, door and fire exit in the hotel, and the guest register on the desk.",
   'grace' => "Grace's lab account: a few sample results, and pages of notes on who in the hotel drinks the bottled water.",
-  'colin' => "Under the tray of Colin's tackle box: old brass keys for the first-floor rooms, on a hotel ring.",
+  'colin' => "Under the tray of Colin's tackle box: a tag from the hotel desk that reads FIRST FLOOR ROOMS, SPARE SET.",
   'lorna' => "The delivery book: the water is signed for by Lorna. Cash, no order number."
 }
 # Label only, no text (README "Topic clues"): the label is the toast, and nothing is filed as evidence.
 v_mark_label = { 'samira' => 'Ask Samira about the free rooms', 'rhys' => 'Ask Rhys about his photos',
-                 'grace' => 'Ask Grace about her notes', 'colin' => 'Ask Colin about the old keys',
+                 'grace' => 'Ask Grace about her notes', 'colin' => 'Ask Colin about the spare keys',
                  'lorna' => 'Ask Lorna about the water' }
 v_g.each { |g| v_facts["v_mark_#{g}"] = { 'subject' => "v_#{g}", 'label' => v_mark_label[g] } }
 # The mark note p_<g>: fixed text. Takeable, so the server stores it on reading and grants v_mark_<g> (revealsFacts).
