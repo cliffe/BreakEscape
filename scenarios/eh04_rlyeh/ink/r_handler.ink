@@ -220,7 +220,7 @@ Handler: The captain's on the run deck. Talk to her.
 ~ hx_calls_n += 1
 { hx_calls_n:
 - 1: Handler: Sure enough that the signs fit. Check what you've found against them in the casebook.
-- else: Handler: Punch only the ones the signs fit, then confirm. Vouch only for the ones they don't.
+- else: Handler: To accuse someone, punch them, then confirm. Do it only to the ones the signs fit. Vouch only for the ones they don't.
 }
 -> hub
 
