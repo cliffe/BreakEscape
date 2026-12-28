@@ -435,6 +435,8 @@
           "displayName": "Handler",
           "npcType": "phone",
           "avatar": "assets/characters/pieter_vos_headshot.png",
+          "spriteTalk": "assets/characters/pieter_vos_talk.png",
+          "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
           "phoneId": "player_phone",
           "itemsHeld": [
             { "type": "technique_card", "id": "card_fake_page", "name": "Technique: Fake sign-in page", "technique_card": "fake_page", "sprite": "page-builder", "takeable": true, "observations": "A familiar page can belong to someone else. Read the address before you sign in." }
@@ -767,7 +769,7 @@
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite !== true", "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call > 0", "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite !== true", "completeTask": "lodge_ready_below"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false", "setGlobal": {"lodge_fed_resumed": true}},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fed_below === true && globalVars.lodge_lost !== true", "setGlobal": {"lodge_fed_resumed": true}},
               {
                 "eventPattern": "global_variable_changed:lodge_wrona_case_opened",
                 "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_eddie_met && !globalVars.lodge_gone_below",
@@ -892,7 +894,8 @@
               {"_why": "pq_all_revealed is only written during a report call, which then asks to start the rite, so its live row no longer unlocks the go-below task. A call that ends without starting unlocks it here. Appended last.", "eventPattern": "conversation_closed:ded_l_handler", "condition": "globalVars.pq_all_revealed === true && globalVars.rite_call < 1 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "unlockTask": "lodge_ready_below"},
               {"_why": "The turn call (OPENING_BUILD): Father Dagon is told here, once the first call has been heard and the player is in the foyer. This row: entering the foyer after the first call. The next row: the first call heard late, already inside. The game_loaded twin re-arms a reload inside the delay. lodge_turn_rung (written at the offer, put back if ringWhile drops it) keeps it to one ring; a miss or a hang-up leaves Call back. Appended last.", "eventPattern": "global_variable_changed:lodge_inside", "condition": "value === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
               {"eventPattern": "global_variable_changed:eh_briefing_done", "condition": "value === true && globalVars.lodge_inside === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_inside === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}}
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_inside === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
+              {"_why": "The lost evening's closing scene, reloaded before its chat opened: the rise timer is spent by then (lodge_fed_resumed), so walking back in holds the same 6 s look at the creature before the scene speaks. Appended last.", "eventPattern": "room_entered:lodge_undercroft", "condition": "globalVars.lodge_fed_resumed === true && globalVars.lodge_fed_speaks !== true && globalVars.lodge_lost !== true", "delayMs": 6000, "cooldown": 0, "setGlobal": {"lodge_fed_speaks": true}}
           ]
         },
         {
@@ -5875,6 +5878,17 @@
               "targetKnot": "fed",
               "disableClose": true,
               "endingCheck": false
+            },
+            {
+              "_why": "A reload puts the player back in the vestry with lodge_fed_speaks already true, so the row above never comes round again. Walking back in plays the scene from the top, every time, until its last line sets lodge_lost.",
+              "eventPattern": "room_entered:lodge_undercroft",
+              "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_speaks === true && globalVars.lodge_lost !== true",
+              "delayMs": 3000,
+              "cooldown": 0,
+              "conversationMode": "person-chat",
+              "targetKnot": "fed",
+              "disableClose": true,
+              "endingCheck": false
             }
           ]
         }<% end %>
@@ -6041,15 +6055,22 @@ CREDITS
   "catchConfirm": true,
   "music": {
     "events": [
-      {"trigger": "game_loaded", "playlist": "eh"},
-      {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"},
-      {"trigger": "doom_threshold:rite", "playlist": "eh_threat", "condition": "window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_all_revealed", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_seal", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_last_bell", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_wrong_ko_finale", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "npc_hostile_state_changed", "playlist": "eh_threat", "condition": "isHostile === true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "all_hostiles_ko", "playlist": "eh", "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist !== 'eh'"},
+      {"trigger": "game_loaded", "playlist": "eh_sea", "condition": "globalVars.lodge_inside !== true && globalVars.lodge_gone_below !== true"},
+      {"trigger": "game_loaded", "playlist": "eh", "condition": "globalVars.lodge_inside === true && (globalVars.lodge_dreamer_down === true || (globalVars.lodge_gone_below !== true && (globalVars.deduction_closed === true || !(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true))))"},
+      {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && (globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"},
+      {"trigger": "game_loaded", "playlist": "eh_rite", "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed_speaks !== true"},
+      {"trigger": "game_loaded", "playlist": "silence", "condition": "globalVars.lodge_fed_speaks === true && globalVars.lodge_dreamer_down !== true"},
+      {"trigger": "global_variable_changed:lodge_inside", "playlist": "eh", "condition": "value === true && window.MusicController.getState().playlist === 'eh_sea'"},
+      {"trigger": "doom_threshold:rite", "playlist": "eh_threat", "condition": "globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_all_revealed", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_seal", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_last_bell", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_wrong_ko_finale", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:lodge_gone_below", "playlist": "eh_rite", "condition": "value === true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_rite'"},
+      {"trigger": "room_entered:lodge_undercroft", "playlist": "eh_threat", "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:lodge_fed_speaks", "playlist": "silence", "condition": "value === true && window.MusicController.getState().playlist !== 'silence'"},
+      {"trigger": "npc_hostile_state_changed", "playlist": "eh_threat", "condition": "isHostile === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "all_hostiles_ko", "playlist": "eh", "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist === 'eh_threat'"},
       {"trigger": "global_variable_changed:lodge_dreamer_down", "playlist": "eh", "condition": "value === true && window.MusicController.getState().playlist !== 'eh'"},
       {
         "trigger": "global_variable_changed:lodge_ending",
@@ -9581,8 +9602,10 @@ CREDITS
         "repeat": 6,
         "reason": "A gunshot carries over the water"
       },
-      "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 }
+      "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 },
+      "seen_fight": { "amount": 3, "repeat": 3, "reason": "Someone saw you fight or shoot", "toast": false }
     },
+    "witness": { "source": "seen_fight", "line": "Someone saw that. Word will get around." },
     "thresholds": [
       {
         "id": "stirs", "at": 50, "label": "Wave: trouble on the stairs", "icon": "wave",
@@ -12386,7 +12409,7 @@ CREDITS
     { "id": "t_lodge_coat_hargreaves", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_hargreaves" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_b" } ] }<% if cp_fed %>,
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.
-        Once only by its condition, so a reload before lodge_fed_below reached the server replays the scene on the next descent.
+        On every arrival until lodge_lost, so after a reload the lights drop and he rises again before the scene replays (his own room_entered row).
         TODO(LODGE_REDRESS_PLAN section 5): a trigger zone about 3 tiles into the room as a second writer of lodge_fed_speaks (fed-only, once only:
         condition lodge_fed_below === true && lodge_fed_speaks !== true). T0 checked: no zone or proximity engine key exists yet (no `zone_entered`
         event, no zone in any trigger), so it stays a TODO for the CP engine packet. Dagon stands 9 tiles from either arrival, off screen from the
@@ -12395,7 +12418,7 @@ CREDITS
       "id": "t_lodge_fed_scene",
       "on": "room_entered:lodge_undercroft",
       "once": false,
-      "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_below !== true",
+      "condition": "globalVars.lodge_fed === true && globalVars.lodge_lost !== true",
       "actions": [
         { "type": "lighting_dip", "level": 0.3, "ms": 3000 },
         { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_fed"] },
@@ -12537,12 +12560,13 @@ CREDITS
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
         line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open
         (LODGE_REDRESS_PLAN section 5; 120 s is the placeholder until S0e times the longest chat and adds 30 s) and catches a chat that opened and never
-        closed. It is cancelled by lodge_lost (and conditioned on it) so it never re-emits lodge_lost over the credits. A reload mid-chat does not replay
-        the chat (onceOnly): the backstop resumes from its saved run time and ends the scene. %>
-    { "id": "lodge_fed_rise_t", "startOnGlobal": "lodge_fed_below", "delayMs": 6000, "setGlobal": { "lodge_fed_speaks": true } },
-    { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "cancelOnGlobal": "lodge_fed_chat_open", "condition": "globalVars.lodge_fed_chat_open !== true", "setGlobal": { "lodge_lost": true } },
-    { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_chat_open", "delayMs": 120000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
-    { "id": "lodge_fed_resume_t", "startOnGlobal": "lodge_fed_resumed", "delayMs": 3000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
+        closed. It is cancelled by lodge_lost (and conditioned on it) so it never re-emits lodge_lost over the credits. After a reload
+        (lodge_fed_resumed) the rise waits for the player to walk back in (the handler's last mapping), and neither of those two ends the scene: it replays when the player walks back in, and lodge_fed_resume_t ends the
+        evening only if they have not been back in a chat 180 s after loading, so the game always finishes. %>
+    { "id": "lodge_fed_rise_t", "startOnGlobal": "lodge_fed_below", "delayMs": 6000, "condition": "globalVars.lodge_fed_resumed !== true", "setGlobal": { "lodge_fed_speaks": true } },
+    { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "cancelOnGlobal": "lodge_fed_chat_open", "condition": "globalVars.lodge_fed_chat_open !== true && globalVars.lodge_fed_resumed !== true", "setGlobal": { "lodge_lost": true } },
+    { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_chat_open", "delayMs": 120000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true && globalVars.lodge_fed_resumed !== true", "setGlobal": { "lodge_lost": true } },
+    { "id": "lodge_fed_resume_t", "startOnGlobal": "lodge_fed_resumed", "delayMs": 180000, "waitUntilIdle": true, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
     {"id": "lodge_eddie_out_catchup_t", "startOnGlobal": "lodge_eddie_left_bar", "delayMs": 25000, "condition": "!globalVars.lodge_eddie_out && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_out": true}},
     {"id": "lodge_deep_a_entry_t", "startOnGlobal": "lodge_deep_a_entry", "delayMs": 3000, "holdWhileGlobal": "tide_sleeper_beast_up", "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_armed": true}},
     {"id": "lodge_deep_a_armed_t", "startOnGlobal": "lodge_deep_a_armed", "delayMs": 400, "holdWhileGlobal": ["tide_guest_on_terrace", "tide_sleeper_beast_up"],"waitUntilIdle": true, "waitForScreens": true, "settleMs": 600, "quietMs": 5700, "holdCardsUntil": {"global": "lodge_ko_deep_a", "maxMs": 60000}, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_line": true}},

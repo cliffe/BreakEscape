@@ -2056,6 +2056,16 @@
         },
         "strings": {
           "$ref": "#/definitions/doomStrings"
+        },
+        "witness": {
+          "type": "object",
+          "description": "Seen fight (opt-in): a fight that starts, or a shot outside a fight, that a bystander really sees adds the named doom source once per fight or shot (DB23). source must be a declared source with a repeat cap that nothing else fires; line is shown the first time the server applies it, once per game.",
+          "required": ["source", "line"],
+          "properties": {
+            "source": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"},
+            "line": {"type": "string", "minLength": 1, "maxLength": 80}
+          },
+          "additionalProperties": false
         }
       }
     },

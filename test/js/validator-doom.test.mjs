@@ -1,4 +1,4 @@
-// scripts/validate_social/doom.rb: the doom bar lints DB1 to DB21 (DOOM_BAR_DESIGN.md section 6). Each rule has a
+// scripts/validate_social/doom.rb: the doom bar lints DB1 to DB23 (DOOM_BAR_DESIGN.md section 6). Each rule has a
 // good scenario (the clean fixture below raises nothing) and one change that trips it. ValidateSocial.check runs
 // in-process in one Ruby process per call.
 // Run with: bin/test-js test/js/validator-doom.test.mjs
@@ -828,4 +828,34 @@ test('DB1: doom.riteStrings refuses outer spaces and unknown <placeholders> in t
   assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1, 1, 1, 1, 0], JSON.stringify(results.map((r) => only(r, 1))));
   assert.match(errs(results[1], 1)[0], /must not start or end with spaces/);
   assert.match(errs(results[4], 1)[0], /<levle>/);
+});
+
+// ---- DB23: doom.witness (a fight or shot a bystander saw) ----
+const witnessCase = () => {
+  const j = clone();
+  j.doom.sources.seen_fight = { amount: 1, repeat: 1, reason: 'Seen fighting', toast: false }; // DB21: stays under 40
+  j.doom.witness = { source: 'seen_fight', line: 'Someone saw that. Word will get around.' };
+  return j;
+};
+test('DB23: a well-formed witness raises no doom issue (no DB12 for its source), and DB21 counts it as client-run', { skip }, () => {
+  assert.deepEqual(lint(witnessCase()).filter((s) => /DOOM:/.test(s)), []);
+  const big = witnessCase();
+  big.doom.sources.seen_fight.amount = 3;
+  big.doom.sources.seen_fight.repeat = 3;
+  assert.ok(errs(lint(big), 21).length >= 1, 'a seen fight is reported by the browser, so it can cross a mark');
+});
+test('DB23 refuses a bad witness block', { skip }, () => {
+  const cases = [
+    ['not an object', (j) => { j.doom.witness = 'seen_fight'; }, 'must be an object'],
+    ['undeclared source', (j) => { j.doom.witness.source = 'ghost'; }, 'is not a source'],
+    ['no repeat', (j) => { delete j.doom.sources.seen_fight.repeat; }, 'integer `repeat`'],
+    ['empty line', (j) => { j.doom.witness.line = ' '; }, 'non-empty string'],
+    ['long line', (j) => { j.doom.witness.line = 'x'.repeat(81); }, '80 or fewer'],
+    ['unknown key', (j) => { j.doom.witness.who = 'x'; }, 'unknown key'],
+    ['fired elsewhere', (j) => { j.rooms.hall.objects[0].triggerOnInteract.push({ type: 'doom_add', source: 'seen_fight' }); }, 'also fired by'],
+  ];
+  const out = lintAll(cases.map(([, m]) => { const j = witnessCase(); m(j); return j; }));
+  cases.forEach(([name, , frag], i) => {
+    assert.ok(errs(out[i], 23).some((s) => s.includes(frag)), `${name}: ${JSON.stringify(out[i])}`);
+  });
 });
