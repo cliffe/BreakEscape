@@ -3238,7 +3238,8 @@
             "bossFraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
             "staffCool": {"type": "integer", "minimum": -100, "maximum": 0},
             "calmTargets": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "uniqueItems": true, "description": "NPC ids a tap shoots while they are calm (each needs an authored behavior.hostile block, or the server refuses it). Optional, default none: any other calm person is talked to. Browser only; the server cannot see calm, so its target check is unchanged."},
-            "warnGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$", "description": "A bool global the browser sets true once per game, on the first of role pick, finding the revolver or first draw; the scenario hangs the handler's gun warning on its change."}
+            "warnGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$", "description": "A bool global the browser sets true once per game, on the first of role pick, finding the revolver or first draw; the scenario hangs the handler's gun warning on its change."},
+            "accuses": {"type": "string", "enum": ["target"], "description": "Optional. \"target\": a shot accuses only its target (no room members), and a new accusation needs the player in the suspect's server-known room (else not_here, nothing spent). Absent: every calm member in the room is accused, as in the lodge."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
