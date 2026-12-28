@@ -152,7 +152,7 @@
 :root .ded-root[data-casebook="book"] .ded-book-leg { display: inline-flex; align-items: center; gap: 8px; }
 :root .ded-root[data-casebook="book"] .ded-book-legbox { display: inline-block; width: 20px; height: 20px; border: 6px solid transparent; border-image: url('../assets/ui/casebook_frame_ink.png') 6 repeat; image-rendering: pixelated; }
 :root .ded-root[data-casebook="book"] .ded-book-leg-pencil .ded-book-legbox { border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
-:root .ded-root[data-casebook="book"] .ded-book-key { padding: 0; background: none; border: 0; }
+:root .ded-root[data-casebook="book"] .ded-book-key { position: relative; z-index: auto; padding: 0; background: none; border: 0; } /* the board pins its key; in the book it slid over the ink and pencil legend */
 :root .ded-root[data-casebook="book"] .ded-book-key .ded-key-title { font-size: 16px; line-height: 24px; margin: 0 0 4px; }
 :root .ded-root[data-casebook="book"] .ded-book-keyintro { margin: 0 0 8px; color: var(--bk-ink); }
 :root .ded-root[data-casebook="book"] .ded-book-keyhow { margin: 0 0 8px; color: var(--bk-ink); }

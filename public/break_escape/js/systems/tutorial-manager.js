@@ -806,9 +806,9 @@ export class TutorialManager {
 
     /**
      * The compact strip (BL1), on every screen: the full panel covered the player and the people
-     * nearby, and on a phone took the taps steps 1 and 3 ask for. It is one strip at the top edge
-     * (the bottom for the Objectives step, whose panel is at the top) with the step and one short
-     * line; Continue and Skip stay.
+     * nearby, and on a phone took the taps steps 1 and 3 ask for. On a phone it is one strip at the top edge
+     * (the bottom for the Objectives step, whose panel is at the top), on a computer a small box in
+     * the bottom left corner (tutorial.css), with the step and one short line; Continue and Skip stay.
      */
     applyCompactLayout() {
         const overlay = this.tutorialOverlay;

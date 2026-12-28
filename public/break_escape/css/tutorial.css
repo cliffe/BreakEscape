@@ -594,17 +594,26 @@
     font-size: 8px;
 }
 
-/* A computer, in the room: larger text. The foot is the inventory tray's, so a strip sent there sits above it */
+/* A computer, in the room: the bottom left corner, above the hearts and the tray. The camera keeps the
+   player in the middle, the objectives and menu are along the top, toasts and captions are to the right.
+   Larger text, with the line at full width (areas shared with a phone held upright, below). */
 @media (min-width: 1001px) and (min-height: 561px) {
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-panel {
+        top: auto;
+        bottom: 112px;
+        left: 8px;
+        width: 560px;
+        transform: none;
+        animation: none;
+        row-gap: 4px;
+        grid-template-areas: "prog next skip" "short short short";
+    }
     .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-short,
     .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-ready {
         font-size: 24px;
     }
     .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-next {
         font-size: 16px;
-    }
-    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame)[data-place="bottom"] .tutorial-panel {
-        bottom: 112px;
     }
 }
 
@@ -645,11 +654,6 @@
 body.tutorial-strip-over-minigame .minigame-container {
     padding-top: var(--tutorial-strip-top, 0px);
     padding-bottom: var(--tutorial-strip-bottom, 0px);
-}
-
-/* The phone casebook's page scrolls on its own: a little more room, or the key's last row stays under the strip */
-body.tutorial-strip-over-minigame .ded-root[data-casebook="book"] .ded-narrow .ded-book-page {
-    padding-bottom: 56px;
 }
 
 /* A toast or clue card moved off a casebook step's target (tutorial-manager.js placeCards). Important:
