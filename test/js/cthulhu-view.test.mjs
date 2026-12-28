@@ -202,11 +202,12 @@ test('ending on load: beat(4) is the calm sea at once (camera stays put); beat(1
 
 /** A scene whose Graphics count their fillRect calls (and record who was drawn on while hidden). */
 function countingScene(width, height) {
-    const tally = { calls: 0 }, handlers = {}, nodes = [];
+    const tally = { calls: 0, sea: 0 }, handlers = {}, nodes = [];
     const node = () => {
-        const n = { calls: 0, destroyed: false };
+        const n = { calls: 0, destroyed: false, depth: 0, sea: false };
         const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
-            if (k === 'fillRect') { t.calls++; tally.calls++; }
+            if (k === 'setDepth') t.depth = a[0];
+            if (k === 'fillRect') { t.calls++; if (t.sea) tally.sea++; else tally.calls++; }
             // Masks made, set, cleared or freed count as drawing too: a hidden view touches none.
             if (k === 'setMask' || k === 'clearMask' || k === 'createGeometryMask' || k === 'destroy') { t.masks = (t.masks ?? 0) + 1; tally.calls++; }
             return p;
@@ -229,7 +230,9 @@ function endingView(width, height, touch) {
     const sc = countingScene(width, height);
     let t = 1000;
     const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch, now: () => t, viewMetrics: () => ({ viewH: height, hudPx: 58 }) });
-    const step = (ms) => { t += ms; sc.tally.calls = 0; sc.handlers.update(); return sc.tally.calls; };
+    // The stepped sea's Graphics (d0 - 0.00395) counts on its own (tally.sea): see the frame budget test.
+    const markSea = () => { for (const n of sc.nodes) if (Math.abs(n.depth - (sc.nodes[0].depth - 0.00395)) < 1e-7) n.sea = true; };
+    const step = (ms) => { t += ms; sc.tally.calls = 0; sc.tally.sea = 0; sc.handlers.update(); markSea(); return sc.tally.calls + sc.tally.sea; };
     v.setVisible(true); v.damage(2); v.setState('recoil'); v.setHeight(330); v.recoil();
     for (let i = 0; i < 30; i++) step(16);
     v.setState('ending');
@@ -238,15 +241,27 @@ function endingView(width, height, touch) {
 
 const BEATS = [2500, 3000, 5000];
 
-test('frame budget: at most 3000 fillRects a frame in every beat, phone and 1080, at 60 and 30 fps', () => {
+// The stepped sea is its own layer with its own budget. It is drawn only on a step (8 a second at rest, at most 16 at
+// the ram), never on the frames between, so its cost is a few thousand fillRects 8-16 times a second, not each frame;
+// counted with the ending's beats it would put 2.6k (phone) to 4.6k (1080) on top of a beat frame every 6-8 frames.
+// Putting a step off by a frame cannot help: at 1080 one step alone is over 3000. Budget: about 3000 a step for an
+// 844x390 view (SEA8's aim) and 5000 for 960x540 (1.57 times the area); everything else stays at 3000 a frame.
+const SEA_BUDGET = { phone: 3000, 1080: 5000 };
+test('frame budget: at most 3000 fillRects a frame in every beat, phone and 1080, at 60 and 30 fps; the sea on its own budget, only on its steps', () => {
     for (const [name, w, h, touch] of [['phone', 844, 390, true], ['1080', 960, 540, false]]) for (const ms of [1000 / 60, 1000 / 30]) {
-        const { v, step } = endingView(w, h, touch);
+        const { sc, v, step } = endingView(w, h, touch);
         for (const [i, len] of BEATS.entries()) {
             v.beat(i + 1);
-            let peak = 0, drawn = 0;
-            for (let e = 0; e < len - 0.01; e += ms) { const c = step(ms); peak = Math.max(peak, c); drawn += c; }
+            let peak = 0, drawn = 0, seaPeak = 0, seaFrames = 0, steps = v.seaState().n;
+            for (let e = 0; e < len - 0.01; e += ms) {
+                const c = step(ms) - sc.tally.sea; peak = Math.max(peak, c); drawn += c;
+                if (sc.tally.sea > 0) { seaFrames++; seaPeak = Math.max(seaPeak, sc.tally.sea); }
+            }
+            steps = v.seaState().n - steps;
             assert.ok(drawn > 1000, `${name} beat ${i + 1} draws`);
             assert.ok(peak <= 3000, `${name} beat ${i + 1} at ${Math.round(1000 / ms)} fps: ${peak} fillRects in a frame`);
+            assert.ok(seaPeak > 0 && seaPeak <= SEA_BUDGET[name], `${name} beat ${i + 1}: ${seaPeak} fillRects in a sea step`);
+            assert.ok(seaFrames <= steps && steps <= Math.ceil(len / 1000 * 8) + 1, `${name} beat ${i + 1}: sea drawn on ${seaFrames} frames for ${steps} steps`);
         }
         v.destroy();
     }
@@ -700,10 +715,11 @@ for (const [name, viewW, viewH, held, normalHit] of [['844x390', 844, 390, 50, 1
 function flowScene() {
     const nodes = [];
     const node = () => {
-        const n = { fills: 0, clears: 0, x: 0, y: 0, alpha: 1, visible: true, depth: 0, mask: null, positions: [], destroyed: false };
+        const n = { fills: 0, clears: 0, x: 0, y: 0, alpha: 1, visible: true, depth: 0, mask: null, positions: [], destroyed: false, tone: 0, drawn: [] };
         const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
-            if (k === 'fillRect') t.fills++;
-            if (k === 'clear') t.clears++;
+            if (k === 'fillRect') { t.fills++; t.drawn.push([a[0], a[1], a[2], a[3], t.tone]); }
+            if (k === 'fillStyle') t.tone = a[0];
+            if (k === 'clear') { t.clears++; t.drawn = []; }
             if (k === 'setPosition') { t.x = a[0]; t.y = a[1] ?? 0; t.positions.push([t.x, t.y]); }
             if (k === 'setAlpha') t.alpha = a[0];
             if (k === 'setVisible') t.visible = a[0];
@@ -733,7 +749,8 @@ async function flowView({ reduced = false } = {}) {
     const world = sc.nodes[PICTURE.layers.length + 1];
     // Anything just over the world and under the gateway (d0 - 0.001): the streaming sea's layer used to be there.
     const flow = sc.nodes.find((n) => n !== world && n.depth > world.depth && n.depth < world.depth + 0.001);
-    return { sc, v, clock, step, flow, world, cfg, FLOW };
+    const seaG = sc.nodes.find((n) => Math.abs(n.depth - (world.depth + 0.00005)) < 1e-7);   // the stepped sea's Graphics
+    return { sc, v, clock, step, flow, world, cfg, FLOW, seaG };
 }
 
 test('streaming sea: still in every state with no run; rises through the run-up, fastest at the ram; drops after a hit and after a miss; runUp(false) alone stops it', async () => {
@@ -783,20 +800,134 @@ test('streaming sea: hidden or fresh (a reload mid-run) it is still; a frozen cl
     r.v.destroy();
 });
 
-test('no streaming sea is drawn (as on main): nothing over the painted sea, and the world is not redrawn during a run', async () => {
-    const { v, clock, step, flow, world, cfg, FLOW } = await flowView();
-    assert.equal(flow, undefined, 'no layer between the painted world and the gateway');
-    const wFills = world.fills, n = clock.t;
-    v.runUp(true, { at: clock.t, ms: cfg.ms.runUp });
-    for (let i = 0; i < 150; i++) { step(16); if (i === 30) v.runUp(false), v.hit(1); }
-    assert.equal(world.fills, wFills, 'the painted world is drawn once');
-    assert.ok(clock.t > n && FLOW.vmax > 0);
-    v.destroy();
+// ---- SEA8/SEA9: the stepped sea (lodge-style marks), on the fight clock ---------------------------------------------
+
+/** Runs the view frame by frame (10 ms: at most one step a frame at 16 a second) and records every step. */
+function seaRun(f, ms, steps, onFrame = () => {}) {
+    for (let e = 0; e < ms; e += 10) {
+        const before = f.v.seaState(), clears = f.seaG.clears, fills = f.seaG.fills;
+        f.step(10); onFrame();
+        const S = f.v.seaState();
+        if (S.n === before.n) {
+            assert.deepEqual([f.seaG.clears, f.seaG.fills], [clears, fills], 'nothing redrawn between steps');
+            assert.equal(S.off, before.off);
+            continue;
+        }
+        assert.equal(S.n, before.n + 1, 'one step a frame at most at 10 ms frames');
+        assert.equal(f.seaG.clears, clears + 1, 'redrawn once on a step');
+        steps.push({ n: S.n, off: S.off, dOff: S.off - before.off, d: S.d, k: S.k, v: f.v.seaSpeed(), drawn: f.seaG.drawn.slice() });
+    }
+}
+
+test('stepped sea: a boxed mark moves aft and never back; the step is largest at the ram; nothing is redrawn between steps', async () => {
+    const S = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    const f = await flowView();
+    assert.ok(f.seaG && f.seaG.mask, 'the sea has its own masked Graphics over the painted world');
+    assert.ok(f.seaG.depth < f.sc.nodes[0].depth, 'under him');
+    const steps = [];
+    seaRun(f, 600, steps);                                      // at rest
+    f.v.runUp(true, { at: f.clock.t, ms: f.cfg.ms.runUp });
+    seaRun(f, f.cfg.ms.runUp + 300, steps);                     // run-up and the ram held
+    f.v.runUp(false); f.v.hit(1);
+    seaRun(f, f.FLOW.hitMs + 600, steps);                       // easing off, then at rest again
+    assert.ok(steps.length > 20);
+    // The field never moves forwards, and moves at all on every step.
+    for (const s of steps) assert.ok(s.dOff >= 0 && s.d > 0, `step ${s.n}: ${s.dOff} px`);
+    const rest = steps.filter((s) => s.v === 0), ram = steps.filter((s) => s.v === f.FLOW.vmax);
+    assert.ok(rest.length > 5 && ram.length > 2);
+    for (const s of rest) assert.ok(s.d <= 1 && s.k === 0, `at rest ${s.d} px a step`);
+    const most = Math.max(...steps.map((s) => s.d));
+    assert.ok(ram.every((s) => s.d === most) && most > 10, `largest step at the ram (${most} px)`);
+    // Every mark of every cell, as drawn: from one step of its life to the next it never moves up the screen. A mark is
+    // found in a step's drawing by its stamp's first rect (same x, width and height, within 3 rows of where it should be).
+    const byBox = steps.map((s) => { const m = new Map(); for (const d of s.drawn) { const k = `${d[0]},${d[2]},${d[3]}`; if (!m.has(k)) m.set(k, []); m.get(k).push(d[1]); } return m; });
+    const drawnY = (q, m) => {
+        const r = S.MARK_RECTS[m.stamp], ys = byBox[q].get(`${m.x + r[0]},${r[2]},${r[3]}`), want = m.y + steps[q].off + r[1];
+        let best = null;
+        for (const y of ys ?? []) if (Math.abs(y - want) <= 3 && (best === null || Math.abs(y - want) < Math.abs(best - want))) best = y;
+        return best === null ? null : best - r[1];
+    };
+    let pairs = 0;
+    for (let q = 1; q < steps.length; q++) {
+        for (let iy = -10; iy < 60; iy++) for (let ix = -30; ix < 60; ix++) {
+            const m0 = S.seaMarkAt(ix, iy, steps[q - 1].n), m1 = S.seaMarkAt(ix, iy, steps[q].n);
+            if (!m0 || !m1) continue;
+            const y0 = drawnY(q - 1, m0), y1 = drawnY(q, m1);
+            if (y0 === null || y1 === null) continue;
+            pairs++;
+            assert.ok(y1 >= y0, `cell ${ix},${iy} step ${steps[q].n}: drawn ${y1 - y0} px, forwards`);
+        }
+    }
+    assert.ok(pairs > 1000, `${pairs} mark steps followed in the drawing`);
+    // One boxed mark seen in the drawing itself: a mark on an always-shown row, drawn on the first step of the run-up,
+    // followed through its life; its stamp's first rect is in each step's drawing, lower each time the field moves.
+    const first = steps.findIndex((s) => s.v > 0);
+    const at = (s, m) => { const r = S.MARK_RECTS[m.stamp]; return [m.x + r[0], m.y + s.off + r[1], r[2], r[3]]; };
+    const has = (s, box) => s.drawn.some((d) => d[0] === box[0] && d[1] === box[1] && d[2] === box[2] && d[3] === box[3]);
+    let boxed = null;
+    for (let iy = 0; iy < 40 && !boxed; iy += 4) for (let ix = 0; ix < 40 && !boxed; ix++) {
+        let len = 0;
+        while (first + len < steps.length && S.seaMarkAt(ix, iy, steps[first + len].n)) len++;
+        if (len >= 3 && has(steps[first], at(steps[first], S.seaMarkAt(ix, iy, steps[first].n)))) boxed = { ix, iy, len };
+    }
+    assert.ok(boxed, 'a mark drawn and living three steps from the run-up');
+    let lastY = -Infinity;
+    for (let q = first; q < first + boxed.len; q++) {
+        const box = at(steps[q], S.seaMarkAt(boxed.ix, boxed.iy, steps[q].n));
+        if (has(steps[q], box) || q === first) { assert.ok(box[1] >= lastY, `boxed mark at step ${q - first}: up the screen`); lastY = box[1]; }
+    }
+    assert.ok(lastY > at(steps[first], S.seaMarkAt(boxed.ix, boxed.iy, steps[first].n))[1], 'the boxed mark went aft');
+    // Foam only while the ship moves: none of its tones in a drawing at rest.
+    const foam = new Set(S.SEA_TONES.foam);
+    assert.ok(ram.some((s) => s.drawn.some((d) => foam.has(d[4]))), 'foam at the ram');
+    for (const s of rest) assert.ok(!s.drawn.some((d) => foam.has(d[4])), 'no foam at rest');
+    f.v.destroy();
+    assert.ok(f.seaG.destroyed);
+});
+
+test('stepped sea: still under reduced motion and a paused clock; a stopped or lost-ram ship only drifts, with no foam', async () => {
+    const S = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    const foam = new Set(S.SEA_TONES.foam), restPx = S.SEA_RUN.drift / S.SEA_RUN.rest;
+    const r = await flowView({ reduced: true });
+    const c0 = r.seaG.clears, f0 = r.seaG.fills;
+    r.v.runUp(true, { at: r.clock.t, ms: r.cfg.ms.runUp });
+    for (let i = 0; i < 60; i++) r.step(50);
+    r.v.runUp(false); r.v.hit(1); r.step(500);
+    assert.deepEqual([r.v.seaState().n, r.v.seaState().off], [0, 0], 'reduced motion: no step');
+    assert.deepEqual([r.seaG.clears, r.seaG.fills], [c0, f0], 'reduced motion: drawn once, never again');
+    assert.ok(f0 > 0, 'but drawn');
+    r.v.destroy();
+    // Paused: the fight clock stands still, so does the water, mid-run.
+    const p = await flowView();
+    p.v.runUp(true, { at: p.clock.t, ms: p.cfg.ms.runUp }); p.step(800);
+    const held = p.v.seaState(), pc = p.seaG.clears;
+    for (let i = 0; i < 20; i++) p.sc.handlers.update();
+    assert.deepEqual([p.v.seaState().n, p.v.seaState().off, p.seaG.clears], [held.n, held.off, pc], 'paused');
+    p.v.destroy();
+    // Stopped (the run cut short: a knock-out or suspend) and the lost ram (cut short, the wheel framing, his rise
+    // staying up): the sea goes on at rest, 1 px a step, no foam, a later hit does not start it again.
+    for (const lost of [false, true]) {
+        const f = await flowView();
+        f.v.runUp(true, { at: f.clock.t, ms: f.cfg.ms.runUp }); f.step(f.cfg.ms.runUp / 2);
+        assert.ok(f.v.seaSpeed() > 0);
+        f.v.runUp(false);
+        if (lost) f.v.wheelFraming(true);
+        const steps = [];
+        seaRun(f, 400, steps, () => { if (lost) f.v.rise(0.5, true); });
+        f.v.hit(1);
+        seaRun(f, 1200, steps, () => { if (lost) f.v.rise(0.9, true); });
+        assert.ok(steps.length >= 10, `${lost ? 'lost' : 'stopped'}: still steps at rest`);
+        for (const s of steps) {
+            assert.deepEqual([s.v, s.k, s.d], [0, 0, restPx], `${lost ? 'lost' : 'stopped'} step ${s.n}`);
+            assert.ok(!s.drawn.some((d) => foam.has(d[4])), 'no foam');
+        }
+        f.v.destroy();
+    }
 });
 
 // ---- SEA4: the wake picture (the room picture's own key + "_wake"), faded with the ship's speed ---------------------------
 
-function wakeScene(loaded) {
+function wakeScene(loaded, hull = false) {
     const nodes = [];
     const node = (kind) => (...args) => {
         const n = { kind, key: kind === 'image' ? args[2] : null, x: 0, y: 0, alpha: 1, alphas: 0, visible: true, depth: 0, destroyed: false, fills: 0 };
@@ -805,20 +936,21 @@ function wakeScene(loaded) {
             if (k === 'setAlpha') { t.alpha = a[0]; t.alphas++; }
             if (k === 'setVisible') t.visible = a[0];
             if (k === 'setDepth') t.depth = a[0];
-            if (k === 'fillRect') t.fills++;
+            if (k === 'fillRect') { t.fills++; t.area = (t.area ?? 0) + a[2] * a[3]; }
+            if (k === 'clear') t.area = 0;
             if (k === 'destroy') t.destroyed = true;
             return p;
         }) });
         nodes.push(n); return p;
     };
     const handlers = {};
-    return { nodes, handlers, textures: { exists: (k) => k !== 'eh04k_run_deck_wake' || loaded }, add: { image: node('image'), graphics: node('graphics'), container: node('container') },
+    return { nodes, handlers, textures: { exists: (k) => (k !== 'eh04k_run_deck_wake' || loaded) && (k !== 'eh04k_run_deck_hull' || hull) }, add: { image: node('image'), graphics: node('graphics'), container: node('container') },
         make: { graphics: node('shape') }, events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
         cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } } };
 }
-function wakeView({ loaded = true, reduced = false, tilesets = [{ name: 'eh04k_run_deck', columns: 16, image: { key: 'eh04k_run_deck' } }] } = {}) {
+function wakeView({ loaded = true, hull = false, reduced = false, tilesets = [{ name: 'eh04k_run_deck', columns: 16, image: { key: 'eh04k_run_deck' } }] } = {}) {
     globalThis.window = { rooms: { run_deck: { position: { x: 64, y: 32 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320, tilesets } } } };
-    const sc = wakeScene(loaded);
+    const sc = wakeScene(loaded, hull);
     const clock = { t: 1000 };
     const cfg = resolveFightConfig({ room: 'run_deck' });
     const v = createCthulhuView(sc, cfg, { reducedMotion: reduced, touch: true, now: () => clock.t, viewMetrics: () => ({ viewH: 390, hudPx: 58 }) });
@@ -826,7 +958,8 @@ function wakeView({ loaded = true, reduced = false, tilesets = [{ name: 'eh04k_r
     const step = (ms) => { clock.t += ms; sc.handlers.update(); };
     for (let i = 0; i < 3; i++) step(16);
     const img = sc.nodes.find((n) => n.key === 'eh04k_run_deck_wake');
-    return { sc, v, clock, step, cfg, img };
+    const hullImg = sc.nodes.find((n) => n.key === 'eh04k_run_deck_hull');
+    return { sc, v, clock, step, cfg, img, hullImg };
 }
 
 test('wake picture: at the room origin, over the room picture and under him; hidden still, faded in with the run-up in 1/20 steps set only on change, out with the hit', async () => {
@@ -874,4 +1007,41 @@ test('wake picture: reduced motion keeps it still (hidden); not loaded, or no ti
     const withWake = wakeView();
     assert.ok(world(withWake) < world(none), 'with the picture the streaks leave the world Graphics');
     for (const w of [none, bare, withWake]) w.v.destroy();
+});
+
+// ---- SEA8/SEA9: the ship's cut-out sheet (the room picture's own key + "_hull") ------------------------------------
+
+test('hull sheet: made from the room key + "_hull" at the room origin, over the sea and the wake, under him; shown only with the fight, hidden on hide, freed on destroy', () => {
+    const w = wakeView({ hull: true });
+    const { hullImg, img, sc, v } = w;
+    assert.ok(hullImg, 'made from the room picture\'s key');
+    assert.deepEqual([hullImg.x, hullImg.y], [64, 32], 'at the room origin');
+    const world = sc.nodes[PICTURE.layers.length + 1], d0 = sc.nodes[0].depth;
+    const seaG = sc.nodes.find((n) => n.kind === 'graphics' && Math.abs(n.depth - (world.depth + 0.00005)) < 1e-7);
+    assert.ok(seaG, 'the sea Graphics');
+    assert.ok(hullImg.depth > seaG.depth && hullImg.depth > img.depth && hullImg.depth > world.depth, 'over the sea, its marks and the wake');
+    assert.ok(hullImg.depth < d0, 'under him');
+    assert.equal(v.seaState().hull, true);
+    assert.deepEqual([hullImg.visible, seaG.visible], [true, true], 'shown with the fight');
+    v.setVisible(false);
+    assert.deepEqual([hullImg.visible, seaG.visible, world.visible], [false, false, false], 'hidden with the fight: the room picture shows again');
+    w.step(100);
+    assert.deepEqual([hullImg.visible, seaG.visible], [false, false], 'and stays hidden');
+    v.setVisible(true); w.step(16);
+    assert.deepEqual([hullImg.visible, seaG.visible], [true, true], 'back with the fight');
+    v.destroy();
+    assert.deepEqual([hullImg.destroyed, seaG.destroyed], [true, true]);
+});
+
+test('hull sheet: not loaded, none is made and the marks stay clear of the hull; loaded, they run up to it', () => {
+    const S = { without: wakeView(), with: wakeView({ hull: true }) };
+    assert.equal(S.without.hullImg, undefined);
+    assert.equal(S.without.v.seaState().hull, false);
+    // The sea's mask shape: under the sheet it reaches closer to the ship (margin 0, not SEA_RUN.hullMargin), so covers more.
+    const shape = (w) => w.sc.nodes.findLast((n) => n.kind === 'shape' && n.fills > 0);   // made last, with the sea
+    assert.ok(shape(S.with) && shape(S.without));
+    assert.ok(shape(S.with).area > shape(S.without).area, `${shape(S.with).area} > ${shape(S.without).area} px`);
+    const world = (w) => w.sc.nodes[PICTURE.layers.length + 1].fills;
+    assert.notEqual(world(S.with), world(S.without), 'with the sheet the world fills under the whole picture');
+    for (const w of Object.values(S)) w.v.destroy();
 });

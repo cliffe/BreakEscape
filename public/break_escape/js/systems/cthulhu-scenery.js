@@ -529,15 +529,22 @@ export const MARK_RECTS = MARK_STAMPS.map(([w, h, s]) => {
     return Int16Array.from(out);
 });
 
+/**
+ * Each chain's row offsets, eased so that no step lifts a mark more than 1 px: the lodge's chains are drawn for a field
+ * moving 2 px a step, and a few lift a mark 2 px in one step (it holds still there). Moving 1 px a step at rest, those
+ * would run a mark 1 px forwards; eased, it holds still instead (1 px off the sheet for the rest of that rise).
+ */
+const MARK_FY = MARK_CHAINS.map((ch) => { let p = ch.s[0][1] + 1; return Int8Array.from(ch.s.map((f) => (p = Math.max(f[1], p - 1)))); });
+
 /** The mark one cell shows at step n, or null: { x, y, stamp } relative to the water (y before the move aft). */
 export function seaMarkAt(ix, iy, n, R = SEA_RUN) {
     const st = n + ((hash(ix, iy * 5 + 1) * R.life) | 0), cyc = Math.floor(st / R.life), age = st - cyc * R.life;
     const cs = cyc * 1013 + ix * 7;
-    const ch = MARK_CHAINS[(hash(cs, iy * 5 + 2) * MARK_CHAINS.length) | 0];
+    const c = (hash(cs, iy * 5 + 2) * MARK_CHAINS.length) | 0, ch = MARK_CHAINS[c];
     if (age >= ch.s.length) return null;
     const f = ch.s[age];
     return { x: ix * R.cellW + (iy & 1) * (R.cellW >> 1) + ((hash(cs, iy * 5 + 4) * (R.cellW - 4)) | 0) - (ch.w >> 1) + f[0],
-        y: iy * R.cellH + ((hash(cs, iy * 5 + 6) * 4) | 0) + f[1], stamp: f[2] };
+        y: iy * R.cellH + ((hash(cs, iy * 5 + 6) * 4) | 0) + MARK_FY[c][age], stamp: f[2] };
 }
 
 /** Whether a cell's mark shows while a step is d px: every fourth row always, the rows between them thinned. */
@@ -577,11 +584,11 @@ export function drawSeaMarks(g, { n, off, d = 0, k = 0, x0, y0, x1, y1, rx, ry, 
             if (!seaRowShows(ix, iy, d, R)) continue;
             const st = n + ((hash(ix, iy * 5 + 1) * R.life) | 0), cyc = Math.floor(st / R.life), age = st - cyc * R.life;
             const cs = cyc * 1013 + ix * 7;
-            const ch = MARK_CHAINS[(hash(cs, iy * 5 + 2) * MARK_CHAINS.length) | 0];
+            const c = (hash(cs, iy * 5 + 2) * MARK_CHAINS.length) | 0, ch = MARK_CHAINS[c];
             if (age >= ch.s.length) continue;
             const f = ch.s[age], r = MARK_RECTS[f[2]];
             const x = ix * CW + (iy & 1) * (CW >> 1) + ((hash(cs, iy * 5 + 4) * (CW - 4)) | 0) - (ch.w >> 1) + f[0];
-            const y = iy * CH + ((hash(cs, iy * 5 + 6) * 4) | 0) + f[1] + off;
+            const y = iy * CH + ((hash(cs, iy * 5 + 6) * 4) | 0) + MARK_FY[c][age] + off;
             const sw = MARK_STAMPS[f[2]][0], sh = MARK_STAMPS[f[2]][1];
             if (x + sw <= x0 || x >= x1 || y + sh <= y0 || y >= y1) continue;   // off the area asked for
             if (rects && !inRects(rects, x, y, sw, sh, whole)) continue;
