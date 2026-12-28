@@ -969,8 +969,7 @@
     .mail-client .mail-composer .mail-blank { min-height: 40px; }
     .mail-client .mail-composer .mail-compose-blanks { margin-left: 92px; }
     .mail-client .mail-compose-send-bar .minigame-button { min-height: 40px; }
-    /* Create account starts below the header row, so the window's X stays clear; it scrolls itself. */
-    .mail-client .mail-create-panel { inset: 56px 4px 4px; gap: 4px; padding: 8px 12px; }
+    .mail-client .mail-create-panel { gap: 4px; padding: 8px 12px; }
 }
 /* Narrow and short: the folder row goes while a message is open (Back to list is in the pane). */
 @media (max-width: 767px) and (max-height: 500px) {
@@ -999,4 +998,13 @@
     .mail-client .mail-contacts-panel { overflow: hidden; }
     .mail-client .mail-contacts-list { overflow-y: auto; min-height: 0; }
     .mail-client .mail-contacts-list > .mail-more { bottom: 0; margin: 4px 0 0; }
+}
+
+@media (max-width: 1000px), (max-height: 500px) {
+    /* Create account and the send result start below the header row, so the window's X stays clear;
+       each scrolls itself. */
+    .mail-client .mail-create-panel,
+    .mail-client .mail-checklist { inset: 56px 4px 4px; }
+    /* A control that can't be used (under the send result) does not look as if it can. */
+    .mail-client .mail-toolbar > [inert] { opacity: 0.4; }
 }

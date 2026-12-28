@@ -228,3 +228,51 @@ test('m6: an open picker is placed again when the window changes size, and stops
     window.dispatchEvent(new window.Event('resize'));
     assert.equal(panel.style.height, '180px');
 });
+
+/** Give the composer a 667x375 phone's boxes: a 360 px high panel and a blank at `blankTop`. */
+function phoneBoxes(host, blankTop) {
+    window.matchMedia = () => ({ matches: true });
+    const proto = window.HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function () {
+        const [top, height] = this.classList.contains('mail-picker') ? [0, 360]
+            : this.classList.contains('mail-blank') ? [blankTop, 40] : [0, 0];
+        return { top, height, bottom: top + height, left: 0, right: 600, width: 600 };
+    };
+    Object.defineProperty(proto, 'scrollHeight', { configurable: true, get() { return this.classList.contains('mail-picker-list') ? 500 : 0; } });
+    return () => { proto.getBoundingClientRect = real; delete proto.scrollHeight; delete proto.scrollIntoView; delete window.matchMedia; };
+}
+
+test('on a phone the pick list never lies over its blank, above or below, after scrolling it into view', () => {
+    for (const blankTop of [80, 250]) {
+        const { composer, host } = make();
+        composer.chooseTemplate('pretext', 'pretext_sheet');
+        const blank = host.querySelector('.mail-blank[aria-haspopup]') || host.querySelector('.mail-blank');
+        const undo = phoneBoxes(host, blankTop);
+        const scrolls = [];
+        window.HTMLElement.prototype.scrollIntoView = function (o) { scrolls.push([this, o.block]); };
+        composer.optionsFor = () => [{ value: 'a', label: 'A' }];
+        composer.openPicker({ id: blank.dataset.slot }, blank);
+        const list = host.querySelector('.mail-picker-list');
+        const top = parseFloat(list.style.top), h = parseFloat(list.style.maxHeight);
+        composer._closePicker();
+        undo();
+        assert.deepEqual([scrolls[0][0] === blank, scrolls[0][1]], [true, 'center']);
+        assert.ok(top + h <= blankTop || top >= blankTop + 40, `list ${top}..${top + h} clear of blank at ${blankTop}`);
+        assert.ok(top >= 0 && top + h <= 360 && h > 100);
+    }
+});
+
+test('on a phone the where-to-look reply is scrolled to the middle, clear of the pinned foot', () => {
+    const { host } = make({ sets: { pretext: ['pretext_sheet'] }, globals: { se_intel_pierce_role: true } });
+    const blank = host.querySelector('.mail-blank[data-empty="true"]');
+    assert.ok(blank, 'an empty blank');
+    window.matchMedia = () => ({ matches: true });
+    const blocks = [];
+    window.HTMLElement.prototype.scrollIntoView = (o) => blocks.push(o.block);
+    blank.click();
+    delete window.HTMLElement.prototype.scrollIntoView;
+    delete window.matchMedia;
+    assert.deepEqual(blocks, ['center']);
+});
+

@@ -29,7 +29,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader, attachMoreBelow } from './mail-reader.js';
-import { MailComposer } from './mail-composer.js';
+import { MailComposer, smallWindow } from './mail-composer.js';
 import { registerOpenClient, notifyAccountCreated } from './mail-notification.js';
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
@@ -394,6 +394,8 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.mountCloseControl(bar, 'Close');
         root.appendChild(bar);
         this.toolbar = bar;
+        // Turning the phone changes whether Contacts covers the toolbar.
+        this.addEventListener(window, 'resize', () => { this._syncCovered(); this._syncTabs(); });
     }
 
     _folderButton(folder, label, iconName) {
@@ -416,7 +418,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         const unread = acct ? recountUnread(this.mailState, acct.mailbox) : 0;
         this._renderSwitcher();
         for (const [btn, folder] of [[this.inboxTab, 'inbox'], [this.sentTab, 'sent']]) {
-            const active = this.folder === folder;
+            const active = this.folder === folder && !this._contactsInPlace();
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         }
@@ -579,6 +581,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             if (this.switcher && this.account) this.switcher.value = this.account.id;
             return false;
         }
+        this._leavePanels();
         const hadCompose = this.composeOpen;
         // Keep the unsent draft across accounts where it still fits (R19 F19-1). A draft belongs to
         // the account it was written from (55): a carried copy left untouched is not carried back
@@ -749,6 +752,7 @@ export class MailClientMinigame extends SocialOverlayScene {
 
     setFolder(folder) {
         const next = folder === 'sent' ? 'sent' : 'inbox';
+        this._leavePanels();
         if (next === this.folder) return;
         this.folder = next;
         this.reader.selectedId = null;
@@ -794,6 +798,7 @@ export class MailClientMinigame extends SocialOverlayScene {
 
     openContacts() {
         if (this.contactsOpen || this.params.readOnly === true) return;
+        this.closeCreateAccount(false);
         this.contactsOpen = true;
         const panel = el('div', 'mail-contacts-panel');
         panel.setAttribute('role', 'dialog');
@@ -820,6 +825,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.root.appendChild(panel);
         this.contactsPanel = panel;
         this._syncCovered();
+        this._syncTabs();
         this._popContacts = this.pushLayer(() => this.closeContacts(), 'contacts');
         this.contactsBtn.setAttribute('aria-expanded', 'true');
         // 58: the list scrolls under a fixed title and Back, with the "More below" strip; focus
@@ -828,7 +834,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         back.focus?.({ preventScroll: true });
     }
 
-    closeContacts() {
+    closeContacts(restoreFocus = true) {
         if (!this.contactsOpen) return;
         this.contactsOpen = false;
         this._contactsMore?.destroy();
@@ -836,9 +842,16 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.contactsPanel?.remove?.();
         this.contactsPanel = null;
         this._syncCovered();
+        this._syncTabs();
         if (this._popContacts) { this._popContacts(); this._popContacts = null; }
         this.contactsBtn.setAttribute('aria-expanded', 'false');
-        this.contactsBtn.focus?.();
+        if (restoreFocus) this.contactsBtn.focus?.();
+    }
+
+    /** The toolbar stays in use beside Contacts and Create account: choosing from it leaves them. */
+    _leavePanels() {
+        this.closeCreateAccount(false);
+        this.closeContacts(false);
     }
 
     // ── compose (P1-E2) ────────────────────────────────────────────────────────
@@ -863,6 +876,7 @@ export class MailClientMinigame extends SocialOverlayScene {
      */
     openCompose(extra = {}) {
         if (this.composeOpen || !this.account || this._sendCapReached() || this.params.readOnly === true) return;
+        this._leavePanels();
         this.composeOpen = true;
         const social = this.social;
         // A judged follow-up does not reuse the unsent draft of a fresh message.
@@ -1239,19 +1253,29 @@ export class MailClientMinigame extends SocialOverlayScene {
         this._syncCovered();
     }
 
+    /** On a small screen Contacts takes the reader's place under the toolbar (css, 58). */
+    _contactsInPlace() {
+        return this.contactsOpen && smallWindow();
+    }
+
+    /** No folder is drawn as open while Contacts is shown in the reader's place. */
+    _syncTabs() {
+        for (const [btn, folder] of [[this.inboxTab, 'inbox'], [this.sentTab, 'sent']]) {
+            btn?.classList.toggle('active', this.folder === folder && !this._contactsInPlace());
+        }
+    }
+
     /**
-     * The contacts panel, composer and checklist are opaque panels over the toolbar and reader.
-     * While one is up, what is under it is inert so Tab never lands on a control the player
-     * cannot see (01 "Narrow screens": every control reachable in order).
+     * The composer, the checklist and (in a large window) the contacts panel are opaque panels over
+     * the toolbar and reader. While one is up, what is under it is inert so Tab never lands on a
+     * control the player cannot see (01 "Narrow screens": every control reachable in order). The
+     * window's X is never inert: it shuts the mail whatever is open.
      */
     _syncCovered() {
-        const covered = !!(this.contactsOpen || this.composeOpen || this.checklistPanel);
-        // The window's X is drawn above the composer (css), so while only the composer is up the
-        // rest of the toolbar is inert and the X is not: it closes the mail window.
-        const xOnly = !!this.composeOpen && !this.contactsOpen && !this.checklistPanel;
+        const covered = !!((this.contactsOpen && !this._contactsInPlace()) || this.composeOpen || this.checklistPanel);
         const bar = [...(this.toolbar?.children || [])].filter((n) => !n.classList.contains('se-overlay-close'));
-        for (const [node, off] of [[this.toolbar, covered && !xOnly], [this.reader?.root, covered],
-            ...bar.map((n) => [n, xOnly])]) {
+        for (const [node, off] of [[this.reader?.root, covered || this.contactsOpen],
+            ...bar.map((n) => [n, covered])]) {
             if (!node) continue;
             if (off) node.setAttribute('inert', ''); else node.removeAttribute('inert');
         }

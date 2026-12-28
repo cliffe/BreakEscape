@@ -29,3 +29,10 @@ test('the contacts, create-account and checklist panels still cover the X', () =
         assert.ok(m && Number(m[1]) > 4, panel);
     }
 });
+
+test('on small screens Create account and the send result start below the header row, and dead controls look it', () => {
+    const at = css.lastIndexOf('@media (max-width: 1000px), (max-height: 500px)');
+    const small = css.slice(at);
+    assert.match(small, /\.mail-client \.mail-create-panel,\s*\.mail-client \.mail-checklist \{ inset: 56px 4px 4px; \}/);
+    assert.match(small, /\.mail-client \.mail-toolbar > \[inert\] \{ opacity: 0\.4; \}/);
+});

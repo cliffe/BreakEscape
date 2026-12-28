@@ -212,6 +212,11 @@ export function isAddressValue(text) {
     return !!m && m.index === 0 && m[0].length === t.length;
 }
 
+/** A phone or a short window: the sizes where the mail's layout rules differ (mail-client-minigame.css). */
+export function smallWindow(win = typeof window !== 'undefined' ? window : null) {
+    return win?.matchMedia?.('(max-width: 1000px), (max-height: 500px)')?.matches === true;
+}
+
 /**
  * MI3: a short, key-order-free signature of a saved landing-page record (choices and score), so a
  * removal marker can tell the page it was made against from a page rebuilt since. Saved records
@@ -1582,15 +1587,17 @@ export class MailComposer {
                 // The reply sits right under the tapped blank and is scrolled into view, so the tap
                 // visibly does something where the player is looking (52).
                 btn.addEventListener('click', () => {
+                    // On a small screen 'nearest' leaves the reply under the pinned foot and its strip.
+                    const block = smallWindow(this.root.ownerDocument?.defaultView) ? 'center' : 'nearest';
                     if (stuckEl) {
                         stuckEl.open = true;
-                        stuckEl.scrollIntoView?.({ block: 'nearest' });
+                        stuckEl.scrollIntoView?.({ block });
                         return;
                     }
                     where.classList.add('mail-blank-nudge');
                     where.textContent = `Pin the evidence for "${blankLabel}" from your research first, then come back.`;
                     btn.after(where);
-                    where.scrollIntoView?.({ block: 'nearest' });
+                    where.scrollIntoView?.({ block });
                 });
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
                 // E3: one held option is no choice. Show it as fixed text. A bare "found" tag marks
@@ -1894,27 +1901,29 @@ export class MailComposer {
         this._picker = { panel, slot, anchor, off: () => win?.removeEventListener('resize', replace) };
         this._popPicker = this.opts.pushLayer?.(() => this._closePicker(true), 'blank-picker') || null;
         setActive(active);
-        list.focus?.();
+        list.focus?.({ preventScroll: true });
     }
 
     /**
      * Fix audit 3, 54: the composer scrolls, so a panel at inset 0 sat at the top of the content,
      * out of sight. The tapped blank is brought into view, the panel covers just the visible part
      * (the composer holds still while it is open), and the list opens under the blank, or over it
-     * when there is more room above. The bottom sheet of narrow screens (CSS align-items: flex-end)
-     * keeps its place.
+     * when there is more room above. On a small screen the list never lies over its blank: it takes
+     * the room on that side and scrolls inside itself. The bottom sheet of the phone frame in a large
+     * window keeps its place.
      */
     _placePicker(panel, list, anchor) {
         const root = this.root;
         if (!root || typeof root.getBoundingClientRect !== 'function') return;
-        anchor?.scrollIntoView?.({ block: 'nearest' });
+        const win = root.ownerDocument?.defaultView;
+        const small = smallWindow(win);
+        anchor?.scrollIntoView?.({ block: small ? 'center' : 'nearest' });
         root.classList.add('mail-picker-open');
         panel.style.top = `${root.scrollTop}px`;
         panel.style.bottom = 'auto';
         panel.style.height = `${root.clientHeight}px`;
-        const win = root.ownerDocument?.defaultView;
         const sheet = win?.getComputedStyle?.(panel).alignItems === 'flex-end';
-        if (sheet || !anchor?.getBoundingClientRect) return;
+        if ((sheet && !small) || !anchor?.getBoundingClientRect) return;
         const box = panel.getBoundingClientRect();
         const at = anchor.getBoundingClientRect();
         if (!box.height || !at.height) return;
@@ -1925,12 +1934,14 @@ export class MailComposer {
         const under = below >= natural || below >= above;
         // The whole list stays in view: as tall as it needs, up to the visible height, beside the
         // blank where it fits and slid up or down just enough where it does not.
-        const h = Math.max(0, Math.min(natural || box.height, box.height - gap * 2));
+        const room = small ? (under ? below : above) : box.height - gap * 2;
+        const h = Math.max(0, Math.min(natural || room, room));
         const want = under ? at.bottom - box.top + gap : at.top - box.top - gap - h;
-        const top = Math.max(gap, Math.min(want, box.height - h - gap));
+        const top = small ? want : Math.max(gap, Math.min(want, box.height - h - gap));
         list.classList.add('mail-picker-list--anchored');
-        list.style.maxHeight = `${Math.floor(box.height - gap * 2)}px`;
+        list.style.maxHeight = `${Math.floor(small ? h : box.height - gap * 2)}px`;
         list.style.top = `${Math.round(top)}px`;
+        if (sheet) { list.style.left = `${gap}px`; return; } // full width, from the CSS
         list.style.left = `${Math.max(gap, Math.min(at.left - box.left, box.width - Math.max(240, at.width) - gap))}px`;
         list.style.minWidth = `${Math.max(240, Math.round(at.width))}px`;
     }
