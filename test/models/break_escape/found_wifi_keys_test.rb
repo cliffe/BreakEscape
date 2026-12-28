@@ -70,6 +70,16 @@ module BreakEscape
       assert_equal [], game.found_wifi_keys_for_client
     end
 
+    test 'a key held by an account with no person behind it is never found; a person\'s is once given' do
+      holder = lambda do |id, key, **extra|
+        { 'id' => id, 'npcType' => 'person', 'itemsHeld' => [note("#{id}_note", "Wi-Fi: #{key}")] }.merge(extra.transform_keys(&:to_s))
+      end
+      data = scenario
+      data['rooms']['lobby']['npcs'] = [holder.call('len', KEY_A), holder.call('deskadmin', KEY_B, accountOnly: true)]
+      game = build_game(data, 'inventory' => %w[len_note deskadmin_note].map { |id| { 'id' => id, 'type' => 'notes1' } })
+      assert_equal [KEY_A], secrets(game)
+    end
+
     test 'a collected note is found through the server inventory' do
       game = build_game(scenario(objects: [note('n1', "Guest Wi-Fi: #{KEY_A}")]),
                         'inventory' => [{ 'id' => 'n1', 'type' => 'notes1' }])

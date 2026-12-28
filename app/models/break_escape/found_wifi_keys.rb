@@ -350,6 +350,7 @@ module BreakEscape
         walk_wifi_objects(room['objects'], out, room: room_id.to_s, locks: [], pc: nil)
         Array(room['npcs']).each do |npc|
           next unless npc.is_a?(Hash)
+          next if AccessIdentities.account_only?(npc) # no person to give the player what it holds
 
           Array(npc['itemsHeld']).each_with_index do |obj, i|
             next unless obj.is_a?(Hash)
