@@ -50,3 +50,9 @@ test('fold: the mark buttons show their words, and "View the debrief" is at leas
     assert.match(block, /\.ded-narrow \.ded-book-act \.ded-btn \{[^}]*min-height: 40px/);
     assert.match(block, /\.ded-narrow \.ded-book-act \{[^}]*position: sticky/);
 });
+
+test('the outcome page scrolls on every screen, wide ones too, so Finish stays in reach', () => {
+    const wide = book.slice(0, book.indexOf(`${B} .ded-body:has(> .ded-debrief) {`));
+    assert.match(rule('.ded-body:has(> .ded-debrief)'), /overflow-y: auto/);
+    assert.equal(wide.split('{').length, wide.split('}').length, 'the rule sits outside any media query');
+});

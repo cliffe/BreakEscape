@@ -409,6 +409,9 @@
     :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-row > .ded-book-who { grid-column: 1 / -1; min-height: 40px; }
 }
 
+/* the outcome page has no pages of its own to scroll, so on every screen its body does: five people's cards run past a laptop screen */
+:root .ded-root[data-casebook="book"] .ded-body:has(> .ded-debrief) { overflow-x: hidden; overflow-y: auto; }
+
 /* the fold's outcome page: the leather as its frame, the cards on it, a column on the right kept for the X (as the tabs'
    column in the book) so no line runs under it, and the page scrolls (the book's body does not: its pages do) */
 @media (max-width: 1000px), (max-height: 560px) {
