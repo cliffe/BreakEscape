@@ -51,7 +51,16 @@ export const OVERRIDABLE_KEYS = [
     // KO rule: searching a knocked-out member (accusation.searchBody)
     'searchLabel', 'searching', 'searchNothing', 'searchPockets',
     // KO4: a search of a cultist whose cells the player already holds
-    'searchKnown'
+    'searchKnown',
+    // the casebook as a book (casebook: "book"): the clue text's lead words and clauses, the tabs and the page words
+    'bookCertain', 'bookHearsay', 'bookTabAll', 'bookTabKey', 'bookTabQuests', 'bookTabPerson',
+    'bookTabCounts', 'bookNotYet', 'bookNotYetHow', 'bookCluesOf', 'bookCopies', 'bookInk', 'bookPencil', 'bookKeyIntro', 'bookNoCopies',
+    'bookCloseClue', 'bookNotYetAsk', 'bookMoreHeard', 'bookKeyGuilty', 'bookNotes',
+    'bookTruthClear', 'bookSummaryNamed', 'bookSummaryWrong', 'bookSummaryClear',
+    // the book's outcome page in a person's words: a why line that says no, a clue they did not have, and the heading over hearsay
+    'bookWhyNo', 'bookWhyNoClue', 'bookHeadingTold',
+    // the origin line of a clue (ENGINE_PLAN §4.4): how and where the player got it; <place> and <name> are scenario words
+    'originIn', 'originPhone', 'originEmail'
 ];
 
 const TABLE = {
@@ -132,6 +141,20 @@ const TABLE = {
     makeCall: 'Make the call',
     confirmCall: 'Confirm the call',
     goBack: 'Go back',
+    bookCloseClue: 'Close clue text',
+    // the line under the casebook when the call is made at the end (notesHowFinal); other cases keep notesLine
+    bookNotes: 'Your marks are only notes. You name everyone at the end.',
+    // the book's outcome page, in the key's words ("matched no profile" reads as jargon); each count shows only when there is one to count
+    bookTruthClear: 'The evidence says: <noun> (no line of the key fits them)',
+    bookSummaryNamed: 'Named rightly: <right_guilty> of <guilty total>',
+    bookSummaryWrong: 'Named, but no line of the key fits them: <wrong_guilty>',
+    bookSummaryClear: 'Rightly left alone: <right_clear>',
+    // the why line on the book's outcome page when a key line does not fit (whyNo elsewhere); <clause> is one or more clauses joined by "; "
+    bookWhyNo: '<profile>: no. <clause>.',
+    // a clue they did not have, in that line (a clue's own notClause wins); <label> as it reads mid-sentence
+    bookWhyNoClue: 'Nothing links them to the <label>',
+    // the outcome card's heading over hearsay about the person ("What you held" lists only what the player saw)
+    bookHeadingTold: 'What you were told',
     markEveryone: 'Mark every suspect first. Still undecided: <names>.',
     // first punch
     firstPunch: 'Knocking out a suspect counts as accusing them.',
@@ -231,6 +254,31 @@ const TABLE = {
     hearsayInked: 'Confirmed',
     hearsayStruck: 'Wrong',
     hearsayHeading: 'What you were told',
+    // the casebook as a book: a clue's text reads "<lead>: <text>. <source>." then the backed or proved-false clause.
+    // <by> is one or more sources joined by "; " (today's cases: "<label> found").
+    bookCertain: 'Certain',
+    bookHearsay: 'Hearsay',
+    bookTabAll: 'Everyone',
+    bookTabKey: 'Key',
+    bookTabQuests: 'Quests',
+    bookTabPerson: 'Person',
+    bookTabCounts: 'Counts',
+    bookNotYet: '<topic>: not yet known',
+    bookNotYetHow: 'Ask about it, or search their things',
+    // a case with no search (no accusation.searchBody): bookNotYetHow would hint at a move the player does not have
+    bookNotYetAsk: 'Ask about it, or look around',
+    bookMoreHeard: '<n> more heard: see their page',
+    bookCluesOf: '<found> of <total> clues',
+    bookCopies: 'x<n>',
+    bookInk: 'Ink: certain, you saw it',
+    bookPencil: 'Pencil: hearsay, someone told you',
+    bookKeyIntro: 'Someone fits when they match one whole line of the key.',
+    // the book's count of how many fit: no "x", which the key's lines use for copies in play
+    bookKeyGuilty: '<k> to find',
+    bookNoCopies: 'none in play',
+    originIn: ', in <place>',
+    originPhone: ', by phone',
+    originEmail: ', by email',
     // the debrief reads in the past tense: <text> is the item's reported-speech line, so it reads "Ada Quill says ... That was wrong."
     // (an item may carry its own `debriefText`, which ships with the reveal only, to say it in the past: "Harriet told you Delphine posts under her own name. She doesn't.")
     hearsayLie: '<text> That was wrong.',
