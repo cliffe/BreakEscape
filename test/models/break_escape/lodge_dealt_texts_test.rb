@@ -2,37 +2,61 @@
 
 require 'test_helper'
 
-# PQ 7c part 2: the lodge's online-presence texts (forum byline, directory lookup, portal profiles) are dealt from each
-# member's O cell. The authored text is neutral; the dealt text states the member's value and nothing about anyone else.
+# The lodge's dealt texts (topicClues.objectTexts on room objects, topicClues.postTexts on the members' portal) each state
+# the one clue dealt to their cell. The profile cards and bylines stay neutral in every deal.
 module BreakEscape
   class LodgeDealtTextsTest < ActiveSupport::TestCase
     PATH = Engine.root.join('scenarios/eh_lodge/scenario.json.erb')
-    # Only these two portal profiles state a dealt value (and grant its cell); the other three stay neutral (R4: a
-    # third portal read in the opening would settle a member before any step).
-    PROFILES = { 'lodge_item_30' => 'ded_l_quayle', 'lodge_item_33' => 'ded_l_wrona' }.freeze
-    NEUTRAL_PROFILES = %w[lodge_item_31 lodge_item_32 lodge_item_34].freeze
+    NEUTRAL_PROFILES = %w[lodge_item_30 lodge_item_31 lodge_item_32 lodge_item_33 lodge_item_34].freeze
+    BYLINES = %w[lodge_item_60 lodge_item_61].freeze
+    SUSPECTS = %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves].freeze
 
     def authored
       JSON.parse(BreakEscape::ScenarioBinding.render(File.read(PATH)))
     end
 
-    def dealt(seed)
-      game = Game.new(scenario_data: authored)
-      game.deal_deduction_case!(seed: seed)
-      game.scenario_data
+    def game_for(data, seed)
+      game = Game.new(scenario_data: data, player_state: {})
+      assert game.deal_topic_clues!(seed: seed), "seed #{seed}: eh_lodge is dealt"
+      game
     end
 
-    def forum_name(data, id)
-      DeductionDealer.find_by_id(data, id, skip: data.dig('social', 'deduction', 'roleSets', 'texts'))['text'][/Forum name: (.*)\./, 1]
+    # Any object with this id that has a text, a portal profile's cards included
+    def find(node, id)
+      case node
+      when Hash
+        return node if node['id'] == id && node.key?('text')
+
+        node.each_value { |v| (hit = find(v, id)) and return hit }
+      when Array
+        node.each { |v| (hit = find(v, id)) and return hit }
+      end
+      nil
     end
 
-    test 'the authored profile and byline texts are neutral' do
+    def topic(data)
+      data.dig('social', 'deduction', 'topicClues')
+    end
+
+    def dealt_clue(data, cell)
+      suspect, name, index = TopicObjectTexts.parse_cell(cell)
+      topic(data).dig('dealt', 'tiles', suspect, name, index)
+    end
+
+    test 'the authored profile and byline texts are neutral and no deal touches them' do
       data = authored
-      skip = data.dig('social', 'deduction', 'roleSets', 'texts')
-      PROFILES.each_key { |id| assert_equal 'see the forum records', DeductionDealer.find_by_id(data, id, skip: skip)['text'][/Forum name: (.*)\./, 1] }
-      NEUTRAL_PROFILES.each { |id| assert_equal 'not shown on the profile', DeductionDealer.find_by_id(data, id, skip: skip)['text'][/Forum name: (.*)\./, 1] }
-      assert_includes DeductionDealer.find_by_id(data, 'lodge_item_60', skip: skip)['text'], 'Posted by: the Chair of the Tidemark chapter.'
-      assert_includes DeductionDealer.find_by_id(data, 'lodge_item_61', skip: skip)['text'], 'see the record'
+      tc = topic(data)
+      NEUTRAL_PROFILES.each { |id| assert_equal 'not shown on the profile', find(data, id)['text'][/Forum name: (.*)\./, 1], id }
+      BYLINES.each do |id|
+        assert_not find(data, id)['text'].match?(/Quayle|Menon|Oduya|Wrona|Hargreaves/), "#{id}: the forum printout names a member"
+      end
+      fixed = NEUTRAL_PROFILES + BYLINES
+      assert_empty fixed & tc['objectTexts'].keys, 'a neutral text is also a dealt one'
+      before = fixed.to_h { |id| [id, find(data, id)['text']] }
+      (1..10).each do |seed|
+        dealt = game_for(authored, seed).scenario_data
+        fixed.each { |id| assert find(dealt, id)['text'] == before[id], "seed #{seed} #{id} moved with the deal" }
+      end
     end
 
     # The society is the Athenaeum now: no old name is left in anything the lodge can show, in either deal kind.
@@ -49,15 +73,18 @@ module BreakEscape
     end
 
     test 'no old society name is left in the dealt lodge, with one cultist or two' do
-      [1, 2].each do |count|
-        (1..10).each do |seed|
-          game = Game.new(scenario_data: authored)
-          game.deal_deduction_case!(seed: seed, range: [count, count])
-          data = game.scenario_data
-          assert_equal({ 'min' => count, 'max' => count }, data.dig('social', 'deduction', 'cultists'))
-          assert_equal [], old_name_paths(data), "#{count} cultist(s), seed #{seed}"
-        end
+      counts = []
+      (1..20).each do |seed|
+        game = game_for(authored, seed)
+        data = game.scenario_data
+        guilty = game.send(:deduction_suspects).count { |who| game.send(:deduction_guilty?, who) }
+        counts << guilty
+        assert_includes [1, 2], guilty, "seed #{seed}: cultists outside the range"
+        assert_equal [], old_name_paths(data), "seed #{seed}"
+        posts = TopicPostTexts.render(data, topic(data)['dealt'])
+        assert_equal [], old_name_paths(posts), "seed #{seed} posts"
       end
+      assert_equal [1, 2], counts.uniq.sort, 'both cultist counts turn up'
     end
 
     test 'no old society name is left in the lodge ink' do
@@ -68,57 +95,36 @@ module BreakEscape
 
     test 'a text whose target is missing fails closed' do
       data = authored
-      data.dig('social', 'deduction', 'roleSets', 'texts') << { 'id' => 'no_such_object', 'field' => 'text', 'member' => 'ded_l_quayle', 'slot' => 'O', 'mark' => 'x', 'clean' => { 'own_name' => 'y' } }
-      game = Game.new(scenario_data: data)
-      assert_raises(StandardError) { game.deal_deduction_case!(seed: 1) }
+      texts = topic(data)['objectTexts']
+      texts['no_such_object'] = texts.fetch('lodge_coat_quayle').deep_dup
+      kept = find(data, 'lodge_coat_quayle')['text']
+      game = Game.new(scenario_data: data, player_state: {})
+      assert_nil game.deal_topic_clues!(seed: 1)
+      assert_nil topic(game.scenario_data)['dealt']
+      assert find(game.scenario_data, 'lodge_coat_quayle')['text'] == kept, 'a text was written before the refusal'
+      assert_raises(TopicClues::BadConfig) { game.deal_topic_clues!(seed: 1, strict: true) }
     end
 
-    test 'every deal writes each text from the member\'s own O value' do
+    test 'every deal writes each object and portal text from the dealt clue' do
+      base = authored
+      objects = topic(base)['objectTexts']
+      posts = topic(base)['postTexts']
+      assert_equal SUSPECTS.size, posts.size, 'one portal post a member'
+      objects.each do |id, entry|
+        neutral = find(base, id)[entry['field'] || 'text']
+        assert_not entry['texts'].value?(neutral), "#{id}: the authored text already states a clue"
+      end
       (1..120).each do |seed|
-        data = dealt(seed)
-        deal = data.dig('social', 'deduction', 'roleSets', 'dealt')
-        PROFILES.each do |id, mem|
-          marked = DeductionDealer.cell_state(deal, mem, 'O') == :mark
-          name = forum_name(data, id)
-          assert_not_equal 'see the forum records', name, "seed #{seed} #{id} kept the neutral text"
-          assert_equal marked, !name.match?(/\A(none|Prof\. H\. Quayle|R\. Menon|D\. Oduya|Mei Lin Hargreaves)\z/), "seed #{seed} #{mem}: #{name}"
-          assert_equal 'none', name if (deal['clean'][mem] || {})['O'] == 'not_on_forum' && !marked
+        data = game_for(base.deep_dup, seed).scenario_data
+        objects.each do |id, entry|
+          text = entry['texts'][dealt_clue(data, entry['cell'])]
+          assert text && find(data, id)[entry['field'] || 'text'] == text, "seed #{seed} #{id}: not the dealt clue's text"
         end
-        skip = data.dig('social', 'deduction', 'roleSets', 'texts')
-        record = DeductionDealer.find_by_id(data, 'lodge_item_61', skip: skip)['text']
-        assert_equal DeductionDealer.cell_state(deal, 'ded_l_wrona', 'O') == :mark, record.include?('Below board'), "seed #{seed} directory: #{record}"
-        harg = DeductionDealer.find_by_id(data, 'lodge_item_46', skip: skip)['text']
-        assert_equal DeductionDealer.cell_state(deal, 'ded_l_hargreaves', 'O') == :mark, harg.include?('under a handle'), "seed #{seed} upload: #{harg}"
-        photo = DeductionDealer.find_by_id(data, 'lodge_item_18', skip: skip)['text']
-        assert_equal DeductionDealer.cell_state(deal, 'ded_l_hargreaves', 'W') == :mark, photo.include?('vestry reader'), "seed #{seed} photo: #{photo}"
-        cal = DeductionDealer.find_by_id(data, 'lodge_item_50', skip: skip)['text']
-        assert_equal DeductionDealer.cell_state(deal, 'ded_l_quayle', 'W') == :mark, cal.include?('vestry'), "seed #{seed} calendar: #{cal}"
-        byline = DeductionDealer.find_by_id(data, 'lodge_item_60', skip: skip)['text']
-        assert_equal DeductionDealer.cell_state(deal, 'ded_l_quayle', 'O') == :mark, byline.include?('as a handle'), "seed #{seed} byline: #{byline}"
-      end
-    end
-
-    test 'every deal writes Gwen\'s hatch printout from Oduya\'s own O value' do
-      (1..120).each do |seed|
-        data = dealt(seed)
-        deal = data.dig('social', 'deduction', 'roleSets', 'dealt')
-        printout = DeductionDealer.find_by_id(data, 'lodge_hatch_printout', skip: nil)['text']
-        state = DeductionDealer.cell_state(deal, 'ded_l_oduya', 'O')
-        assert_equal state == :mark, printout.include?('under a handle'), "seed #{seed} printout: #{printout}"
-        assert_equal state != :mark, printout.include?('her own name'), "seed #{seed} printout: #{printout}"
-        assert_no_match(/Quayle|Menon|Ravi|Wrona|Hargreaves|Mei Lin/, printout)
-      end
-    end
-
-    test 'every deal writes Kwame\'s card from Menon\'s own B value' do
-      (1..120).each do |seed|
-        data = dealt(seed)
-        deal = data.dig('social', 'deduction', 'roleSets', 'dealt')
-        card = DeductionDealer.find_by_id(data, 'lodge_kwame_menon_card', skip: nil)['text']
-        state = DeductionDealer.cell_state(deal, 'ded_l_menon', 'B')
-        assert_equal state == :mark, card.include?('Codex leaf'), "seed #{seed} card: #{card}"
-        assert_equal state != :mark, card.include?('hip flask'), "seed #{seed} card: #{card}"
-        assert_no_match(/Quayle|Oduya|Wrona|Hargreaves|Mei Lin/, card)
+        rendered = TopicPostTexts.render(data, topic(data)['dealt'])
+        posts.each do |id, entry|
+          text = entry['texts'][dealt_clue(data, rendered.fetch(id)['cell'])]
+          assert text && rendered[id]['text'] == text, "seed #{seed} #{id}: not the dealt clue's post"
+        end
       end
     end
   end

@@ -1,0 +1,12 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"quayle, topic mode: the story mark, greyed until found, then talked through once"},
+ {"talk":"quayle","knot":"hub","picks":[]},
+ {"said":["[choice] About something you found"],"notSaid":["[choice] Someone had your password reset"]},
+ {"set":{"tc_mark_ded_l_quayle":true}},
+ {"talk":"quayle","knot":"hub","picks":["password reset over the phone"]},
+ {"said":["staff number and my manager's name","ring me back on the number she has on file"]},
+ {"talk":"quayle","knot":"hub","reload":"page","picks":[]},
+ {"notSaid":["[choice] Someone had your password reset","[choice] About something you found"]},
+ {"maxRun":9}
+]}

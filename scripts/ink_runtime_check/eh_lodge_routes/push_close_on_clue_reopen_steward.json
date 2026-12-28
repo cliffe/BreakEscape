@@ -20,16 +20,16 @@
     "ticket",
     "anyway"
    ],
-   "closeOn": "pass the bag back"
+   "closeOn": "puts the bag by her chair"
   },
   {
    "facts": [
-    "lodge_oduya_o"
+    "lodge_ask_ded_l_hargreaves"
    ]
   },
   {
    "factWith": {
-    "lodge_oduya_o": {
+    "lodge_ask_ded_l_hargreaves": {
      "ded_l_steward_influence": 0
     }
    }

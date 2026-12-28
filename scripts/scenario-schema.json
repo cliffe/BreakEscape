@@ -288,8 +288,8 @@
     },
     "creditsTheme": {
       "type": "string",
-      "enum": ["safetynet", "cyber"],
-      "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. Each theme sets which visualiser modes are enabled."
+      "enum": ["safetynet", "cyber", "eldritch"],
+      "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. 'eldritch' (Eldritch Hacker) rolls the credits over a pixel-art night sea that ebbs with the music, headed by the mission name (or the credits entry's headerText), with no panels, stamps, map, ticker, matrix rain or logo. Each theme sets which visualiser modes are enabled."
     },
     "creditsOverlay": {
       "type": "object",
@@ -1189,9 +1189,22 @@
           "additionalProperties": false
         },
         "lampGreen": { "type": "string" },
+        "postLamps": {
+          "type": "object",
+          "description": "Opt-in (systems/post-lamps.js): a small pixel-art lamp drawn on each named post's object, lit green while that post helps (its lamps global equals lampGreen), unlit and dark otherwise. Each entry is the post's object id in the fight room, or { object, dx, dy } to move the lamp from the object's top centre (world px). Absent: no lamps.",
+          "properties": {
+            "sonar": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "lookout": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "engine": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "wheel": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "radio": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
         "callouts": {
           "type": "object",
-          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
+          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, respawn (the cycle starts again after a knock-out and Respawn), ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
           "properties": {
             "miss": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "sonar": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
@@ -1201,6 +1214,7 @@
             "hit1": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit2": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit3": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "respawn": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "ending_mist": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "ending_reform": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "ending_shut": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] }
@@ -1229,6 +1243,35 @@
             "horn": { "type": "string" },
             "splash": { "type": "string" },
             "masonry": { "type": "string" }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
+        "lost": {
+          "type": "object",
+          "description": "Opt-in: the lost ram, for a route with no fight. startEvent starts it (saving startedGlobal); in the room he rises, the ship rams him by herself and he stands; doneGlobal is then saved and endEvent sent once. None may name the fight's own events or globals (then it is off). A load with doneGlobal set does nothing, so a mission closing on endEvent also needs a game_loaded mapping on doneGlobal. Defaults: cthulhu_lost_start, cthulhu_lost, v_lost_started, v_lost_done, standing 4000 ms.",
+          "properties": {
+            "startEvent": { "type": "string" },
+            "endEvent": { "type": "string" },
+            "startedGlobal": { "type": "string" },
+            "doneGlobal": { "type": "string" },
+            "ms": {
+              "type": "object",
+              "properties": { "standing": { "type": "number", "minimum": 0 } },
+              "patternProperties": { "^_": {} },
+              "additionalProperties": false
+            },
+            "callouts": {
+              "type": "object",
+              "description": "Lines by key; each a string or { speaker, text }; a missing key is silent. Keys: run_up (the ship starts her run), hit (the impact), standing (he stands after the recoil).",
+              "properties": {
+                "run_up": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+                "hit": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+                "standing": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] }
+              },
+              "patternProperties": { "^_": {} },
+              "additionalProperties": false
+            }
           },
           "patternProperties": { "^_": {} },
           "additionalProperties": false
@@ -3254,6 +3297,7 @@
           "description": "Personal quests slice 5, server-side only (never in the public view). Accusation by fight for a `quests` case: wrongKoTriggersFinale is the owner's open call Q3 (default false: one wrong KO does not end the evening); minFightMs is the wait between the fight-start record and a settle; onLost the list a lost fight runs; finaleRoom the room go below unlocks.",
           "properties": {
             "wrongKoTriggersFinale": {"type": "boolean"},
+            "reportIn": {"type": "boolean", "description": "Default true. false: the mission has no Report in, so a report_in call is refused the same way every time and all_revealed is never the finale trigger."},
             "searchBody": {"type": "boolean", "description": "KO rule: a member's KO settles nothing until the player searches the body (a Search spot on the torso; the settle carries search: true). Only a beaten cultist's search earns their cells; an innocent's gives none. Needs a quests case; checked by DL11."},
             "minFightMs": {"type": "integer", "minimum": 0},
             "onLost": {"$ref": "#/definitions/socialDeductionActions"},
@@ -7109,7 +7153,8 @@
         },
         "lockType": {
           "type": "string",
-          "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble"]
+          "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble", "story"],
+          "description": "story: a door the story keeps shut (SK1). No key, code or tool opens it; the server refuses every unlock method. The tap shows only the door's lockedHint (required). Opened by an NPC with permission (unlockable, an unlockDoor mapping, an unlock_door tag), a flag reward or a deduction effect. Doors only."
         },
         "pickable": {
           "type": "boolean",
@@ -7178,6 +7223,22 @@
             "openSides": { "type": "array", "items": { "type": "string", "enum": ["north", "south", "east", "west"] }, "uniqueItems": true },
             "backdrop": { "type": "string", "minLength": 1 },
             "joinFeatherPx": { "type": "number", "minimum": 0 },
+            "surround": {
+              "type": "array",
+              "description": "At most 8 layers are drawn (the validator warns beyond that). Painted scenery beyond the open sides (systems/outdoor-surround.js), drawn behind every room at native size, listed back to front. x and y are tiles from the room's top-left (negative or fractional allowed). parallax 0 (default, fixed to the ground) to 0.3 (furthest): the layer shifts up to 48 px each way on whole pixels (a big room scales all its parallax values down to stay within that), so moving art needs 48 px spare on each edge. image is a preloaded texture key or an image() in an art set. Needs at least one open side.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "image": { "type": "string", "minLength": 1 },
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "parallax": { "type": "number", "minimum": 0, "maximum": 0.3 },
+                  "_comment": { "type": "string" }
+                },
+                "required": ["image", "x", "y"],
+                "additionalProperties": false
+              }
+            },
             "_comment": { "type": "string" }
           },
           "additionalProperties": false

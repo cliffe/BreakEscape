@@ -126,6 +126,24 @@ export function opaqueNear(sprite, worldX, worldY, alphaAt, slop = NPC_FIGURE_SL
 }
 
 /**
+ * A tap on a knocked-out person's drawing goes to them, not to someone standing beside them whose
+ * empty frame margin covers it (BT1). True: the standing person gives the tap up. False when the tap
+ * is on or near their own figure (both drawings: they keep it), when no body is drawn there (phones
+ * rely on the margin), for a hostile, and over a door.
+ *
+ * @param {?object} npc - the standing person's sprite
+ * @param {object} deps
+ * @param {function(): boolean} deps.bodyOnPixels - the tap is on a body's opaque pixels, exactly
+ * @param {function(object): boolean} deps.npcOnFigure - the tap is on or near their figure (opaqueNear)
+ * @param {function(object): boolean} deps.hostile
+ * @param {function(): boolean} deps.doorUnderTap
+ * @returns {boolean}
+ */
+export function standerYieldsToBody(npc, { bodyOnPixels, npcOnFigure, hostile, doorUnderTap }) {
+    return !!npc && !hostile(npc) && !npcOnFigure(npc) && bodyOnPixels() && !doorUnderTap();
+}
+
+/**
  * A sprite whose shorter displayed side is this many px or fewer, and whose longer side is no more
  * than SMALL_OBJECT_LONG_MAX_PX, gets the tap slop of an NPC figure.
  */

@@ -1,4 +1,4 @@
-// eh_lodge delta review R1: the vestry reader log's places, and (PQ 7e) that the favour warning is gone.
+// eh_lodge delta review R1: the vestry reader's log, and (PQ 7e) that the favour warning is gone.
 // Run with: bin/test-js test/js/lodge-delta-r1.test.mjs
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
@@ -16,16 +16,12 @@ const sc = JSON.parse(r.stdout);
 const inkPath = join(root, 'scenarios/eh_lodge/ink/ded_l_handler');
 const ink = readFileSync(`${inkPath}.ink`, 'utf8');
 
-test('vestry reader log: rows are located at the vestry door (not the log object), the source admits the vestry room', () => {
-    const src = sc.logSources.vestry_reader;
-    assert.deepEqual(src.where, { rooms: ['lodge_vestry'] });
+test('vestry reader: it opens the one door log, which admits the vestry room', () => {
     assert.ok(sc.rooms.lodge_vestry, 'the vestry room exists');
-    assert.ok(src.seedRows.length >= 2);
-    for (const row of src.seedRows) assert.deepEqual(row.where, { kind: 'door', id: 'lodge_vestry' }, row.id);
-    // the anomaly the minigame asks for is still a row of this source
-    const log = Object.values(sc.rooms).flatMap((rm) => rm.objects || []).find((o) => o.id === 'lodge_vestry_reader');
-    assert.equal(log.minigameData.logSource, 'vestry_reader');
-    assert.ok(src.seedRows.some((row) => row.id === log.minigameData.anomaly.rowId));
+    const reader = Object.values(sc.rooms).flatMap((rm) => rm.objects || []).find((o) => o.id === 'lodge_vestry_reader');
+    assert.equal(reader.minigameData.logSource, 'lodge_door_log');
+    assert.ok(sc.logSources.lodge_door_log.where.rooms.includes('lodge_vestry'));
+    assert.ok(sc.logSources.lodge_door_log.events.length >= 1, 'it has something to list');
 });
 
 test('favours are gone (PQ 7e): no favours config, no warning global, no favour knot or warning line in any member ink', () => {

@@ -135,7 +135,7 @@ test('only a screen with an X says how to reopen it, and a refusal says it again
     const h = open(trigger, { onGoBelow: async () => ({ ok: false }) });
     const note = doc.querySelector('.rite-note');
     assert.equal(note.textContent, RITE_STRINGS.later, trigger);
-    assert.match(note.textContent, /go below later from your handler's messages/);
+    assert.match(note.textContent, /carry on later from your handler's messages/);
     assert.ok(note.classList.contains('rite-later'));
     doc.querySelector('.rite-go').click();
     await tick();

@@ -4,6 +4,7 @@ module BreakEscape
   # EH signature slice 9: Kwame's card on Ravi is gated on the player holding the bar tab slip. The text is
   # withheld until then, a forged give is refused as "not found", and once the slip trigger has taken the slip
   # away the give is refused again.
+  # The real eh_lodge item went with topic mode (S5 staff); the synthetic cases still prove the give gate.
   class LodgeKwameGiveGateTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
@@ -64,18 +65,6 @@ module BreakEscape
       give
       assert_response :unprocessable_entity
       assert_includes response.body, "Item not found in scenario"
-    end
-
-    # Wiring in the real eh_lodge scenario (R1 m8): the synthetic cases above prove the mechanism, this proves the ids.
-    test 'the real eh_lodge scenario gates lodge_kwame_menon_card on holding lodge_bar_tab_slip, and that item is takeable in a room' do
-      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
-      npcs = data['rooms'].values.flat_map { |r| r['npcs'] || [] }
-      held = npcs.find { |n| n['id'] == 'ded_l_barman' }['itemsHeld'].find { |i| i['id'] == 'lodge_kwame_menon_card' }
-      assert_equal 'lodge_bar_tab_slip', held.dig('giveRequires', 'holding')
-      objects = data['rooms'].values.flat_map { |r| r['objects'] || [] }
-      need = objects.find { |o| o['id'] == 'lodge_bar_tab_slip' }
-      assert need, 'the item the give needs is not placed in any room'
-      assert need['takeable']
     end
   end
 end

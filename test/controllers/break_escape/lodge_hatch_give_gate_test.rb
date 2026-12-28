@@ -4,6 +4,7 @@ module BreakEscape
   # EH signature slice 8: Gwen's cloakroom printout is gated on the player holding the cloakroom ticket. The text is
   # withheld until then, a forged give is refused as "not found", and once the ticket trigger has taken the ticket
   # away the give is refused again.
+  # The real eh_lodge item went with topic mode (S5 staff); the synthetic cases still prove the give gate.
   class LodgeHatchGiveGateTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
@@ -64,18 +65,6 @@ module BreakEscape
       give
       assert_response :unprocessable_entity
       assert_includes response.body, "Item not found in scenario"
-    end
-
-    # Wiring in the real eh_lodge scenario (R1 m8): the synthetic cases above prove the mechanism, this proves the ids.
-    test 'the real eh_lodge scenario gates lodge_hatch_printout on holding lodge_cloak_ticket, and that item is takeable in a room' do
-      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
-      npcs = data['rooms'].values.flat_map { |r| r['npcs'] || [] }
-      held = npcs.find { |n| n['id'] == 'ded_l_steward' }['itemsHeld'].find { |i| i['id'] == 'lodge_hatch_printout' }
-      assert_equal 'lodge_cloak_ticket', held.dig('giveRequires', 'holding')
-      objects = data['rooms'].values.flat_map { |r| r['objects'] || [] }
-      need = objects.find { |o| o['id'] == 'lodge_cloak_ticket' }
-      assert need, 'the item the give needs is not placed in any room'
-      assert need['takeable']
     end
   end
 end

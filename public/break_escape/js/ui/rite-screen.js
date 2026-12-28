@@ -35,7 +35,7 @@ export const RITE_STRINGS = Object.freeze({
     restart: 'RESTART THE EVENING',
     restartAsk: 'Start the evening again? Everything you found tonight is lost, and the suspects change.',
     restartYes: 'Start again',
-    later: 'You can close this and go below later from your handler\'s messages.',
+    later: 'You can close this and carry on later from your handler\'s messages.',
     notYet: 'Not yet.',
     more: '\u25bc more below',
     offline: 'No signal. Try again.',
