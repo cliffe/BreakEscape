@@ -1,0 +1,172 @@
+{
+  "scenario_brief": "TEST: a keylogger on a plain-password PC.\n\nRowan's PC in the office asks for a password, and Rowan has no account anywhere. Clip the keylogger from your kit in behind the desk, then leave Rowan to it. They get up for coffee and for a rest in the kitchen; when they come back and type, the logger has it. All values are made up.",
+  "endGoal": "Engine test. Open Rowan's PC.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "office",
+  "officePresets": true,
+  "npcNeedsSeed": "test_plain_pc_keylogger",
+  "showPressingNeeds": true,
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "social": { "captures": { "revealSecret": true } },
+
+  "globalVariables": {
+    "logger_planted": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "catch_it",
+      "title": "Catch a password",
+      "description": "The PC wants a password only its owner types.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_rowan_pc", "title": "Open Rowan's PC", "type": "unlock_object", "targetObject": "rowan_pc", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "capture_log",
+      "id": "capture_log",
+      "name": "Capture log",
+      "sprite": "laptop1",
+      "takeable": true,
+      "holds": { "captures": true, "items": true },
+      "observations": "Your engagement device: captures are filed here."
+    },
+    {
+      "type": "usb",
+      "id": "kit_logger",
+      "name": "Hardware keylogger",
+      "sprite": "icon_deviceA",
+      "takeable": true,
+      "observations": "An inline keylogger. Clip it in behind Rowan's keyboard."
+    }
+  ],
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": { "west": "kitchen" },
+      "npcs": [
+        {
+          "id": "rowan",
+          "displayName": "Rowan Ashby",
+          "npcType": "person",
+          "position": { "x": 6, "y": 5 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "needsHome": "rowan_pc",
+          "needsKnownRooms": { "kitchen": ["caffeine", "rest"] },
+          "needsSpeed": 90,
+          "needs": {
+            "caffeine": { "decayPerMin": 40, "urgentAt": 40, "initial": 55 },
+            "rest": { "decayPerMin": 30, "urgentAt": 40, "initial": 80 }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "workstation_owner_returned:rowan_pc",
+              "condition": "globalVars.logger_planted",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "rowan_pc_password",
+                "roleLabel": "Test office, desk PC",
+                "kind": "credential",
+                "address": "rowan.ashby",
+                "host": "TEST-PC-07",
+                "note": "Recorded by the keylogger behind Rowan's desk as they signed back in.",
+                "secret": "Test-Rowan-Heron-4",
+                "proof": { "planted": "kit_logger", "on": "rowan_keyboard" }
+              }
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "rowan_pc",
+          "name": "Rowan's PC",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "Test-Rowan-Heron-4",
+          "showKeyboard": true,
+          "workstation": true,
+          "owner": "rowan",
+          "private": true,
+          "observations": "Rowan's desk PC. It asks for a password.",
+          "contents": [
+            {
+              "type": "text_file",
+              "id": "rowan_todo",
+              "name": "todo.txt",
+              "takeable": false,
+              "readable": true,
+              "text": "ROWAN'S PC (test)\n\nThe caught password worked."
+            }
+          ]
+        },
+        {
+          "type": "keyboard1",
+          "id": "rowan_keyboard",
+          "name": "Rowan's keyboard lead",
+          "position": { "x": 5, "y": 3 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The keyboard lead runs down behind Rowan's desk. A keylogger would clip in here.",
+          "requiresItem": "kit_logger",
+          "requiresItemHint": "You need the keylogger in hand.",
+          "requiresItemHintVariants": [
+            { "condition": "globalVars.logger_planted", "value": "Your keylogger is clipped in behind this desk." }
+          ],
+          "consumesItem": true,
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "logger_planted", "value": true }
+          ]
+        }
+      ]
+    },
+    "kitchen": {
+      "type": "room_break",
+      "door_sign": "Kitchen",
+      "connections": { "east": "office" },
+      "objects": [
+        {
+          "type": "coffee_station1",
+          "id": "kitchen_coffee",
+          "name": "Coffee machine",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "observations": "The office coffee machine."
+        },
+        {
+          "type": "leather_sofa1",
+          "id": "kitchen_sofa",
+          "name": "Sofa",
+          "position": { "x": 5, "y": 5 },
+          "takeable": false,
+          "observations": "A sofa someone has slept on before."
+        }
+      ]
+    }
+  }
+}
