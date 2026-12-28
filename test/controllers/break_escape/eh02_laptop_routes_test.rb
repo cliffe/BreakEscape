@@ -39,7 +39,7 @@ module BreakEscape
       end
 
       def pc_room
-        AccessIdentities.room_objects(data).find { |e| e[:object]['id'] == pc_id }[:room_id]
+        AccessIdentities.room_objects(data).find { |e| e[:object]['id'] == pc_id }[:room]
       end
 
       def owner_id
@@ -60,7 +60,7 @@ module BreakEscape
 
       def access_point
         AccessIdentities.room_objects(data).find do |e|
-          e[:object]['wifiAp'] == true && NetworkModel.network_of(e[:object], data['rooms'][e[:room_id]]) == host[:network]
+          e[:object]['wifiAp'] == true && NetworkModel.network_of(e[:object], data['rooms'][e[:room]]) == host[:network]
         end
       end
 
@@ -136,7 +136,7 @@ module BreakEscape
 
     # A fresh game standing by the access point, with the start items, having walked only the way there.
     def new_game(target)
-      room = target.access_point[:room_id]
+      room = target.access_point[:room]
       state = { 'currentRoom' => room, 'unlockedRooms' => path_to(target.data, room), 'encounteredNPCs' => [],
                 'globalVariables' => {},
                 'inventory' => Array(target.data['startItemsInInventory']).map(&:deep_dup) }
@@ -270,9 +270,10 @@ module BreakEscape
     end
 
     test '0 a session on a break-in PC lets the player search it from where they stand' do
-      skip 'needs the clue engine'
       self.class.targets.select { |t| %w[rhys_camera colin_finder].include?(t.pc_id) }.each do |target|
         game = new_game(target)
+        game.reload.deal_topic_clues!(seed: 1) # create_access_game stores the scenario undealt
+        game.save!
         open_session!(target, game)
         post deduction_breakin_game_url(game), params: { suspect: target.owner_id, topic: 'belongings' }, as: :json
         assert_response :success
