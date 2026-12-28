@@ -109,7 +109,6 @@ function fill(specs, width) {
 
 const many = (n) => Array.from({ length: n }, () => 'key');
 const itemPinned = (slots) => slots.filter(s => s.classList.contains(TRAY_ITEM_PIN_CLASS));
-const moreText = () => doc.getElementById('inventory-more')?.querySelector('.tray-more-count')?.textContent;
 
 test('trayItemPinCount: the cap, then the room, keeping one slot to scroll', () => {
     assert.equal(TRAY_MAX_ITEM_PINS, 2);
@@ -132,16 +131,6 @@ test('a full tray (844 px): the opted-in laptop picked up late is pinned right o
     container.scrollLeft = 10_000;
     settle(844);
     assert.ok(!lt.classList.contains('tray-under-hud'), 'scrolled to the end, the laptop is still shown');
-});
-
-test('the "+N" counts only the slots that scroll: the pinned laptop is never in it', () => {
-    fill(['notepad', 'phone', ...many(14), laptop()], 844);
-    // start = group + three pinned boxes; k whole pitches fit before the cue (44 + 4)
-    const k = Math.floor((844 - 48 - (GROUP + 3 * PITCH)) / PITCH);
-    assert.equal(moreText(), `+${14 - k}`);
-    fill(['notepad', 'phone', ...many(14), { type: 'laptop' }], 844);
-    const k0 = Math.floor((844 - 48 - (GROUP + 2 * PITCH)) / PITCH);
-    assert.equal(moreText(), `+${15 - k0}`, 'not opted in: the laptop scrolls and counts');
 });
 
 test('opt-in only: a laptop without trayPinned, or with it false, is not pinned', () => {

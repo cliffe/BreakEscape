@@ -510,10 +510,13 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         wrap.appendChild(h('p', { class: 'ob-back' }, this._link('All profiles', site.id)));
         wrap.appendChild(this._profileHeader(profile));
         const body = h('div', { class: 'ob-blocks' });
+        // Heard-of techniques: every post drawn on this profile has been read past
+        const heard = (post) => (typeof window !== 'undefined' ? window.heardTechniques : null)?.mentioned(post);
         // Access 9.2 C (plan 8.3): the feed posts revealed so far, newest first, then the authored ones
         // C3 (plan 4): each own post's thread under it, oldest first; a reply to a colleague is
         // listed on its replier's profile with a "Replied to" line and no thread
         for (const post of this._feedPosts(site.id, profile.person)) {
+            heard(post);
             if (typeof post.replyTo === 'string') {
                 body.appendChild(this._replyEntry({ person: profile.person, post }, true));
                 continue;
@@ -524,12 +527,12 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             const replies = this._feedReplies(post.id);
             if (replies.length) {
                 const thread = h('div', { class: 'ob-thread', 'aria-label': 'Replies' });
-                for (const r of replies) thread.appendChild(this._replyEntry(r, false));
+                for (const r of replies) { heard(r.post); thread.appendChild(this._replyEntry(r, false)); }
                 body.appendChild(thread);
             }
         }
-        for (const post of profile.posts || []) this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site);
-        for (const b of profile.blocks || []) this._addBlock(body, b, site);
+        for (const post of profile.posts || []) { heard(post); this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site); }
+        for (const b of profile.blocks || []) { heard(b); this._addBlock(body, b, site); }
         wrap.appendChild(body);
         return wrap;
     }

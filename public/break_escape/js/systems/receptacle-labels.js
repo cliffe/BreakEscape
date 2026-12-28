@@ -1,7 +1,8 @@
 /**
- * Floating labels for receptacles (ca16 M-1). While the tray holds an item that a nearby
- * receptacle accepts, the receptacle's `label` is drawn above its sprite, so "Put in <label>"
- * in the tray menu names something the player can see.
+ * Floating labels for receptacles (ca16 M-1). While the tray holds a droppable item, a nearby
+ * receptacle's `label` is drawn above its sprite, so "Put in <label>" in the tray menu names
+ * something the player can see. Every receptacle in reach is labelled, whatever it accepts: the
+ * menu offers each one for every droppable item, so neither marks the item that fits (review 1 M3).
  *
  * Two parts. The pure part (receptacleLabelTargets, labelAnchor) decides which receptacles
  * are labelled and where; the DOM part (createReceptacleLabels) keeps one small pixel-font
@@ -13,8 +14,8 @@ import { receptaclesInRange, receptacleBounds, clientBoxOf, cameraFactsOf } from
 export const LABEL_EXTRA_TILES = 3;
 
 /**
- * The receptacles to label: every one within its radius + LABEL_EXTRA_TILES of `feet` that
- * accepts at least one held droppable item, one entry per receptacle (nearest first). [] when nothing
+ * The receptacles to label: every one within its radius + LABEL_EXTRA_TILES of `feet`, while at
+ * least one held item is droppable, one entry per receptacle (nearest first). [] when nothing
  * is held, or none is near. Items are the tray's sprites (scenarioData.needsTag is the tag).
  *
  * @param {object|Array} roomObjects - window.rooms[roomId].objects
@@ -32,7 +33,7 @@ export function receptacleLabelTargets(roomObjects, feet, heldItems, extraTiles 
     }
     const byId = new Map();
     for (const tag of tags) {
-        for (const r of receptaclesInRange(roomObjects, feet, tag, extraTiles)) {
+        for (const r of receptaclesInRange(roomObjects, feet, tag, extraTiles, 0, { anyTag: true })) {
             if (!byId.has(r.id)) byId.set(r.id, r);
         }
     }

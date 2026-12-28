@@ -53,8 +53,14 @@ function setup({ reduced = false, casebook = true, optedIn = true, cards = CARDS
     const w = dom.window; const d = w.document;
     const rect = (l, t, wd, ht) => ({ left: l, top: t, width: wd, height: ht, right: l + wd, bottom: t + ht });
     if (casebook) {
-        const b = d.createElement('div'); b.id = 'hud-casebook-button'; d.body.appendChild(b);
-        b.getBoundingClientRect = () => rect(900, 10, 40, 40);
+        // the casebook's slot in the kit row
+        const b = d.createElement('div'); b.id = 'casebook-slot'; b.className = 'inventory-slot';
+        const item = d.createElement('img');
+        item.scenarioData = { type: 'case-file', minigameData: { mode: 'deduction' } };
+        b.appendChild(item);
+        d.getElementById('inventory-container').appendChild(b);
+        b.getBoundingClientRect = () => rect(640, 710, 40, 40);
+        w.inventory = { items: [item] };
     }
     d.getElementById('inventory-container').getBoundingClientRect = () => rect(300, 700, 400, 60);
     w.eventDispatcher = new Dispatcher();
@@ -174,7 +180,7 @@ test('three clues at once queue: one card at a time, in order, each after the pr
     assert.equal(s.api.pending(), 0);
 });
 
-test('a card holds, then flies into the casebook button on whole even pixels, shrunk to 25%, and the button pulses', () => {
+test('a card holds, then flies into the kit slot of the casebook on whole even pixels, shrunk to 25%, and the slot pulses', () => {
     const s = setup();
     s.emit('a1');
     const card = s.cardsNow()[0];
@@ -190,10 +196,10 @@ test('a card holds, then flies into the casebook button on whole even pixels, sh
     s.clk.advance(FLIGHT_MS / 2 - 1);
     const m = card.style.transform.match(/translate\((-?\d+)px, (-?\d+)px\) scale\(0.25\)/);
     assert.ok(m, card.style.transform);
-    // card centre (770,120), button centre (920,30)
-    assert.equal(Number(m[1]), 150); assert.equal(Number(m[2]), -90);
+    // card centre (770,120), slot centre (660,730)
+    assert.equal(Number(m[1]), -110); assert.equal(Number(m[2]), 610);
     assert.ok(Number(m[1]) % 2 === 0 && Number(m[2]) % 2 === 0);
-    assert.ok(s.d.getElementById('hud-casebook-button').classList.contains('clue-pulse'));
+    assert.ok(s.d.getElementById('casebook-slot').classList.contains('clue-pulse'));
     assert.equal(s.cardsNow().length, 0);
 });
 
@@ -203,7 +209,7 @@ test('flightPlan rounds to steps of 2px and never has zero steps', () => {
     assert.ok(p.steps >= 1);
 });
 
-test('reduced motion: no fly transform, the card fades in place and the button still pulses', () => {
+test('reduced motion: no fly transform, the card fades in place and the slot still pulses', () => {
     const s = setup({ reduced: true });
     s.emit('a1');
     const card = s.cardsNow()[0];
@@ -212,11 +218,11 @@ test('reduced motion: no fly transform, the card fades in place and the button s
     assert.ok(!card.classList.contains('clue-popup-fly'));
     assert.equal(card.style.transform, '');
     s.clk.advance(500);
-    assert.ok(s.d.getElementById('hud-casebook-button').classList.contains('clue-pulse'));
+    assert.ok(s.d.getElementById('casebook-slot').classList.contains('clue-pulse'));
     assert.equal(s.cardsNow().length, 0);
 });
 
-test('with no casebook button, the card flies to the inventory container', () => {
+test('with no casebook and no Bag button, the card flies to the inventory container', () => {
     const s = setup({ casebook: false });
     s.emit('a1');
     const card = s.cardsNow()[0];
@@ -224,6 +230,28 @@ test('with no casebook button, the card flies to the inventory container', () =>
     assert.ok(card.classList.contains('clue-popup-fly'));
     s.clk.advance(FLIGHT_MS);
     assert.ok(s.d.getElementById('inventory-container').classList.contains('clue-pulse'));
+});
+
+test('a casebook slot not on screen (scrolled out of the strip, or hidden): the card flies to the Bag button, else the tray', () => {
+    const away = [
+        (slot) => { slot.getBoundingClientRect = () => ({ left: 800, top: 710, width: 40, height: 40 }); },
+        (slot) => { slot.classList.add('tray-hidden'); },
+    ];
+    for (const move of away) {
+        for (const bagButton of [true, false]) {
+            const s = setup();
+            if (bagButton) {
+                const b = s.d.createElement('button'); b.id = 'inventory-bag-button';
+                s.d.getElementById('inventory-container').appendChild(b);
+            }
+            move(s.d.getElementById('casebook-slot'));
+            s.emit('a1');
+            s.clk.advance(HOLD_MS + FLIGHT_MS + 1);
+            const to = s.d.getElementById(bagButton ? 'inventory-bag-button' : 'inventory-container');
+            assert.ok(to.classList.contains('clue-pulse'));
+            assert.ok(!s.d.getElementById('casebook-slot').classList.contains('clue-pulse'));
+        }
+    }
 });
 
 test('X sends the card away early, and it still flies; the next card follows', () => {
@@ -314,7 +342,7 @@ test('M1: under --hud-zoom 2 the flight is divided by the zoom, so the card stil
     s.clk.advance(HOLD_MS + FLIGHT_MS);
     const m = card.style.transform.match(/translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(0.25\)/);
     assert.ok(m, card.style.transform);
-    assert.equal(Number(m[1]), 150 / 2); assert.equal(Number(m[2]), -90 / 2);
+    assert.equal(Number(m[1]), -110 / 2); assert.equal(Number(m[2]), 610 / 2);
 });
 
 test('M3: a card waits while a minigame or chat is open, and starts when it ends', () => {

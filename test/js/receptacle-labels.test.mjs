@@ -60,23 +60,23 @@ test('labels: shown within radius + 3 tiles while a matching item is held', () =
     assert.deepEqual(labels.receptacleLabelTargets(room, { x: 147, y: 100 }, [held('t')]), []);
 });
 
-test('labels: hidden when nothing is held, or the held item is not accepted or not droppable', () => {
+test('labels: hidden when nothing droppable is held; shown whatever the receptacle accepts (review 1 M3)', () => {
     const room = { r: rec('r', 120, 100, { label: 'R', accepts: ['t'] }) };
     const feet = { x: 100, y: 100 };
     assert.deepEqual(labels.receptacleLabelTargets(room, feet, []), []);
     assert.deepEqual(labels.receptacleLabelTargets(room, feet, undefined), []);
-    assert.deepEqual(labels.receptacleLabelTargets(room, feet, [held('other')]), []);
+    assert.deepEqual(ids(labels.receptacleLabelTargets(room, feet, [held('other')])), ['r']);
     assert.deepEqual(labels.receptacleLabelTargets(room, feet, [held('t', false)]), []);
     assert.deepEqual(ids(labels.receptacleLabelTargets(room, feet, [held('other'), held('t')])), ['r']);
 });
 
-test('labels: one entry per receptacle across several held items, nearest first; open receptacles take any item', () => {
+test('labels: one entry per receptacle across several held items, nearest first, accepted or not', () => {
     const room = {
         far: rec('far', 200, 100, { label: 'Far', accepts: ['t'] }),
         near: rec('near', 130, 100, { label: 'Near' }),
         no: rec('no', 140, 100, { label: 'No', accepts: ['z'] })
     };
-    assert.deepEqual(ids(labels.receptacleLabelTargets(room, { x: 100, y: 100 }, [held('t'), held('t'), held('q')])), ['near', 'far']);
+    assert.deepEqual(ids(labels.receptacleLabelTargets(room, { x: 100, y: 100 }, [held('t'), held('t'), held('q')])), ['near', 'no', 'far']);
 });
 
 test('labels: hidden and inactive receptacles are skipped', () => {

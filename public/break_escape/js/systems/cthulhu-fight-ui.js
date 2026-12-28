@@ -60,11 +60,11 @@ body.cthulhu-tray-aside #inventory-container > #player-hud-buttons::before { poi
 body.cthulhu-tray-aside #inventory-container.tray-overflows::before { clip-path: inset(0 0 0 var(--cthulhu-tray-group, 0px)); }
 /* The ending: the bottom HUD and its buttons fade out (the player can neither act nor be hurt) and come back with the
    calm view. Faded, nothing in them takes a tap. */
-body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #health-ui-container, body.cthulhu-hud-faded #inventory-more,
+body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #health-ui-container, body.cthulhu-hud-faded #bag-toast,
 body.cthulhu-hud-faded #inventory-gutter { opacity: 0 !important; transition: opacity 600ms ease; }
 body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #inventory-container *, body.cthulhu-hud-faded #health-ui-container,
-body.cthulhu-hud-faded #health-ui-container *, body.cthulhu-hud-faded #inventory-more, body.cthulhu-hud-faded #inventory-gutter { pointer-events: none !important; }
-body.cthulhu-hud-fadein #inventory-container, body.cthulhu-hud-fadein #health-ui-container, body.cthulhu-hud-fadein #inventory-more,
+body.cthulhu-hud-faded #health-ui-container *, body.cthulhu-hud-faded #bag-toast, body.cthulhu-hud-faded #inventory-gutter { pointer-events: none !important; }
+body.cthulhu-hud-fadein #inventory-container, body.cthulhu-hud-fadein #health-ui-container, body.cthulhu-hud-fadein #bag-toast,
 body.cthulhu-hud-fadein #inventory-gutter { transition: opacity 600ms ease; }
 /* Wide views: the strip ends short of the combat buttons (hud.css), which the fight hides; the filler carries the
    strip's own background on to the right edge, under Full ahead, taking no taps, and fades with the HUD. */
@@ -73,9 +73,9 @@ body.cthulhu-hud-faded #cthulhu-strip-fill { opacity: 0 !important; transition: 
 body.cthulhu-hud-fadein #cthulhu-strip-fill { transition: opacity 600ms ease; }
 @media (prefers-reduced-motion: reduce) {
   body.cthulhu-hud-faded #cthulhu-strip-fill, body.cthulhu-hud-fadein #cthulhu-strip-fill { transition: none; }
-  body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #health-ui-container, body.cthulhu-hud-faded #inventory-more,
+  body.cthulhu-hud-faded #inventory-container, body.cthulhu-hud-faded #health-ui-container, body.cthulhu-hud-faded #bag-toast,
   body.cthulhu-hud-faded #inventory-gutter, body.cthulhu-hud-fadein #inventory-container, body.cthulhu-hud-fadein #health-ui-container,
-  body.cthulhu-hud-fadein #inventory-more, body.cthulhu-hud-fadein #inventory-gutter { transition: none; }
+  body.cthulhu-hud-fadein #bag-toast, body.cthulhu-hud-fadein #inventory-gutter { transition: none; }
 }
 `;
 

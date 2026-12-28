@@ -2328,6 +2328,11 @@ module BreakEscape
       authorize @game if defined?(Pundit)
 
       result = @game.network_view(params[:foothold].presence&.to_s, hint: params[:hint].presence&.to_s)
+      # Names of techniques the player has heard of (ids from the browser; anything else is ignored).
+      if params.key?(:heard) && result[:status] == :ok && result[:body].is_a?(Hash)
+        heard = BreakEscape::NetworkModel.heard_techniques(@game.scenario_data, params[:heard])
+        result[:body][:heardTechniques] = heard if heard.any?
+      end
       render json: result[:body], status: result[:status]
     end
 
