@@ -1539,6 +1539,24 @@ export function ensureSideDoorBacking(sprite, roomIds = []) {
 }
 window.ensureSideDoorBacking = ensureSideDoorBacking;
 
+/**
+ * Make (once) the image under an open north or south doorway, for a style with `through` (createRoom cuts the room's
+ * tiles under a door, so an open frame shows the black canvas). It draws below any figure in the doorway, as an
+ * `underPlayer` door does, and lives on `sprite.sdBacking`, so the side backing's hide, show and destroy rules apply.
+ */
+export function ensureNsDoorBacking(sprite, parts) {
+    if (!sprite || sprite.sdBacking || sprite.visualSuppressed) return sprite?.sdBacking || null;
+    if (!parts?.through || !gameRef?.textures?.exists?.(parts.through) || !gameRef.add?.image) return null;
+    const img = gameRef.add.image(sprite.x, sprite.y, parts.through);
+    img.setOrigin?.(0.5, 0.5);
+    img.setDepth?.(sprite.y - TILE_SIZE - 8 - SIDE_DOOR_BACKING_DEPTH_GAP);
+    img.setVisible?.(sprite.visible !== false);
+    sprite.sdBacking = img;
+    sprite.once?.('destroy', () => { if (sprite.sdBacking) { sprite.sdBacking.destroy?.(); sprite.sdBacking = null; } });
+    return img;
+}
+window.ensureNsDoorBacking = ensureNsDoorBacking;
+
 /** A shared doorway opened: its registry entry goes (the animated door now stands there). */
 function releaseDoorwayVisual(props) {
     if (props?.shared) doorwayVisuals.delete(sharedDoorwayKey(props));
@@ -2975,6 +2993,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Play the opening animation
             animatedDoorSprite.play(parts.openAnim);
             bindCap(animatedDoorSprite);
+            ensureNsDoorBacking(animatedDoorSprite, parts);
 
             // Create door top sprite (6th frame) at high z-index
             doorTopSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
@@ -3005,6 +3024,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Set to frame 5 (open state) for N/S doors
             staticDoorSprite.setFrame(parts.staticOpenFrame);
             bindCap(staticDoorSprite);
+            ensureNsDoorBacking(staticDoorSprite, parts);
 
             // Create static door top sprite
             let staticDoorTopSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
