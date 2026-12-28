@@ -253,6 +253,86 @@ def broken_gangway(rng, img, planks, mud):
         draw.line(line, fill=(104, 96, 78, 255))
 
 
+def weed_clump(deck):
+    weed = deck.crop((10, 190, 26, 212))
+    out = Image.new('RGBA', weed.size)
+    for y in range(weed.height):
+        for x in range(weed.width):
+            r, g, b, a = weed.getpixel((x, y))
+            if g - r > 12:
+                out.putpixel((x, y), (r, g, b, a))
+    return out
+
+
+def basin_edges():
+    """Break the straight edges left round the basin: beside the gangway, along the deck line and above the wall."""
+    rng = random.Random(1228)
+    basin, deck, steps = sheet(BASIN), sheet(DECK), sheet(STEPS)
+    square = sheet(SQUARE)
+
+    # the hull's two square sides become torn plate and broken rock, interlocked
+    for y in range(0, 64):                                  # first lose the hull's ruled right-hand rim
+        for x in range(443, 448):
+            basin.putpixel((x, y), basin.getpixel((885 - x, y)))
+    plain = basin.copy()
+    for edge, reach in ((344, 14), (445, 9)):
+        lean = ragged(rng, 0, 64, -reach, reach, 4)
+        for y in range(0, 64):
+            cut = edge + lean[y]
+            for x in range(min(edge, cut), max(edge, cut)):
+                basin.putpixel((x, y), plain.getpixel((2 * edge - x - 1, y)))
+            shade(basin, cut, y, 0.45)
+            shade(basin, cut - 1, y, 0.7)
+    tip = ragged(rng, 64, 108, 0, 7, 3)                     # and the plate end below the wall is torn too
+    for i, y in enumerate(range(64, 108)):
+        for x in range(447 - tip[i], 448):
+            basin.putpixel((x, y), plain.getpixel((x + 24, y)))
+    torn = basin.copy()                                     # one more tear where the colour still stopped on a ruled line
+    lean = ragged(random.Random(448), 0, 64, -9, 9, 4)
+    for y in range(0, 64):
+        cut = 448 + lean[y]
+        for x in range(min(448, cut), max(448, cut)):
+            basin.putpixel((x, y), torn.getpixel((895 - x, y)))
+    clump = weed_clump(deck)
+    for xy in ((334, 40), (340, 8), (440, 30), (437, 4)):
+        basin.alpha_composite(clump, xy)
+
+    # silt lies in uneven tongues over the deck plates, down the whole line
+    mud = plain.crop((288, 164, 328, 204))
+    reach = ragged(rng, 60, 300, 34, 88, 7)     # the game hides the sheet's first 32 px, so start past them
+    for i, y in enumerate(range(60, 300)):
+        for x in range(reach[i]):
+            if x > reach[i] - 4 and (x + y) % 2:
+                continue
+            deck.putpixel((x, y), mud.getpixel((x % mud.width, y % mud.height)))
+    for xy in ((32, 70), (56, 96), (34, 150), (60, 206), (38, 232), (50, 268)):
+        deck.alpha_composite(clump, xy)
+
+    # one floor above the wall: lose the light rule along the basin's top edge, and let loose stone lie over the seam
+    seam = steps.height - OVERLAP
+    for y in range(3):
+        for x in range(98, basin.width):
+            basin.putpixel((x, y), basin.getpixel((x, y + 4)))
+    for y in range(1, 13):                                  # the game darkens rows 1 to 12 of a room: lift the mud to meet it
+        for x in range(98, basin.width):
+            r, g, b, a = basin.getpixel((x, y))
+            if abs(r - g) <= 6 and 0 <= g - b <= 8 and 60 < g < 100:
+                basin.putpixel((x, y), (round(r * 1.18), round(g * 1.18), round(b * 1.18), a))
+    stones = quay_blocks(square)
+    for n, x in enumerate((112, 150, 205, 238, 296, 476)):
+        stone = stones[n % 3].crop((2, 2, 2 + rng.choice((9, 12, 15)), 11))
+        for cx, cy in ((0, 0), (1, 0), (0, 1), (stone.width - 1, 0), (stone.width - 2, 0), (stone.width - 1, 1),
+                       (0, 8), (1, 8), (0, 7), (stone.width - 1, 8), (stone.width - 2, 8), (stone.width - 1, 7)):
+            stone.putpixel((cx, cy), (0, 0, 0, 0))
+        for y in range(stone.height):
+            for sx in range(stone.width):
+                shade(stone, sx, y, 0.75)
+        top = rng.randrange(3, 7)
+        steps.alpha_composite(stone, (x, seam - top))
+        basin.alpha_composite(stone.crop((0, top, stone.width, stone.height)), (x, 0))
+    return {BASIN: basin, DECK: deck, STEPS: steps}
+
+
 def square_hut():
     """The hut gets weathered sheet walls like its door front outside, and the step's planks run on indoors."""
     rng = random.Random(1010)
@@ -394,7 +474,7 @@ def thick_bulkhead():
 
 # (name, function); a later join paints on top of what earlier ones left
 JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls,
-         'deck_break': deck_break, 'thick_bulkhead': thick_bulkhead}
+         'deck_break': deck_break, 'thick_bulkhead': thick_bulkhead, 'basin_edges': basin_edges}
 
 
 # The doorless doorways (eh_gap*) are opaque crops of the owner room's sheet, drawn over it: cut them again from the
@@ -408,6 +488,10 @@ def gap_doors():
         out = Image.new('RGBA', (192, h))
         for i in range(6):
             out.paste(crop, (i * 32, 0))
+        if name == 'deck_side':                                 # a silted doorway, not a square of plate laid in the mud
+            mud = sheet(BASIN).crop((288, 164, 320, 196))
+            for i in range(6):
+                out.paste(mud, (i * 32, 0))
         out.save(os.path.join(ROOT, f'public/break_escape/assets/tiles/door_eh_gap_{name}.png'))
 
 
