@@ -25,7 +25,7 @@ export const triggerHasX = (t) => ['seal', 'last_bell', 'wrong_ko'].includes(t);
 export function openRiteScreen(opts) {
   const h = { open: true, isOpen: () => h.open, hasX: () => h.open, dropX: () => false,
     close: () => { if (!h.open) return; h.open = false; opts.onClose?.(); } };
-  globalThis.__riteOpens.push({ opts, h });
+  globalThis.__riteOpens.push({ opts, h, hostileAtOpen: globalThis.__hostileNow ? globalThis.__hostileNow() : [] });
   return h;
 }`)}'`);
 const RT = await import(dataUrl(runtimeSrc));
@@ -215,10 +215,11 @@ async function until(cond, what) {
         await new Promise((r) => setTimeout(r, 5));
     }
 }
-function riteSetup({ accuses, fighting = null, globals: g0 = {}, reply = OK } = {}) {
+function riteSetup({ accuses, fighting = null, globals: g0 = {}, reply = OK, fightCeilingMs } = {}) {
     globalThis.__riteOpens = [];
     const routes = [];
     const hostileSet = new Set();
+    globalThis.__hostileNow = () => [...hostileSet].sort();
     const turned = [];
     const attacked = [];
     const globals = { ...g0 };
@@ -271,9 +272,9 @@ function riteSetup({ accuses, fighting = null, globals: g0 = {}, reply = OK } = 
             return { ok: true };
         }
     };
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5, riteTimings: { settleMs: 10, retryMs: 10 } });
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5, riteTimings: { settleMs: 10, retryMs: 10, ...(fightCeilingMs ? { fightCeilingMs } : {}) } });
     return {
-        rt, routes, globals, turned, attacked,
+        rt, routes, globals, turned, attacked, hostileSet,
         opens: () => globalThis.__riteOpens,
         holdRite: (pr) => { riteHeld = pr; },
         answerConfirm: (v) => confirmAnswer(v),
@@ -347,7 +348,9 @@ for (const accuses of [undefined, 'target']) {
     });
 }
 
-test('fault B: a screen still opening counts as open; the held shot is mirrored when it closes', async () => {
+// (CF5, MAJOR 2) Rewritten: these two pinned the old rule, where a screen still waiting to open held the shot. Now only a
+// drawn screen holds it; a shot during the wait (the fetch, the question) lands as an ordinary shot at once.
+test('fault B: a screen still waiting to open holds nothing; the shot lands at once and closing replays nothing', async () => {
     const t = riteSetup();
     await t.load();
     let release;
@@ -355,31 +358,58 @@ test('fault B: a screen still opening counts as open; the held shot is mirrored 
     const p = t.rt.openRite({ trigger: 'wrong_ko' });
     await until(() => t.routes.includes('rite'), 'the rite fetch');
     const out = await t.rt.shot(BODY);
-    assert.equal(out.dropped, 'rite');
+    assert.equal(out.dropped, undefined, 'the gun fires as usual: flash, sound, damage');
+    assert.deepEqual(warned(t), ['ded_kow:ded_m', 'ded_kow:ded_t']);
+    assert.deepEqual(t.turned, ['ded_m'], 'the gun turns the target; the runtime the other member');
     release();
     const h = await p;
-    await settle();
     assert.ok(h && h.isOpen());
-    assert.deepEqual(t.turned, [], 'still held while the screen is up');
     h.close();
     await settle();
-    assert.deepEqual(sorted(t.turned), ['ded_m', 'ded_t']);
+    assert.deepEqual(t.turned, ['ded_m'], 'nothing held, so nothing replayed');
+    assert.deepEqual(t.attacked, ['ded_m']);
     t.rt.uninstall();
 });
 
-test('fault B: an open that comes to nothing ("Not yet") lets the held shot go at once', async () => {
+test('fault B: a shot while the "Look now?" question is up lands at once; "Not yet" adds nothing', async () => {
     const t = riteSetup();
     await t.load();
     const p = t.rt.openRite({ trigger: 'wrong_ko', ask: 'Look now?' });
     await until(() => t.asked(), 'the question');
     const out = await t.rt.shot(BODY);
-    assert.equal(out.dropped, 'rite');
-    assert.deepEqual(t.turned, []);
+    assert.equal(out.dropped, undefined);
+    assert.deepEqual(t.turned, ['ded_m']);
     t.answerConfirm(false);
     assert.equal(await p, null);
     await settle();
-    assert.deepEqual(sorted(t.turned), ['ded_m', 'ded_t']);
-    assert.deepEqual(sorted(t.attacked), ['ded_m', 'ded_t']);
+    assert.deepEqual(t.turned, ['ded_m']);
+    assert.deepEqual(t.attacked, ['ded_m']);
+    t.rt.uninstall();
+});
+
+test('fault B: a shot while the tide waits starts a fight; the two minutes count from the fill; at the cap the screen opens with no fight behind it and nothing saved', async () => {
+    const t = riteSetup({ fightCeilingMs: 300 });
+    await t.load();
+    let fight = false;
+    globalThis.window.playerInFight = () => fight;
+    let release;
+    t.holdRite(new Promise((r) => { release = r; }));
+    const filled = performance.now();
+    const p = t.rt.openRite({ trigger: 'tide' });
+    await until(() => t.routes.includes('rite'), 'the rite fetch');
+    const out = await t.rt.shot(BODY);
+    assert.equal(out.dropped, undefined, 'an ordinary shot');
+    t.hostileSet.add('ded_t'); // the gun turns the target
+    fight = true;              // and the fight is on, for good
+    release();
+    await settle();
+    assert.deepEqual(t.opens(), [], 'the live fight holds the tide screen');
+    const h = await p;
+    assert.ok(h && h.isOpen(), 'the screen opens at the cap');
+    assert.ok(performance.now() - filled >= 300, 'not before the ceiling, counted from the fill');
+    assert.equal(t.opens().length, 1);
+    assert.deepEqual(t.opens()[0].hostileAtOpen, [], 'no fight running behind the screen');
+    assert.equal(t.routes.filter((r) => r === 'settle').length, 0, 'nothing saved as a result');
     t.rt.uninstall();
 });
 

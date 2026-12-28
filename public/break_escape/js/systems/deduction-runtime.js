@@ -1841,7 +1841,7 @@ export function installDeductionRuntime({
             try { window.stateSync?.applyServerWrites?.({ serverGlobals: { [g]: answer.rounds } }); } catch (e) { /* the next sync carries it */ }
         }
         const members = targetOnly ? [] : body && body.members;
-        // Gun fault B: answered while the rite screen is up (or still opening). The round is the server's, but nothing
+        // Gun fault B: answered while the rite screen is drawn (not while it only waits to open). The round is the server's, but nothing
         // lands behind the screen: the answer is marked so the gun stays silent, and the accusations the server opened
         // are held. Going below drops them (the finale counts an open accusation only for a member knocked out); the X
         // and playing on mirrors them then, with the target turned hostile too, as he took no hit (releaseHeldShots).
@@ -1853,12 +1853,11 @@ export function installDeductionRuntime({
         return answer;
     }
     const heldShots = []; // { target, members } of shots answered behind the rite screen, until it closes
-    const riteUp = () => !!riteOpening || !!(riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen());
+    // Only while the screen is drawn (riteDrawn, set just before openRiteScreen): a shot during the wait for it to open
+    // (an idle wait, a fight holding the tide, a question) lands as an ordinary shot
+    const riteUp = () => riteDrawn || !!(riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen());
     function holdShot(target, members) {
         heldShots.push({ target, members: Array.isArray(members) ? [...members] : [] });
-        // An open still in flight may come to nothing ("Not yet", blocked for good): then nothing is up to wait for
-        const opening = riteOpening;
-        if (opening) Promise.resolve(opening).then(() => releaseHeldShots(), () => releaseHeldShots());
     }
     /** The rite screen is gone and the player plays on: each held shot's accusations are mirrored, once. */
     function releaseHeldShots() {
@@ -2511,6 +2510,7 @@ export function installDeductionRuntime({
     /** Open the rite screen (personal quests S6c). `trigger` decides whether it has an X (rite-screen.js). Resolves the handle or null. */
     let riteHandle = null;   // the open screen, so a second call returns it instead of stacking another
     let riteOpening = null;  // the open in flight, same reason
+    let riteDrawn = false;   // the screen is being drawn or is up: set just before openRiteScreen, cleared on every close path
     // Every trigger asked for while one open is in flight. A trigger with no X (the tide, all unmasked) outranks one with an X,
     // so a wrong-KO open waiting its turn is upgraded when the tide crosses before it shows, and the player cannot close it
     let riteWants = [];
@@ -2701,6 +2701,7 @@ export function installDeductionRuntime({
             const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display ?? scenario?.doom?.display, atRite, everyone: readG('pq_all_revealed') === true, goNote: deduction.strings?.goBelowNote, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
             // An accused still hostile counts as a fight left running even when none is reported (a capped or distant chaser)
             if (tideWanted() && fightCeilingOut() && (inLiveFight() || [...openAccusations.keys()].some((s) => hostileNow(s) && !koNow(s)))) calmFight();
+            riteDrawn = true;
             return openRiteScreen({
                 doc: doc || document,
                 view,
@@ -2716,6 +2717,7 @@ export function installDeductionRuntime({
                 confirm: window.gameConfirm,
                 // The go-below effects wait for the screen to close, so the scene is already running when doors open
                 onClose: () => {
+                    riteDrawn = false;
                     const tail = afterRiteClose; afterRiteClose = null;
                     if (tail) tail();
                     releaseHeldShots(); // a shot held behind the screen: dropped below, a fight on the X
@@ -2723,6 +2725,7 @@ export function installDeductionRuntime({
             });
         } catch (e) {
             console.warn('[deduction] rite screen failed:', e);
+            if (riteDrawn) { riteDrawn = false; Promise.resolve().then(() => releaseHeldShots()); } // nothing is up: a held shot plays on
             for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t);
             return null;
         }
