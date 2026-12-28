@@ -1425,7 +1425,9 @@
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_steward", "condition": "globalVars.pq_last_bell || globalVars.lodge_gone_below || globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_steward", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_steward", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_steward", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_steward_down"
         },
@@ -2304,7 +2306,9 @@
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.pq_last_bell || globalVars.lodge_gone_below || globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_menon_down"
         }
@@ -2856,7 +2860,9 @@
               "condition": "globalVars.tide_guest_warned && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale",
               "bark": "Mrs Tregear went out on the terrace for air an hour ago, and she's not come back in. Have you seen her?"
             },
-             { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.pq_last_bell || globalVars.lodge_gone_below || globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -3102,7 +3108,9 @@
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.pq_last_bell || globalVars.lodge_gone_below || globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_oduya_down"
         },
@@ -3286,7 +3294,9 @@
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.pq_last_bell || globalVars.lodge_gone_below || globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_wrona_down"
         }
@@ -4134,7 +4144,9 @@
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.pq_last_bell || globalVars.lodge_gone_below || globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_quayle_down"
         },
@@ -4299,7 +4311,9 @@
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.pq_last_bell || globalVars.lodge_gone_below || globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_hargreaves_down"
         }
@@ -4815,7 +4829,9 @@
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             <%# Late-evening hold: the tide clear above may not restart her after the bell, below or the close. Fires after it (list order). %>
-            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.pq_last_bell || globalVars.lodge_gone_below || globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ]
         }
       ],
