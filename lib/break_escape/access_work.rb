@@ -296,11 +296,37 @@ module BreakEscape
       end
     end
 
+    # places for the pace floors: a shared desk counts only for people who know its room (their
+    # home room, or a needsKnownRooms entry for the need), so one PC does not loosen everyone's floor
+    def pace_places(data, npc, need)
+      with_index(data) do
+        st = station(data, npc)
+        places(data, npc, need).select do |id|
+          o = object(data, id)
+          (st && st['id'] == id) || !desk?(data, o) || knows_room?(data, npc, need, object_index(data)[id][:room_id])
+        end
+      end
+    end
+
+    def knows_room?(data, npc, need, room_id)
+      known = npc.is_a?(Hash) && npc['needsKnownRooms'].is_a?(Hash) ? npc['needsKnownRooms'][room_id] : nil
+      Array(known).include?(need) || room_id == home_room(data, npc)
+    end
+
+    # As npc-needs.js _homeRoom: needsHome's room, else the needsHome object's, else the NPC's own
+    def home_room(data, npc)
+      home = npc.is_a?(Hash) ? npc['needsHome'] : nil
+      return home['room'] if home.is_a?(Hash) && home['room'].is_a?(String)
+
+      (home.is_a?(String) && object_index(data)[home]&.dig(:room_id)) ||
+        AccessIdentities.room_npcs(data).find { |e| e[:npc].equal?(npc) || e[:npc]['id'] == npc['id'] }&.dig(:room)
+    end
+
     # The NPC's shortest use time for a need over its places (and, for social_media with a
     # phone, the phone use); 20 seconds when it has none
     def shortest_use_seconds(data, npc, need)
       with_index(data) do
-        here = places(data, npc, need)
+        here = pace_places(data, npc, need)
         st = station(data, npc)
         # Sub-slice C (8.1): a social_media use at the own PC takes socialUse's time, not the PC's
         own = need == 'social_media' && st ? st['id'] : nil
@@ -371,10 +397,14 @@ module BreakEscape
       su = npc['socialUse'].is_a?(Hash) ? npc['socialUse']['restores'] : nil
       options = [su.is_a?(Numeric) ? su.to_f.clamp(0, 100) : SOCIAL_RESTORES]
       st = station(data, npc)
-      places(data, npc, 'social_media').each do |id|
+      pace_places(data, npc, 'social_media').each do |id|
         next if st && st['id'] == id
 
-        r = affordance(data, object(data, id))&.dig('restores')
+        obj = object(data, id)
+        r = affordance(data, obj)&.dig('restores')
+        # A shared desk with no restores is left out: counted as 0 it would take the floor to nothing
+        next if shared_desk_for?(data, obj, 'social_media') && !(r.is_a?(Numeric) && r.positive?)
+
         options << (r.is_a?(Numeric) ? r.to_f : 0)
       end
       restores = options.min * (1 - (jitter / 100))
