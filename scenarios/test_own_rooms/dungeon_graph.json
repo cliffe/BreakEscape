@@ -1,0 +1,118 @@
+{
+  "scenario": "test_own_rooms",
+  "start_room": "hall",
+  "nodes": [
+    {
+      "id": "door_amira_room",
+      "label": "Room 1<br/>Key lock<br/>own room",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "amira_room",
+      "label": "Room 1",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_ben_room",
+      "label": "Room 2<br/>Key lock<br/>own room",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "ben_room",
+      "label": "Room 2",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_cora_room",
+      "label": "Room 3<br/>Key lock<br/>own room",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "cora_room",
+      "label": "Room 3",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "room_1_key",
+      "label": "Room 1 Key",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_pick_kit",
+      "label": "Lock Pick Kit",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "room_3_key",
+      "label": "Room 3 Key",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_amira_room",
+      "to": "amira_room",
+      "soft": false
+    },
+    {
+      "from": "door_ben_room",
+      "to": "ben_room",
+      "soft": false
+    },
+    {
+      "from": "door_cora_room",
+      "to": "cora_room",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "room_1_key",
+      "soft": false
+    },
+    {
+      "from": "room_1_key",
+      "to": "door_amira_room",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "lock_pick_kit",
+      "soft": false
+    },
+    {
+      "from": "lock_pick_kit",
+      "to": "door_amira_room",
+      "soft": false
+    },
+    {
+      "from": "lock_pick_kit",
+      "to": "door_ben_room",
+      "soft": false
+    },
+    {
+      "from": "ben_room",
+      "to": "room_3_key",
+      "soft": false
+    },
+    {
+      "from": "room_3_key",
+      "to": "door_cora_room",
+      "soft": false
+    }
+  ]
+}
