@@ -11,6 +11,12 @@ module BreakEscape
   # author says the letter states it. A code the player must work out or put together is never
   # named, so it never appears.
   #
+  # A sign-in PC (lockType `login`) may carry the same field. Its code is the password of an account
+  # the PC admits, as that account signs in now: a note states the password it was written with, so
+  # once a desk reset has changed it the note lists nothing (neither the old value nor the new one).
+  # These codes are passwords; a pin or password lock's code is not, and a sign-in screen leaves it
+  # out (CapturedPasswords).
+  #
   # "Found" uses FoundWifiKeys' readers (carried, held, a fixed card the server kept in
   # wifiCardsSeen, a served text) but is stricter about notes: a note counts only when it quotes a
   # line of the named source that no unnamed source shares (code_source_read?), so a code copied
@@ -20,6 +26,7 @@ module BreakEscape
     extend ActiveSupport::Concern
 
     CODE_LOCK_TYPES = %w[pin password].freeze
+    LOGIN_LOCK_TYPE = 'login'
     CODE_FOUND_IN_KEY = 'codeFoundIn'
     # Bounds on what one authored lock may name (a hostile or mistaken scenario)
     MAX_CODE_SOURCES = 20
@@ -34,8 +41,9 @@ module BreakEscape
       code_found_in_locks.any? { |lock| lock[:lock_type] == 'pin' }
     end
 
-    # [{ value:, where:, lock_type: }], one per distinct code whose named source the player has
-    # found, in authored lock order. `where` is the source's name.
+    # [{ value:, where:, lock_type:, signin: }], one per distinct code whose named source the player
+    # has found, in authored lock order. `where` and `lock_type` come from the first lock that lists
+    # the code; `signin` is true when any sign-in PC lists it, in whichever order the locks come.
     def found_codes_for_client
       locks = code_found_in_locks
       return [] if locks.empty?
@@ -43,27 +51,37 @@ module BreakEscape
       noted = noted_texts
       held_ids = held_item_ids
       sources = wifi_text_sources
-      seen = Set.new
+      by_code = {}
       locks.each_with_object([]) do |lock, out|
-        code = lock[:code]
-        next if seen.include?(code)
+        current_lock_codes(lock).each do |code|
+          row = by_code[code]
+          next if row && (row[:signin] || lock[:lock_type] != LOGIN_LOCK_TYPE)
 
-        src = sources.find do |s|
-          s[:item_id] && lock[:sources].include?(s[:item_id]) && s[:text].include?(code) &&
-            code_source_read?(s, code, lock[:sources], sources, noted, held_ids)
+          src = sources.find do |s|
+            s[:item_id] && lock[:sources].include?(s[:item_id]) && s[:text].include?(code) &&
+              code_source_read?(s, code, lock[:sources], sources, noted, held_ids)
+          end
+          next unless src
+
+          if row
+            row[:signin] = true
+          else
+            by_code[code] = { value: code, where: src[:where], lock_type: lock[:lock_type],
+                              signin: lock[:lock_type] == LOGIN_LOCK_TYPE }
+            out << by_code[code]
+          end
         end
-        next unless src
-
-        seen << code
-        out << { value: code, where: src[:where], lock_type: lock[:lock_type] }
       end
     end
 
     # { source object id => [codes] } for the wifiCardsSeen merge: a fixed card named by some
-    # lock's codeFoundIn is kept once looked at, when its text holds that lock's code.
+    # lock's codeFoundIn is kept once looked at, when its text holds that lock's code. For a
+    # sign-in PC, any password an admitted account has or is given by a desk: the card is only
+    # recorded as seen here; what it lists is decided at read time.
     def code_cards_in(scenario)
       code_found_in_locks(scenario).each_with_object({}) do |lock, out|
-        lock[:sources].each { |id| (out[id] ||= []) << lock[:code] }
+        codes = lock[:code] ? [lock[:code]] : lock[:accounts].flat_map { |npc| login_note_passwords(npc) }
+        lock[:sources].each { |id| (out[id] ||= []).concat(codes) }
       end
     end
 
@@ -87,9 +105,27 @@ module BreakEscape
       lines.any? && noted.any? { |t| lines.any? { |line| t.include?(line) } }
     end
 
+    # The codes a lock gives now: a pin or password lock's `requires`; for a sign-in PC, the
+    # password each admitted account signs in with now (as POST /login reads it).
+    def current_lock_codes(lock)
+      return [lock[:code]] if lock[:code]
+
+      lock[:accounts].filter_map do |npc|
+        value = resets_held? ? effective_password(npc) : npc.dig('creds', 'password')
+        value if value.is_a?(String) && !value.strip.empty?
+      end.uniq
+    end
+
+    def login_note_passwords(npc)
+      creds = npc['creds'].is_a?(Hash) ? npc['creds'] : {}
+      [creds['password'], creds['resetPassword']].select { |v| v.is_a?(String) && !v.strip.empty? }
+    end
+
     # [{ code:, lock_type:, sources:, target_type:, target_id: }] for every pin or password lock
-    # with a nonblank `requires` and at least one named source. Memoised for the game's own
-    # scenario only; the sync path passes the stored scenario in.
+    # with a nonblank `requires` and at least one named source, and
+    # [{ code: nil, lock_type: 'login', accounts: [npc], ... }] for every sign-in PC with a named
+    # source and an admitted account that has a password. Memoised for the game's own scenario
+    # only; the sync path passes the stored scenario in.
     def code_found_in_locks(scenario = nil)
       return build_code_found_in_locks(scenario) if scenario
 
@@ -99,36 +135,46 @@ module BreakEscape
     def build_code_found_in_locks(scenario)
       out = []
       rooms = scenario.is_a?(Hash) && scenario['rooms'].is_a?(Hash) ? scenario['rooms'] : {}
+      accounts = self.class.scenario_room_npcs(scenario).select { |npc| self.class.account_holder?(npc) }
       rooms.each do |room_id, room|
         next unless room.is_a?(Hash)
 
-        add_code_lock(out, room, 'door', room_id.to_s)
-        walk_code_locks(room['objects'], out)
+        add_code_lock(out, room, 'door', room_id.to_s, [])
+        walk_code_locks(room['objects'], out, accounts)
       end
       out
     end
 
-    def walk_code_locks(list, out)
+    def walk_code_locks(list, out, accounts)
       Array(list).each do |obj|
         next unless obj.is_a?(Hash)
 
-        add_code_lock(out, obj, 'object', obj['id'])
-        walk_code_locks(obj['contents'], out)
+        add_code_lock(out, obj, 'object', obj['id'], accounts)
+        walk_code_locks(obj['contents'], out, accounts)
       end
     end
 
-    def add_code_lock(out, hash, target_type, target_id)
-      return unless hash.key?(CODE_FOUND_IN_KEY) && CODE_LOCK_TYPES.include?(hash['lockType'])
+    def add_code_lock(out, hash, target_type, target_id, accounts)
+      return unless hash.key?(CODE_FOUND_IN_KEY)
+
+      login = target_type == 'object' && AccessIdentities.login_pc?(hash)
+      return unless login || CODE_LOCK_TYPES.include?(hash['lockType'])
+
+      sources = Array(hash[CODE_FOUND_IN_KEY]).first(MAX_CODE_SOURCES).select { |id| id.is_a?(String) && !id.empty? }
+      return if sources.empty?
+
+      entry = { sources: sources, target_type: target_type, target_id: target_id.is_a?(String) ? target_id : nil }
+      if login
+        admitted = accounts.select { |npc| CredentialModel.pc_admits_account?(hash, npc) && login_note_passwords(npc).any? }
+        out << entry.merge(code: nil, lock_type: LOGIN_LOCK_TYPE, accounts: admitted) if admitted.any?
+        return
+      end
 
       code = hash['requires']
       code = code.to_s if code.is_a?(Integer)
       return unless code.is_a?(String) && !code.strip.empty?
 
-      sources = Array(hash[CODE_FOUND_IN_KEY]).first(MAX_CODE_SOURCES).select { |id| id.is_a?(String) && !id.empty? }
-      return if sources.empty?
-
-      out << { code: code, lock_type: hash['lockType'], sources: sources,
-               target_type: target_type, target_id: target_id.is_a?(String) ? target_id : nil }
+      out << entry.merge(code: code, lock_type: hash['lockType'])
     end
   end
 end

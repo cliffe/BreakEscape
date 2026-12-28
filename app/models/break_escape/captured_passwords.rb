@@ -45,11 +45,18 @@ module BreakEscape
     # route ({ foothold: } / { from: } / { relay: true } / nil); `pin_length` an optional PIN length
     # the pad already shows; `account` the username chosen on a sign-in screen, which `available`
     # alone uses. Each row: { id:, value:, source:, where:, owner?:, network? }.
+    #
+    # A sign-in screen leaves out a found code that only a door, drawer, safe or other pin or
+    # password lock gives (judged by the lock, never by the value), unless the player holds the same
+    # value from another source. It is dropped before the row cap and before `available`, so the
+    # answer is the one the player would get if that code did not exist.
     def captured_passwords_for_client(screen:, target: nil, type: nil, route: nil, hints: false, pin_length: nil,
                                       account: nil)
       rows = captured_password_rows
+      rows = rows.reject { |r| r[:lock_only] } if screen == 'signin'
+      rows = rows.first(MAX_ROWS)
       rows = rows.select { |r| pin_row?(r[:value], pin_length) } if screen == 'pin'
-      answer = { rows: rows.map { |r| r.except(:account_ids) } }
+      answer = { rows: rows.map { |r| r.except(:account_ids, :lock_only) } }
       answer[:available] = captured_password_available?(screen, target, type, route, rows, account) if hints
       answer
     end
@@ -57,7 +64,9 @@ module BreakEscape
     private
 
     # Whether the mission could ever list a text password: captures it reveals, a crackable account,
-    # a desk reset, a keyed Wi-Fi network, a found code or a registry password.
+    # a desk reset, a keyed Wi-Fi network, a found code (a sign-in PC's codeFoundIn included, so a
+    # mission whose only source is a sign-in note gets { text: true, pin: false }, as every such
+    # mission does) or a registry password.
     def captured_passwords_text_possible?
       return true if found_codes_possible? || wifi_keys_possible?
       return true if reveal_capture_secret? && declared_capture_target_ids.any?
@@ -79,26 +88,29 @@ module BreakEscape
 
     # Every held password, one row per distinct value, in this order: captured, cracked, reset,
     # landing-page captures, Wi-Fi keys, registry passwords, found codes. The first source of a
-    # value gives its `where`; its owner is kept when any source names one.
+    # value gives its `where`; its owner is kept when any source names one. Not capped here (the
+    # caller caps after the screen's filter). `lock_only` (never served) is true while every source
+    # of the value is a pin or password lock's found code.
     def captured_password_rows
       secrets = capture_secrets_for_client
       out = []
       by_value = {}
-      add = lambda do |value, source, where, owner: nil, network: nil, account_id: nil|
+      add = lambda do |value, source, where, owner: nil, network: nil, account_id: nil, lock_only: false|
         next unless value.is_a?(String) && !value.empty?
 
         row = by_value[value]
         if row
           row[:owner] ||= owner if owner
           row[:account_ids] << account_id if account_id
+          row[:lock_only] &&= lock_only
           next
         end
-        next if out.size >= MAX_ROWS
 
         row = { id: captured_password_id(source, value), value: value, source: source, where: captured_where(where) }
         row[:owner] = owner if owner
         row[:network] = network if network
         row[:account_ids] = account_id ? [account_id] : []
+        row[:lock_only] = lock_only
         by_value[value] = row
         out << row
       end
@@ -142,7 +154,7 @@ module BreakEscape
         add.call(r[:value], 'found', r[:where], owner: r[:owner], account_id: r[:account_id])
       end
 
-      found_codes_for_client.each { |c| add.call(c[:value], 'found', c[:where]) }
+      found_codes_for_client.each { |c| add.call(c[:value], 'found', c[:where], lock_only: !c[:signin]) }
       out
     end
 
