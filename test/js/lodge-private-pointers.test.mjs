@@ -75,8 +75,9 @@ test('the server marks each public source when a cell only that source gives is 
     for (const [key, cell] of Object.entries(EARNED_BY)) {
         const setters = Object.keys(onEarn).filter((c) => onEarn[c].some((a) => a.type === 'set_global' && a.key === key && a.value === true));
         assert.deepEqual(setters, [cell], key);
-        // A public source can be read without breaking in: the cell has a route of its own.
-        assert.ok(scenario.social.intelFacts[cell].deduction.routes.length > 0, `${key}: ${cell} has no route`);
+        // A public source can be read without opening anybody's bag: a route of its own, or a text the rail shows on sight.
+        const onSight = Object.values(scenario.social.deduction.topicClues.objectTexts).some((t) => t.cell === cell && t.inSight === true);
+        assert.ok(onSight || scenario.social.intelFacts[cell].deduction.routes.length > 0, `${key}: ${cell} has no route`);
     }
 });
 
