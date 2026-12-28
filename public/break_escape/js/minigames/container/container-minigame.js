@@ -2476,9 +2476,7 @@ export class ContainerMinigame extends MinigameScene {
             const icon = document.createElement('div');
             icon.className = 'desktop-icon';
             if (this._laptopFresh?.has(item.id)) icon.classList.add('laptop-app-new');
-            // A stable hook for the tutorial's highlight (tutorial-casebook.js targetFor)
-            if (typeof item.laptopApp?.kind === 'string') icon.dataset.laptopApp = item.laptopApp.kind;
-
+            
             const iconImg = document.createElement('img');
             iconImg.className = 'desktop-icon-image';
             iconImg.src = item.iconImage || (this.laptopDesktop && window.laptopApps?.iconFor?.(item)) || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item, inventoryImageKey));
@@ -2501,7 +2499,8 @@ export class ContainerMinigame extends MinigameScene {
             // A mapped share (4.5) opens as a folder fetched from the server, never through
             // handleObjectInteraction or POST /unlock
             if (this.laptopDesktop && window.laptopApps?.isApp?.(item)) {
-                // A laptop app (laptop-apps.js): opens its screen, and its X comes back here
+                // A laptop app (laptop-apps.js): opens its screen, and its X comes back here.
+                // data-laptop-app is also the tutorial's highlight hook (tutorial-casebook.js targetFor)
                 icon.dataset.laptopApp = item.laptopApp.kind;
                 icon.addEventListener('click', () => this.openLaptopApp(item));
             } else if (item.type === 'network_share') {
