@@ -977,3 +977,12 @@
     }
     .pin-minigame-message-float.wrong { color: #ff8a8a; border-color: #ff8a8a; }
 }
+
+/* The Captured passwords button's row (css/captured-passwords.css), only on pads of missions where a PIN can be found.
+   It is as tall as the button before the button arrives. Sideways it goes down the left column with the other rows. */
+.pin-minigame-captured-row {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+}

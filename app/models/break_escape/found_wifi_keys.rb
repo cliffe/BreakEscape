@@ -118,7 +118,8 @@ module BreakEscape
     end
 
     # The sync merge of wifiCardsSeen ({ objectId => true }, grow-only): keeps an id only when it
-    # is a fixed card (in view) whose text holds a Wi-Fi key, in a room the server has served,
+    # is a fixed card (in view) whose text holds a Wi-Fi key, or a lock's code that the lock's
+    # codeFoundIn names this card for (FoundCodes), in a room the server has served,
     # outside any locked container or inside one it opened, and on a PC only with its session.
     # Anything else is dropped without a word. Runs on the sync path's narrow row, so the
     # scenario is passed in.
@@ -132,7 +133,11 @@ module BreakEscape
       return if ids.empty?
 
       psks = wifi_psks_in(scenario)
-      return if psks.empty?
+      # Found codes (FoundCodes) share this record: a fixed card a lock's codeFoundIn names is kept
+      # too, so a mission with no Wi-Fi still keeps the card its PIN is written on. The key keeps its
+      # Wi-Fi name so the sync path and saved games are unchanged.
+      codes = code_cards_in(scenario)
+      return if psks.empty? && codes.empty?
 
       kept = Array(player_state['wifiCardsSeen']).select { |id| id.is_a?(String) }
       cards = room_wifi_sources(scenario).select { |src| src[:in_view] && src[:item_id] && src[:gate].nil? }
@@ -140,7 +145,8 @@ module BreakEscape
         next if kept.include?(id)
 
         card = cards.find { |src| src[:item_id] == id }
-        next unless card && psks.keys.any? { |k| card[:text].include?(k) }
+        next unless card && (psks.keys.any? { |k| card[:text].include?(k) } ||
+                             Array(codes[id]).any? { |c| card[:text].include?(c) })
         next unless wifi_room_served?(card, scenario['startRoom'])
         next if card[:pc] && !Array(player_state['signedInPcs']).include?(card[:pc])
         # A story action took it away: an honest read came first, so that id is already kept (R2-m1)

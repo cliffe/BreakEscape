@@ -1,0 +1,89 @@
+{
+  "_comment": "Pinned-door demo (README_scenario_design.md, 'Moving a north or south door'). Start room: north door pinned to tile 5, south door unpinned. All three rooms are the empty 10x10 test sheet, so no furniture or collider sits by a doorway. Not a mission.",
+  "scenario_brief": "A test case: go through both doors and read the note in each room.",
+  "show_scenario_brief": "once",
+  "startRoom": "pd_start",
+  "startPosition": {
+    "x": 5,
+    "y": 5
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "globalVariables": {},
+  "objectives": [
+    {
+      "aimId": "pd_doors",
+      "title": "Both doors",
+      "description": "Go through both doors.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "pd_read_notes",
+          "title": "Read both notes",
+          "type": "collect_items",
+          "targetItemIds": ["pd_north_note", "pd_south_note"],
+          "targetCount": 2,
+          "currentCount": 0,
+          "showProgress": true,
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "pd_start": {
+      "type": "room_hstack_w10",
+      "door_sign": "Start",
+      "connections": {
+        "north": "pd_north",
+        "south": "pd_south"
+      },
+      "doors": [
+        { "connectedRoom": "pd_north", "direction": "north", "tile": 5 }
+      ],
+      "objects": []
+    },
+    "pd_north": {
+      "type": "room_hstack_w10",
+      "door_sign": "Pinned door",
+      "connections": {
+        "south": "pd_start"
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "pd_north_note",
+          "name": "North room note",
+          "takeable": true,
+          "readable": true,
+          "text": "You got through the pinned door. It stands near the middle of the wall.",
+          "observations": "A note in the north room.",
+          "position": { "x": 4, "y": 4 }
+        }
+      ]
+    },
+    "pd_south": {
+      "type": "room_hstack_w10",
+      "door_sign": "Ordinary door",
+      "connections": {
+        "north": "pd_start"
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "pd_south_note",
+          "name": "South room note",
+          "takeable": true,
+          "readable": true,
+          "text": "You got through the ordinary door. It has no pin, so it stands near a corner.",
+          "observations": "A note in the south room.",
+          "position": { "x": 4, "y": 5 }
+        }
+      ]
+    }
+  }
+}

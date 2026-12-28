@@ -57,6 +57,7 @@ import { getTutorialManager, openingScreenUp } from '../systems/tutorial-manager
 import tutorialCasebook from '../systems/tutorial-casebook.js';  // the scenario's casebook steps (sets window.tutorialCasebook)
 import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, DOOR_INTERACTION_RANGE, INTERACTION_RANGE, ARRIVAL_THRESHOLD } from '../utils/constants.js';
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
+import { setScenarioVoiceDuck } from '../music/voice-duck.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
 import { installObjectTints } from '../systems/object-tints.js';  // tint_objects colours, kept per room
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
@@ -3413,6 +3414,8 @@ export async function create() {
 
     // Wire scenario-defined music events before emitting game_loaded so that
     // e.g. the 'game_loaded' → 'cutscene' playlist trigger is already registered.
+    // Set for every scenario, with or without `music`, so one never keeps another's choice
+    setScenarioVoiceDuck(gameScenario);
     if (gameScenario?.music) {
         initScenarioMusicEvents(gameScenario);
     }

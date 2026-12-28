@@ -24,7 +24,8 @@ const VT323_ROOT = new Set(['dusting.css', 'coverage-decision-form-minigame.css'
     'drug-library-integrity-minigame.css', 'log-filter-minigame.css', 'ncsc-brief-minigame.css',
     'combination-minigame.css', 'cryptex-minigame.css', 'flag-station-minigame.css',
     'forensic-data-platform-minigame.css', 'network-architecture-minigame.css', 'patch-panel-minigame.css',
-    'warranty-checklist-minigame.css', 'lock-step.css', 'lock-step-push.css']);
+    'warranty-checklist-minigame.css', 'lock-step.css', 'lock-step-push.css',
+    'captured-passwords.css']);
 // Sheets whose widget is appended to document.body, outside .minigame-container: the framework's
 // `.minigame-container button { font-family: 'GNF' }` never reaches their buttons, so their controls
 // draw in the sheet's own face (ui/lock-step-pane.js appends its layer to document.body).

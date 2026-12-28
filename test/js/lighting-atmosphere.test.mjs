@@ -176,6 +176,10 @@ test('the lantern is stamped beside the phone torch, not instead of it', () => {
   assert.match(lightingSrc, /this\.stampTorch\(drawTarget[^\n]*\n\s*if \(state === here\) this\.stampLantern\(stamp, state, player, time, steady\);/);
 });
 
+test('the draw loop calls the atmosphere light hook for each room it draws', () => {
+  assert.match(lightingSrc, /this\.stampNpcGlows\(stamp, state\);\n(\s*\/\/[^\n]*\n)*\s*this\.stampAtmosphereLight\(state, drawTarget, ox, oy\);/);
+});
+
 // ---- rects ----
 test('rects: tiles to clamped pixels, bad ones dropped, none given is the whole room', () => {
   assert.deepEqual(atmosphereRects(undefined, 448, 320), [{ x: 0, y: 0, w: 448, h: 320 }]);
@@ -854,4 +858,57 @@ test('destroy() frees every atmosphere sprite and forgets the rooms', () => {
   s.destroy();
   assert.ok(s.scene.images.every(i => i.destroyed), 'nothing left');
   assert.equal(s.rooms.size, 0);
+});
+
+// ── Atmosphere light hook (stampAtmosphereLight / atmosphereLightApi) ───────────
+test('stampAtmosphereLight draws nothing when no atmosphere effect has light in the room', () => {
+  const stamps = [];
+  const target = { stamp: (...a) => stamps.push(a) };
+  const fake = {};
+  const saved = window.atmosphere;
+  try {
+    window.atmosphere = undefined;
+    LightingSystem.prototype.stampAtmosphereLight.call(fake, { roomId: 'a' }, target, 0, 0);
+    let called = 0;
+    window.atmosphere = { hasRoomLight: () => false, stampRoomLight: () => { called++; } };
+    LightingSystem.prototype.stampAtmosphereLight.call(fake, { roomId: 'a' }, target, 0, 0);
+    assert.equal(called, 0);
+    assert.equal(stamps.length, 0);
+    assert.equal(fake.atmoLightApi, undefined);   // not even the api object is made
+  } finally { window.atmosphere = saved; }
+});
+
+test('stampAtmosphereLight hands effects one reused api that stamps ADD at light-map scale, world px offset by the map origin', () => {
+  const stamps = [];
+  const target = { stamp: (key, frame, x, y, opts) => stamps.push({ key, x, y, ...opts }) };
+  const fake = {};
+  const saved = window.atmosphere;
+  let firstApi = null;
+  try {
+    window.atmosphere = {
+      hasRoomLight: (id) => id === 'a',
+      stampRoomLight: (id, api) => {
+        firstApi = firstApi || api;
+        assert.equal(api, firstApi);
+        assert.equal(api.roomId, 'a');
+        api.soft(120, 80, 64, 0x88aaff, 0.3);
+        api.image('patch', 100, 60, 2, 3, 0xfff0d0, 1.5);
+        api.soft(0, 0, 10, 0xffffff, 0);           // too faint: skipped
+      },
+    };
+    LightingSystem.prototype.stampAtmosphereLight.call(fake, { roomId: 'a' }, target, 20, 40);
+    LightingSystem.prototype.stampAtmosphereLight.call(fake, { roomId: 'a' }, target, 20, 40);
+  } finally { window.atmosphere = saved; }
+  assert.equal(stamps.length, 4);
+  const [soft, img] = stamps;
+  assert.equal(soft.key, 'be_light_soft');
+  assert.equal(soft.blendMode, 1);
+  assert.equal(soft.x, 50); assert.equal(soft.y, 20);
+  assert.equal(soft.scale, 0.5);                   // radius 64 * RES 0.5 over the 64 px half-texture
+  assert.equal(soft.tint, 0x88aaff); assert.equal(soft.alpha, 0.3);
+  assert.equal(img.key, 'patch');
+  assert.equal(img.x, 40); assert.equal(img.y, 10);
+  assert.equal(img.scaleX, 1); assert.equal(img.scaleY, 1.5);
+  assert.equal(img.originX, 0); assert.equal(img.alpha, 1);   // capped at 1
+  assert.equal(fake.atmoLightApi.target, null);    // let go after the pass
 });

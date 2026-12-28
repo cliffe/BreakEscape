@@ -37,6 +37,8 @@ export const HEALTH_STYLES = [
 
 // storyMode: force the Story fight difficulty (lighter enemy damage) whatever the scenario sets. It reaches the
 // engine as window.beStoryMode and applies at the next room load or respawn (npc-hostile.js refreshHostileStats).
+// passwordHints: mark the Captured passwords button AVAILABLE when one of them opens the lock in front of the player.
+// It reaches ui/captured-passwords.js as window.bePasswordHints.
 // atmosphereLevel / atmosphereOff: the player's say over the scenario's atmosphere effects (systems/atmosphere/). Flat keys,
 // because read() merges one level deep. The level is 'full', 'reduced' or 'off'; atmosphereOff lists effect ids switched off.
 export const ATMOSPHERE_LEVELS = [
@@ -57,7 +59,7 @@ export const ROOM_LIGHTING_MODES = [
     { value: 'steady', label: 'Steady (no flicker)' },
     { value: 'off', label: 'Off' },
 ];
-export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto', roomLighting: 'full' };
+export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto', roomLighting: 'full', passwordHints: false };
 
 /** The dialogue advance mode for a stored value: anything but a known mode is 'auto'. */
 export function textAdvanceMode(value = settings.textAdvance) {
@@ -96,6 +98,7 @@ function adoptOldLightingKey(current) {
 let settings = adoptOldLightingKey(read());
 if (typeof window !== 'undefined') {
     window.beStoryMode = settings.storyMode === true;
+    window.bePasswordHints = settings.passwordHints === true;
     window.beRoomLighting = roomLightingMode();
 }
 
@@ -134,6 +137,7 @@ export function updateDisplaySettings(changes) {
         // Private windows and blocked storage: the change still applies this session
     }
     window.beStoryMode = settings.storyMode === true;
+    window.bePasswordHints = settings.passwordHints === true;
     window.beRoomLighting = roomLightingMode();
     applyTheme();
     window.dispatchEvent(new CustomEvent('be:display-settings-changed', { detail: getDisplaySettings() }));

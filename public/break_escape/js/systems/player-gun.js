@@ -35,7 +35,9 @@ export const MSG = {
         bad_target: "You can't shoot them. The round stays in the gun.",
         finale_calm: "They aren't fighting you. The round stays in the gun.",
         busy: 'Not now. The round stays in the gun.',
-        not_now: 'Nothing to hit yet. The round stays in the gun.'
+        not_now: 'Nothing to hit yet. The round stays in the gun.',
+        not_here: 'Not from here. The round stays in the gun.',
+        sync: 'Not now. The round stays in the gun.'
     }
 };
 
@@ -241,7 +243,8 @@ export class ShotGate {
                 await this.wait(this.retryMs[i]);
             }
             if (error && isNetworkFailure(error)) { onLost(); return 'lost'; }
-            this.unsent = null;
+            // shot.accuses "target": a shot held back by a failed sync was never sent, so its id stays for the retry
+            if (error || answer?.reason !== 'sync') this.unsent = null;
             if (error && error.status === 410) return 'stale'; // a shot from before a Start over: dropped quietly
             const reason = (error ? error.body?.reason : answer?.reason) || 'refused';
             if (error || !answer || answer.ok !== true) {
@@ -520,7 +523,7 @@ export function installPlayerGun(scene, deps = {}) {
     function shotBody(npc, members) {
         let run = null;
         try { run = w.stateSync?.runStamp?.() || null; } catch (e) { run = null; }
-        return { target: npc.npcId, members, ...(run && typeof run === 'object' ? run : {}) };
+        return { target: npc.npcId, ...(members ? { members } : {}), ...(run && typeof run === 'object' ? run : {}) };
     }
 
     async function fireAt(npc) {
@@ -532,6 +535,9 @@ export function installPlayerGun(scene, deps = {}) {
         // T5: a tide creature (tideCreature: true) is no case member's business: no confirm, no accusation, no cooling
         const tide = w.npcManager?.getNPC?.(npc?.npcId)?.tideCreature === true;
         let members = loaded && !finale && !tide ? roomMembers() : [];
+        // shot.accuses "target": the confirm names the target alone (when calm here); no members are sent
+        const targetOnly = shotCfg()?.accuses === 'target';
+        if (targetOnly) members = members.filter(id => id === npc.npcId);
         // T4 4.3: any calm standing member in the room makes it an accusation: ask first, even mid-fight
         if (members.length) {
             try { deps.stopClickToMove?.(); } catch (e) { /* not walking */ }
@@ -550,7 +556,7 @@ export function installPlayerGun(scene, deps = {}) {
         if (loaded) stopAndFace(npc);
         const sent = stageOf(npc);
         const result = await gate.fire(npc.npcId, {
-            body: shotBody(npc, members),
+            body: shotBody(npc, targetOnly ? null : members),
             onEmpty: () => { playSound('lockpick_click'); say(MSG.empty, 'info'); },
             onRefused: (reason) => say(MSG.refused[reason] || MSG.refused.bad_target),
             onLost: () => say(MSG.lost),
