@@ -899,6 +899,9 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'zadok_seat', 'name' => "Zadok's stool", 'takeable' => false, 'sprite' => 'eh_lodge_stool',
                 'observations' => "Old and wobbly. Nobody else sits on it.",
                 'observationVariants' => [{ 'condition' => 'globalVars.pq_last_bell === true',
+                                            'value' => "Zadok's seat is empty. He's gone home." },
+                                          # The squall (55): he has gone home early.
+                                          { 'condition' => 'globalVars.doom_threshold_squall === true',
                                             'value' => "Zadok's seat is empty. He's gone home." }] }, 8, 4.6)
   ],
   'laundry' => [
@@ -1066,7 +1069,11 @@ v_objs = {
           <%# He goes home before the last bell (his Z5b line): hidden once pq_last_bell is set, and on any later visit. %>
           "eventMappings": [
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "setVisible": false },
-            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.pq_last_bell === true", "setVisible": false }
+            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.pq_last_bell === true", "setVisible": false },
+            <%# The squall (55): he goes home, never in the middle of a chat. He goes when a chat with him closes, or before %>
+            <%# the player's next visit to the kitchen. Standing in the kitchen with no chat open at 55, he stays until they come back. %>
+            { "eventPattern": "conversation_closed:v_zadok", "condition": "globalVars.doom_threshold_squall === true", "setVisible": false },
+            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.doom_threshold_squall === true", "setVisible": false }
           ] }
       ],
       "objects": <%= v_objs['kitchen'].to_json %>
@@ -1246,7 +1253,8 @@ v_objs = {
       { "from": 80, "label": "Harbour" }, { "from": 100, "label": "Ashore" }
     ] },
     "strings": { "riseTitle": "The storm comes in", "fallTitle": "The storm draws off", "cardNext": "Next: {threshold}" },
-    "riteStrings": { "tide": "The storm: <readout>", "why": "Why the storm is here", "noCauses": "Nothing you did brought it in." },
+    "riteStrings": { "tide": "The storm: <readout>", "why": "Why the storm is here", "noCauses": "Nothing you did brought it in.",
+                     "early": "The storm has reached the shore. The night has started early." },
     "sources": {
       "ask_noticed": { "amount": 2, "repeat": 15, "reason": "People noticed your questions.", "toast": false },
       "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
