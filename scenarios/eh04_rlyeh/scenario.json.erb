@@ -227,6 +227,11 @@ v_roles = [
     "deduction_decidable_<%= s %>": false,
 <% %w[e c p k].each do |c| %>    "se_intel_<%= s %>_<%= c %>": false,
 <% end %>
+<% %w[location_0 interests_0 interests_1 belongings_0 belongings_1].each do |c| %>    "se_intel_tc_<%= s %>_<%= c %>": false,
+<% end %>
+    "pq_<%= s %>_wants": "",
+    "tc_mark_<%= s %>": false,
+    "tc_open_<%= s %>": false,
     "pq_<%= s %>_handed": false,
     "pq_<%= s %>_revealed": false,
     "pq_<%= s %>_seen": false,
