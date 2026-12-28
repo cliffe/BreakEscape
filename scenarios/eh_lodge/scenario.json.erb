@@ -6025,11 +6025,13 @@ CREDITS
   "music": {
     "events": [
       {"trigger": "game_loaded", "playlist": "eh_sea", "condition": "globalVars.lodge_inside !== true && globalVars.lodge_gone_below !== true"},
-      {"trigger": "game_loaded", "playlist": "eh", "condition": "globalVars.lodge_inside === true && (globalVars.lodge_dreamer_down === true || (globalVars.lodge_gone_below !== true && (globalVars.deduction_closed === true || !(globalVars.doom_threshold_rite === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true))))"},
+      {"trigger": "game_loaded", "playlist": "eh", "condition": "globalVars.lodge_inside === true && (globalVars.lodge_dreamer_down === true || (globalVars.lodge_gone_below !== true && (globalVars.deduction_closed === true || !(globalVars.doom_threshold_robes === true || globalVars.doom_threshold_rite === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true))))"},
+      {"trigger": "game_loaded", "playlist": "eh_sea", "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && globalVars.doom_threshold_robes === true && !(globalVars.doom_threshold_rite === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"},
       {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && (globalVars.doom_threshold_rite === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"},
       {"trigger": "game_loaded", "playlist": "eh_rite", "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed_speaks !== true"},
       {"trigger": "game_loaded", "playlist": "silence", "condition": "globalVars.lodge_fed_speaks === true && globalVars.lodge_dreamer_down !== true"},
       {"trigger": "global_variable_changed:lodge_inside", "playlist": "eh", "condition": "value === true && window.MusicController.getState().playlist === 'eh_sea'"},
+      {"trigger": "doom_threshold:robes", "playlist": "eh_sea", "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && globalVars.deduction_closed !== true && window.MusicController.getState().playlist === 'eh'"},
       {"trigger": "doom_threshold:rite", "playlist": "eh_threat", "condition": "globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "all_revealed_retired", "playlist": "eh_threat", "condition": "false"},
       {"trigger": "global_variable_changed:pq_seal", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
@@ -7426,25 +7428,21 @@ CREDITS
         "searchNothing": "Nothing on <name> about the case.",
         "askNoOpener": "Find something out about <name>, or get them to trust you first.",
         "keyHeading": "The key",
-        "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
+        "keyMark": "Only finds on the key count. Anything else is just a fact about someone.",
         "legendHeading": "What the icons mean",
-        "legendStar": "Star: this kind of find is a sign.",
-        "supplyMarkedWord": "a sign",
-        "legendMail": "Mail: what each member did with the post. A result with a star is a sign.",
         "legendNew": "New: found since you last opened the casebook.",
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "keyBar": "Influence bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.",
         "notesHow": "Members only. Staff aren't suspects. To accuse a member, punch them and choose Accuse. Then win the fight.",
-        "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
-        "truthGuiltyCount": "The evidence says: <noun>. When you named them, no sign on your board was whole yet. At best, it could be settled by count.",
+        "truthGuiltyCount": "The evidence says: <noun>. When you named them, no line of the key was whole on your board yet. At best, the counts could have settled it.",
         "headingWhy": "What the full file shows",
         "heldNone": "Not a scrap on <name>."
       },
       "debrief": {
-        "closingLine": "Two signs damned a member. One sign alone proved nothing.",
+        "closingLine": "One whole line of the key was enough to name a member.",
         "finishGoesOnLine": "Finish closes your case file. The way below opens; the night isn't over."
       }
     },
@@ -9623,6 +9621,7 @@ CREDITS
       "once": true,
       "condition": "globalVars.pq_finale !== true",
       "actions": [
+        { "type": "lighting_dip", "level": 0.45, "ms": 3000 },
         { "type": "set_global", "key": "lodge_codex_margin", "value": 2 },
         { "type": "hint", "title": "The vestry", "message": "The vestry candles gutter all at once." }
       ]
