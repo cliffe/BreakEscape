@@ -1559,9 +1559,31 @@ export function installDeductionRuntime({
             // Standing and calm with the accusation open: a shot answered behind a rite screen that the reload took away,
             // so the player plays on as after its X (releaseHeldShots). With the tide standing the screen comes back and
             // a member calmed at the fight ceiling stays calm.
-            // A member away (hidden, gone, talk closed by a scene, out of their own room) stays calm until back (turnWhenBack)
+            // A member away (hidden, gone, talk closed by a scene, out of their own room) stays calm until back (turnWhenBack),
+            // and so does one calmed at this load for being hidden, even if the story has shown them since
             // A KO Respawn's load turns nobody: the fight was just lost, and its lost settle may not have reached the server
-            else if (window.loadIsRespawn !== true && !tideStands() && !isLocked(s)) { if (memberAway(s)) awayTurns.add(s); else loadTurn(s); }
+            else if (window.loadIsRespawn !== true && !tideStands() && !isLocked(s)) {
+                if (memberAway(s) || calmedHidden.has(s)) { awayTurns.add(s); turnWhenBack(); } else loadTurn(s);
+            }
+        }
+    }
+    /**
+     * Saved hostility is back before this runtime seeds anything (game.js restoreHostility). An accused member the story
+     * has hidden is calmed at game_loaded: hidden, nobody is hostile, and the turn waits like any other away one
+     * (seedFightingAccusations, turnWhenBack). Only the case view's `fighting`; nobody else's hostility is touched.
+     */
+    const calmedHidden = new Set();
+    function calmHiddenAccused() {
+        if (!installed || kase.finale === true || !Array.isArray(kase.fighting)) return;
+        const nm = window.npcManager;
+        for (const s of kase.fighting) {
+            if (typeof s !== 'string' || !suspects.includes(s) || !hostileNow(s) || koNow(s)) continue;
+            if (nm?.isHiddenByMapping?.(s) !== true && nm?.getNPC?.(s)?.isVisible !== false) continue;
+            try {
+                window.npcBehaviorManager?.getBehavior?.(s)?.setHostile?.(false);
+                if (hostileNow(s)) window.npcHostileSystem?.setNPCHostile?.(s, false);
+                calmedHidden.add(s);
+            } catch (e) { /* they stay as saved */ }
         }
     }
     /**
@@ -2412,7 +2434,7 @@ export function installDeductionRuntime({
         else if (data.isHostile === false) { flPending.delete(data.npcId); settleWalkOut(data.npcId); } // a calm or a respawn reset ends the fight
     });
     for (const s of suspects) on(`npc_attacked:${s}`, (data) => { promoteWalkOut(s); onFirstPunch(s, data); });
-    on('game_loaded', () => { if (!installed) return; checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
+    on('game_loaded', () => { if (!installed) return; calmHiddenAccused(); checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
     // A member back from being away (walked in, the scene that closed talk over, the player came to them): the reload turn
     on('room_entered', () => { if (awayTurns.size) turnWhenBack(); });
     // npc_arrived is sent before the walk ends and before the mission's own mappings on it have run: the turn comes after
