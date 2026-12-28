@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    NPCNeedsSystem, NEEDS_TICK_MS, requiredGlobalsHold, TURN_BACK, breakableOf, mendersOf, spoilGlobal, MEND_RETRY_MS
+    NPCNeedsSystem, NEEDS_TICK_MS, requiredGlobalsHold, TURN_BACK, breakableOf, mendersOf, spoilGlobal, MEND_RETRY_MS, MEND_FAIL_WAIT_MS
 } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
 
@@ -198,4 +198,124 @@ test('spoiled before a reload: a room-load scan picks it up quietly and the mend
     o.ticks(Math.ceil(11000 / NEEDS_TICK_MS));
     assert.equal(o.sys.states.get('dan').job?.visit?.kind, 'mend');
     assert.equal(o.emitted('object_spoiled:').length, 0, 'quiet');
+});
+
+const secs = s => Math.ceil(s * 1000 / NEEDS_TICK_MS);
+const using = o => { o.want('tom'); o.ticks(1); o.arriveNow('tom'); o.ticks(1); assert.equal(o.sys.getState('tom').job.phase, 'using'); };
+const twoStaff = { tom: { rec: { needs: coffee() } } };
+const sent = (o, id) => o.evs('visit_queued').filter(e => e.npc === id).length;
+
+test('M1: spoiled during a chat: no order until it ends, then they stop, react and choose again', () => {
+    const o = office(twoStaff);
+    using(o);
+    o.w.setChat('tom');
+    o.ticks(1);
+    const moves = o.w.calls.moves.length;
+    o.set(true);
+    assert.equal(o.sys.getState('tom').mode, 'frozen');
+    assert.equal(o.w.calls.moves.length, moves);
+    assert.equal(o.evs('spoil_tried').length, 0);
+    o.w.setChat(null);
+    o.ticks(2);
+    assert.equal(o.evs('use_spoiled').length, 1);
+    assert.equal(o.sys.getState('tom').job.targetId, 'kitchen_coffee');
+    assert.equal(o.emitted('npc_used:office_coffee').length, 0);
+});
+
+test('M1: an unavailable or dormant user gets no walk order from the spoiling', () => {
+    for (const status of [{ ko: true }, { dormant: true }]) {
+        const o = office(twoStaff);
+        using(o);
+        o.unavailable.add('tom');
+        o.w.world.npcStatus = () => status;
+        const moves = o.w.calls.moves.length;
+        o.set(true);
+        assert.equal(o.w.calls.moves.length, moves);
+        assert.equal(o.evs('spoil_tried').length, 0);
+    }
+});
+
+const menders = () => office({ dan: { rec: { needs: coffee(100), needsRooms: ['office'] }, pos: { x: 600, y: 500 } }, sue: { rec: { needs: coffee(100) }, pos: { x: 700, y: 500 } } },
+    { objects: [officeMachine({ mend: { by: ['dan', 'sue'], afterSeconds: 10 } })] });
+
+test('M2: a mender who cannot reach it is passed over for the next', () => {
+    const o = menders();
+    const reach = o.sys._reachable.bind(o.sys);
+    o.sys._reachable = (s, obj) => s.npcId !== 'dan' && reach(s, obj);
+    o.set(true);
+    o.ticks(secs(140));
+    assert.equal(sent(o, 'dan'), 1);
+    assert.equal(o.sys.states.get('sue').job?.visit?.kind, 'mend');
+});
+
+test('M2: when every mender has failed, the list waits 5 minutes before it starts again', () => {
+    const o = menders();
+    o.sys._reachable = () => false;
+    o.set(true);
+    o.ticks(secs(255));
+    assert.deepEqual([sent(o, 'dan'), sent(o, 'sue')], [1, 1]);
+    o.ticks(secs(MEND_FAIL_WAIT_MS / 1000 - 30));
+    assert.deepEqual([sent(o, 'dan'), sent(o, 'sue')], [1, 1], 'waiting');
+    o.ticks(secs(60));
+    assert.equal(sent(o, 'dan'), 2);
+});
+
+test('m1: spoiled and mended in a room not loaded: each event once, at the time', () => {
+    const o = office({ dan: { rec: { needs: coffee(100) } } }, { objects: [] });
+    o.w.world.breakableIds = () => ['office_coffee'];
+    o.set(true);
+    assert.equal(o.emitted('object_spoiled:').length, 1);
+    o.ticks(secs(100));
+    assert.equal(sent(o, 'dan'), 0);
+    o.set(false);
+    assert.equal(o.emitted('object_mended:').length, 1);
+    o.w.objs.push({ roomId: 'office', ...officeMachine() });
+    o.sys.scanMagnets();
+    assert.equal(o.emitted('object_mended:').length + o.emitted('object_spoiled:').length, 2);
+});
+
+test('m2: a mend by someone else cancels the mender\'s visit, on the way or queued', () => {
+    for (const wait of [11, 10]) {
+        const o = menders();
+        o.set(true);
+        o.ticks(secs(wait));
+        o.set(false);
+        const dan = o.sys.states.get('dan');
+        assert.equal(dan.visits.length, 0);
+        assert.notEqual(dan.job?.visit?.kind, 'mend');
+        assert.equal(o.emitted('npc_visit_done:').length, 0);
+    }
+    const q = menders();
+    q.set(true);
+    q.sys.enqueueVisit('dan', { kind: 'mend', at: { objectId: 'office_coffee' }, data: { objectId: 'office_coffee' } });
+    q.set(false);
+    assert.equal(q.sys.states.get('dan').visits.length, 0);
+    assert.equal(q.emitted('npc_visit_dropped:dan').length, 1);
+});
+
+test('m3: reset() puts the spoil entries on the new clock', () => {
+    const o = menders();
+    o.ticks(secs(1800));
+    o.set(true);
+    o.sys.reset();
+    o.ticks(secs(120));
+    assert.equal(sent(o, 'dan'), 1);
+});
+
+test('m4: a write that changes nothing leaves no name behind', () => {
+    const o = office(twoStaff);
+    o.set(true);
+    o.sys.setSpoiled('office_coffee', true, 'player');
+    o.set(false);
+    o.set(true);
+    assert.deepEqual(o.emitted('object_spoiled:').map(e => e.data.by), ['script', 'script']);
+});
+
+test('m6: a spoiled producer or station is not working, though the one try is open', () => {
+    const o = office(twoStaff);
+    o.set(true);
+    assert.equal(o.sys._pickProducer(['office_coffee']).producerId, null);
+    o.sys._judged = () => true;
+    o.sys._stationId = () => 'office_coffee';
+    assert.equal(o.sys._deadStation(o.sys.states.get('tom'), 'caffeine'), 'office_coffee');
 });

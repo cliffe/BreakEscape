@@ -215,6 +215,8 @@ export const SPOIL_SUFFIX = '_spoiled';
 export const spoilGlobal = id => `${id}${SPOIL_SUFFIX}`;
 /** Needs-clock ms between mender retries while an object stays spoiled (and between reload scans). */
 export const MEND_RETRY_MS = 60000;
+/** Needs-clock wait before the menders' list is tried again, once every mender has failed. */
+export const MEND_FAIL_WAIT_MS = 300000;
 /** Pure: an affordance's breakable block, or null. */
 export function breakableOf(o) {
     const b = o?.affordance?.breakable;
@@ -828,6 +830,12 @@ export class NPCNeedsSystem {
         this._callSeq = 0;
         this.log = [];
         this.clockMs = 0;
+        // Break and mend: entries are on the old clock; what is still spoiled is tracked afresh
+        const spoiledIds = [...this._spoil.keys()].sort();
+        this._spoil.clear();
+        this._spoilBy.clear();
+        this._mendBy.clear();
+        for (const id of spoiledIds) this._spoilChanged(id, { quiet: true });
         this.speakers = [];
         this.tickCount = 0;
         this._acc = 0;
@@ -1077,10 +1085,24 @@ export class NPCNeedsSystem {
     setSpoiled(objectId, spoiled, by = 'player') {
         const o = this.world.getObject?.(objectId);
         if (!breakableOf(o)) return false;
-        (spoiled ? this._spoilBy : this._mendBy).set(objectId, by);
+        if (this._spoiledNow(o) !== !!spoiled) (spoiled ? this._spoilBy : this._mendBy).set(objectId, by);
         this.world.setGlobal?.(spoilGlobal(objectId), !!spoiled);
         this._spoilChanged(objectId);
+        // Read or not, a writer's name never outlives its write
+        this._spoilBy.delete(objectId);
+        this._mendBy.delete(objectId);
         return true;
+    }
+
+    /**
+     * The object, or for a breakable one in a room not loaded (world.breakableIds) a stand-in
+     * marked `unloaded`, so its spoiling and mending are still announced when they happen.
+     */
+    _breakableObject(objectId) {
+        const o = this.world.getObject?.(objectId);
+        if (o) return o;
+        const ids = this.world.breakableIds?.() || [];
+        return ids.includes(objectId) ? { id: objectId, affordance: { breakable: {} }, unloaded: true } : null;
     }
 
     /**
@@ -1089,7 +1111,7 @@ export class NPCNeedsSystem {
      * it so; if nobody was on the way the next pick may make the one try. Mended: parked needs wake.
      */
     _spoilChanged(objectId, { quiet = false } = {}) {
-        const o = this.world.getObject?.(objectId);
+        const o = this._breakableObject(objectId);
         const b = breakableOf(o);
         if (!b) return;
         const now = this._spoiledNow(o);
@@ -1099,6 +1121,7 @@ export class NPCNeedsSystem {
             this._spoilBy.delete(objectId);
             const after = Number(b.mend?.afterSeconds);
             const e = { since: this.clockMs, tryOpen: !quiet, mendAt: this.clockMs + (Number.isFinite(after) ? clamp(after, 0, 3600) : 30) * 1000 };
+            if (o.unloaded) e.unseen = true;   // afterSeconds is read when the room loads
             this._spoil.set(objectId, e);
             if (quiet) return;
             this._log(null, 'object_spoiled', { target: objectId, by });
@@ -1107,12 +1130,15 @@ export class NPCNeedsSystem {
                 const st = this.states.get(id);
                 const job = st.job;
                 if (!job || job.kind !== 'use' || job.targetId !== objectId) continue;
+                // Knocked out, hidden or in a sleeping room: no order, and the try is not used up
+                if (!this.isAvailable(id)) continue;
+                // In a chat: they finish it first (_advanceJob, or the walk's arrival)
+                if (st.mode === 'frozen' || this.world.inChatWith?.(id)) { e.tryOpen = false; continue; }
                 if (job.phase === 'using') {
                     // Stops cleanly (no restore, no npc_used), shows the reaction and chooses again.
                     // That reaction is this spoiling's one try
                     e.tryOpen = false;
-                    this._log(id, 'use_spoiled', { need: job.need, target: objectId });
-                    this._triedSpoiled(st, b);
+                    this._useSpoiled(st, b);
                 } else if (job.phase === 'queued') {
                     e.tryOpen = false;
                     this._triedSpoiled(st, b);
@@ -1126,10 +1152,48 @@ export class NPCNeedsSystem {
             this._spoil.delete(objectId);
             this._log(null, 'object_mended', { target: objectId, by });
             this._emit(`object_mended:${objectId}`, { objectId, by });
+            this._cancelMends(objectId, by);
             this._clearBackoffs();
             this._wakeStationFor([objectId]);
             this._wakeParked();
         }
+    }
+
+    /** A use stopped because the object is spoiled: logged, then the reaction and a new choice. */
+    _useSpoiled(s, b) {
+        this._log(s.npcId, 'use_spoiled', { need: s.job.need, target: s.job.targetId });
+        this._triedSpoiled(s, b);
+    }
+
+    /** Mended by the player or a script (`by`): drop every other mender's visit to the object. */
+    _cancelMends(objectId, by) {
+        const mine = v => v?.kind === 'mend' && v.data?.objectId === objectId;
+        for (const id of [...this.states.keys()].sort()) {
+            if (id === by) continue;   // the mender is finishing their own visit
+            const s = this.states.get(id);
+            for (const v of s.visits.filter(mine)) {
+                this._log(id, 'visit_dropped', { kind: v.kind, target: objectId, reason: 'mended' });
+                this._emit(`npc_visit_dropped:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data, reason: 'mended' });
+            }
+            s.visits = s.visits.filter(v => !mine(v));
+            if (s.job?.kind !== 'visit' || !mine(s.job.visit)) continue;
+            if (s.mode === 'frozen') {   // in a chat: home when it ends (as _endAnswerer)
+                this._abortJob(s, 'mended', { cancel: false });
+                s.prevMode = 'returning';
+            } else {
+                this._abortJob(s, 'mended', { cancel: true });
+                if (this.isAvailable(id)) this._goHome(s);
+                else s.mode = 'idle';
+            }
+        }
+    }
+
+    /** A mend visit dropped while still spoiled: the next mender in the list is tried. */
+    _mendDropped(s, v) {
+        const e = v?.kind === 'mend' ? this._spoil.get(v.data?.objectId) : null;
+        if (!e) return;
+        (e.failed || (e.failed = new Set())).add(s.npcId);
+        e.mendAt = this.clockMs;
     }
 
     /**
@@ -1157,6 +1221,10 @@ export class NPCNeedsSystem {
      * here, so its mender is sent. No list of its own is read, so a calm office scans nothing.
      */
     _noteSpoiled(list) {
+        // Those in rooms not loaded: known by id, so a later mend is announced
+        for (const id of this.world.breakableIds?.() || []) {
+            if (!this._spoil.has(id) && this._spoiledNow(this._breakableObject(id))) this._spoilChanged(id, { quiet: true });
+        }
         for (const o of list) {
             if (o?.affordance?.breakable && !this._spoil.has(o.id) && this._spoiledNow(o)) this._spoilChanged(o.id, { quiet: true });
         }
@@ -1165,7 +1233,8 @@ export class NPCNeedsSystem {
     /**
      * Each tick with a spoiled object: after afterSeconds, queue a `mend` visit for the first mender
      * who is registered and available. A mender away, knocked out or gone just leaves it spoiled;
-     * retried every MEND_RETRY_MS. One spoiled before a reload is picked up when it is first seen
+     * retried every MEND_RETRY_MS. A dropped visit passes to the next mender; when none of the list
+     * is left to try, it starts again after MEND_FAIL_WAIT_MS. One spoiled before a reload is picked up when it is first seen
      * (a pick reads it, or any object list is read), not by a scan of its own.
      */
     _tickSpoiled() {
@@ -1173,14 +1242,24 @@ export class NPCNeedsSystem {
             const e = this._spoil.get(id);
             if (this.clockMs < e.mendAt) continue;
             e.mendAt = this.clockMs + MEND_RETRY_MS;
-            const o = this.world.getObject?.(id);
+            const o = this._breakableObject(id);
             if (!this._spoiledNow(o)) { this._spoilChanged(id); continue; }
+            if (o.unloaded) continue;
             const b = breakableOf(o);
+            if (e.unseen) {
+                delete e.unseen;
+                const after = Number(b.mend?.afterSeconds);
+                const due = e.since + (Number.isFinite(after) ? clamp(after, 0, 3600) : 30) * 1000;
+                if (this.clockMs < due) { e.mendAt = due; continue; }
+            }
             const ids = mendersOf(b).npcs;
             if (!ids.length) { e.mendAt = Infinity; continue; }
             if (ids.some(n => this.states.has(n) && this._mending(this.states.get(n), id))) continue;
-            const who = ids.find(n => this.states.has(n) && this.isAvailable(n) && this.world.npcPos(n));
-            if (!who) continue;
+            const who = ids.find(n => !e.failed?.has(n) && this.states.has(n) && this.isAvailable(n) && this.world.npcPos(n));
+            if (!who) {
+                if (e.failed?.size) { e.failed.clear(); e.mendAt = this.clockMs + MEND_FAIL_WAIT_MS; }
+                continue;
+            }
             const secs = Number(b.mend?.seconds);
             this.enqueueVisit(who, { kind: 'mend', at: { objectId: id }, useSeconds: Number.isFinite(secs) ? clamp(secs, 0, 600) : 20, data: { objectId: id } });
         }
@@ -3169,7 +3248,7 @@ export class NPCNeedsSystem {
         const obj = id ? this.world.getObject(id) : null;
         const source = need === 'social_media' ? !!obj?.desk : asList(obj?.affordance?.satisfies).includes(need);
         if (!obj?.affordance || !source) return null;
-        return this._isOff(obj) ? id : null;
+        return this._isOff(obj) || this._spoiledNow(obj) ? id : null;
     }
 
     /**
@@ -3444,6 +3523,7 @@ export class NPCNeedsSystem {
         if (cleared || this.clockMs - v.queuedAt >= limit) {
             s.visits.shift();
             if (cleared) s.checked.delete(v.data.resourceId);
+            this._mendDropped(s, v);
             this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at.objectId || v.at.npcId, reason: cleared ? 'cleared' : (v.why || 'timeout') });
             this._emit(`npc_visit_dropped:${s.npcId}`, { npcId: s.npcId, kind: v.kind, at: { ...v.at }, data: v.data, reason: cleared ? 'cleared' : (v.why || 'timeout') });
             return false;
@@ -4371,6 +4451,11 @@ export class NPCNeedsSystem {
         const id = s.npcId;
         const job = s.job;
         if (job.kind === 'self') { if (this.clockMs >= job.useUntil) this._completeJob(s); return; }
+        // Break and mend: spoiled while they were in a chat or their room slept, so they stop now
+        if (job.phase === 'using' && job.kind === 'use' && this._spoil.size && this._spoiledNow(this.world.getObject(job.targetId))) {
+            this._useSpoiled(s, breakableOf(this.world.getObject(job.targetId)));
+            return;
+        }
         if (job.phase === 'using' && this._isOpenRoomJob(job)) { this._advanceOpenRoom(s); return; }
         // Slice 17: the print errand's leg back to the desk is the return. _checkCaught has no
         // once-per-return guard of its own, and the errand holds job.errand from its start
@@ -4931,7 +5016,7 @@ export class NPCNeedsSystem {
         const on = [];
         for (const id of list) {
             const o = this.world.getObject(id);
-            if (o ? !this._isOff(o) : list.length === 1) on.push(id);
+            if (o ? !this._isOff(o) && !this._spoiledNow(o) : list.length === 1) on.push(id);
         }
         const withSlot = on.find(id => this._slotAvailable(id));
         const producerId = withSlot || on[0] || null;
@@ -5111,6 +5196,7 @@ export class NPCNeedsSystem {
         if (job.kind === 'visit' && job.visit && reason !== 'reset') {
             const v = job.visit;
             if (v.kind === 'check' && v.data?.resourceId) s.checked.delete(v.data.resourceId);
+            this._mendDropped(s, v);
             this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at?.objectId || v.at?.npcId || v.at?.room, reason });
             this._emit(`npc_visit_dropped:${s.npcId}`, { npcId: s.npcId, kind: v.kind, at: { ...v.at }, data: v.data, reason });
         }
@@ -6539,6 +6625,8 @@ export function createEngineWorld() {
             }
             return out;
         },
+        // Break and mend: every breakable object's id, loaded or not (from the bootstrap)
+        breakableIds: () => W().gameScenario?.breakableIds || [],
         getObject(id) {
             const f = findSprite(id);
             return f ? describe(f.roomId, f.key, f.sp) : null;

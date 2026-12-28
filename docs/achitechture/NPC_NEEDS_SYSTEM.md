@@ -1123,13 +1123,16 @@ and no try.
 
 **While spoiled** the object is not picked, with one exception: if nobody was on the way when it was
 spoiled, the next NPC to pick walks there once and finds out. Walkers already on the way finish the
-walk and find out on arrival. Users stop at once (no restore, no `npc_used`) and queuers turn back;
+walk and find out on arrival. Users stop at once (no restore, no `npc_used`; one in a chat stops
+when it ends) and queuers turn back;
 their reaction is that one try. Whoever finds it spoiled turns back with reason `spoiled` and takes
 the next source or parks. Mending wakes parked needs.
 
 **Menders.** After `afterSeconds`, the first mender in `by` who is registered and available is sent
 on a `mend` visit, and writes the global back to `false`. A mender who is away, knocked out or gone
-leaves it spoiled; the engine retries every 60 s of needs clock. A mender needs `needs` or
+leaves it spoiled; the engine retries every 60 s of needs clock. A dropped visit (no route, room
+forbidden) passes to the next in `by`; when none is left to try, the list starts again after 5
+minutes. A mend by the player or a script cancels the mender's visit. A mender needs `needs` or
 `interests`, and their room rules (`needsRooms`, `needsAvoidRooms`, private rooms) still apply.
 There is no role form of `by`: NPC `role` is server-only, so list the ids.
 
@@ -1144,7 +1147,9 @@ The server does not check these globals against the block; the client writes the
 ```
 
 with `"office_coffee_spoiled": false` in `globalVariables`. Events: section 7. Tests:
-`test/js/npc-break-mend.test.mjs`, `test/unit/validate_needs_breakable_test.rb`.
+`test/js/npc-break-mend.test.mjs`, `test/unit/validate_needs_breakable_test.rb`,
+`test/models/break_escape/breakable_ids_bootstrap_test.rb` (the bootstrap's `breakableIds`, so a
+spoiling in a room not yet loaded is announced at the time).
 
 ## 6. General drop action (exists)
 

@@ -3796,6 +3796,12 @@ module BreakEscape
       # send only their sprite keys (see public/break_escape/js/systems/character-textures.js).
       filtered['characterSprites'] = character_sprite_keys
 
+      # Break and mend: the ids of breakable objects, so a spoiling or mend in a room not loaded is
+      # still announced. Absent without one.
+      breakable_ids = (filtered['rooms'] || {}).values.flat_map { |room| Array(room.is_a?(Hash) ? room['objects'] : nil) }
+        .filter_map { |o| o['id'] if o.is_a?(Hash) && o['affordance'].is_a?(Hash) && o['affordance']['breakable'].is_a?(Hash) }
+      filtered['breakableIds'] = breakable_ids if breakable_ids.any?
+
       # Remove all room contents - they'll be lazy-loaded via /room/:room_id endpoint
       unlocked_rooms = player_state['unlockedRooms'] || []
       if filtered['rooms'].present?
