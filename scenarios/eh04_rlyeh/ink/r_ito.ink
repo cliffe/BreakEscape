@@ -1,10 +1,12 @@
 // Jun Ito: radio officer, at the bridge radio and foghorn. Young, easy, friendly; one ear always on the set; talks about his daughter Hana.
 // Same words whoever is dealt.
 // Quest: a relic the server picks (pq_ito_wants); handing it in gets the radio keylogger.
-// Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; P has two readings (sent list A, router B) and a clean pick.
+// Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+
+// Story mark: the handset that joined an open network by itself (written by the server)
+VAR tc_mark_ito = false
 
 // Server and engine globals
-VAR pq_ito_taken = false
 VAR ito_key_given = false
 VAR pq_ito_handed = false
 VAR pq_ito_revealed = false
@@ -13,23 +15,11 @@ VAR pq_ito_lost = false
 VAR pq_ito_beaten = false
 VAR pq_ito_wronged = false
 VAR pq_ito_ready = false
-VAR pq_ito_early = false
 VAR pq_ito_refused = ""
-VAR se_intel_ito_e = false
-VAR se_intel_ito_c = false
-VAR se_intel_ito_p = false
-VAR se_intel_ito_k = false
 
 // Story state
 VAR ito_met = false
 VAR ito_job_heard = false
-VAR ito_asked_e = false
-VAR ito_asked_c = false
-VAR ito_asked_p = false
-VAR ito_asked_k = false
-// The messages topic has two findings (sent list, router); each goes once said, the topic once both are.
-VAR ito_said_p_sent = false
-VAR ito_said_p_router = false
 VAR ito_beaten_seen = false
 VAR ito_wronged_seen = false
 VAR ito_found_seen = false
@@ -84,10 +74,11 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 }
 -> topics
 
-// At most six on show: the relic slot (ask or hand-over; one at a time), the drawer, the job, the
-// marks (a short sub-menu), and the exit. The relic slot stays sticky while it is open.
+// Six at most, in order: Ask about, the relic slot (ask or hand-over; one at a time), the story mark (greyed until
+// found), the drawer key and the job (once each), the exit. The relic slot stays sticky while it is open.
 // The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
++ {not ito_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {relic_open() and pq_ito_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 + {pq_ito_ready and pq_ito_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_ito_ready and pq_ito_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
@@ -97,9 +88,9 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 + {pq_ito_ready and pq_ito_wants == "int_bottles" and relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
 + {pq_ito_ready and pq_ito_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
 + {pq_ito_ready and pq_ito_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
-* {pq_ito_taken and not ito_key_given} [How do I get into that drawer? #kind:ask] -> key
-* {not ito_done() and not ito_job_heard} [Who are you talking to out here? #kind:ask] -> job
-+ {not ito_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
++ {not ito_done()} [{tc_mark_ito: About your handset|About something you found} #kind:show #needs:tc_mark_ito] -> mark_talk
+* {not ito_key_given} [Could I have the spares drawer key? #kind:ask] -> key
+* {not ito_done() and not ito_job_heard} [What do you do aboard? #kind:ask] -> job
 + [I'll leave you to it. #kind:leave]
     {
     - ito_done():
@@ -113,20 +104,6 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
         Jun Ito: Sure. Catch you later. #exit_conversation
         -> hub
     }
-
-// A mark question stays (+) until its finding has been said: backing out with "Nothing. Just checking."
-// leaves it open. ito_asked_X is set on the finding choice (messages: once both findings are said).
-// Saying a finding grants nothing.
-= marks
-{ not marks_open(): -> topics }
-+ {se_intel_ito_e and not ito_asked_e} [About the engine room. #kind:ask] -> ask_e
-+ {se_intel_ito_c and not ito_asked_c} [About the camp ashore. #kind:ask] -> ask_c
-+ {se_intel_ito_p and not ito_asked_p} [About your messages. #kind:ask] -> ask_p
-+ {se_intel_ito_k and not ito_asked_k} [About your kit bag. #kind:ask] -> ask_k
-+ [Something else. #kind:say] -> topics
-
-=== function marks_open() ===
-~ return (se_intel_ito_e and not ito_asked_e) or (se_intel_ito_c and not ito_asked_c) or (se_intel_ito_p and not ito_asked_p) or (se_intel_ito_k and not ito_asked_k)
 
 // Relic quest: what they ask for. The server picks it on #quest_ask and writes pq_ito_wants.
 === ask_relic ===
@@ -158,54 +135,16 @@ Jun Ito: Let me think. #quest_ask:ito
 === job ===
 ~ ito_job_heard = true
 Jun Ito: Ships, mostly. And my daughter, Hana. She's six.
-Jun Ito: I don't log those calls. I pay for the channel myself, so the captain lets it go.
 -> hub.topics
 
-=== ask_e ===
-Jun Ito: The engine room? What about it?
-+ [Your card opened it just before a setting changed. #kind:show]
-    ~ ito_asked_e = true
-    Jun Ito: The radio's power runs through there.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Jun Ito: OK. I'd check me too.
-    -> hub.topics
-
-=== ask_c ===
-Jun Ito: The camp? Sure, what?
-+ [The camp has your name and your job aboard. #kind:show]
-    ~ ito_asked_c = true
-    Jun Ito: I talk to everyone on the radio.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Jun Ito: Never heard a word from them. Odd, that.
-    -> hub.topics
-
-=== ask_p ===
-Jun Ito: My messages? Go on.
-+ {not ito_said_p_sent} [Two of your unlogged messages went to the supply ship. #kind:show]
-    ~ ito_said_p_sent = true
-    ~ ito_asked_p = ito_said_p_router
-    Jun Ito: I don't log my family.
-    -> hub.marks
-+ {not ito_said_p_router} [Your handset joined the camp router by itself at first light. #kind:show]
-    ~ ito_said_p_router = true
-    ~ ito_asked_p = ito_said_p_sent
-    Jun Ito: I sold their clerk my old phone. Ask him.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Jun Ito: Fine. Don't tell the captain how many I send.
-    -> hub.topics
-
-=== ask_k ===
-Jun Ito: You opened my bag?
-+ [There's a map of this basin in it. #kind:show]
-    ~ ito_asked_k = true
-    Jun Ito: Somebody gave it to me at the gangway.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Jun Ito: There's a drawing from Hana in there. Don't crease it.
-    -> hub.topics
+// The story mark (auto-join). True whatever his role.
+=== mark_talk ===
+Jun Ito: My handset? What's it done?
++ [It joined an open network ashore, all by itself. #kind:show]
+- Jun Ito: It does that. I call Hana on it, on my own channel, and I don't log those calls.
++ [Whoever runs that network can see what your handset sends. #kind:say]
+- Jun Ito: I hadn't thought of that. I'm turning auto-join off now.
+-> hub.topics
 
 // The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
 === hand_in ===
