@@ -165,8 +165,8 @@ This case's progress won't carry over. Start over won't help.
 We've traced what looks like ENTROPY activity to the Athenaeum. One or two of the five members are dealing with them.
 Find out who, and what for. As far as the lodge knows, you're a hopeful new member.
 The staff aren't involved. Leave them out of it.
-Each member has five cards in your casebook: where they were when the bell rang, two interests, two things they carry.
-What people tell you is only what they said. What you find yourself is what's true.
+Each member has five cards in your casebook: where they were when the bell rang, two interests and two belongings.
+What people tell you may not be true. What you find yourself is.
 -> brief_key ->
 // A game made before the turn call (no lodge_turn_on in its scenario) never rings it: the rules it carries are said here, as before
 { not lodge_turn_on:
@@ -375,7 +375,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     -> hub
 - not quayle_shown() and (pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten):
     // The directions name her. Thread text only: the voiced call keeps its own lines.
-    Fine. Pick another member and be friendly. Then ask about the others. I'll text you when you've found something.
+    Try another member. Be friendly first, then ask about the others. I'll text you when you've found something.
     -> hub.choices
 - else:
     -> lesson_directions ->
@@ -385,7 +385,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 === hub_wait ===
 // The exit now says the next step, so it gives something: a state-based nudge, not a random bark.
 { any_public():
-    Fine. Keep at it. Go below when you're ready.
+    Keep at it. Go below when you're ready.
 - else:
     Fine. Talk to the members first and watch your casebook fill. Call me when you've something for the board.
 }
@@ -402,13 +402,13 @@ Any cultist you haven't unmasked will be waiting down there. Go now?
     -> early_bell
 + [Not yet. #kind:say]
     // The same reply whether or not a way is open: it changes nothing
-    Fine. Say when.
+    Say when.
     -> hub.choices
 
 === early_bell ===
 // Nothing has opened the way yet: the handler asks the lodge for last bell early. pq_last_bell is set only here, after
 // the yes; its trigger (t_pq_last_bell) opens the rite, so rite_call is not bumped (the rite opens once).
-I'll ring the desk as the coastguard. Storm warning, everyone off the headland. They'll ring last bell. #exit_conversation #set_global:pq_last_bell:true
+I'll ring the desk as the coastguard with a storm warning. They'll ring last bell. The cult will stay. A storm is their god calling. #exit_conversation #set_global:pq_last_bell:true
 ~ pq_last_bell = true
 -> END
 
@@ -440,7 +440,7 @@ Start by talking. Ask members about each other. Answers are what they said, not 
 = forum
 ~ handler_tip_forum_seen = true
 The catalogue PC in the library has the forum. Who posts, and under what name.
-Win people over and they'll take your questions. What they tell you is a lead, not proof.
+Win people over and they'll take your questions.
 -> hub.choices
 
 = key
@@ -522,7 +522,7 @@ Does their row match a line of the key now?
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
-    - 1: If you've read it right, they're in on it. One card only does that if it's the pendant.
+    - 1: If you've read it right, they're in on it. On one card alone, only the pendant does that.
     - 2: Check for a lifeboat medal on their row. It cancels line two, but not line three.
     - else: If you've read it right, they're in on it.
     }

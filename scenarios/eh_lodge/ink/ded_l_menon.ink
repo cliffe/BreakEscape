@@ -224,7 +224,7 @@ Ravi Menon: Half the members still print their emails. I've stopped asking why.
     ~ se_influence(5, "talk")
 }
 Ravi Menon: The card readers and the vestry print reader, yes. Followed the manual, mostly. The manual was in three languages and none agreed.
-Ravi Menon: It logs the doors. It shows one member's entry, then locks up. The manual calls that a feature.
+Ravi Menon: The print reader logs every door, but it shows one member's entry and then locks itself. Drives me mad.
 -> hub.topics
 
 === menon_bag ===

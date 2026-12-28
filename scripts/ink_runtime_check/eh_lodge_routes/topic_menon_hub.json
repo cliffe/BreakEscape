@@ -8,7 +8,7 @@
  {"talk":"menon","knot":"hub","picks":[]},
  {"said":["[choice] You run the Athenaeum's website?"],"notSaid":["[choice] How's the lecture going","behind the scenes"]},
  {"talk":"menon","knot":"hub","picks":["website","door system"]},
- {"said":["Half the members still print","logs the doors"]},
+ {"said":["Half the members still print","logs every door"]},
  {"talk":"menon","knot":"hub","picks":["laptop bag","let you get on"]},
  {"said":["Cables, and volunteer work","screen goes blue"],"notSaid":["My stick"]},
  {"maxRun":9}
