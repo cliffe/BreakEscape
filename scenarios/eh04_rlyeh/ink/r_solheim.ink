@@ -1,7 +1,10 @@
 // Ingrid Solheim: the Skerry's mate, at the Orme's wheel. Clipped, a sailor's short orders, no small talk.
 // Same words whoever is dealt.
 // Quest: a relic from the deal (pq_solheim_wants, set by #quest_ask:solheim). Her thank-you is her watch login.
-// Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
+// Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+
+// Story mark: the bridge PC left signed in (written by the server)
+VAR tc_mark_solheim = false
 
 // Relic quest: the clue id she asks for (server). The engine sets pq_solheim_ready while the player holds it.
 VAR pq_solheim_wants = ""
@@ -17,18 +20,10 @@ VAR pq_solheim_wronged = false
 VAR pq_solheim_ready = false
 VAR pq_solheim_early = false
 VAR pq_solheim_refused = ""
-VAR se_intel_solheim_e = false
-VAR se_intel_solheim_c = false
-VAR se_intel_solheim_p = false
-VAR se_intel_solheim_k = false
 
 // Story state
 VAR solheim_met = false
 VAR solheim_job_heard = false
-VAR solheim_asked_e = false
-VAR solheim_asked_c = false
-VAR solheim_asked_p = false
-VAR solheim_asked_k = false
 VAR solheim_beaten_seen = false
 VAR solheim_wronged_seen = false
 VAR solheim_found_seen = false
@@ -85,9 +80,11 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 }
 -> topics
 
-// At most six on show: the relic slot (ask, then the hand-in while the relic is held), the job, the log check,
-// the marks (a short sub-menu), and the exit. #quest_ask and #quest wait for the server, so each ends a spoken line.
+// Six at most, in order: Ask about, the relic slot (ask, then the hand-in while the relic is held), the story mark
+// (greyed until found), the job and the log check (once each), the exit.
+// #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
++ {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {relic_open() and pq_solheim_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 + {pq_solheim_ready and pq_solheim_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
@@ -97,9 +94,9 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {pq_solheim_ready and pq_solheim_wants == "int_bottles" and relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
++ {not solheim_done()} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
 * {not solheim_done() and not solheim_job_heard} [What happened on the Skerry? #kind:ask] -> job
 * {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
-+ {not solheim_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
 + [I'll leave you to it. #kind:leave]
     {
     - solheim_done():
@@ -113,19 +110,6 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
         Ingrid Solheim: Shut the door behind you. The wind gets in. #exit_conversation
         -> hub
     }
-
-// A mark question stays (+) until its finding has been said: backing out with "Nothing. Just checking."
-// leaves it open. solheim_asked_X is set on the finding choice. Saying a finding grants nothing.
-= marks
-{ not marks_open(): -> topics }
-+ {se_intel_solheim_e and not solheim_asked_e} [About the engine room. #kind:ask] -> ask_e
-+ {se_intel_solheim_c and not solheim_asked_c} [About the camp ashore. #kind:ask] -> ask_c
-+ {se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm. #kind:ask] -> ask_p
-+ {se_intel_solheim_k and not solheim_asked_k} [About your kit bag. #kind:ask] -> ask_k
-+ [Something else. #kind:say] -> topics
-
-=== function marks_open() ===
-~ return (se_intel_solheim_e and not solheim_asked_e) or (se_intel_solheim_c and not solheim_asked_c) or (se_intel_solheim_p and not solheim_asked_p) or (se_intel_solheim_k and not solheim_asked_k)
 
 === job ===
 ~ solheim_job_heard = true
@@ -141,45 +125,14 @@ Ingrid Solheim: Ten seconds. Watch the heading for me.
 Ingrid Solheim: There. Nothing in that log I didn't know. Back to the wheel.
 -> hub.topics
 
-=== ask_e ===
-Ingrid Solheim: The engine room? What about it?
-+ [Your card opened it just before a setting changed. #kind:show]
-    ~ solheim_asked_e = true
-    Ingrid Solheim: I was looking for the coffee.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Ingrid Solheim: Then let me steer.
-    -> hub.topics
-
-=== ask_c ===
-Ingrid Solheim: The camp. Yes?
-+ [The camp has your name and your job aboard. #kind:show]
-    ~ solheim_asked_c = true
-    Ingrid Solheim: I called them about the weather. Everyone did.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Ingrid Solheim: I've never set foot in it.
-    -> hub.topics
-
-=== ask_p ===
-Ingrid Solheim: Say it.
-+ [It was muted from your wheel panel, in your watch. #kind:show]
-    ~ solheim_asked_p = true
-    Ingrid Solheim: I never touched that panel.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Ingrid Solheim: I'll be asking myself about that alarm for a long time.
-    -> hub.topics
-
-=== ask_k ===
-Ingrid Solheim: You've been in my bag.
-+ [There's a map of this basin in it. #kind:show]
-    ~ solheim_asked_k = true
-    Ingrid Solheim: I drew it off our sounder before we crossed.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Ingrid Solheim: Fine. Put it back how you found it.
-    -> hub.topics
+// The story mark (unlocked workstation). True whatever her role.
+=== mark_talk ===
+Ingrid Solheim: The bridge PC. Go on.
++ [You left it signed in when you went off watch. #kind:show]
+- Ingrid Solheim: The next watch only signs straight back in. Saves a minute.
++ [Anyone passing the bridge could use it as you. #kind:say]
+- Ingrid Solheim: And it would all go down under my name. Fair. I'll sign out from now on.
+-> hub.topics
 
 // Relic quest: what she asks for. The server picks it on #quest_ask and writes pq_solheim_wants.
 === ask_relic ===
