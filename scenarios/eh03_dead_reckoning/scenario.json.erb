@@ -385,6 +385,11 @@ v_tc = {
   # Openers (TC22: never a location cell): the post orders and Beatrix's booking (interests 0), the favour
   # (interests 1) and the camera stills (belongings 0).
   'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
+  # One break-in per suspect, each opened its own way; the player picks the topic (plan section 4). None holds a relic.
+  'breakIns' => {
+    'dev' => { 'object' => 'dev_phone', 'name' => "Dev's phone" },
+    'conor' => { 'object' => 'conor_toolbox', 'name' => "Conor's toolbox" }
+  },
   'places' => { 'bridge' => 'the bridge', 'captain_cabin' => "the captain's cabin", 'radio_room' => 'the radio room',
                 'mess' => 'the mess', 'engine_control' => 'engine control', 'crew_corridor' => 'the crew corridor',
                 'open_deck' => 'the open deck' }.merge(v_s.to_h { |s| ["cabin_#{s}", 'the cabins'] }),
