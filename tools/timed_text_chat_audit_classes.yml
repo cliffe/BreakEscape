@@ -76,6 +76,10 @@
   "map:v_handler:22": c
   "map:v_handler:23": c
   "map:v_handler:24": c
+  "map:v_handler:33": a
+  "map:v_handler:34": a
+  "map:v_handler:35": a
+  "map:v_handler:36": { class: b, reason: "the storm's second mark: questions asked inside the open chat bring it closer" }
 
 "eh_lodge":
   "map:ded_l_handler:0": a

@@ -928,7 +928,7 @@ v_objs = {
                 { 'eventPattern' => "network_technique_refused:#{pc}.#{finding}", 'condition' => condition, 'onceOnly' => true,
                   'setGlobal' => { flag => true },
                   'sendTimedMessage' => { 'delay' => 500, 'message' => text, 'overMinigame' => true, 'urgent' => true } }.to_json } }.join(",\n            ") %>,
-            <%# Who is down, for the shot barks (a suspect's own record sets no condition on pq_ globals). Keep these last. %>
+            <%# Who is down, for the shot barks (a suspect's own record sets no condition on pq_ globals). New rows go after these. %>
             <%= v_shot_barks.keys.map { |g| { 'eventPattern' => "npc_ko:v_#{g}", 'onceOnly' => true, 'setGlobal' => { "v_down_#{g}" => true } }.to_json }.join(",\n            ") %>,
             <%# The Storm (doom block): three texts the first time the bar shows (its showWhen), then the bells mark's warning. %>
             <%# New mappings go after these (check_mapping_index_drift). %>
@@ -938,8 +938,9 @@ v_objs = {
               "sendTimedMessage": { "delay": 6500, "message": "Questions, break-ins, gunshots and fights all bring it in." } },
             { "eventPattern": "global_variable_changed:v_briefing_done", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 11500, "message": "If it reaches the shore, the night starts, ready or not." } },
+            <%# Urgent: a question asked inside a chat can cross the mark, and more questions there bring the storm closer. %>
             { "eventPattern": "v_storm_bells", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "The town's coming out. A bit more noise and the night starts." } }
+              "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } }
           ] },
         <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
         <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>

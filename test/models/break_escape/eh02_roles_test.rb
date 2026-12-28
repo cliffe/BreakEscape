@@ -366,7 +366,9 @@ module BreakEscape
         assert_equal true, row['onceOnly'], id
         assert_equal({ flag => true }, row['setGlobal'], id)
       end
-      assert_equal barks.map { |id, _| "npc_ko:#{id}" }.sort, handler_maps.last(4).map { |m| m['eventPattern'] }.sort
+      # The storm's texts come after these rows (new mappings go last: check_mapping_index_drift), so find them by pattern.
+      ko_rows = handler_maps.map { |m| m['eventPattern'] }.grep(/\Anpc_ko:/)
+      assert_equal barks.map { |id, _| "npc_ko:#{id}" }.sort, ko_rows.sort
     end
   end
 end
