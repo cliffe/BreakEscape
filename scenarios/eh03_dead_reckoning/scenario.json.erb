@@ -268,7 +268,8 @@ v_gifts = {
     "ship_lost_ids": "",
     "s_wronged_n": 0,
     "s_standing_n": 0,
-    "s_altar_n": 0
+    "s_altar_n": 0,
+    "s_rite_stopped": ""
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
 <%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
@@ -432,6 +433,16 @@ v_tc = {
   'askCost' => { 'doomSource' => 'ask_noticed' },
   'breakInCost' => { 'doomSource' => 'break_in' },
   'earlyCatch' => { 'doomSource' => 'early_catch' },
+  # Scoring (README "Scoring and the early catch"): the server ticks these seven at the end, nothing else may. Five
+  # calls (14 each), every cultist stopped with nobody else hurt and the rite stopped (15 each). With no cultist
+  # stopped the ending is lost.
+  'score' => {
+    'verdicts' => v_s.to_h { |s| [s, "s_call_#{s}"] },
+    'allCultists' => 's_all_stopped',
+    'ending' => 's_rite_held',
+    'wonGrades' => %w[best middle],
+    'lostIfNoneStopped' => true
+  },
   'chat' => {
     'questions' => {
       'location' => { 'other' => 'Where was {name} tonight?', 'self' => 'Where were you tonight?' },
@@ -600,7 +611,8 @@ v_case = {
       'onLost' => [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
       # The server unlocks the foredeck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'foredeck' }] },
-      'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing', 's_altar_n' => 'altar' },
+      'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing', 's_altar_n' => 'altar',
+                           's_rite_stopped' => 'rite_stopped' },
       'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
     }
   }
@@ -1308,20 +1320,27 @@ v_fore << v_cap
   },
 
   "objectives": [
-    { "aimId": "s_watch", "title": "The night watch", "description": "Decide who answers to the sea, then sign off the night.", "status": "active", "order": 1,
+<%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
+    { "aimId": "s_watch", "title": "The night watch", "description": "Decide who answers to the sea, then sign off the night.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false },
-        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false },
-        { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_go_below" } },
+        { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
+        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
+        { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
         { "taskId": "s_go_below", "title": "Tell your handler the log is signed (your phone)", "type": "manual", "status": "locked", "scored": false }
       ] },
-    { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2,
+    { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "s_reach_foredeck", "title": "Go out to the foredeck (through the mess)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "onComplete": { "unlockTask": "s_take_debrief" } },
-        { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked" }
-      ] }
+        { "taskId": "s_reach_foredeck", "title": "Go out to the foredeck (through the mess)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_take_debrief" } },
+        { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false }
+      ] },
+    { "aimId": "s_verdicts", "title": "Judge each of the five", "description": "Put down the cultists. Leave the rest alone.", "status": "active", "order": 3, "scored": false,
+      "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "s_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' } }) %> },
+    { "aimId": "s_all_cultists", "title": "Stop every cultist, hurt nobody else", "description": "Every cultist put down, nobody else.", "status": "active", "order": 4,
+      "tasks": [ { "taskId": "s_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
+    { "aimId": "s_hold_course", "title": "Stop the rite", "description": "Sign off the night with the rite stopped.", "status": "active", "order": 5,
+      "tasks": [ { "taskId": "s_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] }
   ],
   "triggers": [
 <%# Aims complete through triggers, as eh02 does. %>
