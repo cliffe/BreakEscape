@@ -35,6 +35,17 @@ v_bag_pins        = v_pins.call # kit_bag_<s> x5, bag_key_ring (Pilar)
 v_distress_pins   = v_pins.call # distress_locker, distress_key (Karimi)
 v_hut_pins        = v_pins.call # lab_hut door, hut_key (C2 places it)
 v_comms_box_pins  = v_pins.call # C2
+v_satchel_pins    = v_pins.call # brooks_satchel: no key in play, picks only
+v_sea_chest_pins  = v_pins.call # karimi_sea_chest: no key in play, picks only
+# solheim_locker: a year shape, 19 then two different digits that are neither 1 nor 9, so dusting leaves two orders.
+v_locker_pin = lambda do
+  d = ([0] + (2..8).to_a).shuffle(random: v_rng).first(2).join
+  c = "19#{d}"
+  c = "19#{d.reverse}" if v_codes.include?(c)
+  c = "19#{([0] + (2..8).to_a).shuffle(random: v_rng).first(2).join}" while v_codes.include?(c)
+  v_codes << c
+  c
+end.call
 
 # Kits: r_fight_hold keeps every suspect calm during the opening call and again from the last bell (KITS_PATTERN s3).
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100,
@@ -124,7 +135,7 @@ end
 <%
 v_pick = { 'type' => 'lockpick', 'name' => 'Lockpick set', 'sprite' => 'lockpick_set', 'takeable' => true,
            'observations' => 'Your own pick set. It opens small key locks.',
-           'puzzle_graph_unlocks' => %w[spares_drawer distress_locker lifejacket_locker comms_box] + %w[solheim brooks bell ito karimi].map { |s| "kit_bag_#{s}" } }
+           'puzzle_graph_unlocks' => %w[spares_drawer distress_locker lifejacket_locker comms_box brooks_satchel karimi_sea_chest] +%w[solheim brooks bell ito karimi].map { |s| "kit_bag_#{s}" } }
 v_prints = { 'type' => 'fingerprint_kit', 'name' => 'Fingerprint kit', 'sprite' => 'fingerprint_kit', 'takeable' => true,
              'observations' => 'A fingerprint kit. Dust a keypad and it shows which keys have been pressed.' }
 v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => true,
@@ -171,6 +182,7 @@ v_roles = [
     "lap_bell_laptop_shut": false,
     "lap_bridge_pc_warned": false,
     "lap_bridge_pc_shut": false,
+    "lap_ito_tablet_warned": false,
     "cap_rules_told": false,
     "cap_asked_night": false,
     "cap_asked_engine": false,
@@ -470,6 +482,14 @@ v_tc = {
   'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
   # Story marks: the server writes tc_mark_<s> once the player holds r_<s>_mark.
   'storyMarks' => v_s.to_h { |s| [s, "r_#{s}_mark"] },
+  # Break-ins: each suspect's own place, opened its own way. They give belongings_1 and location_0 a route.
+  'breakIns' => {
+    'solheim' => { 'object' => 'solheim_locker', 'name' => "Ingrid's watch locker" },
+    'brooks' => { 'object' => 'brooks_satchel', 'name' => "Aaliyah's tool satchel" },
+    'bell' => { 'object' => 'bell_laptop', 'name' => "Marcus's laptop" },
+    'ito' => { 'object' => 'ito_tablet', 'name' => "Jun's radio tablet" },
+    'karimi' => { 'object' => 'karimi_sea_chest', 'name' => "Hamid's sea chest" }
+  },
   'places' => { 'bridge' => 'the bridge', 'captain_cabin' => "the captain's cabin", 'mess' => 'the mess',
                 'engine_room' => 'the engine room', 'brig' => 'the brig', 'open_deck' => 'the open deck',
                 'basin' => 'the basin', 'square' => 'the square', 'lab_hut' => 'the lab hut', 'door_steps' => 'the Door steps' },
@@ -708,6 +728,27 @@ v_bridge_pc_lock = {
       ] }
   ]
 }
+# CR6A: Jun's radio tablet, reached only over the ship's Wi-Fi. Its remote screen is on with no password. The account
+# is account-only, admitted by role, and its password is shown nowhere. This is the only way in, so nothing closes it:
+# a wrong technique only warns.
+v_ito_tablet_password = SecureRandom.hex(8)
+v_ito_tablet_lock = {
+  'lockType' => 'login', 'access' => { 'roles' => ['radio_tablet'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
+  'host' => 'bridge-radio-tablet',
+  'services' => [
+    { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Keelson ScreenShare', 'version' => '4.0',
+      'weaknesses' => [
+        { 'id' => 'open_screen', 'class' => 'misconfig', 'family' => 'open_screens', 'severity' => 'high',
+          'summary' => 'The remote screen is switched on and no password was ever set for it.',
+          'grants' => { 'session' => { 'account' => 'ito_tablet_svc', 'access' => 'user' } } }
+      ],
+      'decoys' => [
+        { 'id' => 'tablet_old', 'class' => 'unpatched', 'severity' => 'medium',
+          'summary' => 'The tablet may be running an old version of the screen app with a known hole.',
+          'falseBecause' => "Version 4.0 is the maker's latest. There is no newer fix to be missing." }
+      ] }
+  ]
+}
 v_key = lambda do |id, name, pins, obs, opens = id|
   { 'type' => 'key', 'id' => id, 'opens_lock' => opens, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
 end
@@ -819,7 +860,16 @@ v_objs = {
     # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
-                'observations' => "The ship's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 7.5, 1.25)
+                'observations' => "The ship's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 7.5, 1.25),
+    # CR6A break-ins (topicClues.breakIns). Ingrid's locker: bottom-left, against the south wall right of the mess door's
+    # lane (x 1-2), clear of the chart-table locker. Dust it for the keys; the PIN is year-shaped, so two orders are left.
+    v_box.call('safe', 'solheim_locker', "Ingrid's watch locker", 'eh_locker_closed', 2.05, 8.2,
+               "Ingrid's watch locker. It has a four-digit code lock.", [],
+               v_pin.call(v_locker_pin).merge('dustable' => true, 'lockedHint' => 'A four-digit code. The kind people set to a year.')),
+    # Jun's tablet: on the wall band under the left window, right of the clock. Reached only over the ship's Wi-Fi.
+    v_box.call('pc', 'ito_tablet', "Jun's radio tablet", 'tablet', 2.15, 1.15,
+               "Jun's radio tablet, on charge in its wall bracket. It has no keyboard.", [],
+               v_ito_tablet_lock.merge('headless' => true)).merge('wallMounted' => true)
   ],
   'captain_cabin' => [
     v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 8.0, 6.5, "The captain's safe, with a four-digit PIN pad.",
@@ -852,7 +902,12 @@ v_objs = {
     # Takes the Tiled-placed drawer unit in the mess map (no position).
     { 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false, 'locked' => false,
       'observations' => 'A cupboard of odds and ends.',
-      'contents' => [v_relic.call('relic_concertina', 'Concertina', 'An old concertina. The bellows still hold air.')] }
+      'contents' => [v_relic.call('relic_concertina', 'Concertina', 'An old concertina. The bellows still hold air.')] },
+    # CR6A: Aaliyah's satchel, on the floor below the right-hand table's bottom bench, near her spot at the table's end.
+    # No item supplies its key: picks only.
+    v_box.call('safe', 'brooks_satchel', "Aaliyah's tool satchel", 'eh_satchel_closed', 12.05, 6.1,
+               "Aaliyah's tool satchel, left by the bench. A small padlock holds the flap.", [],
+               v_key_lock.call('brooks_satchel_key', v_satchel_pins))
   ],
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9,
@@ -876,7 +931,12 @@ v_objs = {
                   'observations' => "The captain's master card." }],
                v_key_lock.call('captain_key', v_lifejacket_pins)),
     v_box.call('safe', 'deck_display', 'Display box', 'hce_display_case1', 8.5, 1.6, 'A glass-topped display box.',
-               [v_relic.call('relic_helmet', 'Diving helmet', 'An old brass diving helmet, heavier than it looks.')])
+               [v_relic.call('relic_helmet', 'Diving helmet', 'An old brass diving helmet, heavier than it looks.')]),
+    # CR6A: Hamid's sea chest, beside his post, below the deck's door-to-door lane (y 2-3.5), between the winch and the
+    # bollard and well east of the gangway door. No item supplies its key: picks only.
+    v_box.call('safe', 'karimi_sea_chest', "Hamid's sea chest", 'eh_sea_chest_closed', 3.0, 5.3,
+               "Hamid's sea chest. A small padlock on the hasp.", [],
+               v_key_lock.call('karimi_sea_chest_key', v_sea_chest_pins))
   ],
   'square' => [
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
@@ -938,6 +998,9 @@ end
 <%# CR3C: the camera recorder's maker account. Account-only: no person, no tile, never in an answer about people. %>
         { "id": "recorder_svc", "displayName": "Recorder service", "npcType": "person", "accountOnly": true,
           "role": "recorder_service", "staff": false, "creds": { "username": "svc_keelson", "password": <%= v_recorder_password.to_json %> } },
+<%# CR6A: Jun's radio tablet account. Account-only, like the recorder's; its password is shown nowhere. %>
+        { "id": "ito_tablet_svc", "displayName": "Screen service", "npcType": "person", "accountOnly": true,
+          "role": "radio_tablet", "staff": false, "creds": { "username": "svc_screenshare", "password": <%= v_ito_tablet_password.to_json %> } },
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
@@ -998,11 +1061,19 @@ end
             { "eventPattern": "network_technique_refused:camera_recorder.admin.maker_login", "condition": "data.reason && data.reason.includes('wrong_')", "onceOnly": true,
               "sendTimedMessage": { "delay": 500, "message": "That technique doesn't fit the camera recorder. It has logged the attempt, nothing more. Try another.", "overMinigame": true, "urgent": true } },
 <%# CR3C: a wrong technique on the bridge PC's real weakness warns once, then closes that way in (fixedIf). Shut row
-    first. The keyboard sign-in stays open. These two rows stay last. %>
+    first. The keyboard sign-in stays open. Only Jun's tablet rows (CR6A) come after these. %>
 <% v_bpc_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bridge_pc_warned" %>
             <%= [["#{v_bpc_base} === true", 'lap_bridge_pc_shut', "That technique doesn't fit either. The bridge PC now limits password tries from the Wi-Fi. You can still sign in at its keyboard."],
                  ["#{v_bpc_base} !== true", 'lap_bridge_pc_warned', "That technique doesn't fit. The bridge PC has logged a failed attempt. One more and it will close this way in."]].map { |cond, flag, msg|
                   { 'eventPattern' => 'network_technique_refused:bridge_pc.remote.shared_login', 'condition' => cond, 'onceOnly' => true,
+                    'setGlobal' => { flag => true },
+                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>,
+<%# CR6A: a wrong technique on Jun's radio tablet only warns: the tablet is the one way into his break-in, so nothing
+    closes it (as the ship's Joan's laptop). Second row first, so one refusal fires one row. These two rows stay last. %>
+<% v_itab_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_ito_tablet_warned" %>
+            <%= [["#{v_itab_base} === true", 'lap_ito_tablet_warned', "That doesn't fit either. The tablet logged it and nothing more. Look again at what the scan found."],
+                 ["#{v_itab_base} !== true", 'lap_ito_tablet_warned', "That technique doesn't fit the radio tablet. It has logged the attempt, nothing more. Try another."]].map { |cond, flag, msg|
+                  { 'eventPattern' => 'network_technique_refused:ito_tablet.screen.open_screen', 'condition' => cond, 'onceOnly' => true,
                     'setGlobal' => { flag => true },
                     'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>
           ] },

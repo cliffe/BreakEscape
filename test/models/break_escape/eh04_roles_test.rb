@@ -130,6 +130,10 @@ module BreakEscape
       assert_not game.validate_unlock('object', 'incident_locker', nil, 'lockpick'), 'the pick opened incident_locker'
       assert_equal 'not_pickable', game.warded_lockpick_refusal('object', 'incident_locker', 'lockpick')&.dig(:reason)
       assert game.validate_unlock('object', 'spares_drawer', nil, 'lockpick'), 'the pick is refused at spares_drawer'
+      %w[brooks_satchel karimi_sea_chest].each do |id|
+        assert_includes pick['puzzle_graph_unlocks'].to_a, id
+        assert game.validate_unlock('object', id, nil, 'lockpick'), "the pick is refused at #{id}"
+      end
     end
 
     test 'the chart locker can be dusted' do
@@ -346,9 +350,11 @@ module BreakEscape
         assert_equal [[true, { flag => true }]], down.map { |m| [m['onceOnly'], m['setGlobal']] }, witness
       end
       # New handler rows go last: saved onceOnly rows are keyed by their place in the list. CR3C added three rows
-      # (the camera recorder's warning, then the bridge PC's two) after the knock-out rows.
+      # (the camera recorder's warning, then the bridge PC's two) after the knock-out rows; CR6A added Jun's tablet's
+      # two after those.
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +
-             %w[network_technique_refused:bridge_pc.remote.shared_login] * 2
+             %w[network_technique_refused:bridge_pc.remote.shared_login] * 2 +
+             %w[network_technique_refused:ito_tablet.screen.open_screen] * 2
       assert_equal cr3c, handler_maps.last(cr3c.size).map { |m| m['eventPattern'] }
       assert_equal WITNESSES.keys.map { |id| "npc_ko:#{id}" }.sort,
                    handler_maps[0...-cr3c.size].last(WITNESSES.size).map { |m| m['eventPattern'] }.sort
