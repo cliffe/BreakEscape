@@ -1,13 +1,13 @@
 {"globals":{"lodge_topic_mode":true},
  "steps":[
- {"note":"menon, topic mode: the story mark, greyed until found, then talked through once; the lure greeting stays quiet"},
+ {"note":"menon, topic mode: the story mark, greyed until found, then talked through once; the lure landing alone says nothing"},
  {"set":{"menon_met":true,"lodge_lure_forum_landed":true}},
  {"talk":"menon","knot":"hub","picks":[]},
- {"said":["[choice] About something you found"],"notSaid":["[choice] That renewal page","change it after the show"]},
+ {"said":["[choice] About something you found"],"notSaid":["[choice] I saw your forum post","change it after the show"]},
  {"set":{"tc_mark_ded_l_menon":true}},
- {"talk":"menon","knot":"hub","picks":["renewal page"]},
- {"said":["typed it straight in","type the address in myself"]},
+ {"talk":"menon","knot":"hub","picks":["forum post"]},
+ {"said":["didn't even look at the address","go to the site myself, not through the link"]},
  {"talk":"menon","knot":"hub","reload":"page","picks":[]},
- {"notSaid":["[choice] That renewal page","[choice] About something you found"]},
+ {"notSaid":["[choice] I saw your forum post","[choice] About something you found"]},
  {"maxRun":9}
 ]}

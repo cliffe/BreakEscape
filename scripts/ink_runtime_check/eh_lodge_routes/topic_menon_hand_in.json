@@ -1,7 +1,7 @@
 {"globals":{"lodge_topic_mode":true},
  "steps":[
  {"note":"menon, topic mode: hand-in refused (item not held, kept), then accepted with the case key; innocent, no reveal"},
- {"set":{"pq_ded_l_menon_wants":"int_charts"}},
+ {"set":{"pq_ded_l_menon_wants":"int_charts","pq_ded_l_menon_ready":true}},
  {"answer":{"quest":{"pq_ded_l_menon_refused":"item not held"}}},
  {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
  {"said":["You go to hand it over.","got it on you","1801 chart of the bay","[choice] I've found what you asked for."],"notSaid":["flight case"]},

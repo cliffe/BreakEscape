@@ -1,0 +1,13 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"menon, topic mode: refused once (not held), then the player keeps it at the confirm: the kept line, no thanks, the choice stays"},
+ {"set":{"pq_ded_l_menon_wants":"key_bells","pq_ded_l_menon_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_menon_refused":"item not held"}}},
+ {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
+ {"said":["got it on you"]},
+ {"answer":{"quest":{"pq_ded_l_menon_refused":"kept"}}},
+ {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
+ {"said":["Bring it over when you're ready","[choice] I've found what you asked for."],"notSaid":["the Saltings bell!","flight case","got it on you"]},
+ {"expect":{"pq_ded_l_menon_handed":false}},
+ {"maxRun":9}
+]}

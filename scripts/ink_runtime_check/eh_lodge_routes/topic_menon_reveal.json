@@ -1,7 +1,7 @@
 {"globals":{"lodge_topic_mode":true},
  "steps":[
  {"note":"menon, topic mode: hand-in to a cultist: thanks and case key first, then the reveal; a re-talk shows the done line"},
- {"set":{"pq_ded_l_menon_wants":"int_lighthouses"}},
+ {"set":{"pq_ded_l_menon_wants":"int_lighthouses","pq_ded_l_menon_ready":true}},
  {"answer":{"quest":{"pq_ded_l_menon_handed":true,"pq_ded_l_menon_revealed":true}}},
  {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
  {"said":["The album. Brilliant","key to my flight case","everything we were waiting on","list of names to call below","He walks to the vestry"],"notSaid":["stick"]},
