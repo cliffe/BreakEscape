@@ -178,7 +178,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
     }
 - lodge_vestry_print == "lodge_print_a" and not quayle_print_noted:
     ~ quayle_print_noted = true
-    Prof. Harriet Quayle: Ravi tells me the vestry reader has me going in just now. Well, it wasn't me just now. #delivery: dry
+    Prof. Harriet Quayle: Ravi says the vestry reader flashed my name just now. It wasn't me, I assure you. #delivery: dry
 - doom_threshold_stirs and not quayle_tide_noted:
     ~ quayle_tide_noted = true
     Prof. Harriet Quayle: The windows are weeping. This building does that at spring tides, and tonight isn't one.
@@ -432,7 +432,7 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
     Prof. Harriet Quayle: Thank you. That's just what I wanted.
 }
 // Her gift is a spoken tip (no item): a place to look, never a verdict.
-Prof. Harriet Quayle: One thing in return. The vestry door has a card reader, and it keeps a list of every card that goes through.
+Prof. Harriet Quayle: One thing in return. The vestry reader keeps a door log. It opens one member's entry, so choose with care.
 { pq_ded_l_quayle_revealed:
     -> quayle_reveal
 }

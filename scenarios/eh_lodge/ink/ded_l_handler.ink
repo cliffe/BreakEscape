@@ -159,14 +159,14 @@ This case's progress won't carry over. Start over won't help.
 - else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open. #complete_task:lodge_answer_handler
 }
 + [Who opened it? #kind:ask]
-    Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
+    The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
 + [Go on. #kind:say]
 - I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them.
 We've traced what looks like ENTROPY activity to the Athenaeum. One or two of the five members are dealing with them.
 Find out who, and what for. As far as the lodge knows, you're a hopeful new member.
 The staff aren't involved. Leave them out of it.
 Each member has five cards in your casebook: where they were when the bell rang, two interests, two things they carry.
-What people tell you is only what they said. The logs, the rooms and the laptop show what's true.
+What people tell you is only what they said. What you find yourself is what's true.
 -> brief_key ->
 // A game made before the turn call (no lodge_turn_on in its scenario) never rings it: the rules it carries are said here, as before
 { not lodge_turn_on:
@@ -656,7 +656,7 @@ Some members post their dates on Tidings, on the library catalogue PC.
 }
 Leave it well inside that member's room, not in a doorway.
 They'll take it to the drum and scan it. It opens a page that looks like the raffle's.
-Most people sign in without checking whose it is. Your laptop catches the rest.
+Most people sign in without a second look. Your laptop catches what they type.
 { not fake_page_given:
     ~ fake_page_given = true
     #give_item:technique_card:card_fake_page

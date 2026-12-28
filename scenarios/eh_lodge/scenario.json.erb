@@ -262,7 +262,7 @@
       "sprite": "casebook",
       "takeable": true,
       "puzzle_graph_unlocks": "lodge_undercroft",
-      "observations": "Your notes on the five members: the four signs, and what you've found on each.",
+      "observations": "Your notes on the five members: the key, and what you've found on each.",
       "minigameData": {
         "mode": "deduction"
       }
@@ -507,7 +507,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "You're through the vestry door. That new row on the log is you, under someone else's name. It says whose print, not whose hand.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
+                "message": "You're through the vestry door on someone else's print. The reader can't tell whose hand it was.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -1552,7 +1552,7 @@
               "name": "Mail relay panel",
               "sprite": "lodge_log_terminal1",
               "takeable": false,
-              "observations": "Inside, the mail relay panel shows what was sent under a member's name. It logs who followed each link the relay sent, and from where.",
+              "observations": "Inside, the mail relay panel shows what was sent under a member's name. It logs each link the relay sent, and the computer it was opened on.",
               "minigameData": {
                 "logSource": "oduya_mail_relay",
                 "anomaly": {
@@ -1561,7 +1561,7 @@
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
                 "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Flagged. One clue saved in your casebook.",
+                "flaggedNote": "Flagged. That one was opened at a staff desk.",
                 "sortByTime": true,
                 "wrongNotes": {"named": "This row is in a member's own name. It doesn't show which computer they used.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [
@@ -1603,7 +1603,7 @@
               "name": "Mail link log",
               "sprite": "lodge_log_terminal1",
               "takeable": false,
-              "observations": "The front desk's log of clicks on links in the Athenaeum's mail. It logs what each member did with the link, and when.",
+              "observations": "The front desk's log of clicks on links in the Athenaeum's mail: when each link was opened, and on which computer.",
               "minigameData": {
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
@@ -1612,7 +1612,7 @@
                 "flagCue": true,
                 "burnOnWrongFlag": true,
                 "burnMessage": "Wrong row. The office won't take another flag from you.",
-                "flaggedNote": "Flagged. Three clues saved in your casebook.",
+                "flaggedNote": "Flagged. Someone opened it before the notice went out.",
                 "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
               }
             },
@@ -4791,7 +4791,7 @@
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
                 "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Flagged. One clue saved in your casebook.",
+                "flaggedNote": "Flagged. That one was opened at a staff desk.",
                 "sortByTime": true,
                 "wrongNotes": {"named": "This row is in a member's own name. It doesn't show which computer they used.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
@@ -5270,7 +5270,7 @@
           "name": "Vestry reader log",
           "takeable": false,
           "position": "as-type:pc",
-          "observations": "The vestry reader's log panel. It shows the lodge door log: which card opened which door, and when.",
+          "observations": "The vestry reader's log panel. It reads the lodge door log, but opens only one member's entry.",
           "sprite": "lodge_log_terminal1",
           "minigameData": { "logSource": "lodge_door_log" }
         },
@@ -7403,7 +7403,7 @@ CREDITS
       "strings": {
         "searchNothing": "Nothing on <name> about the case.",
         "askNoOpener": "Find something out about <name>, or get them to trust you first.",
-        "keyHeading": "The four signs",
+        "keyHeading": "The key",
         "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
         "legendHeading": "What the icons mean",
         "legendStar": "Star: this kind of find is a sign.",
