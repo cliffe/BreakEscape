@@ -3846,6 +3846,11 @@ module BreakEscape
             styled = room_data['doors'].select { |d| d.is_a?(Hash) && !d['doorStyle'].nil? }
                                        .map { |d| d.slice('connectedRoom', 'direction').merge('doorStyle' => self.class.slice_door_style(d['doorStyle'])) }
             kept_fields['doorStyles'] = styled unless styled.empty?
+            # doorTiles: the doors[] entries that pin a north or south door to a wall tile (doors.js pinnedDoorX),
+            # cut to these three keys. Both rooms must know the tile before either room loads.
+            pinned = room_data['doors'].select { |d| d.is_a?(Hash) && d['tile'].is_a?(Integer) && d['connectedRoom'].is_a?(String) && %w[north south].include?(d['direction']) }
+                                       .map { |d| d.slice('connectedRoom', 'direction', 'tile') }
+            kept_fields['doorTiles'] = pinned unless pinned.empty?
           end
           # Only the three documented keys (an authoring `_comment` or anything else stays server-side)
           kept_fields['outdoor'] = room_data['outdoor'].slice('openSides', 'backdrop', 'joinFeatherPx') if room_data['outdoor'].is_a?(Hash)
