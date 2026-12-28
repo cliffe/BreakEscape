@@ -644,7 +644,7 @@ function countsPage(ctx) {
         for (const x of rows) {
             const num = topicCase ? x.count > 0 : showCount(copies, x.count);
             ul.appendChild(h('li', { class: 'ded-book-countrow' }, glyph(x.icon, ''), h('span', { class: 'ded-book-countname', text: x.alt }),
-                num ? h('span', { class: `ded-copies${x.count ? '' : ' is-none'}`, text: !x.count ? S.bookNoCopies : topicCase ? haveWords(x.count, S) : copiesWords(x.count, S) }) : null));
+                !num ? null : topicCase ? peopleTag(x.count, S) : h('span', { class: `ded-copies${x.count ? '' : ' is-none'}`, text: x.count ? copiesWords(x.count, S) : S.bookNoCopies })));
         }
         sec.append(h('h4', { class: 'ded-book-counthead', text: hd.label }), ul);
     }

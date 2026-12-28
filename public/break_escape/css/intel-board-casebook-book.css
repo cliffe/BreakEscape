@@ -200,6 +200,7 @@
 :root .ded-root[data-casebook="book"] .ded-book-countlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
 :root .ded-root[data-casebook="book"] .ded-book-countrow { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 2px 6px; border: 2px solid #d3c39d; background: rgba(255, 250, 236, 0.45); }
 :root .ded-root[data-casebook="book"] .ded-book-countrow .ded-glyph-img { width: 48px; height: 48px; }
+:root .ded-root[data-casebook="book"] .ded-book-countrow .ded-copies[data-copies] { font-size: 32px; line-height: 32px; min-width: 32px; text-align: center; }
 
 /* ---- page-edge tabs ---- */
 :root .ded-root[data-casebook="book"] .ded-book-tabs { position: absolute; top: 56px; right: -56px; display: flex; flex-direction: column; gap: 6px; width: 56px; }
