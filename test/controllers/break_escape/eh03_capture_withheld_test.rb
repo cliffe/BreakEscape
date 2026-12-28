@@ -107,6 +107,83 @@ module BreakEscape
       assert container_shows_it?, 'the held capture is empty after a reload'
     end
 
+    GUESTS = %w[dev joan conor luis beatrix].freeze
+
+    def npc_entry(id)
+      @game.scenario_data['rooms'].each do |room_id, room|
+        found = Array(room['npcs']).find { |n| n['id'] == id }
+        return [room_id, found] if found
+      end
+      flunk("no npc #{id}")
+    end
+
+    def stand_by(id)
+      state = @game.reload.player_state
+      @game.update!(player_state: state.merge('currentRoom' => npc_entry(id).first,
+                                              'encounteredNPCs' => state['encounteredNPCs'].to_a | [id]))
+    end
+
+    # Posted as the page posts it; the answer is the status only.
+    def claim(id, item)
+      post inventory_game_url(@game), params: { action_type: 'add', source_npc_id: id,
+                                                item: item.slice('type', 'id', 'name') }, as: :json
+      response.status
+    end
+
+    # Every hash in a response body that carries this id.
+    def served(node, id)
+      case node
+      when Hash then (node['id'] == id ? [node] : []) + node.values.flat_map { |v| served(v, id) }
+      when Array then node.flat_map { |v| served(v, id) }
+      else []
+      end
+    end
+
+    test 'no thank-you tool can be taken before its hand-in, and the page is never told the rule' do
+      GUESTS.each do |id|
+        stand_by(id)
+        room_id, npc = npc_entry(id)
+        gifts = npc['itemsHeld'].to_a
+        assert_not_empty gifts, id
+        get room_game_url(@game, room_id: room_id)
+        assert_equal 200, response.status
+        gifts.each do |item|
+          copies = served(response.parsed_body, item['id'])
+          assert_not_empty copies, "#{item['id']} is not in the room data"
+          assert copies.all? { |c| c['giveRequires'] == true }, "#{item['id']}: the room data carries the rule itself"
+        end
+
+        # A client sync cannot set the hand-in.
+        put sync_state_game_url(@game), params: { globalVariables: { "pq_#{id}_handed" => true } }, as: :json
+        stand_by(id)
+        gifts.each { |item| refute_equal 200, claim(id, item), "#{item['id']} was given before the hand-in" }
+        held = @game.reload.player_state['inventory'].to_a.map { |i| i['id'] }
+        assert_empty held & gifts.map { |i| i['id'] }, id
+
+        # As the engine records a hand-in.
+        state = @game.player_state.deep_dup
+        (state['globalVariables'] ||= {})["pq_#{id}_handed"] = true
+        @game.update!(player_state: state)
+        gifts.each { |item| assert_equal 200, claim(id, item), "#{item['id']} was refused after the hand-in" }
+      end
+    end
+
+    test 'the key cabinet opens with the key Kit holds, with no quest done' do
+      _, kit = npc_entry('kit')
+      key = kit['itemsHeld'].find { |i| i['type'] == 'key' }
+      refute key.key?('giveRequires'), "Kit's key waits on something"
+      cabinet = @game.scenario_data['rooms'].find { |_, r| Array(r['objects']).any? { |o| o['id'] == 'key_cabinet' } }&.first
+      assert cabinet, 'no key cabinet'
+      refute @game.reload.validate_unlock('object', 'key_cabinet', nil, 'key'), 'the cabinet opened with no key'
+
+      stand_by('kit')
+      assert_equal 200, claim('kit', key), "Kit's key was refused"
+      @game.update!(player_state: @game.reload.player_state.merge('currentRoom' => cabinet))
+      assert @game.validate_unlock('object', 'key_cabinet', nil, 'key'), "Kit's key does not open the cabinet"
+      done = @game.player_state['globalVariables'].to_h.select { |k, v| k.end_with?('_handed') && v == true }
+      assert_empty done
+    end
+
     # The server lets nothing be taken out of a granted item, so the note is read inside the capture, which stays in the bag.
     test 'the note is read inside the capture, not taken from it' do
       assert_equal false, @note['takeable']

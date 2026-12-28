@@ -106,16 +106,36 @@ module BreakEscape
       assert_equal [%w[s_found_revolver key_cabinet]], guns.map { |item, where| [item['id'], where] }
     end
 
-    test 'each tool a role brings can also be found, and no suspect holds one' do
+    test 'each tool a role brings can also be found, and a suspect holds one only as a thank-you' do
       finds = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
       assert_equal %w[fingerprint_kit key_cabinet], finds['s_found_prints']
       assert_equal %w[rfid_cloner key_cabinet], finds['s_found_copier']
       assert_equal %w[keylogger conor_toolbox], finds['s_found_logger']
       assert_equal({ 's_has_copier' => true }, object('s_found_copier').dig('onPickup', 'setVariable'))
       SUSPECTS.each do |id|
-        held = (npc(id)['itemsHeld'] || []).map { |i| i['type'] }
-        assert_empty held & TOOLS, id
+        held = npc(id)['itemsHeld'].to_a.select { |i| TOOLS.include?(i['type']) }
+        held.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], "#{id}: #{i['id']}") }
       end
+    end
+
+    test 'each of the five guests holds a thank-you tool, every one refused until their own hand-in' do
+      SUSPECTS.each do |id|
+        held = npc(id)['itemsHeld'].to_a
+        assert_not_empty held, id
+        held.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], "#{id}: #{i['id']}") }
+        assert_equal false, data['globalVariables']["pq_#{id}_handed"], id
+      end
+    end
+
+    # Which of a guest's tools the ink gives to which role is the ink's job; this checks there is one to give.
+    test 'every guest has a tool the role does not start with, save Joan for the technician' do
+      only_doubles = data['playerRoles'].flat_map do |role|
+        own = role['items'].map { |i| i['type'] }
+        SUSPECTS.select { |id| npc(id)['itemsHeld'].to_a.all? { |i| own.include?(i['type']) } }
+                .map { |id| [role['id'], id] }
+      end
+      # Known exception: Joan holds only a keylogger, and the technician starts with two.
+      assert_equal [%w[technician joan]], only_doubles
     end
 
     # Clue slice 2: roleSets (and requiredLocks) are gone. The footlockers and the log drawer lose their locks in a
@@ -152,16 +172,19 @@ module BreakEscape
       assert_ink(/\A\{ cap_range_told: -> hub \}\n#set_global:cap_range_told:true\n~ cap_range_told = true\nCaptain: /, start)
     end
 
-    test 'the engine room takes the master card or the card Kit wears, which is no item' do
+    test "the engine room takes the master card, the card Kit wears (no item) or Luis's pass card" do
       kit = npc('kit')
       assert_not_empty kit_card_id
       assert_equal false, kit['staff']
       assert_empty((kit['itemsHeld'] || []).select { |i| i['type'] == 'keycard' }.map { |i| i['id'] })
       room = data['rooms']['engine_control']
       assert_equal 'rfid', room['lockType']
-      assert_equal 2, Array(room['requires']).size
+      assert_equal 3, Array(room['requires']).size
       # Compared without printing: card ids are a secret.
       assert(room['requires'].include?(kit_card_id), "engine_control does not take Kit's card")
+      master = npc('captain')['itemsHeld'].find { |i| i['id'] == 'master_card' }['card_id']
+      pass = npc('luis')['itemsHeld'].find { |i| i['id'] == 'gift_steward_card' }['card_id']
+      assert(room['requires'].sort == [master, kit_card_id, pass].sort, 'engine_control takes some other card')
     end
 
     test "the con artist's copy of Kit's card opens engine control, and nothing opens it without one" do
@@ -321,7 +344,7 @@ module BreakEscape
     end
 
     test 'found tools a role may already hold are one per type, and the cabinet says what opens it' do
-      %w[s_found_prints s_found_copier s_found_revolver s_found_logger kit_lockpick].each do |id|
+      %w[s_found_prints s_found_copier s_found_revolver s_found_logger].each do |id|
         assert_equal true, object(id)['onePerType'], id
       end
       assert_match(/\AThis lock is too fine to pick\./, object('key_cabinet')['wardedMessage'])
