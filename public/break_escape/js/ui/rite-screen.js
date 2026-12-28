@@ -51,7 +51,7 @@ export const RITE_STRINGS = Object.freeze({
  * own display (a band name, feet, a percentage), as well as <level> and <max> (<reading> is <readout>). Anything else, a non-string, an empty or an
  * over-long value is ignored and today's words stay.
  */
-export const RITE_OWN_MAX = Object.freeze({ title: 40, tide: 60, why: 60, noCauses: 160, go: 24, below: 200, start: 80 });
+export const RITE_OWN_MAX = Object.freeze({ title: 40, tide: 60, why: 60, noCauses: 160, go: 24, below: 200, start: 80, early: 120 });
 export function riteOwnStrings(raw) {
     const out = {};
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -117,6 +117,8 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         because: !below ? '' : fed ? (below.fedParts.length ? fill(R.lostBecause, { parts: below.fedParts.join(', ') }) : '') : below.because,
         causes,
         unavailable: unavailable === true,
+        // Why the night ended before the player chose to: the full meter's own trigger, which a reload gives again
+        earlyLine: trigger === 'tide' && own.early ? own.early : '',
         // What the meter held before anything happened, so the lines add up to the level
         startLine: Number.isFinite(d.start) && d.start > 0 ? `${sizeText(d.start)} ${R.start}` : '',
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `${sizeText(d.drift)} ${R.drift}` : '',
@@ -125,7 +127,7 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
             : !everyone && (Array.isArray(atRite) ? atRite : []).some((n) => typeof n === 'string' && n) ? R.others : R.unmasked,
         goNote: typeof goNote === 'string' ? goNote.trim() : '',
         // The screen's own headings and button, only when the mission gives any (openRiteScreen falls back to RITE_STRINGS)
-        ...(own.why || own.noCauses || own.go ? { words: { ...(own.why ? { why: own.why } : {}), ...(own.noCauses ? { noCauses: own.noCauses } : {}), ...(own.go ? { go: own.go } : {}) } } : {})
+        ...(own.why || own.noCauses || own.go || own.early ? { words: { ...(own.early ? { early: own.early } : {}), ...(own.why ? { why: own.why } : {}), ...(own.noCauses ? { noCauses: own.noCauses } : {}), ...(own.go ? { go: own.go } : {}) } } : {})
     };
 }
 
@@ -214,7 +216,15 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         x.addEventListener('click', close);
         card.appendChild(x);
     }
-    card.appendChild(el('h2', 'rite-title', view.title));
+    const title = el('h2', 'rite-title', view.title);
+    card.appendChild(title);
+    let earlyShown = false;
+    const showEarly = (line) => {
+        if (!line || earlyShown) return;
+        earlyShown = true;
+        title.after(el('div', 'rite-line rite-early', line));
+    };
+    showEarly(view.earlyLine);
 
     if (view.level !== null) {
         const bar = el('div', 'rite-bar');
@@ -340,6 +350,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         view.hasX = false;
         if (xButton) { try { xButton.remove(); } catch (e) { /* best effort */ } xButton = null; }
         overlay.dataset.trigger = 'tide';
+        showEarly(view.words?.early); // the tide forced it after all
         if (note.classList.contains('rite-later')) later();
         updateMore();
         return true;

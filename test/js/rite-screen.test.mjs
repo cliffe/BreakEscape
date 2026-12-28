@@ -417,6 +417,35 @@ test('the starting amount is its own line, first in the why block, and only when
   handle.close();
 });
 
+test('a mission\'s early line shows under the title only when the full meter forced the ending', () => {
+  const strings = { early: 'The night ran out before you were ready.' };
+  for (const trigger of ['seal', 'last_bell', 'wrong_ko', 'all_revealed']) assert.equal(make(trigger, { strings }).earlyLine, '', trigger);
+  assert.equal(make('tide', { strings }).earlyLine, strings.early);
+  assert.equal(make('tide').earlyLine, ''); // no wording, nothing changes
+  let handle = openRiteScreen({ doc, view: make('tide', { strings }) }); // a reload on this screen comes back as 'tide'
+  assert.equal(doc.querySelector('.rite-title').nextElementSibling.textContent, strings.early);
+  assert.equal(doc.querySelector('.rite-title').nextElementSibling.className, 'rite-line rite-early');
+  handle.close();
+  handle = openRiteScreen({ doc, view: make('tide') });
+  assert.equal(doc.querySelector('.rite-early'), null);
+  handle.close();
+});
+
+test('the tide arriving on an open screen adds the early line once', () => {
+  const strings = { early: 'The night ran out.' };
+  const handle = openRiteScreen({ doc, view: make('seal', { strings }) });
+  assert.equal(doc.querySelector('.rite-early'), null);
+  handle.dropX();
+  handle.dropX();
+  assert.equal(doc.querySelectorAll('.rite-early').length, 1);
+  assert.equal(doc.querySelector('.rite-title').nextElementSibling.textContent, strings.early);
+  handle.close();
+  const plain = openRiteScreen({ doc, view: make('seal') });
+  plain.dropX();
+  assert.equal(doc.querySelector('.rite-early'), null);
+  plain.close();
+});
+
 test('GO BELOW and its note stay pinned at the foot of the card', () => {
   const handle = open('tide');
   const pinned = doc.querySelector('.rite-card > .rite-buttons');

@@ -11,7 +11,8 @@ module ValidateSocial
     TOP_KEYS = %w[label description style icon max start showWhen hideLabelsUntilNear display drift driftBelowMarks
                   expectMinutes sources thresholds strings riteStrings witness].freeze
     # Twin of RITE_OWN_MAX in ui/rite-screen.js and of the schema's doom.riteStrings.
-    RITE_STRING_MAX = { 'title' => 40, 'tide' => 60, 'why' => 60, 'noCauses' => 160, 'go' => 24, 'below' => 200, 'start' => 80 }.freeze
+    RITE_STRING_MAX = { 'title' => 40, 'tide' => 60, 'why' => 60, 'noCauses' => 160, 'go' => 24, 'below' => 200, 'start' => 80,
+                        'early' => 120 }.freeze
     RITE_TIDE_PLACEHOLDERS = %w[<level> <max> <readout> <reading>].freeze
     STYLES = %w[plain tide doom exposure].freeze
     FORMATS = %w[percent value unit band].freeze

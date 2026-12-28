@@ -19,7 +19,7 @@ const HOSTILE = '<img src=x onerror=alert(1)>';
 test('with no riteStrings, an empty set or junk, the view is exactly today\'s', () => {
   const today = {
     trigger: 'seal', hasX: true, title: 'THE RITE', level: 62, max: 100, fillPercent: 62, tideLine: 'Tide 62 of 100',
-    tierLabel: 'ROUSED', belowLine: 'Below: ROUSED.', because: 'Nothing makes it harder yet.', causes: [], unavailable: false, startLine: '', driftLine: '', atRite: [],
+    tierLabel: 'ROUSED', belowLine: 'Below: ROUSED.', because: 'Nothing makes it harder yet.', causes: [], unavailable: false, earlyLine: '', startLine: '', driftLine: '', atRite: [],
     sentence: 'Any cultist you haven\'t caught will be down there.', goNote: ''
   };
   for (const strings of [undefined, null, {}, 'THE END', ['x'], 7]) assert.deepEqual(make(strings), today, JSON.stringify(strings));
@@ -75,6 +75,18 @@ test('start gives the starting amount the mission\'s words, at most 80 character
   const handle = openRiteScreen({ doc, view: make({ start: HOSTILE }, { data: withStart }) });
   assert.equal(doc.querySelectorAll('.rite-overlay img').length, 0);
   assert.equal(doc.querySelector('.rite-start').textContent, `+20 ${HOSTILE}`);
+  handle.close();
+});
+
+test('early has no default, takes at most 120 characters, and stays text', () => {
+  const early = (value) => make({ early: value }, { trigger: 'tide' }).earlyLine;
+  assert.equal(RITE_OWN_MAX.early, 120);
+  assert.equal('early' in RITE_STRINGS, false);
+  assert.equal(early('x'.repeat(120)), 'x'.repeat(120));
+  assert.equal(early('x'.repeat(121)), '');
+  const handle = openRiteScreen({ doc, view: make({ early: HOSTILE }, { trigger: 'tide' }) });
+  assert.equal(doc.querySelectorAll('.rite-overlay img').length, 0);
+  assert.equal(doc.querySelector('.rite-early').textContent, HOSTILE);
   handle.close();
 });
 

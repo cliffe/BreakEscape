@@ -824,6 +824,12 @@ test('DB1: doom.riteStrings takes start, at most 80 characters', { skip }, () =>
   assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1], JSON.stringify(results.map((r) => only(r, 1))));
 });
 
+test('DB1: doom.riteStrings takes early, at most 120 characters', { skip }, () => {
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([{ early: 'x'.repeat(120) }, { early: 'x'.repeat(121) }].map(withStrings));
+  assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1], JSON.stringify(results.map((r) => only(r, 1))));
+});
+
 test('DB1: doom.riteStrings refuses outer spaces and unknown <placeholders> in the tide line', { skip }, () => {
   const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
   const results = lintAll([
