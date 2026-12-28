@@ -955,13 +955,19 @@
             { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear && !globalVars.pq_last_bell && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "resume" },
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+          <%# Office life slice 2C: the same three holds on arrival as the others, appended last. %>
+            { "eventPattern": "npc_arrived:ded_l_netmender", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "npc_arrived:ded_l_netmender", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "npc_arrived:ded_l_netmender", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           <%# Office life slice 1: the patrol is gone; he mends at the net pile and stands a few tiles off between spells.
               Literal JSON, the same in every deal. His other needs (quay edge, flask, crate) come with slice 2's quay objects. %>
           "needsHome": { "x": 12.5, "y": 4.3, "room": "lodge_quay" },
           "needs": {
-            "work": { "decayPerMin": 15, "urgentAt": 45, "initial": 52.5, "jitterPct": 0 }
+            "work": { "decayPerMin": 15, "urgentAt": 45, "initial": 52.5, "jitterPct": 0 },
+            "fresh_air": { "decayPerMin": 5, "urgentAt": 40, "initial": 61, "jitterPct": 0 },
+            "thirst": { "decayPerMin": 5, "urgentAt": 40, "initial": 64, "jitterPct": 0 }
           },
           "needsRooms": ["lodge_quay"]
         },
@@ -1041,7 +1047,13 @@
             "capacity": 1,
             "useFrom": { "dx": 0.7, "dy": -0.9 }
           }
-        }
+        },
+        <%# Office life slice 2C: the Net-mender's second work spot (the pots), the quay edge, his flask and the rain barrel. Two bollards share a sprite: listed in map order so each claims its own. %>
+        {"type": "notes", "id": "lodge_quay_pots", "noticeStyle": "panel", "name": "Lobster pots", "takeable": false, "position": {"x": 18.0, "y": 4.0}, "sprite": "eh_lodge_pot_stack", "observations": "Lobster pots stacked against the wall, a couple with broken withies waiting to be re-tied.", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.4}}},
+        {"type": "notes", "id": "lodge_quay_bollard_steps", "noticeStyle": "panel", "name": "Iron bollard", "takeable": false, "position": {"x": 5.0, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "observations": "An iron bollard at the top of the harbour steps, worn smooth by mooring ropes.", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.8}}},
+        {"type": "notes", "id": "lodge_quay_bollard_end", "noticeStyle": "panel", "name": "Iron bollard", "takeable": false, "position": {"x": 14.38, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "observations": "An iron bollard at the far end of the quay, looking out over the water.", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.3, "dy": -0.8}}},
+        {"type": "notes", "id": "lodge_quay_flask", "noticeStyle": "panel", "name": "Hip flask", "takeable": false, "position": {"x": 10.3, "y": 4.7}, "sprite": "eh_hip_flask", "observations": "A dented hip flask, tucked in by the nets. Tea, by the smell of it.", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "private": true, "owners": ["ded_l_netmender"], "useFrom": {"dx": 0.1, "dy": -0.6}}},
+        {"type": "notes", "id": "lodge_quay_water_barrel", "noticeStyle": "panel", "name": "Water barrel", "takeable": false, "position": {"x": 17.19, "y": 6.47}, "sprite": "lodge_barrel1", "observations": "A rain barrel with a tin cup hung on its rim.", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0.5}}}
       ]
     },
     "lodge_porch": {
