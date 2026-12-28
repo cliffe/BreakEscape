@@ -3,7 +3,7 @@ require 'test_helper'
 module BreakEscape
   # Quayle's password reset is a vishing call: the player rings Siobhan's desk line, claims to be Professor
   # Quayle and answers the two recovery questions (the facts are in the lodge minutes). The reset lands in
-  # accountResets, which ticks the quest step; the third wrong answer stops the desk for that account (the second one carries the last-try warning).
+  # accountResets and opens her mailbox; the third wrong answer stops the desk for that account (the second one carries the last-try warning).
   # Recovery answers are read from the scenario here and never written into this file.
   class LodgeQuayleVishTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
@@ -31,7 +31,7 @@ module BreakEscape
         player_state: { 'currentRoom' => 'lodge_foyer', 'unlockedRooms' => %w[lodge_foyer],
                         'inventory' => [], 'encounteredNPCs' => [LINE] }.merge(state)
       )
-      game.deal_deduction_case!(seed: 1, fixture: 'A')
+      assert game.deal_topic_clues!(seed: 1)
       game.prepare_scenario_data!
       game.save!
       game
@@ -53,21 +53,34 @@ module BreakEscape
       assert_equal %w[staff_no manager], desk['questions']
     end
 
-    test "Quayle's reset step is labelled for the helpdesk line" do
-      step = build_game.deduction_quests.dig(QUAYLE, 'steps').find { |s| s['kind'] == 'helpdesk_reset' }
-      assert_equal "Get her password reset (Siobhan's helpdesk line)", step['label']
-      assert_equal QUAYLE, step['id']
+    # The `unlockedBy` global of her mailbox (the mailClient account the desk mails the reset to)
+    def mailbox_global
+      found = []
+      walk = lambda do |node|
+        case node
+        when Hash
+          found << node['unlockedBy'] if node['unlockedByReset'] == QUAYLE
+          node.each_value { |v| walk.call(v) }
+        when Array then node.each { |v| walk.call(v) }
+        end
+      end
+      walk.call(scenario_data)
+      assert_equal 1, found.size, 'one mailbox opens with her reset'
+      assert_kind_of String, found.first
+      found.first
     end
 
-    test 'the phone pretext with both answers right records the reset and ticks the step' do
+    test 'the phone pretext with both answers right records the reset and opens her mailbox' do
       game = build_game
       refute Game.find(game.id).quest_evidence_met?('helpdesk_reset', QUAYLE)
+      name = mailbox_global
+      refute game.player_state.dig('globalVariables', name), 'the mailbox is shut before the reset'
       call_desk(game, right_answers)
       assert_response :success, response.body
       fresh = Game.find(game.id)
+      assert_equal true, fresh.player_state.dig('globalVariables', name), 'the reset opens her mailbox'
       assert fresh.quest_evidence_met?('helpdesk_reset', QUAYLE)
       assert_equal true, fresh.player_state['accountResets'][QUAYLE]['password']
-      assert_equal true, fresh.deduction_quest_steps(QUAYLE).first
     end
 
     test 'the third wrong answer burns the route, the second carries the last-try warning, then the desk serves nobody' do
@@ -95,7 +108,7 @@ module BreakEscape
       assert_equal 'unavailable', response.parsed_body['reason'] # a burned desk serves nobody
       fresh = Game.find(game.id)
       refute fresh.quest_evidence_met?('helpdesk_reset', QUAYLE)
-      assert_equal false, fresh.deduction_quest_steps(QUAYLE).first
+      refute fresh.player_state.dig('globalVariables', mailbox_global), 'a burned desk never opens her mailbox'
     end
 
     test 'the desk answers unavailable until the room holding the desk phone line is earned' do
