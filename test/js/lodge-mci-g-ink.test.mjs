@@ -72,12 +72,14 @@ test('catch, thaw, talk: thaw_caught_n equals caught_n; a fresh catch plays the 
         assert.ok(thaw.includes('They warmed to you a little.'), `${s}: the thaw line played`);
         assert.equal(story.variablesState[`${s}_thaw_caught_n`], 1, `${s}: thaw_caught_n equals caught_n`);
         assert.equal(story.variablesState[`${s}_thaw_caught_n`], story.variablesState[`ded_l_${s}_caught_n`]);
-        // Cool again from a failed push, not a catch: the thaw's record means the old catch no longer counts
-        const pushed = talk(story, { [`ded_l_${s}_show_refused`]: true, [`ded_l_${s}_influence`]: -20, [`ded_l_${s}_wary`]: true,
+        // Cool again from a failed push, not a catch: the thaw's record means the old catch no longer counts.
+        // Delphine's only push is her business-card trick, so its refusal flag is oduya_trick_done.
+        const refused = s === 'oduya' ? 'oduya_trick_done' : `ded_l_${s}_show_refused`;
+        const pushed = talk(story, { [refused]: true, [`ded_l_${s}_influence`]: -20, [`ded_l_${s}_wary`]: true,
             [`ded_l_${s}_recovered`]: false, [`${s}_cool_noted`]: false, lodge_nar_catch: false });
         assert.ok(!pushed.includes(NARRATOR), `${s}: a push-made Cool after the thaw is not the catch line`);
         assert.ok(pushed.includes("You'd pushed too hard"), `${s}: it is the push line`);
-        story.variablesState[`ded_l_${s}_show_refused`] = false;
+        story.variablesState[refused] = false;
         // A fresh catch (caught_n 2) is catch-only again
         const fresh = talk(story, { ...catchState(s, 2), [`${s}_cool_noted`]: false, lodge_nar_catch: false });
         assert.ok(fresh.includes(NARRATOR), `${s}: the catch narrator line plays again for the fresh catch`);

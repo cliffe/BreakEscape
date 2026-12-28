@@ -39,11 +39,6 @@ const CARDS = {
         mark: "And at the bell I saw Tomasz near the vestry corridor. Dark coat, his height. I can't swear to more.",
         clean: "And at the bell Tomasz was nowhere near the vestry corridor. I'd have seen him."
     },
-    lodge_hs_oduya_hargreaves_deepone: {
-        ink: 'oduya', knot: 'oduya_gossip_grant',
-        mark: "There's the forum, too. She posts as DeepOne, I'm told. Ravi lets half the building use that login.",
-        clean: "There's the forum, too. She only posts under her own name, I'm told."
-    },
     lodge_hs_quayle_oduya_own_name: {
         ink: 'quayle', knot: 'quayle_gossip_grant',
         mark: 'Delphine did. I saw the page open on her phone.',
@@ -72,7 +67,7 @@ const CARDS = {
 };
 // The two fixed hearsay entries (H2 Kwame, H9 Delphine): granted on one line in every deal, no stance, no hearsay_dealt
 // gate. Kept apart from the dealt cards above.
-const FIXED = { lodge_hs_kwame_wrona_terrace: 'barman', lodge_hs_oduya_hargreaves_codex: 'oduya' };
+const FIXED = { lodge_hs_kwame_wrona_terrace: 'barman' };
 const stanceVar = (id) => id.replace(/^lodge_hs_/, 'lodge_hs_mark_');
 
 // Topics that hold only dealt claims: hidden until hearsay_dealt. Delphine's aside keeps its topic.
@@ -84,7 +79,7 @@ const HIDDEN = {
     steward: ['Did anyone slip out during the lecture?'],
     wrona: ['Did you get the "rite moved" email?']
 };
-const KEPT = { oduya: 'Anyone here dealing in rare books?' };
+const KEPT = {}; // Delphine's aside went with her gossip (topic hub, B1d)
 
 function load(s) {
     const story = new inkjs.Story(readFileSync(join(inkDir, `ded_l_${s}.json`), 'utf8'));
@@ -181,51 +176,6 @@ test('not dealt: topics holding only dealt claims are hidden; the aside topic st
     for (const [s, t] of Object.entries(KEPT)) {
         assert.ok(choices(s, false).includes(t), `${s}: "${t}" still offered`);
     }
-    // the aside's lead-in still plays
-    assert.match(run(load('oduya'), 'oduya_gossip_grant').text, /photocopied leaf of the Codex/);
-});
-
-// The aside card: a talk that played the paid answer with no stance known keeps the aside owed. The next talk with a
-// stance offers it once as a follow-up, at no new price; it never appears before the answer was paid for, never when the
-// aside was already heard, and never while the stance is still unknown.
-const ASIDES = {
-    lodge_hs_oduya_hargreaves_deepone: {
-        ink: 'oduya', grant: 'oduya_gossip_grant', follow: 'Anything else about Mei Lin?', influence: 'ded_l_oduya_influence'
-    }
-};
-
-test('aside card: a later talk with a stance recovers the skipped aside once, at no new price', () => {
-    for (const [id, a] of Object.entries(ASIDES)) {
-        const c = CARDS[id];
-        for (const mark of [true, false]) {
-            const story = load(a.ink);
-            // Talk 1: the answer is paid for, but no stance is known yet.
-            run(story, a.grant, { hearsay_dealt: false, [stanceVar(id)]: false });
-            assert.equal(story.variablesState[`se_intel_${id}`], false, `${id}: aside skipped on talk 1`);
-            assert.ok(!choiceTexts(story).includes(a.follow), `${id}: no follow-up while no stance is known`);
-            run(story, 'hub.topics', { hearsay_dealt: false });
-            assert.ok(!choiceTexts(story).includes(a.follow), `${id}: still none on a talk with no stance`);
-            // Talk 2: the engine has set the stance.
-            run(story, 'hub.topics', { hearsay_dealt: true, [stanceVar(id)]: mark });
-            const before = story.variablesState[a.influence];
-            const { lines, tags } = choose(story, a.follow);
-            assert.ok(spoke(lines, mark ? c.mark : c.clean), `${id} mark=${mark}: the stance line\n${lines.join('\n')}`);
-            assert.ok(!spoke(lines, mark ? c.clean : c.mark), `${id} mark=${mark}: not the other stance`);
-            assert.equal(grantsOf(tags, id), 1, `${id} mark=${mark}: one grant`);
-            assert.equal(story.variablesState[`se_intel_${id}`], true, `${id}: se_intel_ set`);
-            assert.equal(story.variablesState[a.influence], before, `${id}: no influence spent on the follow-up`);
-            assert.ok(!choiceTexts(story).includes(a.follow), `${id}: offered once`);
-        }
-        // Never before the answer was paid for.
-        const fresh = load(a.ink);
-        run(fresh, 'hub.topics', { hearsay_dealt: true });
-        assert.ok(!choiceTexts(fresh).includes(a.follow), `${id}: no follow-up before the answer`);
-        // Never when the aside played with the answer.
-        const full = load(a.ink);
-        run(full, a.grant, { hearsay_dealt: true });
-        run(full, 'hub.topics', { hearsay_dealt: true });
-        assert.ok(!choiceTexts(full).includes(a.follow), `${id}: no follow-up once the aside was heard`);
-    }
 });
 
 test("Kwame: with no stance known the press is hidden, costs nothing and says nothing; the first push with a stance gives the claim", () => {
@@ -254,21 +204,5 @@ test("Kwame: with no stance known the press is hidden, costs nothing and says no
         const again = choose(story, 'Someone here isn\'t what they seem. Help me.');
         assert.ok(again.lines.some((l) => /That's all I know/.test(l)), again.lines.join('\n'));
         assert.equal(again.tags.filter((t) => t.startsWith('grant_fact:lodge_hs_')).length, 0);
-    }
-});
-
-// The follow-up is owed because a fetch failed, so neither a cold Delphine nor a shut ask-about withdraws it. Run through
-// the real hub, so the cold greeting branch is the one that leads to the topic list.
-test('Delphine: a cold or ask-shut hub still offers the owed follow-up', () => {
-    const id = 'lodge_hs_oduya_hargreaves_deepone', a = ASIDES[id];
-    for (const [name, state] of Object.entries({ cold: { ded_l_oduya_cold: true }, ask_shut: { oduya_ask_shut: true } })) {
-        const story = load(a.ink);
-        run(story, a.grant, { hearsay_dealt: false });
-        const r = run(story, 'hub', { ...state, hearsay_dealt: true, [stanceVar(id)]: true });
-        if (name === 'cold') assert.match(r.text, /I've said all I mean to say to you tonight/);
-        assert.ok(!choiceTexts(story).includes('Anyone here dealing in rare books?'), `${name}: the paid topic is gone`);
-        const { lines, tags } = choose(story, a.follow);
-        assert.ok(spoke(lines, CARDS[id].mark), lines.join('\n'));
-        assert.equal(grantsOf(tags, id), 1, `${name}: one grant`);
     }
 });

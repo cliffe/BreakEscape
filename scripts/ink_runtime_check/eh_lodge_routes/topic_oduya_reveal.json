@@ -1,7 +1,7 @@
 {"globals":{"lodge_topic_mode":true},
  "steps":[
  {"note":"oduya, topic mode: hand-in to a cultist: thanks and the briefcase key first, then the reveal; a re-talk shows the done line"},
- {"set":{"pq_ded_l_oduya_wants":"key_towns"}},
+ {"set":{"pq_ded_l_oduya_wants":"key_towns","pq_ded_l_oduya_ready":true}},
  {"answer":{"quest":{"pq_ded_l_oduya_handed":true,"pq_ded_l_oduya_revealed":true}}},
  {"talk":"oduya","knot":"hub","picks":["found what you asked for"]},
  {"said":["Look at the lettering","my spare briefcase key","Father Dagon has accepted our call","Mind the stairs","finishes her drink and goes"],"notSaid":["notices","traced","gathers her briefcase"]},

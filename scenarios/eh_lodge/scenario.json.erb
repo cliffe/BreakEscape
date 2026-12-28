@@ -2873,6 +2873,7 @@
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
             { "type": "phone_friendface", "id": "lodge_oduya_feed_phone", "name": "Oduya's Tidings phone", "takeable": true, "owner": "ded_l_oduya", "observations": "Open on Tidings." },
+            { "type": "key", "id": "lodge_key_oduya_briefcase", "name": "Oduya's spare briefcase key", "opens_lock": "lodge_oduya_briefcase_lock", "keyPins": [45, 30, 55, 35], "takeable": true, "giveRequires": { "serverGlobal": "pq_ded_l_oduya_handed" }, "koDrop": true, "observations": "A small spare key on a paper tag: Oduya Books, briefcase." },
             {
               "type": "book",
               "id": "lodge_keepsake_oduya",
@@ -3394,14 +3395,6 @@
           ],
           "difficulty": "easy",
           "contents": [
-            {
-              "type": "notes",
-              "id": "lodge_item_54",
-              "name": "Relay trace notes",
-              "takeable": true,
-              "readable": true,
-              "text": "A trace of the sale notices sent in Delphine Oduya's name: set up from a login on the Athenaeum's forum, then relayed through the lodge's own mail."
-            },
             {
               "type": "notes",
               "id": "lodge_item_22", "noticeStyle": "paper",
@@ -6514,7 +6507,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_oduya_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_oduya_influence", "ded_l_oduya_cold", "ded_l_oduya_burned", "ded_l_oduya_recovered", "ded_l_oduya_cascade_heard", "ded_l_oduya_lure", "ded_l_oduya_caught_n", "ded_l_oduya_caught_at", "ded_l_oduya_show_refused", "ded_l_oduya_gossip_refused", "ded_l_oduya_wary", "oduya_trick_done", "oduya_trick_won", "lodge_oduya_push_due"]
+        "syncedVars": ["ded_l_oduya_influence", "ded_l_oduya_cold", "ded_l_oduya_burned", "ded_l_oduya_recovered", "ded_l_oduya_cascade_heard", "ded_l_oduya_lure", "ded_l_oduya_caught_n", "ded_l_oduya_caught_at", "ded_l_oduya_wary", "oduya_trick_done", "oduya_trick_won", "lodge_oduya_push_due"]
       },
       "ded_l_wrona": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6798,23 +6791,10 @@ CREDITS
           "countsToGate": true
         },
         "ded_l_oduya": {
-          "title": "Delphine Oduya's fake notices",
-          "want": "Trace who is sending sale notices in Delphine Oduya's name.",
+          "title": "Delphine Oduya's keepsake",
+          "want": "Delphine Oduya wants something back.",
           "room": "lodge_library",
-          "item": "lodge_q_trace",
-          "handOver": "Give Delphine the trace printout?",
-          "steps": [
-            {
-              "kind": "log_read",
-              "id": "oduya_mail_relay",
-              "label": "Read the foyer Mail relay panel or the office mailer log"
-            },
-            {
-              "kind": "feed_fact",
-              "id": "se_intel_oduya_trace",
-              "label": "Trace the notices, starting with her posts on Tidings"
-            }
-          ],
+          "relic": true,
           "cells": {
             "0": [
               "M"
@@ -6824,18 +6804,6 @@ CREDITS
             ]
           },
           "reward": [
-            {
-              "type": "set_global",
-              "key": "pq_ded_l_oduya_tool",
-              "value": true
-            },
-            {
-              "type": "unlock_object",
-              "objectId": "lodge_oduya_briefcase"
-            },
-            {
-              "type": "hint", "title": "Delphine", "message": "Briefcase opens."
-            },
             {
               "type": "doom_add",
               "source": "helped_ded_l_oduya"
@@ -6867,11 +6835,6 @@ CREDITS
             }
           ],
           "onWronged": [
-            {
-              "type": "set_global",
-              "key": "pq_ded_l_oduya_tool",
-              "value": false
-            },
             {
               "type": "doom_add",
               "source": "wronged_ded_l_oduya"
@@ -7232,11 +7195,11 @@ CREDITS
             "beaten": "Delphine Oduya was one of the circle. You said so to their face, and won the fight.",
             "wronged": "You wrongly knocked out Delphine Oduya. She won't do business with you again.",
             "handed_cultist": "Delphine Oduya had your help, and used it for the rite.",
-            "helped_innocent": "Delphine Oduya got home safe, and she knows who posted the false notices.",
+            "helped_innocent": "Delphine Oduya got home safe, with the keepsake you found for her.",
             "standing": "Delphine Oduya was still in the circle at the end.",
             "standing_downed": "Delphine Oduya joined the rite, and you put her down there.",
             "untouched": "Delphine Oduya was left alone.",
-            "errand_open": "Delphine Oduya still has false sale notices going up in her name."
+            "errand_open": "Delphine Oduya waited all evening for her keepsake, and went home without it."
           },
           "ded_l_wrona": {
             "beaten": "Tomasz Wrona was one of the circle. You said so to their face, and won the fight.",
@@ -7364,7 +7327,7 @@ CREDITS
         },
         "askCap": { "perSpeaker": 3 },
         "questConfirm": "vouch",
-        "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle", "ded_l_menon": "lodge_mark_ded_l_menon" },
+        "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle", "ded_l_menon": "lodge_mark_ded_l_menon", "ded_l_oduya": "oduya_trace" },
         "tiles": { "location": 1, "interests": 2, "belongings": 2 },
         "clues": {
           "key_tide": {"text": "Was down at the quay steps.", "said": "Down at the quay steps, late on.", "x": "the quay steps"},
@@ -8566,8 +8529,6 @@ CREDITS
     "ded_l_oduya_lure": "",
     "ded_l_oduya_caught_n": 0,
     "ded_l_oduya_caught_at": 0,
-    "ded_l_oduya_show_refused": false,
-    "ded_l_oduya_gossip_refused": false,
     "oduya_trick_done": false,
     "oduya_trick_won": false,
     "ded_l_wrona_influence": 0,
@@ -10736,7 +10697,6 @@ CREDITS
     { "id": "tide_caller_warn_t", "startOnGlobal": "tide_caller_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_caller_due && !globalVars.tide_caller_warned && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_caller_warned": true }, "actions": [ <%= tide_caller_ring %>, { "type": "hint", "title": "", "message": "The front desk phone is ringing." } ] },
     { "id": "tide_caller_ring_again_t", "startOnGlobal": "tide_caller_warned", "delayMs": 30000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "<%= tide_caller_live %>", "actions": [ <%= tide_caller_ring %>, { "type": "hint", "title": "", "message": "The front desk phone is still ringing." } ] },
     { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
-    <%# Oduya's trace notes (quest item lodge_q_trace): the player's own read of her trace post sets se_intel_oduya_trace (grantFact); 1 s later the notes reach the inventory and the hint shows. The quest step ticks on the same read. %>
     <%# Technique cards found by reading: the onRead global starts the timer, which gives the card once. lodge_read_update_page is set by the raffle printer's update page. %>
     { "id": "lodge_tech_default_t", "startOnGlobal": "lodge_read_quickstart", "delayMs": 400, "waitUntilIdle": true, "actions": [
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_default", "name": "Technique: Default logins", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." } } ] },
@@ -10746,11 +10706,6 @@ CREDITS
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." } } ] },
     { "id": "lodge_tech_fixed_t", "startOnGlobal": "lodge_read_update_page", "delayMs": 400, "waitUntilIdle": true, "actions": [
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." } } ] },
-    { "id": "lodge_trace_print_t", "startOnGlobal": "se_intel_oduya_trace", "delayMs": 1000, "actions": [
-        { "type": "give_item", "item": { "type": "text_file", "id": "lodge_q_trace", "name": "Printout of the trace", "takeable": true, "readable": true, "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.", "observations": "Her trace sheet. She wants it back with the sender found." } }
-      ,
-        { "type": "hint", "title": "The trace", "message": "You print the trace." }
-      ] },
     {"id": "lodge_laptop_nudge_t", "_why": "Blind play 9D item 2: the attack laptop stayed shut for 27 minutes. Six minutes after the briefing, if the laptop has never been opened (laptop_desktop_opened sets lodge_laptop_opened, which the server keeps over a reload) and no scripted fight or the finale has begun, the handler sends one text on what the laptop is for. Held while the player is busy and for 4 s after.", "startOnGlobal": "lodge_evening_started", "delayMs": 360000, "waitUntilIdle": true, "idleForMs": 4000, "idleMaxWaitMs": 120000, "cancelOnGlobal": "lodge_laptop_opened", "condition": "!globalVars.lodge_laptop_opened && !globalVars.lodge_deep_a_line && !globalVars.lodge_deep_b_seen && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_laptop_nudge": true}}<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first

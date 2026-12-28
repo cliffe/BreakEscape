@@ -1,0 +1,15 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"oduya, topic mode: ask what she wants, find it, hand it in; innocent, thanks and the spare key, no reveal"},
+ {"set":{"pq_ded_l_oduya_wants":"int_bottles"}},
+ {"talk":"oduya","knot":"oduya_relic_ask","picks":[]},
+ {"said":["three-master in a green bottle"],"notSaid":["[choice] I've found what you asked for."]},
+ {"set":{"pq_ded_l_oduya_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_oduya_handed":true}}},
+ {"talk":"oduya","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","Not a scratch on the glass","my spare briefcase key"],"notSaid":["more use to us","Father Dagon"]},
+ {"expect":{"pq_ded_l_oduya_handed":true,"pq_ded_l_oduya_seen":false}},
+ {"talk":"oduya","knot":"hub","picks":[]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"maxRun":9}
+]}

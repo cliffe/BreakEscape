@@ -1,8 +1,6 @@
 {"steps":[
- {"note":"round 4a (Quayle out since B1b: her relic hand-in has no ready line): each errand-giver says one line when both steps are ticked and the hand-in is still open (met before, so the chat opens on the hub)"},
- {"set":{"quayle_met":true,"oduya_met":true,"wrona_met":true,"hargreaves_met":true,"siobhan_met":true,"gwen_met":true,"pq_ded_l_oduya_taken":true,"pq_ded_l_wrona_taken":true,"pq_ded_l_quayle_ready":true,"pq_ded_l_oduya_ready":true,"pq_ded_l_wrona_ready":true,"pq_ded_l_hargreaves_ready":true,"pq_ded_l_steward_ready":true}},
- {"talk":"oduya","picks":[]},
- {"said":["You have the trace, then"]},
+ {"note":"round 4a (Quayle out since B1b, Oduya since B1d: their relic hand-ins have no ready line): each errand-giver says one line when both steps are ticked and the hand-in is still open (met before, so the chat opens on the hub)"},
+ {"set":{"quayle_met":true,"wrona_met":true,"hargreaves_met":true,"siobhan_met":true,"gwen_met":true,"pq_ded_l_wrona_taken":true,"pq_ded_l_quayle_ready":true,"pq_ded_l_wrona_ready":true,"pq_ded_l_hargreaves_ready":true,"pq_ded_l_steward_ready":true}},
  {"talk":"wrona","picks":[]},
  {"said":["you got into my tablet"]},
  {"talk":"hargreaves","picks":[]},
