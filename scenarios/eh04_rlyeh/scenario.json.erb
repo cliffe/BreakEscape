@@ -730,6 +730,10 @@ v_items = {
                               .merge('takeable' => false),
   'ito_handset' => v_item.call('ito_handset', 'Radio handset', 'phone4', 'A spare radio handset. J. ITO on tape.', "Jun's spare handset.")
 }
+# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it.
+v_relic = lambda do |id, name, obs|
+  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true, 'observations' => obs }
+end
 v_objs = {
   'bridge' => [
     # The PC and feed viewer sit on their consoles' ledges: the elevation draws each over its console (render-checked).
@@ -752,7 +756,7 @@ v_objs = {
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"Feed offline since the storm.",
                [], v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 10 },
     v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
-               [],
+               [v_relic.call('relic_chart', 'Old sea chart', 'An old chart of these waters, soft at the folds.')],
                v_pin.call(v_chart_locker_code).merge('dustable' => true)),
     # HL1: the Skerry's papers lie open on the chart table, front left, a tile from the recorder dock (no lock), so the
     # clerk's call can be made with nothing in hand. They also say where the camp is and that its hut is locked.
@@ -825,8 +829,13 @@ v_objs = {
                 # Kits: the found card copier (onePerType: the con artist keeps the one they came with).
                 { 'type' => 'rfid_cloner', 'id' => 'r_found_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
                   'saved_cards' => [], 'onePerType' => true, 'onPickup' => { 'setVariable' => { 'r_has_copier' => true } },
-                  'observations' => 'A card copier, taken off a deckhand last season and never thrown out.' }],
+                  'observations' => 'A card copier, taken off a deckhand last season and never thrown out.' },
+                v_relic.call('relic_bell', 'Chapel bell', 'A small brass bell, green with salt, from a drowned chapel.')],
                v_pin.call(v_safe_pin)),
+    # Takes the Tiled-placed bookshelf in the cabin map (no position).
+    { 'type' => 'eh04g_captain_books', 'id' => 'captain_shelf', 'name' => "Captain's shelf", 'takeable' => false,
+      'observations' => "The captain's bookshelf.",
+      'contents' => [v_relic.call('relic_bottle_ship', 'Ship in a bottle', 'A little ship in a glass bottle.')] },
     # Kits: warded (Pilar's key only), so the pick skips no one; out of requiredLocks for that reason (KITS_PATTERN s4).
     v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 6.86, 1.12, "Key lock. The captain's spare records are filed here.",
                [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
@@ -839,7 +848,11 @@ v_objs = {
   'mess' => [
     v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 4.3, 1.6, "Bell's survey laptop, password protected.",
                [], v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 20 },
-    v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 }
+    v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 },
+    # Takes the Tiled-placed drawer unit in the mess map (no position).
+    { 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false,
+      'observations' => 'A cupboard of odds and ends.',
+      'contents' => [v_relic.call('relic_concertina', 'Concertina', 'An old concertina. The bellows still hold air.')] }
   ],
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9,
@@ -847,7 +860,8 @@ v_objs = {
                [v_door_log.call('engine_door_log', "A copy of the ship's door log.")], v_password.call(v_engine_login)),
     v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 3.37, 7.72, 'The engine room workbench.',
                [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
-                  .merge('sprite' => 'energy_cans1')])
+                  .merge('sprite' => 'energy_cans1'),
+                v_relic.call('relic_village', 'Drowned-town print', 'A framed print of a town with the sea over its roofs.')])
   ],
   'brig' => v_s.each_with_index.map do |s, i|
     v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", *[[2.95, 3.0], [4.95, 3.0], [6.85, 3.3], [7.2, 5.0], [7.2, 7.7]][i],
@@ -860,7 +874,9 @@ v_objs = {
     v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 11.25, 1.4, 'The lifejacket locker.',
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],
-               v_key_lock.call('captain_key', v_lifejacket_pins))
+               v_key_lock.call('captain_key', v_lifejacket_pins)),
+    v_box.call('safe', 'deck_display', 'Display box', 'hce_display_case1', 8.5, 1.6, 'A glass-topped display box.',
+               [v_relic.call('relic_helmet', 'Diving helmet', 'An old brass diving helmet, heavier than it looks.')])
   ],
   'square' => [
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
@@ -871,8 +887,9 @@ v_objs = {
                v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'"))
   ],
   'lab_hut' => [
-    v_box.call('safe', 'contact_sheet', 'Contact sheet', 'clipboard1', 6.5, 2.1, "The camp's contact sheet, on a clipboard.",
-               []).tap { |h| h['position']['elevation'] = 18 }
+    v_box.call('safe', 'hut_table', 'Camp table', 'clipboard1', 6.5, 2.1, 'Camp kit and a clipboard of notes.',
+               [v_relic.call('relic_lighthouse', 'Lighthouse model', 'A little painted lighthouse model.')])
+      .tap { |h| h['position']['elevation'] = 18 }
   ]
 }
 # K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 3 s later, once. No condition:
@@ -1125,7 +1142,9 @@ end
 <%# R-N1: the carved stone takes the Tiled-placed eh04h_carved prop in the basin map. %>
       "objects": [
         { "type": "eh04h_carved", "id": "basin_carved_stone", "name": "Carved stone", "takeable": false,
-          "observations": "Every stair here is as high as your waist. I decided not to mention who they were built for." }
+          "observations": "Every stair here is as high as your waist. I decided not to mention who they were built for.",
+          "emptyText": "Every stair here is as high as your waist. I decided not to mention who they were built for.",
+          "contents": [<%= v_relic.call('relic_amphora', 'Clay jar', 'A small clay jar off the seabed, crusted with shell.').to_json %>] }
       ]
     },
     "square": {
