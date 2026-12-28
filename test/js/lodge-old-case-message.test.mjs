@@ -1,4 +1,4 @@
-// A lodge case started before the personal quests keeps its old scenario while the talk is served live, so Report in can
+// A lodge case started before the personal quests keeps its old scenario while the talk is served live, so the way below can
 // never work there ("The line's down. Try again." for ever). The handler tells such a case by rite_call, which only newer
 // scenarios declare, and says to start a new one. A new case must never see that message.
 // Run with: bin/test-js test/js/lodge-old-case-message.test.mjs
@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 const inkjs = createRequire(import.meta.url)('../../public/break_escape/assets/vendor/ink.js');
 const root = new URL('../../', import.meta.url);
 const compiled = readFileSync(new URL('scenarios/eh_lodge/ink/ded_l_handler.json', root), 'utf8').replace(/^\uFEFF/, '');
-const ENTRIES = ['start', 'hub', 'report_in', 'ready_below', 'tool_bags', 'tool_devices', 'tool_raffle', 'tool_vestry', 'tool_office', 'circle_warned'];
+const ENTRIES = ['start', 'hub', 'ready_below', 'tool_bags', 'tool_devices', 'tool_raffle', 'tool_vestry', 'tool_office', 'circle_warned'];
 const OLD = { eh_briefing_done: true, deduction_closed: false };
 
 function open(knot, globals) {
