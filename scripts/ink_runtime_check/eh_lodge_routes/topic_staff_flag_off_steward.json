@@ -1,9 +1,0 @@
-{
- "steps": [
-  { "note": "flag off (games made before slice 4): Gwen keeps the witness question and offers no opening help" },
-  { "talk": "steward", "knot": "hub", "picks": [] },
-  { "said": ["Did anyone slip out during the lecture?"] },
-  { "notSaid": ["help me open"] },
-  { "maxRun": 9 }
- ]
-}

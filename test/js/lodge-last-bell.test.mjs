@@ -108,17 +108,18 @@ test('the route mappings are one live and one on load per route then the tide pa
         [[false, READY, 'skip'], [true, READY, 'skip']]);
     assert.ok(late.slice(0, 2).every((m) => m.condition.includes('globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true')));
     assert.deepEqual(late.slice(2).map((m) => [m.eventPattern, m.condition, m.completeTask]),
-        [['global_variable_changed:lodge_gone_below_retired', 'false', undefined], ['game_loaded_retired', 'false', undefined]]);
+        [['gone_below_retired', 'false', undefined], ['game_loaded_retired', 'false', undefined]]);
     assert.ok(nudge(rows.at(-5)), 'the Eddie nudge comes just before them');
     const mappings = rows.slice(0, -4).filter((m) => !nudge(m));
-    // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
+    // The opening lesson's two mappings (the what and who nudges) come after these ten
     const forced = (m) => /lodge_(ready_below|fed_resumed)/.test(JSON.stringify(m)) && !m.unlockTask;
     const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
     // The early Deep One fights' three entries were appended after those
     const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
     assert.ok(mappings.slice(-5).every(forced), 'the go-below and reload entries are last');
     assert.ok(mappings.slice(-9, -6).every(early), 'the early-fight entries come before the go-below ones');
-    assert.ok(mappings.slice(-21, -9).every(lesson), 'the lesson mappings come just before them');
+    assert.deepEqual(mappings.filter(lesson).map((m) => m.eventPattern), ['what', 'who'].map((k) => `global_variable_changed:lodge_lesson_${k}`));
+    assert.ok(mappings.slice(-11, -9).every(lesson), 'the lesson mappings come just before them');
     const below = mappings.at(-6);
     assert.deepEqual([below.eventPattern, below.skipTask], ['global_variable_changed:lodge_gone_below', 'lodge_read_profiles']);
     const tail = mappings.filter((m) => !lesson(m) && !early(m) && !forced(m) && m !== below).slice(-10);
@@ -127,7 +128,7 @@ test('the route mappings are one live and one on load per route then the tide pa
     assert.ok(tail.every((m) => !m.sendTimedMessage && !m.knot), 'no call or text');
     assert.ok(tail.slice(8).every((m) => !m.unlockTask), 'the tide never unlocks it: its rite cannot be closed');
     assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern),
-        ['pq_seal', 'pq_last_bell', 'pq_all_revealed_retired', 'pq_wrong_ko_finale'].map((g) => `global_variable_changed:${g}`));
+        ['global_variable_changed:pq_seal', 'global_variable_changed:pq_last_bell', 'all_revealed_retired', 'global_variable_changed:pq_wrong_ko_finale']);
     assert.deepEqual(tail.slice(4, 8).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded_retired', 'game_loaded']);
     assert.deepEqual(tail.slice(8).map((m) => m.eventPattern), ['doom_threshold:rite', 'game_loaded']);
     assert.equal(mappings.filter((m) => m.unlockTask === READY).length, 6, 'nothing earlier in the list unlocks it');
