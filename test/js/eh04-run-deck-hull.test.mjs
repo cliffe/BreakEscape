@@ -34,6 +34,18 @@ test('hull alpha is 0 or 255, and its solid pixels equal the room picture\'s', (
     assert.deepEqual(bad.slice(0, 10), [], `${bad.length} hull pixels differ from the room picture`);
 });
 
+// Above the waterline (room row 24) the picture is clear but for the bow tip (x 240-272): by day the surround's mist
+// shows there, in the night fight its sky. Opaque sky rows showed as pale blocks between the night city's towers.
+test('the picture\'s rows above the waterline are clear except the bow tip', () => {
+    const bad = [];
+    for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < room.width; x++) {
+            if (room.rgba[(y * room.width + x) * 4 + 3] > 0 && (x < 240 || x > 272)) bad.push(`${x},${y}`);
+        }
+    }
+    assert.deepEqual(bad.slice(0, 10), [], `${bad.length} opaque pixels above the waterline`);
+});
+
 test('the wake has foam and leaves most of the picture clear', () => {
     let n = 0;
     for (let i = 3; i < wake.rgba.length; i += 4) if (wake.rgba[i] > 0) n++;
