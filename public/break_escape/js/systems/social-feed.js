@@ -48,6 +48,7 @@ export function cleanPost(raw) {
     if (!raw || typeof raw !== 'object' || !isStr(raw.id)) return null;
     const out = {};
     for (const k of POST_FIELDS) if (typeof raw[k] === 'string') out[k] = raw[k];
+    if (Array.isArray(raw.mentionsTechniques)) out.mentionsTechniques = raw.mentionsTechniques.filter((id) => typeof id === 'string');
     return out;
 }
 

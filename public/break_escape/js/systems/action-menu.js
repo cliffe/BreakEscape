@@ -63,6 +63,12 @@ function isInventoryItem(sprite) {
     return typeof sprite.objectId === 'string' && sprite.objectId.startsWith('inventory_');
 }
 
+/** True when the player has this very object in the inventory (strip or bag). */
+function isCarried(sprite) {
+    if (typeof sprite.objectId === 'string' && sprite.objectId.startsWith('inventory_')) return true;
+    return !!(typeof window !== 'undefined' && window.inventory?.items?.includes(sprite));
+}
+
 /**
  * Build the list of actions this object offers right now. Returns
  * [{ label, detail?, onSelect }]. An empty or single-entry list means "no menu":
@@ -77,6 +83,8 @@ export function objectActions(sprite) {
     if (Array.isArray(data.actions)) {
         for (const a of data.actions) {
             if (!a || !a.label) continue;
+            // The default action is the take, and a carried item is already taken
+            if (a.default === true && isCarried(sprite)) continue;
             const list = Array.isArray(a.do) ? a.do : (Array.isArray(a.actions) ? a.actions : []);
             actions.push({
                 label: a.label,
@@ -146,12 +154,15 @@ function runDefaultInteraction(sprite) {
 /**
  * If this object offers more than one action, show the action menu and return
  * true (the caller stops). Otherwise return false (run the normal interaction).
+ * A carried item whose Take was left out keeps its menu for a single action: the
+ * normal interaction would not run that action.
  * Busy-guarded: never opens over a chat, a minigame, or an already-open menu.
  */
 export function maybeShowObjectActionMenu(sprite) {
     if (!sprite || sprite._beActionMenuBypass) return false;
     const actions = objectActions(sprite);
-    if (actions.length < 2) return false;
+    const takeLeftOut = isCarried(sprite) && !!sprite.scenarioData?.actions?.some?.(a => a?.label && a.default === true);
+    if (actions.length < (takeLeftOut ? 1 : 2)) return false;
 
     // Busy guard: don't stack over an open minigame/chat or another menu.
     if (window.MinigameFramework && window.MinigameFramework.currentMinigame) return false;
