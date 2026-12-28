@@ -90,3 +90,21 @@ const menu = (path, globals) => {
         }
     });
 }
+
+test('the hub says how to accuse until somebody has been fought', () => {
+    const asks = (g) => menu('hub', g).some((c) => c.text.startsWith('How do I accuse someone?'));
+    assert.equal(asks({}), true);
+    assert.equal(asks({ pq_ded_l_menon_handed: true }), true, 'an errand handed in teaches nobody how to accuse');
+    assert.equal(asks({ pq_ded_l_menon_wronged: true }), false);
+    assert.equal(asks({ pq_ded_l_menon_beaten: true }), false);
+    const s = new Story(compiled);
+    s.variablesState.rite_call = 0;
+    s.variablesState.eh_briefing_done = true;
+    s.ChoosePathString('hub');
+    while (s.canContinue) s.Continue();
+    s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => c.text.startsWith('How do I accuse someone?')));
+    let said = '';
+    while (s.canContinue) said += s.Continue();
+    assert.match(said, /punch them\..*Choose Accuse, then win the fight\./);
+    assert.ok(s.currentChoices.length >= 4, 'back at the menu');
+});

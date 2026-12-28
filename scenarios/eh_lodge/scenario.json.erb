@@ -223,7 +223,7 @@
     },
     {
       "type": "laptop", "id": "lodge_attack_laptop", "name": "Attack laptop", "sprite": "laptop1",
-      "takeable": true, "laptopDesktop": true, "trayPinned": true,
+      "takeable": true, "laptopDesktop": true,
       "laptopWallpaper": "assets/backgrounds/rooms/eh_lodge_terrace.png",
       "holds": { "captures": true, "items": true },
       "observations": "Your own machine. It holds your tools and what you've learned.",
@@ -279,9 +279,9 @@
       "icon": "lockpick",
       "items": [
         {
-          "type": "lockpick",
+          "type": "lockpick", "id": "lodge_lockpick_kit",
           "name": "Lock picks",
-          "takeable": true,
+          "takeable": true, "trayPinned": true,
           "puzzle_graph_unlocks": [
             "lodge_cloakroom",
             "lodge_menon_bag",
@@ -1665,7 +1665,7 @@
               "id": "lockpick",
               "name": "Gwen's pick set",
               "onePerType": true,
-              "takeable": true,
+              "takeable": true, "trayPinned": true,
               "observations": "Gwen's pick set. She'll want it back."
             },
             {
@@ -1898,7 +1898,7 @@
           "observations": "A tall steel locker where the lodge keeps its collection between displays.",
           "sprite": "eh_locker_closed",
           "locked": true,
-          "lockType": "pin",
+          "lockType": "pin", "codeFoundIn": ["lodge_printer_jobs", "lodge_note_store_code"],
           "requires": "<%= lodge_store_pin %>",
           "wrongPinHint": "Gwen looks after the collection store.",
           "contents": [
@@ -2456,7 +2456,7 @@
           "observations": "The AV laptop on Menon's desk.",
           "sprite": "laptop1",
           "locked": true,
-          "lockType": "password",
+          "lockType": "password", "codeFoundIn": ["lodge_item_19", "lodge_booking_sheet"],
           "requires": "<%= dc_menon_pw %>",
           "contents": [
             {
@@ -3373,7 +3373,7 @@
           "observations": "Tomasz Wrona's tablet, propped against the bar's back shelf. Its case is out on the terrace, by the bench.",
           "lockedHint": "The tablet's case is out on the terrace, by the bench.",
           "locked": true,
-          "lockType": "pin",
+          "lockType": "pin", "codeFoundIn": ["lodge_item_58"],
           "requires": "<%= dc_tablet_pin %>",
           "maxAttempts": 3,
           "contents": [
@@ -4869,7 +4869,7 @@
           "routeFacts": ["oduya_address"],
           "routeKeepsText": true,
           "locked": true,
-          "lockType": "password",
+          "lockType": "password", "codeFoundIn": ["lodge_siobhan_note", "lodge_siobhan_postit"],
           "requires": "<%= siobhan_pc_pw %>",
           "contents": [
             {
@@ -5327,7 +5327,7 @@
           "emptyText": "Only empty hangers now. The one robe here is already in your notes.",
           "sprite": "lodge_robing_chest1",
           "locked": true,
-          "lockType": "pin",
+          "lockType": "pin", "codeFoundIn": ["lodge_robing_chest_memo", "lodge_note_chest_code"],
           "requires": "<%= lodge_robe_pin %>",
           "wrongPinHint": "Siobhan changed this code tonight and told Gwen.",
           "contents": [
@@ -7997,7 +7997,7 @@ CREDITS
       },
       "beat_ded_l_quayle": {
         "amount": -12,
-        "reason": "Prof. Quayle was a cultist. The rite is one short now"
+        "reason": "Prof. Quayle was a cultist. The rite is one short now."
       },
       "wronged_ded_l_quayle": {
         "amount": 25,
@@ -8013,7 +8013,7 @@ CREDITS
       },
       "beat_ded_l_menon": {
         "amount": -12,
-        "reason": "Ravi Menon was a cultist. The rite is one short now"
+        "reason": "Ravi Menon was a cultist. The rite is one short now."
       },
       "wronged_ded_l_menon": {
         "amount": 25,
@@ -8029,7 +8029,7 @@ CREDITS
       },
       "beat_ded_l_oduya": {
         "amount": -12,
-        "reason": "Delphine Oduya was a cultist. The rite is one short now"
+        "reason": "Delphine Oduya was a cultist. The rite is one short now."
       },
       "wronged_ded_l_oduya": {
         "amount": 25,
@@ -8045,7 +8045,7 @@ CREDITS
       },
       "beat_ded_l_wrona": {
         "amount": -12,
-        "reason": "Tomasz Wrona was a cultist. The rite is one short now"
+        "reason": "Tomasz Wrona was a cultist. The rite is one short now."
       },
       "wronged_ded_l_wrona": {
         "amount": 25,
@@ -8067,7 +8067,7 @@ CREDITS
       },
       "beat_ded_l_hargreaves": {
         "amount": -12,
-        "reason": "Mei Lin Hargreaves was a cultist. The rite is one short now"
+        "reason": "Mei Lin Hargreaves was a cultist. The rite is one short now."
       },
       "wronged_ded_l_hargreaves": {
         "amount": 25,

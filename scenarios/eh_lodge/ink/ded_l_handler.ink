@@ -4,7 +4,7 @@
 // An opening-room NPC for DL8: he grants no fact and gives no code. Draft lines (slice 9 rewrites and voices them).
 // - brief_call: the call that rings on load (timedConversation, untilAnswered, callback on a miss). The hook first
 //   (a callback or a slow answer prefixes it, it adds no line), who you are, the five and the case board, errands,
-//   what beating a cultist does, the tide (how to accuse is the casebook's notesHow, said once). Ends #exit_conversation then -> DONE; never reaches the hub.
+//   what beating a cultist does, the tide (how to accuse is the casebook's notesHow, and the hub's accuse_how). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set eh_briefing_done.
 // - hub: the safe choice first; "The tide?" (the gauge's marks and what moves it) until pq_finale; "Go below" last
 //   (also last on the kit menu, where a thread may be left), shown once any member is public (any_public, a public act,
@@ -101,6 +101,10 @@ VAR call_is_callback = false
 
 === function any_public ===
 ~ return pq_ded_l_quayle_handed or pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_menon_handed or pq_ded_l_menon_revealed or pq_ded_l_menon_beaten or pq_ded_l_menon_wronged or pq_ded_l_oduya_handed or pq_ded_l_oduya_revealed or pq_ded_l_oduya_beaten or pq_ded_l_oduya_wronged or pq_ded_l_wrona_handed or pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_handed or pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged
+
+=== function anyone_fought ===
+// The player has accused somebody already, so they know how
+~ return pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_menon_beaten or pq_ded_l_menon_wronged or pq_ded_l_oduya_beaten or pq_ded_l_oduya_wronged or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged
 
 === function way_open ===
 // A way down is already open: the rite opens with rite_call alone
@@ -358,6 +362,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 + [Nothing for now. #kind:leave] -> hub_wait
 + { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Show me how the clues work. #kind:ask] -> late_opt_in
 + [Where do I start? #kind:ask] -> tips
++ { not pq_finale and not anyone_fought() } [How do I accuse someone? #kind:ask] -> accuse_how
 + { not pq_finale } [The tide? #kind:ask] -> tide_how
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask] -> kit_menu
 + { below_offered() } [Go below #kind:say] -> go_below
@@ -466,6 +471,11 @@ Everyone gives you something back for an errand, so a gift proves nothing.
 Do one for someone in on it and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
 ~ handler_errands_told = true
+-> hub.choices
+
+=== accuse_how ===
+// Hub only, until somebody has been fought. The casebook's footer (notesHow) says the same. Unvoiced, repeatable.
+When someone matches a line of the key, punch them. You'll be asked first. Choose Accuse, then win the fight.
 -> hub.choices
 
 === tide_how ===

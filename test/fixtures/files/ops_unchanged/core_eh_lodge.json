@@ -103,7 +103,6 @@
         "sprite": "laptop1",
         "takeable": true,
         "laptopDesktop": true,
-        "trayPinned": true,
         "laptopWallpaper": "assets/backgrounds/rooms/eh_lodge_terrace.png",
         "holds": {
           "captures": true,
@@ -217,8 +216,10 @@
         "items": [
           {
             "type": "lockpick",
+            "id": "lodge_lockpick_kit",
             "name": "Lock picks",
             "takeable": true,
+            "trayPinned": true,
             "puzzle_graph_unlocks": [
               "lodge_cloakroom",
               "lodge_menon_bag",
@@ -2077,7 +2078,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 2-2-8-3. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 0-0-6-1. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -3235,6 +3236,7 @@
                 "name": "Gwen's pick set",
                 "onePerType": true,
                 "takeable": true,
+                "trayPinned": true,
                 "observations": "Gwen's pick set. She'll want it back."
               },
               {
@@ -3700,6 +3702,10 @@
             "sprite": "eh_locker_closed",
             "locked": true,
             "lockType": "pin",
+            "codeFoundIn": [
+              "lodge_printer_jobs",
+              "lodge_note_store_code"
+            ],
             "requires": "4154",
             "wrongPinHint": "Gwen looks after the collection store.",
             "contents": [
@@ -4518,6 +4524,10 @@
             "sprite": "laptop1",
             "locked": true,
             "lockType": "password",
+            "codeFoundIn": [
+              "lodge_item_19",
+              "lodge_booking_sheet"
+            ],
             "requires": "freedom",
             "contents": [
               {
@@ -5071,7 +5081,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "thunder9"
+              "password": "hockey0"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -6245,6 +6255,9 @@
             "lockedHint": "The tablet's case is out on the terrace, by the bench.",
             "locked": true,
             "lockType": "pin",
+            "codeFoundIn": [
+              "lodge_item_58"
+            ],
             "requires": "1951",
             "maxAttempts": 3,
             "contents": [
@@ -8322,7 +8335,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "amberrose"
+              "password": "heatherharbour"
             },
             "captureProof": [
               {
@@ -8656,7 +8669,11 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "amberrose",
+            "codeFoundIn": [
+              "lodge_siobhan_note",
+              "lodge_siobhan_postit"
+            ],
+            "requires": "heatherharbour",
             "contents": [
               {
                 "type": "keycard",
@@ -8780,7 +8797,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: amberrose"
+                "text": "PC: heatherharbour"
               },
               {
                 "type": "notes",
@@ -8855,7 +8872,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: amberrose"
+            "text": "S. Doyle. PC: heatherharbour"
           },
           {
             "type": "ops_log_terminal",
@@ -9311,6 +9328,10 @@
             "sprite": "lodge_robing_chest1",
             "locked": true,
             "lockType": "pin",
+            "codeFoundIn": [
+              "lodge_robing_chest_memo",
+              "lodge_note_chest_code"
+            ],
             "requires": "7503",
             "wrongPinHint": "Siobhan changed this code tonight and told Gwen.",
             "contents": [
@@ -15078,7 +15099,7 @@
         },
         "beat_ded_l_quayle": {
           "amount": -12,
-          "reason": "Prof. Quayle was a cultist. The rite is one short now"
+          "reason": "Prof. Quayle was a cultist. The rite is one short now."
         },
         "wronged_ded_l_quayle": {
           "amount": 25,
@@ -15094,7 +15115,7 @@
         },
         "beat_ded_l_menon": {
           "amount": -12,
-          "reason": "Ravi Menon was a cultist. The rite is one short now"
+          "reason": "Ravi Menon was a cultist. The rite is one short now."
         },
         "wronged_ded_l_menon": {
           "amount": 25,
@@ -15110,7 +15131,7 @@
         },
         "beat_ded_l_oduya": {
           "amount": -12,
-          "reason": "Delphine Oduya was a cultist. The rite is one short now"
+          "reason": "Delphine Oduya was a cultist. The rite is one short now."
         },
         "wronged_ded_l_oduya": {
           "amount": 25,
@@ -15126,7 +15147,7 @@
         },
         "beat_ded_l_wrona": {
           "amount": -12,
-          "reason": "Tomasz Wrona was a cultist. The rite is one short now"
+          "reason": "Tomasz Wrona was a cultist. The rite is one short now."
         },
         "wronged_ded_l_wrona": {
           "amount": 25,
@@ -15148,7 +15169,7 @@
         },
         "beat_ded_l_hargreaves": {
           "amount": -12,
-          "reason": "Mei Lin Hargreaves was a cultist. The rite is one short now"
+          "reason": "Mei Lin Hargreaves was a cultist. The rite is one short now."
         },
         "wronged_ded_l_hargreaves": {
           "amount": 25,
@@ -21808,7 +21829,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "amberrose",
+        "password": "heatherharbour",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -21827,7 +21848,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "amberrose",
+        "password": "heatherharbour",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -21898,7 +21919,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "amberrose",
+        "password": "heatherharbour",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -21917,7 +21938,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "amberrose",
+        "password": "heatherharbour",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -33980,7 +34001,8 @@
                     "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now. Please don't write it on the noticeboard this time.\n\nSiobhan",
                     "type": "text_file",
                     "readable": true,
-                    "takeable": false
+                    "takeable": false,
+                    "referenced": true
                   },
                   {
                     "id": "lodge_proxy_log",
@@ -34043,6 +34065,7 @@
                     "type": "lockpick",
                     "takeable": true,
                     "onePerType": true,
+                    "trayPinned": true,
                     "observations": "Gwen's pick set. She'll want it back.",
                     "referenced": true
                   },
@@ -34419,7 +34442,8 @@
                     "type": "text_file",
                     "readable": true,
                     "takeable": false,
-                    "observations": "What the printer has printed."
+                    "observations": "What the printer has printed.",
+                    "referenced": true
                   },
                   {
                     "id": "lodge_printer_update",
@@ -38857,10 +38881,11 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: amberrose",
+                    "text": "PC: heatherharbour",
                     "type": "notes",
                     "readable": true,
-                    "takeable": true
+                    "takeable": true,
+                    "referenced": true
                   },
                   {
                     "id": "lodge_doorctl_manual",
@@ -38900,7 +38925,8 @@
                 },
                 "readable": true,
                 "takeable": false,
-                "observations": "Siobhan's booking sheet for Members' Night."
+                "observations": "Siobhan's booking sheet for Members' Night.",
+                "referenced": true
               },
               {
                 "id": "lodge_office_kettle",
@@ -38930,7 +38956,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: amberrose",
+                "text": "S. Doyle. PC: heatherharbour",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -38941,7 +38967,8 @@
                 "readable": true,
                 "takeable": true,
                 "addToNotes": false,
-                "observations": "A yellow sticky note by Siobhan's desk."
+                "observations": "A yellow sticky note by Siobhan's desk.",
+                "referenced": true
               },
               {
                 "id": "lodge_door_log",
@@ -51012,22 +51039,22 @@
           "beat_ded_l_menon": [
             -12,
             1,
-            "Ravi Menon was a cultist. The rite is one short now"
+            "Ravi Menon was a cultist. The rite is one short now."
           ],
           "beat_ded_l_oduya": [
             -12,
             1,
-            "Delphine Oduya was a cultist. The rite is one short now"
+            "Delphine Oduya was a cultist. The rite is one short now."
           ],
           "beat_ded_l_wrona": [
             -12,
             1,
-            "Tomasz Wrona was a cultist. The rite is one short now"
+            "Tomasz Wrona was a cultist. The rite is one short now."
           ],
           "beat_ded_l_quayle": [
             -12,
             1,
-            "Prof. Quayle was a cultist. The rite is one short now"
+            "Prof. Quayle was a cultist. The rite is one short now."
           ],
           "helped_ded_l_menon": [
             -8,
@@ -51097,7 +51124,7 @@
           "beat_ded_l_hargreaves": [
             -12,
             1,
-            "Mei Lin Hargreaves was a cultist. The rite is one short now"
+            "Mei Lin Hargreaves was a cultist. The rite is one short now."
           ],
           "revealed_ded_l_quayle": [
             20,
