@@ -191,3 +191,11 @@ test('spoilInfo: the block, spoiled now, and whether the player mends; null with
     assert.equal(o.sys.spoilInfo('kitchen_coffee'), null);
     assert.equal(o.sys.spoilInfo('nope'), null);
 });
+
+test('spoiled before a reload: a room-load scan picks it up quietly and the mender is sent', () => {
+    const o = office({ dan: { rec: { needs: coffee(100) }, pos: { x: 600, y: 500 } } }, { objects: [officeMachine()], globals: { office_coffee_spoiled: true } });
+    o.sys.scanMagnets();
+    o.ticks(Math.ceil(11000 / NEEDS_TICK_MS));
+    assert.equal(o.sys.states.get('dan').job?.visit?.kind, 'mend');
+    assert.equal(o.emitted('object_spoiled:').length, 0, 'quiet');
+});
