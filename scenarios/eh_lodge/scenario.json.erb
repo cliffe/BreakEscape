@@ -953,7 +953,7 @@
               Literal JSON, the same in every deal. His other needs (quay edge, flask, crate) come with slice 2's quay objects. %>
           "needsHome": { "x": 12.5, "y": 4.3, "room": "lodge_quay" },
           "needs": {
-            "work": { "decayPerMin": 6, "urgentAt": 45, "initial": 48, "jitterPct": 0 }
+            "work": { "decayPerMin": 15, "urgentAt": 45, "initial": 52.5, "jitterPct": 0 }
           },
           "needsRooms": ["lodge_quay"]
         },
@@ -1219,8 +1219,9 @@
             "y": 3.6,
             "room": "lodge_foyer"
           },
+          "needsMinHomeS": 30,
           "needs": {
-            "tea": { "decayPerMin": 6, "urgentAt": 40, "initial": 49, "jitterPct": 0 }
+            "tea": { "decayPerMin": 15, "urgentAt": 40, "initial": 62.5, "jitterPct": 0 }
           },
           "needsRooms": [
             "lodge_foyer",
@@ -2128,10 +2129,11 @@
           ],
           "needsHome": "lodge_menon_bag",
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
+          "needsMinHomeS": 30,
           "needs": {
-            "caffeine": { "decayPerMin": 20, "urgentAt": 40, "initial": 62, "jitterPct": 0 },
-            "print": { "decayPerMin": 4, "urgentAt": 40, "initial": 60, "jitterPct": 12 },
-            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 53, "jitterPct": 12 }
+            "caffeine": { "decayPerMin": 16, "urgentAt": 40, "initial": 57.6, "jitterPct": 0 },
+            "print": { "decayPerMin": 3, "urgentAt": 40, "initial": 75, "jitterPct": 12 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 60, "jitterPct": 12 }
           },
           "onUse": {
             "lodge_copier": {
@@ -2968,10 +2970,11 @@
             ]
           },
           "needsHome": "lodge_oduya_briefcase",
+          "needsMinHomeS": 30,
           "needs": {
-            "fresh_air": { "decayPerMin": 5, "urgentAt": 40, "initial": 46.5, "jitterPct": 0 },
-            "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 52, "jitterPct": 12 },
-            "hunger": { "decayPerMin": 6, "urgentAt": 35, "initial": 56, "jitterPct": 12 }
+            "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 45.2, "jitterPct": 0 },
+            "fresh_air": { "decayPerMin": 8, "urgentAt": 40, "initial": 60, "jitterPct": 12 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 76, "jitterPct": 12 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
@@ -3127,9 +3130,10 @@
             }
           ],
           "needsHome": "lodge_wrona_duffel",
+          "needsMinHomeS": 30,
           "needs": {
             "fresh_air": { "decayPerMin": 10, "urgentAt": 40, "initial": 49, "jitterPct": 0 },
-            "hunger": { "decayPerMin": 6, "urgentAt": 35, "initial": 59, "jitterPct": 12 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 80, "jitterPct": 12 },
             "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 63, "jitterPct": 12 }
           },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
@@ -3997,9 +4001,10 @@
             }
           ],
           "needsHome": "lodge_quayle_handbag",
+          "needsMinHomeS": 30,
           "needs": {
-            "tea": { "decayPerMin": 5, "urgentAt": 40, "initial": 49.5, "jitterPct": 0 },
-            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 50, "jitterPct": 12 }
+            "tea": { "decayPerMin": 15, "urgentAt": 40, "initial": 69, "jitterPct": 0 },
+            "hunger": { "decayPerMin": 4, "urgentAt": 35, "initial": 51, "jitterPct": 12 }
           },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
@@ -4154,10 +4159,11 @@
             ]
           },
           "needsHome": "lodge_hargreaves_tote",
+          "needsMinHomeS": 30,
           "needs": {
             "caffeine": { "decayPerMin": 10, "urgentAt": 40, "initial": 57, "jitterPct": 0 },
-            "social_media": { "decayPerMin": 5, "urgentAt": 40, "initial": 58, "jitterPct": 12 },
-            "hunger": { "decayPerMin": 7, "urgentAt": 35, "initial": 62, "jitterPct": 12 }
+            "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 60, "jitterPct": 12 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 90, "jitterPct": 12 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
@@ -4690,6 +4696,7 @@
           "koImmune": true,
           "rfidCard": { "name": "Staff card", "card_id": "lodge_secretary_card", "rfid_protocol": "EM4100" },
           "needsHome": "lodge_siobhan_pc",
+          "needsMinHomeS": 30,
           "needs": {
             "tea": { "decayPerMin": 6, "urgentAt": 40, "initial": 52, "jitterPct": 0 },
             "hunger": { "decayPerMin": 7, "urgentAt": 35, "initial": 65, "jitterPct": 12 }
