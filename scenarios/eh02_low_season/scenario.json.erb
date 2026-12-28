@@ -738,6 +738,8 @@ v_case = {
       'fedAt' => 5,
       'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
       'finaleRoom' => 'promenade',
+      # No "Report in" in this mission: going to bed ends the case.
+      'reportIn' => false,
       # The server unlocks the promenade at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'promenade' }] },
       # A lost fight brings the storm in, the same for any guest.
