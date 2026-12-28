@@ -444,7 +444,9 @@ v_case = {
   'intelFacts' => v_facts,
   'deduction' => {
     'title' => 'Who answers to the island?',
-    'verdictNoun' => { 'guilty' => 'Answers to the island', 'clear' => 'Clear' },
+    'casebook' => 'book',
+    # The group, not the person: the score screen says "In the <guilty>. Stopped."
+    'verdictNoun' => { 'guilty' => 'Cult', 'clear' => 'Clear' },
     'suspects' => v_s,
     'slots' => [
       { 'id' => 'location', 'label' => 'This morning', 'perSuspect' => 'exactlyOne', 'icon' => 'relic-where' },
@@ -495,7 +497,13 @@ v_case = {
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure is a cultist. When you are done, sound the muster call on the bridge.',
     'closeRoute' => 'Sound the muster call on the bridge when you are ready. Anyone you have not dealt with stays as they are.',
+    'strings' => {
+      'callWaiting' => "You can sound the muster whenever you like. Any cultist you haven't caught by then stays free.",
+      'questInOrder' => '<name> is a cultist.',
+      'questNotInOrder' => "<name> isn't a cultist, and trusts you now."
+    },
     'boardView' => 'icons',
+    # Off: "You have enough on <name>" gives the answer away.
     'nudge' => false,
     'gate' => 0,
     'quests' => v_s.to_h do |s|
