@@ -169,6 +169,13 @@
   "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.\n\nThe key: a member is in on it if any one of these three lines fits them.\nAnyone with a pale-gold pendant.\nAnyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.\nAnyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
   "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine" },
+  "_chatter_comment": "Office life slice 4: text-only chatter (no NPC with chatter has a voice, so nothing is sent to TTS). Lines name no member beside a place, no clue label, nothing about the bell.",
+  "chatter": {
+    "coffee": ["This urn takes an age to boil.", "Milk's gone again, I see.", "One more cup and I'll never sleep.", "Is this decaf? Please say no.", "Who keeps taking the good mugs?", "Tea's stewed. Drinking it anyway."],
+    "cooler": ["Rain's coming in sideways now.", "Wind's got up since the talk.", "Did you follow the slides at all?", "Speaker ran over by half an hour.", "What's for supper, any idea?", "Sandwiches again, I'd bet.", "Bar's busier than the talk was.", "Boats will stay in tonight."],
+    "grumble_off": ["Dead. Of course it is.", "Who broke this? Again?", "Nothing works in this building.", "I'll tell the steward.", "Typical. Just when I wanted it.", "Someone should mend this."],
+    "news": ["There's food out, if you're quick.", "Food's out. Go on before it goes.", "Someone's put a plate out.", "Food's out. Don't tell the gulls."]
+  },
   "narrator": {
     "id": "narrator",
     "skipTextValidation": true,
@@ -922,6 +929,7 @@
           "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_netmender.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Nets don't mend themselves.", "Gulls had the bait again.", "Cold hands, rough twine."] },
           "koImmune": true,
           "eventMappings": [
             {
@@ -1211,6 +1219,7 @@
           "spriteVisemes": "assets/characters/gwen_pryce_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_steward.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Coats on the hooks, please.", "Who's tracked sand in again?", "I'll be mopping till midnight."] },
           "koImmune": true,
           "rfidCard": { "name": "Staff card", "card_id": "lodge_gwen_card", "rfid_protocol": "EM4100" },
           "creds": { "username": "g.pryce", "password": "Cloakroom-Ticket-12" },
@@ -2117,6 +2126,7 @@
           "spriteVisemes": "assets/characters/ravi_menon_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_menon.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Projector cable's held on with tape.", "One more coffee. Then one more.", "The website's down again, apparently."] },
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -2784,6 +2794,7 @@
             "spriteTalk": "assets/characters/eddie_tarrant_talk.png",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_eddie.json",
             "currentKnot": "start",
+            "chatter": { "cooler": ["Always something wants fixing.", "Another bulb gone. Another ladder.", "Should've stayed home tonight."] },
             "koImmune": true,
             "unlockableAvatar": false,
             "hiddenIf": "globalVars.lodge_eddie_go",
@@ -2844,6 +2855,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
           "creds": { "username": "k.mensah", "password": "<%= dc_barman_pw %>" },
           "currentKnot": "start",
+          "chatter": { "cooler": ["Last orders is when I say so.", "Mind the glasses, they're stacked.", "Two halves and a lemonade, was it?"] },
           "koImmune": true,
           "eventMappings": [
             {
@@ -2957,6 +2969,7 @@
           "spriteVisemes": "assets/characters/delphine_oduya_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Nobody reads first editions any more.", "Auction prices are silly this year.", "My train's at seven. If it runs."] },
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -3127,6 +3140,7 @@
           "spriteVisemes": "assets/characters/tomasz_wrona_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Swell's building. Glad I'm ashore.", "Thirty years piloting. Never this wet.", "Matches are damp. Evening ruined."] },
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -4004,6 +4018,7 @@
           "spriteVisemes": "assets/characters/harriet_quayle_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Half the members, twice the sandwiches.", "The minutes won't write themselves.", "This roof will see me out, just."] },
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -4163,6 +4178,7 @@
           "spriteVisemes": "assets/characters/mei_lin_hargreaves_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["Everyone here is so friendly!", "I still don't know half the names.", "Is it always this lively?"] },
           "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "los": { "range": 140, "angle": 110 },
           "itemsHeld": [
@@ -4714,6 +4730,7 @@
           "spriteVisemes": "assets/characters/siobhan_doyle_visemes.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary.json",
           "currentKnot": "start",
+          "chatter": { "cooler": ["The post won't sort itself.", "Printer's jammed. It's always jammed.", "Filing, filing, more filing."] },
           "koImmune": true,
           "rfidCard": { "name": "Staff card", "card_id": "lodge_secretary_card", "rfid_protocol": "EM4100" },
           "needsHome": "lodge_siobhan_pc",
