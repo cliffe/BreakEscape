@@ -827,3 +827,28 @@ test('E: a fresh card beats an object beside it, never a person', () => {
     fresh._droppedAt -= FRESH_CARD_MS;
     assert.equal(pickInteractable(player, deps()).target, drum);
 });
+
+test('"through" side walls: a drop never lands on the shared wall column while another cell is clear', async () => {
+    const { dropPoint, dropClearance } = await import(pathToFileURL(join(js, 'systems/item-drop.js')).href);
+    const size = { w: 16, h: 16 };
+    const roomRect = { x: 0, y: 0, w: 320, h: 320 };
+    const column = { x: 96, y: 0, w: 32, h: 320 };
+    // Feet on the column's west edge: every cell that touches it is passed over for one clear of it
+    const at = dropPoint({ x: 100, y: 100 }, null, { size, roomRect, refuse: [column] });
+    assert.equal(at.x - size.w / 2 >= column.x + column.w || at.x + size.w / 2 <= column.x, true, JSON.stringify(at));
+    assert.deepEqual(dropPoint({ x: 100, y: 100 }, null, { size, roomRect }), dropPoint({ x: 100, y: 100 }, null, { size, roomRect, refuse: [] }));
+    const plain = dropPoint({ x: 100, y: 100 }, null, { size, roomRect });
+    assert.ok(plain.x + size.w / 2 > column.x, 'without refuse the aim lands on the column, as before');
+    // dropClearance passes the columns doors.js gives, and adds no key when there are none
+    const room = { position: { x: 0, y: 0 }, map: { widthInPixels: 320, heightInPixels: 320 }, objects: {}, doorSprites: [] };
+    const saved = globalThis.window?.sharedSideWallColumns;
+    globalThis.window ||= globalThis;
+    try {
+        window.sharedSideWallColumns = () => [column];
+        assert.deepEqual(dropClearance({}, room, null, null, { room }).refuse, [column]);
+        window.sharedSideWallColumns = () => [];
+        assert.equal('refuse' in dropClearance({}, room, null, null, { room }), false);
+        delete window.sharedSideWallColumns;
+        assert.equal('refuse' in dropClearance({}, room, null, null, { room }), false);
+    } finally { if (saved) window.sharedSideWallColumns = saved; }
+});
