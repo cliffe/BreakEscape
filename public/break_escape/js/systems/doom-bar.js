@@ -141,7 +141,7 @@ export function installDoomBar({
         try { window.gameAlert?.(text || title, type, text ? title : '', ms, ...(options ? [options] : [])); } catch (e) { /* a toast never stops the runtime */ }
     }
     /** Rises and falls get separate toasts (a +10 and a -10 inside the fold window must not read as one "rises"). */
-    function foldRises(list) {
+    function foldRises(list, options) {
         for (const group of [list.filter((r) => !((Number(r.amount) || 0) < 0)), list.filter((r) => (Number(r.amount) || 0) < 0)]) {
             if (!group.length) continue;
             const amount = group.reduce((s, r) => s + (Number(r.amount) || 0), 0);
@@ -149,7 +149,7 @@ export function installDoomBar({
             for (const r of group) if (typeof r.reason === 'string' && r.reason) counts.set(r.reason, (counts.get(r.reason) || 0) + 1);
             const reasons = [...counts].map(([text, n]) => (n > 1 ? `${text} (\u00d7${n})` : text));
             const title = fillDoom(amount >= 0 ? S.riseTitle : S.fallTitle, { label });
-            alertText(reasons.join(' '), group.length > 1 ? fillDoom(S.summedTitle, { title, amount: Math.abs(amount) }) : title, 'info');
+            alertText(reasons.join(' '), group.length > 1 ? fillDoom(S.summedTitle, { title, amount: Math.abs(amount) }) : title, 'info', 5000, options);
         }
     }
     function flushRises() {
@@ -162,6 +162,12 @@ export function installDoomBar({
         for (const e of entries) riseBuf.push({ amount: e.amount, reason: e.reason });
         if (!shown) { flushRises(); return; } // held: folded when the bar is first shown
         if (!riseTimer) riseTimer = setTimeout(() => { riseTimer = null; flushRises(); }, riseFoldMs);
+    }
+    // The fall that says who was stopped arrives as the confession opens. Raised then, it was lost: folded into
+    // "earlier updates" at the chat's close, or painted under the KNOCKED OUT card. Hold it until the player is
+    // free, then show it once, kept from the fold.
+    async function showFallWhenFree(falls) {
+        if (await idleWait()) foldRises(falls, { keep: true });
     }
     // A warning shows at once, even over an open chat, while the cause's info toast waits for the panel to close
     // (notifications.js HOLDABLE_TYPES). Just after a cause toast the mark asks to queue behind whatever is held
@@ -272,7 +278,11 @@ export function installDoomBar({
                 const loud = entries.filter((e) => e && e.quiet !== true); // a quiet source gives no toast, but still emits doom_changed
                 // d.fallReason: this answer's own words for its fall (who was stopped), over the source's shared reason
                 const why = typeof d.fallReason === 'string' ? d.fallReason : '';
-                if (loud.length) queueRise(why ? loud.map((e) => (e.amount < 0 ? { ...e, reason: why } : e)) : loud);
+                const falls = why && shown ? loud.filter((e) => e.amount < 0).map((e) => ({ amount: e.amount, reason: why })) : [];
+                if (falls.length) showFallWhenFree(falls);
+                const rest = falls.length ? loud.filter((e) => !(e.amount < 0)) : loud;
+                // not yet shown: the fall is held with the rises, still in its own words
+                if (rest.length) queueRise(why ? rest.map((e) => (e.amount < 0 ? { ...e, reason: why } : e)) : rest);
             }
         }
         // A mark is passed once. It is read from this answer's view, or from an effect that names it (a

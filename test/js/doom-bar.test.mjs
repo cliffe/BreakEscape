@@ -1148,10 +1148,34 @@ test('chatTicks: the pause-entry tick carries the chat, and the resume tick afte
 
 test('a fall reason on the answer (who was stopped) replaces the source\'s own words; a rise keeps its own', async () => {
     reset();
-    const h = install({ ...DOOM, start: 50 });
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 20, idlePollMs: 5 } });
     const answer = verdictAnswer(45, [], [{ source: 'a', amount: 3, reason: 'Things were moved.', level: 53 }, { source: 'c', amount: -10, reason: 'A member was stopped on proof.', level: 43 }]);
     answer.doom.fallReason = 'Dara was stopped on proof.';
     h.applyAnswer(answer, 2);
-    await sleep(40);
+    await sleep(80);
     assert.deepEqual(alerts.map((a) => a.text).sort(), ['Dara was stopped on proof.', 'Things were moved.']);
+});
+
+test('the fall that says who was stopped waits for the open chat, then shows once and is kept; a rise in the same answer keeps its timing', async () => {
+    reset();
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 20, idlePollMs: 5 } });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    const answer = verdictAnswer(45, [], [{ source: 'a', amount: 3, reason: 'Things were moved.', level: 53 }, { source: 'c', amount: -10, reason: 'A member was stopped on proof.', level: 43 }]);
+    answer.doom.fallReason = 'Dara was stopped on proof.';
+    h.applyAnswer(answer, 2);
+    await sleep(80);
+    assert.deepEqual(alerts.map((a) => a.text), ['Things were moved.'], 'no fall over the chat; the rise as before');
+    window.MinigameFramework.currentMinigame = null;
+    window.playerIsKnockedOut = () => true; // the KNOCKED OUT card
+    await sleep(60);
+    assert.equal(alerts.length, 1, 'not under the card');
+    window.playerIsKnockedOut = () => false;
+    await sleep(80);
+    const falls = alerts.filter((a) => a.text === 'Dara was stopped on proof.');
+    assert.equal(falls.length, 1);
+    assert.equal(falls[0].type, 'info');
+    assert.equal(falls[0].options?.keep, true);
+    assert.equal(alerts.find((a) => a.text === 'Things were moved.').options, undefined);
+    assert.equal(alerts.length, 2);
+    h.uninstall();
 });
