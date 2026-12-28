@@ -95,12 +95,15 @@ All right. Lights out. This is where the evening ends.
 Open your casebook. The three rules are at the top.
 -> hub
 
-// Follows the player's progress: posts read (tc_openers), questions asked (tc_asked).
+// Follows the player's progress, first match wins: guests whose posts are read (tc_openers; the opening already gives
+// one, and a read updates it on the next sync), questions asked (tc_asked), break-ins opened (tc_breakins).
 === start_hint ===
 {
-- tc_openers == 0: Your laptop. Open the case pack and read their posts.
+- tc_asked == 0 and tc_openers < 3: Your laptop. Open the case pack and read the guests' posts. Then go and talk to them.
 - tc_asked == 0: Talk to the guests. Ask each one about the others: where they were, what they're into, what they carry.
-- else: Ask each guest what they need finding. Whatever it is, it's somewhere in this hotel.
+- tc_asked < 4: Keep asking about the others. It's only talk, though, so look for something that backs it up.
+- tc_breakins == 0: Ask each guest what they need finding, and get a look inside something they keep locked.
+- else: Go back to the three rules in your casebook. See who fits one of them, and what you still need to prove it.
 }
 -> hub
 
