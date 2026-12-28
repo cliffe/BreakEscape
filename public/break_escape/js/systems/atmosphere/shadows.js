@@ -13,7 +13,9 @@
  * depth of the visible ones whose owner moved. Arcade copies body positions to sprites on that same event and
  * subscribes on the scene's START, before any effect is built, so this listener runs after the copy (Phaser 3.60.0).
  *
- * Config (atmosphere.dropShadows): true | { alpha: 0..0.6 (0.35), props: false, npcs: false, style }.
+ * Config (atmosphere.dropShadows): true | { alpha: 0..0.6 (0.35), props: false, npcs: false, style, skip }.
+ * skip: texture key prefixes; a prop whose key starts with one gets no shadow (a curved desk or a table on legs,
+ * where an oval under the sprite's box floats clear of the art). A room's object replaces the top level's list.
  *
  * Styles (smooth-shadows trial, 27 Dec; 'dither' stays the default so existing rooms do not change):
  *   'dither'  today's look: a three-step dithered ellipse, nearest filter.
@@ -422,9 +424,11 @@ export { shadowDepth };   // defined with the rest of the floor-level draw order
 
 const nameOf = (s) => `${s.texture?.key ?? ''} ${s.scenarioData?.type ?? ''} ${s.name ?? ''}`;
 
-/** Does this prop get a shadow? false for the skipped kinds listed in the header. Pure. */
-export function propWantsShadow(s, onTable = false) {
+/** Does this prop get a shadow? false for the skipped kinds listed in the header and for `skip` prefixes. Pure. */
+export function propWantsShadow(s, onTable = false, skip = null) {
     if (!s || s._isNPC || s.doorProperties || s.isDoor) return false;
+    const key = s.texture?.key ?? '';
+    if (Array.isArray(skip) && skip.some(p => typeof p === 'string' && p && key.startsWith(p))) return false;
     if ((s.elevation ?? 0) > 0) return false;
     const w = s.displayWidth ?? s.width ?? 0;
     const h = s.displayHeight ?? s.height ?? 0;
@@ -774,7 +778,7 @@ export const dropShadowsEffect = {
         for (const id in objects) {
             const s = objects[id];
             if (!alive(s) || state.props.length >= PROP_CAP) continue;
-            if (!propWantsShadow(s, tops.has(s))) continue;
+            if (!propWantsShadow(s, tops.has(s), cfg?.skip)) continue;
             if (style === 'lit' && lyingFlat(s)) continue;   // an oval under it makes it look as if it floats
             const f = propPlace(s, style, state.textures);
             const reach = f.kind === 'band' ? SHAPED_UP : Math.floor(shadowHeight(f.w) / 2);
