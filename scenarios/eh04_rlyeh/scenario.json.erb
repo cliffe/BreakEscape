@@ -199,6 +199,7 @@ v_roles = [
     "r_handler_first_wrong": false,
     "r_bridge_pc_bugged": false,
     "r_bridge_pc_captured": false,
+    "r_bridge_pc_log_taken": false,
     "r_down_solheim": false,
     "r_down_brooks": false,
     "r_down_bell": false,
@@ -475,7 +476,7 @@ v_case = {
         'engine_room_door' => %w[master_card spare_engine_card kit_engine_card],
         'engine_controller' => %w[engine_mail job_note],
         'captain_safe' => %w[safe_pin_note incident_card],
-        'bridge_pc' => %w[bridge_login_note incident_card bridge_pc_capture],
+        'bridge_pc' => %w[bridge_login_note incident_card bridge_pc_log],
         'spares_drawer' => %w[spares_drawer_key lockpick],
         # incident_locker is out: warded, Pilar's key is its only way in (KITS_PATTERN s4).
         'kit_bag_solheim' => %w[lockpick bag_key_ring], 'kit_bag_brooks' => %w[lockpick bag_key_ring],
@@ -633,10 +634,28 @@ v_objs = {
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_bridge_pc_bugged', 'value' => true },
                                         { 'type' => 'hint', 'message' => 'It will catch the next sign-in typed on this PC.' }] }, 5.8, 3.05),
-    v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_capture', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
-                'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper', 'revealOnGlobal' => 'r_bridge_pc_captured',
-                'observations' => 'Your keylogger, off the bridge PC lead, with the sign-in it caught.',
-                'text' => "Caught on the bridge PC.\nUser name: bridge\nPassword: #{v_bridge_login}" }, 7.2, 3.05),
+    # CR1: what it caught is given as an item with the note in its contents (the ship's mess_pc_capture shape), never
+    # written on this object: the server sends an object's text and variants with the room, a given item's contents
+    # only once it is held.
+    v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_capture', 'name' => 'Your keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
+                'revealOnGlobal' => 'r_bridge_pc_captured',
+                'observations' => 'Your keylogger, by the bridge PC. It has caught a sign-in.',
+                'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_log_taken === true',
+                                            'value' => 'Your keylogger, by the bridge PC. You have a copy of what it caught.' }],
+                'triggerOnInteract' => [
+                  { 'type' => 'give_item', 'condition' => '!globalVars.r_bridge_pc_log_taken',
+                    'item' => { 'type' => 'safe', 'id' => 'bridge_pc_log', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
+                                'takeable' => true, 'locked' => false, 'hasContents' => true,
+                                # Marked as taken only once it is in the bag, so a refused or failed give can be tried again.
+                                'onPickup' => { 'setVariable' => { 'r_bridge_pc_log_taken' => true } },
+                                'observations' => 'A copy of what your keylogger caught on the bridge PC.',
+                                'contents' => [{ 'type' => 'notes', 'id' => 'bridge_pc_catch', 'name' => 'Caught by your keylogger',
+                                                 'takeable' => false, 'readable' => true,
+                                                 'observations' => 'What your keylogger caught on the bridge PC.',
+                                                 'text' => "Caught on the bridge PC.\nUser name: bridge\nPassword: #{v_bridge_login}" }] } },
+                  { 'type' => 'hint', 'condition' => 'globalVars.r_bridge_pc_log_taken === true', 'title' => 'Keylogger',
+                    'message' => 'You already have a copy of what it caught.' }
+                ] }, 7.2, 3.05),
     # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
@@ -809,7 +828,7 @@ end
           "storyPath": <%= v_ink.call('clerk').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
             { "type": "notes", "id": "hut_box_code_note", "name": "Key box code", "takeable": true, "readable": true,
-              "noticeStyle": "paper", "observations": "The code the clerk read out.",
+              "noticeStyle": "paper", "observations": "The code the clerk read out.", "withholdTextUntilGiven": true,
               "text": <%= "Hut key box: #{v_hut_box_code}".to_json %> }
           ] }
       ],
@@ -847,10 +866,10 @@ end
             { "type": "key", "id": "captain_key", "opens_lock": "captain_key", "name": "Captain's key", "takeable": true,
               "keyPins": <%= v_lifejacket_pins.to_json %>, "observations": "A key on a tag: LIFEJACKET LOCKER." },
             { "type": "notes", "id": "safe_pin_note", "name": "Safe PIN", "takeable": true, "readable": true,
-              "noticeStyle": "paper", "observations": "The PIN the captain gave you.",
+              "noticeStyle": "paper", "observations": "The PIN the captain gave you.", "withholdTextUntilGiven": true,
               "text": <%= "Captain's safe: #{v_safe_pin}".to_json %> },
             { "type": "notes", "id": "bridge_login_note", "name": "Bridge login", "takeable": true, "readable": true,
-              "noticeStyle": "paper", "observations": "The login the captain gave you.",
+              "noticeStyle": "paper", "observations": "The login the captain gave you.", "withholdTextUntilGiven": true,
               "text": <%= "Bridge PC login: #{v_bridge_login}".to_json %> }
           ] }
       ],
@@ -865,7 +884,7 @@ end
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
         <%= v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 2, 5,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
-                 'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.',
+                 'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.', 'withholdTextUntilGiven' => true,
                  'text' => "Survey laptop: #{v_bell_password}" }]))
                  .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 8, "y": 5 },
