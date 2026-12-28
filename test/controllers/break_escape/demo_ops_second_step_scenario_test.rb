@@ -2,6 +2,7 @@ require 'test_helper'
 require_relative '../../support/network_ops_scenario'
 require_relative '../../support/helpdesk_answer_shapes'
 require Rails.root.join('../../tools/playtest/lib/access_leak_scanner').to_s
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # Ops showcase unit S-T (SHOWCASE_PLAN.md 8.3, "second step"): the real
@@ -13,6 +14,7 @@ module BreakEscape
   # PLAYTEST.md's. The last case passes every answer of a played run, those three routes included, through the
   # leak scanner (given the game, so it can judge an earned note or share) and asserts it reports nothing.
   class DemoOpsSecondStepScenarioTest < ActionDispatch::IntegrationTest
+    include MfaWrongCode
     include Engine.routes.url_helpers
     include NetworkOpsRequests
     include HelpdeskAnswerShapes
@@ -104,8 +106,8 @@ module BreakEscape
       response.parsed_body
     end
 
-    def wrong_for(right)
-      right == '000000' ? '000001' : '000000'
+    def wrong_code
+      wrong_mfa_code(@game, 'anjali_fob')
     end
 
     def read_log(id = 'mfa_log_pc')
@@ -285,7 +287,7 @@ module BreakEscape
       assert_response :success, response.body
       right = device_code
       assert_match(/\A\d{6}\z/, right)
-      body = verify('anjali_pc', wrong_for(right))
+      body = verify('anjali_pc', wrong_code)
       assert_response :unprocessable_entity
       assert_equal true, body['mfaIncorrect']
       assert_operator body['attemptsLeft'], :>=, 1
@@ -433,7 +435,7 @@ module BreakEscape
       sign_in('anjali_pc', *ANJALI)
       take('anjali_fob', 'code_device', "Anjali's code fob")
       code = device_code
-      verify('anjali_pc', wrong_for(code))
+      verify('anjali_pc', wrong_code)
       verify('anjali_pc', code)
       sign_in('lorna_pc', *LORNA)
       prompt('lorna_pc')
@@ -533,7 +535,7 @@ module BreakEscape
       take_row('anjali_fob', 'code_device', "Anjali's code fob", :take_fob)
       get_row('mfa/device', { item_id: 'anjali_fob' }, :device)
       right = @marks[:device]['body']['code']
-      post_row('mfa/verify', { pc_id: 'anjali_pc', code: wrong_for(right) }, :wrong_code)
+      post_row('mfa/verify', { pc_id: 'anjali_pc', code: wrong_code }, :wrong_code)
       post_row('mfa/verify', { pc_id: 'anjali_pc', code: right }, :pass_code)
       # M7: the phone, a wrong number, the shown number
       sign_in_row('yusuf_pc', YUSUF, :yusuf_required)
@@ -1147,7 +1149,7 @@ module BreakEscape
       assert_response :success, response.body
       code = device_code
       assert_match(/\A\d{6}\z/, code)
-      bad = lock_verify('object', 'records_safe', wrong_for(code))
+      bad = lock_verify('object', 'records_safe', wrong_code)
       assert_response :unprocessable_entity
       assert_equal true, bad['mfaIncorrect']
       assert_not_includes bad.keys, 'attemptsLeft'
@@ -1268,7 +1270,7 @@ module BreakEscape
       take_row('anjali_fob', 'code_device', "Anjali's code fob", :take_fob)
       get_row('mfa/device', { item_id: 'anjali_fob' }, :fob_code)
       right = @marks[:fob_code]['body']['code']
-      post_row('mfa/verify', { target_type: 'object', target_id: 'records_safe', code: wrong_for(right) }, :safe_wrong)
+      post_row('mfa/verify', { target_type: 'object', target_id: 'records_safe', code: wrong_code }, :safe_wrong)
       post_row('mfa/verify', { target_type: 'object', target_id: 'records_safe', code: right }, :safe_pass)
       post_row('unlock', { targetType: 'object', targetId: 'records_safe', attempt: SAFE_PIN, method: 'pin' }, :safe_open)
       # M17: the case, a drop and a pick-up between the requests, Darren's approval

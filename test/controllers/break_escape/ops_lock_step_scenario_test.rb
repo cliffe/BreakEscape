@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../support/ops_log_assertions'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # Collected answers of a whole run, for the leak scanner unit (S8c unit 28) and for
@@ -34,6 +35,7 @@ module BreakEscape
   # expectations and starts from idempotent prerequisites, so a single beat can be played alone and
   # the whole run is the beats in order.
   module OpsLockStepRun
+    include MfaWrongCode
     SCENARIO_PATH = File.expand_path('../../../scenarios/test_ops_lock_step/scenario.json.erb', __dir__)
     T0 = Time.zone.at(1_800_000_000)
     LOG = 'step_audit'.freeze
@@ -456,8 +458,7 @@ module BreakEscape
       hold_priya_device
       code = device_req('priya_device')['code']
       assert_match(/\A\d{6}\z/, code)
-      wrong = code == '000000' ? '000001' : '000000'
-      bad = verify_req('object', 'priya_safe', wrong)
+      bad = verify_req('object', 'priya_safe', wrong_mfa_code(@game, 'priya_device'))
       assert_response :unprocessable_entity
       assert_equal true, bad['mfaIncorrect']
       assert_not_includes bad.keys, 'attemptsLeft'

@@ -1,9 +1,11 @@
 require 'test_helper'
 require_relative '../../support/keyring_login_scenario'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # S8a unit 13: the sign-in second step, code kind, at model level with time frozen.
   class MfaSignInCodeTest < ActiveSupport::TestCase
+    include MfaWrongCode
     KS = KeyringLoginScenario
     NS = NetworkModelScenario
     T0 = Time.zone.at(1_800_000_000)
@@ -42,7 +44,7 @@ module BreakEscape
     end
 
     def wrong_code(game = @game)
-      code(game) == '000000' ? '000001' : '000000'
+      wrong_mfa_code(game, 'sam_fob')
     end
 
     def events(game = @game)
