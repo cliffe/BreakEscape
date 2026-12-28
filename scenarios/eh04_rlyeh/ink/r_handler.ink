@@ -9,15 +9,25 @@ VAR rite_call = 0
 VAR r_in_engine_room = false
 VAR r_recorder_docked = false
 VAR r_on_run_deck = false
-VAR se_intel_solheim_e = false
-VAR se_intel_brooks_e = false
-VAR se_intel_bell_e = false
-VAR se_intel_ito_e = false
-VAR se_intel_karimi_e = false
-VAR se_intel_solheim_p = false
+// Clue engine counts (server-set, TopicClueGlobals): people whose posts the player has read, break-ins done, questions asked.
+VAR tc_openers = 0
+VAR tc_breakins = 0
+VAR tc_asked = 0
 VAR pq_solheim_revealed = false
 VAR pq_solheim_beaten = false
 VAR pq_solheim_wronged = false
+VAR pq_brooks_revealed = false
+VAR pq_brooks_beaten = false
+VAR pq_brooks_wronged = false
+VAR pq_bell_revealed = false
+VAR pq_bell_beaten = false
+VAR pq_bell_wronged = false
+VAR pq_ito_revealed = false
+VAR pq_ito_beaten = false
+VAR pq_ito_wronged = false
+VAR pq_karimi_revealed = false
+VAR pq_karimi_beaten = false
+VAR pq_karimi_wronged = false
 VAR hx_left = false
 
 VAR hx_logins_n = 0
@@ -32,23 +42,17 @@ VAR cap_asked_engine = false
 VAR cap_login_given = false
 VAR kit_pick_lent = false
 VAR pilar_ring_given = false
-VAR se_intel_solheim_c = false
-VAR se_intel_brooks_c = false
-VAR se_intel_bell_c = false
-VAR se_intel_ito_c = false
-VAR se_intel_karimi_c = false
 // Synced scenario global (also read by r_handler_here.ink)
 VAR r_call_answered = false
 // Synced scenario global (also read by r_handler_here.ink)
 VAR r_briefing_done = false
 VAR hx_key_told = false
 VAR hx_wifi_n = 0
+VAR hx_doorlog_n = 0
 
-=== function any_engine_read() ===
-~ return se_intel_solheim_e or se_intel_brooks_e or se_intel_bell_e or se_intel_ito_e or se_intel_karimi_e
-
-=== function any_sheet_read() ===
-~ return se_intel_solheim_c or se_intel_brooks_c or se_intel_bell_c or se_intel_ito_c or se_intel_karimi_c
+// Someone has been knocked out or has shown their hand. Says nothing about who, or what they were.
+=== function any_caught() ===
+~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed or pq_brooks_beaten or pq_brooks_wronged or pq_brooks_revealed or pq_bell_beaten or pq_bell_wronged or pq_bell_revealed or pq_ito_beaten or pq_ito_wronged or pq_ito_revealed or pq_karimi_beaten or pq_karimi_wronged or pq_karimi_revealed
 
 === function under_way() ===
 ~ return cap_rules_told or cap_asked_night or cap_asked_engine or r_in_engine_room
@@ -60,7 +64,7 @@ VAR hx_wifi_n = 0
 ~ return not (kit_pick_lent and pilar_ring_given) and hx_locks_n < 2
 
 === function ask_hut() ===
-~ return not any_sheet_read() and hx_hut_n < 2
+~ return hx_hut_n < 2
 
 === function ask_wifi() ===
 ~ return hx_wifi_n < 1
@@ -70,8 +74,11 @@ VAR hx_wifi_n = 0
 === function ask_key() ===
 ~ return not r_briefing_done and not pq_last_bell and not pq_finale and not hx_key_told
 
+=== function ask_doorlog() ===
+~ return hx_doorlog_n < 1
+
 === function can_get_in() ===
-~ return ask_logins() or ask_locks() or ask_hut() or ask_wifi()
+~ return ask_logins() or ask_locks() or ask_hut() or ask_wifi() or ask_doorlog()
 
 === function can_remind() ===
 ~ return hx_errand_n < 2 or hx_calls_n < 2 or hx_end_n < 1
@@ -92,14 +99,13 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 = topics
 + {pq_last_bell and not pq_finale} [I'm going below. #kind:say] -> go_below_now
 + {ask_key()} [What am I looking for? #kind:ask] -> key_again
-* {not pq_finale and not cap_rules_told and not pq_last_bell} [Where do I start? #kind:ask] -> start_hint
+// Sticky: the answer follows what the player has done (start_hint), so asking again after new work moves it on.
++ {not pq_finale and not pq_last_bell} [Where do I start? #kind:ask] -> start_hint
 * {not pq_finale and under_way() and not r_in_engine_room} [How do I get into the engine room? #kind:ask] -> engine_door_hint
-* {not pq_finale and r_in_engine_room and not any_engine_read()} [What about the engine controller? #kind:ask] -> controller_hint
-* {not pq_finale and under_way() and not r_recorder_docked and not se_intel_solheim_p} [What's the dock on the bridge for? #kind:ask] -> dock_hint
+* {not pq_finale and r_in_engine_room} [What about the engine controller? #kind:ask] -> controller_hint
+* {not pq_finale and under_way() and not r_recorder_docked} [What's the dock on the bridge for? #kind:ask] -> dock_hint
 * {pq_finale and not r_on_run_deck} [Where do I go now? #kind:ask] -> deck_hint
 * {pq_finale and r_on_run_deck} [What do I do up here? #kind:ask] -> run_hint
-// Once the engine room is read, the hut is the other place left to search: offer it here, not only under "get into".
-+ {not pq_finale and not pq_last_bell and any_engine_read() and ask_hut()} [How do I get into the lab hut? #kind:ask] -> hut_hint
 + {not pq_finale and can_get_in()} [Help me get into something. #kind:ask] -> get_in
 // After the last bell the calls stand, so the reminders go: it keeps the menu at six with "I'm going below." on it.
 // While "What am I looking for?" is on offer the reminders wait, which keeps the menu at six.
@@ -114,10 +120,11 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 + {ask_locks()} [How do I open the lockers and kit bags? #kind:ask] -> locks_hint
 + {ask_hut()} [How do I get into the lab hut? #kind:ask] -> hut_hint
 + {ask_wifi()} [How do I get on the ship's Wi-Fi? #kind:ask] -> wifi_hint
++ {ask_doorlog()} [How do I find out where someone was? #kind:ask] -> doorlog_hint
 + [Something else. #kind:say] -> hub.topics
 
 = remind
-+ {hx_errand_n < 2} [How do I check what someone is really after? #kind:ask] -> errand_hint
++ {hx_errand_n < 2} [What about the things they ask me for? #kind:ask] -> errand_hint
 + {hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
 + {hx_end_n < 1} [How does this end? #kind:ask] -> end_hint
 + [Something else. #kind:say] -> hub.topics
@@ -137,19 +144,32 @@ Handler: It wants the engine login. That went round by email this morning. Try t
 -> hub
 
 === dock_hint ===
-{ pq_solheim_revealed or pq_solheim_beaten or pq_solheim_wronged:
-    Handler: It reads voyage recorders. Try the radio spares drawer for the Skerry's.
-- else:
-    Handler: It reads voyage recorders. Ask Ingrid about the Skerry's.
-}
+Handler: It reads voyage recorders. Try the radio spares drawer for the Skerry's.
 -> hub
 
 === run_hint ===
 Handler: The captain's on the run deck. Talk to her.
 -> hub
 
+// By what the player has done, latest step first. Never how many are left, never who is or isn't one.
 === start_hint ===
-Handler: The captain. Her cabin's the door on the east side of the bridge.
+{
+- any_caught():
+    Handler: Before you go for anyone else, check them against the signs in your casebook.
+- tc_breakins > 0 and tc_asked > 0:
+    Handler: More of the same. Their pages, their answers, their things. Then check the casebook.
+- tc_breakins > 0:
+    Handler: Now talk to them. Ask about what you've read.
+- tc_asked > 0:
+    Handler: Now get into something of theirs. What people lock up tells you more.
+- tc_openers > 0:
+    Handler: Ask them about what you've read. Or get into something they've locked.
+- else:
+    Handler: Your laptop. Read the crew's pages.
+    { not cap_rules_told:
+        Handler: Then the captain. Her cabin's the door on the east side of the bridge.
+    }
+}
 -> hub
 
 === logins_hint ===
@@ -179,16 +199,16 @@ Handler: The captain. Her cabin's the door on the east side of the bridge.
 === errand_hint ===
 ~ hx_errand_n += 1
 { hx_errand_n:
-- 1: Handler: Each of the five wants something fetched. Find out why before you hand it over.
-- else: Handler: Check their errand and their kit bag first. If you're still not sure, keep the thing.
+- 1: Handler: Each of the five will ask you to find them something. Hand it to a cultist and you've helped them.
+- else: Handler: If you're not sure about someone, keep it.
 }
 -> hub
 
 === calls_hint ===
 ~ hx_calls_n += 1
 { hx_calls_n:
-- 1: Handler: A single mark proves nothing. Two you've found yourself, not just been told, and they're one of them.
-- else: Handler: Check the casebook. Punch only the ones with two marks, then confirm. Vouch only for the clean ones.
+- 1: Handler: Sure enough that the signs fit. Check what you've found against them in the casebook.
+- else: Handler: Punch only the ones the signs fit, then confirm. Vouch only for the ones they don't.
 }
 -> hub
 
@@ -199,6 +219,12 @@ Handler: When you're done, sound the muster alarm on the bridge. You can't chang
 
 === deck_hint ===
 Handler: The run deck. Out onto the open deck and go north.
+-> hub
+
+// The door log (logSources.door_log): it opens one person's entry, once.
+=== doorlog_hint ===
+~ hx_doorlog_n += 1
+Handler: The door log on the bridge PC. It shows you one person, once. Choose who.
 -> hub
 
 === wifi_hint ===
