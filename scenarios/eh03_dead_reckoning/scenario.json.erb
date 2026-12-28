@@ -26,6 +26,12 @@ v_case_pins     = v_pins.call  # display_case, display_case_key (key cabinet)
 v_spares_pin    = v_digits.call(4) # spares_locker
 # Slice 5: Beatrix's camera bag, a year (19 and two other different digits), so dusting leaves two orders. Written nowhere.
 v_bag_pin       = "19#{([0, 2, 3, 4, 5, 6, 7, 8].sample(2, random: v_rng)).join}" # beatrix_camera_bag
+# Slice 5: Luis's cash tin. Written only in one of the galley tablet's notes, which the server serves after a session there.
+v_tin_pin       = v_digits.call(4) # luis_cash_tin
+# Slice 5: the galley tablet's sign-in (Luis's galley account; its sticky note is served only at the tablet's keyboard)
+# and the account on Joan's laptop (written nowhere: only the missing-updates technique opens it).
+v_galley_login  = v_word.call
+v_joan_login    = v_word.call
 v_master_card   = 'SHIP-MASTER-01'
 v_kit_card      = 'SHIP-ENG-02' # Kits: Kit's own card, engine room only (con artist copies it)
 v_steward_card  = 'SHIP-STW-03' # Clue slice 3: Luis's thank-you card, engine room only (the door has three other ways)
@@ -187,9 +193,9 @@ v_gifts = {
 <% end %>
   ],
   "globalVariables": {
-<% %w[satlink_terminal autopilot_pc].each do |pc| %>    "lap_<%= pc %>_warned": false,
+<% %w[satlink_terminal autopilot_pc galley_tablet].each do |pc| %>    "lap_<%= pc %>_warned": false,
     "lap_<%= pc %>_shut": false,
-<% end %>
+<% end %>    "lap_joan_laptop_warned": false,
     "cap_range_told": false,
     "kit_asked_cabins": false,
     "player_role": "",
@@ -390,7 +396,9 @@ v_tc = {
   # One break-in per suspect, each opened its own way; the player picks the topic (plan section 4). None holds a relic.
   'breakIns' => {
     'dev' => { 'object' => 'dev_phone', 'name' => "Dev's phone" },
+    'joan' => { 'object' => 'joan_laptop', 'name' => "Joan's laptop" },
     'conor' => { 'object' => 'conor_toolbox', 'name' => "Conor's toolbox" },
+    'luis' => { 'object' => 'luis_cash_tin', 'name' => "Luis's cash tin" },
     'beatrix' => { 'object' => 'beatrix_camera_bag', 'name' => "Beatrix's camera bag" }
   },
   'places' => { 'bridge' => 'the bridge', 'captain_cabin' => "the captain's cabin", 'radio_room' => 'the radio room',
@@ -602,6 +610,30 @@ v_autopilot_lock = v_laptop_target.call('bridge_watch', 'bridge-autopilot', [
     'decoys' => [v_decoy.call('maintenance_plain', 'A sign-in typed into the maintenance page may cross the Wi-Fi unprotected.',
                               'The maintenance page uses an encrypted connection, so nothing typed into it can be read off the Wi-Fi.')] }
 ])
+# Slice 5 (CS10D): the galley tablet. Luis's galley account, owned by him, with the sign-in written down (habits.writesDown
+# on Luis), so the server serves the sticky note at the tablet's keyboard only, never with the room or over the network.
+# Over the crew Wi-Fi it opens with No password set (Innsmouth's colin_finder shape). Two wrong cards close the remote
+# way (fixedIf); the counter stays open.
+v_galley_lock = { 'lockType' => 'login', 'access' => { 'people' => ['luis'] }, 'owner' => 'luis',
+                  'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'mess-galley-tablet', 'services' => [
+  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Galleymate Share', 'version' => '2.1',
+    'weaknesses' => [v_weak.call('galley_tablet', 'luis', 'tablet_screen', 'misconfig',
+                                 'The scan found the galley tablet sharing its screen with anyone on the Wi-Fi. Nobody set a password.', 'open_screens')],
+    'decoys' => [v_decoy.call('tablet_update', 'The galley tablet may fetch its updates over the Wi-Fi without checking them.',
+                              'It was not fetching anything, so no update was crossing the Wi-Fi.')] }
+] }
+# Slice 5 (CS10D): Joan's laptop, headless and with no owner (VN:273), on its own account-only account (engine_laptop,
+# engine_control npcs). Its only way in is Missing updates over the crew Wi-Fi, so the weakness never closes: no fixedIf.
+v_joan_lock = { 'lockType' => 'login', 'access' => { 'people' => ['engine_laptop'] }, 'headless' => true,
+                'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'engine-laptop', 'services' => [
+  { 'name' => 'files', 'label' => 'File sharing', 'port' => 445, 'product' => 'Bilgeport Share', 'version' => '1.3',
+    'weaknesses' => [v_weak.call('joan_laptop', 'engine_laptop', 'old_share', 'unpatched',
+                                 "The scan found the laptop's file sharing on an old version with a known flaw. The maker fixed it years ago.")
+                       .reject { |k, _| k == 'fixedIf' }] },
+  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Bilgeport View', 'version' => '6.0',
+    'decoys' => [v_decoy.call('laptop_screen', "The laptop's remote screen may send what is on it over the Wi-Fi where anyone can see it.",
+                              'The remote screen was switched off, so nothing was crossing the Wi-Fi.')] }
+] }
 v_key_lock = ->(id, pins) { { 'lockType' => 'key', 'requires' => id, 'keyPins' => pins } }
 v_key = lambda do |id, name, pins, obs|
   { 'type' => 'key', 'id' => id, 'opens_lock' => id, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
@@ -742,7 +774,29 @@ v_objs = {
     v_box.call('safe', 'beatrix_camera_bag', "Beatrix's camera bag", 'eh_satchel_closed', 9.4, 5.0,
                "Beatrix's camera bag, by her seat. It has a four-digit combination lock, the kind people set to a year.",
                [], { 'lockType' => 'pin', 'requires' => v_bag_pin, 'dustable' => true,
-                     'lockedHint' => 'A four-digit combination lock, the kind people set to a year.' })
+                     'lockedHint' => 'A four-digit combination lock, the kind people set to a year.' }),
+    # Slice 5 (CS10D): the galley tablet by the counter (v_galley_lock). Its notes are served only after a session
+    # (GET /container); one of them holds the cash tin's code.
+    v_on.call(v_box.call('pc', 'galley_tablet', 'Galley tablet', 'tablet', 3.0, 1.9,
+               'The galley tablet, on its stand by the counter. The crew use it for menus and the stores list.',
+               [{ 'type' => 'notes', 'id' => 'galley_note_menu', 'name' => "Tomorrow's menu", 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note on the galley tablet.',
+                  'text' => "Breakfast at half six: porridge, eggs, toast.\nDinner: fish pie. Kit wants chips again." },
+                { 'type' => 'notes', 'id' => 'galley_note_stores', 'name' => 'Stores to order', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note on the galley tablet.',
+                  'text' => "Flour, tinned tomatoes, rice, the good coffee.\nAsk about fresh veg at the next port." },
+                { 'type' => 'notes', 'id' => 'galley_note_float', 'name' => 'Reminder', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note on the galley tablet.',
+                  'text' => "Float box: #{v_tin_pin}. Not on the lid again." },
+                { 'type' => 'notes', 'id' => 'galley_note_watch', 'name' => 'Night watch', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note on the galley tablet.',
+                  'text' => 'Flask of tea up to the bridge at midnight. Sugar on the side.' }],
+               v_galley_lock)),
+    # Break-in (Luis): his cash tin on the counter. Its code is only in one of the galley tablet's notes.
+    v_on.call(v_box.call('safe', 'luis_cash_tin', "Luis's cash tin", 'hq_desk_safe1', 5.0, 2.3,
+               'A small cash tin with a keypad, on the galley counter. Luis keeps the galley float in it.',
+               [], { 'lockType' => 'pin', 'requires' => v_tin_pin,
+                     'lockedHint' => "A four-digit keypad. Luis isn't one to remember numbers; he writes things down." }))
   ],
   # Relics: a gear chest on the open deck, not locked.
   'open_deck' => [
@@ -758,7 +812,11 @@ v_objs = {
                [])),
     v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
                [v_log_app.call('engine_door_log', 'Door log', 'door_log', "The ship's door log for tonight. It opens one person's row.")],
-               v_password.call(v_ship_login)))
+               v_password.call(v_ship_login))),
+    # Break-in (Joan): her laptop under the console, on the crew Wi-Fi. No keyboard way in (headless): the laptop's
+    # Networks app reaches it from anywhere the crew Wi-Fi does, so the engine-control door is no bar.
+    v_box.call('pc', 'joan_laptop', "Joan's laptop", 'laptop1', 4.6, 2.8,
+               "Joan's laptop, under the console. It is on the crew Wi-Fi.", [], v_joan_lock)
   ],
   'foredeck' => []
 }
@@ -855,7 +913,23 @@ end
             { "eventPattern": "npc_ko:beatrix", "onceOnly": true, "setGlobal": { "s_down_beatrix": true } },
             { "eventPattern": "npc_ko:luis", "onceOnly": true, "setGlobal": { "s_down_luis": true } },
 <%# Kits: the copy of Kit's card counts only once it is saved (a cancelled copy screen leaves the choice). %>
-            { "eventPattern": "card_cloned", "condition": "data.cardId === '<%= v_kit_card %>' && globalVars.kit_card_copied !== true", "setGlobal": { "kit_card_copied": true } }
+            { "eventPattern": "card_cloned", "condition": "data.cardId === '<%= v_kit_card %>' && globalVars.kit_card_copied !== true", "setGlobal": { "kit_card_copied": true } },
+<%# Slice 5 (CS10D), appended last (check_mapping_index_drift): wrong techniques on the two break-in machines. The galley
+    tablet warns, then closes its remote way (the counter stays open). Joan's laptop has no keyboard and is her only way in,
+    so its row only warns and never threatens to close. %>
+            <%= [['galley_tablet', 'screen.tablet_screen', "That technique doesn't fit either. The galley tablet now asks for a password on its remote screen. You can still use it at the counter.",
+                  "That technique doesn't fit. The galley tablet has logged a failed attempt. One more and it will close this way in."]].flat_map { |pc, finding, shut_text, warn_text|
+                  base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_#{pc}_warned"
+                  [["#{base} === true", "lap_#{pc}_shut", shut_text], ["#{base} !== true", "lap_#{pc}_warned", warn_text]].map do |cond, flag, msg|
+                    { 'eventPattern' => "network_technique_refused:#{pc}.#{finding}", 'condition' => cond, 'onceOnly' => true,
+                      'setGlobal' => { flag => true },
+                      'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json
+                  end }.join(",\n            ") %>,
+            <%= { 'eventPattern' => 'network_technique_refused:joan_laptop.files.old_share',
+                  'condition' => "data.reason && data.reason.includes('wrong_') && globalVars.lap_joan_laptop_warned !== true", 'onceOnly' => true,
+                  'setGlobal' => { 'lap_joan_laptop_warned' => true },
+                  'sendTimedMessage' => { 'delay' => 500, 'message' => "That technique doesn't fit Joan's laptop. It doesn't lock anyone out, so try another card.",
+                                          'overMinigame' => true, 'urgent' => true } }.to_json %>
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
@@ -922,7 +996,11 @@ end
       "connections": { "north": "bridge", "south": "crew_corridor", "east": "open_deck" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#4c506c", "lights": [{"x": 5.5, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 11.19, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 4.69, "y": 2.06, "color": "#ffe0b4", "radius": 90, "intensity": 0.55}, {"x": 5.88, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 13.44, "y": 7.25, "color": "#e8a868", "radius": 90, "intensity": 0.4, "switched": true}, {"x": 4.06, "y": 7.0, "color": "#8ca4d8", "radius": 100, "intensity": 0.35, "switched": true}, {"x": 9.38, "y": 7.38, "color": "#8ca4d8", "radius": 110, "intensity": 0.32, "switched": true}], "glow": [{"x": 5.88, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 3.4, v_gifts['luis'])) %>,
+<%# Slice 5 (CS10D): Luis signs in to the galley tablet on the galley account and has the sign-in stuck on it (writesDown):
+    the server sends that note only at the tablet's keyboard. %>
+        <%= v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 3.4, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
+              n.merge('creds' => (n['creds'] || {}).merge('username' => 'galley', 'password' => v_galley_login),
+                      'habits' => (n['habits'] || {}).merge('writesDown' => true)) }) %>,
         <%= v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6, v_gifts['beatrix'])) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
@@ -943,7 +1021,10 @@ end
       "connections": { "east": "crew_corridor" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#484c66", "lights": [{"x": 5.0, "y": 3.0, "color": "#ffbc70", "radius": 130, "intensity": 0.75, "switched": true}, {"x": 5.0, "y": 6.38, "color": "#e8b080", "radius": 125, "intensity": 0.75, "switched": true}, {"x": 8.25, "y": 1.25, "color": "#ff5a48", "radius": 80, "intensity": 0.4}, {"x": 1.75, "y": 8.19, "color": "#ffbc70", "radius": 80, "intensity": 0.45, "switched": true}, {"x": 5.0, "y": 9.06, "color": "#8ca4d8", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 1.81, "y": 4.38, "color": "#8ca4d8", "radius": 70, "intensity": 0.25, "switched": true}, {"x": 4.6, "y": 2.0, "color": "#a8d8a0", "radius": 75, "intensity": 0.4}], "glow": [{"x": 3.25, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.6}, {"x": 3.88, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.5}, {"x": 4.81, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.7}, {"x": 5.25, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.6}, {"x": 5.75, "y": 1.94, "color": "#ff6850", "radius": 8, "intensity": 0.7}, {"x": 8.0, "y": 0.94, "color": "#e06050", "radius": 24, "intensity": 0.2}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 3.5, 4.0, v_gifts['joan'])) %>
+        <%= v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 3.5, 4.0, v_gifts['joan'])) %>,
+<%# Slice 5 (CS10D): the account on Joan's laptop. No person; never sent to the browser; its password is written nowhere. %>
+        { "id": "engine_laptop", "displayName": "Engine laptop", "npcType": "person", "accountOnly": true, "staff": true,
+          "creds": { "username": "jkettering", "password": <%= v_joan_login.to_json %> } }
       ],
       "objects": <%= v_objs['engine_control'].to_json %>
     },
