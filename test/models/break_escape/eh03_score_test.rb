@@ -236,6 +236,64 @@ module BreakEscape
       end
     end
 
+    def closing_card(node = @sc)
+      case node
+      when Hash then node['closingCard'] || node.values.filter_map { |v| closing_card(v) }.first
+      when Array then node.filter_map { |v| closing_card(v) }.first
+      end
+    end
+
+    # The card's reason rows that would show for this game. The conditions are the browser's, read here as Ruby.
+    def card_reasons(game)
+      vars = game.player_state['globalVariables']
+      closing_card['lines'].filter_map do |line|
+        next unless line['text'].start_with?('You ')
+
+        ruby = line['condition'].gsub(/globalVars\.(\w+)/) { vars[Regexp.last_match(1)].inspect }
+        line['text'] if eval(ruby.gsub('!==', '!=').gsub('===', '==')) # rubocop:disable Security/Eval
+      end
+    end
+
+    # One game on a one-cultist deal, so that with the cultist stopped the mistakes are just the innocents hurt.
+    def night(stopped:, hurt:)
+      game = create_game(seeds_by_count.fetch(1))
+      cultists(game).each { |s| catch_suspect(game, s) } if stopped
+      innocents(game).first(hurt).each { |s| catch_suspect(game, s) }
+      sign_off(game)
+      game
+    end
+
+    def ending_of(game)
+      game.player_state['globalVariables'].values_at('ship_grade', 's_none_stopped')
+    end
+
+    NOBODY_REASON = "You fell short because you didn't stop a single cultist."
+
+    test 'a night with nobody stopped takes the mildest lost grade, and the card says why' do
+      cfg = @sc.dig('social', 'deduction', 'accusation')
+      lost_grades = cfg['grades'].map { |g| g['id'] } - score_cfg['wonGrades']
+      assert_equal lost_grades.first, cfg['noneStoppedGrade'], 'the mildest grade that does not win'
+
+      { 0 => 'best', 1 => 'middle', 2 => 'middle' }.each do |hurt, old_grade|
+        label = "#{hurt} hurt"
+        missed = night(stopped: false, hurt: hurt)
+        assert_equal [lost_grades.first, true], ending_of(missed), label
+        assert_equal [NOBODY_REASON], card_reasons(missed), label
+
+        stopped = night(stopped: true, hurt: hurt)
+        assert_equal [old_grade, false], ending_of(stopped), label
+        assert_equal 1, card_reasons(stopped).size, "#{label}: one reason"
+        refute_includes card_reasons(stopped), NOBODY_REASON, label
+      end
+    end
+
+    test 'the worst ending keeps its own grade and reason when nobody was stopped' do
+      game = night(stopped: false, hurt: 4)
+      assert_equal ['fed', true], ending_of(game)
+      refute_empty card_reasons(game)
+      refute_includes card_reasons(game), NOBODY_REASON
+    end
+
     test 'every person gets a closing line, knocked out and unsearched too' do
       seeds.product([true, false]).each do |seed, searched|
         game = create_game(seed)
