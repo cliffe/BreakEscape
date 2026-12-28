@@ -2,7 +2,7 @@
 // particle helpers' bounds. Run: node test/js/cthulhu-scenery.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, drawMist, replayMist, ichorAt, halfAt, halfCrop, cutX, stillK, dustAt, drawPillar } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
+import { SCENERY, framingLine, framingOffset, framingRows, heldFramingY, recoilLift, hash, mistAt, drawMist, replayMist, ichorAt, halfAt, halfCrop, cutX, stillK, dustAt, drawPillar, drawWorld } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 import { FIGHT_DEFAULTS } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 
 const H = FIGHT_DEFAULTS.heights;
@@ -42,6 +42,60 @@ test('a short view keeps the feet 40 px from the bottom before the eye or deck l
     assert.equal(framingLine({ viewH: 300, touch: true, highRows: 310 }), 300 - 40 - 36 - (192 - 24));
     assert.equal(framingLine({ viewH: 300, touch: false, highRows: 310 }), 56, 'desktop too');
     for (const viewH of [301, 333, 777]) assert.equal(Number.isInteger(framingOffset({ viewH, touch: false }).offsetY), true);
+});
+
+// SEA4 M1: the lost ram's held framing (the player held below the wheel by dy, his rows above the water).
+test('held framing: his eyes under the call-out strip and the held player\'s feet at the bottom edge when both fit; else his eyes, then the player\'s head and shoulders', () => {
+    const F = SCENERY.framing;
+    // Screen rows (game px) with follow offset y: the player's centre, the top of his eyes, the player's sprite top (80 px frame).
+    const at = (viewH, dy, rows, y) => { const py = viewH / 2 + y; return { py, eyes: py - (F.wheelPlayerY - W) - dy - rows + F.eyeRow, top: py - 40 }; };
+    // 640x360 (1280x720 at zoom 2), held 98 px below the wheel (a reload, or the wheel spot taken): too short for
+    // both. The player's head and shoulders win (sprite rows down to 40, the player's y: the frame's top 12-17 rows
+    // are empty), then his eyes as high as that leaves them.
+    let y = heldFramingY({ viewH: 360, dy: 98, feet: 36, rows: H.high, want: 164 + 98 });
+    assert.equal(y, 176);
+    assert.equal(at(360, 98, H.high, y).py, 360 - F.heldEdgePx, '640x360 high: the player\'s head and shoulders in view');
+    assert.equal(at(360, 98, H.high, y).eyes, 6, '640x360 high: his eyes in view, near the top');
+    y = heldFramingY({ viewH: 360, dy: 98, feet: 36, rows: 330, want: 262 });
+    assert.equal(y, 176, 'the recoil keeps the player\'s head and shoulders (his eyes go above the top for it)');
+    // 844x390, held 98 px below: his eyes at 36, the player down to the shoulders.
+    y = heldFramingY({ viewH: 390, dy: 98, feet: 36, rows: H.high, want: 263 });
+    assert.deepEqual([at(390, 98, H.high, y).eyes, at(390, 98, H.high, y).py], [36, 390 - F.heldEdgePx]);
+    // 844x390 at the wheel: both fit, the look-up stops with the feet 4 px off the bottom edge.
+    y = heldFramingY({ viewH: 390, dy: 0, feet: 36, rows: H.high, want: 165 });
+    assert.equal(y, 155);
+    assert.equal(at(390, 0, H.high, y).py + 36, 390 - F.heldEdgePx);
+    // A tall view: the old target where it fits, rounded; below the eye limit it is raised to it.
+    assert.equal(heldFramingY({ viewH: 1080, dy: 98, feet: 36, rows: H.high, want: 120.4 }), 120);
+    assert.equal(heldFramingY({ viewH: 540, dy: 98, feet: 36, rows: H.high, want: 50 }), 120);
+    for (const viewH of [333, 360, 375, 390, 540, 1080]) for (const dy of [0, 51, 98]) {
+        assert.ok(Number.isInteger(heldFramingY({ viewH, dy, feet: 36, rows: H.high, want: 100.5 })), `${viewH}/${dy}: whole pixels`);
+    }
+});
+
+// SEA5: every beat at the sizes that matter. At the wheel (the held player is stood there under the rise picture)
+// the whole player and both his eyes fit; held anywhere else the player's head and shoulders never leave the view.
+test('held framing, every beat: at the wheel the player\'s feet and his eyes in view; held below it, the player\'s head and shoulders always', () => {
+    const F = SCENERY.framing;
+    const at = (viewH, dy, rows, y) => { const py = viewH / 2 + y; return { py, eyes: py - (F.wheelPlayerY - W) - dy - rows + F.eyeRow }; };
+    // run-up and standing: rows high, no look-up; hit and recoil: up to the recoil height, the look-up 0 to 60 px
+    const beats = [['runup', H.high, 0], ['hit', H.recoil, 0], ['recoil', H.recoil, 60], ['recoil end', H.high, 60], ['standing', H.high, 0]];
+    for (const viewH of [360, 390, 540, 1080]) for (const touch of [true, false]) for (const [beat, rows, up] of beats) {
+        const base = framingOffset({ viewH, hudPx: 80, touch, highRows: H.high, waterlineY: W }).offsetY;
+        const name = `${viewH} ${touch ? 'touch' : 'desktop'} ${beat}`;
+        // At the wheel (dy 0): feet 4 px or more off the bottom edge, the top of his eyes on screen.
+        let y = heldFramingY({ viewH, dy: 0, feet: 36, rows, want: base + up, waterlineY: W });
+        let s = at(viewH, 0, rows, y);
+        assert.ok(s.py + 36 <= viewH - F.heldEdgePx, `${name}: the player's feet in view (${s.py + 36})`);
+        assert.ok(s.eyes >= 0 && s.eyes + (F.eyeRowEnd - F.eyeRow) <= viewH, `${name}: his eyes in view (${s.eyes})`);
+        // Held below the wheel (a reload, or the spot taken): head and shoulders (down to the player's y) in view.
+        for (const dy of [51, 98, 140]) {
+            y = heldFramingY({ viewH, dy, feet: 36, rows, want: base + dy + up, waterlineY: W });
+            s = at(viewH, dy, rows, y);
+            assert.ok(s.py <= viewH - F.heldEdgePx, `${name} dy ${dy}: the player's head and shoulders in view (${s.py})`);
+            if (s.py + 36 > viewH) assert.ok(s.eyes <= F.eyesTopPx, `${name} dy ${dy}: the feet go only when his eyes need it`);
+        }
+    }
 });
 
 test('recoil lift: eased up, held, eased back', () => {
@@ -122,4 +176,19 @@ test('pillar: fadeW left out draws exactly as before; a wider pillar keeps the g
         const far = wide.out.filter(r => (side < 0 ? r[1] + r[3] < 400 - Wp - 60 : r[1] > 400 + Wp + 60));
         assert.ok(far.length > 0 && far.every(r => [SCENERY.stone.shade, SCENERY.stone.mortar, SCENERY.stone.dark, SCENERY.stone.wet].includes(r[0])), 'past the gate width: shade, mortar and the wet foot only');
     }
+});
+
+// ---- SEA2: where the streaming sea may run --------------------------------------------------------------------------
+
+// SEA4: the wake on its own Graphics when the room has a wake picture.
+test('drawWorld: with wakeG the wake streaks go there and nothing else changes; without it, drawn as before', () => {
+    const rec = () => { const r = []; let c = null; return { r, fillStyle(col, a) { c = [col, a]; return this; }, fillRect(x, y, w, h) { r.push([...c, x, y, w, h]); return this; },
+        fillPoints() { return this; }, fillTriangle() { return this; }, fillEllipse() { return this; }, lineStyle() { return this; }, strokeRect() { return this; } }; };
+    const o = { cx: 256, lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW: 844, viewH: 390, rooms: [] };
+    const all = rec(); drawWorld(all, o);
+    const w = rec(), wake = rec(); drawWorld(w, { ...o, wakeG: wake });
+    assert.ok(wake.r.length > 20, 'the wake streaks are drawn on their own');
+    const key = (a) => a.map((x) => x.join(',')).sort();
+    assert.deepEqual(key([...w.r, ...wake.r]), key(all.r), 'the same rects between the two');
+    assert.deepEqual(key(rec().r), []);
 });

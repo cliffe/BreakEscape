@@ -35,8 +35,15 @@
  * page, or on the load a KO Respawn makes, once), and in the ending ending_mist (beat 2 starts: the fog
  * goes back into the doorway), ending_reform (beat 3 starts: he re-forms) and ending_shut (beat 3 at BEAT3.shut: the
  * pillars have closed on him). Each ending line is said once per page load, though leaving the room replays the ending.
+ *
+ * The lost ram (opt-in: cthulhuFight.lost, LOST_DEFAULTS): for a route with no fight. lost.startEvent starts it and
+ * saves lost.startedGlobal; in the room he rises (tap skips only that), the ship runs up by herself, hits, he recoils
+ * and stands at full height; lost.ms.standing later lost.doneGlobal is saved and lost.endEvent sent once. No wheel, no
+ * slams, no damage, and the engine writes no fight global. The first of the fight and the lost ram to start wins. A
+ * load with startedGlobal but not doneGlobal plays it again without the rise; a load with doneGlobal does nothing, so
+ * the mission also needs a game_loaded mapping on doneGlobal. Callout keys (lost.callouts): run_up, hit, standing.
  */
-import { BEAT3 } from './cthulhu-scenery.js';
+import { BEAT3, SCENERY } from './cthulhu-scenery.js';
 
 export const FIGHT_DEFAULTS = Object.freeze({
     room: null,
@@ -72,10 +79,20 @@ export const FIGHT_DEFAULTS = Object.freeze({
     sounds: Object.freeze({})   // groan, drip, slam, roar, hit, shriek, horn, splash, masonry: SoundManager keys
 });
 
+/** The lost ram's defaults; it is off unless the block has a `lost` object. Its events and globals are its own. */
+export const LOST_DEFAULTS = Object.freeze({
+    startEvent: 'cthulhu_lost_start', endEvent: 'cthulhu_lost', startedGlobal: 'v_lost_started', doneGlobal: 'v_lost_done',
+    ms: Object.freeze({ standing: 4000 })
+});
+
 export const STATES = Object.freeze({
     IDLE: 'idle', RISE: 'rise', FLAT: 'flat', SURFACING: 'surfacing', HIGH: 'high', SINKING: 'sinking', LOW: 'low',
-    RISING: 'rising', RECOIL: 'recoil', ENDING: 'ending', DOWN: 'down', KO: 'ko'
+    RISING: 'rising', RECOIL: 'recoil', ENDING: 'ending', DOWN: 'down', KO: 'ko', LOST: 'lost', LOST_DONE: 'lost_done'
 });
+/** The lost ram's steps after the rise: he surfaces and rises, the run-up, the hit and recoil, then he stands. */
+const LOST_STEPS = ['flat', 'surfacing', 'rising', 'runup', 'recoil', 'standing'];
+/** Straight after its own rise (which ends with him up): he stays up, then the run-up, the hit, and he stands. */
+const LOST_STEPS_RISEN = ['up', 'runup', 'recoil', 'standing'];
 const S = STATES;
 /** States in which the cycle runs (the wheel works, the button can show). */
 const CYCLE = new Set([S.FLAT, S.SURFACING, S.HIGH, S.SINKING, S.LOW, S.RISING, S.RECOIL]);
@@ -128,8 +145,23 @@ export function resolveFightConfig(raw) {
         postLamps: postLampsOf(r.postLamps),
         callouts: { ...obj(r.callouts) },
         labels: strs(D.labels, r.labels),
-        sounds: strs(D.sounds, r.sounds)
+        sounds: strs(D.sounds, r.sounds),
+        lost: resolveLost(r.lost, [r.endEvent, D.endEvent, r.wheelEvent, D.wheelEvent, ...Object.values(strs(D.globals, r.globals))])
     };
+}
+
+/** The lost block over LOST_DEFAULTS, or null (absent, naming one of the fight's own events or globals, or one global for both started and done). */
+function resolveLost(raw, fightNames) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const D = LOST_DEFAULTS;
+    const s = (k) => (typeof raw[k] === 'string' && raw[k] ? raw[k] : D[k]);
+    const L = { startEvent: s('startEvent'), endEvent: s('endEvent'), startedGlobal: s('startedGlobal'), doneGlobal: s('doneGlobal'),
+        ms: { standing: Math.max(0, num(obj(raw.ms).standing, D.ms.standing)) }, callouts: { ...obj(raw.callouts) } };
+    if (L.startedGlobal === L.doneGlobal || [L.startEvent, L.endEvent, L.startedGlobal, L.doneGlobal].some((n) => fightNames.includes(n))) {
+        console.warn('[cthulhu-fight] lost reuses one of the fight\'s own events or globals, or one global for started and done; the lost ram is off');
+        return null;
+    }
+    return L;
 }
 
 /** Smoothstep 0..1. */
@@ -230,9 +262,55 @@ export function isCovered(w = typeof window !== 'undefined' ? window : {}, doc =
     return null;
 }
 
+/**
+ * The lost ram only: stands the held player with their y at (x, y), sprite and arcade body together, facing up at him,
+ * unless their body there would overlap one of `solids` (the bodies the player collides with: props, people, walls).
+ * Returns whether they moved. Whole pixels.
+ */
+export function placeHeldPlayer(p, x, y, solids = []) {
+    if (!p || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const tx = Math.round(x), ty = Math.round(y), b = p.body;
+    if (b) {
+        const l = b.x + tx - p.x, t = b.y + ty - p.y, r = l + b.width, bt = t + b.height;
+        for (const o of solids) {
+            if (!o || o === b || o.enable === false || o.checkCollision?.none === true) continue;
+            if (o.x < r && o.x + o.width > l && o.y < bt && o.y + o.height > t) return false;
+        }
+    }
+    if (typeof b?.reset === 'function') {
+        b.reset(tx, ty);   // Phaser 3.60 leaves the body offset out until the next step: re-sync as seating.js does
+        if (typeof b.updateFromGameObject === 'function') {
+            b.updateFromGameObject(); b.prev?.copy?.(b.position); b.prevFrame?.copy?.(b.position); b.updateCenter?.();
+        }
+    } else if (typeof p.setPosition === 'function') p.setPosition(tx, ty);
+    else { p.x = tx; p.y = ty; }
+    p.direction = 'up'; p.lastDirection = 'up';
+    try { if (p.scene?.anims?.exists?.('idle-up')) p.anims?.play?.('idle-up', true); } catch (e) { /* the facing only */ }
+    return true;
+}
+
+/** The bodies the player collides with (not overlap-only): each collider's other side, a sprite, a group or a list. */
+export function playerSolids(scene, player) {
+    const out = [];
+    const add = (o) => {
+        if (!o || o === player) return;
+        if (Array.isArray(o)) { o.forEach(add); return; }
+        if (typeof o.getChildren === 'function') { o.getChildren().forEach(add); return; }
+        if (o.body) out.push(o.body);
+    };
+    try {
+        for (const c of scene?.physics?.world?.colliders?.getActive?.() || []) {
+            if (c.overlapOnly) continue;
+            if (c.object1 === player) add(c.object2); else if (c.object2 === player) add(c.object1);
+        }
+    } catch (e) { /* none */ }
+    return out;
+}
+
 // ---- runtime -----------------------------------------------------------------------------------------------------
 
-function defaultEnv(scene) {
+/** The live game's side of the fight (exported for tests). */
+export function defaultEnv(scene) {
     const w = typeof window !== 'undefined' ? window : {};
     return {
         scene,
@@ -263,6 +341,17 @@ function defaultEnv(scene) {
         respawned: () => w.loadIsRespawn === true,   // this page load is a KO Respawn's
         playSound: (key) => { try { w.soundManager?.play?.(key); } catch (e) { /* no sound */ } },
         shake: () => {},
+        // Drops a walk tapped while the player was held, and its use on arrival (the lost ram's release only).
+        cancelWalk: () => { try { w.cancelClickToMove?.(); w.__clearPendingTapUse?.(); } catch (e) { /* none */ } },
+        // The lost ram only, under the rise picture: the held player to the wheel's spot (false: the spot is taken, or
+        // they are seated or knocked out, when a move would fight the seat or the KO pose).
+        placeHeld: (x, y) => {
+            const p = w.player;
+            if (!p || p.isSeated === true || w.playerHealth?.isKO?.() === true) return false;
+            if (!placeHeldPlayer(p, x, y, playerSolids(scene, p))) return false;
+            try { w.updatePlayerDepth?.(p.x, p.y); } catch (e) { /* depth follows on the next walk */ }
+            return true;
+        },
         onScreen: () => true,
         ui: null,
         view: null
@@ -276,7 +365,16 @@ function defaultEnv(scene) {
 export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     const env = { ...defaultEnv(scene), ...envOverrides };
     const ui = env.ui || { showButton() {}, hideButton() {}, callout() {}, hideCombatButtons() {}, riseOverlay() {} };
-    const view = env.view;
+    const L = cfg.lost || null;
+    // With the lost ram on, a view call that throws is skipped, so the scene still ends on time and sends its event.
+    let viewWarned = false;   // once per run: tells a tester the picture is broken without flooding the console
+    const view = env.view && L ? new Proxy(env.view, { get: (o, k) => (typeof o[k] !== 'function' ? o[k]
+        : (...a) => {
+            try { return o[k](...a); } catch (e) {
+                if (!viewWarned) { viewWarned = true; console.warn(`[cthulhu-fight] view.${String(k)} failed:`, e); }
+                return undefined;
+            }
+        }) }) : env.view;
 
     let clock = 0;          // fight time: stands still while the screen is covered
     let lastRaw = null;     // now() at the last tick
@@ -309,9 +407,14 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let shown = false;      // the view was told setVisible(true) and not since hidden
     const log = [];         // what happened, for tests and the test bridge
     const endingSaid = new Set();   // ending lines already said: a replayed ending stays quiet
+    let mode = null;        // 'fight' or 'lost': the first to start wins
+    let lostRise = false;   // the lost ram's rise is still to play (only when its start event came on this page)
+    let lostIdx = 0;        // the lost ram's step (in lostSteps)
+    let lostSteps = LOST_STEPS;   // LOST_STEPS_RISEN straight after the lost ram's own rise
+    let lostEnded = false;
 
-    const say = (key, extra) => {
-        const c = cfg.callouts[key];
+    const say = (key, extra, from = cfg.callouts) => {
+        const c = from[key];
         if (!c) return;
         const line = typeof c === 'string' ? { speaker: '', text: c } : { speaker: c.speaker || '', text: c.text || '' };
         if (!line.text) return;
@@ -381,6 +484,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     };
 
     const start = () => {
+        mode = 'fight';
         rams = readRams();
         if (rams >= cfg.rams) {   // the third ram landed but the ending never finished: play it again from the start
             view?.damage?.(2);
@@ -418,6 +522,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     const endRise = () => {
         try { ui.riseOverlay(false); } catch (e) { /* none */ }
         view?.rise?.(null);
+        if (mode === 'lost') {   // the lost ram keeps the player held; one rise: he is already up when the deck shows
+            height = cfg.heights.high; view?.setHeight?.(height);   // now, or the room draws no rows for a frame
+            lostSteps = LOST_STEPS_RISEN; lostStep(0); return;
+        }
         env.hold(false);
         height = 0;
         firstHigh = false;   // after the rise the normal high follows
@@ -425,9 +533,91 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         takePendingWheel();
     };
 
+    // ---- the lost ram (cfg.lost) ----------------------------------------------------------------------------------
+
+    /** The fight has begun, on this page or before a reload: the lost ram may not start. */
+    const fightBegun = () => mode === 'fight' || env.readGlobal(cfg.globals.down) === true || readRams() > 0
+        || env.readGlobal(cfg.globals.riseSeen) === true;
+
+    /** The lost ram has this mission's ship (begun or done): there is no wheel to keep a tap for. */
+    const lostHasShip = () => !!L && mode !== 'fight'
+        && (mode === 'lost' || env.readGlobal(L.startedGlobal) === true || env.readGlobal(L.doneGlobal) === true);
+
+    const onLostStart = () => {
+        if (!L || mode === 'lost' || env.readGlobal(L.doneGlobal) === true) return false;   // a second start event does nothing
+        if (fightBegun()) { log.push({ t: now(), what: 'lost_refused' }); return false; }
+        mode = 'lost';
+        if (env.readGlobal(L.startedGlobal) !== true) { lostRise = true; env.writeGlobal(L.startedGlobal, true); }
+        log.push({ t: now(), what: 'lost_start' });
+        return true;
+    };
+
+    const startLost = () => {
+        mode = 'lost';
+        shown = true;
+        view?.setVisible?.(true);
+        view?.wheelFraming?.(true);   // framed as at the wheel wherever the held player stands, so he is in view
+        view?.damage?.(0);
+        setCombatHidden(true);
+        env.hold(true);
+        height = 0;
+        if (lostRise) {
+            lostRise = false;   // seen once: back in the room or after a reload it starts on the deck
+            try { ui.riseOverlay(true); } catch (e) { /* none */ }
+            // The rise picture covers the whole view from this frame: the held player is stood at the wheel under it,
+            // facing him, so the player and his eyes both fit (a tap or reduced motion changes nothing; a taken spot
+            // leaves them where they are). No picture, no move.
+            if (view?.rise?.(0, true) === true) placeAtWheel();
+            enter(S.RISE, cfg.ms.rise);
+            return;
+        }
+        // No rise on this page (a reload, back in the room): he is already up when the deck shows, as after the rise.
+        height = cfg.heights.high; view?.setHeight?.(height);
+        lostSteps = LOST_STEPS_RISEN;
+        lostStep(0);
+    };
+
+    const placeAtWheel = () => {
+        const r = env.roomInfo?.(cfg.room);
+        if (!r) return;
+        const moved = env.placeHeld?.(r.x + (cfg.pictureX ?? 256), r.y + SCENERY.framing.wheelPlayerY) === true;
+        log.push({ t: now(), what: 'lost_place', moved });
+    };
+
+    const lostStep = (i) => {
+        lostIdx = i;
+        const k = lostSteps[i];
+        const ms = { up: cfg.ms.rising, flat: cfg.ms.flat, surfacing: cfg.ms.surfacing, rising: cfg.ms.rising, runup: cfg.ms.runUp, recoil: cfg.ms.recoil, standing: L.ms.standing }[k];
+        state = S.LOST; stateAt = now(); stateMs = ms; hFrom = height;
+        log.push({ t: stateAt, what: 'lost', step: k });
+        view?.setState?.(lostLook());
+        if (k === 'runup') { sound('roar'); if (!reduced()) env.shake(2, ms); view?.runUp?.(true, { at: stateAt, ms }); say('run_up', undefined, L.callouts); }
+        if (k === 'recoil') {
+            view?.runUp?.(false); sound('hit'); view?.hit?.(1); view?.recoil?.();
+            if (!reduced()) env.shake(3, 250, true);   // the jolt of the hit, over the end of the run-up's shake
+            say('hit', undefined, L.callouts);
+        }
+        if (k === 'standing') { sound('groan'); say('standing', undefined, L.callouts); }
+    };
+    /** The state the view draws for the lost ram's step: he is high after his rise, in the run-up and once he stands. */
+    const lostLook = () => { const k = lostSteps[lostIdx]; return k === 'up' || k === 'runup' || k === 'standing' ? S.HIGH : k; };
+
+    const finishLost = () => {
+        state = S.LOST_DONE;
+        log.push({ t: now(), what: 'state', state: S.LOST_DONE });
+        env.writeGlobal(L.doneGlobal, true);
+        setCombatHidden(false);
+        view?.wheelFraming?.(false);   // eases back to the normal framing
+        env.hold(false);
+        env.cancelWalk();   // a tap made while held does not walk the player now
+        if (!lostEnded) { lostEnded = true; env.emit(L.endEvent, {}); log.push({ t: now(), what: 'lost_end' }); }
+    };
+
     const suspend = () => {
         if (state === S.RISE) { try { ui.riseOverlay(false); } catch (e) { /* none */ } view?.rise?.(null); }
-        if (runUp || state === S.RISE || state === S.RECOIL) env.hold(false);
+        if (state === S.LOST) view?.runUp?.(false);
+        if (runUp || state === S.RISE || state === S.RECOIL || state === S.LOST) env.hold(false);
+        if (mode === 'lost' && (state === S.RISE || state === S.LOST)) env.cancelWalk();
         slams = [];
         runUp = null;
         atWheel = null;
@@ -446,7 +636,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const p = env.player();
         if (!p) return false;
         // The turn is in but the fight has not started (the grace after the captain's chat): keep the tap.
-        if (state === S.IDLE && env.readGlobal(cfg.globals.turned) === true && env.readGlobal(cfg.globals.down) !== true) {
+        if (state === S.IDLE && env.readGlobal(cfg.globals.turned) === true && env.readGlobal(cfg.globals.down) !== true && !lostHasShip()) {
             pendingWheel = { x: p.x, y: p.y };
             return true;
         }
@@ -473,7 +663,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         if (from === S.SINKING || from === S.LOW) { for (const s of slams) view?.slamCancel?.(s); slams = []; }
         sound('roar');
         if (!reduced()) env.shake(2, ms);
-        view?.runUp?.(true);
+        view?.runUp?.(true, { at: runUp.at, ms });   // the streaming sea follows the real run-up, on the fight clock
         log.push({ t: now(), what: 'runup', state, ms, cued: runUp.cued });
         return true;
     };
@@ -539,10 +729,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     // ---- the frame ------------------------------------------------------------------------------------------------
 
-    const heightNow = (t) => {
+    const heightNow = (t, look = state) => {
         const H = cfg.heights;
         const k = stateMs > 0 ? t / stateMs : 1;
-        switch (state) {
+        switch (look) {
             case S.FLAT: return 0;
             case S.SURFACING: return Math.round(hFrom + (lowHeight() - hFrom) * ease(k));
             case S.RISING: return Math.round(hFrom + (H.high - hFrom) * ease(k));
@@ -607,6 +797,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             setCombatHidden(false);
             return;
         }
+        if (state === S.IDLE && L && mode !== 'fight') {
+            if (env.readGlobal(L.doneGlobal) === true) return;   // the lost ram played before: nothing, and no fight
+            if (mode === 'lost' || env.readGlobal(L.startedGlobal) === true) { if (!wait) startLost(); return; }
+        }
         if (state === S.IDLE) {
             // Nothing starts (no rise, no end event) behind the "Start?" screen or the brief.
             if (wait || env.readGlobal(cfg.globals.turned) !== true) return;
@@ -616,7 +810,19 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             return;
         }
         if (state === S.DOWN) { if (!shown) { shown = true; view?.setVisible?.(true); } return; }
-        if (env.isKO()) {
+        if (state === S.LOST_DONE) return;   // he stands at full height until the player leaves the room
+        if (state === S.LOST) {
+            if (wait) return;
+            if (t0 - stateAt >= stateMs) {
+                height = heightNow(stateMs, lostLook());
+                if (lostIdx + 1 >= lostSteps.length) { finishLost(); return; }
+                lostStep(lostIdx + 1);
+            }
+            height = heightNow(now() - stateAt, lostLook());
+            view?.setHeight?.(height);
+            return;
+        }
+        if (env.isKO() && mode !== 'lost') {
             if (state !== S.KO) {
                 if (runUp) { runUp = null; view?.runUp?.(false); }   // a run-up cut short counts no ram
                 slams = [];
@@ -644,7 +850,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
         const t = t0 - stateAt;
         if (state === S.RISE) {
-            view?.rise?.(stateMs > 0 ? Math.min(1, t / stateMs) : 1);
+            view?.rise?.(stateMs > 0 ? Math.min(1, t / stateMs) : 1, mode === 'lost');   // the lost ram's rise ends up
             if (t >= stateMs) endRise();
             return;
         }
@@ -707,12 +913,13 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     /**
      * The page parts that follow the state: on short views the item tray moves aside while the fight or ending is on;
-     * the bottom HUD fades out for the ending's beats and back in with the calm view (or on leaving the room).
+     * the bottom HUD fades out for the ending's beats and back in with the calm view (or on leaving the room); in the
+     * lost ram the objectives bar fades with it (lost).
      */
     const syncUi = () => {
         const here = shown && env.room() === cfg.room;
-        const fightOn = here && state !== S.IDLE && state !== S.DOWN && state !== S.KO && !env.isKO();
-        ui?.sync?.({ fight: fightOn, ending: here && state === S.ENDING });
+        const fightOn = here && state !== S.IDLE && state !== S.DOWN && state !== S.KO && state !== S.LOST_DONE && !env.isKO();
+        ui?.sync?.({ fight: fightOn, ending: here && (state === S.ENDING || state === S.LOST), lost: here && state === S.LOST });
     };
 
     const tick = () => {
@@ -729,10 +936,14 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     const wheelHandler = () => onWheel();
     env.on(cfg.wheelEvent, wheelHandler);
+    const lostHandler = () => onLostStart();
+    if (L) env.on(L.startEvent, lostHandler);
 
     const destroy = () => {
         env.off(cfg.wheelEvent, wheelHandler);
-        if (runUp || state === S.RISE || state === S.RECOIL) env.hold(false);   // never leave the player held
+        if (L) env.off(L.startEvent, lostHandler);
+        if (runUp || state === S.RISE || state === S.RECOIL || state === S.LOST) env.hold(false);   // never leave the player held
+        if (mode === 'lost' && (state === S.RISE || state === S.LOST)) env.cancelWalk();
         setCombatHidden(false);
         try { ui.hideButton(); } catch (e) { /* none */ }
         try { ui.destroy?.(); } catch (e) { /* none */ }
@@ -740,12 +951,13 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     };
 
     return {
-        tick, onWheel, onFullAhead, onTap, destroy,
+        tick, onWheel, onFullAhead, onTap, onLostStart, destroy,
         now,
-        /** Whether the E label for a world object should be hidden: all of them in the rise, the wheel's at the end. */
+        /** Whether the E label for a world object should be hidden: all of them in the rise and the lost ram, the wheel's at the end. */
         hidesPrompt: (target) => {
-            if (state === S.RISE) return true;
-            if (state !== S.ENDING && state !== S.DOWN) return false;
+            if (state === S.RISE || state === S.LOST) return true;
+            const over = state === S.ENDING || state === S.DOWN || state === S.LOST_DONE || (!!L && env.readGlobal(L.doneGlobal) === true);
+            if (!over) return false;
             return !!target?.scenarioData?.triggerOnInteract?.some?.((a) => a?.event_name === cfg.wheelEvent);
         },
         state: () => state,
@@ -767,8 +979,11 @@ export async function installCthulhuFight(scene) {
     let cleanup = null;
     scene.events.once('shutdown', () => { shutDown = true; cleanup?.(); });
     const wantLamps = Object.keys(cfg.postLamps).length > 0;
-    const [{ createCthulhuView }, { createFightUi }, gw, kb, lampMod] = await Promise.all([
-        import('./cthulhu-view.js'), import('./cthulhu-fight-ui.js'), import('./global-writer.js'), import('../utils/knockback.js'),
+    // With the lost ram on, a view that fails to load leaves the controller running without it, so the mission can close.
+    const viewMod = import('./cthulhu-view.js');
+    const [viewLib, { createFightUi }, gw, kb, lampMod] = await Promise.all([
+        cfg.lost ? viewMod.catch((e) => { console.warn('[cthulhu-fight] view failed to load:', e); return null; }) : viewMod,
+        import('./cthulhu-fight-ui.js'), import('./global-writer.js'), import('../utils/knockback.js'),
         wantLamps ? import('./post-lamps.js') : null
     ]);
     if (shutDown) return null;   // the scene closed while the modules loaded
@@ -777,12 +992,15 @@ export async function installCthulhuFight(scene) {
     const onKey = (e) => { if (e.key === 'e' || e.key === 'E') keyAt = e.repeat ? -Infinity : performance.now(); };
     const ui = createFightUi({ onFullAhead: () => fight?.onFullAhead(), onSkip: () => fight?.onTap(), now: () => fight?.now() ?? 0,
         scene, view: () => view });
-    const view = createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0, viewMetrics: () => ui.viewMetrics(scene), player: () => window.player });
+    const makeView = () => viewLib.createCthulhuView(scene, cfg, { now: () => fight?.now() ?? 0, viewMetrics: () => ui.viewMetrics(scene), player: () => window.player });
+    let view = null;
+    if (!cfg.lost) view = makeView();
+    else if (viewLib) { try { view = makeView(); } catch (e) { console.warn('[cthulhu-fight] view failed:', e); } }
     fight = createCthulhuFight(cfg, {
         writeGlobal: (n, v) => gw.writeGlobal(n, v),
         readGlobal: (n) => gw.readGlobal(n),
         knockback: (fx, fy) => { if (window.player) kb.applyKnockback(window.player, fx, fy); },
-        shake: (strength, ms) => { try { scene.cameras.main.shake(ms, 0.002 * strength); } catch (e) { /* none */ } },
+        shake: (strength, ms, force) => { try { scene.cameras.main.shake(ms, 0.002 * strength, force === true); } catch (e) { /* none */ } },
         onScreen: (rect) => ui.onScreen(scene, rect),
         byKey: () => performance.now() - keyAt < 100,
         ui,

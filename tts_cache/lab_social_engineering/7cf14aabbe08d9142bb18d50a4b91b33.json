@@ -1,0 +1,13 @@
+{
+  "key": "7cf14aabbe08d9142bb18d50a4b91b33",
+  "npc": "narrator",
+  "text": "He reads the sheet to the end, then puts his name at the bottom.",
+  "voice": "Charon",
+  "style": "A calm British narrator, unhurried and clear.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "lab_social_engineering",
+  "source": "generate",
+  "generated": "2026-12-28",
+  "recorded_at": "2026-12-28T19:50:19Z"
+}
