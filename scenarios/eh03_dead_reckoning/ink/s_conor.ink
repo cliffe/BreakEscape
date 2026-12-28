@@ -35,6 +35,9 @@ VAR conor_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR conor_lost_seen = false
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+VAR conor_reward_told = false
+VAR conor_gift_taken = false
 
 === function conor_done() ===
 ~ return pq_conor_beaten or pq_conor_wronged or pq_conor_revealed
@@ -91,6 +94,10 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
 // The thanks and the tool are the same whatever his role; the reveal follows only if it gave him away.
 = topics
 + {not conor_done()} [Ask about... #kind:ask #ask_about] -> hub
+// SB5: the thanks was cut off before the gift; it stays on offer until taken.
++ {conor_reward_told and not conor_gift_taken and not pq_conor_beaten and not pq_conor_wronged} [Was there something else? #kind:help]
+    -> conor_gift ->
+    -> topics
 + {not conor_done() and not conor_fought() and not pq_finale and pq_conor_wants == "" and not pq_conor_handed} [Anything I can find for you? #kind:help]
     Conor Devlin: Funny you should ask. #quest_ask:conor
     {
@@ -109,12 +116,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     Conor Devlin: Ah, is that it? #quest:conor
     {
     - pq_conor_handed:
+        ~ conor_reward_told = true
         Conor Devlin: Ah, the chapel bell, you're a star!
-        {s_role_examiner or s_role_private_eye:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
-        - else:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
-        }
+        -> conor_gift ->
         {pq_conor_revealed:
             -> reveal ->
         }
@@ -128,12 +132,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     Conor Devlin: Ah, is that it? #quest:conor
     {
     - pq_conor_handed:
+        ~ conor_reward_told = true
         Conor Devlin: You found the village map, you absolute star.
-        {s_role_examiner or s_role_private_eye:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
-        - else:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
-        }
+        -> conor_gift ->
         {pq_conor_revealed:
             -> reveal ->
         }
@@ -147,12 +148,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     Conor Devlin: Ah, is that it? #quest:conor
     {
     - pq_conor_handed:
+        ~ conor_reward_told = true
         Conor Devlin: Ah, the diving helmet, you're a star!
-        {s_role_examiner or s_role_private_eye:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
-        - else:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
-        }
+        -> conor_gift ->
         {pq_conor_revealed:
             -> reveal ->
         }
@@ -166,12 +164,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     Conor Devlin: Ah, is that it? #quest:conor
     {
     - pq_conor_handed:
+        ~ conor_reward_told = true
         Conor Devlin: You found the seabed pot, you absolute star.
-        {s_role_examiner or s_role_private_eye:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
-        - else:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
-        }
+        -> conor_gift ->
         {pq_conor_revealed:
             -> reveal ->
         }
@@ -185,12 +180,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     Conor Devlin: Ah, is that it? #quest:conor
     {
     - pq_conor_handed:
+        ~ conor_reward_told = true
         Conor Devlin: Ah, the concertina, you're a star!
-        {s_role_examiner or s_role_private_eye:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
-        - else:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
-        }
+        -> conor_gift ->
         {pq_conor_revealed:
             -> reveal ->
         }
@@ -204,12 +196,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     Conor Devlin: Ah, is that it? #quest:conor
     {
     - pq_conor_handed:
+        ~ conor_reward_told = true
         Conor Devlin: You found the ship in a bottle, you absolute star.
-        {s_role_examiner or s_role_private_eye:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
-        - else:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
-        }
+        -> conor_gift ->
         {pq_conor_revealed:
             -> reveal ->
         }
@@ -223,12 +212,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     Conor Devlin: Ah, is that it? #quest:conor
     {
     - pq_conor_handed:
+        ~ conor_reward_told = true
         Conor Devlin: Ah, the lighthouse lamp, you're a star!
-        {s_role_examiner or s_role_private_eye:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
-        - else:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
-        }
+        -> conor_gift ->
         {pq_conor_revealed:
             -> reveal ->
         }
@@ -242,12 +228,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     Conor Devlin: Ah, is that it? #quest:conor
     {
     - pq_conor_handed:
+        ~ conor_reward_told = true
         Conor Devlin: You found the old chart, you absolute star.
-        {s_role_examiner or s_role_private_eye:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
-        - else:
-            Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
-        }
+        -> conor_gift ->
         {pq_conor_revealed:
             -> reveal ->
         }
@@ -296,6 +279,15 @@ Conor Devlin: All right, the Wi-Fi's mine. A little earner on the side, and the 
 Conor Devlin: If it's got a wire in it, it's mine. Radios, lights, alarms.
 Conor Devlin: And the crew Wi-Fi, when it behaves.
 -> hub.topics
+
+=== conor_gift ===
+~ conor_gift_taken = true
+{s_role_examiner or s_role_private_eye:
+    Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
+- else:
+    Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
+}
+->->
 
 === after_beaten ===
 ~ conor_beaten_seen = true

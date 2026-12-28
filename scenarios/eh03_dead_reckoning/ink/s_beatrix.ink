@@ -41,6 +41,9 @@ VAR beatrix_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR beatrix_lost_seen = false
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+VAR beatrix_reward_told = false
+VAR beatrix_gift_taken = false
 
 === function beatrix_done() ===
 ~ return pq_beatrix_beaten or pq_beatrix_wronged or pq_beatrix_revealed
@@ -102,6 +105,10 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 // The thanks and the tool are the same whatever her role; then the reveal, or her own small confession.
 = topics
 + {not beatrix_done()} [Ask about... #kind:ask #ask_about] -> hub
+// SB5: the thanks was cut off before the gift; it stays on offer until taken.
++ {beatrix_reward_told and not beatrix_gift_taken and not pq_beatrix_beaten and not pq_beatrix_wronged} [Anything else before I go? #kind:help]
+    -> beatrix_gift ->
+    -> topics
 + {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_wants == "" and not pq_beatrix_handed} [Anything I can find for you? #kind:help]
     {
     - s_down_luis:
@@ -125,12 +132,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: Oh, is that the one? #quest:beatrix
     {
     - pq_beatrix_handed:
+        ~ beatrix_reward_told = true
         Beatrix Lund: Oh, the chapel bell, that's very kind.
-        {s_role_examiner:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
-        - else:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
-        }
+        -> beatrix_gift ->
         {pq_beatrix_revealed:
             -> reveal ->
         }
@@ -144,12 +148,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: Oh, is that the one? #quest:beatrix
     {
     - pq_beatrix_handed:
+        ~ beatrix_reward_told = true
         Beatrix Lund: How kind of you to find the village map.
-        {s_role_examiner:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
-        - else:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
-        }
+        -> beatrix_gift ->
         {pq_beatrix_revealed:
             -> reveal ->
         }
@@ -163,12 +164,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: Oh, is that the one? #quest:beatrix
     {
     - pq_beatrix_handed:
+        ~ beatrix_reward_told = true
         Beatrix Lund: Oh, the diving helmet, that's very kind.
-        {s_role_examiner:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
-        - else:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
-        }
+        -> beatrix_gift ->
         {pq_beatrix_revealed:
             -> reveal ->
         }
@@ -182,12 +180,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: Oh, is that the one? #quest:beatrix
     {
     - pq_beatrix_handed:
+        ~ beatrix_reward_told = true
         Beatrix Lund: How kind of you to find the seabed pot.
-        {s_role_examiner:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
-        - else:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
-        }
+        -> beatrix_gift ->
         {pq_beatrix_revealed:
             -> reveal ->
         }
@@ -201,12 +196,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: Oh, is that the one? #quest:beatrix
     {
     - pq_beatrix_handed:
+        ~ beatrix_reward_told = true
         Beatrix Lund: Oh, the concertina, that's very kind.
-        {s_role_examiner:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
-        - else:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
-        }
+        -> beatrix_gift ->
         {pq_beatrix_revealed:
             -> reveal ->
         }
@@ -220,12 +212,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: Oh, is that the one? #quest:beatrix
     {
     - pq_beatrix_handed:
+        ~ beatrix_reward_told = true
         Beatrix Lund: How kind of you to find the ship in a bottle.
-        {s_role_examiner:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
-        - else:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
-        }
+        -> beatrix_gift ->
         {pq_beatrix_revealed:
             -> reveal ->
         }
@@ -239,12 +228,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: Oh, is that the one? #quest:beatrix
     {
     - pq_beatrix_handed:
+        ~ beatrix_reward_told = true
         Beatrix Lund: Oh, the lighthouse lamp, that's very kind.
-        {s_role_examiner:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
-        - else:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
-        }
+        -> beatrix_gift ->
         {pq_beatrix_revealed:
             -> reveal ->
         }
@@ -258,12 +244,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: Oh, is that the one? #quest:beatrix
     {
     - pq_beatrix_handed:
+        ~ beatrix_reward_told = true
         Beatrix Lund: How kind of you to find the old chart.
-        {s_role_examiner:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
-        - else:
-            Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
-        }
+        -> beatrix_gift ->
         {pq_beatrix_revealed:
             -> reveal ->
         }
@@ -321,6 +304,15 @@ Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 Beatrix Lund: It's quiet, the food is plentiful, and I can watch our little dot cross the map.
 Beatrix Lund: I'm not complaining about the food. Luis would hear.
 -> hub.topics
+
+=== beatrix_gift ===
+~ beatrix_gift_taken = true
+{s_role_examiner:
+    Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
+- else:
+    Beatrix Lund: Have this, dear, I've no use for it. #give_item:lockpick:gift_pick
+}
+->->
 
 === after_beaten ===
 ~ beatrix_beaten_seen = true

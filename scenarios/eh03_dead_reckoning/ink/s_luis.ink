@@ -35,6 +35,9 @@ VAR luis_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR luis_lost_seen = false
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+VAR luis_reward_told = false
+VAR luis_gift_taken = false
 
 === function luis_done() ===
 ~ return pq_luis_beaten or pq_luis_wronged or pq_luis_revealed
@@ -95,6 +98,10 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 // The thanks and the tool are the same whatever his role; then the reveal, or his own small confession.
 = topics
 + {not luis_done()} [Ask about... #kind:ask #ask_about] -> hub
+// SB5: the thanks was cut off before the card; it stays on offer until taken.
++ {luis_reward_told and not luis_gift_taken and not pq_luis_beaten and not pq_luis_wronged} [You were about to say? #kind:help]
+    -> luis_gift ->
+    -> topics
 + {not luis_done() and not luis_fought() and not pq_finale and pq_luis_wants == "" and not pq_luis_handed} [Anything I can find for you? #kind:help]
     {
     - s_down_beatrix:
@@ -118,8 +125,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
+        ~ luis_reward_told = true
         Luis Ferreira: The chapel bell, thank you, my friend!
-        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        -> luis_gift ->
         {pq_luis_revealed:
             -> reveal ->
         }
@@ -133,8 +141,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
+        ~ luis_reward_told = true
         Luis Ferreira: My friend, thank you for the village map.
-        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        -> luis_gift ->
         {pq_luis_revealed:
             -> reveal ->
         }
@@ -148,8 +157,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
+        ~ luis_reward_told = true
         Luis Ferreira: The diving helmet, thank you, my friend!
-        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        -> luis_gift ->
         {pq_luis_revealed:
             -> reveal ->
         }
@@ -163,8 +173,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
+        ~ luis_reward_told = true
         Luis Ferreira: My friend, thank you for the seabed pot.
-        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        -> luis_gift ->
         {pq_luis_revealed:
             -> reveal ->
         }
@@ -178,8 +189,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
+        ~ luis_reward_told = true
         Luis Ferreira: The concertina, thank you, my friend!
-        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        -> luis_gift ->
         {pq_luis_revealed:
             -> reveal ->
         }
@@ -193,8 +205,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
+        ~ luis_reward_told = true
         Luis Ferreira: My friend, thank you for the ship in a bottle.
-        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        -> luis_gift ->
         {pq_luis_revealed:
             -> reveal ->
         }
@@ -208,8 +221,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
+        ~ luis_reward_told = true
         Luis Ferreira: The lighthouse lamp, thank you, my friend!
-        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        -> luis_gift ->
         {pq_luis_revealed:
             -> reveal ->
         }
@@ -223,8 +237,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
+        ~ luis_reward_told = true
         Luis Ferreira: My friend, thank you for the old chart.
-        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        -> luis_gift ->
         {pq_luis_revealed:
             -> reveal ->
         }
@@ -276,6 +291,11 @@ Luis Ferreira: The tablet lives by the stove, and my hands are always in flour. 
 Luis Ferreira: Fish stew, if the sea lets it sit in the pot. Bread in the morning, or the crew sulk.
 Luis Ferreira: Everything comes out of the cold store behind the galley, my friend.
 -> hub.topics
+
+=== luis_gift ===
+~ luis_gift_taken = true
+Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+->->
 
 === after_beaten ===
 ~ luis_beaten_seen = true

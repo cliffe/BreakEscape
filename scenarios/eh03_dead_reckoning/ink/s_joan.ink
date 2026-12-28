@@ -31,6 +31,9 @@ VAR joan_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR joan_lost_seen = false
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+VAR joan_reward_told = false
+VAR joan_gift_taken = false
 
 === function joan_done() ===
 ~ return pq_joan_beaten or pq_joan_wronged or pq_joan_revealed
@@ -92,6 +95,10 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
 // the same whatever her role.
 = topics
 + {not joan_done()} [Ask about... #kind:ask #ask_about] -> hub
+// SB5: the thanks was cut off before the gift; it stays on offer until taken.
++ {joan_reward_told and not joan_gift_taken and not pq_joan_beaten and not pq_joan_wronged} [You had something for me? #kind:help]
+    -> joan_gift ->
+    -> topics
 + {joan_relic_open() and pq_joan_wants == ""} [Anything I can find for you? #kind:help]
     Joan Kettering: Since you ask, yes. #quest_ask:joan
     {
@@ -110,8 +117,9 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     Joan Kettering: Let's have a look. #quest:joan
     {
     - pq_joan_handed:
+        ~ joan_reward_told = true
         Joan Kettering: Good, that's the chapel bell, ta.
-        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        -> joan_gift ->
         { pq_joan_revealed:
             -> errand_done
         }
@@ -125,8 +133,9 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     Joan Kettering: Let's have a look. #quest:joan
     {
     - pq_joan_handed:
+        ~ joan_reward_told = true
         Joan Kettering: The village map, ta very much.
-        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        -> joan_gift ->
         { pq_joan_revealed:
             -> errand_done
         }
@@ -140,8 +149,9 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     Joan Kettering: Let's have a look. #quest:joan
     {
     - pq_joan_handed:
+        ~ joan_reward_told = true
         Joan Kettering: Good, that's the diving helmet, ta.
-        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        -> joan_gift ->
         { pq_joan_revealed:
             -> errand_done
         }
@@ -155,8 +165,9 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     Joan Kettering: Let's have a look. #quest:joan
     {
     - pq_joan_handed:
+        ~ joan_reward_told = true
         Joan Kettering: The seabed pot, ta very much.
-        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        -> joan_gift ->
         { pq_joan_revealed:
             -> errand_done
         }
@@ -170,8 +181,9 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     Joan Kettering: Let's have a look. #quest:joan
     {
     - pq_joan_handed:
+        ~ joan_reward_told = true
         Joan Kettering: Good, that's the concertina, ta.
-        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        -> joan_gift ->
         { pq_joan_revealed:
             -> errand_done
         }
@@ -185,8 +197,9 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     Joan Kettering: Let's have a look. #quest:joan
     {
     - pq_joan_handed:
+        ~ joan_reward_told = true
         Joan Kettering: The ship in a bottle, ta very much.
-        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        -> joan_gift ->
         { pq_joan_revealed:
             -> errand_done
         }
@@ -200,8 +213,9 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     Joan Kettering: Let's have a look. #quest:joan
     {
     - pq_joan_handed:
+        ~ joan_reward_told = true
         Joan Kettering: Good, that's the lighthouse lamp, ta.
-        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        -> joan_gift ->
         { pq_joan_revealed:
             -> errand_done
         }
@@ -215,8 +229,9 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     Joan Kettering: Let's have a look. #quest:joan
     {
     - pq_joan_handed:
+        ~ joan_reward_told = true
         Joan Kettering: The old chart, ta very much.
-        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        -> joan_gift ->
         { pq_joan_revealed:
             -> errand_done
         }
@@ -268,6 +283,11 @@ Joan Kettering: I've done things to my engine that nobody aboard knows about.
 Joan Kettering: She follows the course now and nothing else. The bridge can ask for slow ahead all it likes.
 Joan Kettering: Full speed to the spot, and nobody aboard can stop her before we're there.
 -> hub.topics
+
+=== joan_gift ===
+~ joan_gift_taken = true
+Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+->->
 
 === after_beaten ===
 ~ joan_beaten_seen = true
