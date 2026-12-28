@@ -17,7 +17,7 @@ for (const f of ['systems/fight-witness.js', 'systems/npc-sight-occlusion.js', '
     writeFileSync(join(dir, f), readFileSync(join(root, f), 'utf8'));
 }
 globalThis.window = {};
-const { WitnessTracker, watchers, installFightWitness, FIGHT_GAP_MS, WITNESS_RANGE } = await import(join(dir, 'systems/fight-witness.js'));
+const { WitnessTracker, watchers, installFightWitness, FIGHT_GAP_MS, WITNESS_RANGE, ENGAGE_RANGE } = await import(join(dir, 'systems/fight-witness.js'));
 const { SightOcclusion } = await import(join(dir, 'systems/npc-sight-occlusion.js'));
 
 // ---- the tracker (pure) ------------------------------------------------------------------------------------
@@ -330,6 +330,42 @@ test('an idle hostile is no fight; without playerInFight the hostile alone is on
     delete window.playerInFight;
     h.poll();
     assert.deepEqual(s.sent, ['seen_fight']);
+});
+
+test('an attacker in the doorway, listed in the other room, is a fight', () => {
+    const { s, h, yard, shed } = world();
+    window.npcManager.getNPC = (id) => ({ id, roomId: id === 'brawler' ? 'shed' : 'yard' });
+    shed.npcSprites.push(yard.npcSprites.shift());
+    s.hostile.add('brawler');
+    window.playerInFight = () => true;
+    h.poll();
+    assert.deepEqual(s.sent, ['seen_fight']);
+});
+
+test('an attacker who follows the player next door keeps the same fight going', () => {
+    const { s, h, yard } = world();
+    s.hostile.add('brawler');
+    window.playerInFight = () => true;
+    h.poll();
+    const brawler = yard.npcSprites[0]; // stays in the yard's list
+    window.currentPlayerRoom = 'shed';
+    window.player.body.center = { x: 500, y: 112 };
+    brawler.body.center = { x: 470, y: 112 };
+    for (let i = 0; i < 30; i++) { s.clock += 500; h.poll(); }
+    window.currentPlayerRoom = 'yard';
+    window.player.body.center = { x: 100, y: 112 };
+    brawler.body.center = { x: 130, y: 112 };
+    h.poll();
+    assert.deepEqual(s.sent, ['seen_fight']);
+});
+
+test('a hostile person beyond ENGAGE_RANGE is not the fight', () => {
+    const { s, h, yard } = world();
+    s.hostile.add('brawler');
+    window.playerInFight = () => true;
+    yard.npcSprites[0].body.center = { x: 101 + ENGAGE_RANGE, y: 112 };
+    h.poll();
+    assert.equal(h.tracker.episode, null);
 });
 
 test('chased out of range: the fight does not end before the gap', () => {

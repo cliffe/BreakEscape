@@ -666,7 +666,7 @@ Rules (validator, §6):
 **Seen fight (`witness`).** Optional, `{ "source", "line" }`. The browser
 (`systems/fight-witness.js`) reports the source once per fight, or per shot outside a fight, when a bystander within
 10 tiles (320 px) has a clear line to the player: walls and closed doors block, open doors do not, darkness and facing
-are ignored. A fight is a standing hostile person in the player's room while `playerInFight` holds; it ends after 10
+are ignored. A fight is a standing hostile person within 10 tiles, in any loaded room, while `playerInFight` holds; it ends after 10
 seconds without that. Nothing is polled while the player is knocked out. The hostile, knocked out, held asleep, tide
 creatures, case members, people in dormant rooms and the shot's target are not witnesses. The source's `repeat` caps
 the total; the server refuses the source once the deduction finale record exists. `line` shows once, on the first
