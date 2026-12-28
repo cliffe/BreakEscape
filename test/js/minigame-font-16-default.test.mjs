@@ -15,6 +15,7 @@ const css = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_es
 const NOT_MINIGAME = new Set(['game-menu.css', 'hud.css', 'main.css', 'modals.css', 'notifications.css',
     'npc-barks.css', 'objectives.css', 'panels.css', 'player_preferences.css', 'tutorial.css', 'inventory.css',
     'fonts.css', 'ui-themes.css', 'doom-bar.css',
+    'inventory-bag.css', // on-screen HUD like inventory.css: the strip, Bag panel and toast, none inside .minigame-container
     'companion.css']); // the owner's dev panel: js/companion/panel.js appends it to body, outside any minigame
 
 // The face a sheet's text draws in when a rule names none: the sheet's root rule decides.

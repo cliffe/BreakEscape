@@ -100,3 +100,15 @@ test('the missing RFID cloner toast has no emoji', async () => {
     const toasts = await toastsFor('clone_keycard:badge', {}, { inventory: { items: [] } });
     assert.deepEqual(toasts, [{ text: 'You need an RFID cloner to clone cards', type: 'warning' }]);
 });
+
+test('#heard:<id> hands the id to the heard-of store, with no toast; without the store nothing breaks', async () => {
+    const added = [];
+    const toasts = [];
+    const ui = { showNotification: (text) => toasts.push(text) };
+    globalThis.window = { NPCGameBridge: {}, heardTechniques: { add: (id) => added.push(id) } };
+    await processGameActionTags(['heard:tailgate'], ui);
+    assert.deepEqual(added, ['tailgate']);
+    assert.deepEqual(toasts, []);
+    globalThis.window = { NPCGameBridge: {} };
+    await processGameActionTags(['heard:tailgate'], ui);
+});

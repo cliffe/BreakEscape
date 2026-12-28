@@ -121,8 +121,10 @@ export function inventoryMenuFor(sprite, ctx = {}) {
     const at = dropEntryIndex(entries);
     if (at < 0) return entries;
     // One "Put in <label>" per receptacle within reach, nearest first, just before "Drop here"
-    // (ca16 desk boxes). Items and rooms with no receptacle see no change at all.
-    const near = receptaclesNear(sprite, ctx, undefined, 0, PUT_IN_REACH_TILES);
+    // (ca16 desk boxes). Items and rooms with no receptacle see no change at all. Every receptacle
+    // in reach is offered for every droppable item, whatever it accepts, so the menu never marks
+    // the item that fits (inventory bag review 1 M3); a wrong one refuses it when chosen.
+    const near = receptaclesNear(sprite, ctx, undefined, 0, PUT_IN_REACH_TILES, true);
     if (!near.length) return entries;
     return [...entries.slice(0, at), ...near.map(r => ({ id: `put:${r.id}`, label: `Put in ${r.label}` })), ...entries.slice(at)];
 }
@@ -133,7 +135,7 @@ const dropEntryIndex = (entries) => entries.findIndex(e => e.id === 'drop');
 /** Tiles from a receptacle's edge within which "Put in" is offered; same as NEAR_RECEPTACLE_SNAP_TILES in item-drop.js. */
 const PUT_IN_REACH_TILES = 3;
 
-function receptaclesNear(sprite, ctx, win, extraTiles = 0, atLeastTiles = 0) {
+function receptaclesNear(sprite, ctx, win, extraTiles = 0, atLeastTiles = 0, anyTag = false) {
     if (Array.isArray(ctx.receptacles)) return ctx.receptacles;
     const w = ctx.window ?? win ?? (typeof window !== 'undefined' ? window : null);
     const room = w?.currentPlayerRoom ? w.rooms?.[w.currentPlayerRoom] : null;
@@ -142,7 +144,7 @@ function receptaclesNear(sprite, ctx, win, extraTiles = 0, atLeastTiles = 0) {
     const feet = { x: p.body?.center?.x ?? p.x, y: p.body?.center?.y ?? p.y };
     if (!Number.isFinite(feet.x) || !Number.isFinite(feet.y)) return [];
     const tag = typeof sprite?.scenarioData?.needsTag === 'string' ? sprite.scenarioData.needsTag : null;
-    return receptaclesInRange(room.objects, feet, tag, extraTiles, atLeastTiles);
+    return receptaclesInRange(room.objects, feet, tag, extraTiles, atLeastTiles, { anyTag });
 }
 
 /**
@@ -347,32 +349,11 @@ export function slotPoint(el) {
 }
 
 /**
- * The tray click: open the item's menu if it has one. Returns true when a menu
- * opened (the caller does nothing else), false when the caller should run the
- * click as before (handleObjectInteraction).
- *
- * Busy guard, as action-menu.js maybeShowObjectActionMenu has: never over a
- * minigame or chat, or over an already-open menu. An item with a menu then
- * does nothing (returns true): "Examine" would end the running minigame, and
- * the menu's number keys would take the chat's own. The tray is covered in
- * both states today, so this guards a script call or an uncovered tray.
- *
- * "Drop here" is checked again when it is chosen: the menu takes no movement
- * keys, so the player can walk into a doorway while it is up. A drop that is
- * no longer allowed shows its reason instead.
+ * What each menu entry does for a tray element (the item menu and the bag share it). Keys are the
+ * entry ids inventoryMenuFor gives; "put:<id>" entries go through putAction.
  */
-export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
+export function inventoryMenuActions(el, deps = {}) {
     const w = deps.window ?? (typeof window !== 'undefined' ? window : {});
-    const busy = () => !!(w.MinigameFramework?.currentMinigame || w.isInteractionMenuOpen?.());
-    // Keyring K3b: a saved connection with no menu connects on the click; a click while a
-    // Connect runs does nothing (keyring.connect's own guard)
-    if (trayClickIsConnect(el, deps.ctx || {})) {
-        if (!busy()) w.keyring?.connect?.(el);
-        return true;
-    }
-    const entries = inventoryMenuFor(el, deps.ctx || {});
-    if (!entries) return false;
-    if (busy()) return true;
     const blockedNow = deps.dropBlockedReason ?? (() => dropBlockedReason(w));
     const actions = {
         use: () => w.handleObjectInteraction?.(el),
@@ -404,6 +385,56 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
         // A doorway greys "Drop here" only; "Put in" never depends on it
         (deps.putInventoryItem ?? putInventoryItem)(el, receptacleId);
     };
+    return { actions, putAction };
+}
+
+/**
+ * Run one menu entry for a tray element, as choosing it in the item menu does (the bag's detail
+ * buttons). Returns false for an entry id with no action.
+ */
+export function runInventoryMenuEntry(el, id, deps = {}) {
+    const { actions, putAction } = inventoryMenuActions(el, deps);
+    if (typeof id !== 'string') return false;
+    if (id.startsWith('put:')) { putAction(id.slice(4)); return true; }
+    if (typeof actions[id] !== 'function') return false;
+    actions[id]();
+    return true;
+}
+
+/**
+ * The tray click: open the item's menu if it has one. Returns true when a menu
+ * opened (the caller does nothing else), false when the caller should run the
+ * click as before (handleObjectInteraction).
+ *
+ * Busy guard, as action-menu.js maybeShowObjectActionMenu has: never over a
+ * minigame or chat, or over an already-open menu. An item with a menu then
+ * does nothing (returns true): "Examine" would end the running minigame, and
+ * the menu's number keys would take the chat's own. The tray is covered in
+ * both states today, so this guards a script call or an uncovered tray.
+ *
+ * "Drop here" is checked again when it is chosen: the menu takes no movement
+ * keys, so the player can walk into a doorway while it is up. A drop that is
+ * no longer allowed shows its reason instead.
+ */
+export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
+    const w = deps.window ?? (typeof window !== 'undefined' ? window : {});
+    const busy = () => !!(w.MinigameFramework?.currentMinigame || w.isInteractionMenuOpen?.());
+    // Keyring K3b: a saved connection with no menu connects on the click; a click while a
+    // Connect runs does nothing (keyring.connect's own guard)
+    if (trayClickIsConnect(el, deps.ctx || {})) {
+        if (!busy()) w.keyring?.connect?.(el);
+        return true;
+    }
+    // The revolver: one press (its place or its number key) draws or holsters it. Its menu, with
+    // Examine, is deps.menu: a right click or long press (bindRevolverMenu), and the bag has both
+    if (!deps.menu && w.playerGun?.ownsItem?.(el?.scenarioData)) {
+        if (!busy()) w.playerGun.toggle();
+        return true;
+    }
+    const entries = inventoryMenuFor(el, deps.ctx || {});
+    if (!entries) return false;
+    if (busy()) return true;
+    const { actions, putAction } = inventoryMenuActions(el, { ...deps, window: w });
     // A click with no pointer position (el.click(), a key on the focused item) reports
     // 0,0: place the menu over the item's slot instead of in the corner
     let x = clientX, y = clientY;
@@ -418,7 +449,7 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
         // the receptacles the floating labels mark (their reach plus 3 tiles), so the menu clears
         // every label as well as the ones it offers; ctx.receptacles (tests) is used as given
         const ctxd = deps.ctx || {};
-        const near = Array.isArray(ctxd.receptacles) ? ctxd.receptacles.filter(r => putIds.has(r.id)) : receptaclesNear(el, ctxd, w, 3);
+        const near = Array.isArray(ctxd.receptacles) ? ctxd.receptacles.filter(r => putIds.has(r.id)) : receptaclesNear(el, ctxd, w, 3, 0, true);
         avoid = deps.avoidBox ?? receptacleAvoidBox(near, cameraFactsOf(w.game));
     }
     show(entries.map(e => ({
@@ -431,11 +462,50 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
     // a menu of places to put the item says which item and highlights none of the rows: no row is the default
     putIds.size ? `Choose where ${el.scenarioData?.name || el.alt || 'it'} goes` : (el.scenarioData?.name || el.alt || 'Item'),
     { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.(), ...(avoid ? { avoid } : {}), ...(putIds.size ? { focusFirst: false } : {}),
-      onOutsideTap: (cx, cy) => itemOnPersonHint(w, cx, cy) });
+      onOutsideTap: (cx, cy) => itemOnPersonHint(w, cx, cy), ...(deps.onClose ? { onClose: deps.onClose } : {}) });
     return true;
 }
 
+const LONG_PRESS_MS = 500;
+
+/**
+ * A right click or a long press on the revolver's place opens its menu. A long press is read when the
+ * finger lifts, so the click that follows is swallowed and nothing appears under a finger still down.
+ * Android's own long press arrives as contextmenu; other items are left alone.
+ */
+export function bindRevolverMenu(slot, el, deps = {}) {
+    const w = deps.window ?? window;
+    const now = deps.now ?? (() => Date.now());
+    const mine = () => w.playerGun?.ownsItem?.(el.scenarioData) === true;
+    let downAt = null, swallow = false;
+    // The swallow is only for the click of the same press: a closed menu ends it (a number key clicks too)
+    const onClose = () => { swallow = false; };
+    const menu = (e) => openInventoryItemMenu(el, e.clientX, e.clientY, { ...deps, window: w, menu: true, onClose });
+    slot.addEventListener('pointerdown', (e) => { swallow = false; downAt = e.button === 0 ? now() : null; });
+    slot.addEventListener('pointercancel', () => { downAt = null; });
+    slot.addEventListener('contextmenu', (e) => {
+        if (!mine()) return;
+        e.preventDefault();
+        downAt = null;
+        menu(e);
+        swallow = true;
+    });
+    slot.addEventListener('pointerup', (e) => {
+        const held = downAt !== null && now() - downAt >= LONG_PRESS_MS;
+        downAt = null;
+        if (held && mine()) { menu(e); swallow = true; }
+    });
+    slot.addEventListener('click', (e) => {
+        if (!swallow) return;
+        swallow = false;
+        e.stopPropagation();
+        e.preventDefault();
+    }, true);
+}
+
 if (typeof window !== 'undefined') {
+    window.bindRevolverMenu = bindRevolverMenu;
     window.openInventoryItemMenu = openInventoryItemMenu;
     window.inventoryMenuFor = inventoryMenuFor;
+    window.runInventoryMenuEntry = runInventoryMenuEntry;
 }

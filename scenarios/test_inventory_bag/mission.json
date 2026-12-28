@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: inventory bag",
+  "description": "Test bed for the inventory bag: items in all four groups, a second phone, a revolver and a hostile, a receptacle, food, a blank card and a wearable. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}

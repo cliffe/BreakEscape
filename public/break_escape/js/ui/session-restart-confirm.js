@@ -176,6 +176,18 @@ export function clearTriageRounds(gameId = globalThis.window?.breakEscapeConfig?
   } catch (e) { /* blocked storage: nothing to clear */ }
 }
 
+/** Forget the techniques this game has heard named (systems/heard-techniques.js's key). */
+export function clearHeardTechniques(win, gameId = win?.breakEscapeConfig?.gameId) {
+  try { win?.localStorage?.removeItem(`be-heard-techniques:${gameId == null ? 'local' : gameId}`); }
+  catch (e) { /* blocked storage: nothing kept */ }
+}
+
+/** Forget this game's bag pins and NEW marks (ui/inventory-bag-model.js bagStorageKey). */
+export function clearBagStore(win, gameId = win?.breakEscapeConfig?.gameId) {
+  try { win?.localStorage?.removeItem(`be.bag.${gameId == null || gameId === '' ? 'local' : gameId}`); }
+  catch (e) { /* blocked storage: nothing kept */ }
+}
+
 /**
  * Wire the buttons. `fetchFn` and `reload` are injectable for tests. Returns
  * { isConfirming, closeConfirm, handleEnter, handleEscape }. While the step is up, Enter
@@ -266,6 +278,8 @@ export function installRestartConfirm({
         if (data && data.success) {
           clearBossWake();   // same game id, same tab: the new run starts with every boss asleep
           clearTriageRounds(); // and no workstation triage round resumes from the old run
+          clearHeardTechniques(win); // nor any technique heard of
+          clearBagStore(win);   // the scenario's own pins apply again, and nothing is left NEW
           if (newCase) clearCaseLeftovers(); // nor does anything this browser kept about the old case
           // No queued task completion is re-posted, and no leave-page prompt holds the reload.
           win?.objectivesManager?.abandonForRestart?.();

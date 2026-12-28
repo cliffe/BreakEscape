@@ -111,19 +111,22 @@ async function runDispense(data, deps) {
     // screen the caller opens says the tray is empty instead of offering a held item
     if (!items.length) { data.contents = []; return out; }
     const already = [];
+    const bagged = [];
     for (const item of items) {
         const res = await d.addToInventory(takeStandIn(item, d.imageKey));
         if (res && res.ok) {
             out.taken.push(item.id || item.name);
             if (res.reason === 'already') already.push(item.id || item.name);
         } else out.failed.push(item.id || item.name);
+        if (res?.bag) bagged.push(item.id || item.name);
     }
     data.contents = contents.filter(i => !out.taken.includes(i.id || i.name));
     // An item the client already held counts as handed over, but gets no "added" toast
     const added = out.taken.filter(k => !already.includes(k));
-    if (added.length) {
-        sound('item');
-        const names = items.filter(i => added.includes(i.id || i.name)).map(i => i.name).join(', ');
+    if (added.length) sound('item');
+    const said = added.filter(k => !bagged.includes(k)); // the bag says its own
+    if (said.length) {
+        const names = items.filter(i => said.includes(i.id || i.name)).map(i => i.name).join(', ');
         alert(`${displayDashes(data.name)}: ${displayDashes(names)} added to inventory`, 'success', 'Printed', 3000);
     }
     if (out.failed.length) sound('reject');

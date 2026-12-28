@@ -1,4 +1,5 @@
-// The casebook HUD button (ui/casebook-button.js): mount, row order, badge, click, refresh events.
+// The casebook's count (ui/casebook-button.js). Stage 3a: the HUD casebook button is gone (the Techniques
+// button has its place); the casebook is in the kit, and its "new" count is a badge on its own tray slot.
 // Real source and the real event dispatcher against jsdom; info-label is stubbed (the real one pulls in seven modules).
 // Run with: bin/test-js test/js/casebook-button.test.mjs
 import test from 'node:test';
@@ -34,138 +35,85 @@ function setup({ items = [CASEBOOK], runtime = true, anchor = true, count = 0, e
     w.eventDispatcher = new NPCEventDispatcher();
     w.MinigameFramework = { currentMinigame: null };
     w.handleObjectInteraction = (el) => state.opened.push(el);
+    w.refreshInventoryTray = () => { state.refreshes = (state.refreshes || 0) + 1; };
+    w.registerTrayRule = (rule) => { state.rule = rule; return () => { state.rule = null; }; };
     if (runtime) w.deductionRuntime = { unseenCount: () => state.count, loadSettled: () => new Promise((r) => { state.settle = r; }) };
     return { dom, w, d: w.document, state };
 }
 const btn = (d) => d.getElementById('hud-casebook-button');
-const badge = (d) => btn(d).querySelector('.tray-badge');
+const OTHER = { scenarioData: { type: 'lockpick', id: 'pick' } };
 
-test('started after game_loaded: the button and badge show with no event', () => {
-    const { d, w } = setup({ count: 3 });
+
+test('no HUD casebook button, ever: the casebook is in the kit', async () => {
+    const { d, w } = setup({ count: 3, extra: '<div id="hud-menu-button"></div>' });
     startCasebookButton(d, w);
-    assert.ok(btn(d));
-    assert.equal(badge(d).textContent, '3');
-    assert.notEqual(badge(d).style.display, 'none');
-    assert.equal(btn(d).getAttribute('aria-label'), 'Casebook: 3 new');
-    assert.ok(btn(d).classList.contains('vm-controls-hud-btn'));
-});
-
-test('no button without a held deduction case-file, or without a runtime; appears when one is held', async () => {
-    const a = setup({ items: [{ scenarioData: { type: 'case-file', minigameData: { mode: 'recon' } } }, { scenarioData: { type: 'lockpick' } }] });
-    startCasebookButton(a.d, a.w);
-    assert.equal(btn(a.d), null);
-    const b = setup({ runtime: false });
-    startCasebookButton(b.d, b.w);
-    assert.equal(btn(b.d), null);
-    const c = setup({ items: [] });
-    startCasebookButton(c.d, c.w);
-    assert.equal(btn(c.d), null);
-    c.w.inventory.items.push(CASEBOOK);
-    c.w.eventDispatcher.emit('inventory_changed', {});
     await tick();
-    assert.ok(btn(c.d));
-});
-
-test('badge text follows unseenCount: 0 hides it, 12 reads 9+', async () => {
-    const { d, w, state } = setup({ count: 0 });
-    startCasebookButton(d, w);
-    assert.equal(badge(d).style.display, 'none');
-    assert.equal(btn(d).getAttribute('aria-label'), 'Casebook');
-    state.count = 12;
-    w.eventDispatcher.emit('global_variable_changed:se_intel_x', {});
+    assert.equal(btn(d), null);
+    w.eventDispatcher.emit('inventory_changed', {});
     await tick();
-    assert.equal(badge(d).textContent, '9+');
-    assert.equal(badgeText(9), '9');
-    state.count = 0;
-    w.eventDispatcher.emit('minigame_ended', {});
-    await tick();
-    assert.equal(badge(d).style.display, 'none');
+    assert.equal(btn(d), null);
 });
 
-test('the row reads VM, music, casebook, menu whichever mounts first', () => {
-    // Menu already there: inserted before it. Menu not there yet: appended, and CSS order puts the menu last.
-    const menu = '<div id="hud-menu-button"></div>';
-    const { d, w } = setup({ extra: `<div id="vm-controls-btn"></div><div id="music-widget-btn"></div>${menu}` });
-    startCasebookButton(d, w);
-    const ids = [...d.getElementById('music-widget-btn-anchor').children].map((e) => e.id);
-    assert.deepEqual(ids, ['vm-controls-btn', 'music-widget-btn', 'hud-casebook-button', 'hud-menu-button']);
-    const css = readFileSync(join(here, '../../public/break_escape/css/hud.css'), 'utf8');
-    for (const [id, n] of [['#vm-controls-btn', 0], ['#music-widget-btn', 1], ['#hud-casebook-button', 2], ['#hud-menu-button', 3]]) {
-        assert.ok(new RegExp(`${id} \\{ order: ${n}; \\}`).test(css), `${id} order ${n}`);
-    }
-});
-
-test('click opens the held casebook; Enter and Space too; ignored while a minigame is open or a forced one blocks', () => {
-    const { d, w, state } = setup();
-    startCasebookButton(d, w);
-    btn(d).click();
-    assert.deepEqual(state.opened, [CASEBOOK]);
-    for (const key of ['Enter', ' ']) btn(d).dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true }));
-    assert.equal(state.opened.length, 3);
-    w.MinigameFramework.currentMinigame = { params: {} };
-    btn(d).click();
-    assert.equal(state.opened.length, 3, 'ignored while a minigame is open');
-});
-
-test('forced minigame guard: a disableClose minigame blocks (the guard reads the global window)', async () => {
-    const { d, w, state } = setup();
-    startCasebookButton(d, w);
-    globalThis.window = { MinigameFramework: { currentMinigame: { params: { disableClose: true } } } };
-    w.MinigameFramework.currentMinigame = null;
-    btn(d).click();
-    delete globalThis.window;
-    assert.equal(state.opened.length, 0);
-});
-
-test('only intel and seen globals refresh; an unrelated global change does not; the loadSettled refresh mounts it', async () => {
-    const { d, w, state } = setup({ count: 1 });
-    startCasebookButton(d, w);
-    state.count = 5;
-    w.eventDispatcher.emit('global_variable_changed:need_hunger', {});
-    await tick();
-    assert.equal(badge(d).textContent, '1', 'unrelated change: no refresh');
-    w.eventDispatcher.emit('global_variable_changed:ded_seen:x_badge', {});
-    await tick();
-    assert.equal(badge(d).textContent, '5');
-    state.count = 2;
-    state.settle();
-    await tick();
-    assert.equal(badge(d).textContent, '2');
-});
-
-test('a missing anchor is not an error; a later refresh mounts the button', async () => {
-    const { d, w } = setup({ anchor: false });
+test('a button left from an older page is taken away', () => {
+    const { d, w } = setup({ extra: '<div id="hud-casebook-button"></div>' });
     startCasebookButton(d, w);
     assert.equal(btn(d), null);
-    d.body.insertAdjacentHTML('beforeend', '<div id="music-widget-btn-anchor"></div>');
-    w.eventDispatcher.emit('game_loaded', {});
-    await tick();
-    assert.ok(btn(d));
-    assert.equal(heldCasebook(w), CASEBOOK);
 });
 
-test('a pointer press does not take focus, so Space after the board closes does not reopen it (M1)', () => {
+test('the casebook slot carries the new count; 0 is no badge; other items are left alone', () => {
+    const { d, w, state } = setup({ count: 3 });
+    startCasebookButton(d, w);
+    assert.equal(typeof state.rule, 'function');
+    assert.deepEqual(state.rule(CASEBOOK, w.inventory.items), { badge: 3 });
+    assert.equal(state.rule(OTHER, w.inventory.items), null);
+    state.count = 0;
+    assert.equal(state.rule(CASEBOOK, w.inventory.items), null);
+    assert.equal(badgeText(12), '9+');
+    assert.equal(badgeText(9), '9');
+});
+
+test('no runtime, or a recon case file: no badge', () => {
+    const a = setup({ runtime: false });
+    startCasebookButton(a.d, a.w);
+    assert.equal(a.state.rule(CASEBOOK, a.w.inventory.items), null);
+    const recon = { scenarioData: { type: 'case-file', minigameData: { mode: 'recon' } } };
+    const b = setup({ items: [recon] });
+    startCasebookButton(b.d, b.w);
+    assert.equal(b.state.rule(recon, b.w.inventory.items), null);
+    assert.equal(heldCasebook(b.w), null);
+});
+
+test('intel and seen globals redraw the tray; an unrelated global does not; so does loadSettled', async () => {
     const { d, w, state } = setup({ count: 1 });
     startCasebookButton(d, w);
-    const down = new w.MouseEvent('mousedown', { bubbles: true, cancelable: true });
-    btn(d).dispatchEvent(down);
-    assert.equal(down.defaultPrevented, true, 'mousedown default (focus) is prevented');
-    btn(d).click();
-    assert.equal(state.opened.length, 1);
-    // The board closes and the manager restores focus to document.activeElement (nothing here): a Space on the body opens nothing.
-    d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
-    d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    assert.notEqual(d.activeElement, btn(d));
-    assert.equal(state.opened.length, 1, 'no reopen');
-    // Keyboard use still works once the button is focused on purpose.
-    btn(d).dispatchEvent(new w.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
-    assert.equal(state.opened.length, 2);
+    const before = state.refreshes || 0;
+    w.eventDispatcher.emit('global_variable_changed:need_hunger', {});
+    await tick();
+    assert.equal(state.refreshes || 0, before);
+    w.eventDispatcher.emit('global_variable_changed:ded_seen:x_badge', {});
+    w.eventDispatcher.emit('global_variable_changed:se_intel_y', {});
+    await tick();
+    assert.equal(state.refreshes, before + 1, 'batched to one redraw per tick');
+    state.settle();
+    await tick();
+    assert.equal(state.refreshes, before + 2);
 });
 
-test('started twice: one button, the same handle (m2)', () => {
-    const { d, w } = setup({ count: 1 });
+test('started twice: one rule, the same handle', () => {
+    const { d, w } = setup();
     const a = startCasebookButton(d, w);
     const b = startCasebookButton(d, w);
     assert.equal(a, b);
-    assert.equal(d.querySelectorAll('#hud-casebook-button').length, 1);
+});
+
+test('the tray registry comes later: the rule is registered on the next event', async () => {
+    const { d, w, state } = setup({ count: 2 });
+    const reg = w.registerTrayRule;
+    delete w.registerTrayRule;
+    startCasebookButton(d, w);
+    assert.equal(state.rule, undefined);
+    w.registerTrayRule = reg;
+    w.eventDispatcher.emit('game_loaded', {});
+    await tick();
+    assert.deepEqual(state.rule(CASEBOOK, w.inventory.items), { badge: 2 });
 });

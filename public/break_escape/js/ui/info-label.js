@@ -298,6 +298,19 @@ function dismissCaption() {
     _applyCurrent();
 }
 
+/** A refused "Put in" speaks by its toast alone (item-drop.js): the receptacle's own line is put away
+ *  as the X puts one away, until the player moves about a tile. */
+export function dismissCaptionFor(obj) {
+    if (!obj || !window.player) return;
+    latch = { target: obj, text: targetText({ kind: 'object', target: obj }), x: window.player.x, y: window.player.y };
+    if (lastSeen?.target !== obj) return;
+    proximityText = null;
+    proximityName = null;
+    _applyCurrent();
+}
+
+if (typeof window !== 'undefined') window.dismissCaptionFor = dismissCaptionFor;
+
 let listenersInstalled = false;
 function installListeners() {
     if (listenersInstalled) return;

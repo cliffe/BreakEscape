@@ -1,25 +1,62 @@
 /* The laptop's Notebook app (minigames/container/laptop-notebook.js): the game's notepad art as a
-   9-slice at 2x, taped in, dark ink on paper. The page scrolls; the console bar and X stay put. */
+   9-slice at 2x (notepad-slice.png: exact crops of notepad.png, its top edge, one ring and its bottom edge), taped in, dark ink on paper. The page scrolls; the console bar and X stay put. */
 .notebook-frame.console-body { display: flex; flex-direction: column; min-height: 0; padding: 26px 16px; }
 .nb-page { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
-    border-style: solid; border-width: 24px 24px 24px 60px;
-    border-image: url('../assets/mini-games/notepad.png') 12 12 12 30 fill / 24px 24px 24px 60px;
+    border-style: solid; border-width: 24px 24px 32px 60px;
+    border-image: url('../assets/mini-games/notepad-slice.png') 12 12 16 30 fill / 24px 24px 32px 60px;
     border-image-repeat: stretch round; image-rendering: pixelated; color: #241c10; text-align: left; }
 .nb-tape { position: absolute; width: 56px; height: 20px; z-index: 1; background: rgba(230, 214, 160, 0.85);
     border: 2px solid rgba(120, 100, 50, 0.55); }
 .nb-tape-top { top: -30px; right: 8px; }
 .nb-tape-bottom { bottom: -30px; right: -12px; }
 .nb-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px 8px; text-shadow: none; scroll-padding-block: 8px; }
-.nb-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-.nb-columns.nb-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.nb-heading { margin: 0 0 8px; font-size: 24px; color: #7a2a20; }
-.nb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.nb-tech { display: flex; align-items: flex-start; gap: 10px; padding: 8px; background: #fbf6e8; border: 2px solid #c9bc93; }
-.nb-tech-art { width: 48px; height: 48px; flex: 0 0 auto; object-fit: contain; image-rendering: pixelated; }
-.nb-tech-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.nb-tech-name { font-size: 24px; }
-.nb-tech-line { font-size: 16px; }
-.nb-tech-progress { font-size: 16px; color: #5a4a28; border-top: 2px dotted #c9bc93; padding-top: 4px; }
+.nb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Techniques and Working it out: tabs only while a question is open */
+.nb-tabs { display: flex; gap: 8px; margin: 0 0 10px; }
+.nb-tab { min-height: 40px; padding: 4px 12px; font: inherit; font-size: 16px; cursor: pointer; border-radius: 0;
+    background: #f0e4bf; color: #241c10; border: 2px solid #6b5a3a; }
+.nb-tab[aria-selected="true"] { background: #7a2a20; color: #fff; border-color: #241c10; }
+.nb-tab:hover, .nb-tab:focus-visible { outline: 2px solid #7a2a20; }
+
+/* The branching page: lines group the cards, they do not chain them */
+.nb-tree { --nb-line: #6b5a3a; --nb-in: 24px; }
+.nb-tree-note { margin: 0 0 10px; padding: 4px 8px; font-size: 16px; color: #5a4a28; border: 2px dotted #c9bc93; }
+.nb-root { display: inline-block; padding: 2px 8px; font-size: 24px; background: #7a2a20; color: #fff; border: 2px solid #241c10; }
+.nb-stem { width: 2px; height: 16px; margin-left: var(--nb-in); background: var(--nb-line); }
+.nb-branches { position: relative; display: grid; grid-template-columns: repeat(var(--nb-n, 1), minmax(0, 1fr)); column-gap: 16px; }
+/* The fork: across the top, from the first branch's stub to the last one's */
+.nb-branches::before { content: ''; position: absolute; top: 0; left: var(--nb-in); height: 2px; background: var(--nb-line);
+    width: calc((100% + 16px) * (var(--nb-n, 1) - 1) / var(--nb-n, 1)); }
+.nb-branch { position: relative; padding-top: 14px; min-width: 0; }
+.nb-branch::before { content: ''; position: absolute; top: 0; left: var(--nb-in); width: 2px; height: 14px; background: var(--nb-line); }
+.nb-branch-name { display: inline-block; padding: 2px 8px; font-size: 16px; background: #e6d6a0; border: 2px solid var(--nb-line); }
+.nb-branch-sub { margin: 4px 0 0 2px; font-size: 16px; color: #5a4a28; }
+.nb-kids { list-style: none; margin: 0 0 0 var(--nb-in); padding: 0; }
+.nb-kids > li { position: relative; padding: 6px 0 0 20px; }
+.nb-kids > li::before { content: ''; position: absolute; left: 0; top: 26px; width: 18px; height: 2px; background: var(--nb-line); }
+.nb-kids > li::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--nb-line); }
+.nb-kids > li:last-child::after { bottom: auto; height: 28px; }
+.nb-kids > li.nb-class::before { top: 18px; }
+.nb-kids > li.nb-class:last-child::after { height: 20px; }
+.nb-class-name { display: inline-block; padding: 0 6px; font-size: 16px; border: 2px dotted var(--nb-line); }
+.nb-tech { display: flex; align-items: center; gap: 10px; max-width: 440px; padding: 4px 10px 4px 6px; background: #fbf6e8; border: 2px solid #c9bc93; }
+/* Heard of, not held: dashed and dim */
+.nb-tech.nb-heard { background: transparent; border: 2px dashed #a8976a; min-height: 32px; }
+.nb-heard .nb-tech-name, .nb-heard .nb-tech-line { color: #6f5f3c; }
+.nb-tech-art { width: 32px; height: 32px; flex: 0 0 auto; object-fit: contain; image-rendering: pixelated; }
+.nb-tech-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.nb-tech-name { font-size: 16px; }
+.nb-tech-line { font-size: 16px; color: #5a4a28; }
+.nb-tech-progress { font-size: 16px; color: #5a4a28; }
+.nb-pips { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.nb-pip { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--nb-line, #6b5a3a); background: #fbf6e8; }
+.nb-pip.on { background: #2f6b2f; }
+.nb-star { display: inline-block; width: 32px; height: 32px; flex: 0 0 auto; image-rendering: pixelated;
+    background: url('../assets/icons/star.png') no-repeat 0 0 / 32px 32px; }
+.nb-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 14px; font-size: 16px; color: #5a4a28; }
+/* The star and what it gives stay together; the words wrap beside it */
+.nb-key-knack { display: flex; align-items: center; gap: 6px; margin-left: 8px; min-width: 0; }
 .nb-new { display: inline-block; margin-left: 8px; padding: 0 6px; font-size: 16px; background: #7a2a20; color: #fff; }
 .nb-question { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .nb-prompt { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
@@ -40,12 +77,43 @@
 
 @media (max-width: 599px), (max-height: 500px) {
     .notebook-frame.console-body { padding: 14px 8px; }
-    .nb-page { border-width: 12px 12px 12px 30px; border-image-width: 12px 12px 12px 30px; }
+    .nb-page { border-width: 12px 12px 16px 30px; border-image-width: 12px 12px 16px 30px; }
     .nb-tape-top { top: -16px; }
     .nb-tape-bottom { bottom: -16px; }
 }
 @media (max-width: 599px) {
-    .nb-columns.nb-two { grid-template-columns: minmax(0, 1fr); }
-    /* One column: the question, which wants an answer, comes first */
-    .nb-work { order: -1; }
+    /* Room under the top tape, so it does not cover the end of the top note */
+    .nb-page { padding-top: 10px; }
+}
+@media (max-width: 599px), (max-height: 500px) {
+    .nb-tree { --nb-in: 14px; }
+    .nb-root { font-size: 16px; }
+    .nb-kids > li { padding-left: 12px; }
+    .nb-kids > li::before { width: 10px; }
+}
+@media (max-height: 500px) {
+    /* A landscape phone: the tree first, and one short line under each branch */
+    .nb-branch-sub { margin-top: 2px; white-space: nowrap; }
+    .nb-sub-more { display: none; }
+    .nb-tree-note { margin-bottom: 6px; padding: 2px 6px; }
+    .nb-tabs { margin-bottom: 6px; }
+}
+@media (max-width: 599px) {
+    /* One column: the branches stack, still hung off the one stem */
+    .nb-branches { grid-template-columns: minmax(0, 1fr); }
+    .nb-branches::before { display: none; }
+    /* Later branches hang off a stem that runs down the left from the root */
+    .nb-branches { margin-left: var(--nb-in); isolation: isolate; }
+    .nb-branch { margin-left: calc(-1 * var(--nb-in)); }
+    /* Clear of the stem, so no line crosses a word */
+    .nb-branch-sub { margin-left: calc(var(--nb-in) + 8px); }
+    .nb-branch:not(:first-child) { padding-top: 24px; }
+    .nb-branch:not(:first-child)::before { height: 24px; }
+    /* One piece of stem per branch, down to the next one's stub; none below the last */
+    .nb-branch:not(:last-child)::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--nb-in); width: 2px; z-index: -1; background: var(--nb-line); }
+    /* Pips go under the words, which keep the card's width */
+    .nb-tech { flex-wrap: wrap; row-gap: 4px; }
+    .nb-tech-text { flex-basis: calc(100% - 42px); }
+    .nb-heard .nb-tech-text { flex-basis: 100%; box-sizing: border-box; padding-left: 42px; }
+    .nb-pips { margin-left: 42px; }
 }

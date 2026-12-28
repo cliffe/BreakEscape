@@ -20,6 +20,8 @@ module BreakEscape
   # Graded endings (opt-in; absent = the all-or-nothing fed rule and no grade):
   #   accusation.fedAt                  the altar is fed once this many calls were wrong (wronged + standing + altar)
   #   accusation.grades                 [{ max:, id: }] in rising `max`, read by the finaleGlobals kind `grade`
+  #   accusation.noneStoppedGrade       a grade id: a night not fed in which no cultist was beaten takes this grade
+  #                                     whatever the mistakes. The score still reads the mistakes' grade.
   #
   # The record is `deduction.accusations[suspect] = { at, state: open|settled|lost|closed, result? }`. It is server-only:
   # the client case view lists only which members were accused. Everything here runs only for a `quests` case.
@@ -577,13 +579,26 @@ module BreakEscape
         when 'grade' then deduction_finale_grade(finale)
         when 'lost_ids' then Array(finale['lost']).join(',')
         when 'rite_stopped' then topic_finale_won?(finale)
+        when 'none_stopped' then topic_none_stopped?
         end
       end.compact
     end
 
-    # "fed", else the first `accusation.grades` entry whose `max` covers the mistakes, else the last. Never nil: a
-    # nil would drop the global from the write.
+    # The ending's grade (finaleGlobals kind `grade`): "fed", else `accusation.noneStoppedGrade` when it is set and no
+    # cultist was beaten, else the grade the mistakes give. Read only at the stamp. Never nil: a nil would drop the
+    # global from the write.
     def deduction_finale_grade(finale)
+      return 'fed' if finale['fed'] == true
+
+      none = deduction_accusation_config['noneStoppedGrade']
+      return none if none.is_a?(String) && !none.empty? && topic_none_stopped?
+
+      deduction_mistakes_grade(finale)
+    end
+
+    # "fed", else the first `accusation.grades` entry whose `max` covers the mistakes, else the last. The score reads
+    # this one (topic_finale_won?), so noneStoppedGrade changes the words of the ending and never the score.
+    def deduction_mistakes_grade(finale)
       return 'fed' if finale['fed'] == true
 
       grades = Array(deduction_accusation_config['grades']).grep(Hash)

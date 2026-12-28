@@ -518,6 +518,83 @@ module BreakEscape
       assert_equal [NKEM, ROSS, VALE].sort.join(','), globals(g)['lodge_lost_ids']
     end
 
+    # NG1: accusation.noneStoppedGrade and the finaleGlobals kind none_stopped. Fixture A has one cultist, so a night
+    # with nobody stopped leaves them standing: one mistake, two with an innocent knocked out as well.
+    NS_GLOBALS = { 'lodge_grade' => '', 'lodge_none' => false }.freeze
+    NONE_STOPPED = lambda do |grade = 'grim', fed_at = 4|
+      lambda do |ded, s|
+        acc = ded['accusation']
+        acc['fedAt'] = fed_at
+        acc['grades'] = [{ 'max' => 0, 'id' => 'clean' }, { 'max' => 1, 'id' => 'costly' }, { 'max' => 2, 'id' => 'rough' },
+                         { 'max' => 3, 'id' => 'grim' }]
+        acc['noneStoppedGrade'] = grade if grade
+        acc['finaleGlobals'] = (acc['finaleGlobals'] || {}).merge('lodge_grade' => 'grade', 'lodge_none' => 'none_stopped')
+        s['globalVariables'].merge!(NS_GLOBALS)
+      end
+    end
+
+    def ns_game(results = {}, grade: 'grim', fed_at: 4)
+      acc = results.transform_values { |r| { 'at' => 0, 'state' => 'settled', 'result' => r } }
+      game_for(mutate: NONE_STOPPED.call(grade, fed_at),
+               extra: { 'deduction' => { 'v' => 1, 'earned' => [], 'accusations' => acc },
+                        'globalVariables' => NS_GLOBALS.merge('pq_seal' => true) })
+    end
+
+    def ns_ending(game)
+      call(game, :go_below)
+      assert_response :ok
+      [finale(game)['mistakes'], globals(game).slice('lodge_grade', 'lodge_none')]
+    end
+
+    test 'noneStoppedGrade: nobody stopped takes that grade with one and two mistakes; without it, mistakes decide' do
+      assert_equal [1, { 'lodge_grade' => 'grim', 'lodge_none' => true }], ns_ending(ns_game)
+      assert_equal [2, { 'lodge_grade' => 'grim', 'lodge_none' => true }], ns_ending(ns_game({ ROSS => 'wronged' }))
+      assert_equal [1, { 'lodge_grade' => 'costly', 'lodge_none' => true }], ns_ending(ns_game(grade: nil))
+      assert_equal [2, { 'lodge_grade' => 'rough', 'lodge_none' => true }], ns_ending(ns_game({ ROSS => 'wronged' }, grade: nil))
+    end
+
+    test 'noneStoppedGrade: one stopped keeps the grade the mistakes give, with 0, 1 and 2 mistakes' do
+      assert_equal [0, { 'lodge_grade' => 'clean', 'lodge_none' => false }], ns_ending(ns_game({ VALE => 'beaten' }))
+      assert_equal [1, { 'lodge_grade' => 'costly', 'lodge_none' => false }], ns_ending(ns_game({ VALE => 'beaten', ROSS => 'wronged' }))
+      assert_equal [2, { 'lodge_grade' => 'rough', 'lodge_none' => false }],
+                   ns_ending(ns_game({ VALE => 'beaten', ROSS => 'wronged', NKEM => 'wronged' }))
+    end
+
+    test 'noneStoppedGrade: a fed night is graded fed' do
+      g = ns_game({ ROSS => 'wronged' }, fed_at: 2)
+      assert_equal [2, { 'lodge_grade' => 'fed', 'lodge_none' => true }], ns_ending(g)
+      assert_equal true, finale(g)['fed']
+    end
+
+    test 'none_stopped: the page never sees the answer before the finale, cannot write it, and the server value wins' do
+      none = ns_game
+      one = ns_game({ VALE => 'beaten' })
+      seen = [none, one].map do |g|
+        get scenario_game_url(g), as: :json
+        assert_response :success
+        assert_no_match(/noneStoppedGrade|none_stopped/, response.body)
+        put sync_state_game_url(g), params: { globalVariables: { 'lodge_none' => true, 'lodge_grade' => 'clean' } }, as: :json
+        [globals(g).slice('lodge_grade', 'lodge_none'), response.parsed_body.dig('serverGlobals')&.keys]
+      end
+      assert_equal 1, seen.uniq.size, 'the page sees the same before the finale whether or not anyone was stopped'
+      assert_equal NS_GLOBALS, seen.first.first, 'the page wrote neither'
+      assert_equal [1, { 'lodge_grade' => 'grim', 'lodge_none' => true }], ns_ending(none)
+      assert_equal [0, { 'lodge_grade' => 'clean', 'lodge_none' => false }], ns_ending(one)
+    end
+
+    test 'none_stopped: a reload during the ending changes nothing, and a later page write is refused' do
+      g = ns_game
+      ending = ns_ending(g)
+      stamped = finale(g)
+      get scenario_game_url(g), as: :json
+      assert_response :success
+      put sync_state_game_url(g), params: { globalVariables: { 'lodge_none' => false, 'lodge_grade' => 'clean' } }, as: :json
+      call(g, :go_below)
+      assert_response :ok
+      assert_equal ending, [finale(g)['mistakes'], globals(g).slice('lodge_grade', 'lodge_none')]
+      assert_equal stamped, finale(g)
+    end
+
     test 'report in is routed and listed with the other deduction actions' do
       assert_includes BreakEscape::GamesController.instance_method(:deduction_report_in).owner.name, 'GamesController'
       assert_equal '/break_escape/games/1/deduction/report_in'.sub('/break_escape', ''),
