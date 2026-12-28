@@ -1,7 +1,8 @@
-// A tap or E on an ordinary door that opens for the player walks him on through it, in the same action
-// (backlog 589). doors.js calls window.doorWalkBegin at the tap and window.doorWalkOpened once the door has
-// finished opening for a player; core/game.js builds both from systems/door-walk-in.js. No walk for an NPC's
-// open, an unlock with no tap, a newer move, a player out of reach, KO/frozen, or a minigame still up.
+// A tap or E on an ordinary door opens it and leaves the player where he stands, whatever its lock. Only a
+// tap past the door (the onward spot) walks him through and on. doors.js calls window.doorWalkBegin at the
+// tap and window.doorWalkOpened once the door has finished opening for a player; core/game.js builds both
+// from systems/door-walk-in.js. A tap past it is given up on an NPC's open, a newer move, a player out of
+// reach, KO/frozen, or a minigame.
 // doors.js, door-walk-in.js and path-doorways.js are loaded by data URL.
 // Run with: node test/js/door-walk-in.test.mjs
 import './helpers/phaser-alive-fs.mjs';
@@ -59,7 +60,6 @@ function world({ direction = 'north', player, locked = false, loaded = true } = 
     window.rooms = loaded ? { a: {}, b: {} } : { a: {} };
     window.loadRoom = async (r) => { window.rooms[r] = {}; };
     window.DISABLE_LOCKS = false;
-    window.__doorWalkInOff = false;
     window.roomPositions = {};
     window.gameScenario = { rooms: {} };
     window.doorGates = null;
@@ -78,10 +78,10 @@ function world({ direction = 'north', player, locked = false, loaded = true } = 
         busy: () => s.busy,
         minigameOpen: () => s.minigame,
         serial: () => s.serial,
-        walkingTo: () => s.walking,
-        disabled: () => window.__doorWalkInOff === true
+        walkingTo: () => s.walking
     });
-    window.doorWalkBegin = (d) => glue.begin(d);
+    s.onward = null;                                 // null: a tap on the door itself; a spot: a tap past it
+    window.doorWalkBegin = (d) => glue.begin(d, s.onward);
     window.doorWalkOpened = (d) => glue.opened(d);
     window.doorWalkCancel = () => glue.cancel();
     window.doorWalkOpening = (d) => glue.opening?.(d);
@@ -91,49 +91,59 @@ function world({ direction = 'north', player, locked = false, loaded = true } = 
     return s;
 }
 
+// A spot deep in the room beyond a door at (200,300)
+const FAR_SPOT = { north: { x: 200, y: 80 }, south: { x: 200, y: 520 }, east: { x: 420, y: 300 }, west: { x: 0, y: 300 } };
+// The same world, with his tap on a spot past the door rather than on the door
+function past(opts = {}) {
+    const s = world(opts);
+    s.onward = FAR_SPOT[opts.direction || 'north'];
+    return s;
+}
+
 // ---- unlocked doors -------------------------------------------------------------------------------------
 
-test('a tap on an unlocked door walks him through it, once the far room is there', async () => {
+test('a tap on an unlocked door opens it and leaves him where he stands', async () => {
     const s = world({ loaded: false });
     await handleDoorInteraction(s.door);
     await tick();
     assert.equal(s.door.doorProperties.open, true);
+    assert.deepEqual(s.moves, []);
+    assert.equal(s.glue.last(), 'stay');
+    assert.equal(s.glue.get(), null);
+});
+
+test('a tap past an unlocked door walks him through it, once the far room is there', async () => {
+    const s = past({ loaded: false });
+    await handleDoorInteraction(s.door);
+    await tick();
+    assert.equal(s.door.doorProperties.open, true);
     assert.equal(s.moves.length, 1);
+    s.glue.cancel();
 });
 
-test('north door: the walk ends 64 px past the doorway centre, on the far side from his feet', async () => {
-    const s = world({ direction: 'north' });
-    await handleDoorInteraction(s.door);
-    await tick();
-    assert.deepEqual(s.moves, [[200, 300 - 64]]);
-});
-
-test('south door: 64 px south of the centre when he comes from the north', async () => {
-    const s = world({ direction: 'south' });
-    await handleDoorInteraction(s.door);
-    await tick();
-    assert.deepEqual(s.moves, [[200, 300 + 64]]);
-});
-
-test('east door (centre 16 px east of the sprite): 48 px past it, on its row', async () => {
-    const s = world({ direction: 'east' });
-    await handleDoorInteraction(s.door);
-    await tick();
-    assert.deepEqual(s.moves, [[200 + 16 + 48, 300]]);
-});
-
-test('west door: 48 px west of its centre when he comes from the east', async () => {
-    const s = world({ direction: 'west' });
-    window.player.x = 230;
-    await handleDoorInteraction(s.door);
-    await tick();
-    assert.deepEqual(s.moves, [[200 - 16 - 48, 300]]);
-});
+for (const [what, direction, x, end] of [
+    ['north door: the walk through ends 64 px past the doorway centre', 'north', null, [200, 300 - 64]],
+    ['south door: 64 px south of the centre when he comes from the north', 'south', null, [200, 300 + 64]],
+    ['east door (centre 16 px east of the sprite): 48 px past it, on its row', 'east', null, [200 + 16 + 48, 300]],
+    ['west door: 48 px west of its centre when he comes from the east', 'west', 230, [200 - 16 - 48, 300]]
+]) {
+    test(`${what} (a tap past it); a tap on the door alone leaves him`, async () => {
+        for (const make of [world, past]) {
+            const s = make({ direction });
+            if (x !== null) window.player.x = x;
+            await handleDoorInteraction(s.door);
+            await tick();
+            assert.equal(s.door.doorProperties.open, true);
+            assert.deepEqual(s.moves, make === past ? [end] : []);
+            s.glue.cancel();
+        }
+    });
+}
 
 // ---- no walk ---------------------------------------------------------------------------------------------
 
 test('an NPC opening the door never walks the player (even with a tap pending on it)', async () => {
-    const s = world();
+    const s = past();
     s.door.doorProperties.locked = false;
     window.doorWalkBegin(s.door);
     assert.equal(openDoorForNpc(s.door, 'npc_1'), true);
@@ -151,7 +161,7 @@ test('an unlock with no tap at all (unlockDoor called straight, as an event or i
 });
 
 test('a tap that opened nothing (refused) does not leave a walk waiting for a later remote unlock', async () => {
-    const s = world({ locked: true });
+    const s = past({ locked: true });
     await handleDoorInteraction(s.door);                       // locked: the handler does nothing
     assert.ok(s.glue.get(), 'the tap is pending');
     s.glue.get().t -= walkIn.PENDING_MS + 1;                   // time passes with no open
@@ -161,7 +171,7 @@ test('a tap that opened nothing (refused) does not leave a walk waiting for a la
 });
 
 test('a newer move request after the tap stops the walk', async () => {
-    const s = world({ loaded: false });
+    const s = past({ loaded: false });
     window.loadRoom = async (r) => { await tick(20); window.rooms[r] = {}; };
     const p = handleDoorInteraction(s.door);
     await tick(2);
@@ -172,7 +182,7 @@ test('a newer move request after the tap stops the walk', async () => {
 });
 
 test('out of reach when the door finishes opening: no walk', async () => {
-    const s = world({ loaded: false });
+    const s = past({ loaded: false });
     window.loadRoom = async (r) => { await tick(20); window.rooms[r] = {}; };
     const p = handleDoorInteraction(s.door);
     window.player.y = 500;
@@ -181,7 +191,7 @@ test('out of reach when the door finishes opening: no walk', async () => {
 });
 
 test('knocked out, frozen or in a menu: no walk', async () => {
-    const s = world();
+    const s = past();
     s.busy = true;
     await handleDoorInteraction(s.door);
     await tick();
@@ -190,115 +200,52 @@ test('knocked out, frozen or in a menu: no walk', async () => {
 });
 
 test('a walk to that very point already under way is not restarted', async () => {
-    const s = world();
+    const s = past();
     s.walking = true;
     await handleDoorInteraction(s.door);
     await tick();
     assert.deepEqual(s.moves, []);
 });
 
-// ---- locked doors: key, PIN, lockpick -------------------------------------------------------------------
+// ---- locked doors, and the E key: the door opens and he stays -------------------------------------------
 
-test('a key (no minigame) opens a locked door and he walks through', async () => {
-    const s = world({ locked: true });
-    globalThis.__hooks.unlock = (d) => { d.doorProperties.locked = false; window.unlockDoor(d); };
-    await handleDoorInteraction(s.door);
-    await tick();
-    assert.equal(s.moves.length, 1);
+// How each lock opens the door, from the glue's side: at once (key), or under or after a minigame that has
+// bumped the move count (PIN, password, lockpick), or after a slow server check
+const panel = (s) => { s.minigame = true; s.serial++; };
+for (const [what, unlock] of [
+    ['a key', (s) => (d) => { d.doorProperties.locked = false; window.unlockDoor(d); }],
+    ['a PIN (opens under the panel, which then closes)', (s) => (d) => { panel(s); setTimeout(() => window.unlockDoor(d), 10); setTimeout(() => { s.minigame = false; }, 30); }],
+    ['a password (the panel stays up while he types, closes, then the door opens)', (s) => (d) => { panel(s); setTimeout(() => { s.minigame = false; window.unlockDoor(d); }, walkIn.WATCH_MS * 3); }],
+    ['a lockpick (a minigame longer than a watch tick)', (s) => (d) => { panel(s); setTimeout(() => { s.minigame = false; window.unlockDoor(d); }, walkIn.WATCH_MS * 3); }],
+    ['a server check (the door opens well after the panel closed)', (s) => (d) => { panel(s); setTimeout(() => { s.minigame = false; }, walkIn.WATCH_MS * 2); setTimeout(() => window.unlockDoor(d), walkIn.WATCH_MS * 4); }]
+]) {
+    test(`${what} opens a locked door and he stays where he is`, async () => {
+        const s = world({ locked: true });
+        globalThis.__hooks.unlock = unlock(s);
+        await handleDoorInteraction(s.door);
+        await tick(walkIn.WATCH_MS * 8);
+        assert.equal(s.door.doorProperties.open, true);
+        assert.deepEqual(s.moves, []);
+        assert.equal(s.glue.get(), null);
+        assert.equal(s.glue.carrying(), null);
+    });
+}
+
+test('the E key uses a door through handleDoorInteraction, as a tap does, so it leaves him too', () => {
+    const interactions = readFileSync(join(js, 'systems/interactions.js'), 'utf8');
+    assert.match(interactions, /if \(best\.kind === 'door'\) handleDoorInteraction\(best\.target\);/);
 });
 
-test('a minigame unlock: no walk under the panel, one walk after it closes', async () => {
-    const s = world({ locked: true });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };   // the PIN pad opens and stops his walk
-    await handleDoorInteraction(s.door);
-    await tick();
-    assert.deepEqual(s.moves, []);
-    window.unlockDoor(s.door);                                // solved: the door opens under the panel
-    await tick();
-    assert.deepEqual(s.moves, [], 'still under the minigame');
-    s.minigame = false;                                       // the panel closes (closing is not a move request)
-    await tick(walkIn.WATCH_MS * 3);
-    assert.equal(s.moves.length, 1);
-    assert.equal(s.glue.get(), null);
-});
-
-test('a minigame that closes before the door opens still walks him (minigame close, then the server check)', async () => {
-    const s = world({ locked: true });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    s.minigame = false;
-    await tick(walkIn.WATCH_MS * 2);
-    window.unlockDoor(s.door);
-    await tick();
-    assert.equal(s.moves.length, 1);
-});
-
-test('a slow server check: the door opens 5 s after the minigame closed, and he still walks', async () => {
-    const s = world({ locked: true });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    s.minigame = false;
-    await tick(walkIn.WATCH_MS * 2);
-    const realNow = Date.now;
-    Date.now = () => realNow() + 5000;                        // the unlock request is still in flight
-    try {
-        await tick(walkIn.WATCH_MS * 4);
-        window.unlockDoor(s.door);
-        await tick();
-    } finally { Date.now = realNow; }
-    assert.equal(s.moves.length, 1);
-});
-
-test('a move made after the minigame closed, before the door opens, stops the walk', async () => {
-    const s = world({ locked: true });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    s.minigame = false;
-    await tick(walkIn.WATCH_MS * 2);
-    s.serial++;
-    window.unlockDoor(s.door);
-    await tick();
-    assert.deepEqual(s.moves, []);
-});
-
-test('a minigame that never closes: the wait runs out and nothing walks', async () => {
-    const s = world({ locked: true });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    let t = 0;
-    const realNow = Date.now;
-    Date.now = () => realNow() + t;
-    try {
-        window.unlockDoor(s.door);
-        await tick();
-        t = walkIn.MINIGAME_WAIT_MS + 500;
-        await tick(walkIn.WATCH_MS * 3);
-        s.minigame = false;
-        await tick(walkIn.WATCH_MS * 3);
-    } finally { Date.now = realNow; }
-    assert.deepEqual(s.moves, []);
-    assert.equal(s.glue.get(), null);
-});
-
-test('a cancelled minigame, then a remote unlock later: no walk', async () => {
-    const s = world({ locked: true });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    s.minigame = false;                                       // cancelled, door still locked
-    await tick(walkIn.WATCH_MS * 2);
-    const realNow = Date.now;
-    Date.now = () => realNow() + walkIn.AFTER_MINIGAME_MS + 1000;
-    try {
-        await tick(walkIn.WATCH_MS * 4);
-        window.unlockDoor(s.door);
-        await tick();
-    } finally { Date.now = realNow; }
-    assert.deepEqual(s.moves, []);
+test('a quick second tap past the door, while his tap on it is still opening, walks him through', async () => {
+    const s = world({ loaded: false });
+    window.loadRoom = async (r) => { await tick(20); window.rooms[r] = {}; };
+    const p = handleDoorInteraction(s.door);
+    await tick(2);
+    assert.equal(s.glue.retarget(s.door, FAR_SPOT.north, 1000), true);
+    await p; await tick(40);
+    assert.deepEqual(s.moves, [[200, 300 - 64]]);
+    assert.ok(s.glue.carrying(), 'and then on to the spot');
+    s.glue.cancel();
 });
 
 
@@ -311,7 +258,7 @@ Date.now = () => realNow() + skew;
 test.beforeEach(() => { skew = 0; });
 
 test('a refused tap, a walk to a guard and a conversation minigame, then the guard props the door: no walk', async () => {
-    const s = world({ locked: true });
+    const s = past({ locked: true });
     await handleDoorInteraction(s.door);                      // refused: the door stays locked, nothing opens
     skew = 3000; s.serial += 2;                               // he walks off (a tap) and talks (the chat bumps the serial)
     s.minigame = true;
@@ -327,7 +274,7 @@ test('a refused tap, a walk to a guard and a conversation minigame, then the gua
 });
 
 test('a refused tap, then any prop opening of that sprite (no minigame) while he has moved: no walk', async () => {
-    const s = world({ locked: true });
+    const s = past({ locked: true });
     await handleDoorInteraction(s.door);
     s.serial++;                                               // he walked away
     skew = 5000;
@@ -339,7 +286,7 @@ test('a refused tap, then any prop opening of that sprite (no minigame) while he
 });
 
 test('a refused tap, then a workaround open with him standing still: still no walk', async () => {
-    const s = world({ locked: true });
+    const s = past({ locked: true });
     await handleDoorInteraction(s.door);
     skew = 5000;
     window.rooms.a.doorSprites = [s.door];
@@ -348,74 +295,11 @@ test('a refused tap, then a workaround open with him standing still: still no wa
     assert.deepEqual(s.moves, []);
 });
 
-test('the tap\'s own minigame is allowed to bump the serial once; a later conversation is not his unlock', async () => {
-    const s = world({ locked: true });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    assert.ok(s.glue.get(), 'kept: the first sighting is one bump and inside a second');
-    s.minigame = false;
-});
+// ---- the test bridge ----------------------------------------------------------------------------------------
 
-test('a slow open: the far room takes 6 s to load after the minigame closed, and he still walks', async () => {
-    const s = world({ locked: true, loaded: false });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    s.minigame = false;
-    await tick(walkIn.WATCH_MS * 2);
-    window.loadRoom = async (r) => {
-        await tick(walkIn.WATCH_MS * 3);                      // the watch runs while the room loads
-        skew += 6000;
-        await tick(walkIn.WATCH_MS * 3);
-        window.rooms[r] = {};
-    };
-    window.unlockDoor(s.door);
-    await tick(walkIn.WATCH_MS * 10);
-    assert.equal(s.door.doorProperties.open, true);
-    assert.equal(s.moves.length, 1);
-});
-
-test('a slow open does not hide a move he made while the room loaded', async () => {
-    const s = world({ locked: true, loaded: false });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    s.minigame = false;
-    await tick(walkIn.WATCH_MS * 2);
-    window.loadRoom = async (r) => { await tick(walkIn.WATCH_MS * 3); s.serial++; skew += 6000; window.rooms[r] = {}; };
-    window.unlockDoor(s.door);
-    await tick(walkIn.WATCH_MS * 8);
-    assert.deepEqual(s.moves, []);
-});
-
-test('a tap made in the tick right after the minigame closed cancels the walk', async () => {
-    const s = world({ locked: true });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    window.unlockDoor(s.door);                                // opens under the panel: waits for it to close
-    await tick(walkIn.WATCH_MS * 2);
-    s.minigame = false; s.serial++;                           // closes, and he taps at once, before the next tick
-    await tick(walkIn.WATCH_MS * 3);
-    assert.deepEqual(s.moves, []);
-});
-
-// ---- the test bridge's switch (window.__test.doors.walkIn) ------------------------------------------------
-
-test('with the walk-in switched off a tap opens the door and walks nobody; switched on again it walks', async () => {
-    const s = world();
-    window.__doorWalkInOff = true;                            // __test.doors.walkIn(false)
-    await handleDoorInteraction(s.door);
-    await tick();
-    assert.equal(s.door.doorProperties.open, true);
-    assert.deepEqual(s.moves, []);
-    assert.equal(s.glue.get(), null);
-    const s2 = world();                                       // a second door; the switch is back on
-    window.__doorWalkInOff = false;                           // __test.doors.walkIn(true)
-    await handleDoorInteraction(s2.door);
-    await tick();
-    assert.equal(s2.moves.length, 1);
+test('the test bridge has no walk-in switch: staying at the door is what a tap does', () => {
+    const bridge = readFileSync(join(js, 'systems/test-bridge/index.js'), 'utf8');
+    assert.doesNotMatch(bridge, /__doorWalkInOff/);
 });
 
 test.after(() => { Date.now = realNow; });
@@ -637,15 +521,15 @@ for (const [what, spoil] of [
     });
 }
 
-test('onward object: a newer scene tap before the open: the door is still walked through, the object is not used', () => {
+test('onward object: a newer scene tap before the open: the door opens and he stays, the object is not used', () => {
     const s = onwardWorld({}, OBJ_SPOT);
     s.glue.begin(s.door, OBJ_SPOT);
     s.glue.dropOnward();
     assert.equal(s.glue.get().onward, null);
-    assert.equal(s.glue.opened(s.door), true);
-    assert.deepEqual(s.moves, [through]);
+    assert.equal(s.glue.opened(s.door), false);
+    assert.deepEqual(s.moves, []);
+    assert.equal(s.glue.last(), 'stay');
     assert.equal(s.glue.carrying(), null);
-    s.glue.cancel();
 });
 
 test('onward object: a refused open leaves nothing pending', () => {
@@ -682,7 +566,7 @@ for (const [what, closeFirst] of [['closed before', true], ['still up when', fal
         skew += walkIn.ONWARD_START_MS + 1;
         await AFTER_START();
         assert.deepEqual(s.moves, []);
-        assert.equal(s.glue.last(), 'other-minigame');
+        assert.equal(s.glue.last(), 'minigame');
     });
 }
 
@@ -698,6 +582,7 @@ function twinWorld(direction = 'north') {
     const far = mk({ north: 'south', south: 'north', east: 'west', west: 'east' }[direction], { roomId: 'b', connectedRoom: 'a' });
     for (const d of [own, far]) d.destroy = function () { this.gone = true; this.active = false; };
     window.rooms = { a: { doorSprites: [own] }, b: { doorSprites: [far] } };
+    s.onward = FAR_SPOT[direction];
     return Object.assign(s, { own, far, asked });
 }
 
@@ -711,6 +596,19 @@ for (const direction of ['north', 'south', 'east', 'west']) {
         await tick();
         assert.equal(s.far.doorProperties.open, true);
         assert.equal(s.moves.length, 1);
+        s.glue.cancel();
+    });
+
+    test(`twin sprites, ${direction}: a tap on the doorway alone leaves him`, async () => {
+        const s = twinWorld(direction);
+        s.onward = null;
+        await handleDoorInteraction(s.far);
+        await handleDoorInteraction(s.own);
+        window.unlockDoor(s.asked[0]);
+        await tick();
+        assert.equal(s.far.doorProperties.open, true);
+        assert.deepEqual(s.moves, []);
+        assert.equal(s.glue.last(), 'stay');
     });
 }
 
@@ -820,7 +718,7 @@ test('a stale tap past a door (failed open, no cancel) does not mark a later pla
         s.glue.opening(s.door);                       // the open then fails without a cancel
         s.clock.t += stale ? walkIn.PENDING_MS : 500;
         s.glue.begin(s.door);
-        assert.equal(s.glue.get().ground, !stale);
+        assert.equal(s.glue.get().onward, null);
         s.glue.cancel();
     }
 });
@@ -838,7 +736,7 @@ test('heading: the tapped thing while the door opens and he walks through; not a
     assert.equal(s.glue.heading(), null, 'a move before the open');
     s = fresh();
     s.glue.opening(s.door);
-    s.clock.t += walkIn.AFTER_MINIGAME_MS;
+    s.clock.t += walkIn.HEADING_MS;
     assert.equal(s.glue.heading(), null, 'the open failed');
     s = fresh();
     s.glue.cancel();

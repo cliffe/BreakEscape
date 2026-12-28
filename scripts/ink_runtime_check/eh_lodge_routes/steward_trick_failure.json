@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "steward: a lost roll costs 20, she keeps the ticket, no page, the option is gone"
+   "note": "steward: a lost roll costs 20, she keeps the ticket, no help, the option is gone"
   },
   {
    "set": {
@@ -21,16 +21,16 @@
   },
   {
    "said": [
-    "Delphine can fetch her own bag",
+    "Nice try, love. That ticket stays with me",
     "pins it to the board"
    ],
    "notSaid": [
-    "pass the bag back for Delphine to collect"
+    "puts the bag by her chair"
    ]
   },
   {
    "noFacts": [
-    "lodge_oduya_o"
+    "lodge_ask_ded_l_hargreaves"
    ]
   },
   {

@@ -3980,6 +3980,9 @@ module ValidateSocial
       issues
     end
 
+    # Credits themes that show no footer ticker, so the ticker rule does not apply to them
+    TICKERLESS_THEMES = %w[cyber eldritch].freeze
+
     # (h) a strict or costly case shows no victory words on its ending
     def self.dl9_headers(d)
       issues = []
@@ -3997,12 +4000,12 @@ module ValidateSocial
 
         issues << err("DL9: music entry on '#{e['trigger']}' needs a headerText without COMPLETE or SUCCESS")
       end
-      return issues if credits.empty? || d.json['creditsTheme'] == 'cyber'
+      return issues if credits.empty? || TICKERLESS_THEMES.include?(d.json['creditsTheme'])
 
       ticker = d.json.dig('creditsOverlay', 'ticker')
       lines = strings(ticker.is_a?(Array) ? ticker : [ticker])
       if lines.empty? || lines.any? { |l| l.match?(/\b(?:COMPLETE|SUCCESS|WELL PLAYED)/i) }
-        issues << err("DL9: the credits need a creditsOverlay.ticker without COMPLETE, SUCCESS or WELL PLAYED (or creditsTheme 'cyber')")
+        issues << err("DL9: the credits need a creditsOverlay.ticker without COMPLETE, SUCCESS or WELL PLAYED (or creditsTheme 'cyber' or 'eldritch')")
       end
       issues
     end

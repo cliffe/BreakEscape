@@ -958,6 +958,16 @@ export const ART_SETS = {
             image('room_eh04_lab_hut', 'art_holding/eh04/rooms/room_eh04_lab_hut.png'),
         ],
     },
+    // outdoor.surround engine test: script-drawn placeholders (tools/make_surround_placeholders.py), loaded when a
+    // room's outdoor.surround names one of them
+    test_outdoor_surround: {
+        note: 'outdoor.surround placeholders; gallery scenarios/test_outdoor_surround',
+        files: [
+            image('test_surround_far', 'art_holding/test_surround/test_surround_far.png'),
+            image('test_surround_mid', 'art_holding/test_surround/test_surround_mid.png'),
+            image('test_surround_near', 'art_holding/test_surround/test_surround_near.png'),
+        ],
+    },
 };
 
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
@@ -1008,6 +1018,9 @@ function collectRoom(room, out) {
     }
     collectItems(room.objects, out.sprites);
     if (Array.isArray(room.npcs)) for (const n of room.npcs) collectItems(n?.itemsHeld, out.sprites);
+    // outdoor.surround scenery: each layer's image key triggers the set that registers it
+    const surround = room.outdoor?.surround;
+    if (Array.isArray(surround)) for (const e of surround) if (typeof e?.image === 'string' && e.image) out.sprites.add(e.image);
     return out;
 }
 

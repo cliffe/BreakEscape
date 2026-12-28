@@ -14,7 +14,7 @@
   {
    "talk": "handler",
    "picks": [
-    "How does the tide work"
+    "The tide?"
    ]
   },
   {
@@ -42,7 +42,7 @@
   {
    "talk": "handler",
    "picks": [
-    "How does the tide work"
+    "The tide?"
    ]
   },
   {
@@ -53,14 +53,14 @@
     "So does an errand for an honest member",
     "It stops moving when you go below",
     "the gauge is the difficulty setting",
-    "[choice] How does the tide work"
+    "[choice] The tide?"
    ]
   },
   {
    "talk": "handler",
    "reload": "page",
    "picks": [
-    "How does the tide work"
+    "The tide?"
    ]
   },
   {
@@ -80,7 +80,7 @@
    "talk": "handler",
    "reload": "page",
    "picks": [
-    "How does the tide work"
+    "The tide?"
    ]
   },
   {
@@ -100,7 +100,7 @@
   },
   {
    "notSaid": [
-    "[choice] How does the tide work"
+    "[choice] The tide?"
    ]
   }
  ]

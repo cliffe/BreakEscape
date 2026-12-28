@@ -2,7 +2,8 @@
 // manifestation rows, staged finale, per-stage Dreamer fights) went with the fixed solution; this file reads the lodge's
 // own `doom` block and runs the real doom model (doom-model.js) over the pq sources:
 //   revealed_<s> +20 (you helped a cultist), helped_<s> -8 (you helped an innocent), beat_<s> -12 (you beat a cultist),
-//   wronged_<s> +25 (a wrong knock-out), lost_fight +5 up to three times (+15), word_out +3.
+//   wronged_<s> +25 (a wrong knock-out), lost_fight +5 up to three times (+15), caught -4 up to twice (a member proved
+//   before the fight), seen_fight +3 up to three times (a fight or shot a bystander saw).
 // Marks: stirs 50, robes 70, rite 100 (the rite offer). Run with: node test/js/lodge-tide-sim.test.mjs
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
@@ -44,18 +45,19 @@ function minutes(run, n) {
     run.crossed.push(...tick(config, run.state, t, { globals: run.globals }).newlyCrossed);
     for (let i = 0; i < n; i++) { t += 60000; run.crossed.push(...tick(config, run.state, t, { globals: run.globals }).newlyCrossed); }
 }
-// Play helped cultists, helped innocents, beaten cultists, wrong knock-outs, lost fights and word_out, in the order given.
-function play({ revealed = 0, helped = 0, beaten = 0, wrong = 0, lost = 0, word = false, min = 0, order = ['revealed', 'wrong', 'lost', 'helped', 'beaten'] }) {
+// Play helped cultists, helped innocents, beaten cultists, wrong knock-outs, lost fights, early catches and seen fights.
+function play({ revealed = 0, helped = 0, beaten = 0, wrong = 0, lost = 0, caught = 0, seen = 0, min = 0, order = ['revealed', 'wrong', 'lost', 'seen', 'helped', 'beaten', 'caught'] }) {
     const run = newRun();
     if (min) minutes(run, min);
-    const counts = { revealed, helped, beaten, wrong, lost };
+    const counts = { revealed, helped, beaten, wrong, lost, caught, seen };
     const name = { revealed: 'revealed_ded_l_', helped: 'helped_ded_l_', beaten: 'beat_ded_l_', wrong: 'wronged_ded_l_' };
-    let i = 0, lostSends = 0;
+    let i = 0, lostSends = 0, seenSends = 0;
     for (const kind of order) for (let k = 0; k < counts[kind]; k++) {
         if (kind === 'lost') apply(run, 'lost_fight', ++lostSends);
+        else if (kind === 'seen') apply(run, 'seen_fight', ++seenSends);
+        else if (kind === 'caught') apply(run, 'caught'); // server-run: no send count
         else apply(run, name[kind] + SUSPECTS[i++ % SUSPECTS.length], 1);
     }
-    if (word) apply(run, 'word_out', 1);
     return run;
 }
 
@@ -69,11 +71,15 @@ test('the doom block is the pq one: start, marks, drift, and one set of four sou
         assert.deepEqual([a('revealed'), a('helped'), a('beat'), a('wronged')], [20, -8, -12, 25], s);
     }
     assert.deepEqual({ amount: doom.sources.lost_fight.amount, repeat: doom.sources.lost_fight.repeat }, { amount: 5, repeat: 3 });
-    assert.equal(doom.sources.word_out.amount, 3);
+    const tuple = (id) => [doom.sources[id]?.amount, doom.sources[id]?.repeat];
+    assert.deepEqual(tuple('caught'), [-4, 2]);
+    assert.deepEqual(tuple('seen_fight'), [3, 3]);
+    assert.equal(doom.witness.source, 'seen_fight');
+    assert.equal(sc.social.deduction.topicClues.earlyCatch.doomSource, 'caught');
 });
 
-test('the old doom sources are gone: no wrong_call, vouched, right_call or right_clear', () => {
-    for (const old of ['wrong_call', 'vouched', 'right_call', 'right_clear']) assert.equal(doom.sources[old], undefined, old);
+test('the old doom sources are gone: no wrong_call, vouched, right_call, right_clear or word_out', () => {
+    for (const old of ['wrong_call', 'vouched', 'right_call', 'right_clear', 'word_out']) assert.equal(doom.sources[old], undefined, old);
 });
 
 test('no cultist helped, nothing wrong: the tide stays under the first mark however long the player takes (drift stops at 35)', () => {
@@ -137,8 +143,8 @@ test('lost fights are capped at three: +15 in all, however often the player lose
     assert.deepEqual(many.crossed, []);
 });
 
-test('worst reachable run: two cultists helped, two wrong knock-outs, three lost fights and word_out reaches the rite offer once, and the level clamps at 100', () => {
-    const run = play({ revealed: 2, wrong: 2, lost: 3, word: true, min: 60 });
+test('worst reachable run: two cultists helped, two wrong knock-outs, three lost fights and three seen fights reaches the rite offer once, and the level clamps at 100', () => {
+    const run = play({ revealed: 2, wrong: 2, lost: 3, seen: 3, min: 60 });
     assert.equal(level(run), 100);
     assert.equal(run.crossed.filter((c) => c === 'rite').length, 1, 'the rite is offered once');
     // the rite mark opens the rite (open_rite), and that is the only action on any mark
@@ -163,7 +169,41 @@ test('a source is applied once per (source, repeat): the same suspect cannot be 
     assert.equal(level(run), START + 20);
 });
 
-test('server-only sources: the browser may send word_out and nothing else (the tide cannot be edited from the client)', () => {
-    const clientWritable = sc.triggers.flatMap((t) => (t.actions || []).filter((a) => a.type === 'doom_add').map((a) => a.source));
-    for (const s of clientWritable) assert.equal(s, 'word_out', `a client trigger names ${s}`);
+test('server-only sources: the browser may send seen_fight and nothing else a list or route applies', () => {
+    const clientWritable = (sc.triggers || []).flatMap((t) => (t.actions || []).filter((a) => a.type === 'doom_add').map((a) => a.source));
+    assert.deepEqual(clientWritable, [], 'no client trigger adds to the tide');
+    assert.equal(doom.witness.source, 'seen_fight');
+});
+
+test('early catch: -4 once per member proved, twice at most', () => {
+    assert.equal(level(play({ caught: 1 })), START - 4);
+    assert.equal(level(play({ caught: 3 })), START - 8, 'a third adds nothing');
+});
+
+test('seen fights are capped at three: +9 in all', () => {
+    assert.equal(level(play({ seen: 1 })), START + 3);
+    assert.equal(level(play({ seen: 10 })), START + 9);
+});
+
+// Whole nights, each with 45 minutes of drift first. "In the open" adds one seen_fight per fight.
+const NIGHTS = [
+    ['clean: two innocents helped, two cultists beaten', { helped: 2, beaten: 2 }, 0],
+    ['one early catch: one beaten on proof, one innocent helped', { beaten: 1, caught: 1, helped: 1 }, 11],
+    ['two mistakes: two wrong knock-outs', { wrong: 2 }, 85],
+    ['two mistakes: two cultists helped', { revealed: 2 }, 75],
+    ['two mistakes: one wrong knock-out, one cultist helped', { wrong: 1, revealed: 1 }, 80],
+    ['two members fought in the open, both innocent', { wrong: 2, seen: 2 }, 91],
+    ['two members fought in the open, both cultists', { beaten: 2, seen: 2 }, 17],
+    ['two innocents fought in the open, two fights lost', { wrong: 2, seen: 2, lost: 2 }, 100],
+    ['early catch, then two wrong knock-outs', { beaten: 1, caught: 1, wrong: 2, order: ['beaten', 'caught', 'wrong'] }, 69],
+];
+
+test('whole nights: where the tide ends', () => {
+    const rows = NIGHTS.map(([night, events]) => {
+        const run = play({ ...events, min: 45 });
+        const mark = ['rite', 'robes', 'stirs'].find((m) => run.crossed.includes(m)) || 'none';
+        return { night, tide: level(run), feet: (level(run) * doom.display.scale).toFixed(1), 'highest mark': mark };
+    });
+    console.table(rows);
+    assert.deepEqual(rows.map((r) => r.tide), NIGHTS.map((n) => n[2]));
 });

@@ -153,9 +153,23 @@ export function objectOf(ix, route, cell) {
     }
     switch (route.via) {
     case 'npc': return `npc:${route.id}`;
+    // A relic errand is that member's talk: the same person, and closed with them.
+    case 'favour': return `npc:${route.id}`;
+    // A log pick: the same log on several terminals, one pick a game, so it is one object however it is read.
+    case 'ops': {
+        if (!ix.sc.social.deduction?.topicClues?.readers?.[route.id]) throw new Error(`ops route ${route.id}: no topicClues reader of that id (a network finding is not modelled)`);
+        return `log:${route.id}`;
+    }
     case 'osint': {
         const os = ((ix.sc.rooms[route.room] || {}).objects || []).filter((x) => x.type === 'osint-workstation');
-        if (!os.length) throw new Error(`osint route in ${route.room}: no osint-workstation there`);
+        if (!os.length) {
+            // A profile page on a web site, read in any browser: the page is the object.
+            for (const site of ix.sc.social.osint?.sites || []) {
+                const pr = (site.profiles || []).find((x) => JSON.stringify(x).includes(`"${cell.id}"`));
+                if (pr) return `site:${site.id}.${pr.person}`;
+            }
+            throw new Error(`osint route in ${route.room}: no osint-workstation there and no site profile gives ${cell.id}`);
+        }
         if (os.length > 1) throw new Error(`osint route in ${route.room}: ${os.length} osint-workstations (${os.map((x) => x.id)}); the route cannot say which`);
         return os[0].id;
     }
@@ -247,6 +261,7 @@ function closedBySet(route) {
 
 export function routeClosed(ix, route, cell, hand) {
     if (closedBySet(route).some((g) => hand.globals.has(g))) return true;
+    if (route.via === 'favour') return hand.cold.has(route.id);
     if (route.via === 'npc') {
         if (hand.cold.has(route.id)) return true;
         if (hand.refused.has(`${route.id}|${routeKind(ix, route, cell)}`)) return true;
@@ -506,7 +521,7 @@ export function contradictable(ix, D, item, hand) {
 // ---- Payoff --------------------------------------------------------------------------------------------------
 
 export function routeCost(ix, route, cell) {
-    if (route.via === 'npc') return 1;
+    if (route.via === 'npc' || route.via === 'favour' || route.via === 'ops') return 1;
     if (route.via === 'object') return 0;
     if (route.via === 'osint') return 1;
     let cost = 0;

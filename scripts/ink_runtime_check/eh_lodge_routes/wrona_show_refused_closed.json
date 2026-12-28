@@ -1,0 +1,11 @@
+{"steps":[
+ {"note":"wrona: once a show-me push has been refused, show-me is not offered again; Ask about stays"},
+ {"set":{"ded_l_wrona_influence":-10,"lodge_push_wrona_show":100}},
+ {"talk":"wrona","knot":"hub","picks":["pipe tin","Ask anyway"]},
+ {"said":["please do not ask me again"]},
+ {"expect":{"ded_l_wrona_show_refused":true}},
+ {"noFacts":["lodge_ask_ded_l_wrona"]},
+ {"talk":"wrona","knot":"hub","picks":[]},
+ {"said":["[choice] Ask about..."],"notSaid":["[choice] Can I see your pipe tin?"]},
+ {"maxRun":9}
+]}

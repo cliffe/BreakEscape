@@ -1,10 +1,8 @@
-// A tap on a gate door from inside its secured room (the eh_lodge porch door into the foyer) opens
-// the gate for one hold window and then WALKS the player through it, as a single tap. Before this the
-// tap only opened the gate and left him standing there (the hold ran out and the next tap only re-opened
-// it), so the first door of Eldritch Hacker refused a plain tap.
-// doors.js asks window.walkThroughOpenedGate(sprite) after an 'exit' or 'leave' outcome; game.js turns
-// that into doorGates.walkThroughTarget + movePlayerToPoint. A player outside a barring gate is refused
-// and never walked. Run with: node test/js/door-gates-exit-walk-through.test.mjs
+// A tap on a gate door from inside its secured room (the eh_lodge porch door into the foyer). On a shut
+// gate it opens it for one player hold window and leaves him where he stands; on the open gate it walks
+// him through. doors.js asks window.walkThroughOpenedGate(sprite) after a 'leave' outcome only; game.js
+// turns that into doorGates.walkThroughTarget + movePlayerToPoint. A player outside a barring gate is
+// refused and never walked. Run with: node test/js/door-gates-exit-walk-through.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -64,11 +62,13 @@ function setup(room, player) {
     return { gates, g: gates.groupsFor('porch')[0], foyerSide, porchSide, walked };
 }
 
-test('inside the porch, a tap on the shut door opens it and walks him through', async () => {
+test('inside the porch, a tap on the shut door opens it and he stays; a tap on the open door walks him', async () => {
     const s = setup('porch', { x: 100, y: 130 });
     await handleDoorInteraction(s.porchSide);
     assert.equal(s.g.open, true, 'the gate is open');
-    assert.deepEqual(s.walked, [s.porchSide], 'and the tap walks him on through it');
+    assert.deepEqual(s.walked, [], 'and he stays where he is');
+    await handleDoorInteraction(s.porchSide);
+    assert.deepEqual(s.walked, [s.porchSide], 'the second tap walks him through');
     const t = s.gates.walkThroughTarget(s.porchSide, { x: 100, y: 130 });
     assert.ok(t && t.y < s.g.cy, 'the target is on the far (foyer) side of the doorway');
 });

@@ -3,7 +3,7 @@
 // first as the narrator, afterwards, over two pictures; then in person, on the quay.
 // Eleven spoken lines and one choice. The key is never put into words here: when this chat
 // closes, a mapping on conversation_closed opens the real casebook with the key showing
-// (openKey), so the player sees this game's own key, whatever its rule. "The four signs" is
+// (openKey), so the player sees this game's own key, whatever its rule. "The key" is
 // the board's key heading (social.deduction strings.keyHeading); "casebook" is the HUD button's label.
 // ENTROPY is named because SAFETYNET's file names it (the Mission Brief, the turn call); the turn call
 // later says its only part was a sale, so the narration calls it "the least strange thing", not "nothing to do with it".
@@ -36,6 +36,6 @@ At nine-thirteen the tide bell rang, and my sensor saw the vestry door open.
 - Our research turned up the signs that give them away. Check what you find on each member against them.
 Open your casebook any time to see what clues you've found.
 The foyer's north, through the porch. That door bolts behind you, so look around out here first.
-As far as they know, you're hoping to join. Here's the key: the four signs. Read them, then go and be charming.
+As far as they know, you're hoping to join. Here's the key. Read it, then go and be charming.
 # set_global:ded_l_opening_done:true # set_global:eh_briefing_done:true # set_global:lodge_evening_started:true # exit_conversation
 -> END

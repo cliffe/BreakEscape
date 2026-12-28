@@ -318,7 +318,7 @@ for (const flag of ['ded_l_steward_down', 'tide_deep_up']) {
 }
 
 // ---- finale ----
-for (const flag of ['pq_finale', 'pq_all_revealed', 'doom_threshold_rite', 'pq_seal', 'pq_last_bell',
+for (const flag of ['pq_finale', 'doom_threshold_rite', 'pq_seal', 'pq_last_bell',
     'pq_wrong_ko_finale', 'lodge_gone_below', 'deduction_closed']) {
     test(`${flag} before the call: no ring, the desk line`, async () => {
         const g = await load();
