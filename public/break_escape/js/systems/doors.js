@@ -893,7 +893,8 @@ function prefersReducedMotion() {
 
 /**
  * "through" only, per frame (core/game.js update): the wall-top strip and the wall cut of every sloped doorway ease to
- * DoorStyles.CROSSING_FADE_ALPHA while the player or an NPC is in its crossing, and back once it is clear. Without
+ * DoorStyles.CROSSING_FADE_ALPHA while the doorway is open and the player or an NPC is in its crossing, and back once
+ * it is clear or shut. Without
  * the key it returns before any work. npcSprites is a function giving the NPC sprites, called only past that check.
  * Parts are written only while shown (showCutIfPainted sets 1 or 0; the next frame puts k back).
  */
@@ -916,7 +917,7 @@ export function updateSideWallThrough(now, npcSprites = null) {
             for (const s of npcs || []) bodies.push(crossingBody(s));
             bodies = bodies.filter(Boolean);
         }
-        const target = shown.length && ds.crossingOccupied(d, bodies) ? ds.CROSSING_FADE_ALPHA : 1;
+        const target = shown.length && openedDoorways.has(key) && ds.crossingOccupied(d, bodies) ? ds.CROSSING_FADE_ALPHA : 1;
         const before = crossingFade.get(key) ?? 1;
         if (before >= 1 && target === 1) continue;
         const k = ds.stepCrossingFade(before, target, dt, reduced);

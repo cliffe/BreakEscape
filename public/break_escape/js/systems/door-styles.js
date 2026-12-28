@@ -398,7 +398,7 @@ export function sideDoorwayThrough(scenario) {
 }
 
 /**
- * "through" only: the crossing fade. While a figure stands in an open or shut sloped doorway, the parts drawn over
+ * "through" only: the crossing fade. While a figure stands in an open sloped doorway, the parts drawn over
  * figures there (the wall-top strip and the wall cut) ease to CROSSING_FADE_ALPHA, so the figure stays readable under
  * a see-through cap for the whole crossing, either way. Timing as behind-wall-fade.js: out in 150 ms, back in 200 ms.
  */

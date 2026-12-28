@@ -2291,10 +2291,12 @@ test('through gate: an open interrupted by a close, and a close by an open, leav
 // ---- "through": the crossing fade (updateSideWallThrough) ----
 const bodyAt = (x, feetY, extra = {}) => ({ visible: true, active: true, body: { x: x - 9, y: feetY - 10, width: 18, height: 10 }, ...extra });
 function crossingWorld(...args) {
+    delete window.doorGates; // openSides must open, not ask a gate left by an earlier test
     const w = buildWorld(PAIR, ['a', 'b'], 'sd2', keyed(args.length ? args[0] : 'through'));
     buildBoth();
     const [parts] = [...doors.doorwayStyleParts.values()];
     const door = sides('a')[0];
+    openSides('a');
     window.player = bodyAt(door.x - 200, door.y);
     window.matchMedia = undefined;
     return { w, parts, door };
@@ -2337,6 +2339,24 @@ test('through crossing: an NPC in the doorway fades it too; a hidden NPC does no
     doors.updateSideWallThrough(t += 500, () => [npc]);
     assert.equal(parts.top.alpha, ds.CROSSING_FADE_ALPHA);
     assert.equal(calls, 1, 'the NPC list is read once per frame');
+});
+
+test('through crossing: a shut doorway does not fade; it fades once open and eases back when shut again', () => {
+    const w = throughGate();
+    const [parts] = [...doors.doorwayStyleParts.values()];
+    const [d] = [...doors.slopedDecisions.values()].filter(x => x.sloped);
+    window.matchMedia = undefined;
+    window.player = bodyAt(d.x - 5, d.y);
+    doors.updateSideWallThrough(0);
+    doors.updateSideWallThrough(500);
+    assert.deepEqual([parts.top.alpha, parts.cut.alpha], [1, 1], 'shut');
+    w.gates.open(w.g);
+    doors.updateSideWallThrough(1000);
+    assert.deepEqual([parts.top.alpha, parts.cut.alpha], [ds.CROSSING_FADE_ALPHA, ds.CROSSING_FADE_ALPHA]);
+    w.gates.close(w.g);
+    emit(w.shown, 'animationcomplete');
+    doors.updateSideWallThrough(1500);
+    assert.deepEqual([parts.top.alpha, parts.cut.alpha], [1, 1], 'shut again');
 });
 
 test('through crossing: hidden parts are not written; dispose forgets the fade', () => {
