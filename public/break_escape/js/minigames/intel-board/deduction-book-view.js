@@ -20,7 +20,7 @@
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
 import { pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
-import { bookRows, clueText, cluesText, proofLine } from './casebook-entries.js';
+import { bookRows, clueText, cluesText, joinNames, proofLine } from './casebook-entries.js';
 
 const UI = '/break_escape/assets/ui/';
 /** The book's faces are drawn at whole-number scales set by its stylesheet (1x, 2x, 3x). */
@@ -614,7 +614,7 @@ function personPage(book, ctx, msgs) {
             // no pop-up here: the row says it, so it is plain content and carries the backed or proved-false sentence itself
             const words = h('div', { class: 'ded-book-cluewords' }, h('p', { class: 'ded-book-cluename', text: x.label || x.alt || '' }), how, ...(more || []).map(heardLine));
             if (kind === 'h' && (x.state === 'inked' || x.state === 'struck') && x.by.length) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-proof', text: proofLine(x.state, x.sourceName, x.by, topicCase ? S : null) }));
-            if (kind === 't' && x.entry.certain && toldSame[x.clue]) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-toldsame', text: fillString(S.bookToldSame, { source: toldSame[x.clue].join(' and ') }) }));
+            if (kind === 't' && x.entry.certain && toldSame[x.clue]) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-toldsame', text: fillString(S.bookToldSame, { source: joinNames(toldSame[x.clue]) }) }));
             if (kind === 't' && x.entry.certain && askedSame[x.clue] && !errand?.outcomeLine) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-asked', text: askedSame[x.clue] }));
             const row = h('div', { class: 'ded-book-cluebtn', 'data-suspect': s },
                 art, words,
