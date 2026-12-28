@@ -321,7 +321,7 @@ v_credit = {
     'helped_innocent' => 'Hamid Karimi hung his lamp at the lookout and watched the water.',
     'standing' => 'Hamid Karimi answered to the island, and he was never caught. He watched the water for the ones from the sea.',
     'untouched' => 'Hamid Karimi kept the lookout and called out everything he saw.',
-    'errand_open' => 'Hamid Karimi never got his signal lamp. He kept the lookout by eye.'
+    'errand_open' => 'Hamid Karimi asked for a keepsake and never got it. He kept the lookout without it.'
   }
 }
 
@@ -833,7 +833,7 @@ v_objs = {
                 v_relic.call('relic_bell', 'Chapel bell', 'A small brass bell, green with salt, from a drowned chapel.')],
                v_pin.call(v_safe_pin)),
     # Takes the Tiled-placed bookshelf in the cabin map (no position).
-    { 'type' => 'eh04g_captain_books', 'id' => 'captain_shelf', 'name' => "Captain's shelf", 'takeable' => false,
+    { 'type' => 'eh04g_captain_books', 'id' => 'captain_shelf', 'name' => "Captain's shelf", 'takeable' => false, 'locked' => false,
       'observations' => "The captain's bookshelf.",
       'contents' => [v_relic.call('relic_bottle_ship', 'Ship in a bottle', 'A little ship in a glass bottle.')] },
     # Kits: warded (Pilar's key only), so the pick skips no one; out of requiredLocks for that reason (KITS_PATTERN s4).
@@ -850,7 +850,7 @@ v_objs = {
                [], v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 20 },
     v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 },
     # Takes the Tiled-placed drawer unit in the mess map (no position).
-    { 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false,
+    { 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false, 'locked' => false,
       'observations' => 'A cupboard of odds and ends.',
       'contents' => [v_relic.call('relic_concertina', 'Concertina', 'An old concertina. The bellows still hold air.')] }
   ],
@@ -923,11 +923,18 @@ end
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.5, 3.5))
+        <%= v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.5, 3.5,
+              [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
+                 'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
+                 'text' => "Bridge PC login: #{v_bridge_login}", 'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)) %>,
         <%= v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 8.25, 3.75,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
-                 'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }])) %>,
+                 'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
+               # Errand thank-you; skipped cleanly if the player already has a keylogger.
+               v_logger.merge('id' => 'ito_logger', 'onePerType' => true,
+                              'observations' => 'A keylogger from the radio spares. It records what is typed on a keyboard.',
+                              'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' })])) %>,
 <%# CR3C: the camera recorder's maker account. Account-only: no person, no tile, never in an answer about people. %>
         { "id": "recorder_svc", "displayName": "Recorder service", "npcType": "person", "accountOnly": true,
           "role": "recorder_service", "staff": false, "creds": { "username": "svc_keelson", "password": <%= v_recorder_password.to_json %> } },
@@ -1071,12 +1078,18 @@ end
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 5.81, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 10.19, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
-        <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13, 4)) %>,
+        <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13, 4,
+              [{ 'type' => 'keycard', 'id' => 'brooks_engine_card', 'name' => 'Engine room card', 'card_id' => v_master_card, 'takeable' => true,
+                 'observations' => "Aaliyah's card for the engine room door.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])) %>,
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
         <%= v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 2, 5,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.', 'withholdTextUntilGiven' => true,
-                 'text' => "Survey laptop: #{v_bell_password}" }]))
+                 'text' => "Survey laptop: #{v_bell_password}" },
+               # Errand thank-you; skipped cleanly if the player already has a print kit.
+               v_prints.merge('id' => 'bell_prints', 'onePerType' => true, 'name' => 'Sample brush and powder',
+                              'observations' => 'A soft brush and fine powder. Dust a keypad and it shows which keys have been pressed.',
+                              'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' })]))
                  .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 8, "y": 5 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
@@ -1129,7 +1142,10 @@ end
       "npcs": [
         <%= v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4, 4,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
-                 'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' }])) %>
+                 'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' },
+               # Errand thank-you, given once the relic is handed over.
+               v_key.call('freeze_spray_spare', 'Freeze spray', v_hut_pins, 'A spare can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
+                 .merge('sprite' => 'energy_cans1', 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])) %>
       ],
       "objects": <%= v_objs["open_deck"].to_json %>
     },
@@ -1141,7 +1157,7 @@ end
       "npcs": [],
 <%# R-N1: the carved stone takes the Tiled-placed eh04h_carved prop in the basin map. %>
       "objects": [
-        { "type": "eh04h_carved", "id": "basin_carved_stone", "name": "Carved stone", "takeable": false,
+        { "type": "eh04h_carved", "id": "basin_carved_stone", "name": "Carved stone", "takeable": false, "locked": false,
           "observations": "Every stair here is as high as your waist. I decided not to mention who they were built for.",
           "emptyText": "Every stair here is as high as your waist. I decided not to mention who they were built for.",
           "contents": [<%= v_relic.call('relic_amphora', 'Clay jar', 'A small clay jar off the seabed, crusted with shell.').to_json %>] }
