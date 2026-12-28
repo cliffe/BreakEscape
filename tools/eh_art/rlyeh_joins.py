@@ -7,7 +7,7 @@ Art only: nothing is resized, and no map, door or collision changes.
   python3 tools/eh_art/rlyeh_joins.py     (paints every join built so far)
 """
 import io, os, random, subprocess
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ART = 'public/break_escape/assets/art_holding'
@@ -58,7 +58,7 @@ def quay_blocks(square):
         block = square.crop(box)
         for y in range(block.height):
             for x in range(block.width):
-                shade(block, x, y, 1.35 if y < 3 else 1.15)     # the lip catches the light
+                shade(block, x, y, 1.75 if y < 3 else 1.3)      # the lip catches the light
         out.append(block)
     return out
 
@@ -66,7 +66,7 @@ def quay_blocks(square):
 def quay_lip(rng, above, below, x0, x1, blocks):
     """The north room's floor runs over the line and ends in a broken wall top above the south room's wall."""
     seam = above.height - OVERLAP
-    edge = ragged(rng, x0, x1, 5, 15)
+    edge = ragged(rng, x0, x1, 8, 28, step=5)       # deep enough that the line between the rooms is lost
     for i, x in enumerate(range(x0, x1)):
         d = edge[i]
         for y in range(d):
@@ -80,9 +80,24 @@ def quay_lip(rng, above, below, x0, x1, blocks):
             piece = piece.transpose(Image.FLIP_LEFT_RIGHT)
         w = min(piece.width, x1 + 2 - x)
         mid = edge[min(len(edge) - 1, max(0, x - x0 + w // 2))]
-        sag = rng.choice((0, 0, 0, 0, 1, 3))
+        sag = rng.choice((-5, -2, 0, 0, 3, 7))           # settled and heaved, so no two sit level
         below.alpha_composite(piece.crop((0, 0, w, piece.height)), (x, max(0, mid - 8 + sag)))
-        x += piece.width + rng.choice((0, 0, 0, 0, 0, 14))
+        x += piece.width + rng.choice((0, 0, 0, 0, 7, 16))
+    x = x0 + rng.randrange(8, 24)                       # broken stone lying across the line, half in each room
+    while x < x1 - 12:
+        w, hh = rng.randrange(7, 12), rng.randrange(5, 8)
+        outline = [(1, rng.randrange(0, 3)), (w - 3, 0), (w - 1, rng.randrange(1, hh - 1)), (w - 2, hh - 1),
+                   (rng.randrange(1, 4), hh - 1), (0, hh // 2)]
+        mask = Image.new('L', (w, hh), 0)
+        ImageDraw.Draw(mask).polygon(outline, fill=255)
+        stone = blocks[rng.randrange(len(blocks))].crop((2, 0, 2 + w, hh))
+        piece = Image.new('RGBA', (w, hh))
+        piece.paste(stone, (0, 0), mask)
+        ImageDraw.Draw(piece).line(outline[3:5], fill=(14, 22, 20, 255))
+        up = hh // 2                                    # rows of the stone that lie in the north room
+        above.alpha_composite(piece.crop((0, 0, w, up)), (x, seam - up))
+        below.alpha_composite(piece.crop((0, up, w, hh)), (x, 0))
+        x += rng.randrange(26, 56)
 
 
 def basin_square():
@@ -127,7 +142,11 @@ def steps_basin():
     below = basin.copy()
     for x0, x1 in ((98, 344), (458, 512)):              # clear of the stair and the gangway
         quay_lip(rng, steps, below, x0, x1, quay_blocks(square))
-    return {BASIN: below}
+    for x, d in enumerate(ragged(rng, 60, 98, 2, 12, step=4), 60):     # silt washed down over the stair's masonry
+        for y in range(d):
+            below.putpixel((x, y), steps.getpixel((x, steps.height - OVERLAP - 20 + y)))
+        shade(below, x, d, 0.5)
+    return {STEPS: steps, BASIN: below}
 
 
 def basin_deck():
