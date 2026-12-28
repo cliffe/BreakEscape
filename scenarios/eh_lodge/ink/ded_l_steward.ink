@@ -436,7 +436,7 @@ Gwen Pryce: I'd rather Mei Lin came for it herself, love.
     ~ gwen_trick_lost_counted = true
     ~ se_influence(-20, "trick_failed")
 }
-Gwen Pryce: Mei Lin can fetch her own bag, love. #set_global:steward_trick_done:true #delivery: firm
+Gwen Pryce: Nice try, love. That ticket stays with me. #set_global:steward_trick_done:true #delivery: firm
 Narrator: Gwen takes the ticket and pins it to the board behind her desk.
 { fresh:
     -> gwen_stage_after(before - 20) ->

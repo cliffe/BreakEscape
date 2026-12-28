@@ -302,7 +302,7 @@ Kwame Mensah: All right. But you've got Ravi wrong. #delivery: reluctant
 // No card and no clue: Kwame vouches, so Ravi will take questions.
 ~ barman_trick_won = true
 Kwame Mensah: Ravi doesn't touch spirits. It's coffee, every time.
-Kwame Mensah: Tell him I sent you. He'll talk to you.
+Kwame Mensah: I'll ring the AV desk and tell him you're all right.
 Narrator: Kwame takes his tab slip back. #grant_fact:lodge_ask_ded_l_menon #set_global:barman_trick_won:true
 -> hub.topics
 

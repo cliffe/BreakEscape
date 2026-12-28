@@ -196,7 +196,7 @@ test('once the finale has started nothing unlocks it again, and a completed task
 const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const handlerJson = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.json'), 'utf8').replace(/^\uFEFF/, '');
 const QUESTION = "Any cultist you haven't unmasked will be waiting down there. Go now?";
-const NOT_YET = 'Fine. Say when.';
+const NOT_YET = 'Say when.';
 const OFFER = 'From now on you can go below whenever you choose. Just say Go below.';
 const NAMES = ['Quayle', 'Menon', 'Oduya', 'Wrona', 'Hargreaves', 'Gwen', 'Kwame', 'Siobhan'];
 const MEMBERS = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];

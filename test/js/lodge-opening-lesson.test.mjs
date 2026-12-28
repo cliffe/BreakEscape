@@ -315,7 +315,7 @@ test('stops after three: lessons 1-3 then nothing, even with waiting forced on',
     }
     assert.equal(g.G.lodge_lesson_n, 3);
     assert.equal(g.nudges.length, 3);
-    assert.match(said[0], /One card only does that if it's the pendant/);
+    assert.match(said[0], /only the pendant does that/);
     assert.match(said[1], /A lifeboat medal there cancels line two/);
     assert.match(said[2], /That's the lot/);
     g.earn('tc_ded_l_wrona_interests_0');

@@ -200,7 +200,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed} [I've found what you asked for. #kind:show] -> wrona_relic_give
 + {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona] -> wrona_mark
 + {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
-+ [I'll let you get back to your drink. #kind:leave]
++ [I'll leave you in peace. #kind:leave]
     Tomasz Wrona: Go well, friend. Fair winds. #exit_conversation
     -> hub.topics
 
@@ -433,7 +433,7 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 - pq_ded_l_wrona_wants == "key_towns":
     Tomasz Wrona: Old Ravensey. So the church stood there, on the hill. Thank you, friend.
 - pq_ded_l_wrona_wants == "int_diving":
-    Tomasz Wrona: That is the faceplate. It takes me back. Cheers.
+    Tomasz Wrona: That is the faceplate. It takes me back. Thank you.
 - pq_ded_l_wrona_wants == "int_songs":
     Tomasz Wrona: Now you must suffer the tune I promised. Thank you.
 - pq_ded_l_wrona_wants == "int_finds":
