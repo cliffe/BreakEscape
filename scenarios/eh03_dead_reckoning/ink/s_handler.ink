@@ -55,11 +55,14 @@ All right. The log's signed. This is where the night ends.
 -> hub
 
 // The opening closed early (X or Esc before its last line): the key again, once.
-// THE KEY (K1, K2): word for word as s_handler_quay.ink's two key lines; replace all four together.
+// THE KEY (plan V3 section 9, DL10): word for word as s_handler_quay.ink's key lines; change both files together.
 === key_again ===
 ~ hx_key_told = true
-Watch for four signs. Down by the steering gear at night. A second handset. An errand that doesn't add up. Tonight's track pencilled to the spot.
-Any two of those four, and they're a cultist.
+They look like anyone else. You tell them by what they have, where they've been and what they're into.
+Anyone with a pale-gold pendant is a cultist.
+So is anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out.
+Or anyone with any three of these: the stern rail, the drowned bells, drowned villages, a wave tattoo.
+Start with the web search on your laptop. Beatrix Lund is the only passenger, and her booking is online.
 -> hub
 
 === start_hint ===
