@@ -938,6 +938,64 @@ def surround_sky(wy):
     return lift * (1 - m) + sky * m
 
 
+STEPS_EAST = (262, 384)        # door steps rows whose ground ran to x 512 (live check 25: a ruler-straight shore)
+STEPS_EAST_BOXES = []          # (x, y, w, h) collision boxes over the new water, filled in by steps_east()
+
+
+def steps_east():
+    """The door steps' ground ended in a straight upright cut at x 512 (rows 280-384), with loose specks above it.
+    East of a broken edge (x ~458-484, in chunks 4-11 rows tall) the ground goes: the sea shows through, the
+    edge has a dark outer pixel, a south face where the next chunk steps back and a waterline on the water, and a
+    few loose stones lie off it. The sheet's slanted cut above (x ~479 at row 261) carries on into the first chunk."""
+    import numpy as np
+    a = np.array(sheet(STEPS)).astype(float)
+    rng = random.Random(2512)
+    dark = np.array((24, 36, 30), float)
+    wl = np.array((20, 31, 33), float)
+    y0, y1 = STEPS_EAST
+    a[y0 - 1, 480:, :] = 0                                                     # two loose specks off the slanted cut
+    edges, y, e = [], y0, 479
+    while y < y1:
+        h = rng.randint(4, 11)
+        lo, hi = (462, 474) if y < 340 else (458, 484)
+        e = max(lo, min(hi, e + rng.choice((-8, -6, -4, -2, 2, 4, 6))))
+        rows = list(range(y, min(y + h, y1)))
+        for j, yy in enumerate(rows):
+            ee = e + rng.choice((-1, 0, 0, 1))
+            if j == 0 or j == len(rows) - 1:
+                ee -= 1 + (rng.random() < 0.5)
+            edges.append((yy, ee, j == len(rows) - 1))
+        y += h
+    for i, (yy, ee, last) in enumerate(edges):
+        a[yy, ee:, :] = 0
+        a[yy, ee - 1, :3] = a[yy, ee - 1, :3] * 0.45 + dark * 0.55              # the edge's outer pixel
+        nxt = edges[i + 1][1] if i + 1 < len(edges) else ee
+        if last and nxt < ee:                                                  # south face where the next steps back
+            a[yy, nxt:ee - 1, :3] = a[yy, nxt:ee - 1, :3] * 0.6 + dark * 0.4
+        a[yy, ee, :3], a[yy, ee, 3] = wl, 140                                  # meets the still water
+    # loose stones off the edge: a lit top-left, a dark foot, a waterline under
+    stone = np.array([(56, 74, 66), (69, 88, 79), (84, 103, 93)], float)
+    for _ in range(7):
+        yy, ee, _l = edges[rng.randrange(4, len(edges) - 6)]
+        sx, sw, sh = ee + rng.randint(3, 16), rng.randint(2, 4), rng.randint(2, 3)
+        if sx + sw >= 508:
+            continue
+        for dy in range(sh):
+            for dx in range(sw):
+                c = stone[1] if dy or dx else stone[2]
+                if dy == sh - 1:
+                    c = c * 0.6 + dark * 0.4
+                a[yy + dy, sx + dx, :3], a[yy + dy, sx + dx, 3] = c, 255
+        a[yy + sh, sx:sx + sw, :3], a[yy + sh, sx:sx + sw, 3] = wl, 140
+    # collision over the water: one box per band of rows, from the band's nearest edge pixel, 2 px of slack
+    STEPS_EAST_BOXES.clear()
+    for b0 in range(270, y1, 38):
+        b1 = min(y1, b0 + 38)
+        emin = min(ee for yy, ee, _l in edges if b0 <= yy < b1)
+        STEPS_EAST_BOXES.append((emin - 2, b0, 496 - (emin - 2), b1 - b0))
+    return {STEPS: Image.fromarray(a.round().clip(0, 255).astype('uint8'), 'RGBA')}
+
+
 def steps_sky():
     """The door steps sheet's pale green sky either side of the Door takes the grey-green of the sky round it: each
     pale pixel's light is kept, its colour moved onto the surround's sky ramp (painted through the render factor)."""
@@ -1219,7 +1277,7 @@ def way_aboard():
 JOINS = {'basin_square': basin_square,'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls,
          'deck_break': deck_break, 'thick_bulkhead': thick_bulkhead, 'basin_edges': basin_edges,
          'orme_hull': orme_hull, 'drowned_channel': drowned_channel, 'water_lift': water_lift,
-         'steps_sky': steps_sky, 'run_horizon': run_horizon,
+         'steps_sky': steps_sky, 'steps_east': steps_east, 'run_horizon': run_horizon,
          'open_cut': open_cut, 'way_aboard': way_aboard}
 
 
@@ -1248,6 +1306,7 @@ def main():
         img.save(os.path.join(ROOT, path))
         print(path)
     gap_doors()
+    print('steps_east collision boxes (door steps map, Object Layer 1):', STEPS_EAST_BOXES)
 
 
 if __name__ == '__main__':
