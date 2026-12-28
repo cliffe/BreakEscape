@@ -13,10 +13,10 @@ A demo of the NPC needs system. Nothing to solve. Five staff get thirsty, hungry
 | Story aims | 3 |
 | Total tasks | 47 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 0 |
+| Physical locks | 1 |
 | AND-gate convergences | 0 |
 | Rooms | 6 |
-| Puzzle graph nodes / edges | 6 / 5 |
+| Puzzle graph nodes / edges | 7 / 6 |
 | Story graph nodes / edges | 3 / 0 |
 
 ## Critical Path
@@ -71,6 +71,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> office
 
+  lock_staff_shared_pc["Shared Staff PC<br/>Password lock"]
   office("Office")
   kitchen("Kitchen")
   lounge("Lounge")
@@ -78,12 +79,14 @@ flowchart TD
   manager_office("Manager's Office")
   staff_room("Staff Room")
 
+  staff_room --> lock_staff_shared_pc
   office --> kitchen
   office --> lounge
   office --> it_room
   it_room --> manager_office
   it_room --> staff_room
 
+  class lock_staff_shared_pc lock
   class office,kitchen,lounge,it_room,manager_office,staff_room room
   class node_start start
 ```
@@ -143,6 +146,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> office
 
+  lock_staff_shared_pc["Shared Staff PC<br/>Password lock"]
   office("Office")
   kitchen("Kitchen")
   lounge("Lounge")
@@ -153,12 +157,14 @@ flowchart TD
   aim_watch_it{{"Watch the IT room"}}
   aim_watch_the_staff_room{{"Watch the staff room"}}
 
+  staff_room --> lock_staff_shared_pc
   office --> kitchen
   office --> lounge
   office --> it_room
   it_room --> manager_office
   it_room --> staff_room
 
+  class lock_staff_shared_pc lock
   class office,kitchen,lounge,it_room,manager_office,staff_room room
   class aim_watch_the_office,aim_watch_it,aim_watch_the_staff_room aim
   class node_start start
@@ -293,8 +299,10 @@ flowchart TD
   rc_staff_microwave_54{"Microwave"}
   rc_staff_lockers_55{"Staff Lockers"}
   rc_job_board_56{"Job Board"}
-  rc_npc_keith_dando_57("Keith Dando")
-  rc_npc_jodie_kerr_58("Jodie Kerr")
+  rc_staff_shared_pc_57{"Shared Staff PC"}
+  rc_staff_shared_keyboard_58{"Shared PC keyboard"}
+  rc_npc_keith_dando_59("Keith Dando")
+  rc_npc_jodie_kerr_60("Jodie Kerr")
 
   office --> kitchen
   office --> lounge
@@ -357,11 +365,13 @@ flowchart TD
   staff_room --> rc_staff_microwave_54
   staff_room --> rc_staff_lockers_55
   staff_room --> rc_job_board_56
-  staff_room --> rc_npc_keith_dando_57
-  staff_room --> rc_npc_jodie_kerr_58
+  staff_room --> rc_staff_shared_pc_57
+  staff_room --> rc_staff_shared_keyboard_58
+  staff_room --> rc_npc_keith_dando_59
+  staff_room --> rc_npc_jodie_kerr_60
 
   class office,kitchen,lounge,it_room,manager_office,staff_room room
-  class rc_amara_pc_1,rc_tom_pc_2,rc_tom_badge_3,rc_tom_phone_4,rc_spare_phone_5,rc_marek_tool_roll_6,rc_sanjay_pc_7,rc_grace_laptop_8,rc_office_coffee_9,rc_office_coffee_socket_10,rc_office_mugs_11,rc_activity_board_12,rc_office_copier_13,rc_office_copier_socket_14,rc_copier_out_a_15,rc_copier_out_b_16,rc_copier_out_c_17,rc_copier_out_d_18,rc_copier_out_e_19,rc_print_queue_note_20,rc_deadline_memo_21,rc_coffee_notice_22,rc_fridge_28,rc_microwave_29,rc_spare_fuse_30,rc_kitchen_coffee_31,rc_water_cooler_32,rc_kitchen_rota_33,rc_washing_up_tray_34,rc_kitchen_copier_35,rc_kitchen_copier_socket_36,rc_kitchen_out_a_37,rc_kitchen_out_b_38,rc_rosa_laptop_39,rc_lounge_sofa_40,rc_lounge_kettle_41,rc_neil_mug_43,rc_it_copier_44,rc_it_out_a_45,rc_it_out_b_46,rc_it_out_c_47,rc_it_out_d_48,rc_it_out_e_49,rc_it_out_f_50,rc_staff_boiler_52,rc_staff_cooler_53,rc_staff_microwave_54,rc_staff_lockers_55,rc_job_board_56 item
-  class rc_npc_amara_okoye_23,rc_npc_tom_fletcher_24,rc_npc_grace_lindqvist_25,rc_npc_sanjay_mehta_26,rc_npc_marek_nowak_27,rc_npc_rosa_delgado_42,rc_npc_neil_robson_51,rc_npc_keith_dando_57,rc_npc_jodie_kerr_58 npc
+  class rc_amara_pc_1,rc_tom_pc_2,rc_tom_badge_3,rc_tom_phone_4,rc_spare_phone_5,rc_marek_tool_roll_6,rc_sanjay_pc_7,rc_grace_laptop_8,rc_office_coffee_9,rc_office_coffee_socket_10,rc_office_mugs_11,rc_activity_board_12,rc_office_copier_13,rc_office_copier_socket_14,rc_copier_out_a_15,rc_copier_out_b_16,rc_copier_out_c_17,rc_copier_out_d_18,rc_copier_out_e_19,rc_print_queue_note_20,rc_deadline_memo_21,rc_coffee_notice_22,rc_fridge_28,rc_microwave_29,rc_spare_fuse_30,rc_kitchen_coffee_31,rc_water_cooler_32,rc_kitchen_rota_33,rc_washing_up_tray_34,rc_kitchen_copier_35,rc_kitchen_copier_socket_36,rc_kitchen_out_a_37,rc_kitchen_out_b_38,rc_rosa_laptop_39,rc_lounge_sofa_40,rc_lounge_kettle_41,rc_neil_mug_43,rc_it_copier_44,rc_it_out_a_45,rc_it_out_b_46,rc_it_out_c_47,rc_it_out_d_48,rc_it_out_e_49,rc_it_out_f_50,rc_staff_boiler_52,rc_staff_cooler_53,rc_staff_microwave_54,rc_staff_lockers_55,rc_job_board_56,rc_staff_shared_pc_57,rc_staff_shared_keyboard_58 item
+  class rc_npc_amara_okoye_23,rc_npc_tom_fletcher_24,rc_npc_grace_lindqvist_25,rc_npc_sanjay_mehta_26,rc_npc_marek_nowak_27,rc_npc_rosa_delgado_42,rc_npc_neil_robson_51,rc_npc_keith_dando_59,rc_npc_jodie_kerr_60 npc
   class node_start start
 ```
