@@ -1295,16 +1295,23 @@ end
             { "text": "Morning at sea. The ship is still afloat. Something came up over the bow in the night, and it is still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
             { "text": "Morning at sea. The ship is still afloat. Two things came up over the bow in the night, and nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
             { "text": "Morning at sea. The ship has stopped over the spot. No bottom found.", "condition": "globalVars.ship_grade === 'fed'" },
+<%# CS20: why the night ended so, one sentence from the finale counts (deduction_accusation.rb: lost = wronged + standing +
+    altar; s_wronged_n is capped at 3 and s_standing_n at 2, so a count of 2 reads "more than one"). Best has none of the
+    three, so every cultist was put down and nobody else. One row per mix, each true only for its own mix. The member
+    credits name who got a keepsake, so the card no longer lists them one by one. %>
+            { "text": "You put down every cultist and nobody else.", "condition": "globalVars.ship_grade === 'best'" },
+<% v_why = { 's_wronged_n' => ['put down somebody who had done nothing', 'put down people who had done nothing'],
+             's_standing_n' => ['left a cultist free', 'left more than one cultist free'],
+             's_altar_n' => ['gave a cultist the keepsake they were after', 'gave cultists the keepsakes they were after'] }
+   v_why_rows = [0, 1, 2].product([0, 1, 2], [0, 1, 2]).reject { |mix| mix.sum.zero? }.map do |mix|
+     parts = v_why.keys.zip(mix).reject { |_k, n| n.zero? }
+     words = parts.map { |k, n| v_why.fetch(k)[n - 1] }
+     said = words.size == 1 ? words[0] : "#{words[0..-2].join(', ')} and #{words[-1]}"
+     cond = v_why.keys.zip(mix).map { |k, n| n == 2 ? "globalVars.#{k} >= 2" : "globalVars.#{k} === #{n}" }.join(' && ')
+     { 'text' => "That happened because you #{said}.", 'condition' => cond }.to_json
+   end %>
+            <%= v_why_rows.join(",\n            ") %>,
             { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %>" },
-            { "text": "You hurt one innocent person.", "condition": "globalVars.s_wronged_n === 1" },
-            { "text": "You hurt two innocent people.", "condition": "globalVars.s_wronged_n === 2" },
-            { "text": "You hurt three or more innocent people.", "condition": "globalVars.s_wronged_n >= 3" },
-            { "text": "One cultist is still free aboard.", "condition": "globalVars.s_standing_n === 1" },
-            { "text": "At least two cultists are still free aboard.", "condition": "globalVars.s_standing_n >= 2" },
-<%# One line per cultist the player brought a keepsake: pq_<s>_helped is that hand-in only (deduction_quests.rb). %>
-<% { 'dev' => 'He', 'joan' => 'She', 'conor' => 'He', 'luis' => 'He', 'beatrix' => 'She' }.each do |s, pron| %>
-            { "text": <%= "You got #{v_first[s]} the keepsake #{pron.downcase} was after. #{pron} was one of them.".to_json %>, "condition": "globalVars.pq_<%= s %>_helped === true" },
-<% end %>
             { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." }
           ]
         },

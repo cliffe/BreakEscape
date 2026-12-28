@@ -4,6 +4,8 @@
 // The debrief choice sets s_debrief_go, which starts the credits.
 
 VAR ship_grade = ""
+// Synced scenario global: the ids of the calls lost, comma-joined, written at the finale (CS20)
+VAR ship_lost_ids = ""
 VAR s_on_foredeck = false
 VAR pq_finale = false
 // Synced scenario global: set on the opening's last line (s_handler_quay.ink)
@@ -140,14 +142,47 @@ Through the mess, out of the east door and across the open deck to the foredeck.
 // lint: call-knot
 // CS19A: the narrator's words about the ship moved to the toast on entering the foredeck (t_s_foredeck), so they are not told twice.
 ~ s_fore_heard = true
+// CS20: the real number of calls lost, counted from ship_lost_ids (the server's comma list of ids). The old wording stays
+// as the fallback for a save that has the grade without the list.
+~ temp lost = lost_count()
 { ship_grade:
 - "best": Handler: You stopped every cultist aboard, and nobody innocent paid for it.
-- "middle": Handler: Not a clean night. One or two of your five calls were wrong or never made.
-- "full": Handler: Three or four of your five calls were wrong or never made. The ship will pay for it.
+- "middle":
+    { lost:
+    - 1: Handler: Not a clean night. One of your five calls was wrong or never made.
+    - 2: Handler: Not a clean night. Two of your five calls were wrong or never made.
+    - else: Handler: Not a clean night. One or two of your five calls were wrong or never made.
+    }
+- "full":
+    { lost:
+    - 3: Handler: Three of your five calls were wrong or never made. The ship will pay for it.
+    - 4: Handler: Four of your five calls were wrong or never made. The ship will pay for it.
+    - else: Handler: Three or four of your five calls were wrong or never made. The ship will pay for it.
+    }
 - "fed": Handler: All five of your calls were wrong or never made. The ship is theirs now. Get to the lifeboat.
 - else: Handler: You're on deck. Stay where I can reach you.
 }
 -> debrief_warning
+
+// The five ids never contain one another, so a substring test per id counts the list.
+=== function lost_count() ===
+~ temp n = 0
+{ ship_lost_ids ? "dev":
+    ~ n += 1
+}
+{ ship_lost_ids ? "joan":
+    ~ n += 1
+}
+{ ship_lost_ids ? "conor":
+    ~ n += 1
+}
+{ ship_lost_ids ? "luis":
+    ~ n += 1
+}
+{ ship_lost_ids ? "beatrix":
+    ~ n += 1
+}
+~ return n
 
 === debrief_warning ===
 ~ hx_debrief_warned = true
