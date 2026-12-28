@@ -915,7 +915,7 @@
           "id": "ded_l_netmender",
           "displayName": "Net-mender",
           "npcType": "person",
-          "position": { "x": 9.0, "y": 4.8 },
+          "position": { "x": 12.5, "y": 4.3 },
           "spriteSheet": "net_mender",
           "spriteTalk": "assets/characters/net_mender_talk.png",
           "spriteVisemes": "assets/characters/net_mender_visemes.png",
@@ -941,21 +941,21 @@
               "targetKnot": "narrator_entropy",
               "waitUntilIdle": true,
               "maxWaitMs": 60000
-            }
+            },
+            <%# Office life slice 1: his routine stops for the tide's Deep One, the last bell, going below and the closed case; appended last. %>
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear && !globalVars.pq_last_bell && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
-          "behavior": {
-            "patrol": {
-              "enabled": true,
-              "speed": 55,
-              "pauseForPlayer": true,
-              "waypoints": [
-                { "x": 5.0, "y": 4.8, "dwellTime": 3000 },
-                { "x": 13.0, "y": 4.8, "dwellTime": 3000 }
-              ],
-              "waypointMode": "sequential",
-              "loop": true
-            }
-          }
+          <%# Office life slice 1: the patrol is gone; he mends at the net pile and stands a few tiles off between spells.
+              Literal JSON, the same in every deal. His other needs (quay edge, flask, crate) come with slice 2's quay objects. %>
+          "needsHome": { "x": 12.5, "y": 4.3, "room": "lodge_quay" },
+          "needs": {
+            "work": { "decayPerMin": 6, "urgentAt": 45, "initial": 48, "jitterPct": 0 }
+          },
+          "needsRooms": ["lodge_quay"]
         },
         <%# In-person opening (owner, 27 Dec; tmp/handover/eh1/inperson/PLAN.md). The handler, in person: narration over two pictures, then him on
             the quay. Plays once on load (skipIfGlobal); a reload during it replays it, a reload after it plays nothing (hiddenIf + setVisible).
@@ -1016,6 +1016,23 @@
           "position": "as-type:lodge_gb_tidepost",
           "sprite": "lodge_gb_tidepost1",
           "observations": "The harbour's tide post: feet painted in white bars up the weathered timber, the high-water mark in red. The weed on it is already above the second bar, and the water is still coming up the steps below the quay."
+        },
+        <%# Office life slice 1: the Net-mender's work. He mends here from the north side, with his back to the porch door. %>
+        {
+          "type": "notes",
+          "id": "lodge_quay_net_pile", "noticeStyle": "panel",
+          "name": "Net pile",
+          "takeable": false,
+          "position": { "x": 7.6, "y": 5.3 },
+          "observations": "A heap of fishing net, half mended, with a netting needle stuck in it.",
+          "sprite": "eh_lodge_net_stack",
+          "affordance": {
+            "satisfies": ["work"],
+            "restores": 40,
+            "useSeconds": 40,
+            "capacity": 1,
+            "useFrom": { "dx": 0.7, "dy": -0.9 }
+          }
         }
       ]
     },
@@ -1203,11 +1220,7 @@
             "room": "lodge_foyer"
           },
           "needs": {
-            "tea": {
-              "decayPerMin": 6,
-              "urgentAt": 40,
-              "initial": 50
-            }
+            "tea": { "decayPerMin": 6, "urgentAt": 40, "initial": 49, "jitterPct": 0 }
           },
           "needsRooms": [
             "lodge_foyer",
@@ -1406,7 +1419,11 @@
               "bark": "Front desk. The members list? Yes, hold on, I'll read it out.",
               "barkInRoomOnly": true,
               "fireOnlyWhenLoaded": true
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_steward_down"
         },
@@ -2000,6 +2017,23 @@
             "useFrom": { "dx": -1.0, "dy": 1.4 }
           }
         },
+        <%# Office life slice 1: something to eat on the long table, the foyer's hunger source beside the hall's cake stand. Standing use. %>
+        {
+          "type": "notes",
+          "id": "lodge_foyer_plate", "noticeStyle": "panel",
+          "name": "Plate of cake",
+          "takeable": false,
+          "position": { "x": 6.45, "y": 4.3, "elevation": 14 },
+          "observations": "A plate of cut cake, left out for the members.",
+          "sprite": "cake1",
+          "affordance": {
+            "satisfies": ["hunger"],
+            "restores": 50,
+            "useSeconds": 35,
+            "capacity": 1,
+            "useFrom": { "dx": -0.3, "dy": 1.3 }
+          }
+        },
         {
           "type": "checklist",
           "id": "lodge_cloak_ticket",
@@ -2095,26 +2129,9 @@
           "needsHome": "lodge_menon_bag",
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needs": {
-            "caffeine": {
-              "decayPerMin": 25,
-              "urgentAt": 40,
-              "initial": 75
-            },
-            "print": {
-              "decayPerMin": 4,
-              "urgentAt": 40,
-              "initial": 60
-            },
-            "social_media": {
-              "decayPerMin": 5,
-              "urgentAt": 40,
-              "initial": 60
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "caffeine": { "decayPerMin": 20, "urgentAt": 40, "initial": 62, "jitterPct": 0 },
+            "print": { "decayPerMin": 4, "urgentAt": 40, "initial": 60, "jitterPct": 12 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 53, "jitterPct": 12 }
           },
           "onUse": {
             "lodge_copier": {
@@ -2127,7 +2144,7 @@
             "lodge_library",
             "lodge_bar"
           ],
-          "needsKnownRooms": { "lodge_bar": ["caffeine"] },
+          "needsKnownRooms": { "lodge_bar": ["caffeine"], "lodge_library": ["print"] },
           "needsDeferMin": 1,
           "interests": {
             "lodge_av_kit": {
@@ -2279,7 +2296,11 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "menon_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_menon_down"
         }
@@ -2543,6 +2564,40 @@
             { "type": "notes", "id": "lodge_item_66", "noticeStyle": "paper", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A page printed from the mail link log, headed with Ravi Menon's account: the rows for the committee's message about tonight's rite time." },
             {"type": "notes", "id": "lodge_menon_lid_pocket", "name": "Lid pocket", "takeable": true, "readable": true, "text": "A mesh pocket in the lid, with something tucked into it."}
           ]
+        },
+        <%# Office life slice 1: the members' supper sideboard (the "as-type:sideboard" slot, x 7.6-9.0, top y 5.24). Tea, coffee and
+            water from the urn; something to eat from the stand. Standing uses, served from the west side. Literal JSON, every deal. %>
+        {
+          "type": "notes",
+          "id": "lodge_hall_urn", "noticeStyle": "panel",
+          "name": "Tea urn",
+          "takeable": false,
+          "position": { "x": 7.7, "y": 4.95, "elevation": 20 },
+          "observations": "A steel urn of hot water on the sideboard, with tea and coffee beside it.",
+          "sprite": "hot_water_boiler1",
+          "affordance": {
+            "satisfies": ["tea", "caffeine", "thirst"],
+            "restores": 60,
+            "useSeconds": 35,
+            "capacity": 2,
+            "useFrom": { "dx": -0.8, "dy": 0.6 }
+          }
+        },
+        {
+          "type": "notes",
+          "id": "lodge_hall_supper", "noticeStyle": "panel",
+          "name": "Cake stand",
+          "takeable": false,
+          "position": { "x": 8.3, "y": 5.1, "elevation": 20 },
+          "observations": "A cake on a stand, already cut, for the members.",
+          "sprite": "cake1",
+          "affordance": {
+            "satisfies": ["hunger"],
+            "restores": 50,
+            "useSeconds": 35,
+            "capacity": 2,
+            "useFrom": { "dx": -1.4, "dy": 0.6 }
+          }
         },
         {
           "type": "suitcase",
@@ -2914,23 +2969,12 @@
           },
           "needsHome": "lodge_oduya_briefcase",
           "needs": {
-            "fresh_air": {
-              "decayPerMin": 5,
-              "urgentAt": 40,
-              "initial": 60
-            },
-            "social_media": {
-              "decayPerMin": 6,
-              "urgentAt": 40,
-              "initial": 52
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "fresh_air": { "decayPerMin": 5, "urgentAt": 40, "initial": 46.5, "jitterPct": 0 },
+            "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 52, "jitterPct": 12 },
+            "hunger": { "decayPerMin": 6, "urgentAt": 35, "initial": 56, "jitterPct": 12 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
             "lodge_bar",
             "lodge_terrace",
@@ -3047,7 +3091,11 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "oduya_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_oduya_down"
         },
@@ -3080,17 +3128,11 @@
           ],
           "needsHome": "lodge_wrona_duffel",
           "needs": {
-            "fresh_air": {
-              "decayPerMin": 7,
-              "urgentAt": 40,
-              "initial": 50
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "fresh_air": { "decayPerMin": 10, "urgentAt": 40, "initial": 49, "jitterPct": 0 },
+            "hunger": { "decayPerMin": 6, "urgentAt": 35, "initial": 59, "jitterPct": 12 },
+            "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 63, "jitterPct": 12 }
           },
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
             "lodge_bar",
             "lodge_terrace",
@@ -3231,7 +3273,11 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "wrona_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_wrona_down"
         }
@@ -3246,7 +3292,7 @@
           "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
           "private": true,
           "owner": ["ded_l_oduya"],
-          "affordance": { "satisfies": ["social_media"], "restores": 18, "useSeconds": 20, "useFrom": { "dx": 0, "dy": 1.5 } },
+          "affordance": { "satisfies": ["social_media"], "restores": 50, "useSeconds": 35, "useFrom": { "dx": 0, "dy": 1.5 } },
           "minigameData": {}
         },
         {
@@ -3353,7 +3399,7 @@
               "caffeine"
             ],
             "restores": 60,
-            "useSeconds": 8,
+            "useSeconds": 30,
             "useFrom": {
               "dx": 0,
               "dy": 1.5
@@ -3881,8 +3927,8 @@
             "satisfies": [
               "fresh_air"
             ],
-            "restores": 20,
-            "useSeconds": 30,
+            "restores": 50,
+            "useSeconds": 40,
             "useFrom": {
               "dx": 0,
               "dy": 1.5
@@ -3952,17 +3998,10 @@
           ],
           "needsHome": "lodge_quayle_handbag",
           "needs": {
-            "tea": {
-              "decayPerMin": 6,
-              "urgentAt": 40,
-              "initial": 70
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "tea": { "decayPerMin": 5, "urgentAt": 40, "initial": 49.5, "jitterPct": 0 },
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 50, "jitterPct": 12 }
           },
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
             "lodge_library",
             "lodge_hall",
@@ -4080,7 +4119,11 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "quayle_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_quayle_down"
         },
@@ -4112,23 +4155,12 @@
           },
           "needsHome": "lodge_hargreaves_tote",
           "needs": {
-            "caffeine": {
-              "decayPerMin": 8,
-              "urgentAt": 40,
-              "initial": 60
-            },
-            "social_media": {
-              "decayPerMin": 6,
-              "urgentAt": 40,
-              "initial": 48
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "caffeine": { "decayPerMin": 10, "urgentAt": 40, "initial": 57, "jitterPct": 0 },
+            "social_media": { "decayPerMin": 5, "urgentAt": 40, "initial": 58, "jitterPct": 12 },
+            "hunger": { "decayPerMin": 7, "urgentAt": 35, "initial": 62, "jitterPct": 12 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
             "lodge_library",
             "lodge_hall",
@@ -4250,7 +4282,11 @@
               "onceOnly": true,
               "cooldown": 0,
               "targetKnot": "hargreaves_wronged_line"
-            }
+            },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_hargreaves_down"
         }
@@ -4351,7 +4387,7 @@
           "routeFacts": ["lodge_oduya_date", "lodge_hargreaves_date"],
           "private": true,
           "owner": ["ded_l_oduya", "ded_l_hargreaves", "ded_l_menon"],
-          "affordance": { "satisfies": ["social_media"], "restores": 18, "useSeconds": 20, "useFrom": { "dx": 0, "dy": 1.5 } },
+          "affordance": { "satisfies": ["social_media"], "restores": 50, "useSeconds": 35, "useFrom": { "dx": 0, "dy": 1.5 } },
           "routeKeepsText": true,
           "minigameData": {}
         },
@@ -4517,7 +4553,7 @@
               "print"
             ],
             "restores": 60,
-            "useSeconds": 8,
+            "useSeconds": 30,
             "useFrom": {
               "dx": 0,
               "dy": -1.5
@@ -4655,16 +4691,8 @@
           "rfidCard": { "name": "Staff card", "card_id": "lodge_secretary_card", "rfid_protocol": "EM4100" },
           "needsHome": "lodge_siobhan_pc",
           "needs": {
-            "tea": {
-              "decayPerMin": 10,
-              "urgentAt": 40,
-              "initial": 50
-            },
-            "hunger": {
-              "decayPerMin": 2,
-              "urgentAt": 30,
-              "initial": 70
-            }
+            "tea": { "decayPerMin": 6, "urgentAt": 40, "initial": 52, "jitterPct": 0 },
+            "hunger": { "decayPerMin": 7, "urgentAt": 35, "initial": 65, "jitterPct": 12 }
           },
           "needsRooms": [
             "lodge_office",
@@ -4767,7 +4795,11 @@
             { "eventPattern": "game_loaded", "fireOnlyWhenLoaded": true, "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
             { "eventPattern": "room_entered:lodge_office", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
             { "eventPattern": "room_entered:lodge_office", "condition": "false", "onceOnly": false, "cooldown": 0, "needs": "resume" },
-            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "resume" }
+            { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+            <%# Office life slice 1: no errands after the last bell, below, or once the case is closed. Appended last. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ]
         }
       ],
@@ -5037,7 +5069,7 @@
               "caffeine"
             ],
             "restores": 60,
-            "useSeconds": 8,
+            "useSeconds": 30,
             "useFrom": {
               "dx": 1.10,
               "dy": 0.3
