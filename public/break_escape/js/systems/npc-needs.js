@@ -627,7 +627,6 @@ export class NPCNeedsSystem {
         this._spoil = new Map();
         this._spoilBy = new Map();
         this._mendBy = new Map();
-        this._spoilScanAt = 0;
         // Print and forget (slice 17, OFFICE_LIFE_PLAN 12.3): slotId -> the owned print on it
         // ({ ownerId, producerId, at, dueAt, forgotten, ... }). Client only: a reload files every
         // shown slot (stow on sight), and the reservations go with it.
@@ -1029,7 +1028,7 @@ export class NPCNeedsSystem {
     /** object-level offWhen holds: not a source (slice 18a). Records the state for onGlobalChanged. */
     _isOff(o) {
         // Break and mend: a spoiled object is off too, except for the one try after a spoiling
-        const spoiled = this._spoiledOff(o);
+        const spoiled = o?.affordance?.breakable ? this._spoiledOff(o) : false;
         const cond = o?.offWhen;
         if (cond === undefined || cond === null || cond === false || cond === '') return spoiled;
         // An empty object is "no condition" (matches Ruby off_when_present?), so it never holds.
@@ -1056,6 +1055,18 @@ export class NPCNeedsSystem {
         // Spoiled before a reload: known from here on, with no try (no per-person saved state)
         if (!this._spoil.has(o.id)) this._spoilChanged(o.id, { quiet: true });
         return !this._spoil.get(o.id)?.tryOpen;
+    }
+
+    /**
+     * For the player's spoil and mend entries (action-menu.js): the object's breakable block (with
+     * any preset merged), whether it is spoiled now, and whether the player may mend it. Null for
+     * an object the system does not know or one with no breakable block.
+     */
+    spoilInfo(objectId) {
+        const o = typeof objectId === 'string' ? this.world.getObject?.(objectId) : null;
+        const b = breakableOf(o);
+        if (!b) return null;
+        return { breakable: b, spoiled: this._spoiledNow(o), playerMends: mendersOf(b).player };
     }
 
     /**
@@ -1142,17 +1153,22 @@ export class NPCNeedsSystem {
     }
 
     /**
-     * Each tick with a spoiled object (and a scan every MEND_RETRY_MS for ones spoiled before a
-     * reload): after afterSeconds, queue a `mend` visit for the first mender who is registered and
-     * available. A mender away, knocked out or gone just leaves it spoiled; retried every MEND_RETRY_MS.
+     * An object list was read (_objects): an object spoiled before a reload is tracked quietly from
+     * here, so its mender is sent. No list of its own is read, so a calm office scans nothing.
+     */
+    _noteSpoiled(list) {
+        for (const o of list) {
+            if (o?.affordance?.breakable && !this._spoil.has(o.id) && this._spoiledNow(o)) this._spoilChanged(o.id, { quiet: true });
+        }
+    }
+
+    /**
+     * Each tick with a spoiled object: after afterSeconds, queue a `mend` visit for the first mender
+     * who is registered and available. A mender away, knocked out or gone just leaves it spoiled;
+     * retried every MEND_RETRY_MS. One spoiled before a reload is picked up when it is first seen
+     * (a pick reads it, or any object list is read), not by a scan of its own.
      */
     _tickSpoiled() {
-        if (this.clockMs >= this._spoilScanAt) {
-            this._spoilScanAt = this.clockMs + MEND_RETRY_MS;
-            for (const o of this.world.listObjects?.() || []) {
-                if (breakableOf(o) && !this._spoil.has(o.id) && this._spoiledNow(o)) this._spoilChanged(o.id, { quiet: true });
-            }
-        }
         for (const id of [...this._spoil.keys()].sort()) {
             const e = this._spoil.get(id);
             if (this.clockMs < e.mendAt) continue;
@@ -1261,9 +1277,13 @@ export class NPCNeedsSystem {
         return false;
     }
 
-    /** Find magnets among the loaded objects (a room load, a reload). Not counted as a tick's scan. */
+    /** Find magnets (and objects spoiled before a reload) among the loaded objects (a room load,
+     *  a reload). Not counted as a tick's scan. */
     scanMagnets() {
-        if (typeof this.world.listObjects === 'function') this._noteMagnets(this.world.listObjects() || []);
+        if (typeof this.world.listObjects !== 'function') return;
+        const list = this.world.listObjects() || [];
+        this._noteMagnets(list);
+        this._noteSpoiled(list);
     }
 
     _noteMagnets(list) {
@@ -1678,7 +1698,7 @@ export class NPCNeedsSystem {
         if (this._answers?.length) this._applyAnswers();
         if (this._openHandles.size || this._gridWake) this._tickOpenHandles();
         if (this._mutterWaits.length) this._tickMutterWaits();
-        if (this._spoil.size || this.clockMs >= this._spoilScanAt) this._tickSpoiled();
+        if (this._spoil.size) this._tickSpoiled();
         for (const id of [...this.states.keys()].sort()) {
             if (this._dormantNpc(id)) continue;   // parked until its room wakes (isAvailable also blocks it)
             try {
@@ -1872,6 +1892,7 @@ export class NPCNeedsSystem {
         const list = this.world.listObjects();
         if (this.tickCache) this._tickObjects = list;
         this._noteMagnets(list);
+        this._noteSpoiled(list);
         return list;
     }
 

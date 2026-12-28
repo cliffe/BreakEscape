@@ -182,3 +182,20 @@ test('without the block a global named <id>_spoiled does nothing', () => {
     assert.equal(o.sys.getState('tom').job.targetId, 'office_coffee');
     assert.equal(o.emitted('object_spoiled:').length, 0);
 });
+
+test('spoilInfo: the block, spoiled now, and whether the player mends; null without the block', () => {
+    const o = office({ tom: { rec: { needs: coffee() } } }, { objects: [officeMachine({ mend: { by: ['dan', 'player'] } }), kitchenMachine()] });
+    assert.deepEqual(o.sys.spoilInfo('office_coffee'), { breakable: { mend: { by: ['dan', 'player'] } }, spoiled: false, playerMends: true });
+    o.set(true);
+    assert.equal(o.sys.spoilInfo('office_coffee').spoiled, true);
+    assert.equal(o.sys.spoilInfo('kitchen_coffee'), null);
+    assert.equal(o.sys.spoilInfo('nope'), null);
+});
+
+test('spoiled before a reload: a room-load scan picks it up quietly and the mender is sent', () => {
+    const o = office({ dan: { rec: { needs: coffee(100) }, pos: { x: 600, y: 500 } } }, { objects: [officeMachine()], globals: { office_coffee_spoiled: true } });
+    o.sys.scanMagnets();
+    o.ticks(Math.ceil(11000 / NEEDS_TICK_MS));
+    assert.equal(o.sys.states.get('dan').job?.visit?.kind, 'mend');
+    assert.equal(o.emitted('object_spoiled:').length, 0, 'quiet');
+});
