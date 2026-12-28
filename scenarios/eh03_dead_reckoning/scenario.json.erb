@@ -244,7 +244,7 @@ v_gifts = {
     "pq_<%= s %>_taken": false,
     "pq_<%= s %>_refused": "",
     "pq_<%= s %>_ready": false,
-    "pq_<%= s %>_early": false,
+    "pq_<%= s %>_wants": "",
     "s_<%= s %>_fought": false,
 <% end %>
 <% %w[engine_pc mess_pc scanner_pc dev_phone autopilot_pc conor_toolbox engine_clipboard satlink_terminal key_cabinet].each do |c| %>    "s_seen_<%= c %>": false,
@@ -261,7 +261,8 @@ v_gifts = {
   "logSources": {
     "door_log": { "title": "Door log", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Door" },
     "camera_stills": { "title": "Camera stills", "events": ["camera"], "seedRows": [], "noteLabel": "On show" },
-    "crew_orders": { "title": "Post orders", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Asked for" }
+    "crew_orders": { "title": "Post orders", "events": ["badge_swipe"], "where": { "places": ["object:chart_table"] },
+                     "seedRows": [], "noteLabel": "Asked for" }
   },
 
 <%# ===== The case: people, hearsay facts, deduction with roleSets, quests, accusation. Cells, templates, texts and dealVars are C2's. ===== %>
