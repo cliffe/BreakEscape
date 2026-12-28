@@ -634,3 +634,36 @@ test('before the limit, a reveal line on screen is waited for, and no longer tha
         t.rt.uninstall();
     }
 });
+
+// ---- the real route: the server's answer reaches the threat bar, which asks for the finale -------------------------
+const doomUrl = dataUrl(['global-writer', 'vm-context-pause', 'doom-strings', 'player-idle'].reduce(
+    (src, name) => src.split(`'./${name}.js'`).join(`'${name === 'global-writer' ? writerUrl : name === 'player-idle' ? idleUrl : dataUrl(read(`systems/${name}.js`))}'`),
+    read('systems/doom-bar.js')));
+
+test('through the threat bar: a fight that never ends holds the finale until two minutes from the fill, then it opens', async () => {
+    const { installDoomBar } = await import(doomUrl);
+    const t = setup({ fighting: ['ded_x'] }); // the real two minutes, with the clock moved on
+    await loadNow(t);
+    fight(true);
+    const real = Date.now;
+    let ahead = 0;
+    Date.now = () => real() + ahead;
+    const w = globalThis.window;
+    let handed = 0;
+    w.applyActions = async (actions) => { for (const a of actions) if (a.type === 'open_rite') { handed++; w.deductionRuntime.openRite({ trigger: 'tide' }); } };
+    w.gameAlert = () => {};
+    const bar = installDoomBar({ scenario: { doom: { label: 'Storm', max: 100, start: 20, style: 'tide', display: {}, strings: {}, thresholds: [{ id: 'rite', at: 100, label: 'Ashore' }] } },
+        dispatcher: t.dispatcher, api: { async post() { return {}; } }, idleMs: 20, idlePollMs: 5 });
+    try {
+        fill(t);
+        bar.applyAnswer({ doom: { level: 100, crossed: ['rite'], recent: [] }, doomEffects: [{ token: 'doom:rite', actions: [{ type: 'open_rite' }], toast: '' }] }, 1);
+        await until(() => handed === 1, 'the bar to ask for the finale during the fight');
+        await stillShut(t, 'the fight still holds it at first');
+        ahead = 118000;
+        await stillShut(t, 'and just short of two minutes');
+        ahead = 121000;
+        await until(() => opened(t) === 1, 'the open at two minutes');
+        assert.equal(t.ko.hostile, false, 'no fight left running behind the screen');
+        assert.ok(!t.order.includes('settle'), 'and nothing saved as a result of it');
+    } finally { Date.now = real; bar.uninstall(); t.rt.uninstall(); }
+});

@@ -1069,6 +1069,30 @@ test('S6c: an open_rite effect holds while a conversation is open, is not marked
     h.uninstall();
 });
 
+// The two-minute limit on a fight lives in openRite (whenRiteMayOpen), so the bar must hand the full meter over during one:
+// waiting here for the fight to end meant the limit was never looked at (LC1: 203 s in one fight, no ending).
+test('a full meter is handed to openRite during a live fight; a confirm_action still waits for the fight', async () => {
+    for (const [eff, trigger] of [[RITE_EFF], [{ token: 'doom:rite', actions: [{ type: 'open_rite', trigger: 'tide' }] }]]) {
+        reset({ playerInFight: () => true, deductionRuntime: { fightBusy: () => true } });
+        const sync = wired();
+        const h = install(DOOM, { opts: FAST_IDLE });
+        sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [eff]), sync.nextClientTs());
+        await sleep(150);
+        assert.equal(applied.length, 1, 'handed over mid-fight');
+        assert.equal(applied[0].actions[0].type, 'open_rite');
+        h.uninstall();
+    }
+    for (const eff of [CONFIRM_EFF, { token: 'doom:rite', actions: [{ type: 'open_rite' }, ...CONFIRM_EFF.actions] }, { token: 'doom:rite', actions: [{ type: 'open_rite', trigger: 'seal' }] }]) {
+        reset({ playerInFight: () => true });
+        const sync = wired();
+        const h = install(DOOM, { opts: FAST_IDLE });
+        sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [eff]), sync.nextClientTs());
+        await sleep(150);
+        assert.equal(applied.length, 0, 'still held by the fight');
+        h.uninstall();
+    }
+});
+
 // ---- the debrief freeze: drift stops while the scenario timers are stopped ---------------------------------------
 test('freeze: no drift tick while the scenario timers are stopped (forced too), and the first tick after a thaw is a resume', async () => {
     reset();

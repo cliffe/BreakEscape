@@ -207,14 +207,19 @@ export function installDoomBar({
     const waitingTokens = new Set(); // effects holding for an idle player (not marked yet), so a replay never queues a second wait
     const hasConfirm = (actions) => actions.some((a) => isObj(a) && (a.type === 'confirm_action' || a.type === 'open_rite'));
     const playerIdle = () => !playerBusy({ minigame: framework(), confirms: true, fights: true, combat: true });
+    // The finale for a full meter: openRite holds it for a fight and its result, two minutes at most counted from the fill.
+    // Waiting out the fight here as well meant openRite was never asked and that limit never applied.
+    const isTideRite = (actions) => actions.some((a) => isObj(a) && a.type === 'open_rite')
+        && actions.every((a) => isObj(a) && a.type !== 'confirm_action' && (a.type !== 'open_rite' || a.trigger === undefined || a.trigger === 'tide'));
+    const riteMayBeAsked = () => !playerBusy({ minigame: framework(), confirms: true, ignoreDelayed: true });
     /** Resolves true after idleMs of continuous idle or at capMs, false if drop() turns true or the bar is uninstalled first. */
-    function idleWait({ capMs = Infinity, drop = () => false } = {}) {
+    function idleWait({ capMs = Infinity, drop = () => false, idle = playerIdle } = {}) {
         const from = Date.now();
         return new Promise((resolve) => {
             let idleFor = 0;
             const tick = () => {
                 if (!installed || drop()) { resolve(false); return; }
-                idleFor = playerIdle() ? idleFor + idlePollMs : 0;
+                idleFor = idle() ? idleFor + idlePollMs : 0;
                 if (idleFor >= idleMs || Date.now() - from >= capMs) { resolve(true); return; }
                 const t = setTimeout(tick, idlePollMs);
                 if (t && typeof t.unref === 'function') t.unref();
@@ -235,7 +240,7 @@ export function installDoomBar({
                 if (waitingTokens.has(e.token)) continue;
                 waitingTokens.add(e.token);
                 let idle = false;
-                try { idle = await idleWait(); } finally { waitingTokens.delete(e.token); }
+                try { idle = await idleWait({ idle: isTideRite(actions) ? riteMayBeAsked : playerIdle }); } finally { waitingTokens.delete(e.token); }
                 if (!idle || !installed || readG(key) === true) continue; // uninstalled: the mark stays unwritten, a reload offers it again
             }
             writeState(key, true);
