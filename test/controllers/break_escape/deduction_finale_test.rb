@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../support/deduction_case_scenario'
+require_relative '../../lib/break_escape/topic_clues_test'
 
 # Personal quests slice 7a: report in, the finale stamp, the go-below effects, the finale payload and the credits, on
 # test_pq_finale (one cultist; fixture A makes ded_pq_vale guilty, B and C make another member guilty).
@@ -297,6 +298,44 @@ module BreakEscape
       assert_equal before, meter(g), 'a server-run source moves nothing in the finale'
       assert_includes g.reload.player_state.dig('doom', 'crossed'), 'e3_old_mark'
       assert_equal reasons, rite_reasons(g), 'the reasons list needs no new row after go below'
+    end
+
+    # A topic-clue game whose askCost feeds the meter. test_pq_finale has no topic clues, so it cannot take an ask.
+    def ask_cost_game
+      s = TopicCluesTest.config.deep_dup
+      s['social']['deduction']['topicClues']['askCost'] = { 'doomSource' => 'ask' }
+      s['startRoom'] = 'lobby'
+      s['rooms'] = { 'lobby' => { 'type' => 'room_office', 'connections' => {}, 'objects' => [],
+                                  'npcs' => [{ 'id' => 's1', 'displayName' => 'S1', 'npcType' => 'person', 'gender' => 'female' }] } }
+      s['doom'] = { 'label' => 'Tide', 'max' => 100, 'start' => 0, 'style' => 'tide',
+                    'sources' => { 'ask' => { 'amount' => 5, 'reason' => 'You asked around', 'repeat' => 20 } }, 'thresholds' => [] }
+      s['globalVariables'] = { 'doom_level' => 0 }
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: @player, scenario_data: s,
+                          player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'], 'inventory' => [],
+                                          'encounteredNPCs' => ['s1'], 'globalVariables' => {} })
+      game.deal_topic_clues!(seed: 7)
+      game.player_state['deduction'] = { 'v' => 1, 'earned' => ['tc_s1_interests_0'] }
+      game.save!
+      game
+    end
+
+    # The ask route closes with the finale, so its askCost is never reached: a quiet 200 refusal
+    test 'a POST deduction/ask after go below is refused as closed and moves nothing' do
+      g = game_for(extra: revealed_extra)
+      call(g, :report_in)
+      call(g, :go_below)
+      asking = ask_cost_game
+      call(asking, :ask, speaker: 's1', about: 's2', topic: 'location', channel: 'person')
+      assert_equal 5, level(asking), 'before the finale the ask costs'
+      # The record go below stamped above, carried onto the topic-clue game
+      asking.reload.player_state['deduction']['finale'] = finale(g)
+      asking.player_state['globalVariables']['pq_finale'] = true
+      asking.save!
+      before = meter(asking)
+      body = call(asking, :ask, speaker: 's1', about: 's3', topic: 'location', channel: 'person')
+      assert_response :ok
+      assert_equal({ 'asked' => false, 'reason' => 'closed' }, body)
+      assert_equal before, meter(asking)
     end
 
     test 'a lost fight in the finale still runs the rest of its list, and its tide source moves nothing' do
