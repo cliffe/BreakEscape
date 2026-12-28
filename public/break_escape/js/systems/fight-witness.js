@@ -7,8 +7,8 @@
  * the finale record exists; the browser's report is trusted only to raise the player's own tide.
  *
  * Rules:
- * - A fight is an episode: a poll counts as fighting while a standing, visible, non-creature hostile person is in the
- *   player's room and window.playerInFight() is not false (without that function, the hostile alone). It ends after
+ * - A fight is an episode: a poll counts as fighting while a standing, visible, non-creature hostile person is within
+ *   ENGAGE_RANGE of the player (in any loaded room: they may be in a doorway or have followed) and window.playerInFight() is not false (without that function, the hostile alone). It ends after
  *   FIGHT_GAP_MS with no such poll (so a retreat and return within the gap is the same fight). Polls are skipped while
  *   the player is knocked out. An accepted shot also opens or continues the episode, so a shot that starts a fight is
  *   that fight.
@@ -28,6 +28,7 @@
 export const FIGHT_GAP_MS = 10000;
 export const POLL_MS = 500;
 export const WITNESS_RANGE = 320; // px (10 tiles): how far away a witness can be
+export const ENGAGE_RANGE = 320; // px: how near a hostile person must be for playerInFight() to be a fight with them
 export const TOLD_GLOBAL = 'doom_witness_told';
 
 /**
@@ -137,12 +138,18 @@ export function installFightWitness(deps = {}) {
         for (const r of roomIds) if (!dormant(r)) for (const n of w.rooms?.[r]?.npcSprites || []) if (shown(n)) out.push(n);
         return out;
     }
-    /** A hostile, standing, non-creature person in the player's room. */
+    /**
+     * A hostile, standing, non-creature person near the player, whatever room they are listed in: an attacker in a
+     * doorway's shared rows, or one who followed the player next door, is listed in the other room.
+     */
     function engaged() {
-        const room = w.currentPlayerRoom;
-        if (!room) return false;
-        return spritesIn([room]).some(n => n?.npcId && npcRoom(w, n) === room && hostile(n.npcId) && !ko(n.npcId)
-            && !asleep(n.npcId) && !creature(n.npcId));
+        const from = playerFrom(w);
+        return spritesIn(Object.keys(w.rooms || {})).some(n => {
+            const id = n.npcId;
+            if (!id || !hostile(id) || ko(id) || asleep(id) || creature(id)) return false;
+            const at = feetOf(n);
+            return from && at ? Math.hypot(at.x - from.x, at.y - from.y) <= ENGAGE_RANGE : npcRoom(w, n) === w.currentPlayerRoom;
+        });
     }
     /** Who sees the player now (ids, at most `limit`), never the shot's target. */
     function witnessIds(targetId = null, limit = Infinity) {
