@@ -1307,11 +1307,65 @@ def way_aboard():
     return {BASIN: basin, DECK: deck}
 
 
+PASSAGE = (64, SILT_END)        # rows of the dry way from the basin onto the open deck
+
+
+def deck_passage():
+    """Live check 25, C: west of the open deck a dim flat block. The way aboard is flat mud (83) on both sheets, and
+    the game draws the basin's strip x 480-512 (shown in the deck's hidden first column) darker than the deck's own
+    pixels (live 64 against 78), so the strip read as a hard-edged block with a straight step at the seam. Now: the
+    basin's mud lifts towards its east edge and the deck's mud dims towards its west edge (dithered ramps, meeting at
+    about the same shade), both take a little grit, and the plating's straight left edge gets ragged tongues of mud.
+    Art only: no collision changes."""
+    import numpy as np
+    rng = random.Random(2533)
+    basin, deck = np.array(sheet(BASIN)).astype(float), np.array(sheet(DECK)).astype(float)
+    y0, y1 = PASSAGE
+    bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+    lum = lambda c: c[:3].mean()
+    mud = lambda c: abs(c[0] - c[1]) <= 12 and abs(c[1] - c[2]) <= 12 and 60 < lum(c) < 96
+
+    def ramp(img, x, y, k):                                     # k: full factor at the seam; dithered steps of 1/4
+        t = bayer[y % 4, x % 4]
+        f = 1 + (k - 1) * (1.0 if t < 0.5 else 0.75)
+        img[y, x, :3] = np.clip(img[y, x, :3] * f, 0, 255)
+
+    # the plating's straight left edge: ragged tongues of mud onto it, dithered at the tip
+    tongue = ragged(rng, y0, y1, 0, 8, 3)
+    for i, y in enumerate(range(y0 + 2, y1 - 2)):
+        start = next((x for x in range(32, 90) if all(lum(deck[y, x + j]) > 96 for j in range(3))), None)
+        if start is None:
+            continue
+        src = next((deck[y, x, :3].copy() for x in range(start - 6, 31, -1) if mud(deck[y, x])), None)
+        if src is None:                                         # no plain mud in reach (weed, stone): no tongue
+            continue
+        for x in range(start, start + tongue[i]):
+            if x >= start + tongue[i] - 2 and (x + y) % 2:
+                continue
+            deck[y, x, :3] = src
+    for img, x0, x1, k, east in ((basin, 470, 512, 1.10, True), (deck, 0, 66, 0.88, False)):   # deck x < 32: hidden
+        for y in range(y0, y1):
+            fade = min(1.0, (y - y0) / 6, (y1 - 1 - y) / 6)     # thins out at the rail and at the deck edge
+            for x in range(x0, x1):
+                c = img[y, x]
+                if c[3] < 255 or not mud(c):
+                    continue
+                w = (x - x0) / (x1 - x0) if east else min(1.0, (x1 - x) / (x1 - 32))
+                ramp(img, x, y, 1 + (k - 1) * w * fade)
+                r = rng.random()                                # grit: a few darker specks and paler crumbs
+                if r < 0.07:
+                    img[y, x, :3] *= 0.86
+                elif r < 0.10:
+                    img[y, x, :3] = np.clip(img[y, x, :3] * 1.08, 0, 255)
+    out = lambda a: Image.fromarray(a.round().clip(0, 255).astype('uint8'), 'RGBA')
+    return {BASIN: out(basin), DECK: out(deck)}
+
+
 JOINS = {'basin_square': basin_square,'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls,
          'deck_break': deck_break, 'thick_bulkhead': thick_bulkhead, 'basin_edges': basin_edges,
          'orme_hull': orme_hull, 'drowned_channel': drowned_channel, 'water_lift': water_lift,
          'steps_sky': steps_sky, 'steps_east': steps_east, 'square_tl': square_tl, 'run_horizon': run_horizon,
-         'open_cut': open_cut, 'way_aboard': way_aboard}
+         'open_cut': open_cut, 'deck_passage': deck_passage, 'way_aboard': way_aboard}   # passage before the lantern's glow
 
 
 # The doorless doorways (eh_gap*) are opaque crops of the owner room's sheet, drawn over it: cut them again from the
