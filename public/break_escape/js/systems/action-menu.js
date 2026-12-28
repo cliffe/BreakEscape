@@ -14,6 +14,10 @@
  *     player carries an RFID cloner — "Copy it with the card copier" (the cloner's own
  *     name, as the inventory shows it; clone in place,
  *     the card stays) or "Take it" (the normal pickup).
+ *   - Break and mend (NPC_NEEDS_SYSTEM 5.13): an object whose affordance has a `breakable`
+ *     block offers its `spoil` entry while it works and, if `mend.by` includes "player", its
+ *     `mend` entry while it is spoiled. Labels, result lines and the missing-item reason come
+ *     from the scenario; an entry whose `needsItem` is not carried is shown greyed with the reason.
  *   - Experimental, author-declared: an object's `actions: [{ label, detail?, do: [actions] }]`
  *     array. Each entry's `do` is a normal applyActions list. Documented as
  *     experimental in NPC_NEEDS_SYSTEM.md §3.3b.
@@ -138,7 +142,82 @@ export function objectActions(sprite) {
         });
     }
 
+    // Break and mend: the spoil or mend entry, plus the object's normal interaction beside it
+    const breakEntry = breakableAction(sprite, data);
+    if (breakEntry) {
+        if (!actions.length && !(Array.isArray(data.actions) && data.actions.some(a => a?.label && a.default === true))) {
+            const b = breakEntry.breakable;
+            actions.push({ label: (typeof b.useLabel === 'string' && b.useLabel) || data.name || 'Use it', onSelect: () => runDefaultInteraction(sprite) });
+        }
+        actions.push(breakEntry.entry);
+    }
+
     return actions;
+}
+
+/** A label or line from the scenario, or null when it is missing or blank. */
+function text(v) { return typeof v === 'string' && v.trim() ? v : null; }
+
+/** True when the player carries an item whose id or type is `want`. */
+function playerCarries(want) {
+    const items = (typeof window !== 'undefined' && window.inventory && window.inventory.items) || [];
+    return items.some(it => it && it.scenarioData && (it.scenarioData.id === want || it.scenarioData.type === want));
+}
+
+/** The scenario's name for an item id or type (rooms' objects and their contents), else the id in words. */
+function itemName(want) {
+    const seen = new Set();
+    const find = (list, depth) => {
+        if (!Array.isArray(list) || depth > 4) return null;
+        for (const o of list) {
+            if (!o || typeof o !== 'object' || seen.has(o)) continue;
+            seen.add(o);
+            if ((o.id === want || o.type === want) && text(o.name)) return o.name;
+            const inner = find(o.contents, depth + 1) || find(o.itemsHeld, depth + 1);
+            if (inner) return inner;
+        }
+        return null;
+    };
+    const rooms = (typeof window !== 'undefined' && window.gameScenario?.rooms) || {};
+    for (const r of Object.values(rooms)) {
+        const n = find(r?.objects, 0) || find(r?.npcs, 0);
+        if (n) return n;
+    }
+    return String(want).replace(/_/g, ' ');
+}
+
+/**
+ * The spoil entry (object working) or the player's mend entry (spoiled, mend.by includes
+ * "player"), as { breakable, entry }, or null. Needs the needs system (window.npcNeedsSystem),
+ * which owns the <id>_spoiled global; an entry without a label is not offered.
+ */
+function breakableAction(sprite, data) {
+    const sys = typeof window !== 'undefined' ? window.npcNeedsSystem : null;
+    if (!sys || typeof sys.spoilInfo !== 'function' || isInventoryItem(sprite)) return null;
+    const id = data.id || sprite.objectId;
+    const info = sys.spoilInfo(id);
+    if (!info) return null;
+    const b = info.breakable;
+    const part = info.spoiled ? (info.playerMends ? b.mend : null) : b.spoil;
+    const label = text(part?.label);
+    if (!part || !label) return null;
+    const want = text(part.needsItem);
+    const entry = { label, detail: text(part.detail) || undefined };
+    if (want && !playerCarries(want)) {
+        entry.disabled = true;
+        entry.detail = text(part.missingText) || `You need the ${itemName(want)}.`;
+        entry.onSelect = () => {};
+        return { breakable: b, entry };
+    }
+    entry.onSelect = () => {
+        // Checked again: the bag or the object may have changed while the menu was open
+        const now = sys.spoilInfo(id);
+        if (!now || now.spoiled !== info.spoiled || (want && !playerCarries(want))) return;
+        if (!sys.setSpoiled(id, !info.spoiled, 'player')) return;
+        const result = text(part.result);
+        if (result) window.gameAlert?.(result, 'info', '', 4000);
+    };
+    return { breakable: b, entry };
 }
 
 /** Run the object's normal interaction, bypassing the action menu so it can't recurse. */

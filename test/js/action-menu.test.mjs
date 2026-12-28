@@ -232,3 +232,71 @@ test('a carried item never offers its default (Take) action; the same item in th
     // takeable: false alone is not carried: a fixed thing's default action stays
     assert.deepEqual(labels({ objectId: 'study_desk', scenarioData: data() }), ['Wi-Fi', 'Take']);
 });
+
+// Break and mend (NPC_NEEDS_SYSTEM 5.13): the spoil entry, the player's mend entry, a greyed entry
+// with a plain reason when the needed item is not carried. A stub needs system stands in for
+// window.npcNeedsSystem (spoilInfo, setSpoiled), as the live one answers.
+function breakSys(breakable, { spoiled = false } = {}) {
+    const sys = {
+        spoiled, writes: [],
+        spoilInfo: (id) => id === 'office_coffee'
+            ? { breakable, spoiled: sys.spoiled, playerMends: [].concat(breakable.mend?.by || []).includes('player') } : null,
+        setSpoiled: (id, v, by) => { sys.writes.push([id, v, by]); sys.spoiled = v; return true; }
+    };
+    return sys;
+}
+const machine = () => ({ objectId: 'office_coffee', scenarioData: { id: 'office_coffee', name: 'Coffee machine', type: 'coffee_machine' } });
+const SALT = { spoil: { label: 'Tip salt into the coffee', result: 'You tip the salt in.', needsItem: 'salt_cellar' },
+    mend: { by: ['dan', 'player'], label: 'Rinse the jar out', result: 'You rinse it clean.' } };
+
+test('break: the spoil entry with the item carried writes the global as the player and shows the result', () => {
+    const sys = breakSys(SALT);
+    const alerts = [];
+    resetWindow({ npcNeedsSystem: sys, inventory: { items: [{ scenarioData: { type: 'salt_cellar' } }] }, gameAlert: (m) => alerts.push(m) });
+    const acts = objectActions(machine());
+    assert.deepEqual(acts.map(a => a.label), ['Coffee machine', 'Tip salt into the coffee'], 'the normal interaction stays beside it');
+    assert.equal(acts[1].disabled, undefined);
+    acts[1].onSelect();
+    assert.deepEqual(sys.writes, [['office_coffee', true, 'player']]);
+    assert.deepEqual(alerts, ['You tip the salt in.']);
+    acts[0].onSelect();
+    assert.equal(globalThis.window._handled?.objectId, 'office_coffee');
+    assert.equal(maybeShowObjectActionMenu(machine()), true, 'the menu shows');
+});
+
+test('break: without the item the entry is greyed with a plain reason, from the scenario or the item name', () => {
+    const sys = breakSys(SALT);
+    resetWindow({ npcNeedsSystem: sys, gameScenario: { rooms: { kitchen: { objects: [{ id: 'salt_cellar', type: 'salt_cellar', name: 'salt cellar' }] } } } });
+    let acts = objectActions(machine());
+    assert.equal(acts[1].disabled, true);
+    assert.equal(acts[1].detail, 'You need the salt cellar.');
+    acts[1].onSelect();
+    assert.deepEqual(sys.writes, []);
+    const own = breakSys({ ...SALT, spoil: { ...SALT.spoil, missingText: 'Salt would do it.' } });
+    resetWindow({ npcNeedsSystem: own });
+    acts = objectActions(machine());
+    assert.equal(acts[1].detail, 'Salt would do it.');
+});
+
+test('mend: offered to the player only when mend.by includes "player"; none while it works', () => {
+    const sys = breakSys(SALT, { spoiled: true });
+    const alerts = [];
+    resetWindow({ npcNeedsSystem: sys, gameAlert: (m) => alerts.push(m) });
+    const acts = objectActions(machine());
+    assert.deepEqual(acts.map(a => a.label), ['Coffee machine', 'Rinse the jar out']);
+    acts[1].onSelect();
+    assert.deepEqual(sys.writes, [['office_coffee', false, 'player']]);
+    assert.deepEqual(alerts, ['You rinse it clean.']);
+    const danOnly = breakSys({ ...SALT, mend: { by: 'dan', label: 'Rinse' } }, { spoiled: true });
+    resetWindow({ npcNeedsSystem: danOnly });
+    assert.deepEqual(objectActions(machine()), [], 'no entry: the normal tap runs');
+});
+
+test('break: no needs system, no block, or no label: nothing changes', () => {
+    resetWindow();
+    assert.deepEqual(objectActions(machine()), []);
+    resetWindow({ npcNeedsSystem: { spoilInfo: () => null, setSpoiled: () => false } });
+    assert.deepEqual(objectActions(machine()), []);
+    resetWindow({ npcNeedsSystem: breakSys({ mend: { by: 'never' } }) });
+    assert.deepEqual(objectActions(machine()), []);
+});

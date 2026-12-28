@@ -1059,6 +1059,18 @@ export class NPCNeedsSystem {
     }
 
     /**
+     * For the player's spoil and mend entries (action-menu.js): the object's breakable block (with
+     * any preset merged), whether it is spoiled now, and whether the player may mend it. Null for
+     * an object the system does not know or one with no breakable block.
+     */
+    spoilInfo(objectId) {
+        const o = typeof objectId === 'string' ? this.world.getObject?.(objectId) : null;
+        const b = breakableOf(o);
+        if (!b) return null;
+        return { breakable: b, spoiled: this._spoiledNow(o), playerMends: mendersOf(b).player };
+    }
+
+    /**
      * The player or a script spoils or mends an object: writes <id>_spoiled through the world (a
      * per-key global delta) and applies it at once. `by` is "player", an NPC id or "script".
      * Refused (false) for an object with no breakable block.
