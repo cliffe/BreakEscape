@@ -13,6 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 ART = 'public/break_escape/assets/art_holding'
 BASE = 'e86e15354c'
 BASIN = f'{ART}/eh04g/room_eh04g_basin.png'
+DECK = f'{ART}/eh04c/room_eh04g_open_deck.png'
 STEPS = f'{ART}/eh04e/rooms/room_eh04g_door_steps.png'
 SQUARE = f'{ART}/eh04j/room_eh04j_square.png'
 
@@ -120,8 +121,61 @@ def steps_basin():
     return {BASIN: below}
 
 
+def basin_deck():
+    """One ship's side instead of two: the ground runs up to the hull and in through a torn gap in the bulwark."""
+    rng = random.Random(606)
+    basin, deck = sheet(BASIN), sheet(DECK)
+    west, east = basin.copy(), deck.copy()
+
+    # the basin's own copy of the bulwark goes: ground and rock carry on to the line
+    mud = basin.crop((288, 164, 328, 204))                      # plain basin ground
+    tear = ragged(rng, 96, 290, 2, 10, 2)                       # anything cut off by the old post ends torn
+    for i, y in enumerate(range(96, 290)):
+        start = 490 - tear[i]
+        for x in range(start, 512):
+            west.putpixel((x, y), mud.getpixel((x % mud.width, y % mud.height)))
+        r, g, b, a = basin.getpixel((start - 1, y))
+        if r > g + 6:                                           # the rusty plate gets a dark torn edge
+            west.putpixel((start - 1, y), (24, 18, 16, 255))
+    for i, x in enumerate(range(486, 512)):                     # the rock carries on under where the post stood
+        for y in range(226 + i * 3 % 7 + i, 290):
+            west.putpixel((x, y), basin.getpixel((x - 22, y)))
+
+    # the bare pale strip down the deck's edge becomes the shadowed side of the hull
+    for y in range(96, 288):
+        for x in range(0, 10):
+            east.putpixel((x, y), (34, 42, 40, 255) if x > 1 else (22, 28, 27, 255))
+
+    # the gap: deck plate, the two broken ends of the bulwark capped with its own top fitting
+    top, bottom = 108, 180
+    east.paste(deck.crop((64, top, 96, bottom)), (0, top))
+    cap = deck.crop((10, 96, 32, 106))
+    east.paste(cap.transpose(Image.FLIP_TOP_BOTTOM), (10, top - 10))
+    east.paste(cap, (10, bottom))
+
+    # silt washed in through the gap, thinning as it goes
+    reach = ragged(rng, top - 4, bottom + 4, 14, 46)
+    for i, y in enumerate(range(top - 4, bottom + 4)):
+        for x in range(reach[i]):
+            if (y < top or y >= bottom) and x >= 8:
+                continue                                        # only spills past the post inside the gap
+            if x > reach[i] - 9 and (x + y) % 2:
+                continue                                        # dithered front edge
+            east.putpixel((x, y), mud.getpixel((x % mud.width, (y - top) % mud.height)))
+    weed = deck.crop((10, 190, 26, 212))
+    mask = Image.new('RGBA', weed.size)
+    for y in range(weed.height):
+        for x in range(weed.width):
+            r, g, b, a = weed.getpixel((x, y))
+            if g - r > 12:                                      # just the weed, not the plate behind it
+                mask.putpixel((x, y), (r, g, b, a))
+    for xy in ((2, top + 2), (12, bottom - 16), (28, top + 40)):
+        east.alpha_composite(mask, xy)
+    return {BASIN: west, DECK: east}
+
+
 # (name, function); a later join paints on top of what earlier ones left
-JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin}
+JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck}
 
 
 def main():
