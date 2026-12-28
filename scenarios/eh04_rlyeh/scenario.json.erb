@@ -262,7 +262,7 @@ v_roles = [
 <%# Topic clues: the two readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
   "gameClock": { "start": "Mon 09:00" },
   "logSources": {
-    "door_log": { "title": "Door log", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Door" },
+    "door_log": { "title": "Door log", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Door", "maxRows": 100 },
     "camera_stills": { "title": "Camera stills", "events": ["camera"], "seedRows": [], "noteLabel": "On show" }
   },
 
@@ -658,6 +658,12 @@ end
 v_paper = lambda do |id, name, text, obs|
   { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true, 'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }
 end
+# CR3B: the door log has two readers, the bridge PC and the engine controller. Both read one source, so they share the
+# one pick (TopicLogPick keys picks by the log source).
+v_door_log = lambda do |id, obs|
+  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => 'Door log', 'takeable' => false,
+    'minigameData' => { 'logSource' => 'door_log' }, 'observations' => obs }
+end
 v_engine_mail = "08:40, from the charter firm: Engine alarm check today. Shared engine login: #{v_engine_login}"
 # The five errand items (ROUGH_EH04 s8).
 v_items = {
@@ -673,7 +679,8 @@ v_objs = {
     # The PC and feed viewer sit on their consoles' ledges: the elevation draws each over its console (render-checked).
     v_box.call('pc', 'bridge_pc', 'Bridge PC', 'pc', 5.85, 2.2,'The bridge PC. It runs on the bridge login.',
                [v_paper.call('engine_mail', 'The 08:40 email', v_engine_mail, 'The 08:40 email in the link mail.'),
-                v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.')],
+                v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
+                v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
                v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 8 },
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"Feed offline since the storm.",
                [], v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 10 },
@@ -768,8 +775,9 @@ v_objs = {
     v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 }
   ],
   'engine_room' => [
-    v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9, 'Fuel pressure fault logged, not yet cleared.',
-               [], v_password.call(v_engine_login)),
+    v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9,
+               'The engine controller. It runs on the engine login. It keeps a copy of the door log.',
+               [v_door_log.call('engine_door_log', "A copy of the ship's door log.")], v_password.call(v_engine_login)),
     v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 3.37, 7.72, 'The engine room workbench.',
                [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
                   .merge('sprite' => 'energy_cans1')])
