@@ -1184,3 +1184,23 @@ test('lost: with the ship taken by the lost ram, a wheel tap is not kept', () =>
     live.start();
     assert.equal(live.wheel(), false, 'started, not yet running');
 });
+
+test('lost: configured but the fight is won with three rams: cthulhu_down once, nothing of the lost ram', () => {
+    const w = lostWorld({ globals: { v_turned: true, v_rise_seen: true } });
+    assert.ok(w.cfg.lost);
+    const until = (state) => { for (let i = 0; i < 1200 && w.fight.state() !== state; i++) w.run(50); assert.equal(w.fight.state(), state); };
+    w.fight.tick();
+    until(S.HIGH);
+    assert.equal(w.wheel(), true);
+    for (let i = 0; i < 3; i++) {
+        until(S.SINKING);
+        assert.equal(w.fight.onFullAhead(), true);
+        w.run(2050);
+    }
+    until(S.DOWN);
+    assert.equal(w.start(), false, 'refused after the win');
+    w.run(30000);
+    assert.equal(w.g.v_cthulhu_down, true);
+    assert.deepEqual(w.calls.emit, ['cthulhu_down']);
+    assert.ok(!w.calls.writes.includes('v_lost_started') && !w.calls.writes.includes('v_lost_done'));
+});

@@ -308,8 +308,14 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     const ui = env.ui || { showButton() {}, hideButton() {}, callout() {}, hideCombatButtons() {}, riseOverlay() {} };
     const L = cfg.lost || null;
     // With the lost ram on, a view call that throws is skipped, so the scene still ends on time and sends its event.
+    let viewWarned = false;   // once per run: tells a tester the picture is broken without flooding the console
     const view = env.view && L ? new Proxy(env.view, { get: (o, k) => (typeof o[k] !== 'function' ? o[k]
-        : (...a) => { try { return o[k](...a); } catch (e) { return undefined; } }) }) : env.view;
+        : (...a) => {
+            try { return o[k](...a); } catch (e) {
+                if (!viewWarned) { viewWarned = true; console.warn(`[cthulhu-fight] view.${String(k)} failed:`, e); }
+                return undefined;
+            }
+        }) }) : env.view;
 
     let clock = 0;          // fight time: stands still while the screen is covered
     let lastRaw = null;     // now() at the last tick
