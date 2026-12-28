@@ -41,4 +41,30 @@ class ValidateNeedsSharedPcTest < ActiveSupport::TestCase
     pc['affordance'].delete('shared')
     assert_empty places.call(data)
   end
+
+  test 'a shared, social-blocked PC is no social_media target' do
+    pc = { 'type' => 'pc', 'id' => 'pc1', 'workstation' => true,
+           'affordance' => { 'satisfies' => ['social_media'], 'shared' => true } }
+    npc = { 'id' => 'ann', 'phone' => false,
+            'needs' => { 'social_media' => { 'decayPerMin' => 1, 'urgentAt' => 30, 'initial' => 90 } } }
+    data = { 'rooms' => { 'hall' => { 'objects' => [pc], 'npcs' => [npc] } },
+             'defaultPolicy' => 'strict', 'policies' => { 'strict' => { 'social' => 'blocked' } } }
+    missing = ->(d) { ValidateNpcNeeds.check(d).grep(/social_media' has no object/) }
+    assert_equal 1, missing.call(data).size
+    assert_empty missing.call(data.except('defaultPolicy', 'policies'))
+  end
+
+  test 'warns for a sitter the story holds, and for anyone at home on a shared PC' do
+    pc = { 'type' => 'pc', 'id' => 'pc1', 'requiresItem' => 'kit',
+           'affordance' => { 'satisfies' => ['work'], 'busyBlocksFitting' => true } }
+    npc = { 'id' => 'ann', 'needsHome' => 'pc1' }
+    data = { 'rooms' => { 'hall' => { 'objects' => [pc], 'npcs' => [npc] } } }
+    warned = -> { ValidateNpcNeeds.check(data).grep(/sits at 'pc1'/) }
+    assert_empty warned.call
+    npc['eventMappings'] = [{ 'eventPattern' => 'x', 'needs' => 'suspend_at_post' }]
+    assert_equal 1, warned.call.size
+    npc.delete('eventMappings')
+    pc['affordance']['shared'] = true
+    assert_equal 1, warned.call.size
+  end
 end

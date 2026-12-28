@@ -3281,9 +3281,10 @@ export class NPCNeedsSystem {
     /** A desk that is not this NPC's own station (nor a PC it borrowed for the need): no source for a judged need. */
     _otherDesk(s, need, o) {
         if (!o?.desk || !this._judged(s, need)) return false;
+        // The own station first: a blocked one is still the attempt that fails (8.1), shared or not
+        if (o.id === this._stationId(s)) return false;
         // affordance.shared: anyone may sign in here, except for social media where the PC's policy blocks it
         if (o.affordance?.shared === true) return need === 'social_media' && !!o.socialBlocked;
-        if (o.id === this._stationId(s)) return false;
         return !(s.borrow && s.borrow.pcId === o.id && s.borrow.need === need);
     }
 

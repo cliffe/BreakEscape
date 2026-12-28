@@ -185,3 +185,14 @@ test('turns: the block ends 60 s after the refusal even if never free', () => {
     o.ticks(2 * 4);
     assert.equal(o.target('bob'), 'shared_pc');
 });
+
+test('shared and blocked, but the own station: still the attempt that fails', () => {
+    const rec = { id: 'ann', needsHome: 'shared_pc', needs: structuredClone(NEED), phone: false };
+    const w = makeWorld({ npcs: { ann: { pos: { ...HOME }, rec } }, objects: [pcObj({ shared: true }, { socialBlocked: true })], arrive: false });
+    const sys = new NPCNeedsSystem(w.world, { seed: 5, manualClock: true });
+    w.attach(sys);
+    sys.registerAll();
+    sys.control('ann', { set: { social_media: 10 } });
+    sys.tick();
+    assert.equal(sys.states.get('ann').job?.targetId, 'shared_pc');
+});
