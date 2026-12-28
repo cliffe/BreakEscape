@@ -306,9 +306,10 @@ test('a bark with no delay carries only its condition', () => {
         t.m.barkSystem.showBark = (p) => { payload = p; };
         t.m.eventDispatcher.emit(ev, { value: true });
         assert.ok(payload, 'barked at once');
-        assert.equal(payload.stillValid, undefined, 'no condition, no stillValid');
+        // KB1: a person's line also asks on release whether they are down, and nothing else
+        assert.equal(payload.stillValid(), true, 'no condition: still valid');
         t.m.getNPC('nurse').isVisible = false;
-        assert.equal(payload.stillValid, undefined, 'hiding the NPC changes nothing');
+        assert.equal(payload.stillValid(), true, 'hiding the NPC changes nothing');
     } finally { t.restore(); }
 
     const t2 = setup([{ ...base, barkDelay: 0, condition: 'globalVars.alarm === true' }]);
