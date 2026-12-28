@@ -154,3 +154,59 @@ test('an unnamed note repeating a named source line warns, naming both and never
     other.rooms.office.objects.push(note('scrap', `Written on a label: ${WORD}`), note('bare', WORD));
     assert.deepEqual(issues(other), []);
 });
+
+// CP1: codeFoundIn on a sign-in PC (lockType login). The note must state, word for word, the
+// password of an account the PC admits (authored or desk-issued).
+const SIGNIN_PW = 'Plum-Gable-31';
+const ISSUED_PW = 'Plum-Issued-07';
+function signin(extra = {}) {
+    return {
+        startRoom: 'office',
+        rooms: {
+            office: {
+                type: 'room_office',
+                objects: [
+                    { id: 'desk_pc', type: 'pc', locked: true, lockType: 'login', access: { people: ['rae'] },
+                      codeFoundIn: ['jotter'], ...extra },
+                    note('jotter', `Rae's sign-in: ${SIGNIN_PW}`, { takeable: false, addToNotes: false }),
+                    note('reset_slip', `New one: ${ISSUED_PW}`),
+                    note('other_slip', 'Nothing useful here')
+                ],
+                npcs: [
+                    { id: 'rae', npcType: 'person', creds: { username: 'r.hale', password: SIGNIN_PW, resetPassword: ISSUED_PW } },
+                    { id: 'kit', npcType: 'person', creds: { username: 'k.moss', password: 'Kit-Other-11' } }
+                ]
+            }
+        }
+    };
+}
+const signinIssues = (sc) => {
+    const list = issues(sc);
+    list.forEach(line => [SIGNIN_PW, ISSUED_PW, 'Kit-Other-11'].forEach(pw =>
+        assert.ok(!line.includes(pw), `message quotes a password: ${line}`)));
+    return list;
+};
+
+test('CP1: codeFoundIn on a sign-in PC is allowed when the note states an admitted account\'s password', { skip }, () => {
+    assert.deepEqual(signinIssues(signin()), []);
+    assert.deepEqual(signinIssues(signin({ codeFoundIn: ['reset_slip'] })), [], 'the desk-issued password counts');
+    const open = signin();
+    delete open.rooms.office.objects[0].access;
+    assert.deepEqual(signinIssues(open), [], 'no access list admits every account');
+});
+
+test('CP1: a sign-in note that states no admitted account\'s password is an error', { skip }, () => {
+    assertError(signinIssues(signin({ codeFoundIn: ['other_slip'] })), 'password of an account this sign-in admits');
+    const other = signin();
+    other.rooms.office.objects[1].text = 'Kit: Kit-Other-11';
+    assertError(signinIssues(other), 'password of an account this sign-in admits');
+});
+
+test('CP1: a sign-in PC keeps the other codeFoundIn errors', { skip }, () => {
+    assertError(signinIssues(signin({ codeFoundIn: [] })), 'non-empty list');
+    assertError(signinIssues(signin({ codeFoundIn: ['nowhere'] })), "names 'nowhere'");
+    assertError(signinIssues(signin({ access: { people: ['nobody'] } })), 'no account it admits has a password');
+    const held = signin();
+    held.rooms.office.npcs[0].itemsHeld = [held.rooms.office.objects.shift()];
+    assertError(signinIssues(held), 'never reads');
+});

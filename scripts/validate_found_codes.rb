@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 # codeFoundIn (captured passwords button): a PIN or password lock names the readable objects that
-# state its code outright, so the server can list the code once the player has read one. One entry
+# state its code outright, so the server can list the code once the player has read one. A sign-in
+# PC (lockType login) may name them too: each must state, word for word, the password of an account
+# the PC admits (authored, or the one a help desk issues). One entry
 # point, check_found_codes, called by scripts/validate_scenario.rb beside check_capture_log.
 # The objects and text fields read here are the ones the server reads for found Wi-Fi keys
 # (app/models/break_escape/found_wifi_keys.rb): rooms' objects and their contents, what people
@@ -9,6 +11,7 @@
 # Messages never quote a code.
 require 'json'
 require_relative '../lib/break_escape/access_identities'
+require_relative '../lib/break_escape/credential_model'
 
 FOUND_CODE_LOCK_TYPES = %w[pin password].freeze
 FOUND_CODE_TEXT_FIELDS = %w[text observations postitNote].freeze
@@ -102,8 +105,13 @@ def check_found_codes(json_data)
     lock = entry[:lock]
     at = lock['id'].is_a?(String) && !entry[:door_of] ? "#{entry[:path]} ('#{lock['id']}')" : entry[:path]
     type = lock['lockType']
-    unless FOUND_CODE_LOCK_TYPES.include?(type)
-      err.call("#{at} has codeFoundIn but its lockType is not pin or password.")
+    login = !entry[:door_of] && BreakEscape::AccessIdentities.login_pc?(lock)
+    unless login || FOUND_CODE_LOCK_TYPES.include?(type)
+      err.call("#{at} has codeFoundIn but its lockType is not pin or password, and it is no sign-in PC (login).")
+      next
+    end
+    if login
+      check_login_found_codes(json_data, lock, at, by_id, err)
       next
     end
     code = lock['requires']
@@ -163,4 +171,44 @@ def check_found_codes(json_data)
               "a note with that line will not list the code, only taking or holding '#{source}' will.")
   end
   issues
+end
+
+# The passwords a sign-in PC's note may state: authored and desk-issued, of every account the PC
+# admits (BreakEscape::CredentialModel.pc_admits_account?, as the server reads it).
+def found_code_login_passwords(json_data, pc)
+  BreakEscape::CredentialModel.room_npcs(json_data).flat_map do |npc|
+    next [] unless BreakEscape::AccessIdentities.account?(npc) && BreakEscape::CredentialModel.pc_admits_account?(pc, npc)
+
+    %w[password resetPassword].filter_map do |k|
+      v = npc['creds'][k]
+      v if v.is_a?(String) && !v.strip.empty?
+    end
+  end.uniq
+end
+
+# codeFoundIn on a sign-in PC: a list of object ids, each stating an admitted account's password.
+def check_login_found_codes(json_data, pc, at, by_id, err)
+  ids = pc['codeFoundIn']
+  unless ids.is_a?(Array) && !ids.empty? && ids.all? { |id| id.is_a?(String) && !id.empty? }
+    err.call("#{at}: codeFoundIn must be a non-empty list of object ids.")
+    return
+  end
+  passwords = found_code_login_passwords(json_data, pc)
+  if passwords.empty?
+    err.call("#{at} has codeFoundIn but no account it admits has a password.")
+    return
+  end
+
+  ids.each do |id|
+    sources = by_id[id]
+    unless sources
+      err.call("#{at}: codeFoundIn names '#{id}', which is no object in a room, a container, " \
+               'a person\'s itemsHeld or the start items.')
+      next
+    end
+    next if sources.any? { |s| passwords.any? { |pw| found_code_texts(s[:obj]).include?(pw) } }
+
+    err.call("#{at}: codeFoundIn names '#{id}', whose text, observations and postitNote do not state the " \
+             'password of an account this sign-in admits.')
+  end
 end
