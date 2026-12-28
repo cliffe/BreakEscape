@@ -586,10 +586,12 @@ export class DoorGates {
         const sheet = parts.closed;
         const tint = parts.tint ? parseInt(parts.tint.slice(1), 16) : null;
         if (tint !== null) sprite._restTint = tint;   // the proximity highlight restores this (interactions.js)
+        const wx = props?.worldX ?? sprite.x, wy = props?.worldY ?? sprite.y;
+        // "through" (doors.js): the doorway's black stays behind the leaf while it swings
+        const swinging = () => { if (props?.sloped) W().holdSlopedVoidBehindLeaf?.(wx, wy, sprite); };
         try {
             // A sloped doorway's square is the threshold while the gate is open, the shut square otherwise
             if (props?.sloped) {
-                const wx = props.worldX ?? sprite.x, wy = props.worldY ?? sprite.y;
                 if (open) W().markSlopedDoorwayOpen?.(wx, wy);
                 else W().markSlopedDoorwayClosed?.(wx, wy);
             }
@@ -599,7 +601,10 @@ export class DoorGates {
                     W().ensureSideDoorBacking?.(sprite, [props?.roomId, props?.connectedRoom].filter(Boolean));
                 }
                 const anim = parts.openAnim;
-                if (sprite.scene?.anims?.exists?.(anim)) sprite.play(anim);
+                if (sprite.scene?.anims?.exists?.(anim)) {
+                    sprite.play(anim);
+                    swinging();
+                }
                 if (tint !== null) sprite.setTint?.(tint);
             } else if (sprite.anims && typeof sprite.playReverse === 'function' && sprite.anims.currentAnim) {
                 sprite.playReverse(sprite.anims.currentAnim.key);
@@ -615,6 +620,7 @@ export class DoorGates {
                         else if (side) sprite.setFrame?.(parts.closedFrame || 0);
                     }
                 });
+                swinging();
             } else {
                 sprite.setFrame?.(parts.closedFrame || 0);
             }

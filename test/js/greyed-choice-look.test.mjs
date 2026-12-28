@@ -31,3 +31,59 @@ for (const [file, wrap, cls] of [
         } finally { await browser.close(); }
     });
 }
+
+const css = (...files) => files.map((f) => readFileSync(join(root, 'public/break_escape/css', f), 'utf8')).join('\n');
+const LOOK = ['color', 'backgroundColor', 'borderTopColor', 'boxShadow', 'filter', 'opacity', 'transform'];
+
+test('a locked choice looks the same hovered, focused and pressed as it does at rest; an open one changes', { skip }, async () => {
+    const browser = await chromium.launch();
+    try {
+        const page = await browser.newPage();
+        const person = css('person-chat-minigame.css', 'utilities.css', 'ui-themes.css');
+        const phone = css('phone-chat-minigame.css');
+        const button = (cls) => `<button class="${cls}" id="open">1. Open</button><button class="${cls}" id="locked" data-greyed="true" data-reason="Why">2. Locked</button>`;
+        const cases = {
+            'person, themed': [person, `<div data-ui-theme="x" style="--ui-text:#eef1f8;--ui-accent:#ffcc44;--ui-glow-filter:drop-shadow(0 0 4px red)"><div class="person-chat-choices-container">${button('person-chat-choice-button')}</div></div>`],
+            'person, plain': [person, `<div class="person-chat-choices-container">${button('person-chat-choice-button')}</div>`],
+            'phone': [phone, `<div class="choices-container">${button('choice-button')}</div>`],
+            'phone, terminal': [phone, `<div class="phone-terminal-theme"><div class="choices-container">${button('choice-button')}</div></div>`],
+            'phone, social': [phone, `<div class="phone-social-theme" style="--dm-accent:#224488;--dm-paper:#ffffff;--dm-ink:#000000">${button('choice-button')}</div>`]
+        };
+        for (const [name, [style, body]] of Object.entries(cases)) {
+            await page.setContent(`<style>${style}\n*{transition:none!important;animation:none!important}</style>${body}`);
+            const look = (id) => page.$eval(`#${id}`, (e, keys) => { const c = getComputedStyle(e); return keys.map((k) => c[k]); }, LOOK);
+            for (const id of ['locked', 'open']) {
+                await page.mouse.move(0, 700);
+                await page.evaluate(() => document.activeElement?.blur());
+                const rest = await look(id);
+                await page.hover(`#${id}`);
+                const hovered = await look(id);
+                await page.mouse.down();
+                const pressed = await look(id);
+                await page.mouse.up();
+                await page.mouse.move(0, 700);
+                const focused = await look(id);
+                if (id === 'open') { assert.notDeepEqual(hovered, rest, `${name}: an open choice lights up`); continue; }
+                assert.deepEqual(hovered, rest, `${name}: hovered`);
+                assert.deepEqual(pressed, rest, `${name}: pressed`);
+                assert.deepEqual(focused, rest, `${name}: focused`);
+            }
+        }
+    } finally { await browser.close(); }
+});
+
+test('phone: the reason shows at every size and in every look, touch screens too', { skip }, async () => {
+    const browser = await chromium.launch();
+    try {
+        for (const [width, height, hasTouch] of [[1366, 768, false], [844, 390, true], [667, 375, true], [390, 844, true]]) {
+            const page = await browser.newPage({ viewport: { width, height }, hasTouch, isMobile: hasTouch });
+            for (const theme of ['', 'phone-terminal-theme', 'phone-social-theme']) for (const kind of ['', 'choice-kind-row']) {
+                await page.setContent(`<style>${css('phone-chat-minigame.css')}</style><div class="phone-messages-container ${theme}"><div class="conversation-view" id="conversation-view">
+                    <div class="choices-container"><button class="choice-button ${kind}" id="a" data-greyed="true" data-reason="Find it first"><span class="choice-kind-text">1. Locked</span></button></div></div></div>`);
+                const got = await page.$eval('#a', (e) => { const c = getComputedStyle(e, '::after'); return [c.content, c.position, c.display]; });
+                assert.deepEqual(got, ['"Find it first"', 'static', 'block'], `${width}x${height} ${theme} ${kind}`);
+            }
+            await page.close();
+        }
+    } finally { await browser.close(); }
+});
