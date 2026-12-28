@@ -246,11 +246,11 @@ Luis Ferreira: The ones who climb up out of the sea are hungry. I feed them, and
 Luis Ferreira: Soon there'll be more of them aboard than of us.
 ->->
 
-// The story mark (an unlocked device). The same words whatever his role; two replies, each with its own answer.
+// The story mark (a password stuck to the device). The same words whatever his role; two replies, each with its own answer.
 = mark_talk
-Luis Ferreira: The tablet lives by the stove, and my hands are always in flour. A lock just gets in the way, my friend.
+Luis Ferreira: The tablet lives by the stove, and my hands are always in flour. So the password lives on a note beside it, my friend.
 + [Anyone passing could order on your card. #kind:say]
-    Luis Ferreira: Then anyone could buy their dinner on me. A lock it is, flour or no flour.
+    Luis Ferreira: Then anyone could buy their dinner on me. The note goes in my head, flour or no flour.
     -> topics
 + [Who else uses it? #kind:ask]
     Luis Ferreira: Whoever's hungry and wants something on the next order. It's a ship, my friend. We share.

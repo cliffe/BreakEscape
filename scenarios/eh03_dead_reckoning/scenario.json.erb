@@ -251,6 +251,9 @@ v_gifts = {
     "pq_<%= s %>_refused": "",
     "pq_<%= s %>_ready": false,
     "pq_<%= s %>_wants": "",
+    "se_intel_s_mark_<%= s %>": false,
+    "tc_mark_<%= s %>": false,
+    "tc_open_<%= s %>": false,
     "s_<%= s %>_fought": false,
 <% end %>
 <% %w[engine_pc mess_pc scanner_pc dev_phone autopilot_pc conor_toolbox engine_clipboard satlink_terminal key_cabinet].each do |c| %>    "s_seen_<%= c %>": false,
@@ -299,6 +302,18 @@ v_s.each do |s|
     { 'via' => 'ops', 'id' => 'camera_stills', 'place' => 'The camera stills' }] } }
   v_facts["tc_#{s}_belongings_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [] } }
 end
+# Slice 6 (CS11A): story marks (CLUE_PLAN_eh03_V3 section 5). One fixed Cyber Security slip per person, the same every
+# game and never a cell or on the key. Each is an ordinary fact with one award path: the takeable note v_mark_note
+# builds (revealsFacts), placed where the plan says. Holding it opens that person's "About ..." talk (tc_mark_<s>).
+# Luis's text is corrected from the plan's "no lock": the galley tablet signs in, with its password on a note.
+v_mark_text = {
+  'joan' => 'Runs an unlisted laptop on out-of-date engine software.',
+  'conor' => 'Sells the crew Wi-Fi from a box with no admin password.',
+  'luis' => 'Orders stores with a saved card on a tablet with its password stuck to it.',
+  'dev' => "Uses the date of his officer's ticket as his phone PIN.",
+  'beatrix' => "Posts the ship's position and signs in on a shared PC."
+}
+v_s.each { |s| v_facts["s_mark_#{s}"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
 v_tc_text = {
   # id => [text, said, saidSelf, x]
   'key_tide' => ['Was out at the stern rail.', 'Out at the stern rail, late on.', 'Out at the stern rail; I needed the air.', 'out at the stern rail'],
@@ -393,6 +408,8 @@ v_tc = {
   # Openers (TC22: never a location cell): the post orders and Beatrix's booking (interests 0), the favour
   # (interests 1) and the camera stills (belongings 0).
   'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
+  # Story marks (slice 6): the server writes tc_mark_<s> once the player holds s_mark_<s>.
+  'storyMarks' => v_s.to_h { |s| [s, "s_mark_#{s}"] },
   # One break-in per suspect, each opened its own way; the player picks the topic (plan section 4). None holds a relic.
   'breakIns' => {
     'dev' => { 'object' => 'dev_phone', 'name' => "Dev's phone" },
@@ -642,6 +659,12 @@ v_note = lambda do |id, name, text, obs, x, y, sprite = nil|
   v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true,
               'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }.merge(sprite ? { 'sprite' => sprite } : {}), x, y)
 end
+# Slice 6 (CS11A): a story-mark note. Takeable, so the server stores it when it is read and grants s_mark_<s>
+# (revealsFacts), the one award path for that mark (Innsmouth's v_mark_note shape). No code is ever written on one.
+v_mark_note = lambda do |s, id, name, obs, text|
+  { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => true, 'readable' => true, 'addToNotes' => true,
+    'revealsFacts' => ["s_mark_#{s}"], 'noticeStyle' => 'paper', 'observations' => obs, 'text' => text }
+end
 # A relic (README "Relic quests"; CLUE_PLAN_eh03_V3 step 1b): one id, one picture for the room and the bag. Never
 # notes, never used up, never loose, held or in a break-in object.
 v_relic = lambda do |id, name, obs|
@@ -665,9 +688,12 @@ v_objs = {
                   'text' => "Tidewell NavService maintenance.\nSpare parts for this unit are kept in the radio room spares locker.\n" \
                             "Spares locker code: #{v_spares_pin}" }],
                v_autopilot_lock)),
+    # Slice 6: Dev's story mark is the phone's lock-screen setting, read once the phone is open.
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 3.6, 3.3,
                "Dev's phone, face down by the wheel. It has a four-digit PIN. Its lock screen hint: Day and month I got my ticket.",
-               [], { 'lockType' => 'pin', 'requires' => v_dev_pin, 'dustable' => true,
+               [v_mark_note.call('dev', 's_mark_note_dev', 'Lock screen settings', "The lock screen page of Dev's phone settings.",
+                                 "LOCK SCREEN\nPIN: four digits.\nShow hint on lock screen: On.\nHint: Day and month I got my ticket.")],
+               { 'lockType' => 'pin', 'requires' => v_dev_pin, 'dustable' => true,
                  'lockedHint' => 'Lock screen hint: Day and month I got my ticket.' }),
     v_on.call(v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
                 "The chart table. Tonight's chart is pinned down.", 1.5, 5.0, 'chart')),
@@ -712,8 +738,18 @@ v_objs = {
                [v_logger.merge('id' => 's_found_logger', 'onePerType' => true,
                                  'observations' => 'A keylogger, still in its bag. It records what is typed on a keyboard.')],
                v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
+    # Slice 6: the crew Wi-Fi box's own pages, left open in the scanner PC's browser. Joan's and Conor's story marks.
     v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
-               [], v_password.call(v_scanner_login))),
+               [v_mark_note.call('joan', 's_mark_note_joan', 'Wi-Fi box: devices online',
+                                 "The crew Wi-Fi box's list of what is connected, open in the browser. It never asked for a password.",
+                                 "ORME CREW: DEVICES ONLINE\nSat-link terminal\nAutopilot PC\nGalley tablet\n" \
+                                 "engine-laptop (J. Kettering). Not on the ship's equipment list. Engine software from 2016, never updated.\n" \
+                                 'Four phones'),
+                v_mark_note.call('conor', 's_mark_note_conor', 'Wi-Fi box: sales page',
+                                 "The crew Wi-Fi box's sign-up page, open in another tab.",
+                                 "ORME CREW WI-FI\nRun by C. Devlin, electrical officer.\nA week: 10 pounds. A month: 30 pounds. Cash to Conor.\n" \
+                                 "Box settings: no admin password set.")],
+               v_password.call(v_scanner_login))),
     v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the shared crew account.',
                [v_log_app.call('satlink_stills', 'Camera stills', 'camera_stills', "Stills from the ship's cameras, one of each person.")],
                v_satlink_lock)),
@@ -732,7 +768,12 @@ v_objs = {
     v_on.call(v_box.call('safe', 'galley_counter', 'Galley counter', 'mugs_tray1', 4.0, 1.9, 'The galley counter. Breakfast trays are set out on it.',
                [])),
     v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. Beatrix has her own sign-in on it.',
-               [v_log_app.call('mess_orders', 'Post orders', 'crew_orders', 'What each person aboard has asked to be sent out with the post.')],
+               [v_log_app.call('mess_orders', 'Post orders', 'crew_orders', 'What each person aboard has asked to be sent out with the post.'),
+                # Slice 6: Beatrix's story mark. Her page is left signed in on the shared PC; her posts give the ship's position.
+                v_mark_note.call('beatrix', 's_mark_note_beatrix', "Beatrix's posts",
+                                 "Beatrix's page, open in the browser. She never signed out.",
+                                 "Beatrix Lund, signed in.\n\"Day one at sea! Off the north coast, heading north at twelve knots. Map below.\"\n" \
+                                 "\"Midnight on deck. The officer says we turn east after the next buoy. Night night, my loves.\"")],
                v_password.call(v_beatrix_login))),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
     # ink), the keylogger shows what she typed.
@@ -790,7 +831,11 @@ v_objs = {
                   'text' => "Float box: #{v_tin_pin}. Not on the lid again." },
                 { 'type' => 'notes', 'id' => 'galley_note_watch', 'name' => 'Night watch', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'A note on the galley tablet.',
-                  'text' => 'Flask of tea up to the bridge at midnight. Sugar on the side.' }],
+                  'text' => 'Flask of tea up to the bridge at midnight. Sugar on the side.' },
+                # Slice 6: Luis's story mark, the stores order paid on the card the tablet keeps.
+                v_mark_note.call('luis', 's_mark_note_luis', 'Orders page', 'The stores ordering page on the galley tablet.',
+                                 "HARBOUR STORES: NEXT ORDER\nFlour, rice, tinned tomatoes, the good coffee.\n" \
+                                 "Pay with: saved card (L. Ferreira).\nDeliver to: Patience Orme, galley.")],
                v_galley_lock)),
     # Break-in (Luis): his cash tin on the counter. Its code is only in one of the galley tablet's notes.
     v_on.call(v_box.call('safe', 'luis_cash_tin', "Luis's cash tin", 'hq_desk_safe1', 5.0, 2.3,
