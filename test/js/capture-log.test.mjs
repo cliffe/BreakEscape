@@ -131,6 +131,20 @@ function dispatcher() {
 }
 
 let api;
+// The 2 s retry after a failed keyring ask can outlive its test on a slow machine and be counted in
+// a later one. Remember those timers, so reset() can run them out while no keyring is stubbed.
+const retries = new Map();
+const realSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms, ...args) => {
+    if (ms !== log.CAPTURE_ASK_RETRY_MS) return realSetTimeout(fn, ms, ...args);
+    const t = realSetTimeout(() => { retries.delete(t); fn(...args); }, ms);
+    retries.set(t, fn);
+    return t;
+};
+function runOutRetries() {
+    for (const [t, fn] of retries) { clearTimeout(t); fn(); }
+    retries.clear();
+}
 function reset({ globals = {}, social = { captures: { revealSecret: true } }, playerInventory } = {}) {
     while (MF.currentMinigame) MF.endMinigame(false, null);
     log.disarmReturn();
@@ -153,14 +167,18 @@ function reset({ globals = {}, social = { captures: { revealSecret: true } }, pl
     // A fresh page keyring each test (getKeyring returns window.keyring when it is a Keyring)
     window.keyring = new Keyring();
     delete window.ApiClient;
+    runOutRetries();
     window.handleObjectInteraction = () => {};
     window.MinigameFramework = MF;
     initializeInventory();
 }
-const settle = (ms = 0) => new Promise(r => setTimeout(r, ms));
+const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
+// The wait, then ten more turns of the event loop: on a slow machine the wait can end before the
+// requests and timers started ahead of it have had their turn.
+const settle = async (ms = 0) => { await tick(ms); for (let i = 0; i < 10; i++) await tick(1); };
 // Wait for a condition instead of a fixed time, which a slow machine can miss. Gives up after 5 s,
 // so a real fault still fails on the assertion that follows.
-const until = async (ok) => { for (const t = Date.now(); !ok() && Date.now() - t < 5000;) await settle(2); };
+const until = async (ok) => { for (const t = Date.now(); !ok() && Date.now() - t < 5000;) await tick(2); };
 const add = data => addToInventory({ name: data.type, objectId: `obj_${data.id}`, scenarioData: { ...data } });
 const held = id => window.inventory.items.find(it => it.scenarioData?.id === id);
 const hidden = el => el.parentElement.classList.contains(inv.TRAY_HIDDEN_CLASS);
@@ -579,6 +597,7 @@ test('K3d: the device asks GET /keyring on open (no credentials declared) and bu
     api.get = async () => ({ secrets: { lord_qr: 'Facilities!7', stationery_pin: '4471' } });
     await add(HOLDER);
     await openDevice();
+    await until(() => calls.length >= 1 && /Facilities!7/.test(rowText('account:lord')));
     await settle(5);
     assert.equal(calls.length, 1, 'one background GET /keyring on open');
     assert.equal(calls[0].pcId, null, 'the no-screen ask');
@@ -822,15 +841,16 @@ test('a capture made just before the tablet opens reads Loading... then the valu
 
 test('a capture the first answer lacks is asked for again and shows once served', async () => {
     reset({ globals: { se_captures: structuredClone(CAPTURES) } });
-    log.CaptureLogMinigame.secretRetryMs = 5;
-    let n = 0;
-    api.get = async () => (++n < 3 ? { secrets: {} } : { secrets: { hampshire: 'Recruit-2026' } });
+    log.CaptureLogMinigame.secretRetryMs = 300;
+    let served = false;
+    api.get = async () => (served ? { secrets: { hampshire: 'Recruit-2026' } } : { secrets: {} });
+    const secret = () => device().root.querySelector('.lpb-captures-secret').textContent;
     await add(HOLDER);
     await openDevice();
-    await settle(2);
-    assert.equal(device().root.querySelector('.lpb-captures-secret').textContent, 'Loading...');
-    await settle(40);
-    assert.equal(device().root.querySelector('.lpb-captures-secret').textContent, 'Recruit-2026');
+    assert.equal(secret(), 'Loading...');
+    served = true;
+    await until(() => secret() === 'Recruit-2026');
+    assert.equal(secret(), 'Recruit-2026');
     log.CaptureLogMinigame.secretRetryMs = 1500;
     closeDevice();
 });
@@ -842,7 +862,7 @@ test('when /capture_secrets keeps failing the row says Could not load, not bulle
     const warn = console.warn; console.warn = () => {};
     await add(HOLDER);
     await openDevice();
-    await settle(60);
+    await until(() => device().root.querySelector('.lpb-captures-secret').textContent === 'Could not load');
     console.warn = warn;
     assert.equal(device().root.querySelector('.lpb-captures-secret').textContent, 'Could not load');
     log.CaptureLogMinigame.secretRetryMs = 1500;
@@ -979,16 +999,21 @@ async function wifiGame({ keyed = true } = {}) {
     if (keyed) window.gameScenario.wifiKeyed = { toldWhen: ['told_key'] };
     window.networkLinks = {};
     let wifiKeys = [];
+    let answered = 0;
     api.get = async (path) => {
         if (path !== '/capture_secrets') return { secrets: {} };
         api.wifiCalls++;
+        answered++;
         return keyed ? { secrets: {}, wifiKeys } : { secrets: {} };
     };
     // A request still on its way from an earlier test's device lands now, not in the count
     await settle(50);
     api.wifiCalls = 0;
+    answered = 0;
     add(HOLDER);
     refreshInventoryTray();
+    // The ask after load has gone out and its answer has been read (a slow machine can take longer than any fixed wait)
+    await until(() => answered >= 1);
     await settle(30);
     return { find(list) { wifiKeys = list; } };
 }

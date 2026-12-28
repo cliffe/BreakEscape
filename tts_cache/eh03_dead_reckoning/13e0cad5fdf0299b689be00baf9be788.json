@@ -1,0 +1,13 @@
+{
+  "key": "13e0cad5fdf0299b689be00baf9be788",
+  "npc": "beatrix",
+  "text": "Luis's cabin door was open. His oilskin was soaked and there was a chart on his pillow.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:14:48Z"
+}

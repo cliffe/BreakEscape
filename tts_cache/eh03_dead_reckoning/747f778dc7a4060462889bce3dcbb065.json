@@ -1,0 +1,13 @@
+{
+  "key": "747f778dc7a4060462889bce3dcbb065",
+  "npc": "beatrix",
+  "text": "Off you go, dear. I'm too old for this.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:19:30Z"
+}

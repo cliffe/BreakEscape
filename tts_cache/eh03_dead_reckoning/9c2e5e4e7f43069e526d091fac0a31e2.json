@@ -1,0 +1,13 @@
+{
+  "key": "9c2e5e4e7f43069e526d091fac0a31e2",
+  "npc": "dev",
+  "text": "Our passenger. She asks better questions about the stars than the cadets do.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:04:39Z"
+}

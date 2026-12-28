@@ -1,0 +1,13 @@
+{
+  "key": "95748448d2022292a1ac81858dc4b558",
+  "npc": "dev",
+  "text": "Joan's got a laptop in engine control that isn't the ship's. I've seen it sending something every hour.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:04:30Z"
+}

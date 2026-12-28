@@ -1,0 +1,13 @@
+{
+  "key": "09aa553537d8252e702c2a1df27dee03",
+  "npc": "luis",
+  "text": "Stay where you are. They're still hungry.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:12:46Z"
+}

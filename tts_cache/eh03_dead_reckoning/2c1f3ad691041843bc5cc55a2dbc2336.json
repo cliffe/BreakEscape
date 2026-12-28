@@ -1,0 +1,13 @@
+{
+  "key": "2c1f3ad691041843bc5cc55a2dbc2336",
+  "npc": "luis",
+  "text": "Find somebody else to cook for you.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:10:23Z"
+}

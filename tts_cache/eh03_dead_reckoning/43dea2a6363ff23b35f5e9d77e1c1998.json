@@ -1,0 +1,13 @@
+{
+  "key": "43dea2a6363ff23b35f5e9d77e1c1998",
+  "npc": "luis",
+  "text": "They've eaten well on this ship. They'll be strong when they come aboard.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:12:42Z"
+}

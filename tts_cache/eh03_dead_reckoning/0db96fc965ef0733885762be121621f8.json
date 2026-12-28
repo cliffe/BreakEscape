@@ -1,0 +1,13 @@
+{
+  "key": "0db96fc965ef0733885762be121621f8",
+  "npc": "beatrix",
+  "text": "Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's very patient with me.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:12:58Z"
+}
