@@ -945,7 +945,9 @@ v_objs = {
                  { 'name' => 'mail', 'label' => 'Mail page', 'port' => 443, 'product' => 'Quayside Webmail', 'version' => '5.1',
                    'decoys' => [v_decoy.call('mail_password', 'The guest PC may send typed mail passwords over the Wi-Fi in plain text.',
                                              'Its mail page uses an encrypted connection, so nothing typed crosses the Wi-Fi in plain text.')] }
-               ]).merge('codeFoundIn' => ['luggage_tag'])),
+               ]).merge('codeFoundIn' => ['luggage_tag'],
+                        'affordance' => { 'satisfies' => ['letters'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                                          'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'fetch' })),
     # On the sideboard by the window, away from where anyone stands. elevation draws it on top of the sideboard.
     v_box.call('safe', 'rhys_phone', "Rhys's phone", 'phone4', 14.75, 2.3, "Rhys's phone, left charging on the side. It wants a four-digit PIN.",
                [v_mark_note.call('rhys', "Rhys's phone photos")], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true, 'codeFoundIn' => ['bag_lid'],
@@ -992,7 +994,9 @@ v_objs = {
                                                 'The scan found a remote screen left switched on. It never asked who was calling.')],
                    'decoys' => [v_decoy.call('screen_watch', "Anyone on the Wi-Fi may be able to watch this laptop's screen as it is sent.",
                                              'Nobody was connected to its remote screen, so no picture was crossing the Wi-Fi.')] }
-               ]).merge('codeFoundIn' => ['case_label'])),
+               ]).merge('codeFoundIn' => ['case_label'],
+                        'affordance' => { 'satisfies' => ['analysis'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                                          'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'fetch' })),
     # Relics (review C1): the glass-fronted bookcase, open to anyone.
     v_box.call('safe', 'lounge_bookcase', 'Glass-fronted bookcase', 'bookcase2', 17.2, 2.0,
                'A bookcase with glass doors. More sea things than books. The doors are not locked.',
@@ -1015,7 +1019,35 @@ v_objs = {
                       'lockedHint' => 'A four-digit lock. People often keep a note of their codes in their room. Grace is in 17.' }),
     # Colin's box stands by his seat, so fetching its key from room 18 is not a walk to the far end of the hotel.
     v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 17.0, 5.0, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
-               [v_mark_note.call('colin', "Under the tray of Colin's tackle box")], v_key_lock.call('tackle_key', v_tackle_pins))
+               [v_mark_note.call('colin', "Under the tray of Colin's tackle box")], v_key_lock.call('tackle_key', v_tackle_pins)),
+    # Office life (OB2): somewhere for each of the four guests, all off the door columns (x 1-2 and 18-19) and clear of
+    # the approaches to the PCs, phone, chest, tackle box and camera. Seats: Samira at the guest PC, Grace at her laptop,
+    # Rhys at his table (chair already there), Colin in his armchair, two on the sofa; the radiator and window stand.
+    v_at.call({ 'type' => 'eh_lodge_round_table', 'id' => 'rhys_table', 'name' => 'Small round table', 'takeable' => false,
+                'sprite' => 'eh_lodge_round_table',
+                'observations' => 'A small round table. Lens cloths and spare batteries are spread across it.',
+                'affordance' => { 'satisfies' => ['kit'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 1.2, 'dy' => 0 }, 'seat' => 'stay' } }, 6.2, 6.6),
+    v_at.call({ 'type' => 'club_chair_w1', 'id' => 'rhys_table_chair', 'name' => 'Armchair', 'takeable' => false, 'interactable' => false,
+                'sprite' => 'club_chair_w1' }, 7.3, 6.3),
+    v_at.call({ 'type' => 'club_chair_w1', 'id' => 'colin_chair', 'name' => 'Armchair', 'takeable' => false, 'sprite' => 'club_chair_w1',
+                'observations' => 'A deep armchair by the tackle box, the cushion worn flat.',
+                'affordance' => { 'satisfies' => %w[catch_book rest], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 0.1 }, 'seat' => 'stay' } }, 15.7, 5.6),
+    v_at.call({ 'type' => 'notes', 'id' => 'sofa_book', 'name' => 'Book on the sofa', 'takeable' => false, 'sprite' => 'book1',
+                'observations' => 'A paperback left face down on the sofa arm. Sea stories.',
+                'affordance' => { 'satisfies' => %w[rest social], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 2,
+                                  'useFrom' => { 'dx' => -1.25, 'dy' => 0.1 }, 'seat' => 'stay' } }, 9.55, 2.55),
+    v_at.call({ 'type' => 'uni_radiator1', 'id' => 'lounge_radiator', 'name' => 'Radiator', 'takeable' => false, 'sprite' => 'uni_radiator1',
+                'observations' => 'An old radiator under the back wall, just about warm.',
+                'affordance' => { 'satisfies' => ['warmth'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 2,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 1.1 }, 'seat' => 'stand' } }, 11.0, 1.55),
+    # The first of the map's three windows (over the guest PC's table); the stand cell is beside the table, not in front.
+    v_at.call({ 'type' => 'window_blinds1', 'id' => 'lounge_window', 'name' => 'Window', 'takeable' => false, 'sprite' => 'window_blinds1',
+                'observations' => 'A window onto the dark harbour. It opens a crack.',
+                'affordance' => { 'satisfies' => ['fresh_air'], 'restores' => 60, 'useSeconds' => 30, 'capacity' => 1,
+                                  'useFrom' => { 'dx' => 0, 'dy' => 1.25 }, 'seat' => 'stand' } }, 0, 0)
+      .merge('position' => 'as-type:window_blinds')
   ],
   'kitchen' => [
     v_lantern.call('lantern_kitchen_w', 'to the Laundry', 1.1, 3.05),
