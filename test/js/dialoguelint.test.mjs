@@ -269,6 +269,55 @@ test('crowded-hub: m01 handler hub (support_hub in m01_phone_agent0x99.ink) is t
   assert.equal(only(lintInk(src, { channel: 'phone' }), 'crowded-hub').length, 0);
 });
 
+// ---- sticky-topic ----
+const stickyHub = (choices, tail = '') => `-> hub\n=== hub ===\nGary: What now?\n${choices.join('\n')}\n${tail}`;
+const topics = (n, mk) => Array.from({ length: n }, (_, i) => `${mk(i)}\n    Gary: Fine.\n    -> hub`);
+const bye = '+ [Bye]\n    Gary: Bye. #exit_conversation\n    -> hub';
+
+test('sticky-topic: a hub with 3 plain + topics and an exit is flagged once, with the count', () => {
+  const f = only(lintInk(stickyHub([...topics(3, i => `+ [Topic ${i}]`), bye])), 'sticky-topic');
+  assert.equal(f.length, 1);
+  assert.equal(f[0].level, 'check');
+  assert.equal(f[0].count, 3);
+  assert.match(f[0].note, /knot "hub" keeps 3 sticky choices/);
+  assert.match(f[0].note, /`\*` for a topic asked once/);
+});
+
+test('sticky-topic: * topics, retiring + topics, and 2 sticky plus an exit pass', () => {
+  for (const mk of [i => `* [Topic ${i}]`, i => `+ {not asked_${i}} [Topic ${i}]`, i => `+ {!asked_${i}} [Topic ${i}]`]) {
+    assert.equal(only(lintInk(stickyHub([...topics(3, mk), bye])), 'sticky-topic').length, 0);
+  }
+  assert.equal(only(lintInk(stickyHub([...topics(2, i => `+ [Topic ${i}]`), bye])), 'sticky-topic').length, 0);
+});
+
+test('sticky-topic: exits by END, by a goodbye knot, and invisible fallbacks are not counted', () => {
+  const ink = stickyHub([
+    ...topics(2, i => `+ [Topic ${i}]`),
+    '+ [Leave]\n    -> END',
+    '+ [Go]\n    -> goodbye',
+    '+ -> hub',
+  ], '=== goodbye ===\nGary: Bye. #exit_conversation\n-> hub\n');
+  assert.equal(only(lintInk(ink), 'sticky-topic').length, 0);
+});
+
+test('sticky-topic: a knot that is never re-entered passes; a loop through other knots counts', () => {
+  const once = '-> intro\n=== intro ===\n+ [A]\n    -> next\n+ [B]\n    -> next\n+ [C]\n    -> next\n=== next ===\nGary: Right.\n-> DONE\n';
+  assert.equal(only(lintInk(once), 'sticky-topic').length, 0);
+  assert.equal(only(lintInk(once.replace('-> DONE', '-> intro')), 'sticky-topic').length, 1);
+});
+
+test('sticky-topic: a stitch hub and a tunnel from a looping hub are re-entered', () => {
+  const stitch = '-> k\n=== k ===\n= menu\n+ [A]\n    -> menu\n+ [B]\n    -> menu\n+ [C]\n    -> menu\n';
+  assert.equal(only(lintInk(stitch), 'sticky-topic').length, 1);
+  const tunnel = stickyHub(['+ [Ask]\n    -> t ->\n    -> hub'], '=== t ===\n+ [A]\n    ->->\n+ [B]\n    ->->\n+ [C]\n    ->->\n');
+  assert.equal(only(lintInk(tunnel), 'sticky-topic').length, 1);
+});
+
+test('sticky-topic: nested reply choices do not count', () => {
+  const ink = stickyHub([...topics(1, () => '+ [Topic]\n    + + [Reply a]\n    + + [Reply b]\n    + + [Reply c]\n    - -'), bye]);
+  assert.equal(only(lintInk(ink), 'sticky-topic').length, 0);
+});
+
 test('inline-direction: a stage cue in a voiced line warns; emphasis, choices, the player, narration and phone inks do not', () => {
   const ink = [
     '=== s ===',
