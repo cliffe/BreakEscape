@@ -224,3 +224,22 @@ test('plain sd2 is clean on a locked door and on an open one', { skip }, () => {
     const sc = pair(); sc.rooms.b.locked = true;
     assert.deepEqual(check(repo, sc), []);
 });
+
+test('sideWallDoorway through: an authored item on the shared wall column is an error naming it and the column', { skip }, () => {
+    const repo = fakeRepo({ w11: mapJson(11), w10: mapJson(10) });
+    const withItems = (extra, a, b) => {
+        const sc = pair(extra);
+        sc.rooms.a.objects = a; sc.rooms.b.objects = b;
+        return sc;
+    };
+    const items = (x, id) => [{ id, type: 'notes', position: { x, y: 4 } }];
+    const out = check(repo, withItems({ sideWallDoorway: 'through' }, items(10, 'west_memo'), items(0, 'east_memo')));
+    assert.equal(out.length, 2);
+    assert.match(out[0], /ERROR: object "west_memo" in a .*tile column x 10 of a/);
+    assert.match(out[1], /ERROR: object "east_memo" in b .*tile column x 0 of b/);
+    // one tile in from the column either side, a random spot, or no "through": nothing
+    assert.deepEqual(check(repo, withItems({ sideWallDoorway: 'through' }, items(9, 'w'), items(1, 'e'))), []);
+    assert.deepEqual(check(repo, withItems({ sideWallDoorway: 'through' }, [{ id: 'r', type: 'notes' }], [])), []);
+    assert.deepEqual(check(repo, withItems({}, items(10, 'w'), items(0, 'e'))), []);
+    assert.deepEqual(check(repo, withItems({ sideWallDoorway: 'cut' }, items(10, 'w'), items(0, 'e'))), []);
+});

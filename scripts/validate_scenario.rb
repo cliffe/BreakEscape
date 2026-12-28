@@ -9085,8 +9085,36 @@ def check_sloped_doors(json_data, repo_root)
     end
     style_id = sloped_door_style_id(json_data, a, b)
     issues << "⚠️ WARNING: door #{a}–#{b} uses #{style_id} but #{reason}; it will draw flat" if reason
+    issues.concat(shared_wall_item_errors(rooms, a, b, positions, dims)) if json_data['sideWallDoorway'] == 'through'
   end
   issues
+end
+
+# "sideWallDoorway": "through": the shared wall column stands in front of both rooms, so an authored item whose
+# square lies on it draws behind the wall where the player cannot find it. One error per such item.
+def shared_wall_item_errors(rooms, west, east, positions, dims)
+  return [] unless dims[west][:w_tiles] % GEOM_GRID_W_TILES == 1
+
+  col = positions[west][0] + ((dims[west][:w_tiles] - 1) * GEOM_TILE_SIZE)
+  [west, east].flat_map do |id|
+    Array(rooms[id]['objects']).filter_map do |o|
+      pos = o.is_a?(Hash) ? o['position'] : nil
+      next unless pos.is_a?(Hash)
+
+      left = nil
+      if pos['x'].is_a?(Numeric)
+        left = positions[id][0] + (pos['x'] * GEOM_TILE_SIZE)
+      elsif pos['px'].is_a?(Numeric) && !pos.key?('x') && !pos.key?('y')
+        left = pos['px'] - (GEOM_TILE_SIZE / 2) # px is the centre, in world px
+      end
+      next unless left && left > col - GEOM_TILE_SIZE && left < col + GEOM_TILE_SIZE
+
+      avoid = id == west ? "x #{dims[west][:w_tiles] - 1}" : 'x 0'
+      "❌ ERROR: object #{o['id'].inspect} in #{id} sits under the wall it shares with " \
+        "#{id == west ? east : west} (sideWallDoorway \"through\"), so it draws behind the wall; " \
+        "move it onto open floor (avoid tile column #{avoid} of #{id})"
+    end
+  end
 end
 
 # Breadth-first placement from startRoom (mirrors calculateRoomPositions). Returns { room id => [x, y] } in px.
