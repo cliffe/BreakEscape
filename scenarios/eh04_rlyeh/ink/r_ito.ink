@@ -141,7 +141,7 @@ Jun Ito: The radios, mostly. And I ring my daughter, Hana, when I can. She's six
 === mark_talk ===
 Jun Ito: My handset? What's it done?
 + [It joined an open network ashore, all by itself. #kind:show]
-- Jun Ito: It does that. I call Hana on it, my daughter.
+- Jun Ito: It does that. I use it to call my daughter.
 + [Whoever runs that network can see what your handset sends. #kind:say]
 - Jun Ito: I hadn't thought of that. I'm turning auto-join off now.
 -> hub.topics

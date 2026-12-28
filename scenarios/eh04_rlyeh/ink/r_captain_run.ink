@@ -35,7 +35,7 @@ VAR r_order_heard = false
         #exit_conversation
         -> start
 - rlyeh_grade == "full":
-    Captain Abena Owusu: Too many of the wrong people are at the posts. Stay by me.
+    Captain Abena Owusu: Too few of the right people are at the posts. Stay by me.
     -> lost
 - rlyeh_grade == "fed":
     Captain Abena Owusu: Don't look at the island. Stay close to me.

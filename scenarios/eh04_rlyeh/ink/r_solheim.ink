@@ -199,7 +199,7 @@ Ingrid Solheim: Let me see. #quest:solheim
 
 === wronged_speech ===
 ~ solheim_wronged_seen = true
-Ingrid Solheim: I didn't watch the screen once, on the Skerry. That's all I did wrong.
+Ingrid Solheim: I looked away from the screen once, on the Skerry. That doesn't make me one of them.
 Ingrid Solheim: Leave me be.
 ->->
 

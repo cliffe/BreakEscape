@@ -86,7 +86,7 @@ v_steps = lambda do |s, name, sprite, x, y|
 end
 %>
 {
-  "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Leave the rest alone. When you are done, sound the muster call on the bridge.",
+  "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster call on the bridge.",
   "endGoal": "Find out which of the five are cultists, then sound the muster.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -296,7 +296,7 @@ v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched
 v_credit = {
   'solheim' => {
     'beaten' => "Ingrid Solheim was knocked out and taken to the brig. Her chain never went round the Orme's wheel.",
-    'wronged' => "Ingrid Solheim was locked up for something she never did. Her only mistake was one look away from a screen.",
+    'wronged' => "Ingrid Solheim was locked up for something she never did. Her only slip was leaving the bridge PC signed in.",
     'handed_cultist' => 'Ingrid Solheim took the keepsake you found her and climbed the Door steps to watch.',
     'helped_innocent' => "Ingrid Solheim kept the keepsake you found her by the Orme's wheel.",
     'standing' => "Ingrid Solheim was a cultist, and she was never caught. She brought a chain aboard for the Orme's wheel.",
@@ -308,7 +308,7 @@ v_credit = {
     'wronged' => 'Aaliyah Brooks was locked up for something she never did. Seven people had that login.',
     'handed_cultist' => 'Aaliyah Brooks took the keepsake you found her and walked up to the Door with it.',
     'helped_innocent' => 'Aaliyah Brooks kept the keepsake you found her in the engine room, where she could see it.',
-    'standing' => 'Aaliyah Brooks answered to the island and walked free. Nobody on the Orme ever found out.',
+    'standing' => 'Aaliyah Brooks was a cultist, and she walked free. Nobody on the Orme ever found out.',
     'untouched' => "Aaliyah Brooks minded the Orme's engine and complained about the shared login to anyone who would listen.",
     'errand_open' => 'Aaliyah Brooks asked for a keepsake and never got it. She minded the engine without it.'
   },
@@ -317,7 +317,7 @@ v_credit = {
     'wronged' => "Dr Marcus Bell was locked up for something he never did. He still didn't trust that chart.",
     'handed_cultist' => 'Dr Marcus Bell took the keepsake you found him and went to stand on the Door steps.',
     'helped_innocent' => 'Dr Marcus Bell kept the keepsake you found him on the chart table and called his depths.',
-    'standing' => 'Dr Marcus Bell was one of the cultists, and he stayed free. He called his own depths to the bridge, unchecked.',
+    'standing' => 'Dr Marcus Bell was a cultist, and he stayed free. He called his own depths to the bridge, unchecked.',
     'untouched' => 'Dr Marcus Bell called a depth every half minute and never lost count.',
     'errand_open' => 'Dr Marcus Bell asked for a keepsake and never got it. He called the depths without it.'
   },
@@ -335,7 +335,7 @@ v_credit = {
     'wronged' => "Hamid Karimi was locked up for something he never did. He'd only asked a forum about a rock.",
     'handed_cultist' => 'Hamid Karimi took the keepsake you found him and climbed the Door steps with it.',
     'helped_innocent' => 'Hamid Karimi kept the keepsake you found him at the rail and watched the water.',
-    'standing' => 'Hamid Karimi answered to the island, and he was never caught. He watched the water for the ones from the sea.',
+    'standing' => 'Hamid Karimi was a cultist, and he was never caught. He watched the water for the ones from the sea.',
     'untouched' => 'Hamid Karimi kept the lookout and called out everything he saw.',
     'errand_open' => 'Hamid Karimi asked for a keepsake and never got it. He kept the lookout without it.'
   }
@@ -422,13 +422,13 @@ v_readers = {
 }
 # Frames (plan 4b): one other and one self per person and topic. Each is filled with the clue's x.
 v_frames = {
-  'solheim' => [['This morning, {name} was {x}.', "I was {x}, once we'd come aboard."], ['{name} is keen on {x}.', 'Mostly {x}, if you must know.'],
+  'solheim' => [['This morning, {name} was {x}.', "I was {x}, once we'd crossed the mud."], ['{name} is keen on {x}.', 'Mostly {x}, if you must know.'],
                 ['{name} has {x}.', 'I have {x}, if it matters.']],
-  'brooks' => [["{name} was {x}, I'm fairly sure.", 'I was {x}, after we got aboard.'], ["{name}'s big on {x}.", "I'm big on {x}."],
-               ["{name}'s got {x}, I've noticed.", "I've got {x}, why do you ask?"]],
+  'brooks' => [["{name} was {x}, I'm fairly sure.", 'I was {x}, after we got over the mud.'], ["{name}'s big on {x}.", "I'm big on {x}."],
+               ["{name}'s got {x}, I've noticed.", "Oh, I've got {x}. Nice, isn't it?"]],
   'bell' => [['Oh, {name} was {x}, I believe.', 'I was {x}, as it happens.'], ["{name}'s rather taken with {x}.", "I'm rather taken with {x}, actually."],
              ["{name} has {x}, I'm almost sure.", "I've had {x} for years, as it happens."]],
-  'ito' => [['I think {name} was {x}.', 'I was {x}, for most of the morning.'], ['{name} likes {x}, I think.', 'I like {x}, quietly.'],
+  'ito' => [['I think {name} was {x}.', 'I was {x}, for most of the morning.'], ['{name} likes {x}, I think.', 'Um, I like {x}.'],
             ['I saw {name} with {x}.', 'Only {x}, nothing special.']],
   'karimi' => [['{name} was {x}.', 'I was {x}.'], ['{name} likes {x}.', 'Into {x}, mostly.'], ['Seen {name} with {x}.', 'Got {x}.']]
 }
@@ -630,7 +630,7 @@ v_case = {
     # Kits: six rounds, none to be had on the island. calmTargets unset.
     'shot' => { 'roundsGlobal' => 'r_rounds', 'rounds' => 6, 'warnGlobal' => 'r_gun_warned' },
     'solution' => {},
-    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
+    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => "Knock out the cultists. Don't hurt anyone else.", 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure is a cultist. When you are done, sound the muster call on the bridge.',
     'closeRoute' => 'Sound the muster call on the bridge when you are ready. Anyone you have not dealt with stays as they are.',
     'strings' => {
@@ -832,7 +832,7 @@ v_objs = {
     # clerk's call can be made with nothing in hand. They also say where the camp is and that its hut is locked.
     # Spot worked out from the map's table box, not rendered yet.
     v_at.call(v_paper.call('skerry_card', "Skerry's papers",
-                           "Survey ship SKERRY. Call sign: 2SKR.\nWorking for the island camp, down the steps south of the landing. The camp's lab hut is kept locked.",
+                           "Survey ship SKERRY. Call sign: 2SKR.\nSupplied from the same ship as the island camp, down the steps south of the landing. The camp's lab hut is kept locked.",
                            "The Skerry's papers, left on the chart table.").merge('sprite' => 'notes1'), 2.95, 5.85)
       .tap { |h| h['position']['elevation'] = 16 },
     v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,'The radio spares drawer.',
@@ -1407,9 +1407,9 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "You got all five right: every cultist stopped, nobody else hurt. The Orme came through whole.", "condition": "globalVars.rlyeh_grade === 'best'" },
         { "text": "You got one or two of the five wrong, so posts stood empty. The Orme won, but her bow split on the third ram.", "condition": "globalVars.rlyeh_grade === 'middle'" },
         { "text": "Three rams. He came apart, pulled himself back together, and the stone door shut on him under black water. He's asleep again, and still alive.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" },
-        { "text": "You got at least three of the five wrong. With posts empty and cultists loose, the Orme's ram failed and the Door stayed open. He's awake.", "condition": "globalVars.rlyeh_grade === 'full'" },
+        { "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door stayed open. He's awake.", "condition": "globalVars.rlyeh_grade === 'full'" },
         { "text": "Everyone who had dreamed the word walked into the sea that night. The Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full'" },
-        { "text": "You got all five wrong. The cultists opened the Door and he woke. The Orme went down with her bow split.", "condition": "globalVars.rlyeh_grade === 'fed'" },
+        { "text": "You got all five wrong. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split.", "condition": "globalVars.rlyeh_grade === 'fed'" },
         { "text": "Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.", "condition": "globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1" },
         { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2" },
@@ -1423,7 +1423,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "credits": [
         { "text": "R'LYEH", "style": "title" },
         { "section": "The five", "memberCredits": true },
-        { "text": "The city has gone back under the sea. Nobody types the word any more. I still check, most mornings.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" }
+        { "text": "The city has gone back under the sea. Nobody types the word any more. SAFETYNET still checks, most mornings.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" }
       ] }
   ] },
 
@@ -1434,7 +1434,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_find_cultists" } },
         { "taskId": "r_find_cultists", "title": "Knock out the ones you're sure are cultists", "type": "manual", "status": "locked", "scored": false },
         { "taskId": "r_call_muster", "title": "Call the muster (alarm, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_go_below" } },
-        { "taskId": "r_go_below", "title": "Go below when you're ready (ask the handler)", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "r_go_below", "title": "Tell the handler when you're done (phone)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go up to the run deck.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
@@ -1443,7 +1443,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "taskId": "r_reach_run_deck", "title": "Go to the run deck (north of the open deck)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_use_run" } },
         { "taskId": "r_use_run", "title": "Do what the captain says (run deck)", "type": "manual", "status": "locked", "scored": false }
       ] },
-    { "aimId": "r_verdicts", "title": "Judge each of the five", "description": "Knock out the cultists. Leave the rest alone.", "status": "active", "order": 3, "scored": false,
+    { "aimId": "r_verdicts", "title": "Judge each of the five", "description": "Knock out the cultists. Don't hurt anyone else.", "status": "active", "order": 3, "scored": false,
       "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "r_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' } }) %> },
     { "aimId": "r_all_cultists", "title": "Stop every cultist, hurt nobody else", "description": "Every cultist knocked out, nobody else.", "status": "active", "order": 4,
       "tasks": [ { "taskId": "r_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },

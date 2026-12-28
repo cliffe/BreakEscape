@@ -142,9 +142,9 @@ Hamid Karimi: I carved the Skerry's figurehead in the spring.
 === mark_talk ===
 Hamid Karimi: My post. Yes?
 + [You posted the ship's position on a public forum. #kind:show]
-- Hamid Karimi: I wanted to know what the green stone was. They'd need to know where.
+- Hamid Karimi: I asked the forum what the green stone was, and gave our position so they could place it.
 + [Anyone reading it could find this ship. #kind:say]
-- Hamid Karimi: I only wanted to know about the stone. I'll leave the position out next time.
+- Hamid Karimi: Fair. I'll leave the position out next time.
 -> hub.topics
 
 // The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
