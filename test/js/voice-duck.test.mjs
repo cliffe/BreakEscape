@@ -17,7 +17,8 @@ for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {}
 /** An AudioParam that keeps its automation list, as Web Audio does. */
 class FakeParam {
     constructor(ctx) { this.ctx = ctx; this._base = 1; this.events = []; }
-    get value() { return this.at(this.ctx.currentTime); }
+    // As in a browser, .value is what the last render quantum left, not the value at this instant
+    get value() { return this.at(this.ctx.currentTime - 128 / 48000); }
     set value(v) { this._base = v; this.events = []; }
     at(t) {
         let v = this._base, from = 0;
@@ -49,11 +50,13 @@ class FakeAudioContext {
 let clip = 'ok';
 const elements = [];
 class FakeAudio extends EventTarget {
-    constructor() { super(); this._src = ''; this.paused = true; this.ended = false; this.duration = 2; this.currentTime = 0; this.volume = 1; elements.push(this); }
+    constructor() { super(); this._src = ''; this.paused = true; this.ended = false; this.duration = 2; this.currentTime = 0; this.volume = 1; this._loaded = false; elements.push(this); }
     fire(type) { setTimeout(() => this.dispatchEvent(new Event(type)), 0); }
     get src() { return this._src; }
     set src(v) {
-        if (this._src) this.fire('emptied');
+        // Loading over an earlier load, even one whose src attribute was since removed
+        if (this._loaded) { this.fire('abort'); this.fire('emptied'); }
+        this._loaded = true;
         this._src = v; this.paused = true; this.ended = false;
         this.fire(clip === 'loadfail' ? 'error' : 'loadedmetadata');
     }
@@ -85,13 +88,14 @@ URL.revokeObjectURL = () => {};
 Object.defineProperty(globalThis, 'navigator', { value: { locks: { request: () => new Promise(() => {}) } }, configurable: true });
 
 const { default: MusicController } = await load('music/music-controller.js');
-const { default: voiceDuck } = await load('music/voice-duck.js');
+const { default: voiceDuck, setScenarioVoiceDuck } = await load('music/voice-duck.js');
 const { default: TTSManager } = await load('systems/tts-manager.js');
 const { MUSIC_CONFIG } = await load('music/music-config.js');
 
 const ctx = MusicController.context;
 const duck = MusicController.duckGain.gain;
-const DOWN = Math.pow(10, -6 / 20);
+const DOWN = Math.pow(10, -4 / 20);
+const RECOVERED = 3;   // seconds: past the 1.8 s hold and the 0.6 s rise
 const tick = () => new Promise(r => setTimeout(r, 5));
 const advance = async s => { await tick(); ctx.currentTime += s; };
 const near = (actual, expected, msg) => assert.ok(Math.abs(actual - expected) < 0.005, `${msg || 'level'}: ${actual} != ${expected}`);
@@ -124,7 +128,7 @@ test('duckGain sits between musicGain and masterGain; the analyser stays on musi
     assert.deepEqual(MusicController.duckGain.to, [MusicController.masterGain]);
 });
 
-test('down over 200 ms, held 500 ms after the line, up over 600 ms; getState never shows it', async () => {
+test('down over 200 ms, held 1800 ms after the line, up over 600 ms; getState never shows it', async () => {
     const [mgr] = await setup();
     const before = MusicController.getState();
     const saved = store.get('be_music_vol');
@@ -135,30 +139,31 @@ test('down over 200 ms, held 500 ms after the line, up over 600 ms; getState nev
     await advance(2);
     mgr.audio.finish();
     await tick();
-    later(0.49, DOWN, 'holding');
-    later(0.8, (1 + DOWN) / 2, 'half way up');
-    later(1.1, 1, 'back');
+    later(1.79, DOWN, 'holding');
+    later(2.1, (1 + DOWN) / 2, 'half way up');
+    later(2.4, 1, 'back');
     assert.deepEqual(MusicController.getState(), before);
     assert.equal(store.get('be_music_vol'), saved);
     assert.equal(MusicController.musicGain.gain.value, 0.3);
 });
 
-test('a second line 300 ms later stays down; one during the rise turns it from where it is', async () => {
+test('a second line 1.5 s later stays down; one during the rise turns it from where it is', async () => {
     const [mgr] = await setup();
     await say(mgr);
     await advance(1);
     mgr.audio.finish();
-    await advance(0.3);
+    await advance(1.5);
     level(DOWN);
     await say(mgr, 'Again.');
     for (const s of [0, 0.1, 0.5, 2]) later(s, DOWN, `stays down at +${s}`);
 
     mgr.audio.finish();
-    await advance(0.8);
+    await advance(2.1);
     const mid = duck.at(ctx.currentTime);
     assert.ok(mid > DOWN + 0.05 && mid < 0.95, `rising: ${mid}`);
     await say(mgr, 'Third.');
-    level(mid, 'no jump');
+    // Tight: a level read from gain.value is a quantum stale, a step of under 0.002 here
+    assert.ok(Math.abs(duck.at(ctx.currentTime) - mid) < 1e-6, `no jump: ${duck.at(ctx.currentTime)} != ${mid}`);
     later(0.2, DOWN);
 });
 
@@ -171,7 +176,7 @@ test('overlapping voices: down until the last one ends', async () => {
     await advance(3);
     level(DOWN, 'b still speaking');
     b.audio.finish();
-    await advance(1.2);
+    await advance(RECOVERED);
     level(1);
 });
 
@@ -192,6 +197,7 @@ for (const [name, act] of [
     ['stop (skip, chat close)', mgr => mgr.stop()],
     ['destroy', mgr => mgr.destroy()],
     ['pause', mgr => mgr.audio.pause()],
+    ['emptied (element re-loaded)', mgr => mgr.audio.fire('emptied')],
 ]) {
     test(`${name} brings it back up`, async () => {
         const [mgr] = await setup();
@@ -199,11 +205,21 @@ for (const [name, act] of [
         await advance(1);
         level(DOWN);
         act(mgr);
-        await advance(1.2);
+        await advance(RECOVERED);
         level(1);
         assert.equal(voiceDuck.voices.size, 0);
     });
 }
+
+test('stop() and destroy() let go at once, before any queued event', async () => {
+    for (const how of ['stop', 'destroy']) {
+        const [mgr] = await setup();
+        await say(mgr);
+        assert.equal(voiceDuck.voices.size, 1);
+        mgr[how]();
+        assert.equal(voiceDuck.voices.size, 0, how);
+    }
+});
 
 test('stop() straight after play(), before the queued playing event, does not stick down', async () => {
     const [mgr] = await setup();
@@ -222,7 +238,7 @@ test('a superseded play leaves no token behind', async () => {
     await first; await second; await tick();
     assert.equal(voiceDuck.voices.size, 1);
     mgr.audio.finish();
-    await advance(1.2);
+    await advance(RECOVERED);
     level(1);
     assert.equal(voiceDuck.voices.size, 0);
 });
@@ -238,7 +254,7 @@ test('tab hidden then shown with a line that ended without an event', async () =
         assert.deepEqual([...voiceDuck.voices], [live], 'the live line keeps its token');
         live.audio.paused = true;
         target.dispatchEvent(new Event(type));
-        await advance(1.2);
+        await advance(RECOVERED);
         level(1, type);
     }
 });
@@ -256,7 +272,7 @@ test('volume sliders mid-line: music off stays off, voice or master at 0 lifts t
     level(DOWN, 'the music slider leaves the duck alone');
     for (const set of ['setVoiceVolume', 'setMasterVolume']) {
         MusicController[set](0);
-        await advance(1.2);
+        await advance(RECOVERED);
         level(1, `${set}(0)`);
         MusicController[set](1);
         await advance(0.3);
@@ -274,7 +290,7 @@ test('a faint line does not lower; crossing 0.5 mid-line switches', async () => 
     await advance(0.3);
     level(DOWN, 'walked closer');
     mgr.setDistanceGain(0.2);
-    await advance(1.2);
+    await advance(RECOVERED);
     level(1, 'walked away');
 });
 
@@ -296,22 +312,26 @@ test('playlist change and stop while down leave duckGain alone', async () => {
     MusicController.isLeader = false;
 });
 
-test('the scenario switch: off never lowers and lifts a line in progress; on again by default', async () => {
+test('the scenario switch: false never lowers and lifts a line in progress; true or absent lowers', async () => {
     const [mgr] = await setup();
     await say(mgr);
     await advance(1);
-    voiceDuck.setEnabled(false);
-    await advance(1.2);
-    level(1);
+    setScenarioVoiceDuck({ music: { voiceDuck: false } });
+    await advance(RECOVERED);
+    level(1, 'lifted');
     await say(mgr, 'More.');
     await advance(1);
-    level(1);
-    voiceDuck.setEnabled(true);
-    await advance(0.3);
-    level(DOWN);
-    // game.js sets it for every scenario, before and outside the `music` check
+    level(1, 'false');
+    for (const [name, scenario] of [['true', { music: { voiceDuck: true } }], ['no key', { music: {} }], ['no music', {}]]) {
+        setScenarioVoiceDuck({ music: { voiceDuck: false } });
+        await advance(RECOVERED);
+        setScenarioVoiceDuck(scenario);
+        await advance(0.3);
+        level(DOWN, name);
+    }
+    // game.js calls it for every scenario, before and outside the `music` check
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(game, /voiceDuck\.setEnabled\(gameScenario\?\.music\?\.voiceDuck !== false\);\n\s+if \(gameScenario\?\.music\)/);
+    assert.match(game, /\n    setScenarioVoiceDuck\(gameScenario\);\n    if \(gameScenario\?\.music\)/);
 });
 
 test('depthDb is the number that sets the depth', async () => {
@@ -329,7 +349,7 @@ test('a suspended or missing context does nothing harmful', async () => {
     await say(mgr);
     mgr.stop();
     ctx.state = 'running';
-    await advance(1.2);
+    await advance(RECOVERED);
     level(1);
     const gain = MusicController.duckGain;
     MusicController.duckGain = undefined;
@@ -364,7 +384,7 @@ test('phone browser-speech fallback: hold on start, release on end, error, cance
         level(DOWN, `speaking (${name})`);
         synth.speaking = false;
         end(ui.currentUtterance);
-        await advance(1.2);
+        await advance(RECOVERED);
         level(1, name);
         ui.isPlaying = false;
     }

@@ -18,7 +18,7 @@
 import MusicController from './music-controller.js';
 import { MUSIC_CONFIG } from './music-config.js';
 
-const DEFAULTS = { depthDb: -6, downMs: 200, upMs: 600, holdMs: 500, minLineVolume: 0.5 };
+const DEFAULTS = { depthDb: -4, downMs: 200, upMs: 600, holdMs: 1800, minLineVolume: 0.5 };
 
 class VoiceDuck {
     constructor() {
@@ -103,6 +103,11 @@ class VoiceDuck {
 }
 
 const voiceDuck = new VoiceDuck();
+
+/** The scenario's switch: only "music": { "voiceDuck": false } turns ducking off. */
+export function setScenarioVoiceDuck(scenario) {
+    voiceDuck.setEnabled(scenario?.music?.voiceDuck !== false);
+}
 
 if (typeof window !== 'undefined') {
     // The Voice or Master slider moved while a line plays
