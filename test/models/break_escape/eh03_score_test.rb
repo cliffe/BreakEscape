@@ -294,6 +294,16 @@ module BreakEscape
       refute_includes card_reasons(game), NOBODY_REASON
     end
 
+    test 'the foredeck is a story door, open once the night ends and still open after a reload' do
+      door = @sc['rooms']['foredeck']
+      assert_equal ['story', true], door.values_at('lockType', 'locked')
+      refute_includes door.keys, 'requires'
+      game = create_game(seeds.first)
+      refute_includes Array(game.player_state['unlockedRooms']), 'foredeck'
+      sign_off(game)
+      assert_includes Array(game.reload.player_state['unlockedRooms']), 'foredeck'
+    end
+
     test 'every person gets a closing line, knocked out and unsearched too' do
       seeds.product([true, false]).each do |seed, searched|
         game = create_game(seed)
