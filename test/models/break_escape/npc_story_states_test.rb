@@ -105,12 +105,11 @@ module BreakEscape
       assert_equal entry, stored(game)['b']
     end
 
-    test 'w is kept only when true and beside x' do
+    test 'w, sent by a page loaded before the setting went, is dropped and the rest is kept' do
       game = new_game
-      merge(game, 'a' => entry('x' => true, 'w' => true), 'b' => entry('w' => true), 'c' => entry('x' => true, 'w' => 'true'))
-      assert_equal entry('x' => true, 'w' => true), stored(game)['a']
+      merge(game, 'a' => entry('x' => true, 'w' => true), 'b' => entry('w' => true))
+      assert_equal entry('x' => true), stored(game)['a']
       assert_equal entry, stored(game)['b']
-      assert_equal entry('x' => true), stored(game)['c']
     end
 
     test 'at is kept when it is a finite number within the safe-integer range, dropped otherwise' do

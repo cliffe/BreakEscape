@@ -16,48 +16,21 @@
  * history.
  */
 
-/**
- * The scenario's `goodbyeSaidOnce` setting: a goodbye is not shown again when its chat is reopened.
- * Off (left out): the last line said stands above the choices on a reopen, goodbye or not.
- */
-export const goodbyeSaidOnce = () => globalThis.window?.gameScenario?.goodbyeSaidOnce === true;
-
 const lastNpcLines = new Map();
-// Conversations whose remembered line came after the player's last choice: a tags-only exit read now was its goodbye
-const saidSinceChoice = new Set();
-// Conversations closed on a goodbye that had words: no line at all after a reload
-const goodbyesWithWords = new Set();
-export const saidGoodbyeWithWords = npcId => goodbyesWithWords.has(npcId);
-
-/** Mark the remembered line as a goodbye, unless the player has chosen something since it was said. */
-function markGoodbye(npcId) {
-    if (!goodbyeSaidOnce()) return;
-    const line = lastNpcLines.get(npcId);
-    if (!line || !saidSinceChoice.has(npcId)) return;
-    lastNpcLines.set(npcId, { ...line, exit: true });
-    goodbyesWithWords.add(npcId);
-}
 
 /**
  * Remember the last line the NPC (or another non-player character) said in
  * this NPC's conversation. Player, system and narrator lines are ignored.
  * @param {string} npcId - The conversation's NPC id
- * @param {Object} line - { text, speaker, isNarrator, narratorCharacter, exit }; exit: its step carried
- *     #exit_conversation, so a reopen must not show it again
+ * @param {Object} line - { text, speaker, isNarrator, narratorCharacter }
  */
-export function rememberNpcLine(npcId, line, { recap = false } = {}) {
+export function rememberNpcLine(npcId, line) {
     if (!npcId || !line) return;
     const text = typeof line.text === 'string' ? line.text.trim() : '';
     if (!text) return;
     if (!line.speaker || line.speaker === 'player' || line.speaker === 'system') return;
     if (line.isNarrator) return;
-    const exit = line.exit === true && goodbyeSaidOnce();
-    lastNpcLines.set(npcId, { text, speaker: line.speaker, ...(exit ? { exit: true } : {}) });
-    // A recap is a line from an earlier visit: a wordless exit after it did not say it
-    if (recap) saidSinceChoice.delete(npcId);
-    else saidSinceChoice.add(npcId);
-    if (exit) goodbyesWithWords.add(npcId);
-    else goodbyesWithWords.delete(npcId);
+    lastNpcLines.set(npcId, { text, speaker: line.speaker });
 }
 
 /**
@@ -69,8 +42,8 @@ export function getRememberedNpcLine(npcId) {
 }
 
 export function forgetNpcLine(npcId) {
-    if (npcId === undefined) { lastNpcLines.clear(); goodbyesWithWords.clear(); }
-    else { lastNpcLines.delete(npcId); goodbyesWithWords.delete(npcId); }
+    if (npcId === undefined) lastNpcLines.clear();
+    else lastNpcLines.delete(npcId);
 }
 
 const restLineKey = (gameId, npcId) => `be:restline:${gameId}:${npcId}`;
@@ -182,23 +155,15 @@ export function rememberShownText(npcId, text, tags) {
 /** The player picked a choice: later lines are new, so an echo can never reach back past this. */
 export function rememberPlayerChoice(npcId) {
     if (!npcId) return;
-    saidSinceChoice.delete(npcId);
-    goodbyesWithWords.delete(npcId);
     const rec = shownLines.get(npcId);
     if (!rec || !rec.list.length) return;
     rec.list.push(CHOICE_MARK);
     rec.list = rec.list.slice(-MAX_SHOWN);
 }
 
-/**
- * The chat closed on an exit_conversation that was not recorded with a line (tags-only step).
- * @param {string} npcId
- * @param {boolean} [withWords] - a restored save says its goodbye had words; kept for the next save
- */
-export function markClosedByExit(npcId, withWords = false) {
+/** The chat closed on an exit_conversation that was not recorded with a line (tags-only step). */
+export function markClosedByExit(npcId) {
     if (!npcId) return;
-    markGoodbye(npcId);
-    if (withWords && goodbyeSaidOnce()) goodbyesWithWords.add(npcId);
     const rec = shownLines.get(npcId) || { list: [], exit: false };
     rec.exit = true;
     shownLines.set(npcId, rec);
@@ -377,7 +342,7 @@ function choiceStarts(getSource) {
  * server-seeded position rested on (story.state.currentText once restored). The player
  * has seen it, because a snapshot is settled only once its lines are on screen.
  * A line with no "Name:" prefix and no speaker tag is the main NPC's, as in
- * determineSpeaker. Skipped when it is blank, carries an exit tag (a goodbye, with `goodbyeSaidOnce`), a narrator or player line, the echo of a
+ * determineSpeaker. Skipped when it is blank, a narrator or player line, the echo of a
  * choice about to be shown, or an untagged echo of any choice (isChoiceEcho).
  * @param {Object} opts
  * @param {Object|null} opts.seeded - { text, tags, parseLine(line), speakerFromTags(tags),
@@ -387,8 +352,6 @@ function choiceStarts(getSource) {
  */
 export function seededContextLine({ seeded, choices }) {
     if (!seeded || typeof seeded.text !== 'string') return null;
-    // A goodbye (the line carried #exit_conversation): a reopened chat must not say it again (A2 item 5)
-    if (goodbyeSaidOnce() && (seeded.tags || []).some(isExitTag)) return null;
     const line = seeded.text.split('\n').map(l => l.trim()).filter(Boolean).pop();
     if (!line) return null;
     let text = line;

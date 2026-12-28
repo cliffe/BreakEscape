@@ -1,0 +1,66 @@
+{
+  "scenario_brief": "TEST: Chat goodbye in ink\n\nInes uses the ink 'back' pattern; Sam is the control. (1) Talk to Ines, ask who sorts the post, pick 'See you later.' and talk again: she says 'Back again?', and the post question is gone. (2) Pick '(Leave.)' and talk again: 'Something else?'. (3) Close with X and talk again: the last line stands above the choices. (4) Ask about the franking machine and leave from there; the next visit opens at the main choices. (5) Ask Sam to tell Ines about a parcel: Ines has a new choice. (6) Say 'Cheers.' to Sam and talk again: Sam shows the goodbye again, which is the old behaviour. Reload the page between any two visits; the results are the same.",
+  "endGoal": "Nothing to solve.",
+  "startRoom": "test_room",
+
+  "globalVariables": { "gb_parcel_ready": false },
+
+  "objectives": [
+    {
+      "aimId": "try_cases",
+      "title": "Try the goodbyes",
+      "description": "Say goodbye to Ines and to Sam, then talk to them again.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "talk_twice", "title": "Talk to Ines twice", "type": "custom", "status": "active" },
+        { "taskId": "talk_sam", "title": "Optional: talk to Sam", "type": "custom", "status": "active", "optional": true }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Post Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ines",
+          "displayName": "Ines",
+          "npcType": "person",
+          "position": { "x": 3, "y": 3 },
+          "spriteSheet": "female_office_worker",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_chat_goodbye/ink/ines.json",
+          "currentKnot": "start",
+          "eventMappings": []
+        },
+        {
+          "id": "sam",
+          "displayName": "Sam",
+          "npcType": "person",
+          "position": { "x": 6, "y": 3 },
+          "spriteSheet": "male_nerd_v2",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+          "storyPath": "scenarios/test_chat_goodbye/ink/sam.json",
+          "currentKnot": "start",
+          "eventMappings": []
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: say goodbye to Ines ('See you later.' or '(Leave.)') and talk again. Ask Sam to tell Ines about a parcel. Say 'Cheers.' to Sam and talk again to see the old behaviour.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}

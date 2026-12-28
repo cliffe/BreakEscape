@@ -1217,7 +1217,45 @@ module BreakEscape
       assert_response :success
     end
 
+    # ttsNarrateUnvoicedStories: a voiced phone contact's line inside an unvoiced NPC's scene
+
+    test "a phone contact's line in an unvoiced NPC's scene is accepted for that contact" do
+      use_narrate_scene
+      assert reaches_generation?('line_contact', "It's fed. Get out before the sea comes up.")
+      assert reaches_generation?('line_contact', 'Control: Go now.')
+    end
+
+    test "an unvoiced NPC's scene lets no speaker have text that is not their own" do
+      use_narrate_scene
+      # in no story; the host's; a voiced person's; the contact's own text thread
+      ['Get out before the tide turns.', 'It is done, then.', 'Check the cellar.',
+       'Your move, when you are ready.'].each do |text|
+        refute reaches_generation?('line_contact', text), text
+        assert_response :forbidden
+      end
+      refute reaches_generation?('handler', 'Check the cellar.')
+      assert_response :forbidden
+      # the host has no voice, so it is turned away before the line check
+      refute reaches_generation?('keeper', "It's fed. Get out before the sea comes up.")
+      assert_response :bad_request
+    end
+
     private
+
+    def use_narrate_scene
+      dir = 'test/fixtures/narrate_unvoiced'
+      @game.scenario_data['ttsNarrateUnvoicedStories'] = true
+      @game.scenario_data['rooms']['lobby']['npcs'] = [
+        { 'id' => 'keeper', 'displayName' => 'Keeper', 'npcType' => 'person', 'storyPath' => "#{dir}/scene.json" },
+        { 'id' => 'line_contact', 'displayName' => 'Control', 'npcType' => 'phone',
+          'voice' => { 'name' => 'Puck', 'style' => 'Wry.', 'language' => 'en-US' },
+          'storyPath' => "#{dir}/contact.json" },
+        { 'id' => 'handler', 'displayName' => 'Handler', 'npcType' => 'person',
+          'voice' => { 'name' => 'Charon', 'style' => 'Calm.', 'language' => 'en-US' },
+          'storyPath' => "#{dir}/handler.json" }
+      ]
+      @game.save!
+    end
 
     def post_with_generate_forbidden_params(params)
       service = TtsService.new

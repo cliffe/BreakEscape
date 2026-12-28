@@ -147,8 +147,10 @@ def room_doors(rid, rooms, D, P):
                 ax = snap(P[lst[0]][0], P[lst[0]][0] + inset + spacing * other.index(rid))
                 out.append(("north", ax - P[rid][0], ""))
             elif rid in P:
+                pinned = cda.pinned_x(rooms, rid, "north", P)
                 right = cda.par(*P[rid]) == 1
-                out.append(("north", w - 48 if right else 48, ""))
+                x = pinned - P[rid][0] if pinned is not None else (w - 48 if right else 48)
+                out.append(("north", x, ""))
             else:
                 out.append(("north", 48, " (grid position unknown, left corner)"))
                 out.append(("north", w - 48, " (grid position unknown, right corner)"))
