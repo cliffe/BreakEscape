@@ -1,0 +1,179 @@
+// Break and mend (BRIEF_ENGINE1 A, NPC_NEEDS_SYSTEM 5.13): affordance.breakable. State is the
+// engine-owned global <id>_spoiled. Spoiled: no new picks (except one try per spoiling), users stop
+// at once, queuers turn back, walkers finish the walk, find it spoiled, say triedLine (or show the
+// need's picture) and choose again. A named mender is sent after afterSeconds and spends `seconds`
+// there; a mender who is unavailable leaves it spoiled and is retried. Without the block nothing changes.
+// Run with: bin/test-js test/js/npc-break-mend.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    NPCNeedsSystem, NEEDS_TICK_MS, requiredGlobalsHold, TURN_BACK, breakableOf, mendersOf, spoilGlobal, MEND_RETRY_MS
+} from '../../public/break_escape/js/systems/npc-needs.js';
+import { makeWorld } from './fixtures/needs-stub-world.mjs';
+
+const T = 32;
+const coffee = (initial = 90) => ({ caffeine: { decayPerMin: 1, urgentAt: 50, initial } });
+const BREAK = { triedLine: "Ugh, the coffee's ruined.", mend: { by: 'dan', seconds: 5, afterSeconds: 10 } };
+const officeMachine = (breakable = BREAK) => ({ id: 'office_coffee', x: 300, y: 100, affordance: { satisfies: 'caffeine', restores: 70, useSeconds: 10, ...(breakable ? { breakable } : {}) } });
+const kitchenMachine = () => ({ id: 'kitchen_coffee', x: 900, y: 100, affordance: { satisfies: 'caffeine', restores: 70, useSeconds: 10 } });
+
+function office(npcs, { objects = [officeMachine(), kitchenMachine()], globals = {}, hears = () => ({ overheard: true, distance: 50 }), unavailable = new Set() } = {}) {
+    const cfg = { npcs: {}, objects };
+    for (const [id, n] of Object.entries(npcs)) {
+        const pos = n.pos || { x: 100, y: 500 };
+        cfg.npcs[id] = { pos, rec: { id, needsHome: { room: 'office', x: pos.x / T, y: pos.y / T }, ...n.rec } };
+    }
+    const w = makeWorld({ ...cfg, arrive: false });
+    let sys = null;
+    w.world.globalHolds = cond => requiredGlobalsHold(cond, globals);
+    w.world.getGlobal = name => globals[name];
+    // As the live adapter: the write emits global_variable_changed, which calls onGlobalChanged
+    w.world.setGlobal = (name, v) => { globals[name] = v; w.calls.globals[name] = v; sys?.onGlobalChanged(name); };
+    w.world.playerHears = hears;
+    w.world.playerProximity = () => ({ nearby: false, distance: null });
+    w.world.npcStatus = id => (unavailable.has(id) ? { ko: true } : {});
+    sys = new NPCNeedsSystem(w.world, { seed: 5, manualClock: true });
+    const realAvail = sys.isAvailable.bind(sys);
+    sys.isAvailable = id => !unavailable.has(id) && realAvail(id);
+    w.attach(sys);
+    sys.registerAll();
+    const evs = ev => sys.getLog().filter(e => e.ev === ev);
+    const emitted = p => w.calls.emits.filter(e => e.name.startsWith(p));
+    const want = (id, level = 10) => sys.control(id, { set: { caffeine: level } });
+    const ticks = n => { for (let i = 0; i < n; i++) sys.tick(); };
+    const arriveNow = (id) => { const d = sys.states.get(id).job.dest; w.pos[id].x = d.x; w.pos[id].y = d.y; sys.onArrived(id, 'needs'); };
+    // A mapping's setGlobal: write, then global_variable_changed
+    const set = (v) => { globals.office_coffee_spoiled = v; sys.onGlobalChanged('office_coffee_spoiled'); };
+    return { w, sys, evs, emitted, want, ticks, arriveNow, set, globals, unavailable };
+}
+
+test('pure helpers: breakableOf, mendersOf, spoilGlobal, the spoiled turn-back rule', () => {
+    assert.equal(breakableOf({ affordance: { satisfies: 'x' } }), null);
+    assert.equal(breakableOf({ affordance: { breakable: [] } }), null);
+    assert.deepEqual(breakableOf({ affordance: { breakable: { mend: { by: 'never' } } } }), { mend: { by: 'never' } });
+    assert.deepEqual(mendersOf({ mend: { by: 'dan' } }), { npcs: ['dan'], player: false });
+    assert.deepEqual(mendersOf({ mend: { by: ['dan', 'sue', 'player'] } }), { npcs: ['dan', 'sue'], player: true });
+    assert.deepEqual(mendersOf({ mend: { by: 'never' } }), { npcs: [], player: false });
+    assert.deepEqual(mendersOf({}), { npcs: [], player: false });
+    assert.equal(spoilGlobal('kettle'), 'kettle_spoiled');
+    assert.deepEqual({ ...TURN_BACK.spoiled }, { mindChanged: false, grumble: false, fallback: true, parks: true });
+});
+
+test('spoiled: no new pick once someone has tried; the kitchen is taken', () => {
+    const o = office({ tom: { rec: { needs: coffee() } } }, { globals: { office_coffee_spoiled: true } });
+    o.want('tom');
+    o.ticks(1);
+    assert.equal(o.sys.getState('tom').job.targetId, 'kitchen_coffee', 'spoiled before load (a reload): no try, closed at once');
+    assert.equal(o.emitted('object_spoiled:').length, 0, 'a reload is quiet');
+});
+
+test('spoiled with nobody on the way: the next pick walks there once, finds it spoiled, says triedLine, picks the kitchen', () => {
+    const o = office({ tom: { rec: { needs: coffee() } }, sue: { rec: { needs: coffee() }, pos: { x: 120, y: 500 } } });
+    o.set(true);
+    assert.deepEqual(o.emitted('object_spoiled:').map(e => e.data), [{ objectId: 'office_coffee', by: 'script' }]);
+    o.want('tom');
+    o.ticks(1);
+    assert.equal(o.sys.getState('tom').job.targetId, 'office_coffee', 'the one try');
+    o.want('sue');
+    o.ticks(1);
+    assert.equal(o.sys.getState('sue').job.targetId, 'kitchen_coffee', 'only one try per spoiling');
+    o.arriveNow('tom');
+    o.ticks(1);
+    assert.deepEqual(o.emitted('object_spoil_tried:').map(e => e.data), [{ objectId: 'office_coffee', npcId: 'tom' }]);
+    assert.equal(o.sys.getState('tom').talking?.line, "Ugh, the coffee's ruined.");
+    assert.deepEqual(o.evs('turned_back').map(e => [e.npc, e.reason]), [['tom', 'spoiled']]);
+    assert.equal(o.sys.getState('tom').job.targetId, 'kitchen_coffee', 'chooses again');
+});
+
+test('no triedLine: the need picture shows instead', () => {
+    const o = office({ tom: { rec: { needs: coffee() } } }, { objects: [officeMachine({ mend: { by: 'never' } }), kitchenMachine()] });
+    o.want('tom');
+    o.ticks(1);
+    o.set(true);
+    o.arriveNow('tom');
+    o.ticks(1);
+    assert.equal(o.sys.getState('tom').talking?.picture, 'caffeine');
+});
+
+test('a walker on the way finishes the walk; a user stops at once with no npc_used', () => {
+    const o = office({ tom: { rec: { needs: coffee() } } });
+    o.want('tom');
+    o.ticks(1);
+    o.set(true);
+    assert.equal(o.sys.getState('tom').job.targetId, 'office_coffee', 'still walking');
+    o.arriveNow('tom');
+    o.ticks(1);
+    assert.equal(o.evs('spoil_tried').length, 1);
+    // A user
+    const u = office({ tom: { rec: { needs: coffee() } } });
+    u.want('tom');
+    u.ticks(1);
+    u.arriveNow('tom');
+    u.ticks(1);
+    assert.equal(u.sys.getState('tom').job.phase, 'using');
+    u.set(true);
+    assert.equal(u.sys.getState('tom').job?.phase === 'using', false, 'stopped');
+    assert.equal(u.evs('use_spoiled').length, 1);
+    u.ticks(Math.ceil(20000 / NEEDS_TICK_MS));
+    assert.equal(u.emitted('npc_used:').length, 0, 'no npc_used');
+    assert.equal(u.evs('spoil_tried').length, 0, 'a user does not make the try');
+});
+
+test('the mender walks there after afterSeconds, emits object_mending, mends; parked needs wake', () => {
+    const o = office({ tom: { rec: { needs: coffee() } }, dan: { rec: { needs: coffee(100) }, pos: { x: 600, y: 500 } } }, { objects: [officeMachine()] });
+    o.set(true);
+    o.ticks(Math.ceil(9000 / NEEDS_TICK_MS));
+    assert.equal(o.sys.states.get('dan').visits.length + (o.sys.states.get('dan').job ? 1 : 0), 0, 'not before afterSeconds');
+    o.ticks(Math.ceil(2000 / NEEDS_TICK_MS));
+    assert.equal(o.sys.states.get('dan').job?.visit?.kind, 'mend');
+    o.arriveNow('dan');
+    o.ticks(1);
+    assert.deepEqual(o.emitted('object_mending:').map(e => e.data), [{ objectId: 'office_coffee', npcId: 'dan' }]);
+    o.ticks(Math.ceil(6000 / NEEDS_TICK_MS));
+    assert.equal(o.globals.office_coffee_spoiled, false);
+    assert.deepEqual(o.emitted('object_mended:').map(e => e.data), [{ objectId: 'office_coffee', by: 'dan' }]);
+    o.want('tom');
+    o.ticks(1);
+    assert.equal(o.sys.getState('tom').job.targetId, 'office_coffee', 'usable again');
+});
+
+test('a knocked-out mender: nothing hangs, it stays spoiled, and is retried when back', () => {
+    const o = office({ dan: { rec: { needs: coffee(100) }, pos: { x: 600, y: 500 } } }, { objects: [officeMachine()] });
+    o.unavailable.add('dan');
+    o.set(true);
+    o.ticks(Math.ceil(12000 / NEEDS_TICK_MS));
+    assert.equal(o.sys.states.get('dan').visits.length, 0);
+    assert.equal(o.globals.office_coffee_spoiled, true);
+    o.unavailable.delete('dan');
+    o.ticks(Math.ceil(MEND_RETRY_MS / NEEDS_TICK_MS) + 2);
+    assert.equal(o.sys.states.get('dan').job?.visit?.kind, 'mend', 'retried');
+});
+
+test('mend by player or never: no NPC is sent; a mapping mends (by script)', () => {
+    const o = office({ dan: { rec: { needs: coffee(100) } } }, { objects: [officeMachine({ mend: { by: 'player', label: 'Rinse', result: 'Clean.' } })] });
+    o.set(true);
+    o.ticks(Math.ceil(80000 / NEEDS_TICK_MS));
+    assert.equal(o.sys.states.get('dan').visits.length, 0);
+    o.set(false);
+    assert.deepEqual(o.emitted('object_mended:').map(e => e.data), [{ objectId: 'office_coffee', by: 'script' }]);
+});
+
+test('setSpoiled: the player path writes the global, says by player; refused without the block', () => {
+    const o = office({ tom: { rec: { needs: coffee() } } });
+    assert.equal(o.sys.setSpoiled('office_coffee', true, 'player'), true);
+    assert.equal(o.w.calls.globals.office_coffee_spoiled, true);
+    assert.deepEqual(o.emitted('object_spoiled:').map(e => e.data), [{ objectId: 'office_coffee', by: 'player' }]);
+    assert.equal(o.sys.setSpoiled('kitchen_coffee', true), false);
+    assert.equal('kitchen_coffee_spoiled' in o.w.calls.globals, false);
+    o.sys.setSpoiled('office_coffee', false, 'player');
+    assert.deepEqual(o.emitted('object_mended:').map(e => e.data), [{ objectId: 'office_coffee', by: 'player' }]);
+});
+
+test('without the block a global named <id>_spoiled does nothing', () => {
+    const o = office({ tom: { rec: { needs: coffee() } } }, { objects: [officeMachine(null)] });
+    o.set(true);
+    o.want('tom');
+    o.ticks(1);
+    assert.equal(o.sys.getState('tom').job.targetId, 'office_coffee');
+    assert.equal(o.emitted('object_spoiled:').length, 0);
+});
