@@ -101,6 +101,7 @@ export const CHAT_LINE_MAX = 40;      // characters; the validator enforces it
 export const ECHO_WINDOW_MS = 120000;
 export const ECHO_RADIUS = 2 * OVERHEAR_RADIUS;
 // Queues at shared machines (slice 10: OFFICE_LIFE_PLAN 2.5)
+export const DEFAULT_BUSY_FITTING_HINT = "Someone's using it. Wait until they've gone.";
 export const QUEUE_MAX_WAIT_S = 30;   // affordance.queue.maxWaitSeconds default
 export const QUEUE_COOLDOWN_MS = 60000;   // after giving up on a queue, that object is skipped this long
 export const QUEUE_CHAT_RADIUS = 48;  // px (1.5 tiles) from the approach cell: the front of the queue chats
@@ -3257,6 +3258,8 @@ export class NPCNeedsSystem {
     /** A desk that is not this NPC's own station (nor a PC it borrowed for the need): no source for a judged need. */
     _otherDesk(s, need, o) {
         if (!o?.desk || !this._judged(s, need)) return false;
+        // affordance.shared: anyone may sign in here, except for social media where the PC's policy blocks it
+        if (o.affordance?.shared === true) return need === 'social_media' && !!o.socialBlocked;
         if (o.id === this._stationId(s)) return false;
         return !(s.borrow && s.borrow.pcId === o.id && s.borrow.need === need);
     }
@@ -4665,10 +4668,40 @@ export class NPCNeedsSystem {
         });
     }
 
+    /**
+     * affordance.busyBlocksFitting: the player is about to fit something on `objectId` (or, with
+     * `of`, beside that object). Null when it may go ahead: no such field, or nobody is using the
+     * watched object. Else the hint to show, and each user's job notes the refused try so their use
+     * is not followed at once by another (_completeJob).
+     */
+    refuseFitting(objectId, data = null) {
+        const own = objectId ? this.world.getObject(objectId)?.affordance : null;
+        const cfg = own?.busyBlocksFitting ?? data?.affordance?.busyBlocksFitting;
+        if (cfg !== true && (!cfg || typeof cfg !== 'object')) return null;
+        const watched = typeof cfg.of === 'string' && cfg.of ? cfg.of : objectId;
+        let busy = false;
+        for (const s of this.states.values()) {
+            const status = this.world.npcStatus(s.npcId) || {};
+            if (status.ko || status.hostile || status.hidden) continue;
+            if (s.job && s.job.phase === 'using' && s.job.targetId === watched) {
+                busy = true;
+                if (s.job.fitRefusedAt === undefined) s.job.fitRefusedAt = this.clockMs;
+            } else if (!s.job && s.atPost && s.home?.objectId === watched && this.world.npcSeated?.(s.npcId)) {
+                busy = true;   // sitting idle at their own post
+            }
+        }
+        if (!busy) return null;
+        return (typeof cfg.hint === 'string' && cfg.hint) || DEFAULT_BUSY_FITTING_HINT;
+    }
+
     _completeJob(s) {
         const id = s.npcId;
         const job = s.job;
         if (job.kind === 'self') { this._completeSelfJob(s); return; }
+        // Stayed on long after a refused fitting: leave it be for a while, so the player gets a turn
+        if (job.fitRefusedAt !== undefined && this.clockMs - job.fitRefusedAt > FAIL_COOLDOWN_MS) {
+            s.cooldowns[job.targetId] = this.clockMs + FAIL_COOLDOWN_MS;
+        }
         const n = job.need ? s.needs[job.need] : null;
         const obj = this.world.getObject(job.targetId);
         const aff = obj?.affordance || job.aff || {};
@@ -7099,6 +7132,8 @@ export function createEngineWorld() {
         // (systems/npc-work.js, set on window when loaded), the use verdict and the report queue
         globalValue: name => W().gameState?.globalVariables?.[name],
         get workRules() { return W().npcWork || null; },
+        /** Really sitting: the behaviour has taken a seat (not one still being walked to). */
+        npcSeated(npcId) { return !!W().npcBehaviorManager?.getBehavior?.(npcId)?._seat?.chair; },
         useVerdict(npcId, need, obj, routes = null) {
             const rules = W().npcWork;
             const rec = W().npcManager?.getNPC?.(npcId) || W().npcManager?.npcs?.get?.(npcId) || null;

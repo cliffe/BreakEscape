@@ -1154,6 +1154,16 @@ The server does not check these globals against the block; the client writes the
 with `"office_coffee_spoiled": false` in `globalVariables`. Events: section 7. Tests:
 `test/js/npc-break-mend.test.mjs`, `test/unit/validate_needs_breakable_test.rb`.
 
+### 5.14 Shared PCs (`affordance.shared`, `affordance.busyBlocksFitting`)
+
+Both are opt-in; without them nothing changes.
+
+`"shared": true` on a desk PC (a workstation, a sign-in PC or the `desk_pc` preset): anyone whose need the object `satisfies` may use it, `work` and `social_media` included, one person at a time unless `capacity` says more. A PC whose policy blocks social media is still no source for it. Without the field a desk serves only the NPC whose `needsHome` it is (or a borrower) for judged needs. It cannot be combined with `owner` (validator error), so `workstation_owner_returned` does not fire there: capture each person's sign-in from `npc_used:<pc>` with `"condition": "data.npcId === '<id>' && globalVars.<logger>_planted"`.
+
+`"busyBlocksFitting": true` or `{ "hint": "...", "of": "<pc id>" }` on the object carrying `requiresItem`: while an NPC is in its use phase on the watched object (the object itself, or `of` when the fitting place is a separate keyboard or socket), or sits idle at it as their own post, fitting is refused with the hint (default "Someone's using it. Wait until they've gone."). Nothing fires, is consumed or is recorded. It works the moment they leave.
+
+A user who stays more than 60 s after a refused try finishes at the normal time and then leaves that object alone for 60 s (the failed-job cooldown, `FAIL_COOLDOWN_MS`), so the player gets a turn. This covers a use in progress; someone sitting idle at their own post has no use to end, and only leaves when a need takes them away.
+
 ## 6. General drop action (exists)
 
 - An inventory item with `"droppable": true` is dropped when clicked in the

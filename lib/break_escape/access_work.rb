@@ -261,6 +261,12 @@ module BreakEscape
       presets_on?(data) && preset_id(obj) == 'desk_pc'
     end
 
+    # affordance.shared (5.14): a desk anyone may use; a blocking policy still rules out social media
+    def shared_desk_for?(data, obj, need)
+      affordance(data, obj)&.dig('shared') == true &&
+        !(need == 'social_media' && policy_of(data, obj)&.dig('social') == 'blocked')
+    end
+
     def station(data, npc)
       home = npc.is_a?(Hash) ? npc['needsHome'] : nil
       home.is_a?(String) ? object(data, home) : nil
@@ -284,7 +290,7 @@ module BreakEscape
         out << st['id'] if st && (satisfies?(data, st, need) || social_station?(data, npc, need))
         object_index(data).each_value do |e|
           o = e[:obj]
-          out << o['id'] if satisfies?(data, o, need) && !desk?(data, o)
+          out << o['id'] if satisfies?(data, o, need) && (!desk?(data, o) || shared_desk_for?(data, o, need))
         end
         out.uniq.sort
       end
