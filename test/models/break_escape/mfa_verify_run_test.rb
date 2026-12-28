@@ -1,10 +1,12 @@
 require 'test_helper'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # tools/playtest/verify-run.rb (S8a unit 23, feature A22): the access section adds, for a scenario with a second step or a
   # game holding its state, one row per account (started, wrong, used, closed yes or no), one per owner (the prompt count) and
   # one per sign-in PC (`pending <kind>` or `pending none`). Words, counts and ids only: never a code, a number or a nonce.
   class MfaVerifyRunTest < ActiveSupport::TestCase
+    include MfaWrongCode
     SCRIPT = File.expand_path('../../../tools/playtest/verify-run.rb', __dir__)
     SCENARIO_PATH = File.expand_path('../../../scenarios/test_ops_mfa/scenario.json.erb', __dir__)
     T0 = Time.zone.at(1_800_000_000)
@@ -130,7 +132,8 @@ module BreakEscape
     test 'a real sign-in, wrong codes and prompts show their counts and never a code or a number' do
       @game.attempt_login!('code_pc1', 'hquill', 'Quillmere-Hana-31')
       reload
-      2.times { reload.verify_sign_in_code!('code_pc1', '000000') }
+      wrong = wrong_mfa_code(@game, 'hana_device')
+      2.times { reload.verify_sign_in_code!('code_pc1', wrong) }
       reload.attempt_login!('push_pc', 'cmoss', 'Mossbank-Cal-12')
       reload.prompt_sign_in!('push_pc')
       reload.attempt_login!('match_pc', 'nfaraday', 'Faradale-Nia-58')

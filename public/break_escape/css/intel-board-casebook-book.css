@@ -152,7 +152,7 @@
 :root .ded-root[data-casebook="book"] .ded-book-leg { display: inline-flex; align-items: center; gap: 8px; }
 :root .ded-root[data-casebook="book"] .ded-book-legbox { display: inline-block; width: 20px; height: 20px; border: 6px solid transparent; border-image: url('../assets/ui/casebook_frame_ink.png') 6 repeat; image-rendering: pixelated; }
 :root .ded-root[data-casebook="book"] .ded-book-leg-pencil .ded-book-legbox { border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
-:root .ded-root[data-casebook="book"] .ded-book-key { margin-top: 14px; padding: 0; background: none; border: 0; }
+:root .ded-root[data-casebook="book"] .ded-book-key { padding: 0; background: none; border: 0; }
 :root .ded-root[data-casebook="book"] .ded-book-key .ded-key-title { font-size: 16px; line-height: 24px; margin: 0 0 4px; }
 :root .ded-root[data-casebook="book"] .ded-book-keyintro { margin: 0 0 8px; color: var(--bk-ink); }
 :root .ded-root[data-casebook="book"] .ded-book-keyhow { margin: 0 0 8px; color: var(--bk-ink); }
@@ -205,7 +205,7 @@
 
 /* ---- page-edge tabs ---- */
 :root .ded-root[data-casebook="book"] .ded-book-tabs { position: absolute; top: 56px; right: -56px; display: flex; flex-direction: column; gap: 6px; width: 56px; }
-:root .ded-root[data-casebook="book"] .ded-book-tab { display: flex; align-items: center; justify-content: center; width: 50px; min-height: 120px; padding: 0; margin: 0;
+:root .ded-root[data-casebook="book"] .ded-book-tab { display: flex; align-items: center; justify-content: center; width: 50px; min-height: 88px; padding: 0; margin: 0;
     border: 12px solid transparent; border-left: 0; border-image: url('../assets/ui/casebook_tab_off.png') 6 fill / 12px 12px 12px 0 repeat; image-rendering: pixelated;
     background: none; color: var(--bk-edge); font: inherit; font-size: 16px; line-height: 16px; writing-mode: vertical-rl; cursor: pointer; }
 :root .ded-root[data-casebook="book"] .ded-book-tab.is-on { width: 56px; border-image-source: url('../assets/ui/casebook_tab_on.png'); color: var(--bk-ink); }
@@ -351,7 +351,7 @@
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-row > .ded-markcell .ded-outcome img { width: 32px; height: 32px; }
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-row > .ded-markcell .ded-stamp-noun { display: none; }
 
-/* the person page's rows are not buttons: nothing opens from them */
+/* the person page's rows are not buttons; one with a found clue opens the key (.is-tokey, below) */
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-clue .ded-book-cluebtn { box-sizing: border-box; cursor: default; }
 
 /* the marked star is 32px art, drawn at 32px on the tile's lower corner (the "new" square has the upper one) */
@@ -459,6 +459,8 @@
 @media (max-height: 560px) {
     :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tabs { top: 44px; }
     :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tab { min-height: 72px; }
+    /* the last tab still reaches the footer's top line: its words end before the tabs */
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-foot { padding-right: 64px; }
 }
 
 /* a topic-clue case on a wide screen, short or full height: under the book the footer's words ran over the game's own
@@ -488,3 +490,19 @@
     :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-tilegroup { gap: 2px; }
     :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-tilegroup { min-width: calc(var(--bk-tile) * var(--n, 1) + 2px * (var(--n, 1) - 1)); }
 }
+
+/* ---- from a clue on a person's page to the key, and back ---- */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue .ded-book-cluebtn.is-tokey { cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book-tokey { margin: 0; padding: 0; background: none; border: 0; border-bottom: 2px dashed var(--bk-edge); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book-cluebtn.is-tokey:hover .ded-book-tokey { color: var(--bk-accent); border-bottom-color: var(--bk-accent); }
+:root .ded-root[data-casebook="book"] .ded-book-tokey:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
+:root .ded-root[data-casebook="book"] .ded-book-keyback { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px; padding: 4px;
+    border: 2px solid var(--bk-ink); background: var(--bk-paper-hi); }
+/* a phone page has padding above what scrolls: the way back covers it, so no words show over the bar */
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-keyback { top: -8px; }
+:root .ded-root[data-casebook="book"] .ded-book-keybackbtn { min-height: 44px; margin: 0; padding: 4px 12px; border: 2px solid var(--bk-ink); background: var(--bk-accent); color: var(--bk-paper-hi);
+    font: inherit; font-size: 16px; line-height: 20px; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book-keybackbtn:focus-visible { outline: 2px solid var(--bk-ink); outline-offset: 2px; }
+:root .ded-root[data-casebook="book"] .ded-book-keymark { margin: 0; color: var(--bk-ink); }
+:root .ded-root[data-casebook="book"] .ded-book-keyline.is-marked { box-shadow: 0 0 0 4px var(--bk-accent); scroll-margin: 72px 0 12px; }
+:root .ded-root[data-casebook="book"] .ded-book-keybtn.is-marked { outline: 2px solid var(--bk-accent); outline-offset: 2px; }

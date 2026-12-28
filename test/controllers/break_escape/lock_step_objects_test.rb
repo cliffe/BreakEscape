@@ -2,6 +2,7 @@ require 'test_helper'
 require_relative '../../support/lock_step_routes'
 require_relative '../../support/access_model_scenario'
 require_relative '../../support/network_model_scenario'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # S8c unit 15, the objects table: a second step on a lock that is an object, driven through the
@@ -9,6 +10,7 @@ module BreakEscape
   # gated object in an account profile and in a share. Every answer the helpers read is scanned
   # for what must never leave early (the lock's contents) and for the four server-only state keys.
   class LockStepObjectsTest < ActionDispatch::IntegrationTest
+    include MfaWrongCode
     include Engine.routes.url_helpers
     include LockStepRoutes
 
@@ -134,7 +136,7 @@ module BreakEscape
       unlock('object', 'priya_safe', '2603', 'pin')
       assert_equal [403, { 'success' => false, 'error' => 'no such device' }], mfa('verify', 'object:priya_safe', code: '123456')
       hold!('priya_device')
-      assert_equal [422, { 'success' => false, 'mfaIncorrect' => true, 'targetType' => 'object', 'targetId' => 'priya_safe' }], mfa('verify', 'object:priya_safe', code: '000000') if device_code('priya_device') != '000000'
+      assert_equal [422, { 'success' => false, 'mfaIncorrect' => true, 'targetType' => 'object', 'targetId' => 'priya_safe' }], mfa('verify', 'object:priya_safe', code: wrong_mfa_code(@game, 'priya_device'))
       assert_equal [200, { 'success' => true, 'stepPassed' => true, 'targetType' => 'object', 'targetId' => 'priya_safe' }], mfa('verify', 'object:priya_safe', code: device_code('priya_device'))
       status, body = unlock('object', 'priya_safe', '2603', 'pin')
       assert_equal [200, true, %w[safe_memo]], [status, body['success'], body['contents'].map { |c| c['id'] }]
