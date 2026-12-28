@@ -318,7 +318,7 @@ v_p_text = {
                "Samira's tour inbox: ordinary tour business. Bookings, menus, a driver's rota."],
   'rhys' => ["Rhys's phone: every lock, door and fire exit in the hotel, and the guest register on the desk. Nothing of the ballroom.",
              "Rhys's phone: venue shots. The ballroom, the stairs, the sea view."],
-  'grace' => ["Grace's lab account has no results, only a list of which rooms took the bottled water.",
+  'grace' => ["Grace's lab account has no test results in it. All her notes are about who in the hotel drinks the bottled water.",
               "Grace's lab account holds sample results and nothing else."],
   'colin' => ["Under the tray of Colin's tackle box: old brass keys for the first-floor rooms, on a hotel ring.",
               "Under the tray of Colin's tackle box: spare hooks, a reel and a flask."],
@@ -327,7 +327,7 @@ v_p_text = {
 }
 # Label only, no text (README "Topic clues"): the label is the toast, and nothing is filed as evidence.
 v_mark_label = { 'samira' => 'Ask Samira about the free rooms', 'rhys' => 'Ask Rhys about his photos',
-                 'grace' => 'Ask Grace about her list', 'colin' => 'Ask Colin about the old keys',
+                 'grace' => 'Ask Grace about her notes', 'colin' => 'Ask Colin about the old keys',
                  'lorna' => 'Ask Lorna about the water' }
 v_g.each { |g| v_facts["v_mark_#{g}"] = { 'subject' => "v_#{g}", 'label' => v_mark_label[g] } }
 # The mark note p_<g>: fixed text. Takeable, so the server stores it on reading and grants v_mark_<g> (revealsFacts).
