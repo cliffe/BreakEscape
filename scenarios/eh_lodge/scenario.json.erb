@@ -666,12 +666,12 @@
               "eventPattern": "global_variable_changed:pq_last_bell",
               "condition": "value === true && globalVars.pq_finale !== true",
               "unlockTask": "lodge_ready_below",
-              "skipTask": "lodge_open_way"
+              "completeTask": "lodge_open_way"
             },
             {
-              "eventPattern": "global_variable_changed:pq_all_revealed",
-              "condition": "value === true && globalVars.pq_finale !== true",
-              "completeTask": "lodge_open_way"
+              "_why": "Retired in place (C1): pq_all_revealed is gone; Go below no longer depends on who is left.",
+              "eventPattern": "global_variable_changed:pq_all_revealed_retired",
+              "condition": "false"
             },
             {
               "eventPattern": "global_variable_changed:pq_wrong_ko_finale",
@@ -689,13 +689,12 @@
               "eventPattern": "game_loaded",
               "condition": "globalVars.pq_last_bell === true && globalVars.pq_finale !== true",
               "unlockTask": "lodge_ready_below",
-              "skipTask": "lodge_open_way"
+              "completeTask": "lodge_open_way"
             },
             {
-              "eventPattern": "game_loaded",
-              "condition": "globalVars.pq_all_revealed === true && globalVars.pq_finale !== true",
-              "unlockTask": "lodge_ready_below",
-              "completeTask": "lodge_open_way"
+              "_why": "Retired in place (C1): pq_all_revealed is gone.",
+              "eventPattern": "game_loaded_retired",
+              "condition": "false"
             },
             {
               "eventPattern": "game_loaded",
@@ -769,10 +768,10 @@
                   "message": "Eddie, the odd-job man, looks after that terrace. He's in the bar tonight. Have a word with him, then look out there again.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_eddie_met"
                 }
               },
-              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true", "skipTask": "lodge_ready_below"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed !== true", "skipTask": "lodge_ready_below"},
-              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true && globalVars.pq_all_revealed === true", "completeTask": "lodge_ready_below"},
+              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true", "skipTask": "lodge_ready_below"},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true", "skipTask": "lodge_ready_below"},
+              {"_why": "Retired in place (C1): pq_all_revealed is gone.", "eventPattern": "global_variable_changed:lodge_gone_below_retired", "condition": "false"},
+              {"_why": "Retired in place (C1): pq_all_revealed is gone.", "eventPattern": "game_loaded_retired", "condition": "false"},
               {
                 "eventPattern": "global_variable_changed:lodge_public_mail",
                 "condition": "data.value === true && globalVars.lodge_public_mail && globalVars.lodge_public_prints && globalVars.lodge_public_coats && !globalVars.lodge_public_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.pq_finale",
@@ -848,13 +847,13 @@
               {"eventPattern": "global_variable_changed:tide_guest_cost", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
               {"_why": "The server drops the event by writing tide_guest_due false.", "eventPattern": "global_variable_changed:tide_guest_due", "condition": "value === false", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false}},
               {"eventPattern": "global_variable_changed:pq_finale", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
-              {"eventPattern": "global_variable_changed:pq_all_revealed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
+              {"_why": "Retired in place (C1): pq_all_revealed is gone.", "eventPattern": "global_variable_changed:pq_all_revealed_retired", "condition": "false", "onceOnly": false, "cooldown": 0},
               {"eventPattern": "global_variable_changed:doom_threshold_rite", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
               {"eventPattern": "global_variable_changed:pq_seal", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
               {"eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
               {"eventPattern": "global_variable_changed:pq_wrong_ko_finale", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
               {"_why": "A server write (cost, drop, finale) can land while the page is away, with no change event: clear on load, then the next row sets it again if she is still out there.", "eventPattern": "game_loaded", "condition": "globalVars.tide_guest_on_terrace", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false}},
-              {"eventPattern": "game_loaded", "condition": "globalVars.tide_guest_due && globalVars.tide_guest_warned && !globalVars.tide_guest_cost && !globalVars.tide_guest_safe && !globalVars.tide_guest_left && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": true}},
+              {"eventPattern": "game_loaded", "condition": "globalVars.tide_guest_due && globalVars.tide_guest_warned && !globalVars.tide_guest_cost && !globalVars.tide_guest_safe && !globalVars.tide_guest_left && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": true}},
               {"_why": "The bags lesson while no pick set is held. The first mapping covers a player who holds one. Appended last.", "eventPattern": "global_variable_changed:lodge_taught_bags", "condition": "value === true && !globalVars.lodge_picks_held", "onceOnly": true, "sendTimedMessage": {"delay": 1500, "message": "Bags, then. You'd need picks for the lock, and the owner can't be watching. Leave a thing of theirs well inside their room. Ask me how the kit works.", "targetKnot": "tool_bags", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
               {"_why": "T5 missing guest: the handler's news of the loss, sent from the loss itself and within a minute of it, wherever the player is; the carry-in (tide_guest_carry_t) keeps its own wait. lodge_guest_loss_told is shared with the load twin below, so only one sends. Appended last.", "eventPattern": "global_variable_changed:tide_guest_cost", "condition": "value === true && !globalVars.tide_guest_safe && !globalVars.lodge_guest_loss_told", "onceOnly": true, "setGlobal": {"lodge_guest_loss_told": true}, "sendTimedMessage": {"delay": 20000, "message": "A guest was hurt tonight. Not our case, but it happened on our watch.", "waitUntilIdle": true, "maxWaitMs": 30000, "skipIfGlobal": "pq_finale"}},
               {"_why": "Same, when the server wrote the loss while the page was away (no change event).", "eventPattern": "game_loaded", "condition": "globalVars.tide_guest_cost && !globalVars.tide_guest_safe && !globalVars.tide_guest_carried && !globalVars.lodge_guest_loss_told", "onceOnly": true, "setGlobal": {"lodge_guest_loss_told": true}, "sendTimedMessage": {"delay": 3000, "message": "A guest was hurt tonight. Not our case, but it happened on our watch.", "waitUntilIdle": true, "maxWaitMs": 30000, "skipIfGlobal": "pq_finale"}},
@@ -874,14 +873,14 @@
               {"eventPattern": "game_loaded", "condition": "globalVars.tide_guest_cost", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.tide_guest_carried", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_finale", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
-              {"eventPattern": "game_loaded", "condition": "globalVars.pq_all_revealed", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
+              {"_why": "Retired in place (C1): pq_all_revealed is gone.", "eventPattern": "game_loaded_retired", "condition": "false", "onceOnly": false, "cooldown": 0},
               {"eventPattern": "game_loaded", "condition": "globalVars.doom_threshold_rite", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_seal", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_last_bell", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_wrong_ko_finale", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_over": true}},
               {"_why": "Starting the rite from the phone is telling the handler, so the go-below task is ticked there, locked or not (no New Task toast for something just done). Appended last.", "eventPattern": "global_variable_changed:rite_call", "condition": "value > 0 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.rite_call > 0 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_ready_below"},
-              {"_why": "pq_all_revealed is only written during a report call, which then asks to start the rite, so its live row no longer unlocks the go-below task. A call that ends without starting unlocks it here. Appended last.", "eventPattern": "conversation_closed:ded_l_handler", "condition": "globalVars.pq_all_revealed === true && globalVars.rite_call < 1 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "unlockTask": "lodge_ready_below"},
+              {"_why": "Retired in place (C1): pq_all_revealed and the report call are gone.", "eventPattern": "conversation_closed:ded_l_handler_retired", "condition": "false", "onceOnly": false, "cooldown": 0},
               {"_why": "The turn call (OPENING_BUILD): Father Dagon is told here, once the first call has been heard and the player is in the foyer. This row: entering the foyer after the first call. The next row: the first call heard late, already inside. The game_loaded twin re-arms a reload inside the delay. lodge_turn_rung (written at the offer, put back if ringWhile drops it) keeps it to one ring; a miss or a hang-up leaves Call back. Appended last.", "eventPattern": "global_variable_changed:lodge_inside", "condition": "value === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
               {"eventPattern": "global_variable_changed:eh_briefing_done", "condition": "value === true && globalVars.lodge_inside === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_inside === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
@@ -1124,7 +1123,7 @@
   # phone answers him (triggerOnInteractWhen); at any other time the tap opens the desk line as before.
   # The finale terms copy tide_deep_warn_t's condition.
   tide_caller_live = "globalVars.tide_caller_due && globalVars.tide_caller_warned && !globalVars.tide_caller_done && " \
-    "!globalVars.tide_caller_cost && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && " \
+    "!globalVars.tide_caller_cost && !globalVars.pq_finale && !globalVars.doom_threshold_rite && " \
     "!globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && " \
     "!globalVars.deduction_closed"
   tide_caller_ring = { "type" => "play_sound", "sound" => "desk_phone_ring", "times" => 3, "gapMs" => 700, "volume" => 0.8 }.to_json
@@ -2790,7 +2789,7 @@
               "_comment": "T5 missing guest: the warning. Off-room barks show as a toast, so the player hears it wherever they are. Appended last.",
               "eventPattern": "global_variable_changed:tide_guest_warned",
               "onceOnly": true,
-              "condition": "globalVars.tide_guest_warned && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale",
+              "condition": "globalVars.tide_guest_warned && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale",
               "bark": "Mrs Tregear went out on the terrace for air an hour ago, and she's not come back in. Have you seen her?"
             }
           ],
@@ -3685,7 +3684,7 @@
   # into the bar, and npc_left (handler) sets tide_guest_indoors, which hides this record for good, also after a reload.
   tg_room = ->(base) { base.merge("eventPattern" => "room_entered:lodge_terrace") }
   # The finale (the server's finaleGlobals for tide events): she is not shown again, and is hidden on the next terrace entry.
-  tg_finale = %w[pq_finale pq_all_revealed doom_threshold_rite pq_seal pq_last_bell pq_wrong_ko_finale]
+  tg_finale = %w[pq_finale doom_threshold_rite pq_seal pq_last_bell pq_wrong_ko_finale]
   tg_shown = "globalVars.tide_guest_warned && !globalVars.tide_guest_cost && !globalVars.tide_guest_safe && !globalVars.tide_guest_left" +
              tg_finale.map { |f| " && !globalVars.#{f}" }.join
   tg_show = { "condition" => tg_shown, "onceOnly" => false, "cooldown" => 0, "setVisible" => true }
@@ -6036,13 +6035,13 @@ CREDITS
   "music": {
     "events": [
       {"trigger": "game_loaded", "playlist": "eh_sea", "condition": "globalVars.lodge_inside !== true && globalVars.lodge_gone_below !== true"},
-      {"trigger": "game_loaded", "playlist": "eh", "condition": "globalVars.lodge_inside === true && (globalVars.lodge_dreamer_down === true || (globalVars.lodge_gone_below !== true && (globalVars.deduction_closed === true || !(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true))))"},
-      {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && (globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"},
+      {"trigger": "game_loaded", "playlist": "eh", "condition": "globalVars.lodge_inside === true && (globalVars.lodge_dreamer_down === true || (globalVars.lodge_gone_below !== true && (globalVars.deduction_closed === true || !(globalVars.doom_threshold_rite === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true))))"},
+      {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && (globalVars.doom_threshold_rite === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"},
       {"trigger": "game_loaded", "playlist": "eh_rite", "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed_speaks !== true"},
       {"trigger": "game_loaded", "playlist": "silence", "condition": "globalVars.lodge_fed_speaks === true && globalVars.lodge_dreamer_down !== true"},
       {"trigger": "global_variable_changed:lodge_inside", "playlist": "eh", "condition": "value === true && window.MusicController.getState().playlist === 'eh_sea'"},
       {"trigger": "doom_threshold:rite", "playlist": "eh_threat", "condition": "globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_all_revealed", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_all_revealed_retired", "playlist": "eh_threat", "condition": "false"},
       {"trigger": "global_variable_changed:pq_seal", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "global_variable_changed:pq_last_bell", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "global_variable_changed:pq_wrong_ko_finale", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
@@ -6050,7 +6049,7 @@ CREDITS
       {"trigger": "room_entered:lodge_undercroft", "playlist": "eh_threat", "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "global_variable_changed:lodge_fed_speaks", "playlist": "silence", "condition": "value === true && window.MusicController.getState().playlist !== 'silence'"},
       {"trigger": "npc_hostile_state_changed", "playlist": "eh_threat", "condition": "isHostile === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "all_hostiles_ko", "playlist": "eh", "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist === 'eh_threat'"},
+      {"trigger": "all_hostiles_ko", "playlist": "eh", "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist === 'eh_threat'"},
       {"trigger": "global_variable_changed:lodge_dreamer_down", "playlist": "eh", "condition": "value === true && window.MusicController.getState().playlist !== 'eh'"},
       {
         "trigger": "global_variable_changed:lodge_ending",
@@ -7288,8 +7287,8 @@ CREDITS
         "scoreLine": true,
         "retry": 0
       },
-      "closeRoute": "How this case closes: once everyone in on it is unmasked, the way down opens.",
-      "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
+      "closeRoute": "How this case closes: you go below when you choose. Anyone you haven't unmasked will be waiting down there.",
+      "closeHint": "Tell your handler when you're ready to go below. Finish what you want to finish up here first.",
       "onEarn": {
         "tc_ded_l_quayle_location_0": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
         "tc_ded_l_quayle_interests_0": [ { "type": "set_global", "key": "lodge_public_mail", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
@@ -7952,7 +7951,7 @@ CREDITS
     "deadlineMinutes": 3,
     "unwarnedMinutes": 10,
     "dropGlobals": ["doom_threshold_robes"],
-    "finaleGlobals": ["pq_finale", "pq_all_revealed", "doom_threshold_rite", "pq_seal", "pq_last_bell", "pq_wrong_ko_finale"]
+    "finaleGlobals": ["pq_finale", "doom_threshold_rite", "pq_seal", "pq_last_bell", "pq_wrong_ko_finale"]
   },
   <%# T5 slice 5: while the Deep One is in the building nobody talks, on foot or by phone (the five members, the staff and the office desk line;
       the handler is not listed and still answers). Opened by tide_deep_in (tide_deep_enter_t), closed by tide_deep_clear, which the creature's own
@@ -8341,8 +8340,6 @@ CREDITS
     "lodge_read_invoice": false,
     "lodge_read_signins": false,
     "lodge_read_update_page": false,
-    "pq_report_failed": false,
-    "pq_all_revealed": false,
     "pq_finale": false,
     "pq_seal": false,
     "pq_last_bell": false,
@@ -8910,7 +8907,7 @@ CREDITS
         },
         {
           "taskId": "lodge_open_way",
-          "title": "Unmask everyone in on it, or do an errand for an honest member",
+          "title": "Open the way down: do an errand for an honest member, or ask your handler",
           "type": "manual",
           "status": "active"
         },
@@ -10605,16 +10602,16 @@ CREDITS
         No glimpse (the quay is outside; glimpse.js ends it unless the player is in that room): a thud, an impact and a small shake. The handler's
         text is the handler's own mapping on tide_deep_warned. The enter timer's settleMs 2500 trails the held text's 1500 ms settle
         (timed-text-hold.js), so after a chat or screen the warning is on screen before the creature is in (R1 M1). %>
-    { "id": "tide_deep_warn_t", "startOnGlobal": "tide_deep_due", "delayMs": 4000, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 4000, "waitOutCombat": true,"cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_warned": true }, "actions": [ { "type": "play_sound", "sound": "body_fall" }, { "type": "play_sound", "sound": "hit_impact", "volume": 0.6 }, { "type": "screen_shake", "strength": 2, "durationMs": 400 } ] },
-    { "id": "tide_deep_enter_t", "startOnGlobal": "tide_deep_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 2500, "waitOutCombat": true, "holdWhileGlobal": "tide_sleeper_beast_up", "cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_in": true, "tide_deep_up": true } },
+    { "id": "tide_deep_warn_t", "startOnGlobal": "tide_deep_due", "delayMs": 4000, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 4000, "waitOutCombat": true,"cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_warned": true }, "actions": [ { "type": "play_sound", "sound": "body_fall" }, { "type": "play_sound", "sound": "hit_impact", "volume": 0.6 }, { "type": "screen_shake", "strength": 2, "durationMs": 400 } ] },
+    { "id": "tide_deep_enter_t", "startOnGlobal": "tide_deep_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "settleMs": 2500, "waitOutCombat": true, "holdWhileGlobal": "tide_sleeper_beast_up", "cancelOnGlobal": "pq_finale", "condition": "!globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_deep_in": true, "tide_deep_up": true } },
     <%# Backstops for the creature's own clears (decision 7): the KO happens in the foyer, but after a reload the foyer's NPCs register only on entry. %>
     { "id": "tide_deep_down_clear_t", "startOnGlobal": "tide_deep_down", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
     { "id": "tide_deep_finale_clear_t", "startOnGlobal": "pq_finale", "delayMs": 1000, "condition": "globalVars.tide_deep_in === true && globalVars.tide_deep_clear !== true", "setGlobal": { "tide_deep_clear": true, "tide_deep_up": false } },
     <%# T5 tide event "lights fail" (S11, from test_tide_lights). The server sets tide_lights_due at ev_2; the first dip is the warning, the
         second (20 s on) brings the steward's bark naming the board. The cost darkens every ground-floor room (tide_dim); the town's fix
         comes 3 minutes later unless the player resets the board first (the back timer checks !reset, so only one fix is announced). %>
-    { "id": "tide_lights_warning_t", "startOnGlobal": "tide_lights_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_lights_due && !globalVars.doom_threshold_robes && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_lights_warned": true }, "actions": [ { "type": "lighting_dip", "level": 0.5, "ms": 1600 }, { "type": "hint", "title": "", "message": "The lights dip for a moment, then come back." } ] },
-    { "id": "tide_lights_warning_2_t", "startOnGlobal": "tide_lights_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_saved && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_lights_dip2": true }, "actions": [ { "type": "lighting_dip", "level": 0.45, "ms": 1600 } ] },
+    { "id": "tide_lights_warning_t", "startOnGlobal": "tide_lights_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_lights_due && !globalVars.doom_threshold_robes && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_lights_warned": true }, "actions": [ { "type": "lighting_dip", "level": 0.5, "ms": 1600 }, { "type": "hint", "title": "", "message": "The lights dip for a moment, then come back." } ] },
+    { "id": "tide_lights_warning_2_t", "startOnGlobal": "tide_lights_warned", "delayMs": 20000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_lights_warned && !globalVars.tide_lights_cost && !globalVars.tide_lights_saved && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_lights_dip2": true }, "actions": [ { "type": "lighting_dip", "level": 0.45, "ms": 1600 } ] },
     <%# After a reload in the blackout the timer itself says the lights are still out (resumeNote), and only while the town's fix is at least
         20 s off: restored overdue, or due under the brief, the fix fires first and its own hint is the one the player sees. %>
     { "id": "tide_lights_back_t", "startOnGlobal": "tide_lights_cost", "delayMs": 180000, "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset", "setGlobal": { "tide_lights_back": true }, "resumeNote": { "minRemainingMs": 20000, "condition": "!globalVars.pq_finale", "actions": [ { "type": "hint", "title": "", "message": "The lights are still out." } ] } },
@@ -10622,8 +10619,8 @@ CREDITS
         writes the cost and the walker steps off the terrace; a minute later the lesser creature climbs up there. It and the Deep One are never up together:
         it never comes if the Deep One is live when the walker steps off (tide_sleeper_deep_live; it waits if the Deep One becomes due just after),
         and goes back to the water when the Deep One is due (after any fight) or after 4 minutes if avoided. %>
-    { "id": "tide_sleeper_warn_t", "label": "Footsteps", "startOnGlobal": "tide_sleeper_due", "delayMs": 500, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": "tide_sleeper_deep_a_up","cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_sleeper_due && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_sleeper_warned": true }, "actions": [ { "type": "play_sound", "sound": "footsteps" }, { "type": "hint", "title": "", "message": "Slow footsteps go past, out towards the terrace. Bare feet, by the sound of it." } ] },
-    { "id": "tide_sleeper_beast_t", "label": "Something in the water", "startOnGlobal": "tide_sleeper_cost", "delayMs": 60000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": ["tide_sleeper_deep_a_up", "tide_guest_on_terrace", "tide_sleeper_deep_live"], "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home &&!globalVars.tide_sleeper_beast_missed && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_sleeper_beast_in": true, "tide_sleeper_beast_up": true }, "actions": [ { "type": "play_sound", "sound": "hit_impact", "volume": 0.6 }, { "type": "screen_shake", "strength": 2, "durationMs": 400 }, { "type": "hint", "title": "", "message": "A crash out on the terrace. Something wet has climbed up out of the sea." } ] },
+    { "id": "tide_sleeper_warn_t", "label": "Footsteps", "startOnGlobal": "tide_sleeper_due", "delayMs": 500, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": "tide_sleeper_deep_a_up","cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_sleeper_due && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_sleeper_warned": true }, "actions": [ { "type": "play_sound", "sound": "footsteps" }, { "type": "hint", "title": "", "message": "Slow footsteps go past, out towards the terrace. Bare feet, by the sound of it." } ] },
+    { "id": "tide_sleeper_beast_t", "label": "Something in the water", "startOnGlobal": "tide_sleeper_cost", "delayMs": 60000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": ["tide_sleeper_deep_a_up", "tide_guest_on_terrace", "tide_sleeper_deep_live"], "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_sleeper_cost && !globalVars.tide_sleeper_home &&!globalVars.tide_sleeper_beast_missed && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_sleeper_beast_in": true, "tide_sleeper_beast_up": true }, "actions": [ { "type": "play_sound", "sound": "hit_impact", "volume": 0.6 }, { "type": "screen_shake", "strength": 2, "durationMs": 400 }, { "type": "hint", "title": "", "message": "A crash out on the terrace. Something wet has climbed up out of the sea." } ] },
     { "id": "tide_sleeper_back_t", "startOnGlobal": "tide_deep_due", "delayMs": 500, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true,"condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.pq_finale", "setGlobal": { "tide_sleeper_beast_gone": true, "tide_sleeper_beast_up": false, "tide_sleeper_alive": true }, "actions": [ { "type": "hint", "title": "", "message": "Out on the terrace, the wet thing has slipped back into the sea." } ] },
     { "id": "tide_sleeper_away_t", "startOnGlobal": "tide_sleeper_beast_in", "delayMs": 240000, "waitOutCombat": true, "condition": "globalVars.tide_sleeper_beast_in && !globalVars.tide_sleeper_beast_down && !globalVars.tide_sleeper_beast_gone && !globalVars.pq_finale", "setGlobal": { "tide_sleeper_beast_gone": true, "tide_sleeper_beast_up": false, "tide_sleeper_alive": true }, "actions": [ { "type": "hint", "title": "", "message": "Out on the terrace, the wet thing has slipped back into the sea." } ] },
     <%# The Deep One's enter timer holds while tide_sleeper_beast_up (never both up). That hold ends when the lesser one falls (handler), goes back
@@ -10645,7 +10642,7 @@ CREDITS
     <%# The boatman's news (decision 4, extended): tide_sleeper_alive is set once the event has ended after the walker went in (down, sent back,
         avoided, backstop, never came). This timer passes it to the handler's text when the player is free, never during the Deep One's
         arrival (tide_sleeper_deep_arriving: from tide_deep_due to 15 s after it is in) and never at the finale. %>
-    { "id": "tide_sleeper_alive_t", "startOnGlobal": "tide_sleeper_alive", "delayMs": 6000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": "tide_sleeper_deep_arriving", "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_sleeper_alive && !globalVars.tide_sleeper_home && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_sleeper_boatman": true } },
+    { "id": "tide_sleeper_alive_t", "startOnGlobal": "tide_sleeper_alive", "delayMs": 6000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": "tide_sleeper_deep_arriving", "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_sleeper_alive && !globalVars.tide_sleeper_home && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_sleeper_boatman": true } },
     { "id": "tide_sleeper_deep_arrived_t", "startOnGlobal": "tide_deep_in", "delayMs": 15000, "actions": [ { "type": "set_global", "key": "tide_sleeper_deep_arriving", "value": false } ] },
     <%# T5 missing guest (tideEvents pool "guest"). The server sets tide_guest_due; the warning (the barman's bark) waits for an idle moment.
         Let go (tide_guest_left, the pool's lostTo) or ignored: the server writes tide_guest_cost, and six minutes later the townsmen carry her in. The carry-in holds while the Deep One is arriving
@@ -10655,16 +10652,16 @@ CREDITS
         (tide_sleeper_deep_a_up, the sleepwalker's handler mappings, set whatever is dealt) and while the sleepwalker's lesser creature is
         (tide_sleeper_beast_up), so she is never shown beside either; if one stays up,
         the server drops the event unwarned after unwarnedMinutes, with no cost. %>
-    { "id": "tide_guest_warn_t", "label": "Missing guest", "startOnGlobal": "tide_guest_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": ["tide_sleeper_deep_a_up", "tide_sleeper_beast_up"], "cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_guest_due&& !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale", "setGlobal": { "tide_guest_warned": true } },
-    { "id": "tide_guest_carry_t", "label": "Guest carried in", "startOnGlobal": "tide_guest_cost", "delayMs": 360000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": "tide_sleeper_deep_arriving", "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_guest_cost && !globalVars.tide_guest_safe && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_guest_carried": true } },
+    { "id": "tide_guest_warn_t", "label": "Missing guest", "startOnGlobal": "tide_guest_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": ["tide_sleeper_deep_a_up", "tide_sleeper_beast_up"], "cancelOnGlobal": "doom_threshold_robes", "condition": "globalVars.tide_guest_due&& !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale", "setGlobal": { "tide_guest_warned": true } },
+    { "id": "tide_guest_carry_t", "label": "Guest carried in", "startOnGlobal": "tide_guest_cost", "delayMs": 360000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "holdWhileGlobal": "tide_sleeper_deep_arriving", "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_guest_cost && !globalVars.tide_guest_safe && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_guest_carried": true } },
     <%# Talked down, she is still walking off: the on_terrace hold lifts at npc_left (indoors). This lifts it anyway if the walk never ends. actions, as the global is already false at init. %>
     { "id": "tide_guest_in_backstop_t", "startOnGlobal": "tide_guest_safe", "delayMs": 30000, "actions": [ { "type": "set_global", "key": "tide_guest_on_terrace", "value": false } ] },
-    { "id": "pq_last_bell_t","startOnGlobal": "lodge_evening_started", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
+    { "id": "pq_last_bell_t","startOnGlobal": "lodge_evening_started", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true && globalVars.pq_last_bell !== true && globalVars.lodge_gone_below !== true", "setGlobal": { "pq_last_bell": true } },
     { "id": "lodge_evening_fallback_t", "delayMs": 180000, "waitUntilIdle": true, "condition": "!globalVars.lodge_evening_started", "setGlobal": { "lodge_evening_started": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     <%# T5 tide caller: the desk phone rings once the server sets tide_caller_due (never over a chat, screen or fight), and again 30 s later while unanswered. %>
-    { "id": "tide_caller_warn_t", "startOnGlobal": "tide_caller_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_caller_due && !globalVars.tide_caller_warned && !globalVars.pq_finale && !globalVars.pq_all_revealed && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_caller_warned": true }, "actions": [ <%= tide_caller_ring %>, { "type": "hint", "title": "", "message": "The front desk phone is ringing." } ] },
+    { "id": "tide_caller_warn_t", "startOnGlobal": "tide_caller_due", "delayMs": 1000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "globalVars.tide_caller_due && !globalVars.tide_caller_warned && !globalVars.pq_finale && !globalVars.doom_threshold_rite && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": { "tide_caller_warned": true }, "actions": [ <%= tide_caller_ring %>, { "type": "hint", "title": "", "message": "The front desk phone is ringing." } ] },
     { "id": "tide_caller_ring_again_t", "startOnGlobal": "tide_caller_warned", "delayMs": 30000, "waitUntilIdle": true, "waitForScreens": true, "waitOutCombat": true, "cancelOnGlobal": "pq_finale", "condition": "<%= tide_caller_live %>", "actions": [ <%= tide_caller_ring %>, { "type": "hint", "title": "", "message": "The front desk phone is still ringing." } ] },
     { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     <%# Technique cards found by reading: the onRead global starts the timer, which gives the card once. lodge_read_update_page is set by the raffle printer's update page. %>

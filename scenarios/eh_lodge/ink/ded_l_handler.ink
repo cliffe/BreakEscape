@@ -6,26 +6,27 @@
 //   (a callback or a slow answer prefixes it, it adds no line), who you are, the five and the case board, errands,
 //   what beating a cultist does, the tide (how to accuse is the casebook's notesHow, said once). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set eh_briefing_done.
-// - hub: the safe choice first; "Go below" last once a way is open, and the handler asks before the rite starts; "Report in" once any member has been handed in or revealed (both public acts, so the
-//   menu leaks nothing); "The tide?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale (also last on the kit menu, where a thread may be left). Once pq_finale is set the
-//   menu is gone: one line, then the thread ends.
-// - Report in: #report_in: then a three-way branch (line down, all unmasked, keep at it). "All unmasked" bumps rite_call.
+// - hub: the safe choice first; "The tide?" (the gauge's marks and what moves it) until pq_finale; "Go below" last
+//   (also last on the kit menu, where a thread may be left), shown once any member is public (any_public, a public act,
+//   so the menu leaks nothing) or a way is open (way_open). It asks the same question every time and never checks who
+//   is left. Yes with a way open bumps rite_call; yes with none open asks the lodge for last bell early (pq_last_bell,
+//   whose trigger opens the rite). Once pq_finale is set the menu is gone: one line, then the thread ends.
 // - The seal and the last bell open the rite themselves (scenario triggers, open_rite auto) and send a text from this
 //   contact; Go below reopens the rite after its X (rite_call + 1; the open_rite trigger is not onceOnly).
 // - Tool knots (tool_*) and circle_warned are also entry knots for eventMappings on this phone
 //   (L4 wiring: lodge_taught_<topic>, lodge_vestry_print, eh_circle_warned); each reads pq_finale first.
-// - old_case: every entry knot but the call goes here first in a case started before the quests. Report in can't work there
+// - old_case: every entry knot but the call goes here first in a case started before the quests. Go below can't work there
 //   (the server has no quests for it), so the thread says what to do instead.
 VAR eh_briefing_done = false // The whole briefing heard (the call ran to its end). The clocks run from lodge_evening_started.
 VAR lodge_evening_started = false // Synced scenario global: the clocks are running (a call back can come long after)
 VAR lodge_brief_cut = false // Synced scenario global: the opening call was hung up before its end (t_lodge_evening_hung_up)
-VAR pq_report_failed = false
-VAR pq_all_revealed = false
 VAR pq_finale = false
 VAR lodge_fed = false // Server-written at the stamp (accusation.finaleGlobals: fed)
 VAR pq_seal = false
 VAR pq_last_bell = false
 VAR pq_wrong_ko_finale = false
+VAR doom_threshold_rite = false // Synced scenario global: the full tide has opened the rite
+VAR handler_below_told = false // Handler-local: the one line that says Go below is on the menu, said once a game
 // -1 is never seen in a case made since the personal quests: its scenario declares rite_call (0) and the sync fills it in
 // before the first line. A case started before them declares none, so it keeps -1: see is_old_case and old_case.
 VAR rite_call = -1
@@ -110,6 +111,13 @@ VAR lodge_topic_mode = false // Scenario global (slice 4 sets it true)
 
 === function any_public ===
 ~ return pq_ded_l_quayle_handed or pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_menon_handed or pq_ded_l_menon_revealed or pq_ded_l_menon_beaten or pq_ded_l_menon_wronged or pq_ded_l_oduya_handed or pq_ded_l_oduya_revealed or pq_ded_l_oduya_beaten or pq_ded_l_oduya_wronged or pq_ded_l_wrona_handed or pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_handed or pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged
+
+=== function way_open ===
+// A way down is already open: the rite opens with rite_call alone
+~ return pq_seal or pq_last_bell or pq_wrong_ko_finale or doom_threshold_rite
+
+=== function below_offered ===
+~ return any_public() or way_open()
 
 === function lesson_pending() ===
 // Driven by the waiting flag alone (R1 M1), and never in front of anything urgent (R1 B3)
@@ -371,14 +379,17 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 { is_old_case():
     -> old_case
 }
+// Said once, the first time Go below shows through a public act alone; the same words whoever was caught
+{ not handler_below_told and any_public() and not way_open():
+    ~ handler_below_told = true
+    From now on you can go below whenever you choose. Just say Go below. #unlock_task:lodge_ready_below
+}
 + [Nothing for now. #kind:leave] -> hub_wait
-+ { any_public() } [Report in #kind:say] -> report_in
-+ { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below. #kind:say] -> ready_below
 + { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Show me how the clues work. #kind:ask] -> late_opt_in
 + [Where do I start? #kind:ask] -> tips
 + { not pq_finale } [The tide? #kind:ask] -> tide_how
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask] -> kit_menu
-+ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below #kind:say] -> go_below
++ { below_offered() } [Go below #kind:say] -> go_below
 
 = late_opt_in
 // Same writes as accepting in the call. A clue already waiting is taught at once, through the hub.
@@ -407,74 +418,32 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 === hub_wait ===
 // The exit now says the next step, so it gives something: a state-based nudge, not a random bark.
 { any_public():
-    Fine. Keep unmasking whoever's in on it. When you think you've found them all, choose Report in.
+    Fine. Keep at it. Go below when you're ready.
 - else:
     Fine. Talk to the members first and watch your casebook fill. Call me when you've something for the board.
 }
 #exit_conversation
 -> hub
 
-=== report_in ===
-{ is_old_case():
-    -> old_case
-}
-Hold on. Checking the board. #report_in:
-{ pq_report_failed:
-    The line's down. Try again.
-    -> hub.choices
-}
-{ pq_all_revealed:
-    -> rite_ready
-}
-At least one of them hasn't been unmasked yet. Look again at anyone you haven't cleared.
--> hub.choices
-
-=== rite_ready ===
-// Both report_in and ready_below end here once all five are unmasked: the player picks when the rite starts.
-That's every cultist unmasked. Say when and the rite starts.
-+ [Start the rite. #kind:say]
-    ~ rite_call = rite_call + 1
-    // The phone closes by itself (a text thread's #exit_conversation): the rite opens once it is down
-    #exit_conversation
-    -> END
-+ [Not yet. #kind:say]
-    Fine. Call me back when you're ready. #exit_conversation
-    -> hub
-
-=== ready_below ===
-{ is_old_case():
-    -> old_case
-}
-// The "Tell your handler you're ready to go below" task is hidden until a route opens the way down (scenario eventMappings),
-// but the choice stays for a player who asks early. It checks the board the way Report in does; nothing is opened until all
-// five members are unmasked. The refusal says what opens the way, never who: it is reached only with no seal and no last bell.
-// A way that opened while the hub's choices were on screen skips the check and goes straight to Go below.
-{ pq_seal or pq_last_bell or pq_wrong_ko_finale:
-    -> go_below
-}
-Checking the board. #report_in:
-{ pq_report_failed:
-    The line's down. Try again.
-    -> hub.choices
-}
-{ pq_all_revealed:
-    -> rite_ready
-}
-{ pq_ded_l_quayle_wronged or pq_ded_l_menon_wronged or pq_ded_l_oduya_wronged or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_wronged:
-    Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.
-    That's if there's one left to help.
-- else:
-    Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.
-}
--> hub.choices
-
 === go_below ===
 // Asked every time, in the same words, so it never says whether anyone is still hidden.
 Any cultist you haven't unmasked will be waiting down there. Go now?
-+ [Yes. I'm going down. #kind:say] -> go_below_now
++ [Yes. I'm going down. #kind:say]
+    { way_open():
+        -> go_below_now
+    }
+    -> early_bell
 + [Not yet. #kind:say]
-    Fine. The way down stays open.
+    // The same reply whether or not a way is open: it changes nothing
+    Fine. Say when.
     -> hub.choices
+
+=== early_bell ===
+// Nothing has opened the way yet: the handler asks the lodge for last bell early. pq_last_bell is set only here, after
+// the yes; its trigger (t_pq_last_bell) opens the rite, so rite_call is not bumped (the rite opens once).
+I'll ring the desk as the coastguard. Storm warning, everyone off the headland. They'll ring last bell. #exit_conversation #set_global:pq_last_bell:true
+~ pq_last_bell = true
+-> END
 
 === go_below_now ===
 // #exit_conversation: the phone closes by itself once the line has had time to be read, and the rite opens behind it
@@ -728,7 +697,7 @@ Does it show the sign?
 + {not tool_vestry_text} [The vestry reader. #kind:ask] -> tool_vestry_text
 + {not tool_office_text} [The secretary's office. #kind:ask] -> tool_office_text
 // A thread left on this menu reopens here: once the way down is open, Go below is here too, last, with its warning
-+ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below #kind:say] -> go_below
++ { below_offered() } [Go below #kind:say] -> go_below
 
 === kit_after ===
 { tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text:
