@@ -13,8 +13,11 @@ module BreakEscape
     extend ActiveSupport::Concern
 
     # Whether the player holds any of `suspect`'s openers in `held` (a Set of earned fact ids). The opening cell opens
-    # its own suspect whatever the openers list says.
+    # its own suspect whatever the openers list says, and so does a finished break-in of their things, whichever clue it
+    # gave (a refused one stores nothing). The one check behind the ask endpoint, the ink values and the page's view.
     def topic_opener_held?(suspect, held = topic_held_set)
+      return true if topic_breakins[suspect].is_a?(String)
+
       tc = TopicClues.config(scenario_data) || {}
       ids = tc.dig('openers', suspect)
       ids = ids.is_a?(Array) ? ids.grep(String) : []

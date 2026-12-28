@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: a knocked-out person stays silent",
+  "description": "Engine check that a knocked-out person speaks no event lines while the same row's other effects still happen.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

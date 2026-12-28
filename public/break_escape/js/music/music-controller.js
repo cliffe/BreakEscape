@@ -3,10 +3,12 @@
  *
  * Architecture:
  *   AudioBufferSourceNode → trackGainNode ─┐
- *                                          ├─→ musicGainNode ─┐
- *   (crossfade src) → nextTrackGainNode ──┘                  ├─→ masterGainNode → destination
- *   Phaser masterVolumeNode → sfxGainNode ────────────────────┤
- *   TTS (MediaElementSource) → analyser → voiceGainNode ──────┘
+ *                                          ├─→ musicGainNode → duckGainNode ─┐
+ *   (crossfade src) → nextTrackGainNode ──┘          └─→ analyser (tap)      ├─→ masterGainNode → destination
+ *   Phaser masterVolumeNode → sfxGainNode ───────────────────────────────────┤
+ *   TTS (MediaElementSource) → analyser → voiceGainNode ─────────────────────┘
+ *
+ *   duckGain lowers the music under voiced lines; only voice-duck.js writes it.
  *
  *   Phaser's AudioContext is shared (audio: { context: this.context }); after boot,
  *   phaser-audio-bus.js repatches Phaser's masterVolumeNode into sfxGain so the SFX
@@ -44,10 +46,12 @@ class MusicController {
         this.context      = new AudioContext();
         this.masterGain   = this.context.createGain();
         this.musicGain    = this.context.createGain();
+        this.duckGain     = this.context.createGain();   // voice-duck.js only
         this.sfxGain      = this.context.createGain();
         this.voiceGain    = this.context.createGain();
 
-        this.musicGain.connect(this.masterGain);
+        this.musicGain.connect(this.duckGain);
+        this.duckGain.connect(this.masterGain);
         this.sfxGain.connect(this.masterGain);
         this.voiceGain.connect(this.masterGain);
         this.masterGain.connect(this.context.destination);

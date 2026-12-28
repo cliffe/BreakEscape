@@ -6328,6 +6328,14 @@
     "sofia"
    ]
   },
+  "test_captured_passwords": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "avery",
+    "backup"
+   ]
+  },
   "test_casebook": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6365,6 +6373,14 @@
     "dispatch",
     "sentry",
     "usher"
+   ]
+  },
+  "test_chat_goodbye": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ines",
+    "sam"
    ]
   },
   "test_chat_skip_all": {
@@ -7374,6 +7390,45 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_inventory_bag": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "bs_bruiser": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 64,
+     "chaseRange": 160,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "bs_steward",
+    "ded_pq_handler",
+    "ded_pq_nkem",
+    "ded_pq_ross",
+    "ded_pq_vale"
+   ]
+  },
   "test_inventory_pin_phone": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7393,6 +7448,14 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_ko_bark": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "guard_left",
+    "guard_right"
+   ]
   },
   "test_ko_calls": {
    "fightDifficulty": "standard",
@@ -8517,6 +8580,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_pinned_door": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_play_companion": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -9516,6 +9584,18 @@
     "caller"
    ]
   },
+  "test_room_effects": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "cold_stander",
+    "cold_walker",
+    "desk_worker",
+    "off_panel_person",
+    "screen_passer",
+    "under_panel_person"
+   ]
+  },
   "test_room_preload": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -9682,6 +9762,73 @@
    "hostile": {},
    "defaultNpcs": [
     "ep_host"
+   ]
+  },
+  "test_shot_target": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "bs_boss": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 200,
+     "currentHP": 200,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
+     "bossBar": "Big Aldo"
+    },
+    "bs_bruiser": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "bs_steward",
+    "ded_pq_handler",
+    "ded_pq_nkem",
+    "ded_pq_ross",
+    "ded_pq_vale"
    ]
   },
   "test_side_door_gate": {

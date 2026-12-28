@@ -15,7 +15,10 @@
  * lighting block (window.lightingSystem absent) nothing is drawn, and the validator warns about the setting.
  * The texture is painted through one ImageData, and repainted at most every 150 ms while the window is resized.
  *
- * Config (atmosphere.vignette): true | { strength: 0..0.6 (0.35), color: '#05080c' }.
+ * Config (atmosphere.vignette): true | { strength: 0..0.6 (0.35), color: '#05080c', style: 'dither' | 'smooth' }.
+ * style 'smooth' (smooth-shadows trial, 27 Dec) paints one continuous ramp (smoothAlphaAt) with a linear filter,
+ * so pale walls show no grain; 'dither' (the default) is today's banded look. The texture is repainted when the
+ * player walks into a room whose style differs from the one painted.
  */
 import { registerEffect } from './registry.js';
 import { LIGHT_DEPTH } from '../../utils/constants.js';
@@ -31,6 +34,19 @@ const DITHER = 0.04;                             // each edge blends over this r
 const EASE_MS = 250;                             // strength follows the room over about this long
 const RELAYOUT_MS = 150;                         // the texture is repainted at most this often while a window is resized
 const NEAREST = 1;                               // Phaser FilterMode.NEAREST
+const LINEAR = 0;                                // Phaser FilterMode.LINEAR
+export const SMOOTH_RAMP = [0.5, 0.92];          // radius (corner = 1) where the smooth ramp starts and reaches full
+
+export const styleOf = (cfg) => (cfg?.style === 'smooth' ? 'smooth' : 'dither');
+
+/** Style 'smooth': texture alpha (0..1) of a pixel, a smoothstep over SMOOTH_RAMP with no bands or dither. Pure. */
+export function smoothAlphaAt(x, y, w, h) {
+    const dx = (x + 0.5 - w / 2) / (w / 2);
+    const dy = (y + 0.5 - h / 2) / (h / 2);
+    const r = Math.sqrt(dx * dx + dy * dy) / Math.SQRT2;
+    const t = Math.min(1, Math.max(0, (r - SMOOTH_RAMP[0]) / (SMOOTH_RAMP[1] - SMOOTH_RAMP[0])));
+    return t * t * (3 - 2 * t);
+}
 
 const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
 
@@ -78,7 +94,8 @@ function viewOf(scene) {
     return { w: Math.round((cam?.width || 640) / z), h: Math.round((cam?.height || 480) / z), sig: `${cam?.width}x${cam?.height}x${z}` };
 }
 
-function paintTexture(scene, key, w, h) {
+function paintTexture(scene, key, w, h, style = 'dither') {
+    const smooth = style === 'smooth';
     if (scene.textures.exists(key)) scene.textures.remove(key);
     const tex = scene.textures.createCanvas(key, w, h);
     const g = tex.getContext();
@@ -86,7 +103,7 @@ function paintTexture(scene, key, w, h) {
     const px = image.data;
     for (let y = 0, i = 0; y < h; y++) {
         for (let x = 0; x < w; x++, i += 4) {
-            const a = BAND_ALPHA[bandAt(x, y, w, h)];
+            const a = smooth ? smoothAlphaAt(x, y, w, h) : BAND_ALPHA[bandAt(x, y, w, h)];
             if (!a) continue;
             px[i] = px[i + 1] = px[i + 2] = 255;
             px[i + 3] = Math.round(a * 255);
@@ -94,13 +111,13 @@ function paintTexture(scene, key, w, h) {
     }
     g.putImageData(image, 0, 0);
     tex.refresh();
-    tex.setFilter?.(NEAREST);
+    tex.setFilter?.(smooth ? LINEAR : NEAREST);
 }
 
 function layout(scene, s) {
     const v = viewOf(scene);
     const size = textureSize(v.w, v.h);
-    paintTexture(scene, s.key, size.w, size.h);
+    paintTexture(scene, s.key, size.w, size.h, s.style);
     s.img.setTexture?.(s.key);
     s.img.setPosition(Math.round((scene.cameras.main.width || v.w) / 2), Math.round((scene.cameras.main.height || v.h) / 2));
     s.sig = v.sig;
@@ -114,7 +131,7 @@ function create(scene) {
     const cam = scene.cameras.main;
     const img = scene.add.image(Math.round((cam.width || v.w) / 2), Math.round((cam.height || v.h) / 2), key)
         .setOrigin(0.5, 0.5).setScrollFactor(0).setScale(PIXEL).setDepth(VIGNETTE_DEPTH).setAlpha(0).setVisible(false);
-    return { scene, key, img, refs: 0, sig: v.sig, alpha: 0, tint: null, wait: 0 };
+    return { scene, key, img, refs: 0, sig: v.sig, alpha: 0, tint: null, wait: 0, style: 'dither' };
 }
 
 function release(s) {
@@ -142,6 +159,8 @@ export const vignetteEffect = {
         if (entry) {
             const tint = colorOf(entry.ctx.cfg);
             if (tint !== s.tint) { s.tint = tint; s.img.setTint(tint); }
+            const style = styleOf(entry.ctx.cfg);
+            if (style !== s.style) { s.style = style; layout(s.scene, s); }   // once per room change at most
         }
         s.wait -= dt;
         if (s.wait <= 0 && viewOf(s.scene).sig !== s.sig) { layout(s.scene, s); s.wait = RELAYOUT_MS; }   // the camera was resized

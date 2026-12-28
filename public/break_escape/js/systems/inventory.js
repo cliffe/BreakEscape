@@ -260,14 +260,13 @@ function refreshHoveredLabel(items) {
 }
 
 // ---------------------------------------------------------------------------
-// The tray at narrow widths (UX slice 4 R1 M3): when the slots run past the
-// strip's end, a "more" cue sits at its right edge, showing how many slots are out
-// of view ("+14"). Tapping it opens the "All items" panel (ui/tray-panel.js). A slot
-// added for a take is scrolled into view, so a fresh take is never off screen.
+// The tray at narrow widths (UX slice 4 R1 M3): the bag (ui/inventory-bag.js) keeps the
+// strip short. Should it still run past its end, it scrolls, with a gutter at the right,
+// and a slot added for a take is scrolled into view.
 // ---------------------------------------------------------------------------
 
 export const TRAY_OVERFLOW_CLASS = 'tray-overflows';
-const TRAY_MORE_ID = 'inventory-more';
+const TRAY_GUTTER_PX = 44;   // the least the gutter takes, screen px
 
 /**
  * Pure layout maths for the strip. The "more" cue sits in a gutter (a right border on the
@@ -512,6 +511,13 @@ export function trayItemPinCount({ wanted, room, pitch, cap = TRAY_MAX_ITEM_PINS
     return Math.max(0, Math.min(n, Math.floor(room / pitch + 1e-6) - minScroll));
 }
 
+// With the bag (ui/inventory-bag.js) the player's own pins sit after the kit, so only the kit's
+// laptop stays at the sticky left; without it, the scenario's opted-in items ("trayPinned": true).
+function traySticky(data) {
+    const ask = typeof window !== 'undefined' ? window.inventoryBag?.trayItemSticky : null;
+    return typeof ask === 'function' ? ask(data) === true : data?.trayPinned === true;
+}
+
 /**
  * The slots of opted-in items ("trayPinned": true in scenario data), in strip order, that are
  * not the Notepad or phone (pinned anyway) and not hidden by a tray rule; capped by trayItemPinCount.
@@ -520,17 +526,15 @@ function trayItemPinSlots(container, fixed) {
     const fixedSet = new Set(fixed.map(p => p.el));
     const wanted = [...container.querySelectorAll(':scope > .inventory-slot')].filter(el =>
         !fixedSet.has(el) && !el.classList.contains(TRAY_HIDDEN_CLASS) &&
-        el.querySelector?.('.inventory-item')?.scenarioData?.trayPinned === true);
+        traySticky(el.querySelector?.('.inventory-item')?.scenarioData));
     if (!wanted.length) return [];
     let room = NaN;
     const pitch = trayPinBox(wanted[0]).w;
     if (container.offsetWidth > 0 && pitch > 0 && typeof container.getBoundingClientRect === 'function') {
         const rect = container.getBoundingClientRect();
         const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
-        const btn = document.getElementById(TRAY_MORE_ID);
-        const cue = ((btn && parseFloat(getComputedStyle(btn).width)) || 44) + 4;
         const used = fixed.reduce((sum, p) => sum + trayPinBox(p.el).w, trayGroupRight(container));
-        room = container.offsetWidth - used - cue / z;
+        room = container.offsetWidth - used - (TRAY_GUTTER_PX + 4) / z;
     }
     return wanted.slice(0, trayItemPinCount({ wanted: wanted.length, room, pitch }));
 }
@@ -599,8 +603,76 @@ function trayVisibleSlots(container) {
     return [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => !pinned.has(el) && el.offsetWidth > 0);
 }
 
+/** The bag asks for a strip that scrolls freely (phone layouts): no snapped windows, no gutter. */
+function trayFree() {
+    return typeof window !== 'undefined' && window.inventoryBag?.trayFreeScroll?.() === true;
+}
+
+/** Free scrolling: which way the slots run on, or null when they all show. */
+function trayFreeSide(container) {
+    if (typeof container.getBoundingClientRect !== 'function') return null;
+    const c = container.getBoundingClientRect();
+    const slots = [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el.offsetWidth > 0);
+    if (slots.some(el => el.getBoundingClientRect().right > c.right + 1)) return 'right';
+    return container.scrollLeft > 1 ? 'left' : null;
+}
+
+/** Free scrolling: cut each slot off at the pinned ones, so none shows through the gaps between them. */
+function trayFreeClip(container, free) {
+    const rect = container.getBoundingClientRect?.();
+    const z = rect?.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+    const pinned = free ? trayPinnedRight(container) : 0;
+    const scrolling = new Set(trayVisibleSlots(container));
+    for (const el of container.querySelectorAll(':scope > .inventory-slot')) {
+        const under = free && scrolling.has(el) ? pinned - (el.getBoundingClientRect().left - rect.left) / z : 0;
+        const clip = under > 0.5 ? `inset(-4px -4px -4px ${Math.round(under)}px)` : '';
+        if ((el.style.clipPath || '') !== clip) el.style.clipPath = clip;
+    }
+}
+
+/** Free scrolling on an upright phone, where the row shows about one slot past the pinned ones: a
+ *  swipe rests with a slot whole at the pinned edge. Elsewhere the strip does not snap. */
+function trayFreeSnap(container, free) {
+    if (!container.style || !container.querySelectorAll) return;
+    const on = free && typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+    const type = on ? 'x mandatory' : '';
+    if ((container.style.scrollSnapType || '') !== type) container.style.scrollSnapType = type;
+    const scrolling = new Set(on ? trayVisibleSlots(container) : []);
+    for (const el of container.querySelectorAll(':scope > .inventory-slot')) {
+        const align = scrolling.has(el) ? 'start' : '';
+        if ((el.style.scrollSnapAlign || '') !== align) el.style.scrollSnapAlign = align;
+    }
+    const first = [...scrolling][0];
+    const pad = first ? `${Math.round(trayPinnedRight(container) + (parseFloat(getComputedStyle(first).marginLeft) || 0))}px` : '';
+    if ((container.style.scrollPaddingLeft || '') !== pad) container.style.scrollPaddingLeft = pad;
+}
+
+const TRAY_ARROW_ID = 'inventory-more-arrow';
+
+/** Free scrolling: the bag grid's small yellow arrow at the strip's end while slots are out of view. */
+function trayPlaceArrow(container, side) {
+    let el = document.getElementById(TRAY_ARROW_ID);
+    if (!side) {
+        if (el) el.hidden = true;
+        return;
+    }
+    if (!el) {
+        if (!container.parentNode) return;
+        el = document.createElement('div');
+        el.id = TRAY_ARROW_ID;
+        el.setAttribute('aria-hidden', 'true');
+        container.parentNode.insertBefore(el, container.nextSibling);
+    }
+    const r = container.getBoundingClientRect();
+    el.textContent = side === 'right' ? '\u25B6' : '\u25C0';
+    el.style.left = `${r.right - 17}px`;
+    el.style.top = `${r.top + r.height / 2 - 12}px`;
+    el.hidden = false;
+}
+
 /** Measure the strip and work out its snapped layout (null where there is no layout to read). */
 function trayMeasure(container) {
+    if (trayFree()) return null;
     if (typeof container?.querySelector !== 'function') return null;
     const group = container.querySelector(':scope > #player-hud-buttons');
     const slots = container ? trayVisibleSlots(container) : [];
@@ -614,8 +686,6 @@ function trayMeasure(container) {
         : first.offsetWidth + mL + mR;
     const rect = container.getBoundingClientRect();
     const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
-    const btn = document.getElementById(TRAY_MORE_ID);
-    const cue = (btn && parseFloat(cs(btn).width)) || 44;
     return trayLayoutSnap({
         fullWidth: container.offsetWidth,
         pinnedRight: trayPinnedRight(container),
@@ -623,7 +693,7 @@ function trayMeasure(container) {
         pitch,
         slotBox: first.offsetWidth,
         count: slots.length,
-        minGutter: (cue + 4) / z,
+        minGutter: (TRAY_GUTTER_PX + 4) / z,
     });
 }
 
@@ -643,6 +713,7 @@ function scheduleTraySnap(container) {
 /** Whether the strip has slots out of view: 'right', 'left' (scrolled to the end) or null. */
 export function trayOverflowSide(container) {
     if (!container) return null;
+    if (trayFree()) return trayFreeSide(container);
     const layout = trayMeasure(container);
     if (layout) {
         if (!layout.overflow) return null;
@@ -663,51 +734,7 @@ function trayPinnedWidth(container) {
     return Math.max(0, group.getBoundingClientRect().right - container.getBoundingClientRect().left);
 }
 
-/** Slots out of the strip's view (pure): the scrolling slots beyond the k that fit (count - k). 0 when all fit. */
-export function trayHiddenCount(layout) {
-    return layout?.overflow ? Math.max(0, layout.jMax || 0) : 0;
-}
-
-export const TRAY_MORE_LABEL = 'All items';
-
-/** Scroll the strip one page on, or back to the start once at the end. */
-function trayScrollPage(container) {
-    const side = trayOverflowSide(container);
-    const layout = trayMeasure(container);
-    if (layout?.overflow) {
-        const j = traySnapWindow(layout, container.scrollLeft);
-        container.scrollLeft = traySnapScroll(layout, side === 'right' ? j + Math.max(1, layout.k - 1) : 0);
-    } else if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
-    else if (side === 'left') container.scrollTo({ left: 0, behavior: 'auto' });
-    updateTrayOverflow();
-}
-
-function trayMoreButton(container) {
-    let btn = document.getElementById(TRAY_MORE_ID);
-    if (btn || !container?.parentNode) return btn;
-    btn = document.createElement('button');
-    btn.id = TRAY_MORE_ID;
-    btn.type = 'button';
-    btn.hidden = true;
-    btn.setAttribute('aria-label', TRAY_MORE_LABEL);
-    btn.setAttribute('aria-controls', 'tray-panel');
-    btn.setAttribute('aria-expanded', 'false');
-    const count = document.createElement('span');
-    count.className = 'tray-more-count';
-    btn.appendChild(count);
-    // The panel (ui/tray-panel.js, window.trayPanel) owns aria-expanded. detail 0: Enter or Space
-    btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (window.trayPanel?.toggle) window.trayPanel.toggle({ keyboard: e.detail === 0 });
-        else trayScrollPage(container); // the panel not loaded: scroll the strip instead
-    });
-    btn.addEventListener('mouseenter', () => setHudLabel(btn.getAttribute('aria-label')));
-    btn.addEventListener('mouseleave', () => clearHudLabel());
-    container.parentNode.insertBefore(btn, container.nextSibling);
-    return btn;
-}
-
-/** Show, place or hide the "more" cue for the strip's current scroll. */
+/** Place the strip's gutter, clip and band for its current scroll. */
 export function updateTrayOverflow() {
     if (typeof document === 'undefined') return null;
     const container = document.getElementById('inventory-container');
@@ -715,7 +742,10 @@ export function updateTrayOverflow() {
     trayPinNotepad(container);
     let side = trayOverflowSide(container);
     const layout = trayMeasure(container);
+    const free = trayFree();
     if (layout?.overflow) container.style.setProperty('--tray-gutter-px', `${layout.gutter}px`);
+    else if (free) container.style.setProperty('--tray-gutter-px', '0px');
+    else if (container.style.getPropertyValue?.('--tray-gutter-px') === '0px') container.style.removeProperty('--tray-gutter-px');
     const wasOn = container.classList.contains(TRAY_OVERFLOW_CLASS);
     container.classList.toggle(TRAY_OVERFLOW_CLASS, !!side);
     // The class adds the gutter, which changes the strip's width: read it again
@@ -739,32 +769,13 @@ export function updateTrayOverflow() {
     // after --tray-scrollbar: the strip's height (and so the band's) includes the bar
     const band = trayPlaceRowBand(container);
     trayPlaceGutter(container, side ? band : null);
-    const btn = trayMoreButton(container);
-    if (!btn) return side;
-    btn.hidden = !side;
-    if (side) {
-        btn.dataset.side = side;
-        // "+N" out of view; with no layout to read (no count) the chevron shows instead
-        const n = trayHiddenCount(layout);
-        const count = btn.querySelector('.tray-more-count');
-        const text = n > 0 ? `+${n}` : '';
-        if (count && count.textContent !== text) count.textContent = text;
-        if (n > 0) btn.dataset.count = String(n); else delete btn.dataset.count;
-        // The accessible name includes the visible "+N"
-        btn.setAttribute('aria-label', n > 0 ? `${TRAY_MORE_LABEL}, ${n} more` : TRAY_MORE_LABEL);
-        // As tall as a slot and level with the slots, at the strip's right end
-        const r = container.getBoundingClientRect();
-        const slotBox = container.querySelector('.inventory-slot')?.getBoundingClientRect();
-        const top = slotBox?.height ? slotBox.top : r.top;
-        const height = slotBox?.height ? slotBox.height : r.height;
-        btn.style.top = `${Math.round(top)}px`;
-        btn.style.height = `${Math.round(height)}px`;
-        btn.style.left = `${Math.round(r.right - btn.getBoundingClientRect().width)}px`;
-    }
+    trayFreeClip(container, free);
+    trayFreeSnap(container, free);
+    trayPlaceArrow(container, free ? side : null);
     return side;
 }
 
-/** Scroll the strip so this slot is fully in view, clear of the cue. */
+/** Scroll the strip so this slot is fully in view, clear of the gutter. */
 export function revealTraySlot(slot) {
     const container = slot?.parentElement;
     if (!container || container.id !== 'inventory-container') return;
@@ -788,11 +799,9 @@ export function revealTraySlot(slot) {
     }
     const c = container.getBoundingClientRect();
     const s = slot.getBoundingClientRect();
-    const btn = document.getElementById(TRAY_MORE_ID);
     const zoom = c.width && container.offsetWidth ? c.width / container.offsetWidth : 1;
-    // The cue lives in the gutter, outside the scrolling area; keep the old cue width as a floor
-    const cue = Math.max(trayGutter(container) * zoom, btn && !btn.hidden ? btn.getBoundingClientRect().width : 0);
-    if (s.right > c.right - cue) container.scrollLeft += (s.right - (c.right - cue) + 4) / zoom;
+    const gutter = trayGutter(container) * zoom;   // outside the scrolling area
+    if (s.right > c.right - gutter) container.scrollLeft += (s.right - (c.right - gutter) + 4) / zoom;
     else if (s.left < c.left + trayPinnedWidth(container)) container.scrollLeft -= (c.left + trayPinnedWidth(container) - s.left + 4) / zoom;
     updateTrayOverflow();
 }
@@ -1284,6 +1293,11 @@ const PICKUP_TOAST_TEXT = {
     vm_launcher: OPEN_FROM_INVENTORY_TEXT,
     'launch-device': OPEN_FROM_INVENTORY_TEXT
 };
+/** What an old pick-up toast advised, said as the second line of the bag's message instead. */
+function bagAdvice(data) {
+    if (PICKUP_TOAST_TEXT[data?.type]) return 'Open it from your bag to use it.';
+    return OWN_PICKUP_TOAST_TYPES.has(data?.type) ? 'You can now use it to pick locks.' : '';
+}
 export function pickupToast(data) {
     if (!data || typeof data !== 'object') return null;
     const type = data.type || '';
@@ -1302,7 +1316,7 @@ export function pickupToast(data) {
  * announced by refreshInventoryTray as "Added to <holder>: <item>", so it is left to that.
  */
 export function announcePickup(sprite, result) {
-    if (!result || result.ok !== true || result.reason !== 'added') return false;
+    if (!result || result.ok !== true || result.reason !== 'added' || result.bag) return false;
     const data = sprite?.scenarioData;
     const toast = pickupToast(data);
     if (!toast || !window.gameAlert) return false;
@@ -1385,6 +1399,7 @@ export async function takeNoteAndAnnounce(sprite, previousTakeable = sprite?.sce
  * true; callers must await the result before reading `ok`.
  */
 export async function addToInventory(sprite) {
+    let intoBag = false;
     if (!sprite || !sprite.scenarioData) {
         console.warn('Invalid sprite for inventory');
         return { ok: false, reason: 'invalid' };
@@ -1731,6 +1746,7 @@ export async function addToInventory(sprite) {
         // Add to slot
         slot.appendChild(itemImg);
         forwardSlotPointer(slot, itemImg);
+        window.bindRevolverMenu?.(slot, itemImg);
         bindSlotHover(slot, () => inventoryHoverLabel(sprite.scenarioData));
         
         // Add to inventory array
@@ -1779,6 +1795,12 @@ export async function addToInventory(sprite) {
             setTimeout(() => {
                 slot.classList.remove('pulse');
             }, 600);
+        } else if (!trayRestored.has(itemImg) && !trayStateOf(itemImg).holderId) {
+            // Into the bag (ui/inventory-bag.js): NEW, and one "Into your bag" message
+            if (window.inventoryBag?.arrived) {
+                window.inventoryBag.arrived(itemImg, bagAdvice(sprite.scenarioData));
+                intoBag = true; // the bag's message is the only one (callers check result.bag)
+            }
         }
         
         // If this is the Bluetooth scanner, automatically open the minigame after adding to inventory
@@ -1806,7 +1828,7 @@ export async function addToInventory(sprite) {
         // and changes nothing.
         grantRevealedFacts(sprite.scenarioData, addAnswer);
 
-        return { ok: true, reason: 'added' };
+        return intoBag ? { ok: true, reason: 'added', bag: true } : { ok: true, reason: 'added' };
     } catch (error) {
         console.error('Error adding to inventory:', error);
         return { ok: false, reason: 'error', message: error.message };
@@ -2330,6 +2352,7 @@ window.createItemIdentifier = createItemIdentifier;
 window.handleKeyRingInteraction = handleKeyRingInteraction;
 window.updatePhoneBadge = updatePhoneBadge; window.refreshInventoryTray = refreshInventoryTray; window.updateTrayOverflow = updateTrayOverflow; window.revealTraySlot = revealTraySlot;
 window.registerTrayRule = registerTrayRule;
+window.trayStateOf = trayStateOf;
 window.showServerItem = showServerItem;
 window.syncInventoryFromServer = syncInventoryFromServer;
 window.applyInventoryDelta = applyInventoryDelta;

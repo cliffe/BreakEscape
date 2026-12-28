@@ -424,6 +424,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
         await setHeld(new Set()); if (qDown) await blockUp(); blocking = false; qDown = false; fDown = false; tapped = null; tapDueAt = 0; comboLeft = 0; wasAttacking = false; ringAct = null;
         const btn = page.locator('#game-over-respawn-btn');
         try { await btn.waitFor({ state: 'visible', timeout: 20000 }); } catch (e) { res.stoppedBecause = 'no-respawn-button'; break; }
+        await page.waitForTimeout(500);   // the panel ignores presses begun in its first 400 ms (PRESS_GUARD_MS)
         await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }), btn.click()]);
         await afterLoad();
         await revealHidden(revealPlan({ ids: revealIds, reuseGame, afterRespawn: true }));

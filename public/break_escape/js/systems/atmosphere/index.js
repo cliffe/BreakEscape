@@ -25,6 +25,10 @@ import './water-lap.js';
 import './rain.js';
 import './lightning.js';
 import './window-rain.js';
+import './window-light.js';
+import './screen-light.js';
+import './steam.js';
+import './cold-breath.js';
 import './room-grade.js';
 import './probe.js';
 

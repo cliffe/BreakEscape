@@ -258,6 +258,21 @@ test('targetFor: the HUD casebook button, the laptop slot, the OSINT icon, the s
     assert.equal(cb.targetFor('key', win), null, 'no highlight once read');
 });
 
+test('with no HUD casebook button (the bag keeps the casebook in its kit row), the held casebook\'s slot is the target', () => {
+    reset();
+    document.body.innerHTML = '<div id="kit-casebook"><img id="casebook"></div><div id="kit-laptop"><img id="laptop"></div>';
+    const book = document.getElementById('casebook');
+    book.scenarioData = { type: 'case-file', minigameData: { mode: 'deduction' } };
+    const laptop = document.getElementById('laptop');
+    laptop.scenarioData = { laptopDesktop: true };
+    win.inventory = { items: [laptop, book] };
+    assert.equal(cb.targetFor('open', win)?.id, 'kit-casebook');
+    assert.equal(cb.targetFor('key', win)?.id, 'kit-casebook', 'the key step, casebook shut, points at it too');
+    assert.equal(cb.targetFor('review', win)?.id, 'kit-casebook');
+    book.scenarioData = { type: 'case-file', minigameData: { mode: 'notes' } };
+    assert.equal(cb.targetFor('open', win), null, 'a case file that is not the deduction casebook is never the target');
+});
+
 test('the laptop desktop marks each app icon with data-laptop-app (the stable hook)', () => {
     const src = readFileSync(join(js, 'minigames/container/container-minigame.js'), 'utf8');
     assert.match(src, /icon\.dataset\.laptopApp = item\.laptopApp\.kind/);
@@ -667,4 +682,18 @@ test('game.js: a mission with no casebook config keeps the old prompt flow', asy
     assert.deepEqual(await runGameCheck({ scenario: none }), { calls: ['ask'], declined: false });
     assert.deepEqual((await runGameCheck({ scenario: none, basics: true })).calls, []);
     assert.equal(win.__tutorialCasebookTracker, undefined);
+});
+
+test('a highlighted tray slot is scrolled into view before it is framed, once per new target', () => {
+    reset();
+    const slot = document.createElement('div');
+    const seen = [];
+    win.revealTraySlot = (el) => seen.push([el, el.className]);
+    const self = { highlighted: null, clearHighlight: TutorialManager.prototype.clearHighlight };
+    const step = { target: () => slot };
+    TutorialManager.prototype.updateHighlight.call(self, step);
+    TutorialManager.prototype.updateHighlight.call(self, step);
+    assert.deepEqual(seen, [[slot, '']]);
+    assert.ok(slot.className, 'then framed');
+    delete win.revealTraySlot;
 });

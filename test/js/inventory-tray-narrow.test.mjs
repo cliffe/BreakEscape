@@ -67,49 +67,15 @@ test('trayOverflowSide: none when everything fits, right while more is to the ri
     assert.equal(inv.trayOverflowSide({ scrollWidth: 504, clientWidth: 390, scrollLeft: 114 }), 'left');
 });
 
-test('the "more" cue shows while slots are out of view; a tap opens the All items panel and leaves the strip where it was', () => {
+test('an overflowing strip keeps a gutter and no "more" button (the bag replaced it)', () => {
     const c = strip({ scrollWidth: 390, clientWidth: 390 });
     assert.equal(inv.updateTrayOverflow(), null);
-    let btn = document.getElementById('inventory-more');
-    assert.ok(btn, 'the cue exists beside the strip');
-    assert.equal(btn.hidden, true, 'hidden while everything fits');
     assert.equal(c.classList.contains(inv.TRAY_OVERFLOW_CLASS), false);
 
     strip({ scrollWidth: 504, clientWidth: 390 });
     assert.equal(inv.updateTrayOverflow(), 'right');
-    btn = document.getElementById('inventory-more');
-    assert.equal(btn.hidden, false);
-    assert.equal(btn.dataset.side, 'right');
-    assert.equal(btn.getAttribute('aria-label'), 'All items');
-    assert.equal(btn.getAttribute('aria-controls'), 'tray-panel');
-    assert.equal(btn.getAttribute('aria-expanded'), 'false');
-    assert.equal(btn.tagName, 'BUTTON', 'a real button, so a tap or Enter works');
-    assert.ok(c.classList.contains(inv.TRAY_OVERFLOW_CLASS), 'room at the end so the last slot clears the cue');
-
-    // The tap goes to the panel (ui/tray-panel.js); the strip does not scroll
-    const calls = [];
-    window.trayPanel = { toggle: (o) => calls.push(o) };
-    try {
-        btn.click();
-        assert.equal(calls.length, 1, 'one toggle per tap');
-        assert.equal(c.scrollLeft, 0, 'the strip stays put');
-    } finally {
-        delete window.trayPanel;
-    }
-
-    // No panel installed (not loaded yet, or it failed): the old page scroll, on and back
-    btn.click();
-    assert.equal(c.scrollLeft, 114, 'one tap scrolls on to the end here');
-    btn.click();
-    assert.equal(c.scrollLeft, 0, 'and back to the start');
-});
-
-test('trayHiddenCount: the scrolling slots beyond those that fit', () => {
-    assert.equal(inv.trayHiddenCount(null), 0);
-    assert.equal(inv.trayHiddenCount({ overflow: false, k: 4, jMax: 0 }), 0);
-    const layout = inv.trayLayoutSnap({ fullWidth: 844, pinnedRight: 252, slotStart: 252, pitch: 70, slotBox: 60, count: 17, minGutter: 48 });
-    assert.equal(layout.overflow, true);
-    assert.equal(inv.trayHiddenCount(layout), 17 - layout.k);
+    assert.ok(c.classList.contains(inv.TRAY_OVERFLOW_CLASS), 'room at the end so the last slot clears the edge');
+    assert.equal(document.getElementById('inventory-more'), null);
 });
 
 test('a slot added at the end is scrolled fully into view', () => {
@@ -122,7 +88,7 @@ test('a slot added at the end is scrolled fully into view', () => {
     }
     inv.revealTraySlot(c.lastElementChild);
     assert.equal(c.scrollLeft, 114);
-    assert.equal(document.getElementById('inventory-more').dataset.side, 'left');
+    assert.equal(inv.trayOverflowSide(c), 'left');
     // A slot that is not in the strip is left alone
     assert.doesNotThrow(() => inv.revealTraySlot(document.createElement('div')));
 });
@@ -160,10 +126,6 @@ test('the strip uses the pixel-art scrollbar, with no smooth scrollbar rules of 
     // Phone width: the portrait group is the ring alone
     const narrow = themes.slice(themes.indexOf('@media (max-width: 480px)'));
     assert.match(narrow, /#player-hud-buttons[^{]*\{\s*width: 80px;/);
-    // The cue is pixel art: square corners, the theme's button skin
-    const cue = themes.slice(themes.indexOf('#inventory-more {'), themes.indexOf('#inventory-more[hidden]'));
-    assert.match(cue, /border-radius: 0;/);
-    assert.match(cue, /border-image-source: var\(--ui-small-button-image/);
 });
 
 test('a change while the pointer rests on a tray item sets the hover label again (R1 m2)', () => {

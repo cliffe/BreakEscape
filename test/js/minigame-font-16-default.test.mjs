@@ -15,6 +15,7 @@ const css = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_es
 const NOT_MINIGAME = new Set(['game-menu.css', 'hud.css', 'main.css', 'modals.css', 'notifications.css',
     'npc-barks.css', 'objectives.css', 'panels.css', 'player_preferences.css', 'tutorial.css', 'inventory.css',
     'fonts.css', 'ui-themes.css', 'doom-bar.css',
+    'inventory-bag.css', // on-screen HUD like inventory.css: the strip, Bag panel and toast, none inside .minigame-container
     'companion.css']); // the owner's dev panel: js/companion/panel.js appends it to body, outside any minigame
 
 // The face a sheet's text draws in when a rule names none: the sheet's root rule decides.
@@ -24,7 +25,8 @@ const VT323_ROOT = new Set(['dusting.css', 'coverage-decision-form-minigame.css'
     'drug-library-integrity-minigame.css', 'log-filter-minigame.css', 'ncsc-brief-minigame.css',
     'combination-minigame.css', 'cryptex-minigame.css', 'flag-station-minigame.css',
     'forensic-data-platform-minigame.css', 'network-architecture-minigame.css', 'patch-panel-minigame.css',
-    'warranty-checklist-minigame.css', 'lock-step.css', 'lock-step-push.css']);
+    'warranty-checklist-minigame.css', 'lock-step.css', 'lock-step-push.css',
+    'captured-passwords.css']);
 // Sheets whose widget is appended to document.body, outside .minigame-container: the framework's
 // `.minigame-container button { font-family: 'GNF' }` never reaches their buttons, so their controls
 // draw in the sheet's own face (ui/lock-step-pane.js appends its layer to document.body).

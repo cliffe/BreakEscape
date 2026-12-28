@@ -1305,3 +1305,34 @@ test('faceWashes: wash records are reused from the spare list, none made once it
     const { sys } = usualDoor({ floorPool: true });
     assert.ok(sys.washSpare.length > 0 && sys.washOut.length === 0, 'the redraw hands its records back');
 });
+
+// ---- setRoomExtension (only the Cthulhu fight's view calls it): lit rects outside every room, extra open sides ----
+test('a room extension lights its rects outside the rooms, opens sides, and once cleared changes nothing', () => {
+    const { sys, again } = redraw({ aLevel: 1, bLevel: 1 });
+    const base = again(['a', 'b']);
+    const capsOf = () => sys.wallSurfaces('a', new Set(['a', 'b']), []).cap.map(c => c.side);
+    const sidesBefore = new Set(capsOf());
+    assert.ok(sidesBefore.has('south') && sidesBefore.has('west'), 'walls before');
+    const covers = (log, x, y, tint) => log.some(e => e.tint === tint && x >= e.x && x < e.x + e.w && y >= e.y && y < e.y + e.h);
+    assert.ok(!covers(base, -100, 330, 0xc4cad8), 'nothing lit outside the rooms before');
+
+    // rects only: the fills the base redraw had not all lie outside both rooms' rects
+    sys.setRoomExtension('a', { rects: [{ x: -200, y: 200, w: 1400, h: 300 }] });
+    const withExt = again(['a', 'b']);
+    assert.ok(covers(withExt, -100, 330, 0xc4cad8) && covers(withExt, -100, 250, 0xc4cad8), 'west of the rooms and below them, in a\'s ambient');
+    const extra = withExt.filter(e => !base.some(b => b.x === e.x && b.y === e.y && b.w === e.w && b.h === e.h && b.tint === e.tint));
+    assert.ok(extra.length > 0);
+    for (const e of extra.filter(e => e.tint === 0xc4cad8 && e.w > 0 && e.h > 0)) {
+        assert.ok(e.x >= 672 || e.x + e.w <= 0 || e.y >= 320 || e.y + e.h <= 0, `piece at ${e.x},${e.y} ${e.w}x${e.h} is outside the rooms`);
+    }
+    assert.deepEqual(new Set(capsOf()), sidesBefore, 'no open sides given: walls kept');
+    sys.setRoomExtension('a', { rects: [{ x: -200, y: 200, w: 1400, h: 300 }], open: ['south', 'east', 'west'] });
+    again(['a', 'b']);
+    const sidesWith = new Set(capsOf());
+    assert.ok(!sidesWith.has('south') && !sidesWith.has('west') && !sidesWith.has('east') && sidesWith.has('north'), 'only the north wall keeps its caps');
+
+    sys.setRoomExtension('a', null);
+    assert.deepEqual(again(['a', 'b']), base, 'cleared: the redraw is exactly as before');
+    assert.deepEqual(new Set(capsOf()), sidesBefore);
+    sys.setRoomExtension('a', null);   // clearing twice is harmless
+});

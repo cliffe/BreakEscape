@@ -82,9 +82,11 @@ function floorLayer(position, w, cut, name = 'room') {
     };
 }
 
-function buildWorld(spec, order, { gate = null } = {}) {
+function buildWorld(spec, order, { gate = null, doorStyle = null, loaded = () => true } = {}) {
     const L = layout(spec);
+    if (doorStyle) L.sc.doorStyle = doorStyle;
     const scene = fakeScene();
+    if (doorStyle) scene.textures.exists = loaded;
     window.rooms = {};
     window.discoveredRooms = new Set();
     doors.initializeDoors(scene, window.rooms);
@@ -274,3 +276,57 @@ test('sideDoorBackingPlan: inward neighbour, same row, null outside the room', (
     assert.deepEqual(doors.sideDoorBackingPlan(304, 80, { x: 0, y: 0 }, 10), { col: 9, row: 2, srcCol: 8, srcRow: 2 });
     assert.equal(doors.sideDoorBackingPlan(400, 80, { x: 0, y: 0 }, 10), null);
 });
+
+// ---------------------------------------------------------------------------------------------
+// The image under an open north or south doorway, for a door style with `through` (eh_ship only).
+const styles = await import(join(js, 'systems/door-styles.js'));
+const withStyles = (fn) => { window.DoorStyles = styles; try { return fn(); } finally { delete window.DoorStyles; } };
+const NS = () => ({ a: [10, { north: 'n' }], n: [10, { south: 'a' }] });
+const THROUGH = 'door_eh_ship_ns_through';
+const under = (scene) => scene.images.filter(i => i.key === THROUGH);
+
+test('through: only eh_ship names one, and only its style loads the picture', () => {
+    const named = Object.entries(styles.DOOR_STYLES).filter(([, e]) => e.ns?.through).map(([id]) => id);
+    assert.deepEqual(named, ['eh_ship']);
+    assert.ok(styles.styleTextures('eh_ship').some(t => t.key === THROUGH && t.kind === 'image'));
+    assert.ok(!styles.catalogueTextures().some(t => t.key === THROUGH), 'no other mission fetches it');
+});
+
+test('through: an opened ship N/S door has the image under every figure in the doorway', () => withStyles(() => {
+    const { scene } = buildWorld(NS(), ['a', 'n'], { doorStyle: 'eh_ship' });
+    assert.equal(under(scene).length, 0, 'closed: none');
+    doors.openDoorForNpc(nsSprites('a')[0], 'npc1');
+    assert.ok(under(scene).length >= 1);
+    for (const img of under(scene)) {
+        // a figure standing anywhere in the doorway has its feet at or below the door's top edge
+        assert.ok(img.depth < img.y - T, 'below any figure in the doorway');
+    }
+    const owner = animated().find(s => s.sdBacking);
+    const img = owner.sdBacking;
+    owner.destroy();
+    assert.equal(img.destroyed, true, 'destroyed with its door');
+}));
+
+test('through: none for a default door, or when the picture did not load', () => withStyles(() => {
+    for (const opts of [{ doorStyle: 'default' }, { doorStyle: 'eh_ship', loaded: (k) => k !== THROUGH }]) {
+        const { scene } = buildWorld(NS(), ['a', 'n'], opts);
+        doors.openDoorForNpc(nsSprites('a')[0], 'npc1');
+        assert.equal(under(scene).length, 0, JSON.stringify(opts.doorStyle));
+    }
+}));
+
+test('through: a gated door shows it when opened and hides it when closed', () => withStyles(() => {
+    const gate = { room: 'a', to: 'n', direction: 'north', cfg: {} };
+    const { scene } = buildWorld(NS(), ['a', 'n'], { doorStyle: 'eh_ship', gate });
+    const sprite = nsSprites('a')[0];
+    scene.anims = { exists: () => true };
+    sprite.scene = scene;
+    window.doorGates._applySprite(sprite, true);
+    assert.equal(under(scene).length, 1);
+    assert.equal(sprite.sdBacking.visible, true);
+    window.doorGates._applySprite(sprite, false);
+    assert.equal(sprite.sdBacking.visible, false);
+    window.doorGates._applySprite(sprite, true);
+    assert.equal(under(scene).length, 1, 'not made twice');
+    assert.equal(sprite.sdBacking.visible, true);
+}));

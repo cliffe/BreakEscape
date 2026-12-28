@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'combat-input-'));
 writeFileSync(join(dir, 'combat-input.mjs'), readFileSync(join(js, 'systems/combat-input.js'), 'utf8'));
-const { pastTalkingMessage, showPastTalkingToast, sayDownedLine, installCombatHintOnHostile, HINT_AFTER_QUIET_MS } =
+const { pastTalkingMessage, showPastTalkingToast, sayDownedLine, sayOutCold, installCombatHintOnHostile, HINT_AFTER_QUIET_MS } =
     await import(pathToFileURL(join(dir, 'combat-input.mjs')).href);
 
 test('the toast uses the NPC gender, else the sprite sheet, else is neutral', () => {
@@ -141,4 +141,43 @@ test('sayDownedLine: only a downed, visible body with a koLine under the tap spe
     assert.equal(run([{ npcId: 'deep', visible: false }], ['deep'], ['deep']), false, 'hidden');
     assert.equal(run(undefined, [], []), false);
     assert.equal(said.length, 1);
+});
+
+test('sayOutCold: one plain line for a downed person, and nothing where something else answers', () => {
+    const run = ({ npc = {}, sprite = { npcId: 'a' }, ko = true, win = {} } = {}) => {
+        const said = [];
+        globalThis.window = { npcHostileSystem: { isNPCKO: () => ko }, npcManager: { getNPC: () => npc },
+            gameAlert: (...a) => said.push(a), ...win };
+        try { return { shown: sayOutCold(sprite), said }; } finally { delete globalThis.window; }
+    };
+    const ok = run({ npc: { displayName: 'Rosa Vale' } });
+    assert.equal(ok.shown, true);
+    const [text, type, title, ms, opts] = ok.said[0];
+    assert.deepEqual([text, type, title, ms], ['Out cold.', 'info', '', 2500], 'no name, no title');
+    assert.equal(opts.low, true);
+    assert.equal(opts.kind, 'feedback', 'held past the moment, it is dropped');
+    let down = true, fight = false;
+    const held = run({ win: { npcHostileSystem: { isNPCKO: () => down }, roomHasActiveHostile: () => fight } }).said[0][4];
+    const stale = () => { globalThis.window = { npcHostileSystem: { isNPCKO: () => down }, roomHasActiveHostile: () => fight };
+        try { return held.staleIf(); } finally { delete globalThis.window; } };
+    assert.equal(stale(), false);
+    fight = true; assert.equal(stale(), true, 'a fight started');
+    fight = false; down = false; assert.equal(stale(), true, 'up again');
+    const silent = {
+        standing: { ko: false },
+        hidden: { sprite: { npcId: 'a', visible: false } },
+        'not a person': { sprite: {} },
+        'own koLine': { npc: { koLine: 'Sea water and weed.' } },
+        'search spot': { win: { bodySearch: { has: (id) => id === 'a' } } },
+        'search spot not yet back': { win: { deductionRuntime: { bodyPending: (id) => id === 'a' } } },
+        'fight in the room': { win: { roomHasActiveHostile: () => true } },
+        'player being hit': { win: { playerInCombat: () => true } },
+        minigame: { win: { MinigameFramework: { currentMinigame: {} } } },
+        'confirm open': { win: { gameConfirmOpen: () => true } },
+    };
+    for (const [why, o] of Object.entries(silent)) {
+        const r = run(o);
+        assert.equal(r.shown, false, why);
+        assert.deepEqual(r.said, [], why);
+    }
 });

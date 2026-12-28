@@ -999,6 +999,22 @@ function stackingWidthOf(dim) {
 }
 
 /**
+ * The world x a scenario pins a single N/S doorway to, or null (then the usual left/right placement stands).
+ * `tile` on a doors[] entry is the door's column, counted in tiles from that room's left edge. Either room of the
+ * pair may carry it and both sides read the same entry, so the two doors always meet. The server sends the entries
+ * as `doorTiles` ({ connectedRoom, direction, tile }), because the first page load leaves `doors` out.
+ */
+function pinnedDoorX(roomId, connectedRoom, direction, gameScenario, allPositions) {
+    const opposite = direction === 'north' ? 'south' : 'north';
+    for (const [id, to, dir] of [[roomId, connectedRoom, direction], [connectedRoom, roomId, opposite]]) {
+        const tile = gameScenario?.rooms?.[id]?.doorTiles?.find?.(d => d?.connectedRoom === to && d.direction === dir)?.tile;
+        const pos = allPositions?.[id];
+        if (Number.isInteger(tile) && pos) return pos.x + (tile + 0.5) * TILE_SIZE;
+    }
+    return null;
+}
+
+/**
  * Place a single north door with asymmetric alignment fix
  * CRITICAL: Handles negative modulo correctly and aligns with multi-door rooms
  */
@@ -1029,6 +1045,9 @@ function placeNorthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
             return { x: alignedDoorX, y: doorY, connectedRoom };
         }
     }
+
+    const pinnedX = pinnedDoorX(roomId, connectedRoom, 'north', gameScenario, allPositions);
+    if (pinnedX !== null) return { x: pinnedX, y: roomPosition.y + TILE_SIZE, connectedRoom };
 
     // Default: Deterministic left/right placement based on the SHARED WALL y-coordinate.
     // For a north door the shared wall IS roomPosition.y (the room's top edge), so
@@ -1123,6 +1142,9 @@ function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
             return { x: alignedDoorX, y: doorY, connectedRoom };
         }
     }
+
+    const pinnedX = pinnedDoorX(roomId, connectedRoom, 'south', gameScenario, allPositions);
+    if (pinnedX !== null) return { x: pinnedX, y: roomPosition.y + roomHeightPx - TILE_SIZE, connectedRoom };
 
     // Default: Deterministic placement based on the SHARED WALL y-coordinate.
     // Using the room origin would flip parity for rooms with different stacking heights
@@ -1436,7 +1458,7 @@ if (typeof window !== 'undefined') window.restoreSuppressedTwin = restoreSuppres
 // doorway, the floor too (removeTilesUnderDoor), and the open frames of door_side_sheet_32 (2 to 4) are partly
 // transparent, so the doorway showed the black canvas. The backing is one 32x32 image of the room's own floor
 // tile next to the doorway, drawn just below the door sprite. A closed door is frame 0, fully opaque, so it
-// needs none; nothing is made for N/S doors.
+// needs none. N/S doors have their own image, only for a style with `through` (ensureNsDoorBacking below).
 // ---------------------------------------------------------------------------------------------
 
 /** Depth of the backing below its door sprite: above the room's floor layer (+0.1), below its walls and the door (+0.2). */
@@ -1516,6 +1538,25 @@ export function ensureSideDoorBacking(sprite, roomIds = []) {
     return null;
 }
 window.ensureSideDoorBacking = ensureSideDoorBacking;
+
+/**
+ * Make (once) the image under an open north or south doorway, for a style with `through` (createRoom cuts the room's
+ * tiles under a door, so an open frame shows the black canvas). It draws below any figure in the doorway, as an
+ * `underPlayer` door does, and lives on `sprite.sdBacking`, so the side backing's hide, show and destroy rules apply.
+ */
+export function ensureNsDoorBacking(sprite, parts) {
+    if (!sprite || sprite.sdBacking || sprite.visualSuppressed) return sprite?.sdBacking || null;
+    if (!parts?.through || !gameRef?.textures?.exists?.(parts.through) || !gameRef.add?.image) return null;
+    const img = gameRef.add.image(sprite.x, sprite.y, parts.through);
+    img.setOrigin?.(0.5, 0.5);
+    img.setDepth?.(sprite.y - TILE_SIZE - 8 - SIDE_DOOR_BACKING_DEPTH_GAP);
+    applyDoorTint(img, parts.tint);
+    img.setVisible?.(sprite.visible !== false);
+    sprite.sdBacking = img;
+    sprite.once?.('destroy', () => { if (sprite.sdBacking) { sprite.sdBacking.destroy?.(); sprite.sdBacking = null; } });
+    return img;
+}
+window.ensureNsDoorBacking = ensureNsDoorBacking;
 
 /** A shared doorway opened: its registry entry goes (the animated door now stands there). */
 function releaseDoorwayVisual(props) {
@@ -2953,6 +2994,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Play the opening animation
             animatedDoorSprite.play(parts.openAnim);
             bindCap(animatedDoorSprite);
+            ensureNsDoorBacking(animatedDoorSprite, parts);
 
             // Create door top sprite (6th frame) at high z-index
             doorTopSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
@@ -2983,6 +3025,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Set to frame 5 (open state) for N/S doors
             staticDoorSprite.setFrame(parts.staticOpenFrame);
             bindCap(staticDoorSprite);
+            ensureNsDoorBacking(staticDoorSprite, parts);
 
             // Create static door top sprite
             let staticDoorTopSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
