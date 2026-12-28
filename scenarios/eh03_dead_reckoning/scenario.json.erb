@@ -215,6 +215,9 @@ v_gifts = {
     "s_mess_pc_log_taken": false,
     "s_down_beatrix": false,
     "s_down_luis": false,
+    "s_down_dev": false,
+    "s_down_joan": false,
+    "s_down_conor": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "pq_finale": false,
@@ -1202,7 +1205,12 @@ end
 <%# CS23, appended last (check_mapping_index_drift): the sign-off reminder is stale once signed, so say the next step. No
     waitUntilIdle: it must arrive while the GO FORWARD screen is up, not after it. %>
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true && globalVars.s_signoff_told === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "Log's signed. Press GO FORWARD. Closed that screen? Message me." } }
+              "sendTimedMessage": { "delay": 500, "message": "Log's signed. Press GO FORWARD. Closed that screen? Message me." } },
+<%# SB5, appended last (check_mapping_index_drift): the other three knock-outs, so a bow line (applyOnShow, v_fore_lines)
+    never comes from someone knocked out. Beatrix and Luis have theirs above. %>
+            { "eventPattern": "npc_ko:dev", "onceOnly": true, "setGlobal": { "s_down_dev": true } },
+            { "eventPattern": "npc_ko:joan", "onceOnly": true, "setGlobal": { "s_down_joan": true } },
+            { "eventPattern": "npc_ko:conor", "onceOnly": true, "setGlobal": { "s_down_conor": true } }
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
@@ -1424,7 +1432,8 @@ v_fore.each do |n|
   s = n['id'][/\A(\w+?)_bow(?:_twist)?\z/, 1]
   next unless v_fore_lines.key?(s)
 
-  n['eventMappings'] << { 'eventPattern' => 'room_entered:foredeck', 'condition' => n['eventMappings'][0]['condition'], 'onceOnly' => true,
+  # SB5: never from someone knocked out (s_down_<s>, set by the handler's npc_ko rows).
+  n['eventMappings'] << { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{n['eventMappings'][0]['condition']} && globalVars.s_down_#{s} !== true", 'onceOnly' => true,
                           'barkDelay' => 1500 + 3000 * v_s.index(s), 'bark' => v_fore_lines[s], 'applyOnShow' => true,
                           'setGlobal' => { 's_fore_seen' => true } }
 end
