@@ -1044,8 +1044,10 @@ export class TutorialManager {
             this.releaseCards();
             return;
         }
-        let target = this.highlighted;
-        if (!target && !done) { try { target = step.target?.() || null; } catch (e) { target = null; } }
+        // What the step points at now, not this.highlighted: that is refreshed after this, so as a scene
+        // opened the strip dodged the tray button behind it and stayed at the wrong end
+        let target = null;
+        if (!done) { try { target = step.target?.() || null; } catch (e) { target = null; } }
         // A new step, a scene opened or closed, or a new target: back to the usual end. Otherwise the
         // strip stays where it is, so it never hops between the two while nothing has changed
         const key = `${this.currentStep}|${over}`;
