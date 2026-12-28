@@ -384,7 +384,7 @@ v_p_line = {
 }
 # Label only, no text (README "Topic clues"): the label is the toast, and nothing is filed as evidence.
 v_mark_label = { 'samira' => 'Ask Samira about the free rooms', 'rhys' => 'Ask Rhys about his photos',
-                 'grace' => 'Ask Grace about her notes', 'colin' => 'Ask Colin about the spare keys',
+                 'grace' => 'Ask Grace about her notes', 'colin' => 'Ask Colin about the key tag',
                  'lorna' => 'Ask Lorna about the water' }
 v_g.each { |g| v_facts["v_mark_#{g}"] = { 'subject' => "v_#{g}", 'label' => v_mark_label[g] } }
 # The mark note p_<g>: fixed text. Takeable, so the server stores it on reading and grants v_mark_<g> (revealsFacts).
@@ -1297,7 +1297,7 @@ v_objs = {
 <%   parts = v_why_words.keys.each_with_index.map { |var, i| v_why_words[var][mix[i]] }.compact %>
 <%   said = parts.length == 1 ? parts[0] : "#{parts[0..-2].join(', ')} and #{parts[-1]}" %>
 <%   cond = v_why_words.keys.each_with_index.map { |var, i| v_why_cond.(var, mix[i]) }.join(' && ') %>
-            { "text": <%= "That happened because you #{said}.".to_json %>, "condition": <%= cond.to_json %> },
+            { "text": <%= "You fell short because you #{said}.".to_json %>, "condition": <%= cond.to_json %> },
 <% end %>
 <%# The rite. Stopped with somebody still free means enough were caught to stop it; the rest got away (the rite screen %>
 <%# says any cultist not caught will be down there). Missed = standing plus those handed their keepsake. %>
