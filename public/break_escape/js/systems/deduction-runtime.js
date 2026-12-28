@@ -1885,7 +1885,8 @@ export function installDeductionRuntime({
         if (typeof g === 'string' && g && !isObj(answer.serverGlobals) && Number.isInteger(answer.rounds)) {
             try { window.stateSync?.applyServerWrites?.({ serverGlobals: { [g]: answer.rounds } }); } catch (e) { /* the next sync carries it */ }
         }
-        const members = targetOnly ? [] : body && body.members;
+        // members: false: a failed deal, and the server left the members in the line out, so nobody here turns them
+        const members = targetOnly || answer.members === false ? [] : body && body.members;
         // Gun fault B: answered while the rite screen is drawn (not while it only waits to open). The round is the server's, but nothing
         // lands behind the screen: the answer is marked so the gun stays silent, and the accusations the server opened
         // are held. Going below drops them (the finale counts an open accusation only for a member knocked out); the X

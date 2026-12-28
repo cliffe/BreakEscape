@@ -125,6 +125,35 @@ module BreakEscape
       assert_equal [{}, 5, 1], [accusations(game), rounds(game), noise(game)]
     end
 
+    # CF6: the answer says the members in the line were left out, so the browser turns none of them. It depends only
+    # on the request and the scenario's member list: each member alone, whatever their role, gets the same answer.
+    test 'absent: a fighter shot that leaves members out answers members false, the same whoever is in the line' do
+      game = topic_case!(game_for('test_body_search'), dealt: false)
+      answers = [VALE, ROSS, NKEM].each_with_index.map do |member, i|
+        body = shoot(game, 'bs_bruiser', members: [member], id: "cf6-#{i}")
+        assert_fired(body, 5 - i)
+        assert_equal false, body['members'], member
+        body.except('rounds', 'serverGlobals', 'doom', 'doomEffects')
+      end
+      assert_equal [{ 'ok' => true, 'members' => false }], answers.uniq
+      # a lost first answer is retried under the same id: the retry says it too
+      before = state(game).deep_dup
+      assert_equal false, shoot(game, 'bs_bruiser', members: [VALE], id: 'cf6-0')['members']
+      assert_equal before, state(game)
+      # nobody left out: the field is absent, on the first answer and on its retry
+      [[[], 'cf6-none'], [[STEWARD, 'nobody'], 'cf6-staff']].each do |members, id|
+        2.times { assert_not shoot(game, 'bs_bruiser', members: members, id: id).key?('members'), members.inspect }
+      end
+      assert_equal({}, accusations(game))
+    end
+
+    test 'a dealt case never answers with a members field' do
+      game = topic_case!(game_for('test_body_search'), dealt: true)
+      body = shoot(game, 'bs_bruiser', members: [ROSS, VALE])
+      assert_fired(body, 5)
+      assert_not body.key?('members')
+    end
+
     # topicClues.earlyCatch: a shot at somebody the player's found clues already prove opens a proved accusation, as a
     # punch does; one at a member with no found cells carries no 'proved' key. With and without the setting.
     { 'absent' => 'test_body_search', 'on' => 'test_shot_target' }.each do |setting, name|

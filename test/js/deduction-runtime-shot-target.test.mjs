@@ -424,6 +424,37 @@ test('fault B: with the tide standing a reload brings the screen back and turns 
     t.rt.uninstall();
 });
 
+// CF6: a failed deal and a shot at a fighter. The server holds no accusation for the calm members in the line and
+// says so (members: false), so the browser turns none of them, live or when a held shot is replayed.
+const AT_FIGHTER = { ...BODY, target: 'bs_bruiser' };
+const LEFT_OUT = { ...OK, members: false };
+
+test('members false: a fighter shot turns nobody and opens nothing', async () => {
+    const t = riteSetup({ reply: LEFT_OUT });
+    await t.load();
+    assert.equal((await t.rt.shot(AT_FIGHTER)).ok, true);
+    assert.equal(t.globals.rounds_left, 2);
+    assert.deepEqual(warned(t), []);
+    assert.deepEqual(t.turned, []);
+    assert.deepEqual(t.attacked, []);
+    assert.deepEqual(await opened(t), []);
+    t.rt.uninstall();
+});
+
+test('members false: held behind the rite screen and replayed on its X, still nobody', async () => {
+    const t = riteSetup({ reply: LEFT_OUT });
+    await t.load();
+    const h = await t.rt.openRite({ trigger: 'wrong_ko' });
+    assert.equal((await t.rt.shot(AT_FIGHTER)).dropped, 'rite');
+    h.close();
+    await settle();
+    assert.deepEqual(warned(t), []);
+    assert.deepEqual(t.turned, []);
+    assert.deepEqual(t.attacked, []);
+    assert.deepEqual(await opened(t), []);
+    t.rt.uninstall();
+});
+
 test('fault B: with no rite screen up a shot is as before', async () => {
     const t = riteSetup();
     await t.load();
