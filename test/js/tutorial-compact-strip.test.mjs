@@ -140,6 +140,8 @@ test('CSS: the strip sits at an edge, never scrolls, and hides the long text', (
     assert.equal((css.match(/grid-template-areas:/g) || []).length, 3);
     // a computer: the bottom left corner, above the tray, clear of the player in the middle
     assert.match(css, /@media \(min-width: 1001px\) and \(min-height: 561px\) \{\s*\.tutorial-overlay\.tutorial-compact:not\(\.tutorial-over-minigame\) \.tutorial-panel \{\s*top: auto;\s*bottom: 112px;\s*left: 8px;/);
+    // the caption at the bottom centre moves right of that box, which hid its first words
+    assert.match(css, /:not\(\.tutorial-over-minigame\) \.tutorial-panel\) #hud-info-label \{\s*left: calc\(\(568px \+ 100vw/);
     assert.match(css, /\.tutorial-skip-rest \{ display: none; \}/);
     assert.match(css, /\.tutorial-progress \{ white-space: nowrap; \}/);
     assert.match(rule('.tutorial-overlay.tutorial-compact[data-place="bottom"] .tutorial-panel'), /bottom:\s*4px/);
