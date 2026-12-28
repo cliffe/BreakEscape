@@ -40,6 +40,10 @@ export const MUSIC_CONFIG = {
     defaultVoiceVolume:  1.0,
     defaultMasterVolume: 1.0,
 
+    // The music drops while a voiced line plays (voice-duck.js). depthDb is the
+    // one number to tune; a line quieter than minLineVolume (far-off chatter) is left.
+    voiceDuck: { depthDb: -6, downMs: 200, upMs: 600, holdMs: 500, minLineVolume: 0.5 },
+
     // Maximum number of decoded AudioBuffers to keep cached in MusicController.
     // Must be ≥ 2 to support crossfade (dying + incoming buffers both pinned).
     // 3 = current + next prefetch + 1 LRU spare. Each buffer is ~10 MB/min of
