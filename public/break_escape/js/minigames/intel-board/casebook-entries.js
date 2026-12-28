@@ -253,3 +253,34 @@ export function clueText(item, S, topic = false) {
     if (by.length && (item.state === 'inked' || item.state === 'struck')) parts.push(proofLine(item.state, item.sourceName, by, topic ? S : null));
     return parts.join(' ');
 }
+
+/** "A", "A and B", "A, B and C". */
+export function joinNames(names) {
+    const n = names.filter(Boolean);
+    return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : (n[0] || '');
+}
+
+/**
+ * The hover / tap text of one clue the player has from several sources (`items`: its tile and hearsay items from bookRows,
+ * in the order they came in). The clue is said once. Found: the Certain line, then who told you the same. Only heard: the
+ * Hearsay line, then each source's own line (one source keeps clueText's one line; more go one to a line).
+ */
+export function sourcesText(items, S, topic = false) {
+    const list = (items || []).filter((x) => x && x.entry);
+    if (list.length <= 1) return clueText(list[0], S, topic);
+    const lead = list.find((x) => x.entry.certain) || list[0];
+    if (lead.entry.certain) {
+        const names = [...new Set(list.filter((x) => x !== lead).map((x) => str(x.sourceName)).filter(Boolean))];
+        const base = clueText(lead, S, topic);
+        return names.length && S.bookToldSame ? `${base} ${fillString(S.bookToldSame, { source: joinNames(names) })}` : base;
+    }
+    const head = `${S.bookHearsay}: ${endStop(lead.entry.text || lead.entry.label || '')}`;
+    const lines = [...new Set(list.map((x) => (str(x.entry.origin) ? endStop(str(x.entry.origin)) : null)).filter(Boolean))];
+    if (lines.length <= 1) return [head, ...lines].join(' ');
+    return [head, ...lines.map((l) => `- ${l}`)].join('\n');
+}
+
+/** The words of every clue under one ledger box (`groups`: one item list per clue, the box's own first), a blank line apart. */
+export function cluesText(groups, S, topic = false) {
+    return (groups || []).map((g) => sourcesText(g, S, topic)).filter(Boolean).join('\n\n');
+}

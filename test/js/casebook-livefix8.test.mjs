@@ -156,7 +156,8 @@ for (const [w, h] of SIZES) {
         const other = Object.keys(ded.clues).find((c) => ded.clues[c].slot === 'interests' && !mine.includes(c));
         const heard = [
             { n: 1, about: 'cole', topic: 'interests', clue: mine[1], text: 'x', how: 'heard', from: 'cole', channel: 'person' },
-            { n: 2, about: 'cole', topic: 'interests', clue: other, text: 'y', how: 'heard', from: 'eve', channel: 'person' }
+            { n: 2, about: 'cole', topic: 'interests', clue: other, text: 'y', how: 'heard', from: 'eve', channel: 'person' },
+            ...['ash', 'bram'].map((from, i) => ({ n: 3 + i, about: 'cole', topic: 'interests', clue: mine[1], text: 'x', how: 'heard', from, channel: 'person' }))
         ];
         const { ctx, page, errs } = await open(w, h, { g: held(['tc_cole_interests_0', 'tc_cole_interests_1']), heard });
         await page.click('[data-control="person-cole"]');
@@ -168,7 +169,7 @@ for (const [w, h] of SIZES) {
         const same = cards.filter((c) => c.name === backed);
         assert.equal(same.length, 1, `one card for ${backed}: ${JSON.stringify(cards)}`);
         assert.equal(same[0].pencil, false, 'the certain card');
-        assert.ok(same[0].lines.includes('Cole told you the same.'), `the told line on it: ${same[0].lines}`);
+        assert.ok(same[0].lines.includes('Cole, Ash and Bram told you the same.'), `the told line on it: ${same[0].lines}`);
         const struck = cards.filter((c) => c.name === ded.clues[other].label);
         assert.equal(struck.length, 1, 'a contradicted one keeps its own card');
         assert.equal(struck[0].pencil, true);
