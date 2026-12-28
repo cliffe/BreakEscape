@@ -17,7 +17,15 @@
  * skip: texture key prefixes; a prop whose key starts with one gets no shadow (a curved desk or a table on legs,
  * where an oval under the sprite's box floats clear of the art). A room's object replaces the top level's list.
  *
- * Styles (smooth-shadows trial, 27 Dec; 'dither' stays the default so existing rooms do not change):
+ * People, every style: the oval is centred FEET_LIFT px above the feet row, so facing down that is the bottom of
+ * the boots and sideways or from behind it falls between the near and far boot (frames taller than 80 px:
+ * LARGE_FEET_LIFT; legacy 64 px sheets: LEGACY_FEET_DROP below). At the top of a room the centre comes down, by
+ * PERSON_FLOOR_NUDGE px at most, so the oval's top stays on the floor's top row. In a room with lights the oval
+ * leans up to PERSON_LEAN_X px sideways and PERSON_LEAN_Y up or down away from them (each axis clamped by itself;
+ * never up onto the back wall), 1 px a tick, straight there when first shown or teleported. Only 'lit' also changes
+ * its strength and length.
+ *
+ * Styles (smooth-shadows trial, 27 Dec; 'dither' stays the default):
  *   'dither'  today's look: a three-step dithered ellipse, nearest filter.
  *   'smooth'  (A) the same footprint and bucket widths, with a soft gradient edge instead of the dither.
  *   'shaped'  (B) as smooth, but wide furniture (desks, tables, sofas, cabinets, counters, beds, racks, or any
@@ -25,9 +33,7 @@
  *             as wide as the sprite, instead of an oval. Small and round things and people keep the soft oval.
  *   'lit'     (C) as shaped, and light-aware: each shadow is weaker and shorter inside a light pool and leans a
  *             few px away from the pool's centre (lightLean), no further up or down than still covers the base and
- *             never up onto the back wall (fitLean). Stronger than the other styles (LIT_STRENGTH). A person's oval is
- *             centred on the middle of their standing boots and leans up to PERSON_LEAN_X px sideways and
- *             PERSON_LEAN_Y up or down, 1 px a tick (straight there when first shown or teleported). A prop's shadow
+ *             never up onto the back wall (fitLean). Stronger than the other styles (LIT_STRENGTH). A prop's shadow
  *             is kept off the side walls (keepOffSideWalls), and wide furniture drawn at an angle (baseTilt) takes
  *             an oval half-way up its sloping base, as a level band would hang below it. A
  *             prop's oval (not a plant's) is raised so its base sits well inside it, past any blank rows under the art.
@@ -56,7 +62,7 @@
  */
 import { registerEffect } from './registry.js';
 import { shadowDepth } from './floor-depths.js';
-import { spritePaddingBottom, TILE_SIZE } from '../../utils/constants.js';
+import { spritePaddingBottom, SPRITE_SIZE_ATLAS, TILE_SIZE } from '../../utils/constants.js';
 
 export const SHADOW_CAP = 48;            // sprites a room may hold
 export const PROP_CAP = 40;              // of those, the most props may take (8 stay free for people)
@@ -80,11 +86,14 @@ export const LEAN_MAX = 6;               // px a lit shadow may lean away from a
 export const LEAN_GAIN = 14;             // one full light leans a shadow about 3, 4 and 2 px at 1/4, 1/2 and 3/4 of its radius
 export const LEAN_DOWN_MAX = 3;          // px a lit shadow may lean down the screen, so it stays on the base
 export const TALL_BASE_WIDTH = 24;       // lit: widest shadow of a tall, narrow-based prop with no collision body
-export const BOOT_MID = 3;               // lit: px from the feet row up to the middle of standing boots (80 px frame row 66)
-export const PERSON_LEAN_X = 5;          // lit: px a person's shadow may lean sideways; both boots still fit in the oval
-export const PERSON_LEAN_Y = 2;          // lit: and up or down
-export const PERSON_LEAN_GAIN = 17.5;    // lit: people's LEAN_GAIN, so one full light reaches PERSON_LEAN_X half-way out
-export const TELEPORT_PX = 32;           // lit: a person who moved further than this in a tick gets their lean at once
+export const FEET_LIFT = 2;              // px a person's oval is centred above the feet row (80 px atlas frames)
+export const LARGE_FEET_LIFT = 4;        // the same for frames taller than 80 px
+export const LEGACY_FEET_DROP = 6;       // legacy 64 px sheets: the boots are this far below the feet row
+export const PERSON_LEAN_X = 5;          // px a person's shadow may lean sideways; both boots still fit in the oval
+export const PERSON_LEAN_Y = 1;          // and up or down
+export const PERSON_LEAN_GAIN = 32;      // people's LEAN_GAIN: high, as neighbouring ceiling lights cancel each other out; PERSON_LEAN_X caps it near one light
+export const PERSON_FLOOR_NUDGE = 3;     // px at most a person's oval is lowered to keep its top on the floor
+export const TELEPORT_PX = 32;           // a person who moved further than this in a tick gets their lean at once
 export const TILT_MAX = 6;               // lit: px one side of wide furniture may sit above the other and still take a band
 export const DARK_ROOM_K = 0.5;          // lit: a shadow's alpha factor with the room's lights off and no lamp near
 const BASE_SCAN_ROWS = 16;               // most blank rows looked for under a prop's art
@@ -357,9 +366,11 @@ export function floorLuma(room, textures) {
  * (t = distance / radius), so the pool's middle counts most. k is the shadow's alpha factor, 1 - LIGHT_WEAKEN of
  * the summed light (capped at 1), so a shadow in a full pool keeps a bit over half its strength and never reads
  * as a dark blob there; s, the shadow's height factor, is 1 - LIGHT_SHORTEN of it. dx, dy lean away from each light by how far off its centre the shadow sits (none right under
- * it, most about half-way out), times `gain`, capped at LEAN_MAX px. Pure.
+ * it, most about half-way out), times `gain`, the combined length capped at `max` px (people pass Infinity and
+ * clamp each axis in fitLean, so the vertical part never eats the sideways one). Written into `out` (the people
+ * update passes a scratch object so it allocates nothing) and returned. Pure apart from `out`.
  */
-export function lightLean(x, y, lights, gain = LEAN_GAIN) {
+export function lightLean(x, y, lights, gain = LEAN_GAIN, out = {}, max = LEAN_MAX) {
     let sum = 0, vx = 0, vy = 0;
     for (let i = 0; i < lights.length; i++) {
         const l = lights[i];
@@ -375,8 +386,9 @@ export function lightLean(x, y, lights, gain = LEAN_GAIN) {
     const s = 1 - LIGHT_SHORTEN * Math.min(1, sum);
     let dx = vx * gain, dy = vy * gain;
     const m = Math.hypot(dx, dy);
-    if (m > LEAN_MAX) { dx *= LEAN_MAX / m; dy *= LEAN_MAX / m; }
-    return { k, s, dx: Math.round(dx), dy: Math.round(dy) };
+    if (m > max) { dx *= max / m; dy *= max / m; }
+    out.k = k; out.s = s; out.dx = Math.round(dx); out.dy = Math.round(dy);
+    return out;
 }
 
 /** Where a prop's shadow goes: centre and bucket width, from the sprite's drawn rectangle. Pure. */
@@ -404,17 +416,27 @@ export function charPaddingBottom(s) {
     return Number.isFinite(pad) && pad >= 0 ? pad : spritePaddingBottom(s);
 }
 
-/** A character's shadow row before rounding: feet row + 1 under its sprite; in style 'lit', the middle of the boots. */
-function charRow(s, style) {
+/** A character's shadow row before rounding: the bottom of the standing boots, from the feet row (see the header). */
+function charRow(s) {
     const h = s.displayHeight ?? s.height ?? 0;
     const bottom = s.y + h * (1 - (s.originY ?? 0.5));
     const feet = bottom - charPaddingBottom(s) - 5;
-    return style === 'lit' ? feet - BOOT_MID : feet + 1;
+    if (s.isAtlas === false) return feet + LEGACY_FEET_DROP;
+    return feet - (h > SPRITE_SIZE_ATLAS ? LARGE_FEET_LIFT : FEET_LIFT);
 }
 
 /** Where a character's shadow goes: under its sprite's middle, on charRow. Pure. */
-export function charFootprint(s, style) {
-    return { cx: Math.round(s.x), cy: Math.round(charRow(s, style)), w: CHAR_WIDTH };
+export function charFootprint(s) {
+    return { cx: Math.round(s.x), cy: Math.round(charRow(s)), w: CHAR_WIDTH };
+}
+
+/**
+ * A person's oval centre `row`, brought down (PERSON_FLOOR_NUDGE px at most) so the oval's top is not above the
+ * floor's top row, over the foot of the back wall's furniture. Pure.
+ */
+export function personRow(row, roomTop) {
+    const need = roomTop + FLOOR_TOP + shadowHeight(CHAR_WIDTH) / 2 - row;
+    return row + Math.min(PERSON_FLOOR_NUDGE, Math.max(0, need));
 }
 
 /** The shadow's alpha: the base times the owner's back-wall fade (1 when it has none). */
@@ -528,13 +550,15 @@ function propPlace(s, style, textures) {
  * already sits above its base. A person's shadow is held to PERSON_LEAN_X and PERSON_LEAN_Y, so it stays centred on
  * the boots; a prop's sideways lean is left alone. Pure.
  */
-export function fitLean(f, lean, sy, roomTop) {
+export function fitLean(f, lean, sy, roomTop, out = {}) {
     const band = f.kind === 'band';
     const half = shadowHeight(f.w) / 2;
     const headroom = f.cy - roomTop - (band ? SHAPED_UP : Math.floor(half)) - FLOOR_TOP;
-    if (f.kind === 'person') {
+    if (f.kind === 'person') {   // the people update: no allocation (out may be `lean` itself)
         const upMost = Math.max(0, Math.min(PERSON_LEAN_Y, headroom));
-        return { dx: clamp(lean.dx, [-PERSON_LEAN_X, PERSON_LEAN_X]), dy: clamp(lean.dy, [-upMost, PERSON_LEAN_Y]) || 0 };
+        out.dx = Math.min(PERSON_LEAN_X, Math.max(-PERSON_LEAN_X, lean.dx));
+        out.dy = Math.min(PERSON_LEAN_Y, Math.max(-upMost, lean.dy)) || 0;
+        return out;
     }
     const raise = f.raise || 0;
     const coverDown = band ? 4 * sy : 0.775 * half * sy + raise;
@@ -636,12 +660,16 @@ function placeLit(state, p, f) {
     keepOffSideWalls(p.img, f.cx + dx, f.cy + dy, half, lean.s, state.xMin, state.xMax);
 }
 
-/** Style C: re-read the room's lights and re-place every prop shadow. Called at build and when lightSig changes. */
+/**
+ * Re-read the room's lights (people lean by them in every style) and, in style C, re-place every prop shadow.
+ * Called at build and when lightSig changes.
+ */
 function relight(state) {
     const ls = window.lightingSystem?.rooms?.get?.(state.roomId);
     state.lightSig = lightSig(ls);
     state.lights = roomLights(ls);
     state.level = roomLevelOf(ls);
+    if (state.style !== 'lit') return;
     for (const p of state.props) placeLit(state, p, propPlace(p.owner, state.style, state.textures));
 }
 
@@ -691,32 +719,39 @@ function playerHidden() {
     try { return !!(window.playerHealth?.isKO?.() || window.playerIsKnockedOut?.()); } catch (e) { return false; }
 }
 
-function placeChar(rec, owner, view, alpha, lights = null, roomTop = 0, level = 1) {
-    const f = charFootprint(owner, lights ? 'lit' : undefined);
-    const show = onScreen(view, f.cx, f.cy);
+// Scratch objects for the people update, reused so a tick allocates nothing per person
+const PERSON = { kind: 'person', w: CHAR_WIDTH, cy: 0 };
+const LEAN = { k: 1, s: 1, dx: 0, dy: 0 };
+const NO_LIGHTS = Object.freeze([]);
+
+/** Place one person's shadow. The lights move it in every style; `lit` also makes it weaker and shorter. */
+function placeChar(rec, owner, view, alpha, lights, lit, roomTop, level) {
+    const row = charRow(owner);
+    const cx = Math.round(owner.x), cy = Math.round(personRow(row, roomTop));   // the floor limit first, then the lean
+    const show = onScreen(view, cx, cy);
     rec.img.setVisible(show);
     if (!show) { rec.placed = false; return; }
     let k = 1, dx = 0, dy = 0, sy = 1;
-    if (lights && lights.length) {
-        const lean = lightLean(f.cx, f.cy, lights, PERSON_LEAN_GAIN);
-        ({ k, s: sy } = lean);
-        ({ dx, dy } = fitLean({ kind: 'person', ...f }, lean, sy, roomTop));
+    if (lights.length) {
+        lightLean(cx, cy, lights, PERSON_LEAN_GAIN, LEAN, Infinity);
+        if (lit) { k = LEAN.k; sy = LEAN.s; }
+        PERSON.cy = cy;
+        fitLean(PERSON, LEAN, sy, roomTop, LEAN);
+        dx = LEAN.dx; dy = LEAN.dy;
     }
-    if (lights) {
-        k *= darkRoomK(level, k);
-        // Ease the lean 1 px a tick; a first showing or a teleport goes straight there
-        if (rec.placed && Math.abs(owner.x - rec.tx) <= TELEPORT_PX && Math.abs(owner.y - rec.ty) <= TELEPORT_PX) {
-            dx = rec.dx + Math.sign(dx - rec.dx);
-            const up = Math.max(0, Math.min(PERSON_LEAN_Y, f.cy - roomTop - shadowHeight(f.w) / 2 - FLOOR_TOP));
-            dy = Math.max(-up, rec.dy + Math.sign(dy - rec.dy)) || 0;
-        }
-        rec.placed = true; rec.tx = owner.x; rec.ty = owner.y;
+    if (lit) k *= darkRoomK(level, k);
+    // Ease the lean 1 px a tick; a first showing or a teleport goes straight there
+    if (rec.placed && Math.abs(owner.x - rec.tx) <= TELEPORT_PX && Math.abs(owner.y - rec.ty) <= TELEPORT_PX) {
+        dx = rec.dx + Math.sign(dx - rec.dx);
+        const up = Math.max(0, Math.min(PERSON_LEAN_Y, cy - roomTop - shadowHeight(CHAR_WIDTH) / 2 - FLOOR_TOP));
+        dy = Math.max(-up, rec.dy + Math.sign(dy - rec.dy)) || 0;
     }
-    rec.img.setPosition(f.cx + dx, f.cy + dy).setDepth(shadowDepth(owner)).setAlpha(shadowAlpha(alpha, owner) * k);
-    if (lights) rec.img.setScale(1, sy);   // style C only: shorter in a pool
+    rec.placed = true; rec.tx = owner.x; rec.ty = owner.y;
+    rec.img.setPosition(cx + dx, cy + dy).setDepth(shadowDepth(owner)).setAlpha(shadowAlpha(alpha, owner) * k);
+    if (lit) rec.img.setScale(1, sy);   // style C only: shorter in a pool
     // What followChar needs between ticks: the offset from the sprite, and where the sprite was
     rec.dx = dx; rec.dy = dy;
-    rec.fy = charRow(owner, lights ? 'lit' : undefined) - owner.y + dy;
+    rec.fy = row - owner.y; rec.roomTop = roomTop;   // followChar applies the same floor limit where the sprite is then
     rec.x = owner.x; rec.y = owner.y; rec.depth = owner.depth;
 }
 
@@ -725,12 +760,12 @@ function followChar(rec) {
     const o = rec.owner, img = rec.img;
     if (!img.visible || !alive(o) || o.visible === false && !o.hiddenForPose) return;
     if (o.x === rec.x && o.y === rec.y && o.depth === rec.depth) return;
-    img.setPosition(Math.round(o.x) + rec.dx, Math.round(o.y + rec.fy)).setDepth(shadowDepth(o));
+    img.setPosition(Math.round(o.x) + rec.dx, Math.round(personRow(o.y + rec.fy, rec.roomTop)) + rec.dy).setDepth(shadowDepth(o));
     rec.x = o.x; rec.y = o.y; rec.depth = o.depth;
 }
 
 /** A character shadow and its owner, with the fields placeChar fills in. */
-const charRec = (owner, img) => ({ owner, img, x: 0, y: 0, depth: 0, dx: 0, dy: 0, fy: 0, tx: 0, ty: 0, placed: false });
+const charRec = (owner, img) => ({ owner, img, x: 0, y: 0, depth: 0, dx: 0, dy: 0, fy: 0, roomTop: 0, tx: 0, ty: 0, placed: false });
 
 /** Listen for the frame's end (after Arcade's copy, see the header) until unfollow or the scene shuts down. */
 function follow(state, events) {
@@ -773,7 +808,8 @@ export const dropShadowsEffect = {
         if (state.npcs) follow(state, ctx.scene.events);
         const objects = room.objects || {};
         const tops = tableTopSet(objects);
-        if (cfg?.props === false) { if (style === 'lit') relight(state); return state; }
+        const usesLights = style === 'lit' || state.npcs;
+        if (cfg?.props === false) { if (usesLights) relight(state); return state; }
         const roomTop = state.roomTop;
         for (const id in objects) {
             const s = objects[id];
@@ -786,7 +822,7 @@ export const dropShadowsEffect = {
             const img = makeShadow(ctx, state, f.w, f.cx, f.cy, s, f.kind, f.down);
             if (img) state.props.push({ owner: s, img, x: s.x, y: s.y, depth: s.depth, k: 1 });
         }
-        if (style === 'lit') relight(state);
+        if (usesLights) relight(state);
         return state;
     },
     destroy(roomId, state) {
@@ -798,8 +834,8 @@ export const dropShadowsEffect = {
             const view = ctx.scene?.cameras?.main?.worldView || null;
             const base = state.alpha;
             const lit = state.style === 'lit';
-            // Style C: a string compare a tick; the props are re-placed only when the room's lights changed
-            if (lit && lightSig(window.lightingSystem?.rooms?.get?.(state.roomId)) !== state.lightSig) relight(state);
+            // A string compare a tick: the light list is re-read (and style C's props re-placed) only on a change
+            if ((lit || state.npcs) && lightSig(window.lightingSystem?.rooms?.get?.(state.roomId)) !== state.lightSig) relight(state);
             const props = state.props;
             for (let i = 0; i < props.length; i++) {
                 const p = props[i];
@@ -833,27 +869,27 @@ export const dropShadowsEffect = {
                     let rec = null;
                     for (let j = 0; j < chars.length; j++) if (chars[j].owner === s) { rec = chars[j]; break; }
                     if (!rec) {
-                        const f = charFootprint(s, state.style);
+                        const f = charFootprint(s);
                         const img = makeShadow(ctx, state, f.w, f.cx, f.cy, s);
                         if (!img) continue;
                         rec = charRec(s, img);
                         chars.push(rec);
                     }
                     if (!s.visible || s.alpha <= 0.01 || seatedNpc(s) || npcDown(s)) { rec.img.setVisible(false); rec.placed = false; }
-                    else placeChar(rec, s, view, base, lit ? state.lights || [] : null, state.roomTop, state.level);
+                    else placeChar(rec, s, view, base, state.lights || NO_LIGHTS, lit, state.roomTop, state.level);
                 }
             }
             // The player's shadow lives in the room the player is in
             const p = window.player;
             const here = window.currentPlayerRoom === state.roomId;
             if (here && alive(p) && state.count < SHADOW_CAP && !state.player) {
-                const f = charFootprint(p, state.style);
+                const f = charFootprint(p);
                 const img = makeShadow(ctx, state, f.w, f.cx, f.cy, p);
                 if (img) state.player = charRec(p, img);
             }
             if (state.player) {
                 if (!here || !alive(p) || (p.visible === false && !p.hiddenForPose) || playerHidden()) { state.player.img.setVisible(false); state.player.placed = false; }
-                else placeChar(state.player, p, view, base, lit ? state.lights || [] : null, state.roomTop, state.level);
+                else placeChar(state.player, p, view, base, state.lights || NO_LIGHTS, lit, state.roomTop, state.level);
             }
         }
     },
