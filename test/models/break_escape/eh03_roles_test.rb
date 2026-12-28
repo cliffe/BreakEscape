@@ -377,5 +377,24 @@ module BreakEscape
         assert_equal true, bark['barkInRoomOnly'], witness
       end
     end
+
+    # Live events reach every log that lists them. The post orders are filtered to an object nobody
+    # can swipe, so a card swipe stays out of them while their dealt rows are still served.
+    test 'a card swipe lands in the door log and not in the post orders' do
+      game = new_game
+      door_logs = game.scenario_data['logSources'].keys.select do |id|
+        id != 'crew_orders' && Array(game.scenario_data['logSources'][id]['events']).include?('badge_swipe')
+      end
+      assert door_logs.any?, 'no other log lists badge_swipe'
+      orders_before = game.log_rows_for_client('crew_orders')[:rows]
+      assert orders_before.any?, 'the post orders serve no authored rows'
+      counts = door_logs.to_h { |id| [id, game.log_rows_for_client(id)[:rows].size] }
+
+      game.write_log_row!('badge_swipe', as: { npc: 'kit' }, where: { 'kind' => 'door', 'id' => 'engine_room' },
+                                         result: 'ok')
+
+      assert_equal orders_before, game.log_rows_for_client('crew_orders')[:rows]
+      assert door_logs.any? { |id| game.log_rows_for_client(id)[:rows].size > counts[id] }, 'no door log gained a row'
+    end
   end
 end
