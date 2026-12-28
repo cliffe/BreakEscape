@@ -2824,6 +2824,7 @@
                 "condition": "data.value === true && !globalVars.lodge_gone_below && !globalVars.lodge_eddie_out",
                 "delayMs": 800,
                 "onceOnly": true,
+                "needs": "suspend",
                 "walkOut": {
                   "to": {
                     "room": "lodge_terrace",
@@ -2850,8 +2851,25 @@
                 "condition": "data.value === true",
                 "onceOnly": true,
                 "setVisible": false
-              }
-            ]
+              },
+            <%# Office life slice 2C: he stands still while the Deep One is in (he is not a runner: his walk-out hands over to ded_l_eddie_out), and has the late-evening holds the others have. Appended last. %>
+              { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear && !globalVars.lodge_eddie_go && !globalVars.pq_last_bell && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "resume" },
+              { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "npc_arrived:ded_l_eddie", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "npc_arrived:ded_l_eddie", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+              { "eventPattern": "npc_arrived:ded_l_eddie", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+            ],
+            <%# Office life slice 2C: he stays in the bar, standing: the cask and his pint (after the merge, the bar counter and dartboard join them). %>
+            "needsHome": { "x": 9.3, "y": 5.9, "room": "lodge_bar" },
+            "needsMinHomeS": 30,
+            "needs": {
+              "thirst": { "decayPerMin": 8, "urgentAt": 40, "initial": 60, "jitterPct": 0 },
+              "rest": { "decayPerMin": 5, "urgentAt": 40, "initial": 60, "jitterPct": 0 }
+            },
+            "needsRooms": ["lodge_bar"]
           },
         {
           "id": "ded_l_barman",
@@ -2886,7 +2904,11 @@
             },
              { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_barman", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            <%# Office life slice 2C: no errands after the last bell, below, or once the case is closed (as Gwen). Appended last. %>
+             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -2894,6 +2916,13 @@
             "y": 3.9,
             "room": "lodge_bar"
           },
+          <%# Office life slice 2C: he works the bar (spirits rack, crate of empties) and fetches a drink from the cask or the hall urn. %>
+          "needsMinHomeS": 30,
+          "needs": {
+            "work": { "decayPerMin": 10, "urgentAt": 45, "initial": 52, "jitterPct": 0 },
+            "thirst": { "decayPerMin": 5, "urgentAt": 40, "initial": 62, "jitterPct": 0 }
+          },
+          "needsRooms": ["lodge_bar", "lodge_hall"],
           "itemsHeld": [
             {
               "type": "usb",
@@ -3675,7 +3704,12 @@
           "droppable": true,
           "needsTag": "lodge_sign_in",
           "observations": "The sign-in sheet for Members' Night. It goes on the visitors'-book stand by the front door, where Siobhan Doyle keeps it, and stays there once she has put it away. Put it down well inside the foyer, near her office door, never in a doorway."
-        }
+        },
+        <%# Office life slice 2C: Kwame's work behind the bar (spirits rack, crate of empties: his alone), the cask anyone may use, and Eddie's pint. The crate and pint have no map piece; type sideboard has no slot in the taproom, so they stay where placed. The table-layer tankards are not claimable. %>
+        {"type": "notes", "id": "lodge_bar_spirits", "noticeStyle": "panel", "name": "Spirits rack", "takeable": false, "position": {"x": 5.31, "y": 1.66}, "sprite": "eh_lodge_spirits_rack", "observations": "Bottles racked behind the bar, labels out, a few of them nearly empty.", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "private": true, "owners": ["ded_l_barman"], "useFrom": {"dx": 0.6, "dy": 1.6}}},
+        {"type": "sideboard", "id": "lodge_bar_crate", "name": "Crate of empties", "takeable": false, "position": {"x": 2.0, "y": 2.3}, "sprite": "eh_lodge_crate", "observations": "A crate of empty bottles behind the bar, waiting to go back to the brewery.", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "private": true, "owners": ["ded_l_barman"], "useFrom": {"dx": 0.4, "dy": 1.3}}},
+        {"type": "notes", "id": "lodge_bar_cask", "noticeStyle": "panel", "name": "Cask", "takeable": false, "position": {"x": 1.19, "y": 7.12}, "sprite": "lodge_barrel1", "observations": "A cask of the local bitter on its stand, a jug and a stack of glasses on top.", "affordance": {"satisfies": ["thirst", "rest"], "restores": 40, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.3, "dy": 1.15}}},
+        {"type": "sideboard", "id": "lodge_bar_eddie_pint", "name": "Half-finished pint", "takeable": false, "position": {"x": 6.2, "y": 6.44, "elevation": 14}, "sprite": "dirty_mugs1", "observations": "A half-finished pint on the round table, a beer mat under it.", "affordance": {"satisfies": ["thirst", "rest"], "restores": 40, "useSeconds": 40, "capacity": 1, "private": true, "owners": ["ded_l_eddie"], "useFrom": {"dx": 0.2, "dy": 1.46}}}
       ]
     },
     "lodge_terrace": {
