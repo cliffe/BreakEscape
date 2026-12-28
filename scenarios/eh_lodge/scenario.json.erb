@@ -1242,7 +1242,8 @@
           },
           "needsMinHomeS": 30,
           "needs": {
-            "tea": { "decayPerMin": 15, "urgentAt": 40, "initial": 62.5, "jitterPct": 0 }
+            "tea": { "decayPerMin": 15, "urgentAt": 40, "initial": 62.5, "jitterPct": 0 },
+            "work": { "decayPerMin": 8, "urgentAt": 45, "initial": 57, "jitterPct": 0 }
           },
           "needsRooms": [
             "lodge_foyer",
@@ -2067,7 +2068,10 @@
           "takeable": true,
           "position": { "x": 8.9, "y": 2.5 },
           "observations": "Cloakroom No. 27. One carrier bag, catalogues. D. Oduya. Dropped behind the kettle table."
-        }
+        },
+        <%# Office life slice 2C: Gwen's desk work: the post tray on the front desk and the lost-property box. Last in the foyer list, so they take no notes slot. %>
+        {"type": "notes", "id": "lodge_foyer_post_tray", "noticeStyle": "panel", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "observations": "Members' post on the front desk, waiting to be sorted.", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "private": true, "owners": ["ded_l_steward"], "useFrom": {"dx": 0.2, "dy": 1.35}}},
+        {"type": "notes", "id": "lodge_foyer_lost_box", "noticeStyle": "panel", "name": "Lost-property box", "takeable": false, "position": {"x": 9.0, "y": 3.0}, "sprite": "lodge_gb_crate1", "observations": "A box of lost property: odd gloves, a scarf, two umbrellas, a child's wellington.", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "private": true, "owners": ["ded_l_steward"], "useFrom": {"dx": -0.4, "dy": 0.35}}}
       ]
     },
     "lodge_hall": {
@@ -4783,7 +4787,8 @@
           "needsMinHomeS": 30,
           "needs": {
             "tea": { "decayPerMin": 6, "urgentAt": 40, "initial": 51.9, "jitterPct": 0 },
-            "hunger": { "decayPerMin": 7, "urgentAt": 35, "initial": 65, "jitterPct": 12 }
+            "hunger": { "decayPerMin": 7, "urgentAt": 35, "initial": 65, "jitterPct": 12 },
+            "work": { "decayPerMin": 8, "urgentAt": 45, "initial": 61, "jitterPct": 0 }
           },
           "needsRooms": [
             "lodge_office",
@@ -5201,7 +5206,10 @@
           "lockedHint": "Your card isn't enrolled on this reader.",
           "accessDeniedLine": "This card isn't on the reader's list.",
           "minigameData": { "logSource": "lodge_door_log" }
-        }
+        },
+        <%# Office life slice 2C: Siobhan's work away from her desk: the ledgers on the low bookcase and the post basket, hers alone. %>
+        {"type": "notes", "id": "lodge_office_ledgers", "noticeStyle": "panel", "name": "Lodge ledgers", "takeable": false, "position": {"x": 1.25, "y": 4.69}, "sprite": "eh_lodge_bookcase_low", "observations": "The lodge's account books and minute books, a year to a spine.", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "private": true, "owners": ["ded_l_secretary"], "useFrom": {"dx": 1.8, "dy": 1.0}}},
+        {"type": "notes", "id": "lodge_office_post_basket", "noticeStyle": "panel", "name": "Post basket", "takeable": false, "position": {"x": 3.84, "y": 7.44}, "sprite": "lodge_wicker_basket1", "observations": "A wicker basket of letters and receipts waiting to be filed.", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "private": true, "owners": ["ded_l_secretary"], "useFrom": {"dx": 0.25, "dy": -0.6}}}
       ]
     },
     "lodge_cloakroom": {
