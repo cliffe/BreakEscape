@@ -146,7 +146,7 @@ for (const [w, h] of SIZES) {
     test(`2: copies explained under the key's title, the same number on the Person page, at ${w}x${h}`, { skip }, async () => {
         const { ctx, page, errs } = await open(w, h);
         const people = ([n, words]) => /^\d+$/.test(n) && /^(One person has|[A-Z][a-z]+ people have) one of these$/.test(words || '');
-        if (w < 1000) await page.click('[data-control="key-sheet"]');
+        await page.click('[data-control="key-sheet"]');
         const k = await page.evaluate(() => {
             const t = document.querySelector('.ded-book-key .ded-key-title');
             const next = t && t.nextElementSibling;
@@ -154,7 +154,7 @@ for (const [w, h] of SIZES) {
         });
         assert.equal(k.next, 'The number by a clue: how many of the five have it.');
         assert.ok(k.copies.length && k.copies.every(people), `key numbers: ${k.copies}`);
-        if (w < 1000) await page.click('[data-control="key-sheet"]');
+        if (w < 1000) await page.click('[data-control="book-all"]');
         await page.click('[data-control="person-cole"]');
         const p = await page.evaluate(() => [...document.querySelectorAll('.ded-book-person .ded-copies')].map((c) => [c.textContent, c.getAttribute('aria-label')]));
         assert.ok(p.length && p.every(people), `person page numbers in the Counts page's words: ${p}`);
@@ -243,7 +243,7 @@ for (const [w, h] of SIZES) {
 for (const [w, h] of [...SIZES, [844, 390], [390, 844], [1920, 1080]]) {
     test(`7: every "+" on the key stays on the row of the term after it, at ${w}x${h}`, { skip }, async () => {
         const { ctx, page, errs } = await open(w, h);
-        if (w < 1000) await page.click('[data-control="key-sheet"]');
+        await page.click('[data-control="key-sheet"]');
         const f = await page.evaluate(() => [...document.querySelectorAll('.ded-book-key .ded-alt .ded-join')].map((j) => {
             let n = j.nextElementSibling;
             const a = j.getBoundingClientRect(), b = n.getBoundingClientRect();
