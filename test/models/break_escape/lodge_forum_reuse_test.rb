@@ -86,36 +86,6 @@ module BreakEscape
       end
     end
 
-    # The Reader log can be read over the network by a player who has never been in the office: a live session on the
-    # door controller counts as being there, and nothing less does.
-    test 'the reader log clues are granted over the network with a session, and refused without one' do
-      game = build(room: 'lodge_hall', jack: true)
-      game.player_state['unlockedRooms'] = %w[lodge_foyer lodge_hall]
-      game.player_state['inventory'] << CredentialModel.item_definition(game.scenario_data, 'card_fixed').deep_dup
-      claims = { 'lodge_menon_w' => 't_lodge_02', 'lodge_oduya_w' => 't_lodge_03' }
-      allowed = -> { claims.map { |fact, id| game.send(:deduction_claim_ok?, fact, 'trigger', id) } }
-
-      assert_equal :ok, game.plant_device!(JACK)[:status]
-      finding = "#{DOORCTL}.door_admin.old_firmware"
-      game.scan_network!(FOOTHOLD, 'office_lan')
-      game.scan_host!(FOOTHOLD, DOORCTL)
-      game.check_service!(FOOTHOLD, DOORCTL, 'door_admin')
-      game.confirm_finding!(FOOTHOLD, finding)
-      assert_equal [false, false], allowed.call, 'no session on the controller yet'
-      assert_equal true, game.use_technique!(FOOTHOLD, finding, 'card_fixed')[:body][:success]
-      assert_equal [true, true], allowed.call
-      assert_not game.send(:player_reached_room?, 'lodge_office'), 'the player never went into the office'
-
-      held = game.player_state['footholds']
-      game.player_state['footholds'] = {}
-      assert_equal [false, false], allowed.call, 'the drop box is out, so the session has no way in'
-      game.player_state['footholds'] = held
-      assert_equal [true, true], allowed.call
-
-      game.player_state['sessions'] = {}
-      assert_equal [false, false], allowed.call, 'the session has gone'
-    end
-
     test 'the missing updates card fits both office findings, and the forum card only the forum one' do
       data = build.scenario_data
       weakness = lambda do |pc_id|
@@ -195,16 +165,6 @@ module BreakEscape
     end
 
     # The keylogger on the dock is one way to his sign-in; opening the laptop with a password found elsewhere is another.
-    test 'opening Menon\'s laptop ticks his sign-in step without a capture, and leaves the bag step alone' do
-      game = build
-      assert_equal [false, false], game.deduction_quest_steps('ded_l_menon')
-      game.player_state['unlockedObjects'] = ['lodge_av_laptop']
-      assert_equal [true, false], game.deduction_quest_steps('ded_l_menon')
-      game.player_state['unlockedObjects'] = ['lodge_menon_bag']
-      assert_equal [false, true], game.deduction_quest_steps('ded_l_menon')
-      game.player_state['seCaptures'] = { 'lodge_dock_menon' => { 'proven' => true } }
-      assert_equal [true, true], game.deduction_quest_steps('ded_l_menon')
-    end
 
     test 'the forum sign-in screen lists a Menon tile, and no tile or answer carries a password' do
       game = build

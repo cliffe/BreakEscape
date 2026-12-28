@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     FIGHT_DEFAULTS, LOST_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
-    underShadow, slamOutcome, recoilLookUp, lampHelps, sideOf, isCovered,
+    underShadow, slamOutcome, recoilLookUp, lampHelps, sideOf, isCovered, placeHeldPlayer, playerSolids, defaultEnv,
 } from '../../public/break_escape/js/systems/cthulhu-fight.js';
-import { BEAT3 } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
+import { BEAT3, SCENERY } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 import { createFightUi } from '../../public/break_escape/js/systems/cthulhu-fight-ui.js';
 
 console.warn = () => {};
@@ -942,15 +942,16 @@ test('leaving the deck takes the call-out down', () => {
 
 // ---- the lost ram (cthulhuFight.lost) -------------------------------------------------------------------------------
 
-const LOST_AFTER_RISE = 13500;   // flat 1 + surfacing 1.5 + rising 2 + run-up 2 + recoil 3 + standing 4 s
+const LOST_AFTER_RISE = 11000;   // after the rise he is already up (SEA4): up 2 + run-up 2 + recoil 3 + standing 4 s
+const LOST_REPLAY = 11000;       // no rise (reload, back in the room): already up (SEA5), up 2 + run-up 2 + recoil 3 + standing 4 s
 const SOUNDS = { roar: 'roar', hit: 'hit', groan: 'groan', shriek: 'shriek', slam: 'slam', drip: 'drip', splash: 'splash', masonry: 'masonry' };
 
-function lostWorld({ globals = {}, view = 'proxy', lost = {}, noLost = false, reduced = false } = {}) {
+function lostWorld({ globals = {}, view = 'proxy', lost = {}, noLost = false, reduced = false, placeOk = true } = {}) {
     let now = 1000;
     let here = ROOM;
     let cover = null;
     const g = { ...globals };
-    const calls = { hold: [], emit: [], callout: [], view: [], sound: [], button: [], combatHidden: [], damage: [], knock: [], writes: [], shake: [], cancel: [] };
+    const calls = { hold: [], emit: [], callout: [], view: [], sound: [], button: [], combatHidden: [], damage: [], knock: [], writes: [], shake: [], cancel: [], sync: [], place: [] };
     const handlers = {};
     const cfg = resolveFightConfig({
         room: ROOM, sounds: SOUNDS, callouts: { hit1: 'One!' },
@@ -964,11 +965,13 @@ function lostWorld({ globals = {}, view = 'proxy', lost = {}, noLost = false, re
         hp: () => 100, maxHP: () => 100, isKO: () => false, damage: (a) => calls.damage.push(a), knockback: (x, y) => calls.knock.push([x, y]),
         hold: (on) => calls.hold.push(on), story: () => false, reducedMotion: () => reduced, playSound: (k) => calls.sound.push(k),
         shake: (...a) => calls.shake.push(a), cancelWalk: () => calls.cancel.push(now), onScreen: () => true,
+        placeHeld: (x, y) => { calls.place.push([x, y, calls.view.length]); return placeOk; },
         ui: {
             showButton: (b) => calls.button.push(b), hideButton() {}, callout: (l) => calls.callout.push(l.text),
-            hideCombatButtons: (on) => calls.combatHidden.push(on), riseOverlay() {}
+            hideCombatButtons: (on) => calls.combatHidden.push(on), riseOverlay() {}, sync: (o) => calls.sync.push(o)
         },
-        view: view === 'proxy' ? new Proxy({}, { get: (_, k) => (...a) => calls.view.push([k, ...a]) }) : view
+        // rise() says it drew (the real view returns true once its full-screen picture is up)
+        view: view === 'proxy' ? new Proxy({}, { get: (_, k) => (...a) => { const n = calls.view.push([k, ...a]); return k === 'rise' ? true : n; } }) : view
     };
     const fight = createCthulhuFight(cfg, env);
     return {
@@ -1024,11 +1027,18 @@ test('lost: rise, run-up, hit, recoil, still standing at full height; done once;
     assert.equal(w.fight.hidesPrompt({}), true);
     w.run(12000);   // the rise ends by itself
     const riseEnd = w.at('lost')[0];
-    assert.deepEqual(w.steps(), ['flat']);
+    assert.deepEqual(w.steps(), ['up'], 'one rise: the deck with him already up');
+    // The rise stays up to its end (no sink), and the room's first frame after it is already at full height.
+    const rises = w.calls.view.filter(([k, p]) => k === 'rise' && p !== null);
+    assert.ok(rises.length > 0 && rises.every(([, , stay]) => stay === true), 'the lost rise holds him up');
+    const closed = w.calls.view.findIndex(([k, p]) => k === 'rise' && p === null);
+    assert.deepEqual(w.calls.view.slice(closed).find(([k]) => k === 'setHeight'), ['setHeight', FIGHT_DEFAULTS.heights.high]);
     w.run(LOST_AFTER_RISE + 200);
-    assert.deepEqual(w.steps(), ['flat', 'surfacing', 'rising', 'runup', 'recoil', 'standing']);
+    assert.deepEqual(w.steps(), ['up', 'runup', 'recoil', 'standing']);
+    assert.ok(!w.calls.view.slice(closed).some(([k, v]) => k === 'setState' && ['flat', 'surfacing', 'rising'].includes(v)), 'never sinks or rises again');
+    assert.ok(w.calls.view.slice(closed).filter(([k]) => k === 'setHeight').every(([, h]) => h >= FIGHT_DEFAULTS.heights.high), 'never below full height');
     const t = Object.fromEntries(w.fight.log().filter((e) => e.what === 'lost').map((e) => [e.step, e.t - riseEnd]));
-    assert.ok(Math.abs(t.runup - 4500) <= 50 && Math.abs(t.recoil - 6500) <= 50 && Math.abs(t.standing - 9500) <= 50, JSON.stringify(t));
+    assert.ok(Math.abs(t.runup - 2000) <= 50 && Math.abs(t.recoil - 4000) <= 50 && Math.abs(t.standing - 7000) <= 50, JSON.stringify(t));
     const endAt = w.at('lost_end')[0] - riseEnd;
     assert.ok(Math.abs(endAt - LOST_AFTER_RISE) <= 50 && endAt <= 15000, `ends ${endAt} ms after the rise`);
     assert.equal(w.fight.state(), S.LOST_DONE);
@@ -1049,6 +1059,20 @@ test('lost: rise, run-up, hit, recoil, still standing at full height; done once;
     assert.deepEqual(w.calls.emit, ['cthulhu_lost'], 'end event once');
 });
 
+test('lost: the page parts hear it is the lost ram while it plays in the room (the objectives bar fades), not after', () => {
+    const w = lostWorld();
+    w.start(); w.fight.tick();
+    w.run(12000 + 1000);
+    assert.equal(w.fight.state(), S.LOST);
+    const last = () => { const o = w.calls.sync.at(-1); return { ending: o.ending, lost: o.lost }; };
+    assert.deepEqual(last(), { ending: true, lost: true });
+    w.room('elsewhere'); w.run(100);
+    assert.deepEqual(last(), { ending: false, lost: false }, 'left the room');
+    w.room(ROOM); w.run(LOST_REPLAY + 200);
+    assert.equal(w.fight.state(), S.LOST_DONE);
+    assert.deepEqual(last(), { ending: false, lost: false }, 'over');
+});
+
 test('lost: a tap skips only the rise, never the hit', () => {
     const w = lostWorld();
     w.start();
@@ -1057,7 +1081,7 @@ test('lost: a tap skips only the rise, never the hit', () => {
     assert.equal(w.fight.onTap(), true);
     assert.equal(w.fight.state(), S.LOST);
     const tapAt = w.at('skip')[0];
-    w.run(4600);   // into the run-up
+    w.run(2100);   // into the run-up
     assert.equal(w.steps().at(-1), 'runup');
     assert.equal(w.fight.onTap(), false);
     w.run(2000);
@@ -1072,13 +1096,19 @@ test('lost: a reload partway plays it again without the rise and ends once; a re
     const w = lostWorld();
     w.start();
     w.fight.tick();
-    w.run(12000 + 5000);   // in the run-up
+    w.run(12000 + 3000);   // in the run-up
     assert.equal(w.steps().at(-1), 'runup');
     const r = lostWorld({ globals: { ...w.g, v_turned: true } });
     r.fight.tick();
     assert.equal(r.fight.state(), S.LOST, 'no rise after a reload');
     assert.equal(r.start(), false, 'its start event again does nothing');
-    r.run(LOST_AFTER_RISE + 100);
+    assert.equal(r.steps()[0], 'up', 'the replay finds him already up (SEA5): no flat deck, no surfacing');
+    const firstState = r.calls.view.findIndex(([k]) => k === 'setState');
+    const firstHeight = r.calls.view.findIndex(([k]) => k === 'setHeight');
+    assert.ok(firstHeight >= 0 && firstHeight < firstState, 'his height is set before the deck draws');
+    assert.equal(r.calls.view[firstHeight][1], FIGHT_DEFAULTS.heights.high, 'full height at once');
+    assert.ok(!r.calls.view.some(([k, v]) => k === 'setState' && ['flat', 'surfacing', 'rising'].includes(v)), 'never under the deck');
+    r.run(LOST_REPLAY + 100);
     assert.deepEqual(r.calls.emit, ['cthulhu_lost']);
     assert.ok(!('v_rise_seen' in r.g) && !('v_rams' in r.g));
     const d = lostWorld({ globals: { ...r.g } });
@@ -1090,7 +1120,7 @@ test('lost: a reload partway plays it again without the rise and ends once; a re
 });
 
 test('lost: leaving the room partway frees the player and gives the controls back; coming back ends it once', () => {
-    for (const leaveAt of [3000, 12000 + 5000, 12000 + 7000]) {   // in the rise, the run-up, the recoil
+    for (const leaveAt of [3000, 12000 + 3000, 12000 + 5000]) {   // in the rise, the run-up, the recoil
         const w = lostWorld();
         w.start();
         w.fight.tick();
@@ -1107,7 +1137,7 @@ test('lost: leaving the room partway frees the player and gives the controls bac
         w.fight.tick();
         w.run(100);
         assert.equal(w.fight.state(), S.LOST, 'back on the deck, no rise');
-        w.run(LOST_AFTER_RISE);
+        w.run(LOST_REPLAY);
         assert.deepEqual(w.calls.emit, ['cthulhu_lost']);
         assert.equal(w.calls.hold.at(-1), false);
     }
@@ -1146,7 +1176,7 @@ test('lost: it waits under a cover, like the fight', () => {
     w.cover(null);
     w.run(1100);   // the grace after a cover
     assert.equal(w.fight.state(), S.LOST);
-    w.run(LOST_AFTER_RISE + 100);
+    w.run(LOST_REPLAY + 100);
     assert.deepEqual(w.calls.emit, ['cthulhu_lost']);
 });
 
@@ -1215,7 +1245,7 @@ test('lost: framed as at the wheel from the start to the end; the hit jolts at t
     w.fight.tick();
     const frames = () => w.calls.view.filter(([k]) => k === 'wheelFraming').map(([, on]) => on);
     assert.deepEqual(frames(), [true], 'wheel framing from the start (the rise covers it)');
-    w.run(12000 + 6400);
+    w.run(12000 + 3900);
     assert.equal(w.steps().at(-1), 'runup');
     assert.deepEqual(w.calls.shake, [[2, FIGHT_DEFAULTS.ms.runUp]], 'the run-up shake, as a winning ram');
     w.run(200);
@@ -1234,6 +1264,110 @@ test('lost: framed as at the wheel from the start to the end; the hit jolts at t
     assert.ok(hitAt > 0);
 });
 
+// SEA5: the held player is stood at the wheel's own spot under the rise picture, so the player and his eyes both fit.
+test('lost: under the rise picture the held player is stood at the wheel, once; a tap, reduced motion and a block keep the scene the same; a replay never moves them', () => {
+    const wheelSpot = [256, SCENERY.framing.wheelPlayerY];   // roomInfo (0, 0), pictureX 256
+    for (const reduced of [false, true]) {
+        const w = lostWorld({ reduced });
+        w.start(); w.fight.tick();
+        assert.equal(w.calls.place.length, 1, 'moved once, as the rise starts');
+        const [x, y, viewAt] = w.calls.place[0];
+        assert.deepEqual([x, y], wheelSpot);
+        assert.ok(w.calls.view.slice(0, viewAt).some(([k, p]) => k === 'rise' && p === 0), 'after the rise picture is up');
+        assert.equal(w.calls.hold.at(-1), true, 'held while moved');
+        assert.deepEqual(w.fight.log().filter((e) => e.what === 'lost_place').map((e) => e.moved), [true]);
+        w.run(500); assert.equal(w.fight.onTap(), true);   // the tap skips the rise: no second move
+        w.run(LOST_AFTER_RISE + 200);
+        assert.equal(w.calls.place.length, 1);
+        assert.equal(w.fight.state(), S.LOST_DONE);
+    }
+    // No rise picture drawn (no view, or one that throws): nothing covers the deck, so no move.
+    for (const view of [null, new Proxy({}, { get: () => () => { throw new Error('no view'); } })]) {
+        const w = lostWorld({ view });
+        w.start(); w.fight.tick();
+        assert.deepEqual(w.calls.place, []);
+    }
+    // The spot is taken (a prop or a person there): the player stays where they are and the scene plays the same.
+    const b = lostWorld({ placeOk: false });
+    b.start(); b.fight.tick();
+    assert.deepEqual(b.fight.log().filter((e) => e.what === 'lost_place').map((e) => e.moved), [false]);
+    b.run(12000 + LOST_AFTER_RISE + 200);
+    assert.deepEqual(b.calls.emit, ['cthulhu_lost']);
+    // A reload partway: no picture covers the deck, so they stay where they are (the framing keeps them in view).
+    const r = lostWorld({ globals: { v_lost_started: true, v_turned: true } });
+    r.fight.tick(); r.run(LOST_REPLAY + 200);
+    assert.deepEqual(r.calls.place, []);
+    assert.deepEqual(r.calls.emit, ['cthulhu_lost']);
+    // The normal fight never moves the player.
+    const f = lostWorld({ noLost: true, globals: { v_turned: true } });
+    f.fight.tick(); f.run(20000);
+    assert.deepEqual(f.calls.place, []);
+});
+
+test('placeHeldPlayer: sprite and body together, facing up, whole pixels; refused onto another solid body', () => {
+    const body = (x, y, w, h, o = {}) => ({ x, y, width: w, height: h, enable: true, checkCollision: { none: false }, ...o });
+    const mk = () => {
+        const p = { x: 300, y: 290, direction: 'down', played: [], scene: { anims: { exists: (k) => k === 'idle-up' } } };
+        p.anims = { play: (k) => p.played.push(k) };
+        p.body = body(290, 310, 20, 12, {
+            reset(x, y) { p.x = x; p.y = y; this.x = x - 10; this.y = y + 20; },
+            updateFromGameObject() { this.position = { x: this.x, y: this.y }; },
+            prev: { copy() {} }, prevFrame: { copy() {} }
+        });
+        return p;
+    };
+    let p = mk();
+    assert.equal(placeHeldPlayer(p, 256.4, 191.6, [p.body]), true, 'its own body does not block');
+    assert.deepEqual([p.x, p.y, p.direction, p.lastDirection, p.played], [256, 192, 'up', 'up', ['idle-up']]);
+    // A body where the player's feet would land blocks; one beside it, a disabled one or a non-colliding one does not.
+    p = mk();
+    assert.equal(placeHeldPlayer(p, 256, 192, [body(250, 210, 10, 10)]), false);
+    assert.deepEqual([p.x, p.y, p.direction], [300, 290, 'down'], 'not moved');
+    p = mk();
+    assert.equal(placeHeldPlayer(p, 256, 192, [body(200, 210, 10, 10), body(250, 210, 10, 10, { enable: false }), body(250, 210, 10, 10, { checkCollision: { none: true } })]), true);
+    assert.equal(placeHeldPlayer(null, 1, 1), false);
+    assert.equal(placeHeldPlayer(mk(), NaN, 1), false);
+});
+
+test('playerSolids: the other side of each colliding collider (sprites, groups, lists); overlap-only ones and the player skipped', () => {
+    const b = (n) => ({ body: { n } });
+    const player = { body: { n: 'me' } };
+    const group = { getChildren: () => [b('g1'), b('g2')] };
+    const colliders = [
+        { object1: player, object2: b('prop') }, { object1: group, object2: player }, { object1: player, object2: [b('l1'), player] },
+        { object1: player, object2: b('zone'), overlapOnly: true }, { object1: b('x'), object2: b('y') }
+    ];
+    const scene = { physics: { world: { colliders: { getActive: () => colliders } } } };
+    assert.deepEqual(playerSolids(scene, player).map((o) => o.n), ['prop', 'g1', 'g2', 'l1']);
+    assert.deepEqual(playerSolids(null, player), []);
+});
+
+test('env.placeHeld: moves the held player when the spot is free; refuses when it is taken, or they are seated or knocked out', () => {
+    const saved = globalThis.window;
+    const mk = () => {
+        const p = { x: 300, y: 290, scene: { anims: { exists: () => false } } };
+        p.body = { x: 290, y: 310, width: 20, height: 12, enable: true, reset(x, y) { p.x = x; p.y = y; this.x = x - 10; this.y = y + 20; } };
+        return p;
+    };
+    const run = ({ seated = false, ko = false, solid = null } = {}) => {
+        const p = mk(); p.isSeated = seated;
+        const depth = [];
+        globalThis.window = { player: p, playerHealth: { isKO: () => ko }, updatePlayerDepth: (x, y) => depth.push([x, y]) };
+        const colliders = solid ? [{ object1: p, object2: { body: solid } }] : [];
+        const env = defaultEnv({ physics: { world: { colliders: { getActive: () => colliders } } } });
+        return { moved: env.placeHeld(256, 192), at: [p.x, p.y], depth };
+    };
+    try {
+        assert.deepEqual(run(), { moved: true, at: [256, 192], depth: [[256, 192]] }, 'free: moved, depth follows');
+        const taken = { x: 250, y: 210, width: 10, height: 10, enable: true };
+        assert.deepEqual(run({ solid: taken }), { moved: false, at: [300, 290], depth: [] }, 'spot taken');
+        assert.deepEqual(run({ seated: true }), { moved: false, at: [300, 290], depth: [] }, 'seated');
+        assert.deepEqual(run({ ko: true }), { moved: false, at: [300, 290], depth: [] }, 'knocked out');
+        globalThis.window = {};
+        assert.equal(defaultEnv(null).placeHeld(1, 1), false, 'no player');
+    } finally { globalThis.window = saved; }
+});
+
 test('lost: reduced motion has no shake at all; the framing is the same', () => {
     const w = lostWorld({ reduced: true });
     w.start(); w.fight.tick();
@@ -1244,14 +1378,14 @@ test('lost: reduced motion has no shake at all; the framing is the same', () => 
 });
 
 test('lost: leaving the room partway drops a held walk; the view puts the camera back', () => {
-    for (const leaveAt of [3000, 12000 + 5000]) {
+    for (const leaveAt of [3000, 12000 + 3000]) {
         const w = lostWorld();
         w.start(); w.fight.tick();
         w.run(leaveAt);
         w.room('elsewhere'); w.run(100);
         assert.equal(w.calls.cancel.length, 1, `left at ${leaveAt}`);
         assert.equal(w.calls.view.filter(([k]) => k === 'setVisible').at(-1)[1], false);
-        w.room(ROOM); w.run(LOST_AFTER_RISE + 200);
+        w.room(ROOM); w.run(LOST_REPLAY + 200);
         assert.deepEqual(w.calls.view.filter(([k]) => k === 'wheelFraming').map(([, on]) => on), [true, true, false], 'framed again on return');
         assert.equal(w.calls.cancel.length, 2);
     }
@@ -1344,4 +1478,71 @@ test('test_cthulhu_fight can be played both ways, and the fight is set up as bef
         assert.deepEqual(cards[0].closingCard, cards[1].closingCard);
         assert.ok(cards[1].condition.includes('!window.breakEscapeConfig?.missionConcludedAt'), 'a concluded load shows it once');
     }
+});
+
+// ---- SEA2: the streaming sea follows the real run-up -------------------------------------------------------------
+
+test('full ahead: the view gets the run-up\'s start and length on the fight clock; hit or miss lands on the clock of runUp(false); log times as before', () => {
+    for (const into of [S.HIGH, S.SINKING]) {
+        const w = onDeck();
+        if (into !== S.HIGH) w.until(into);
+        const at = w.fight.now();   // the fight clock (paused time taken out)
+        assert.equal(w.fight.onFullAhead(), true);
+        const on = w.calls.view.filter(([k, v]) => k === 'runUp' && v === true);
+        assert.deepEqual(on.at(-1), ['runUp', true, { at, ms: FIGHT_DEFAULTS.ms.runUp }], `${into}: start and length`);
+        const runup = w.fight.log().find((e) => e.what === 'runup');
+        assert.equal(runup.t, at, 'the log\'s run-up time is the press');
+        w.run(FIGHT_DEFAULTS.ms.runUp + 100);
+        const i = w.calls.view.findLastIndex(([k, v]) => k === 'runUp' && v === false);
+        assert.ok(i >= 0, 'runUp(false) at the ram');
+        const next = w.calls.view.slice(i + 1).find(([k]) => k === 'hit' || k === 'miss');
+        assert.ok(next, `${into}: a hit or a miss follows it`);
+        const res = w.fight.log().find((e) => e.what === 'hit' || e.what === 'miss');
+        assert.ok(res.t - at >= FIGHT_DEFAULTS.ms.runUp && res.t - at < FIGHT_DEFAULTS.ms.runUp + 60, `resolved after the run-up (${res.t - at} ms)`);
+    }
+});
+
+// SEA4 step 3: the streaming sea in the lost ram. A view that stamps each call with the fight clock.
+function stampedView() {
+    const calls = [], at = { now: () => 0 };
+    return { calls, at, view: new Proxy({}, { get: (_, k) => (...a) => calls.push([k, at.now(), ...a]) }) };
+}
+
+test('lost ram: the sea runs up once, from the run-up step, then stops with the hit on the same clock time; the replay runs none before its own run-up', () => {
+    const v = stampedView();
+    const w = lostWorld({ view: v.view });
+    v.at.now = () => w.fight.now();   // the fight clock (stands under a cover)
+    w.start(); w.fight.tick();
+    w.run(12000 + LOST_AFTER_RISE + 200);
+    const step = (k) => w.fight.log().find((e) => e.what === 'lost' && e.step === k).t;
+    const sea = v.calls.filter(([k]) => k === 'runUp' || k === 'hit').map(([k, t, ...a]) => [k, t, ...a]);
+    assert.deepEqual(sea, [
+        ['runUp', step('runup'), true, { at: step('runup'), ms: FIGHT_DEFAULTS.ms.runUp }],
+        ['runUp', step('recoil'), false],
+        ['hit', step('recoil'), 1]
+    ]);
+    // A reload in the run-up: a fresh view, him already up, then its own run-up.
+    const w1 = lostWorld();
+    w1.start(); w1.fight.tick(); w1.run(12000 + 3000);
+    const v2 = stampedView();
+    const r = lostWorld({ globals: { ...w1.g, v_turned: true }, view: v2.view });
+    v2.at.now = () => r.fight.now();
+    r.fight.tick();
+    r.run(LOST_REPLAY + 100);
+    const runupAt = r.fight.log().find((e) => e.what === 'lost' && e.step === 'runup').t;
+    const ons = v2.calls.filter(([k, , on]) => k === 'runUp' && on === true);
+    assert.equal(ons.length, 1, 'one run-up');
+    assert.equal(ons[0][1], runupAt, 'no runUp(true) before the replay\'s own run-up');
+    assert.deepEqual(r.steps(), ['up', 'runup', 'recoil', 'standing']);
+});
+
+test('lost ram: the view gets the run-up step\'s start and length on the fight clock', () => {
+    const w = lostWorld();
+    w.start(); w.fight.tick();
+    w.run(12000 + LOST_AFTER_RISE + 200);
+    const step = w.fight.log().find((e) => e.what === 'lost' && e.step === 'runup');
+    const on = w.calls.view.filter(([k, v]) => k === 'runUp' && v === true);
+    assert.deepEqual(on, [['runUp', true, { at: step.t, ms: FIGHT_DEFAULTS.ms.runUp }]]);
+    const i = w.calls.view.findIndex(([k, v]) => k === 'runUp' && v === false);
+    assert.equal(w.calls.view[i + 1][0], 'hit', 'the hit straight after runUp(false)');
 });

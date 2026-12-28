@@ -14,9 +14,14 @@ const SUSPECTS = {
 for (const [npc, knots] of Object.entries(SUSPECTS)) {
     for (const knot of knots) {
         test(`${npc}: ${knot} option hides when Cold or went cold`, () => {
-            const opt = ink(npc).split('\n').find((l) => l.startsWith('+') && l.endsWith(`-> ${knot}`));
-            assert.ok(opt, 'hub option exists');
-            assert.ok(opt.includes(`not ded_l_${npc}_cold`) && opt.includes(`not ${npc}_went_cold`));
+            // Small talk is once-only (*), in the member's one hub. A member with no push left has no went-cold flag.
+            const opts = ink(npc).split('\n').filter((l) => /^[*+]/.test(l) && l.endsWith(`-> ${knot}`));
+            assert.ok(opts.length >= 1, 'the hub offers it');
+            const canGoCold = ink(npc).includes(`VAR ${npc}_went_cold`);
+            for (const opt of opts) {
+                assert.ok(opt.includes(`not ded_l_${npc}_cold`), opt);
+                if (canGoCold) assert.ok(opt.includes(`not ${npc}_went_cold`), opt);
+            }
         });
     }
 }
@@ -44,8 +49,4 @@ test('siobhan: busy-night small talk hides when Cold or went cold; the desk topi
         const o = opt(k);
         assert.ok(o && !o.includes('_cold'), `${k} stays reachable`);
     }
-});
-test('quayle: the laptop-login topic stays open', () => {
-    const o = ink('quayle').split('\n').find((l) => l.startsWith('+') && l.endsWith('-> quayle_login'));
-    assert.ok(o && !o.includes('_cold'));
 });

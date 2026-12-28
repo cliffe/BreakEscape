@@ -1,0 +1,12 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"hargreaves, topic mode: the story mark, greyed until found, then talked through once"},
+ {"talk":"hargreaves","knot":"hub","picks":[]},
+ {"said":["[choice] About something you found"],"notSaid":["[choice] I could tell where your photo"]},
+ {"set":{"tc_mark_ded_l_hargreaves":true}},
+ {"talk":"hargreaves","knot":"hub","picks":["where your photo was taken"]},
+ {"said":["only posted it because the door looked so creepy","check what's behind me before I post"]},
+ {"talk":"hargreaves","knot":"hub","reload":"page","picks":[]},
+ {"notSaid":["[choice] I could tell where your photo","[choice] About something you found"]},
+ {"maxRun":9}
+]}

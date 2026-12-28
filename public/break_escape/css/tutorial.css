@@ -494,8 +494,8 @@
     display: none;
 }
 
-/* Compact strip (BL1): on a phone (hud-lanes' isCompactViewport, toggled by the manager) the
-   panel was 736x346 of an 844x390 screen and took the taps it asked for. Here it is a strip at
+/* Compact strip (BL1), on every screen (the manager sets the class): the full panel covered the
+   player and the people nearby, and on a phone took the taps it asked for. Here it is a strip at
    the top edge (the foot for the Objectives step) with the step and one short line, and Continue
    and Skip at 44px. Only the strip takes taps; the room, the player, the inventory, the combat
    buttons and the objectives stay clear for the step that needs them. */
@@ -592,6 +592,34 @@
 .tutorial-overlay.tutorial-compact .tutorial-next {
     grid-area: next;
     font-size: 8px;
+}
+
+/* A computer, in the room: the bottom left corner, above the hearts and the tray. The camera keeps the
+   player in the middle, the objectives and menu are along the top, toasts and captions are to the right.
+   Larger text, with the line at full width (areas shared with a phone held upright, below). */
+@media (min-width: 1001px) and (min-height: 561px) {
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-panel {
+        top: auto;
+        bottom: 112px;
+        left: 8px;
+        width: 560px;
+        transform: none;
+        animation: none;
+        row-gap: 4px;
+        grid-template-areas: "prog next skip" "short short short";
+    }
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-short,
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-ready {
+        font-size: 24px;
+    }
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-next {
+        font-size: 16px;
+    }
+    /* The caption of what the player stands by (hud.css) moves into the space right of the box (8 + 560px) */
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-panel) #hud-info-label {
+        left: calc((568px + 100vw / var(--hud-zoom, 1)) / 2);
+        max-width: min(720px, calc(100vw / var(--hud-zoom, 1) - 592px));
+    }
 }
 
 /* Phone portrait: the line gets the full width, the buttons share the top row with the step */

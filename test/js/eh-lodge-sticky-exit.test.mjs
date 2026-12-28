@@ -1,4 +1,4 @@
-// eh_lodge staff chats: most choices are once-only (`*`) and a few stay sticky (`+`).
+// eh_lodge chats: most choices are once-only (`*`) and a few stay sticky (`+`).
 // For each story, play from start picking every choice not yet picked until only
 // repeats are left, asserting every stop offers a choice or ends, and that the last
 // menu still has a way out (a choice whose reply closes the chat, or the story ends).
@@ -14,7 +14,8 @@ import { createRequire } from 'node:module';
 const here = dirname(fileURLToPath(import.meta.url));
 const { Story } = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));
 const inkDir = join(here, '../../scenarios/eh_lodge/ink');
-const STORIES = ['ded_l_barman', 'ded_l_secretary', 'ded_l_steward'];
+const STORIES = ['ded_l_barman', 'ded_l_eddie', 'ded_l_hargreaves', 'ded_l_menon', 'ded_l_netmender', 'ded_l_oduya',
+    'ded_l_quayle', 'ded_l_secretary', 'ded_l_steward', 'ded_l_tide_caller', 'ded_l_wrona', 'tide_sleeper'];
 
 function load(name) {
     const story = new Story(readFileSync(join(inkDir, `${name}.json`), 'utf8').replace(/^\uFEFF/, ''));

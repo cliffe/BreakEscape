@@ -1,0 +1,88 @@
+{
+ "steps": [
+  {
+   "note": "clue-topic mode: Gwen gives the store note, the chest note and the lectern key, each once; the choice goes once all three are out"
+  },
+  {
+   "set": {
+    "lodge_topic_mode": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": [
+    "help me open",
+    "Never mind"
+   ]
+  },
+  {
+   "said": [
+    "What needs opening, love?",
+    "[choice] The collection store.",
+    "[choice] The robing chest in the vestry.",
+    "[choice] The lectern cupboard.",
+    "[choice-tag] kind:ask"
+   ]
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "help me open",
+    "collection store"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "store code on a slip"
+   ]
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "help me open",
+    "robing chest"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "chest code's on this card"
+   ],
+   "notSaid": [
+    "[choice] The collection store."
+   ]
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "help me open",
+    "lectern"
+   ],
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Here's the lectern key"
+   ]
+  },
+  {
+   "talk": "steward",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "help me open"
+   ],
+   "said": [
+    "Anything in lost property?",
+    "I'll let you get on."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

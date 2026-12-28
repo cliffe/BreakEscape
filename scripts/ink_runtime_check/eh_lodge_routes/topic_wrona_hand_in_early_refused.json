@@ -1,0 +1,10 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"wrona, topic mode: the hand-in is offered but the server refuses (relic not held): he says so, repeats the request, and the choice stays"},
+ {"set":{"pq_ded_l_wrona_wants":"int_diving","pq_ded_l_wrona_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_wrona_refused":"item not held"}}},
+ {"talk":"wrona","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","do not have it on you","faceplate off an old brass diving helmet","[choice] I've found what you asked for."],"notSaid":["It takes me back","harbour lamp","sea steps"]},
+ {"expect":{"pq_ded_l_wrona_handed":false}},
+ {"maxRun":9}
+]}

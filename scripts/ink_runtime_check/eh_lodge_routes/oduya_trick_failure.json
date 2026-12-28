@@ -38,14 +38,13 @@
   },
   {
    "noFacts": [
-    "lodge_oduya_o"
+    "lodge_ask_ded_l_oduya"
    ]
   },
   {
    "expect": {
     "oduya_trick_done": true,
-    "oduya_trick_won": false,
-    "se_intel_lodge_oduya_o": false
+    "oduya_trick_won": false
    }
   },
   {

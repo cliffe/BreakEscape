@@ -128,9 +128,11 @@ test('planRun: full before the basics are settled; then prompt, resume or none p
     assert.equal(cb.planRun(win, cfg, false), 'resume', 'mid-steps reload before the basics');
     cb.markDone(win);
     assert.equal(cb.planRun(win, cfg, true), 'none');
+    assert.equal(cb.planRun(win, cfg, false), 'resume', 'a reload in the basics after the casebook steps does not ask again');
     reset();
     cb.markDeclined(win);
     assert.equal(cb.planRun(win, cfg, true), 'none');
+    assert.equal(cb.planRun(win, cfg, false), 'full', 'never started: the usual question');
 });
 
 // ---------------------------------------------------------------- the tracker and the steps
@@ -556,6 +558,26 @@ test('on a phone the key counts only once its sheet is open, even before the boa
     narrowBoard(true);
     assert.equal(cb.keyVisible(win), true);
     document.body.classList.remove('hud-compact');
+});
+
+test('the book has its key behind the Key tab at every size: it counts once open, and the tab is the target until then', () => {
+    reset();
+    openCasebook();
+    const book = (open) => { boardHost().innerHTML = `<div class="ded-icons ded-book"><button data-control="key-sheet" aria-expanded="${open}">Key</button></div>`; };
+    book(false);
+    assert.equal(cb.keyVisible(win), false);
+    assert.equal(cb.targetFor('key', win)?.dataset.control, 'key-sheet');
+    book(true);
+    assert.equal(cb.keyVisible(win), true);
+    assert.equal(cb.targetFor('key', win), null);
+});
+
+test("a scenario's own key-step objective is kept on the book, unless it gives one for the book", () => {
+    const key = (step) => cb.casebookConfig({ tutorial: { casebook: { steps: { key: step } } } }).words.key;
+    assert.equal(key({}).objectiveBook, cb.DEFAULT_WORDS.key.objectiveBook);
+    assert.equal(key({ title: 'The signs' }).objectiveBook, cb.DEFAULT_WORDS.key.objectiveBook);
+    assert.equal(key({ objective: 'Read the signs.' }).objectiveBook, undefined);
+    assert.equal(key({ objective: 'Read the signs.', objectiveBook: 'Open the tab.' }).objectiveBook, 'Open the tab.');
 });
 
 test('a key sheet counts as it opens, however soon it is shut; not once the steps are settled', () => {

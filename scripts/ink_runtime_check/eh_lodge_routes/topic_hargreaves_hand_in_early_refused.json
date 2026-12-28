@@ -1,0 +1,10 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"hargreaves, topic mode: the hand-in is offered but the server refuses (relic not held): they say so, repeat the request, and the choice stays"},
+ {"set":{"pq_ded_l_hargreaves_wants":"int_diving","pq_ded_l_hargreaves_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_hargreaves_refused":"item not held"}}},
+ {"talk":"hargreaves","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","you haven't got it on you","faceplate off a brass diving helmet","[choice] I've found what you asked for."],"notSaid":["my slides are saved","take my tote key"]},
+ {"expect":{"pq_ded_l_hargreaves_handed":false}},
+ {"maxRun":9}
+]}

@@ -43,7 +43,7 @@
  * load with startedGlobal but not doneGlobal plays it again without the rise; a load with doneGlobal does nothing, so
  * the mission also needs a game_loaded mapping on doneGlobal. Callout keys (lost.callouts): run_up, hit, standing.
  */
-import { BEAT3 } from './cthulhu-scenery.js';
+import { BEAT3, SCENERY } from './cthulhu-scenery.js';
 
 export const FIGHT_DEFAULTS = Object.freeze({
     room: null,
@@ -91,6 +91,8 @@ export const STATES = Object.freeze({
 });
 /** The lost ram's steps after the rise: he surfaces and rises, the run-up, the hit and recoil, then he stands. */
 const LOST_STEPS = ['flat', 'surfacing', 'rising', 'runup', 'recoil', 'standing'];
+/** Straight after its own rise (which ends with him up): he stays up, then the run-up, the hit, and he stands. */
+const LOST_STEPS_RISEN = ['up', 'runup', 'recoil', 'standing'];
 const S = STATES;
 /** States in which the cycle runs (the wheel works, the button can show). */
 const CYCLE = new Set([S.FLAT, S.SURFACING, S.HIGH, S.SINKING, S.LOW, S.RISING, S.RECOIL]);
@@ -260,9 +262,55 @@ export function isCovered(w = typeof window !== 'undefined' ? window : {}, doc =
     return null;
 }
 
+/**
+ * The lost ram only: stands the held player with their y at (x, y), sprite and arcade body together, facing up at him,
+ * unless their body there would overlap one of `solids` (the bodies the player collides with: props, people, walls).
+ * Returns whether they moved. Whole pixels.
+ */
+export function placeHeldPlayer(p, x, y, solids = []) {
+    if (!p || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const tx = Math.round(x), ty = Math.round(y), b = p.body;
+    if (b) {
+        const l = b.x + tx - p.x, t = b.y + ty - p.y, r = l + b.width, bt = t + b.height;
+        for (const o of solids) {
+            if (!o || o === b || o.enable === false || o.checkCollision?.none === true) continue;
+            if (o.x < r && o.x + o.width > l && o.y < bt && o.y + o.height > t) return false;
+        }
+    }
+    if (typeof b?.reset === 'function') {
+        b.reset(tx, ty);   // Phaser 3.60 leaves the body offset out until the next step: re-sync as seating.js does
+        if (typeof b.updateFromGameObject === 'function') {
+            b.updateFromGameObject(); b.prev?.copy?.(b.position); b.prevFrame?.copy?.(b.position); b.updateCenter?.();
+        }
+    } else if (typeof p.setPosition === 'function') p.setPosition(tx, ty);
+    else { p.x = tx; p.y = ty; }
+    p.direction = 'up'; p.lastDirection = 'up';
+    try { if (p.scene?.anims?.exists?.('idle-up')) p.anims?.play?.('idle-up', true); } catch (e) { /* the facing only */ }
+    return true;
+}
+
+/** The bodies the player collides with (not overlap-only): each collider's other side, a sprite, a group or a list. */
+export function playerSolids(scene, player) {
+    const out = [];
+    const add = (o) => {
+        if (!o || o === player) return;
+        if (Array.isArray(o)) { o.forEach(add); return; }
+        if (typeof o.getChildren === 'function') { o.getChildren().forEach(add); return; }
+        if (o.body) out.push(o.body);
+    };
+    try {
+        for (const c of scene?.physics?.world?.colliders?.getActive?.() || []) {
+            if (c.overlapOnly) continue;
+            if (c.object1 === player) add(c.object2); else if (c.object2 === player) add(c.object1);
+        }
+    } catch (e) { /* none */ }
+    return out;
+}
+
 // ---- runtime -----------------------------------------------------------------------------------------------------
 
-function defaultEnv(scene) {
+/** The live game's side of the fight (exported for tests). */
+export function defaultEnv(scene) {
     const w = typeof window !== 'undefined' ? window : {};
     return {
         scene,
@@ -295,6 +343,15 @@ function defaultEnv(scene) {
         shake: () => {},
         // Drops a walk tapped while the player was held, and its use on arrival (the lost ram's release only).
         cancelWalk: () => { try { w.cancelClickToMove?.(); w.__clearPendingTapUse?.(); } catch (e) { /* none */ } },
+        // The lost ram only, under the rise picture: the held player to the wheel's spot (false: the spot is taken, or
+        // they are seated or knocked out, when a move would fight the seat or the KO pose).
+        placeHeld: (x, y) => {
+            const p = w.player;
+            if (!p || p.isSeated === true || w.playerHealth?.isKO?.() === true) return false;
+            if (!placeHeldPlayer(p, x, y, playerSolids(scene, p))) return false;
+            try { w.updatePlayerDepth?.(p.x, p.y); } catch (e) { /* depth follows on the next walk */ }
+            return true;
+        },
         onScreen: () => true,
         ui: null,
         view: null
@@ -352,7 +409,8 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     const endingSaid = new Set();   // ending lines already said: a replayed ending stays quiet
     let mode = null;        // 'fight' or 'lost': the first to start wins
     let lostRise = false;   // the lost ram's rise is still to play (only when its start event came on this page)
-    let lostIdx = 0;        // the lost ram's step (LOST_STEPS)
+    let lostIdx = 0;        // the lost ram's step (in lostSteps)
+    let lostSteps = LOST_STEPS;   // LOST_STEPS_RISEN straight after the lost ram's own rise
     let lostEnded = false;
 
     const say = (key, extra, from = cfg.callouts) => {
@@ -464,7 +522,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     const endRise = () => {
         try { ui.riseOverlay(false); } catch (e) { /* none */ }
         view?.rise?.(null);
-        if (mode === 'lost') { height = 0; lostStep(0); return; }   // the lost ram keeps the player held
+        if (mode === 'lost') {   // the lost ram keeps the player held; one rise: he is already up when the deck shows
+            height = cfg.heights.high; view?.setHeight?.(height);   // now, or the room draws no rows for a frame
+            lostSteps = LOST_STEPS_RISEN; lostStep(0); return;
+        }
         env.hold(false);
         height = 0;
         firstHigh = false;   // after the rise the normal high follows
@@ -503,21 +564,34 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         if (lostRise) {
             lostRise = false;   // seen once: back in the room or after a reload it starts on the deck
             try { ui.riseOverlay(true); } catch (e) { /* none */ }
-            view?.rise?.(0);
+            // The rise picture covers the whole view from this frame: the held player is stood at the wheel under it,
+            // facing him, so the player and his eyes both fit (a tap or reduced motion changes nothing; a taken spot
+            // leaves them where they are). No picture, no move.
+            if (view?.rise?.(0, true) === true) placeAtWheel();
             enter(S.RISE, cfg.ms.rise);
             return;
         }
+        // No rise on this page (a reload, back in the room): he is already up when the deck shows, as after the rise.
+        height = cfg.heights.high; view?.setHeight?.(height);
+        lostSteps = LOST_STEPS_RISEN;
         lostStep(0);
+    };
+
+    const placeAtWheel = () => {
+        const r = env.roomInfo?.(cfg.room);
+        if (!r) return;
+        const moved = env.placeHeld?.(r.x + (cfg.pictureX ?? 256), r.y + SCENERY.framing.wheelPlayerY) === true;
+        log.push({ t: now(), what: 'lost_place', moved });
     };
 
     const lostStep = (i) => {
         lostIdx = i;
-        const k = LOST_STEPS[i];
-        const ms = { flat: cfg.ms.flat, surfacing: cfg.ms.surfacing, rising: cfg.ms.rising, runup: cfg.ms.runUp, recoil: cfg.ms.recoil, standing: L.ms.standing }[k];
+        const k = lostSteps[i];
+        const ms = { up: cfg.ms.rising, flat: cfg.ms.flat, surfacing: cfg.ms.surfacing, rising: cfg.ms.rising, runup: cfg.ms.runUp, recoil: cfg.ms.recoil, standing: L.ms.standing }[k];
         state = S.LOST; stateAt = now(); stateMs = ms; hFrom = height;
         log.push({ t: stateAt, what: 'lost', step: k });
         view?.setState?.(lostLook());
-        if (k === 'runup') { sound('roar'); if (!reduced()) env.shake(2, ms); view?.runUp?.(true); say('run_up', undefined, L.callouts); }
+        if (k === 'runup') { sound('roar'); if (!reduced()) env.shake(2, ms); view?.runUp?.(true, { at: stateAt, ms }); say('run_up', undefined, L.callouts); }
         if (k === 'recoil') {
             view?.runUp?.(false); sound('hit'); view?.hit?.(1); view?.recoil?.();
             if (!reduced()) env.shake(3, 250, true);   // the jolt of the hit, over the end of the run-up's shake
@@ -525,8 +599,8 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         }
         if (k === 'standing') { sound('groan'); say('standing', undefined, L.callouts); }
     };
-    /** The state the view draws for the lost ram's step: he is high in the run-up and once he stands. */
-    const lostLook = () => { const k = LOST_STEPS[lostIdx]; return k === 'runup' || k === 'standing' ? S.HIGH : k; };
+    /** The state the view draws for the lost ram's step: he is high after his rise, in the run-up and once he stands. */
+    const lostLook = () => { const k = lostSteps[lostIdx]; return k === 'up' || k === 'runup' || k === 'standing' ? S.HIGH : k; };
 
     const finishLost = () => {
         state = S.LOST_DONE;
@@ -589,7 +663,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         if (from === S.SINKING || from === S.LOW) { for (const s of slams) view?.slamCancel?.(s); slams = []; }
         sound('roar');
         if (!reduced()) env.shake(2, ms);
-        view?.runUp?.(true);
+        view?.runUp?.(true, { at: runUp.at, ms });   // the streaming sea follows the real run-up, on the fight clock
         log.push({ t: now(), what: 'runup', state, ms, cued: runUp.cued });
         return true;
     };
@@ -741,7 +815,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
             if (wait) return;
             if (t0 - stateAt >= stateMs) {
                 height = heightNow(stateMs, lostLook());
-                if (lostIdx + 1 >= LOST_STEPS.length) { finishLost(); return; }
+                if (lostIdx + 1 >= lostSteps.length) { finishLost(); return; }
                 lostStep(lostIdx + 1);
             }
             height = heightNow(now() - stateAt, lostLook());
@@ -776,7 +850,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
         const t = t0 - stateAt;
         if (state === S.RISE) {
-            view?.rise?.(stateMs > 0 ? Math.min(1, t / stateMs) : 1);
+            view?.rise?.(stateMs > 0 ? Math.min(1, t / stateMs) : 1, mode === 'lost');   // the lost ram's rise ends up
             if (t >= stateMs) endRise();
             return;
         }
@@ -839,12 +913,13 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
 
     /**
      * The page parts that follow the state: on short views the item tray moves aside while the fight or ending is on;
-     * the bottom HUD fades out for the ending's beats and back in with the calm view (or on leaving the room).
+     * the bottom HUD fades out for the ending's beats and back in with the calm view (or on leaving the room); in the
+     * lost ram the objectives bar fades with it (lost).
      */
     const syncUi = () => {
         const here = shown && env.room() === cfg.room;
         const fightOn = here && state !== S.IDLE && state !== S.DOWN && state !== S.KO && state !== S.LOST_DONE && !env.isKO();
-        ui?.sync?.({ fight: fightOn, ending: here && (state === S.ENDING || state === S.LOST) });
+        ui?.sync?.({ fight: fightOn, ending: here && (state === S.ENDING || state === S.LOST), lost: here && state === S.LOST });
     };
 
     const tick = () => {

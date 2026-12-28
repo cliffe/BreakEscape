@@ -1,0 +1,10 @@
+{"globals":{"lodge_topic_mode": true},
+ "steps":[
+ {"note": "kwame, topic mode: below the price it is a push in whisky words, and a lost push closes it"},
+ {"set": {"lodge_bar_tabs_read": true, "ded_l_barman_influence": 0, "lodge_push_barman_trick": 100}},
+ {"talk": "barman", "knot": "kwame_glasses", "picks": ["I owe Ravi a whisky", "Try anyway"]},
+ {"said": ["Whisky, for Ravi?", "Members' habits stay behind this bar"], "notSaid": ["in Ravi's bag"]},
+ {"noFacts": ["lodge_ask_ded_l_menon"]},
+ {"expect": {"barman_trick_done": true}},
+ {"maxRun": 9}
+]}

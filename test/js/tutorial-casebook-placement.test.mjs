@@ -79,6 +79,18 @@ for (const [w, h] of [[667, 375], [844, 390]]) {
     }
 }
 
+test('opening the casebook: the strip takes the foot, not dodging the tray button now behind the scene', () => {
+    let over = false;
+    const s = setup(1366, 768, rect(600, 700, 64, 64));
+    win.tutorialCasebook = { inTutorialScene: () => over };
+    const step = { casebookStep: 'review', target: () => (over ? null : s.target) };
+    const tick = () => { s.t.updateCasebookLayer(step); s.t.updateHighlight(step); };
+    tick(); tick();
+    over = true;
+    for (let i = 0; i < 3; i++) { tick(); assert.equal(s.overlay.dataset.place, 'bottom', `tick ${i}`); }
+    s.t.removeKeyHandler();
+});
+
 test('a card clear of both is left where the HUD put it; the run\'s end releases a moved one', () => {
     const s = setup(844, 390, rect(400, 180, 40, 40), { over: true, card: true });
     s.tick();

@@ -1,0 +1,10 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"menon, topic mode: the hand-in is offered but the server refuses (relic not held): he says so, repeats the request, and the choice stays"},
+ {"set":{"pq_ded_l_menon_wants":"int_diving","pq_ded_l_menon_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_menon_refused":"item not held"}}},
+ {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","got it on you","brass faceplate off an old diving helmet","[choice] I've found what you asked for."],"notSaid":["going on the big screen","flight case"]},
+ {"expect":{"pq_ded_l_menon_handed":false}},
+ {"maxRun":9}
+]}

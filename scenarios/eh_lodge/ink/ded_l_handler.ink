@@ -4,28 +4,29 @@
 // An opening-room NPC for DL8: he grants no fact and gives no code. Draft lines (slice 9 rewrites and voices them).
 // - brief_call: the call that rings on load (timedConversation, untilAnswered, callback on a miss). The hook first
 //   (a callback or a slow answer prefixes it, it adds no line), who you are, the five and the case board, errands,
-//   what beating a cultist does, the tide (how to accuse is the casebook's notesHow, said once). Ends #exit_conversation then -> DONE; never reaches the hub.
+//   what beating a cultist does, the tide (how to accuse is the casebook's notesHow, and the hub's accuse_how). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set eh_briefing_done.
-// - hub: the safe choice first; "Go below" last once a way is open, and the handler asks before the rite starts; "Report in" once any member has been handed in or revealed (both public acts, so the
-//   menu leaks nothing); "How does the tide work?" (the gauge's marks and what moves it) until pq_finale; "Go below" only under pq_seal, pq_last_bell or pq_wrong_ko_finale (also last on the kit menu, where a thread may be left). Once pq_finale is set the
-//   menu is gone: one line, then the thread ends.
-// - Report in: #report_in: then a three-way branch (line down, all unmasked, keep at it). "All unmasked" bumps rite_call.
+// - hub: the safe choice first; "The tide?" (the gauge's marks and what moves it) until pq_finale; "Go below" last
+//   (also last on the kit menu, where a thread may be left), shown once any member is public (any_public, a public act,
+//   so the menu leaks nothing) or a way is open (way_open). It asks the same question every time and never checks who
+//   is left. Yes with a way open bumps rite_call; yes with none open asks the lodge for last bell early (pq_last_bell,
+//   whose trigger opens the rite). Once pq_finale is set the menu is gone: one line, then the thread ends.
 // - The seal and the last bell open the rite themselves (scenario triggers, open_rite auto) and send a text from this
 //   contact; Go below reopens the rite after its X (rite_call + 1; the open_rite trigger is not onceOnly).
 // - Tool knots (tool_*) and circle_warned are also entry knots for eventMappings on this phone
 //   (L4 wiring: lodge_taught_<topic>, lodge_vestry_print, eh_circle_warned); each reads pq_finale first.
-// - old_case: every entry knot but the call goes here first in a case started before the quests. Report in can't work there
+// - old_case: every entry knot but the call goes here first in a case started before the quests. Go below can't work there
 //   (the server has no quests for it), so the thread says what to do instead.
 VAR eh_briefing_done = false // The whole briefing heard (the call ran to its end). The clocks run from lodge_evening_started.
 VAR lodge_evening_started = false // Synced scenario global: the clocks are running (a call back can come long after)
 VAR lodge_brief_cut = false // Synced scenario global: the opening call was hung up before its end (t_lodge_evening_hung_up)
-VAR pq_report_failed = false
-VAR pq_all_revealed = false
 VAR pq_finale = false
 VAR lodge_fed = false // Server-written at the stamp (accusation.finaleGlobals: fed)
 VAR pq_seal = false
 VAR pq_last_bell = false
 VAR pq_wrong_ko_finale = false
+VAR doom_threshold_rite = false // Synced scenario global: the full tide has opened the rite
+VAR handler_below_told = false // Handler-local: the one line that says Go below is on the menu, said once a game
 // -1 is never seen in a case made since the personal quests: its scenario declares rite_call (0) and the sync fills it in
 // before the first line. A case started before them declares none, so it keeps -1: see is_old_case and old_case.
 VAR rite_call = -1
@@ -68,16 +69,11 @@ VAR lodge_lesson_waiting = false // Synced scenario global
 VAR lodge_lesson_n = 0 // Synced scenario global
 VAR lodge_lesson_who = "" // Synced scenario global
 VAR lodge_lesson_what = "" // Synced scenario global
-VAR lodge_rapport_quayle = false // Synced scenario global
-VAR lodge_rapport_hargreaves = false // Synced scenario global
-VAR handler_rapport_told = false
 VAR lodge_lesson_quiet = false // Synced scenario global: holds back a nudge for a lesson already read
-VAR se_intel_lodge_quayle_b = false // Synced scenario global
-VAR se_intel_lodge_hargreaves_b = false // Synced scenario global
+VAR quayle_show_won = false // Synced scenario global
+VAR tc_open_ded_l_quayle = false // Synced scenario global, server-owned: this member will take questions about the others
 VAR ded_l_quayle_show_refused = false // Synced scenario global
 VAR ded_l_quayle_cold = false // Synced scenario global
-VAR ded_l_hargreaves_show_refused = false // Synced scenario global
-VAR ded_l_hargreaves_cold = false // Synced scenario global
 VAR lodge_inside = false // Synced scenario global
 VAR lodge_turn_on = false // Scenario global, true in every game made since the turn call: an older game hears the rules in the first call
 VAR lodge_turn_heard = false // Synced scenario global: the turn call ran to its end (Father Dagon has been told)
@@ -105,6 +101,17 @@ VAR call_is_callback = false
 
 === function any_public ===
 ~ return pq_ded_l_quayle_handed or pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_menon_handed or pq_ded_l_menon_revealed or pq_ded_l_menon_beaten or pq_ded_l_menon_wronged or pq_ded_l_oduya_handed or pq_ded_l_oduya_revealed or pq_ded_l_oduya_beaten or pq_ded_l_oduya_wronged or pq_ded_l_wrona_handed or pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_handed or pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged
+
+=== function anyone_fought ===
+// The player has accused somebody already, so they know how
+~ return pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_menon_beaten or pq_ded_l_menon_wronged or pq_ded_l_oduya_beaten or pq_ded_l_oduya_wronged or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged
+
+=== function way_open ===
+// A way down is already open: the rite opens with rite_call alone
+~ return pq_seal or pq_last_bell or pq_wrong_ko_finale or doom_threshold_rite
+
+=== function below_offered ===
+~ return any_public() or way_open()
 
 === function lesson_pending() ===
 // Driven by the waiting flag alone (R1 M1), and never in front of anything urgent (R1 B3)
@@ -144,7 +151,7 @@ This case's progress won't carry over. Start over won't help.
 -> understood
 
 = understood
-+ [Understood.]
++ [Understood. #kind:say]
     Good. See you in the new one. #exit_conversation
     -> hub
 
@@ -155,15 +162,16 @@ This case's progress won't carry over. Start over won't help.
 - call_answer_seconds > 10: Took your sweet time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
 - else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open. #complete_task:lodge_answer_handler
 }
-+ [Who opened it?]
-    Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
-+ [Go on.]
++ [Who opened it? #kind:ask]
+    The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
++ [Go on. #kind:say]
 - I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them.
 We've traced what looks like ENTROPY activity to the Athenaeum. One or two of the five members are dealing with them.
 Find out who, and what for. As far as the lodge knows, you're a hopeful new member.
 The staff aren't involved. Leave them out of it.
-Each member has four columns in your casebook: Where, Online, Bag and Mail. Each column has a sign to look for.
-Two of these four signs and a member is in on it. One proves nothing. #delivery: slow, dry
+Each member has five cards in your casebook: where they were when the bell rang, two interests and two belongings.
+What people tell you may not be true. What you find yourself is.
+-> brief_key ->
 // A game made before the turn call (no lodge_turn_on in its scenario) never rings it: the rules it carries are said here, as before
 { not lodge_turn_on:
     What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
@@ -187,6 +195,16 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
 #exit_conversation
 -> DONE
 
+=== brief_key ===
+// The three-line key, after a choice so the call never runs more than nine lines unbroken
++ [How do I tell who's in on it? #kind:ask]
++ [Go on. #kind:say]
+- The key has three lines. Match one and they're in on it.
+One: a pendant of pale gold.
+Two: at the quay steps when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
+Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo. #delivery: slow, dry
+->->
+
 === gun_lines ===
 // The gun warning, said once (lodge_gun_told is set on its last line, so a hang-up before then still gets the text)
 { player_role == "private_eye" and not lodge_gun_told:
@@ -206,7 +224,7 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
 
 === lesson_offer ===
 // The opening lesson offer: the turn call makes it (an old game's first call does)
-+ [Talk me through the first few clues.]
++ [Talk me through the first few clues. #kind:ask]
     ~ lodge_lesson_on = true
     Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
     {
@@ -217,7 +235,7 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
     - else:
         -> lesson_directions ->
     }
-+ [I'll work it out myself.]
++ [I'll work it out myself. #kind:say]
     ~ lodge_lesson_off = true
     ~ lodge_lesson_quiet = true
     #set_global:lodge_lesson_quiet:true
@@ -244,11 +262,11 @@ Two of these four signs and a member is in on it. One proves nothing. #delivery:
     The buyers are a circle who think a sea god, Father Dagon, sleeps under the lodge.
     Tonight's rite is to wake him, and the water rises with him.
 }
-+ [A sea god. Seriously?]
++ [A sea god. Seriously? #kind:ask]
     I've seen the tide gauge. Tonight, I'm taking him seriously.
-+ [What does that change?]
++ [What does that change? #kind:ask]
     Up here, not much. Below, everything.
-- Members will ask you for errands. Run one for the cult and you've helped the rite. Beat one of them and the water drops.
+- Help the members if you like, but an errand for the cult helps the rite. Beat one of them and the water drops.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
 -> gun_lines ->
 -> last_bell_line ->
@@ -258,15 +276,20 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 #exit_conversation
 -> DONE
 
+=== function quayle_shown() ===
+// Her cuff pocket is off the menu once it has worked, or once she takes questions anyway
+~ return quayle_show_won or tc_open_ded_l_quayle
+
 === lesson_directions ===
-// Where to get the first clue: said in the call, and again by the thread's late opt-in
+// Where to get the first clue: said in the call, and again by the thread's late opt-in.
+// Hargreaves's folder is no longer shown, so the fallback names nobody.
 {
-- not se_intel_lodge_quayle_b:
+- not quayle_shown():
     Find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
-    If she won't show you, Mei Lin Hargreaves is in there too. Same again, with her folder.
+    Once she trusts you, ask her about the others. If she won't, try another member.
     When you've found something, I'll text you.
 - else:
-    Find Mei Lin Hargreaves in the library, off the hall. One friendly question, then ask about her folder.
+    Pick a member and ask about the others. If they won't say, be friendly first.
     When you've found something, I'll text you.
 }
 ->->
@@ -331,14 +354,18 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 { is_old_case():
     -> old_case
 }
-+ [Nothing for now.] -> hub_wait
-+ { any_public() } [Report in] -> report_in
-+ { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
-+ { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Go on, then. Show me how the clues work.] -> late_opt_in
-+ [Where do I start?] -> tips
-+ { not pq_finale } [How does the tide work?] -> tide_how
-+ { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
-+ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
+// Said once, the first time Go below shows through a public act alone; the same words whoever was caught
+{ not handler_below_told and any_public() and not way_open():
+    ~ handler_below_told = true
+    From now on you can go below whenever you choose. Just say Go below. #unlock_task:lodge_ready_below
+}
++ [Nothing for now. #kind:leave] -> hub_wait
++ { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Show me how the clues work. #kind:ask] -> late_opt_in
++ [Where do I start? #kind:ask] -> tips
++ { not pq_finale and not anyone_fought() } [How do I accuse someone? #kind:ask] -> accuse_how
++ { not pq_finale } [The tide? #kind:ask] -> tide_how
++ { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask] -> kit_menu
++ { below_offered() } [Go below #kind:say] -> go_below
 
 = late_opt_in
 // Same writes as accepting in the call. A clue already waiting is taught at once, through the hub.
@@ -351,9 +378,9 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     ~ lodge_lesson_waiting = true
     Fine. You've found something already. #set_global:lodge_lesson_waiting:true
     -> hub
-- (not se_intel_lodge_quayle_b and (pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten)) or pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten:
-    // The directions name these two. Thread text only: the voiced call keeps its own lines.
-    Fine. Get a member to show you something. Ask one friendly question first. I'll text you when you've found something.
+- not quayle_shown() and (pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten):
+    // The directions name her. Thread text only: the voiced call keeps its own lines.
+    Try another member. Be friendly first, then ask about the others. I'll text you when you've found something.
     -> hub.choices
 - else:
     -> lesson_directions ->
@@ -363,74 +390,32 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 === hub_wait ===
 // The exit now says the next step, so it gives something: a state-based nudge, not a random bark.
 { any_public():
-    Fine. Keep unmasking whoever's in on it. When you think you've found them all, choose Report in.
+    Keep at it. Go below when you're ready.
 - else:
     Fine. Talk to the members first and watch your casebook fill. Call me when you've something for the board.
 }
 #exit_conversation
 -> hub
 
-=== report_in ===
-{ is_old_case():
-    -> old_case
-}
-Hold on. Checking the board. #report_in:
-{ pq_report_failed:
-    The line's down. Try again.
-    -> hub.choices
-}
-{ pq_all_revealed:
-    -> rite_ready
-}
-At least one of them hasn't been unmasked yet. Look again at anyone you haven't cleared.
--> hub.choices
-
-=== rite_ready ===
-// Both report_in and ready_below end here once all five are unmasked: the player picks when the rite starts.
-That's every cultist unmasked. Say when and the rite starts.
-+ [Start the rite.]
-    ~ rite_call = rite_call + 1
-    // The phone closes by itself (a text thread's #exit_conversation): the rite opens once it is down
-    #exit_conversation
-    -> END
-+ [Not yet.]
-    Fine. Call me back when you're ready. #exit_conversation
-    -> hub
-
-=== ready_below ===
-{ is_old_case():
-    -> old_case
-}
-// The "Tell your handler you're ready to go below" task is hidden until a route opens the way down (scenario eventMappings),
-// but the choice stays for a player who asks early. It checks the board the way Report in does; nothing is opened until all
-// five members are unmasked. The refusal says what opens the way, never who: it is reached only with no seal and no last bell.
-// A way that opened while the hub's choices were on screen skips the check and goes straight to Go below.
-{ pq_seal or pq_last_bell or pq_wrong_ko_finale:
-    -> go_below
-}
-Checking the board. #report_in:
-{ pq_report_failed:
-    The line's down. Try again.
-    -> hub.choices
-}
-{ pq_all_revealed:
-    -> rite_ready
-}
-{ pq_ded_l_quayle_wronged or pq_ded_l_menon_wronged or pq_ded_l_oduya_wronged or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_wronged:
-    Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.
-    That's if there's one left to help.
-- else:
-    Not yet. The way down opens once everyone in on it is unmasked, or once you've done an errand for an honest member.
-}
--> hub.choices
-
 === go_below ===
 // Asked every time, in the same words, so it never says whether anyone is still hidden.
 Any cultist you haven't unmasked will be waiting down there. Go now?
-+ [Yes. I'm going down.] -> go_below_now
-+ [Not yet.]
-    Fine. The way down stays open.
++ [Yes. I'm going down. #kind:say]
+    { way_open():
+        -> go_below_now
+    }
+    -> early_bell
++ [Not yet. #kind:say]
+    // The same reply whether or not a way is open: it changes nothing
+    Say when.
     -> hub.choices
+
+=== early_bell ===
+// Nothing has opened the way yet: the handler asks the lodge for last bell early. pq_last_bell is set only here, after
+// the yes; its trigger (t_pq_last_bell) opens the rite, so rite_call is not bumped (the rite opens once).
+I'll ring the desk as the coastguard with a storm warning. They'll ring last bell. The cult will stay. A storm is their god calling. #complete_task:lodge_ready_below #exit_conversation #set_global:pq_last_bell:true
+~ pq_last_bell = true
+-> END
 
 === go_below_now ===
 // #exit_conversation: the phone closes by itself once the line has had time to be read, and the rite opens behind it
@@ -454,25 +439,27 @@ Opening the way down. Go when you're ready, and not before. #exit_conversation
 
 = talk
 ~ handler_tip_talk_seen = true
-Start by talking. Ask members about themselves first. Once they're chatting, they'll tell you about each other.
+Start by talking. Ask members about each other. Answers are what they said, not proof.
 -> hub.choices
 
 = forum
 ~ handler_tip_forum_seen = true
 The catalogue PC in the library has the forum. Who posts, and under what name.
-Kwame and Gwen see everything. Bartenders and stewards always do.
-Ask people to show you things. What you see counts. What they claim doesn't.
+Win people over and they'll take your questions.
 -> hub.choices
 
 = key
 ~ handler_tip_key_seen = true
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
-Read the key on the board closely. Two of its four signs and a member is in on it. One proves nothing.
+Read the key on the board closely. It has three lines.
+One: a pendant of pale gold.
+Two: at the quay steps when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
+Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo.
 -> hub.choices
 
 = deduced
 ~ handler_tip_deduced_seen = true
-If someone has two signs, they're in on it. Three ruled out, and they're cleared. Count it yourself; the board won't do it for you.
+Check each row against the three lines. Anyone who matches one is in on it.
 -> hub.choices
 
 = errands
@@ -480,10 +467,15 @@ If someone has two signs, they're in on it. Three ruled out, and they're cleared
     You've had all my wisdom. Check each member against the board before a hand-in. The rest is in their pockets.
     -> hub.choices
 }
-An errand pays off differently by member. An honest member helps you back.
+Everyone gives you something back for an errand, so a gift proves nothing.
 Do one for someone in on it and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
 ~ handler_errands_told = true
+-> hub.choices
+
+=== accuse_how ===
+// Hub only, until somebody has been fought. The casebook's footer (notesHow) says the same. Unvoiced, repeatable.
+When someone matches a line of the key, punch them. You'll be asked first. Choose Accuse, then win the fight.
 -> hub.choices
 
 === tide_how ===
@@ -513,89 +505,95 @@ And yes, the gauge is the difficulty setting. #delivery: dry
 ~ lodge_lesson_quiet = true
 #set_global:lodge_lesson_quiet:true
 #set_global:lodge_lesson_waiting:false
-New on {lodge_lesson_who}'s row: the {lodge_lesson_what} tile. You've already settled that row, so it changes nothing.
+New on {lodge_lesson_who}'s row: the {lodge_lesson_what} card. You've already settled that row, so it changes nothing.
 -> hub.choices
 
 === lesson ===
 // Thread text, unvoiced. The knot top only shows text; the writes are in the answers (R1 M2).
-New on {lodge_lesson_who}'s row in your casebook: the {lodge_lesson_what} tile.
+// No star icons; the question is whether the row now matches a line of the three-line key
+New on {lodge_lesson_who}'s row in your casebook: the {lodge_lesson_what} card.
 { lodge_lesson_n == 0:
-    Look at "What the icons mean" in your casebook. A picture with a star is a sign. Any other is only a fact.
+    Put their row beside the key on your board.
 }
-Does it show the sign?
--> ask
+Does their row match a line of the key now?
+-> topic_ask
 
 = ask
-+ [It shows the sign.]
-    ~ lodge_lesson_n = lodge_lesson_n + 1
-    ~ lodge_lesson_waiting = false
-    ~ lodge_lesson_quiet = true
-    #set_global:lodge_lesson_quiet:true
-    #set_global:lodge_lesson_n:{lodge_lesson_n}
-    #set_global:lodge_lesson_waiting:false
-    { lodge_lesson_n:
-    - 1: If you're right, add it to any others on their row. One proves nothing. Honest members can carry one; the lodge isn't fussy.
-    - 2: If you've read that right, count their row. Two signs, they're in the cult. Three ruled out, they're cleared.
-    - else: If you've read that right, that counts toward two.
-    }
-    -> after
-+ [It shows something else.]
-    ~ lodge_lesson_n = lodge_lesson_n + 1
-    ~ lodge_lesson_waiting = false
-    ~ lodge_lesson_quiet = true
-    #set_global:lodge_lesson_quiet:true
-    #set_global:lodge_lesson_n:{lodge_lesson_n}
-    #set_global:lodge_lesson_waiting:false
-    { lodge_lesson_n:
-    - 1: If you've read that right, that sign's ruled out for them. Count their row: three ruled out, and they're cleared.
-    - 2: If you've read that right, keep count. Three ruled out, and they can't reach two any more. That clears them.
-    - else: If you've read that right, that's one more ruled out.
-    }
-    -> after
-+ [I'm not sure.]
-    Find the same picture under "What the icons mean". A star there makes it a sign. No star, and it isn't.
-    -> ask
+// Kept so a save standing in the old sign question still loads
+-> topic_ask
 
-= after
-{ not handler_rapport_told and lodge_lesson_what == "Bag" and ((lodge_rapport_quayle and lodge_lesson_who == "Prof. Harriet Quayle") or (lodge_rapport_hargreaves and lodge_lesson_who == "Mei Lin Hargreaves")):
-    ~ handler_rapport_told = true
-    She showed you because you asked something friendly first. That's called rapport.
-}
-{ lodge_lesson_n:
-- 1:
-    {
-    - will_show(se_intel_lodge_hargreaves_b, ded_l_hargreaves_show_refused, ded_l_hargreaves_cold, pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_revealed):
-        Next, Mei Lin Hargreaves. Something friendly, then her folder.
-    - will_show(se_intel_lodge_quayle_b, ded_l_quayle_show_refused, ded_l_quayle_cold, pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten or pq_ded_l_quayle_revealed):
-        Next, Professor Quayle. Something friendly, then her cuff pocket.
-    - else:
-        Next, get another member to show you something. Be friendly first.
+= topic_ask
+// Same writes as ask. The skip has the writes of the skip in after.
++ [It does. #kind:say]
+    ~ lodge_lesson_n = lodge_lesson_n + 1
+    ~ lodge_lesson_waiting = false
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
+    #set_global:lodge_lesson_n:{lodge_lesson_n}
+    #set_global:lodge_lesson_waiting:false
+    { lodge_lesson_n:
+    - 1: If you've read it right, they're in on it. On one card alone, only the pendant does that.
+    - 2: Check for a lifeboat medal on their row. It cancels line two, but not line three.
+    - else: If you've read it right, they're in on it.
     }
-- 2:
-    Next, try a bag or a phone. Members leave them about. "How does the kit work?" here covers the tools.
-- else:
-    Short version: two signs, in the cult. Three ruled out, cleared.
-    That's the lot. Two signs on a row, fight them. You can count now, which puts you ahead of most of the lodge.
-    -> hub.choices
-}
-// Thanks goes to the hub top, so a cell that landed while this lesson was open is taught next
-+ [Thanks.] -> hub
-+ [That's enough lessons.]
+    -> after
++ [Not yet. #kind:say]
+    ~ lodge_lesson_n = lodge_lesson_n + 1
+    ~ lodge_lesson_waiting = false
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
+    #set_global:lodge_lesson_n:{lodge_lesson_n}
+    #set_global:lodge_lesson_waiting:false
+    { lodge_lesson_n:
+    - 1: That's normal. Only the pendant counts alone. Lines two and three need more cards on the row.
+    - 2: Keep filling their row. A lifeboat medal there cancels line two, but not line three.
+    - else: Then keep filling their row.
+    }
+    -> after
++ [I'm not sure. #kind:ask]
+    A line counts only when their row has everything it asks for. The key is on your board.
+    -> topic_ask
++ [That's enough lessons. #kind:say]
     ~ lodge_lesson_off = true
     ~ lodge_lesson_quiet = true
     #set_global:lodge_lesson_quiet:true
-    Fine. Two signs, in the cult. Three ruled out, cleared. Call me if you're stuck. #set_global:lodge_lesson_off:true
+    Fine. Any row that matches a line of the key is in on it. Call me if you're stuck. #set_global:lodge_lesson_off:true
+    -> hub.choices
+
+= after
+{ lodge_lesson_n:
+- 1:
+    {
+    - will_show(quayle_shown(), ded_l_quayle_show_refused, ded_l_quayle_cold, pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten or pq_ded_l_quayle_revealed):
+        Next, Professor Quayle. Something friendly, then her cuff pocket.
+    - else:
+        Next, get another member talking. Be friendly first.
+    }
+- 2:
+    Next, try a bag or a phone. Members leave them about. "The kit?" here covers the tools.
+- else:
+    Short version: match a line of the key and they're in on it.
+    That's the lot. You can read the key now, which puts you ahead of most of the lodge.
+    -> hub.choices
+}
+// Thanks goes to the hub top, so a cell that landed while this lesson was open is taught next
++ [Thanks. #kind:say] -> hub
++ [That's enough lessons. #kind:say]
+    ~ lodge_lesson_off = true
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
+    Fine. Any row that matches a line of the key is in on it. Call me if you're stuck. #set_global:lodge_lesson_off:true
     -> hub.choices
 
 === kit_menu ===
-+ [That's enough for now.] -> hub.choices
-+ {not tool_bags_text} [Bags.] -> tool_bags_text
-+ {not tool_devices_text} [Phones and computers.] -> tool_devices_text
-+ {not tool_raffle_text} [The raffle cards.] -> tool_raffle_text
-+ {not tool_vestry_text} [The vestry reader.] -> tool_vestry_text
-+ {not tool_office_text} [The secretary's office.] -> tool_office_text
++ [That's enough for now. #kind:leave] -> hub.choices
++ {not tool_bags_text} [Bags. #kind:ask] -> tool_bags_text
++ {not tool_devices_text} [Phones and computers. #kind:ask] -> tool_devices_text
++ {not tool_raffle_text} [The raffle cards. #kind:ask] -> tool_raffle_text
++ {not tool_vestry_text} [The vestry reader. #kind:ask] -> tool_vestry_text
++ {not tool_office_text} [The secretary's office. #kind:ask] -> tool_office_text
 // A thread left on this menu reopens here: once the way down is open, Go below is here too, last, with its warning
-+ { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
++ { below_offered() } [Go below #kind:say] -> go_below
 
 === kit_after ===
 { tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text:
@@ -668,7 +666,7 @@ Some members post their dates on Tidings, on the library catalogue PC.
 }
 Leave it well inside that member's room, not in a doorway.
 They'll take it to the drum and scan it. It opens a page that looks like the raffle's.
-Most people sign in without checking whose it is. Your laptop catches the rest.
+Most people sign in without a second look. Your laptop catches what they type.
 { not fake_page_given:
     ~ fake_page_given = true
     #give_item:technique_card:card_fake_page
