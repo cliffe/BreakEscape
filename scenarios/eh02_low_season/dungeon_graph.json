@@ -99,6 +99,12 @@
       "optional": false
     },
     {
+      "id": "lock_samira_bag",
+      "label": "Samira's bag<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_desk_pc",
       "label": "Office PC<br/>Password lock",
       "kind": "lock",
@@ -107,6 +113,12 @@
     {
       "id": "lock_stills_pc",
       "label": "Camera recorder<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_locked_cabinet",
+      "label": "Store cabinet<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
@@ -129,8 +141,26 @@
       "optional": false
     },
     {
-      "id": "lock_key_safe",
-      "label": "Key safe<br/>PIN lock",
+      "id": "lock_rhys_camera",
+      "label": "Rhys's camera<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_grace_chest",
+      "label": "Grace's sample chest<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_colin_finder",
+      "label": "Colin's fish-finder<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lorna_locker",
+      "label": "Lorna's locker<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
@@ -147,8 +177,20 @@
       "optional": false
     },
     {
+      "id": "signin_v_rhys",
+      "label": "Rhys Morgan sign-in<br/>(rhys)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "signin_v_grace",
       "label": "Grace Adeyemi sign-in<br/>(grace)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_v_colin",
+      "label": "Colin Thwaite sign-in<br/>(colin)",
       "kind": "key",
       "optional": false
     },
@@ -159,8 +201,20 @@
       "optional": false
     },
     {
+      "id": "weak_colin_finder_screen_finder_screen",
+      "label": "Colin's fish-finder<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_colin_finder_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "weak_grace_laptop_screen_screen_open",
       "label": "Lounge laptop<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_grace_laptop_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_rhys_camera_camera_web_cam_login",
+      "label": "Rhys's camera<br/>Camera web page :80<br/>default_creds / medium<br/>fixed if lap_rhys_camera_shut",
       "kind": "lock",
       "optional": false
     },
@@ -216,6 +270,30 @@
       "id": "landing_3",
       "label": "Back Stairs",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_door_log",
+      "label": "Door log<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_camera_stills",
+      "label": "Camera stills<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_v_door_log_view",
+      "label": "Door log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_v_stills_view",
+      "label": "Camera stills<br/>(log reader)",
+      "kind": "item",
       "optional": false
     },
     {
@@ -319,6 +397,11 @@
       "soft": false
     },
     {
+      "from": "lobby",
+      "to": "lock_samira_bag",
+      "soft": false
+    },
+    {
       "from": "back_office",
       "to": "lock_desk_pc",
       "soft": false
@@ -326,6 +409,11 @@
     {
       "from": "back_office",
       "to": "lock_stills_pc",
+      "soft": false
+    },
+    {
+      "from": "back_office",
+      "to": "lock_locked_cabinet",
       "soft": false
     },
     {
@@ -344,8 +432,13 @@
       "soft": false
     },
     {
-      "from": "kitchen",
-      "to": "lock_key_safe",
+      "from": "lounge",
+      "to": "lock_rhys_camera",
+      "soft": false
+    },
+    {
+      "from": "lounge",
+      "to": "lock_grace_chest",
       "soft": false
     },
     {
@@ -356,6 +449,16 @@
     {
       "from": "laundry",
       "to": "lock_tackle_box",
+      "soft": false
+    },
+    {
+      "from": "laundry",
+      "to": "lock_colin_finder",
+      "soft": false
+    },
+    {
+      "from": "laundry",
+      "to": "lock_lorna_locker",
       "soft": false
     },
     {
@@ -370,6 +473,16 @@
     },
     {
       "from": "lounge",
+      "to": "signin_v_rhys",
+      "soft": false
+    },
+    {
+      "from": "signin_v_rhys",
+      "to": "lock_rhys_camera",
+      "soft": false
+    },
+    {
+      "from": "lounge",
       "to": "signin_v_grace",
       "soft": false
     },
@@ -379,8 +492,30 @@
       "soft": false
     },
     {
+      "from": "lounge",
+      "to": "signin_v_colin",
+      "soft": false
+    },
+    {
+      "from": "signin_v_colin",
+      "to": "lock_colin_finder",
+      "soft": false
+    },
+    {
+      "from": "net_hotel_wifi",
+      "to": "lock_colin_finder",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
       "from": "net_hotel_wifi",
       "to": "lock_grace_laptop",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_hotel_wifi",
+      "to": "lock_rhys_camera",
       "soft": false,
       "label": "exposes"
     },
@@ -392,9 +527,21 @@
     },
     {
       "from": "net_hotel_wifi",
+      "to": "weak_colin_finder_screen_finder_screen",
+      "soft": false,
+      "label": "screen"
+    },
+    {
+      "from": "net_hotel_wifi",
       "to": "weak_grace_laptop_screen_screen_open",
       "soft": false,
       "label": "screen"
+    },
+    {
+      "from": "net_hotel_wifi",
+      "to": "weak_rhys_camera_camera_web_cam_login",
+      "soft": false,
+      "label": "camera_web"
     },
     {
       "from": "net_hotel_wifi",
@@ -453,8 +600,35 @@
       "soft": false
     },
     {
+      "from": "lock_desk_pc",
+      "to": "reader_v_door_log_view",
+      "soft": false
+    },
+    {
+      "from": "log_door_log",
+      "to": "reader_v_door_log_view",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lock_stills_pc",
+      "to": "reader_v_stills_view",
+      "soft": false
+    },
+    {
+      "from": "log_camera_stills",
+      "to": "reader_v_stills_view",
+      "soft": true,
+      "undirected": true
+    },
+    {
       "from": "cred_src_card_no_password",
       "to": "tech_no_password",
+      "soft": false
+    },
+    {
+      "from": "tech_no_password",
+      "to": "weak_colin_finder_screen_finder_screen",
       "soft": false
     },
     {
@@ -465,6 +639,11 @@
     {
       "from": "cred_src_card_default_logins",
       "to": "tech_default_logins",
+      "soft": false
+    },
+    {
+      "from": "tech_default_logins",
+      "to": "weak_rhys_camera_camera_web_cam_login",
       "soft": false
     },
     {
@@ -483,8 +662,20 @@
       "soft": false
     },
     {
+      "from": "weak_colin_finder_screen_finder_screen",
+      "to": "lock_colin_finder",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
       "from": "weak_grace_laptop_screen_screen_open",
       "to": "lock_grace_laptop",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_rhys_camera_camera_web_cam_login",
+      "to": "lock_rhys_camera",
       "soft": false,
       "label": "grants session"
     },
