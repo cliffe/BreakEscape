@@ -35,6 +35,7 @@ require_relative 'validate_capture_log'
 require_relative 'validate_found_codes'
 require_relative 'validate_laptop_apps'
 require_relative 'validate_tray_pins'
+require_relative 'validate_heard_techniques'
 require_relative 'validate_log_rows'
 require_relative 'validate_network_ops'
 require_relative 'validate_privilege'
@@ -2242,6 +2243,7 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
         # Speaker-prefix resolution + ink character hazards.
         issues.concat(check_ink_dialogue_hazards(ink_lines, source_ink_path, valid_speakers))
         issues.concat(check_ink_set_tags(ink_lines, source_ink_path))
+        issues.concat(check_ink_heard_tags(ink_lines, source_ink_path, json_data))
         issues.concat(realism_skin_ink_wording(ink_lines, source_ink_path)) if realism_skin_uses_services?(json_data)
       rescue => e
         # Non-fatal — file was already compiled successfully above
@@ -13841,6 +13843,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_found_codes') { check_found_codes(json_data) }
   run.call('check_laptop_apps') { check_laptop_apps(json_data) }
   run.call('check_tray_pins') { check_tray_pins(json_data) }
+  run.call('check_heard_mentions') { check_heard_mentions(json_data) }
   run.call('check_log_rows') { check_log_rows(json_data) }
   run.call('check_network_ops') { check_network_ops(json_data) }
   run.call('check_privilege') { check_privilege(json_data) }

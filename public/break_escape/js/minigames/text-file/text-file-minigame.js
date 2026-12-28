@@ -538,6 +538,7 @@ export class TextFileMinigame extends MinigameScene {
 
     /** A page already read in this session, shown again without closing anything or firing anything. */
     showPagerEntry(entry) {
+        window.heardTechniques?.mentioned(entry.item?.scenarioData || entry.item);
         const prevBtn = this.pagerRow?.querySelector('.notes-pager-prev');
         const nextBtn = this.pagerRow?.querySelector('.notes-pager-next');
         const focusedBtn = [prevBtn, nextBtn].find(b => b && b === document.activeElement) || null;
@@ -924,6 +925,7 @@ export class TextFileMinigame extends MinigameScene {
         super.start();
         
         console.log("Text file minigame started");
+        window.heardTechniques?.mentioned(this.params?.lockable?.scenarioData);
         console.log("File:", this.textFileData.fileName);
         console.log("Content length:", this.textFileData.fileContent.length);
 

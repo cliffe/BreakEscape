@@ -3209,7 +3209,7 @@ export class ContainerMinigame extends MinigameScene {
                 window.playUISound?.('item');
                 this.dropFromContents(item);
                 try { window.keyring?.noteOpened?.(item.id); } catch (e) { /* no keyring */ }
-                state.takeNotice = `Added ${name} to inventory`;
+                state.takeNotice = res.bag ? '' : `Added ${name} to inventory`;
             } else {
                 state.takenAtOpen = null;
                 window.playUISound?.('reject');
@@ -3792,7 +3792,7 @@ export class ContainerMinigame extends MinigameScene {
         if (addResult && addResult.ok && isCopy) {
             // A copy stays on the PC (and in its profile on every PC)
             if (window.playUISound) window.playUISound('item');
-            this.showMessage(`Copied ${displayDashes(item.name)} to inventory`, 'success');
+            this.showMessage(addResult.bag ? `Copied ${displayDashes(item.name)}. The original stays here.` : `Copied ${displayDashes(item.name)} to inventory`, 'success');
         } else if (addResult && addResult.ok) {
             if (window.playUISound) window.playUISound('item');
             // Remove from container display; the focus moves on to the next icon (or the desktop)
@@ -3828,6 +3828,9 @@ export class ContainerMinigame extends MinigameScene {
                 } else {
                     this.showMessage(displayDashes(window.noteAddedText?.(item.name) || `Added ${item.name} to your notes`), 'success');
                 }
+            } else if (addResult.bag) {
+                // The bag says it arrived; a move off a PC is still worth saying here
+                if (fromSignIn) this.showMessage(`Moved ${displayDashes(item.name)} off this computer`, 'success');
             } else if (!(addResult.reason === 'already' && item.onePerType === true)) {
                 // A second one-per-type item was not added: the inventory has said "You've already got one."
                 this.showMessage(fromSignIn ? `Moved ${displayDashes(item.name)} to inventory` : `Added ${displayDashes(item.name)} to inventory`, 'success');
@@ -3863,7 +3866,7 @@ export class ContainerMinigame extends MinigameScene {
         // Add container to inventory
         const addResult = await addToInventory(this.containerItem);
         if (addResult && addResult.ok) {
-            this.showMessage(`Added ${displayDashes(this.containerItem.scenarioData.name)} to inventory`, 'success');
+            if (!addResult.bag) this.showMessage(`Added ${displayDashes(this.containerItem.scenarioData.name)} to inventory`, 'success');
             
             // Close the minigame after a short delay
             setTimeout(() => {
