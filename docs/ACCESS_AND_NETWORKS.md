@@ -697,6 +697,16 @@ Client only:
 **Plan vs code.** None found.
 **Unverified.** `docs/achitechture/PHYSICAL_PENTEST_FEEDBACK_PLAN_ENGINE.md` section 6 not re-read.
 
+**Recipe: keylogger on a password PC (owner with no account).** Working copy: `scenarios/test_plain_pc_keylogger`.
+- PC: `lockType: "password"`, `locked: true`, `requires`, `owner: <npc id>`, `workstation: true` (without it the return is never announced).
+- Owner NPC: `needs` and `needsHome: <pc id>`, plus `needsKnownRooms` for a need met next door, so they leave and come back unprompted.
+- Kit: a `takeable` item with an `id` in `startItemsInInventory`.
+- Plant point: a room object with `id`, `requiresItem: <item id>`, `consumesItem: true`, `triggerOnInteract: [{ "type": "set_global", "key": "logger_planted", "value": true }]`; declare that global.
+- On the owner: `eventMappings` with `eventPattern: "workstation_owner_returned:<pc id>"`, `condition: "globalVars.logger_planted"`, `onceOnly: true`, `cooldown: 0`.
+- Its `addCapture`: `targetId`, `kind: "credential"`, `address`, `host`, `secret` (same as the PC's `requires`), `proof: { "planted": <item id>, "on": <plant point id> }`.
+- Scenario: `social.captures.revealSecret: true`. A lock's password with no `proof` is never served.
+- The password then appears under Captured passwords on every password screen; the "available" hint and the lock itself are per PC.
+
 ### A17 Item plants, hiding spots and holder items
 **One line.** A `requiresItem` object takes a kit item the player carries; a `hideable` item can be tucked into any plant in listed rooms; a holder item (`holds`) files captured sessions and findings out of the tray.
 **Key fields.** `requiresItem`, `consumesItem`, `requiresItemHint`, `requiresItemHintVariants`, `requiresItemCondition`, `requiresItemConditionHint(Variants)` (object); `hideable` (item); `hiddenWith`, `hidingSpot`, `hideAt` (object); `holds`, `storeIn` (item); `linkStoreIn` (jack).
