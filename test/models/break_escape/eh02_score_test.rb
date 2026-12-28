@@ -174,6 +174,132 @@ module BreakEscape
       names.map { |n| n.gsub(suspect, '{s}').gsub(/(?<![a-z])#{Regexp.escape(short)}(?![a-z])/, '{s}') }.uniq
     end
 
+    # --- two players: no clues and every fist, against the careful one ---------------------------------------------
+
+    # A seed for each number of cultists a deal can hold (the number is all that is ever reported).
+    def seeds_by_count
+      @seeds_by_count ||= begin
+        found = {}
+        (1..80).each do |seed|
+          count = cultists(create_game(seed)).size
+          found[count] ||= seed
+          break if found.size == 3
+        end
+        assert_equal [1, 2, 3], found.keys.sort, 'a deal for each cultist count'
+        found.sort.to_h
+      end
+    end
+
+    def storm(game)
+      game.doom_level
+    end
+
+    def storm_reached_shore?(game)
+      Array(game.doom_record['crossed']).include?(DoomModel::RITE_THRESHOLD)
+    end
+
+    def lose_fight(game, suspect)
+      assert_equal true, game.do_deduction_accuse!('suspect' => suspect)[:body][:ok], 'the accusation opens'
+      assert_equal true, game.do_deduction_settle!('suspect' => suspect, 'lost' => true)[:body][:lost], 'a lost fight'
+    end
+
+    def score_parts(game)
+      calls = game.topic_case_outcome_for_client
+      aims = aim_points(game)
+      { total: total(game), verdicts: calls.sum { |r| r['points'].to_i }, all: aims['allCultists'],
+        ending: aims['ending'], storm: storm(game) }
+    end
+
+    # No clues. Accuses and beats all five. `witnessed` fights are reported seen, as the browser reports them.
+    def play_reckless(seed, lost: 0, witnessed: 0)
+      game = create_game(seed)
+      suspects(game).first(lost).each { |s| lose_fight(game, s) }
+      suspects(game).each { |s| catch_suspect(game, s) }
+      (1..witnessed).each { |n| game.doom_add!('source' => 'seen_fight', 'n' => n) }
+      assert_not storm_reached_shore?(game), 'the Storm filled before bed'
+      go_to_bed(game)
+      score_parts(game)
+    end
+
+    def room_of(game, npc_id)
+      game.scenario_data['rooms'].find { |_id, r| Array(r['npcs']).any? { |n| n['id'] == npc_id } }&.first
+    end
+
+    def find_free(game, cells, how)
+      game.send(:earn_cells!, cells, fade_check: false, origin: { 'how' => how, 'place' => 'test' })
+      game.save!
+    end
+
+    # The rooms walked into, the locks on the break-in objects opened and their owners signed in on the ones that are
+    # computers: the state a player's own lock play leaves.
+    def open_the_hotel(game)
+      game.player_state['unlockedRooms'] = game.scenario_data['rooms'].keys
+      entries = @sc.dig('social', 'deduction', 'topicClues', 'breakIns')
+      objects = entries.values.map { |b| b['object'] }
+      game.player_state['unlockedObjects'] = (Array(game.player_state['unlockedObjects']) + objects).uniq
+      game.player_state['sessions'] = entries.to_h { |owner, b| [b['object'], { 'id' => owner, 'via' => 'password' }] }
+      game.player_state['encounteredNPCs'] = (Array(game.player_state['encounteredNPCs']) + suspects(game)).uniq
+      game.save!
+    end
+
+    def break_in(game, count)
+      made = 0
+      suspects(game).product(TopicClues::TOPICS).each do |s, topic|
+        break if made == count
+        next if game.topic_breakins.key?(s)
+
+        made += 1 if game.do_topic_breakin!('suspect' => s, 'topic' => topic)[:body][:found]
+      end
+      assert_equal count, made, 'break-ins made'
+    end
+
+    def ask(game, count)
+      made = 0
+      TopicClues::TOPICS.product(suspects(game), suspects(game)).each do |topic, about, speaker|
+        break if made == count
+
+        game.player_state['currentRoom'] = room_of(game, speaker)
+        body = game.do_topic_ask!('speaker' => speaker, 'about' => about, 'topic' => topic, 'channel' => 'person')[:body]
+        made += 1 if body[:asked] && !body[:repeat]
+      end
+      assert_equal count, made, 'questions answered'
+    end
+
+    # Reads the five case-pack posts (free), makes the break-ins and asks the questions through the real routes, finds
+    # whatever is left by the free routes, accuses and beats only the cultists, wins every fight unseen, goes to bed.
+    def play_careful(seed, questions:, break_ins:)
+      game = create_game(seed)
+      open_the_hotel(game)
+      find_free(game, suspects(game).map { |s| TopicClues.cell_id(s, 'interests', 0) }, 'osint')
+      break_in(game, break_ins)
+      ask(game, questions)
+      find_free(game, game.send(:deduction_cell_ids).to_a, 'hack')
+      cultists(game).each { |s| catch_suspect(game, s) }
+      assert_not storm_reached_shore?(game), 'the Storm filled before bed'
+      go_to_bed(game)
+      score_parts(game)
+    end
+
+    test 'the careful player beats the one who fights everybody, by 20 points or more' do
+      seeds_by_count.each do |count, seed|
+        fast = play_reckless(seed)
+        slow = play_reckless(seed, lost: 3)
+        seen = play_reckless(seed, lost: 3, witnessed: 3)
+        routes = [[5, 3], [10, 5]].map { |q, b| play_careful(seed, questions: q, break_ins: b) }
+        label = "#{count} cultist(s)"
+
+        routes.each do |careful|
+          [fast, slow, seen].each { |a| assert_operator careful[:total] - a[:total], :>=, 20, label }
+          assert_equal 100, careful[:total], label
+        end
+
+        # The Storm as it stands today: a player who only fights never comes near filling it.
+        assert_equal [20, 35, 44], [fast, slow, seen].map { |a| a[:storm] }, "#{label}: Storm after the fights"
+        # Each question adds 2, each break-in 4, and each cultist stopped on proof takes 4 off.
+        assert_equal [42 - (4 * count), 60 - (4 * count)], routes.map { |r| r[:storm] }, "#{label}: Storm, careful"
+      end
+    end
+
     test 'the last cultist gets the same answer keys as an earlier one, and nothing says nobody is left' do
       extra = []
       seeds.each do |seed|
