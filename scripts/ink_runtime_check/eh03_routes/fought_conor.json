@@ -2,25 +2,25 @@
  "steps": [
   {"note":"conor: a fight the player walked away from, item ready to hand over"},
   {"talk":"conor"},
-  {"set":{"pq_conor_ready":true}},
+  {"set":{"pq_conor_wants":"key_bells","pq_conor_ready":true}},
   {"talk":"conor"},
   {"offered":["Here's"]},
   {"set":{"s_conor_fought":true,"pq_conor_lost":false}},
   {"talk":"conor"},
   {"lines":{"Narrator":0,"Conor Devlin":1}},
   {"newLine":"Conor Devlin"},
-  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"notOffered":["Anything I can find","Here's"]},
   {"offered":["see you later"]},
   {"talk":"conor"},
   {"lines":{"*":1}},
   {"newLine":"Conor Devlin"},
-  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"notOffered":["Anything I can find","Here's"]},
   {"expect":{"pq_conor_handed":false}},
   {"note":"conor: the same fight before ever talking"},
-  {"set":{"pq_conor_taken":false,"pq_conor_ready":false}},
+  {"set":{"pq_conor_wants":"","pq_conor_ready":false}},
   {"talk":"conor","reload":"wipe"},
   {"lines":{"Narrator":0,"Conor Devlin":1}},
-  {"notOffered":["What was it you needed","I've got","Here's"]},
-  {"expect":{"pq_conor_taken":false}}
+  {"notOffered":["Anything I can find","Here's"]},
+  {"expect":{"pq_conor_wants":""}}
  ]
 }
