@@ -1308,7 +1308,7 @@ end
      words = parts.map { |k, n| v_why.fetch(k)[n - 1] }
      said = words.size == 1 ? words[0] : "#{words[0..-2].join(', ')} and #{words[-1]}"
      cond = v_why.keys.zip(mix).map { |k, n| n == 2 ? "globalVars.#{k} >= 2" : "globalVars.#{k} === #{n}" }.join(' && ')
-     { 'text' => "That happened because you #{said}.", 'condition' => cond }.to_json
+     { 'text' => "You fell short because you #{said}.", 'condition' => cond }.to_json
    end %>
             <%= v_why_rows.join(",\n            ") %>,
             { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %>" },
