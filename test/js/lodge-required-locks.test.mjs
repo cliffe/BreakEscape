@@ -26,7 +26,7 @@ function find(o, id) {
     return null;
 }
 
-// The four locks the quest tools used to open. Member quests are relic errands now and reward no tool, so the lockpick is the way in.
+// The four locks the quest tools used to open. Member quests are relic errands now and reward no tool: the way in is the member's own key or a lockpick.
 test('every lock a quest tool used to open is pickable, and there is a lockpick to get', () => {
     const data = render();
     for (const id of ['lodge_relay_cabinet', 'lodge_menon_flightcase', 'lodge_hargreaves_tote', 'lodge_oduya_briefcase']) {
