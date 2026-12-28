@@ -148,8 +148,8 @@ Open your casebook. The three rules are at the top.
 === calls_hint ===
 ~ hx_calls_n += 1
 { hx_calls_n:
-- 1: Most clues prove nothing on their own. Act when your casebook shows someone fits one of the three rules.
-- else: Knock out only the ones who fit. Leave the rest alone.
+- 1: Act when your casebook shows someone fits one of the three rules. If part of it is only talk, check it yourself first. A cultist will lie.
+- else: To accuse someone, punch them. You'll be asked if you're sure. Knock out only the ones who fit, and leave the rest alone.
 }
 -> hub
 
