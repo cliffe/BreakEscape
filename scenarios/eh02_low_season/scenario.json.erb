@@ -1166,9 +1166,9 @@ v_objs = {
           "takeable": false, "wifiAp": true, "network": "hotel_wifi", "ssid": "GuestHouse-Free", "wifiOpen": true, "wifiSignal": 4,
           "observations": "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it." },
         <%# Room 12 (the bed, where the night ends) is the unlocked front door, so it has no number plate: a sign on the back wall, between the north door and the notice board. %>
-        { "type": "notes", "id": "sign_room_12", "name": "Room 12, the front door on this landing", "takeable": false, "sprite": "directory_sign1",
+        { "type": "notes", "id": "sign_room_12", "name": "Room 12, the south door on this landing", "takeable": false, "sprite": "directory_sign1",
           "position": { "x": 2.6, "y": 1.0 }, "wallMounted": true,
-          "observations": "A hotel sign: room 12, your room, is the front door on this landing." }
+          "observations": "A hotel sign: room 12, your room, is the south door on this landing." }
       ]
     },
     "landing_2": {
@@ -1292,7 +1292,7 @@ v_objs = {
 <%# (v_wronged_n), cultists left standing (v_standing_n) and cultists handed their keepsake (pq_altar_waves), each 0, 1 or 2+. %>
 <%# A night that stopped no cultist has one why row of its own, and the others stand down. A fed night keeps its own card. %>
 <% v_why_guard = "(globalVars.v_none_stopped !== true || globalVars.village_grade === 'fed')" %>
-            { "text": "You fell short because you didn't stop a single cultist.", "condition": "globalVars.v_none_stopped === true && globalVars.village_grade !== 'fed'" },
+            { "text": "You didn't stop a single cultist.", "condition": "globalVars.v_none_stopped === true && globalVars.village_grade !== 'fed'" },
             { "text": "You caught every cultist and hurt nobody else.", "condition": <%= "globalVars.v_wronged_n === 0 && globalVars.v_standing_n === 0 && globalVars.pq_altar_waves === 0 && #{v_why_guard}".to_json %> },
 <% v_why_cond = ->(var, n) { n == 2 ? "globalVars.#{var} >= 2" : "globalVars.#{var} === #{n}" } %>
 <% v_why_words = {
@@ -1379,8 +1379,8 @@ v_objs = {
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "v_stay", "title": "A night at the hotel", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12, east of the lobby)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_go_below" } },
-        { "taskId": "v_go_below", "title": "Go below (your handler's messages)", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12, south of the landing by the lobby)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_go_below" } },
+        { "taskId": "v_go_below", "title": "Go below (tell your handler: \"I'm ready. Take me below.\")", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "v_night", "title": "Get out to the promenade", "description": "Something is at your door. Leave by the back stairs.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},

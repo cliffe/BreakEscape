@@ -2,13 +2,13 @@
   {"note":"the handler's hints are offered before the last bell"},
   {"talk":"handler"},
   {"offered":["I'm stuck","find things for the guests","before I act","go to bed"]},
-  {"notOffered":["turning in"]},
+  {"notOffered":["Take me below"]},
   {"talk":"handler","picks":["I'm stuck"]},
   {"offered":["counts as a cultist","Where do I start","where they were last night","what they carry","into their rooms","Something else"]},
-  {"note":"after the last bell only turning in and Close are left"},
+  {"note":"after the last bell only Take me below and Close are left"},
   {"set":{"pq_last_bell":true}},
   {"talk":"handler","knot":"hub"},
-  {"offered":["turning in","Close"]},
+  {"offered":["Take me below","Close"]},
   {"notOffered":["I'm stuck","find things for the guests","before I act","go to bed"]},
   {"choiceCount":2}
 ] }

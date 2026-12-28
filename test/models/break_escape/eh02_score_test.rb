@@ -195,7 +195,7 @@ module BreakEscape
       held.map { |line| line['text'] }
     end
 
-    NONE_STOPPED_LINE = "You fell short because you didn't stop a single cultist."
+    NONE_STOPPED_LINE = "You didn't stop a single cultist."
 
     test 'nobody stopped takes the none-stopped grade; one stopped keeps the grade of the mistakes' do
       seeds.each do |seed|

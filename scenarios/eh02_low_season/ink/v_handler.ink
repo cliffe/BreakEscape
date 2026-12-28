@@ -12,7 +12,7 @@ VAR v_on_promenade = false
 VAR pq_finale = false
 VAR v_briefing_done = false
 VAR v_debrief_go = false
-// The bed sets pq_last_bell. If the player then closes the rite screen, its line sends them here: "I'm turning in"
+// The bed sets pq_last_bell. If the player then closes the rite screen, its line sends them here: "I'm ready. Take me below."
 // bumps rite_call, which reopens it (trigger t_pq_rite_call).
 VAR pq_last_bell = false
 VAR rite_call = 0
@@ -55,7 +55,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 -> hub
 
 === hub ===
-+ {pq_last_bell and not pq_finale} [I'm turning in. #kind:say] -> go_below_now
++ {pq_last_bell and not pq_finale} [I'm ready. Take me below. #kind:say] -> go_below_now
 + {v_on_promenade and not v_debrief_go and not hx_debrief_warned} [I'm ready for the debrief. #kind:say] -> debrief_warning
 + {v_on_promenade and not v_debrief_go and hx_debrief_warned} [Run the debrief. #kind:say] -> run_debrief
 // The evidence hints sit behind one choice, so the menu stays at six or fewer. Always offered before the last
@@ -79,7 +79,7 @@ What are you stuck on?
 + {hx_rooms_n < 2} [How do I get into their rooms and things? #kind:ask] -> rooms_hint
 + [Something else. #kind:say] -> hub
 
-// The chat parks here after a close (or "I'm turning in"), so a reopen prints a line before the choices (dialoguelint blank-reentry).
+// The chat parks here after a close (or "I'm ready. Take me below."), so a reopen prints a line before the choices (dialoguelint blank-reentry).
 === back ===
 What do you need?
 -> hub
