@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 OUT = 'public/break_escape/assets/tiles/door_eh_ship_ns_through.png'
 X0, X1, Y0, Y1 = 4, 29, 11, 64  # inside the posts, under the lintel
 DARK = (9, 13, 15)
-PLATE = (46, 56, 56)
+PLATE = (92, 108, 106)
 
 
 def mix(a, b, t):
@@ -36,14 +36,15 @@ def main():
     d = ImageDraw.Draw(im)
     # deck plate joints
     for y, t in ((40, 0.4), (47, 0.7)):
-        d.line([(X0 + 1, y), (X1 - 2, y)], fill=mix(DARK, PLATE, t * 0.5) + (255,))
+        d.line([(X0 + 1, y), (X1 - 2, y)], fill=mix(DARK, PLATE, t * 0.45) + (255,))
+        d.line([(X0 + 1, y + 1), (X1 - 2, y + 1)], fill=mix(DARK, PLATE, min(1.0, t + 0.3)) + (255,))  # lit tread edge
     # raised sill: lit top edge, face, shadow underneath
-    d.line([(X0, 54), (X1 - 1, 54)], fill=(104, 112, 110, 255))
-    d.rectangle([X0, 55, X1 - 1, 58], fill=(70, 76, 76, 255))
-    d.line([(X0, 59), (X1 - 1, 59)], fill=(34, 38, 40, 255))
-    d.rectangle([X0, 60, X1 - 1, Y1 - 1], fill=(40, 49, 50, 255))
+    d.line([(X0, 54), (X1 - 1, 54)], fill=(188, 196, 188, 255))
+    d.rectangle([X0, 55, X1 - 1, 58], fill=(124, 134, 130, 255))
+    d.line([(X0, 59), (X1 - 1, 59)], fill=(30, 34, 36, 255))
+    d.rectangle([X0, 60, X1 - 1, Y1 - 1], fill=(80, 94, 94, 255))
     for x in range(X0 + 2, X1 - 1, 6):
-        d.point((x, 56), fill=(120, 126, 122, 255))
+        d.point((x, 56), fill=(204, 210, 200, 255))
     im.save(OUT)
 
 
