@@ -10274,6 +10274,11 @@
     "sam"
    ]
   },
+  "test_wifi_keys": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_withhold_note": {
    "fightDifficulty": "story",
    "hostile": {},

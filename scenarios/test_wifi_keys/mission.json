@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Found Wi-Fi passwords",
+  "description": "Test of found Wi-Fi passwords: a reception with two password-protected access points and the player's laptop, a note holding the guest Wi-Fi password, a fixed wall card holding the staff Wi-Fi password, and a second note holding the Wi-Fi password of a store-room network whose access point is in the next room (one that fits neither access point nearby). A desk sticker repeats the guest one. Each appears in the capture log under Wi-Fi passwords you found and as a tile on every Join screen only once the server has a record of it being found.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "wifi_keys",
+  "test_objective": "Prove a Wi-Fi password is listed only once found (note taken or read, wall card looked at), never because the scenario contains it; one row and one tile per password; the network named only when the text names it; a tile fills the field and the player still presses Join; the decoy password is offered and refused like any wrong one; a reload keeps every found Wi-Fi password."
+}

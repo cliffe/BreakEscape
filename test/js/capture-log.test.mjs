@@ -105,6 +105,9 @@ const model = await import(url('minigames/capture-log/capture-log-model.js'));
 const { PcSessions } = await import(url('systems/pc-sessions.js'));
 // The real keyring (no static imports); the device imports the same module copy dynamically.
 const { Keyring } = await import(url('systems/keyring.js'));
+// The real window.addNote (notes-minigame.js), kept aside: reset() puts its own stand-in there.
+await import(pathToFileURL(join(js, 'minigames/notes/notes-minigame.js')).href);
+const realAddNote = window.addNote;
 const { addToInventory, removeFromInventory, initializeInventory, processInitialInventoryItems, trayStateOf, refreshInventoryTray } = inv;
 
 // A reader: any minigame the device's rows open (a text file, a desktop).
@@ -117,7 +120,12 @@ function dispatcher() {
         log: [],
         on(name, fn) { if (!handlers.has(name)) handlers.set(name, []); handlers.get(name).push(fn); },
         off(name, fn) { const l = handlers.get(name) || []; const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); },
-        emit(name, data) { this.log.push(name); for (const fn of [...(handlers.get(name) || [])]) fn(data); },
+        emit(name, data) {
+            this.log.push(name);
+            for (const fn of [...(handlers.get(name) || [])]) fn(data);
+            // prefix listeners ('global_variable_changed:*'), as systems/npc-events.js calls them
+            for (const [key, list] of handlers) if (key.endsWith('*') && name.startsWith(key.slice(0, -1))) for (const fn of [...list]) fn(data, name);
+        },
         count(name) { return (handlers.get(name) || []).length; }
     };
 }
@@ -961,6 +969,89 @@ test('fix3 33: a reader with no text file data is left alone', () => {
     assert.equal(log.dressFinding({ container: document.createElement('div') }), false);
 });
 
+// Review R1 M1: a found Wi-Fi key badges the log with no screen opened. GET /capture_secrets is
+// asked once after load and once a moment after a find (one request per burst), and never in a
+// game with no keyed network.
+const WK = { id: 'wk_aaaaaaaaaaaa', secret: 'Kettle-Orbit-42', where: 'Desk note', network: 'HB-Staff' };
+async function wifiGame({ keyed = true } = {}) {
+    reset();
+    log.WIFI_KEYS_WAIT.ms = 5;
+    if (keyed) window.gameScenario.wifiKeyed = { toldWhen: ['told_key'] };
+    window.networkLinks = {};
+    let wifiKeys = [];
+    api.get = async (path) => {
+        if (path !== '/capture_secrets') return { secrets: {} };
+        api.wifiCalls++;
+        return keyed ? { secrets: {}, wifiKeys } : { secrets: {} };
+    };
+    // A request still on its way from an earlier test's device lands now, not in the count
+    await settle(50);
+    api.wifiCalls = 0;
+    add(HOLDER);
+    refreshInventoryTray();
+    await settle(30);
+    return { find(list) { wifiKeys = list; } };
+}
+
+test('M1: a note added with no log opened badges the log, one request for a burst of finds', async () => {
+    const g = await wifiGame();
+    const atLoad = api.wifiCalls;
+    assert.equal(atLoad, 1, 'asked once after load');
+    assert.equal(badge(), null, 'nothing found yet');
+    g.find([WK]);
+    window.eventDispatcher.emit('note_added', {});
+    window.eventDispatcher.emit('note_added', {});
+    window.eventDispatcher.emit('wifi_card_seen', { id: 'x' });
+    await until(() => badge() === '1');
+    assert.equal(badge(), '1');
+    assert.equal(api.wifiCalls, atLoad + 1, 'one request for the burst');
+    assert.equal(device(), null, 'the log was never opened');
+});
+
+test('R2-M1: a note the player saves through the real addNote asks once and badges', async () => {
+    const g = await wifiGame();
+    g.find([WK]);
+    realAddNote('Desk note', 'HB-Staff: Kettle-Orbit-42');
+    realAddNote('Desk note', 'HB-Staff: Kettle-Orbit-42'); // the same note again: no signal
+    await until(() => badge() === '1');
+    await settle(30);
+    assert.equal(badge(), '1');
+    assert.equal(api.wifiCalls, 2, 'the load, then one for the note');
+    assert.equal(window.eventDispatcher.log.filter(n => n === 'note_saved').length, 1);
+    assert.equal(window.eventDispatcher.log.includes('note_added'), false);
+});
+
+test('M1: a toldWhen global asks again; any other global does not', async () => {
+    await wifiGame();
+    const on = (name) => window.eventDispatcher.emit(`global_variable_changed:${name}`, {});
+    const atLoad = api.wifiCalls;
+    on('unrelated');
+    await settle(30);
+    assert.equal(api.wifiCalls, atLoad, 'no ask for another global');
+    on('told_key');
+    await until(() => api.wifiCalls === atLoad + 1);
+    assert.equal(api.wifiCalls, atLoad + 1);
+});
+
+test('M1: a game with no keyed network is asked once, then not again, whatever is found', async () => {
+    await wifiGame({ keyed: false });
+    window.eventDispatcher.emit('note_added', {});
+    window.eventDispatcher.emit('wifi_card_seen', { id: 'x' });
+    window.eventDispatcher.emit('global_variable_changed:told_key', {});
+    await settle(30);
+    assert.equal(api.wifiCalls, 1, 'the ask after load, whose answer had no wifiKeys');
+    assert.equal(badge(), null);
+});
+
+test('a keyed game whose bootstrap has no wifiKeyed block still asks on a find', async () => {
+    const g = await wifiGame();
+    delete window.gameScenario.wifiKeyed;
+    g.find([WK]);
+    window.eventDispatcher.emit('note_added', {});
+    await until(() => badge() === '1');
+    assert.equal(badge(), '1');
+});
+
 test('review d: a filed session row in the log drops "Open it from the capture log."', () => {
     assert.equal(model.rowLine('A remote desktop through the drop box. Open it from the capture log.'), 'A remote desktop through the drop box.');
     for (const keep of ['Open it in the terminal and read the last line.', 'Open it in the Networks app. Then wait.',
@@ -974,4 +1065,26 @@ test('review d: a filed session row in the log drops "Open it from the capture l
     const row = [...out.sessions].find((r) => r.name === 'Remote session: drop box');
     assert.ok(row, 'the session is listed');
     assert.equal(row.line, 'A remote desktop through the drop box.');
+});
+
+test('found Wi-Fi passwords have their own heading; the sign-in banner shows only with a captured sign-in', async () => {
+    const headings = () => [...device().root.querySelectorAll('.capture-log-heading')].map((h) => h.textContent);
+    const bannerOf = (section) => device().root.querySelector(`[data-section="${section}"] .capture-log-banner`)?.textContent ?? null;
+    for (const captured of [false, true]) {
+        const g = await wifiGame();
+        window.gameScenario.social = {}; // not revealing: the awareness banner
+        if (captured) window.gameState.globalVariables.se_captures = { hampshire: structuredClone(CAPTURES.hampshire) };
+        g.find([WK]);
+        window.eventDispatcher.emit('note_added', {});
+        await until(() => badge() !== null && api.wifiCalls === 2);
+        await openDevice();
+        await until(() => keysIn('wifi').length === 1);
+        assert.deepEqual(keysIn('wifi'), [`wifi:${WK.id}`]);
+        assert.equal(bannerOf('wifi'), null);
+        assert.equal(keysIn('signins').includes(`wifi:${WK.id}`), false);
+        assert.deepEqual(headings(), captured ? ['Sign-ins', 'Wi-Fi passwords you found'] : ['Wi-Fi passwords you found']);
+        if (captured) assert.match(bannerOf('signins'), /^A sign-in was captured here\./);
+        else assert.equal(device().root.textContent.includes('A sign-in was captured here'), false);
+        closeDevice();
+    }
 });
