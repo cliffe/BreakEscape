@@ -165,6 +165,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_av_cupboard",
+      "label": "Collection store<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lodge_hall",
       "label": "Great Hall",
       "kind": "room",
@@ -174,6 +180,12 @@
       "id": "coffee_cup",
       "label": "Coffee cup",
       "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_display_case",
+      "label": "Athenaeum display case<br/>Key lock",
+      "kind": "lock",
       "optional": false
     },
     {
@@ -255,6 +267,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_robing_chest",
+      "label": "Robing chest<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "grant_card_default",
       "label": "Technique: Default logins<br/>(granted)",
       "kind": "item",
@@ -275,12 +293,6 @@
     {
       "id": "grant_card_fixed",
       "label": "Technique: Missing updates<br/>(granted)",
-      "kind": "item",
-      "optional": false
-    },
-    {
-      "id": "grant_lodge_q_trace",
-      "label": "Printout of the trace<br/>(granted)",
       "kind": "item",
       "optional": false
     },
@@ -797,6 +809,11 @@
       "soft": false
     },
     {
+      "from": "lodge_foyer",
+      "to": "lock_lodge_av_cupboard",
+      "soft": false
+    },
+    {
       "from": "lodge_hall",
       "to": "coffee_cup",
       "soft": false
@@ -804,6 +821,11 @@
     {
       "from": "coffee_cup",
       "to": "door_lodge_vestry",
+      "soft": false
+    },
+    {
+      "from": "lodge_hall",
+      "to": "lock_lodge_display_case",
       "soft": false
     },
     {
@@ -917,6 +939,11 @@
       "soft": false
     },
     {
+      "from": "lodge_vestry",
+      "to": "lock_lodge_robing_chest",
+      "soft": false
+    },
+    {
       "from": "lodge_quay",
       "to": "grant_card_default",
       "soft": true,
@@ -939,12 +966,6 @@
       "to": "grant_card_fixed",
       "soft": true,
       "label": "lodge_read_update_page"
-    },
-    {
-      "from": "lodge_quay",
-      "to": "grant_lodge_q_trace",
-      "soft": true,
-      "label": "se_intel_oduya_trace"
     },
     {
       "from": "lodge_office",
