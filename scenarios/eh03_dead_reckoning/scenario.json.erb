@@ -583,13 +583,13 @@ v_case = {
     # Kits: the revolver. Six rounds in all; a shot accuses its target and every calm member in the room.
     'shot' => { 'roundsGlobal' => 's_rounds', 'rounds' => 6, 'warnGlobal' => 's_gun_warned', 'noiseSource' => 'shot_noise' },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the cultists. Leave the rest alone.', 'retry' => 0 },
-    'closeHint' => "Put down anyone you are sure of. When you are done, sign off the night's log by the chart table.",
-    'closeRoute' => "Sign off the night's log on the bridge when you are ready. Anyone you have not dealt with stays as they are.",
+    'closeHint' => "Put down anyone you are sure of. Signing off the night's log, by the chart table, ends your calls.",
+    'closeRoute' => "Signing off the night's log on the bridge ends your calls. Anyone you have not dealt with stays as they are.",
     'strings' => {
       'callWaiting' => "You can sign the log whenever you like. Any cultist you haven't caught by then stays free.",
       'questInOrder' => '<name> is a cultist.',
       'questNotInOrder' => "<name> isn't a cultist, and trusts you now.",
-      'callOpen' => "When you've made your calls, sign the night's log at the chart table.",
+      'callOpen' => "The way to the foredeck is open. Go forward when you're ready.",
       # Off Course: the defaults build a sentence from the label, which reads badly here.
       'askCostLine' => 'Each question pushes us a little further off course.',
       'stayedNoProof' => 'You had no proof on <name>, so we stay off course.',
@@ -945,7 +945,7 @@ end
             <%= { 'eventPattern' => 'room_entered:foredeck', 'condition' => v_fore_base, 'onceOnly' => true, 'delayMs' => 25000 }.merge(v_fore_call).to_json %>,
 <%# One sign-off reminder, the first time a crew member is dealt with. %>
             <%= v_s.flat_map { |s|
-              %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true'] } }.map { |g, condition|
+              %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true && globalVars.pq_last_bell !== true'] } }.map { |g, condition|
                 { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 4500, 'message' => "When you're done, the log's by the chart table." },
                   'setGlobal' => { 's_signoff_told' => true } }.to_json }.join(",\n            ") %>,
@@ -1333,7 +1333,7 @@ end
       { "from": 80, "label": "Lost" }, { "from": 100, "label": "Muster" }
     ] },
     "strings": { "riseTitle": "Further off course", "fallTitle": "Back towards our line", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
-    "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "Why we're off course",
+    "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "What's moved our course",
                      "noCauses": "Nothing you did pushed us off course.", "start": "Already off course when you came aboard.",
                      "go": "GO FORWARD", "below": "Any cultist you haven't caught will be waiting on the foredeck.",
                      "early": "We're too far off our line. The rite has started early." },
@@ -1364,8 +1364,8 @@ end
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "s_watch", "title": "The night watch", "description": "Decide who answers to the sea, then sign off the night.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
-        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
+        { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
+        { "taskId": "s_find_changer", "title": "Before you sign: stop anyone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
         { "taskId": "s_go_below", "title": "Tell your handler the log is signed (your phone)", "type": "manual", "status": "locked", "scored": false }
       ] },
@@ -1376,7 +1376,7 @@ end
         { "taskId": "s_reach_foredeck", "title": "Go out to the foredeck (through the mess)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_take_debrief" } },
         { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false }
       ] },
-    { "aimId": "s_verdicts", "title": "Judge each of the five", "description": "Put down the cultists. Leave the rest alone.", "status": "active", "order": 3, "scored": false,
+    { "aimId": "s_verdicts", "title": "Judge each of the five", "description": "Your calls on the five, made before the log is signed.", "status": "active", "order": 3, "scored": false,
       "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "s_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' } }) %> },
     { "aimId": "s_all_cultists", "title": "Stop every cultist, hurt nobody else", "description": "Every cultist put down, nobody else.", "status": "active", "order": 4,
       "tasks": [ { "taskId": "s_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },

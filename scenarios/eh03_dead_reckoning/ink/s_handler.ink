@@ -34,17 +34,18 @@ Text me if you get stuck. You'll get a nudge first, then the method if you ask a
 
 === hub ===
 + {pq_last_bell and not pq_finale} [The log's signed. #kind:say] -> go_below_now
-+ {not s_briefing_done and not pq_finale and not hx_key_told} [What am I looking for? #kind:ask] -> key_again
+// The help stops once the log is signed (pq_last_bell), not only once the player has gone forward (pq_finale).
++ {not s_briefing_done and not pq_last_bell and not pq_finale and not hx_key_told} [What am I looking for? #kind:ask] -> key_again
 + {s_on_foredeck and not s_debrief_go and not hx_debrief_warned} [I'm ready for the debrief. #kind:say] -> debrief_warning
 + {s_on_foredeck and not s_debrief_go and hx_debrief_warned} [Run the debrief. #kind:say] -> run_debrief
-+ {not pq_finale and not cap_range_told and hx_start_n < 2} [Where do I start? #kind:ask] -> start_hint
-+ {not pq_finale and hx_logins_n < 2} [How do I get into the ship's computers? #kind:ask] -> logins_hint
-+ {not pq_finale and hx_scanner_n < 2} [How do I get into the radio scanner? #kind:ask] -> scanner_hint
-+ {not pq_finale and hx_locks_n < 2} [How do I open the locked cabinets? #kind:ask] -> locks_hint
-+ {not pq_finale and hx_phone_n < 2} [How do I get into Dev's phone? #kind:ask] -> phone_hint
-+ {not pq_finale and hx_errand_n < 2} [How do I know who to trust? #kind:ask] -> errand_hint
-+ {not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
-+ {not pq_finale and hx_end_n < 2} [How does the night end? #kind:ask] -> end_hint
++ {not pq_last_bell and not pq_finale and not cap_range_told and hx_start_n < 2} [Where do I start? #kind:ask] -> start_hint
++ {not pq_last_bell and not pq_finale and hx_logins_n < 2} [How do I get into the ship's computers? #kind:ask] -> logins_hint
++ {not pq_last_bell and not pq_finale and hx_scanner_n < 2} [How do I get into the radio scanner? #kind:ask] -> scanner_hint
++ {not pq_last_bell and not pq_finale and hx_locks_n < 2} [How do I open the locked cabinets? #kind:ask] -> locks_hint
++ {not pq_last_bell and not pq_finale and hx_phone_n < 2} [How do I get into Dev's phone? #kind:ask] -> phone_hint
++ {not pq_last_bell and not pq_finale and hx_errand_n < 2} [How do I know who to trust? #kind:ask] -> errand_hint
++ {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
++ {not pq_last_bell and not pq_finale and hx_end_n < 2} [How does the night end? #kind:ask] -> end_hint
 + {pq_finale and not s_on_foredeck} [Where do I go now? #kind:ask] -> deck_hint
 + [(Close.) #kind:leave]
     #exit_conversation
