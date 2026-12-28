@@ -16,11 +16,10 @@ const sc = JSON.parse(r.stdout);
 const words = (t) => t.trim().split(/\s+/).length;
 const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
 
-test('the board tip teaches Deduced in 30 words or fewer and names no suspect', () => {
-    const tip = sc.social.deduction.strings.countTip;
-    assert.match(tip, /Deduced/);
-    assert.ok(words(tip) <= 30, `${words(tip)} words`);
-    assert.doesNotMatch(tip, /Quayle|Menon|Oduya|Wrona|Hargreaves/);
+test('no count-tip words of its own: the casebook draws no tip bubble, and the old one spoke of signs', () => {
+    // the lodge's casebook ("book") never draws the icon board's tip; the Handler's deduced stitch teaches Deduced instead
+    assert.equal(sc.social.deduction.casebook, 'book');
+    assert.ok(!('countTip' in sc.social.deduction.strings));
 });
 
 test('the handler tips teach Deduced after the first call, within 25 words a line', () => {

@@ -80,44 +80,35 @@ test('no wrong_call_look knot: the line is the timed text, so the thread never d
     assert.doesNotMatch(ink, /=== wrong_call_look ===/);
 });
 
-test('board: the icon view, key "The circle\'s signs", star on the key only (B1), nudge off, count tip on; no countsView', () => {
+test('board: the icon view, key "The key", nudge off, count tip on; no star, no countsView, no old-rule strings', () => {
     assert.equal(ded.boardView, 'icons');
     assert.equal(ded.nudge, false);
     assert.equal(ded.countTip, true);
     assert.equal(ded.strings.keyHeading, 'The key');
-    // B1 (timing-04): the four sign kinds carry the star in the legend and the column heads, never on a found tile until the case closes
-    assert.equal(ded.showMarked, 'key');
     for (const k of ['countsView', 'markedLabel']) assert.ok(!(k in ded), `${k} removed`);
-    const marked = Object.entries(ded.clues).filter(([, c]) => c.marked === true).map(([id]) => id).sort();
-    assert.deepEqual(marked, ['b_mark', 'm_mark', 'o_mark', 'w_mark']);
-    for (const [id, c] of Object.entries(ded.clues)) assert.ok(c.marked === undefined || c.marked === true, `${id}: marked is true or absent`);
+    // the key's lines replaced the starred signs: no clue carries the star, so the legend and supply words for it are gone
+    assert.deepEqual(Object.entries(ded.clues).filter(([, c]) => c.marked === true), []);
+    for (const k of ['legendStar', 'legendMail', 'supplyMarkedWord', 'countTip']) assert.ok(!(k in ded.strings), `${k} dropped`);
+    assert.doesNotMatch(JSON.stringify(ded.strings) + JSON.stringify(ded.debrief), /\bstar\b|two signs|one sign|\ba sign\b/i);
+    assert.doesNotMatch(ded.strings.keyMark, NAMES);
+    assert.doesNotMatch(ded.debrief.closingLine, NAMES);
 });
 
-test('board icons: every slot and clue has an existing icon and a short; the one profile is a two-of-four checklist', () => {
+test('board icons: every slot and clue has an existing icon; the key is three lines, each with a label, words and a rule', () => {
     const dir = join(root, 'public/break_escape/assets/icons/deduction');
     const file = (icon) => join(dir, `${icon.replace(/\/none$/, '')}.png`);
-    assert.deepEqual(ded.slots.map((s) => [s.id, s.icon, s.short]),
-        [['W', 'slot-where', 'Where'], ['O', 'slot-online', 'Online'], ['B', 'slot-has', 'Bag'], ['M', 'slot-sent', 'Mail']]);
-    const want = { w_mark: 'door-vestry', w_hall: 'hall', w_library: 'shelf', o_mark: 'forum', o_own: 'name-tag', o_none: 'forum/none',
-        b_mark: 'leaf', b_flask: 'flask', b_glasses: 'eye', m_mark: 'envelope-out', m_unopened: 'envelope-out/none', m_deleted: 'mail-deleted' };
-    assert.deepEqual(Object.fromEntries(Object.entries(ded.clues).map(([id, c]) => [id, c.icon])), want);
-    for (const x of [...ded.slots, ...Object.values(ded.clues)]) {
-        assert.ok(existsSync(file(x.icon)), `${x.icon}.png exists`);
-        assert.ok(typeof x.short === 'string' && x.short.length >= 1 && x.short.length <= 16, x.short);
+    for (const x of [...ded.slots, ...Object.values(ded.clues)]) assert.ok(existsSync(file(x.icon)), `${x.icon}.png exists`);
+    for (const y of ded.slots) assert.ok(typeof y.short === 'string' && y.short.length >= 1 && y.short.length <= 16, y.short);
+    assert.deepEqual(ded.profiles.map((p) => p.id), ['line1', 'line2', 'line3']);
+    for (const p of ded.profiles) {
+        assert.ok(typeof p.label === 'string' && p.label && typeof p.text === 'string' && p.text, `${p.id} has words`);
+        assert.ok(p.rule && typeof p.rule === 'object', `${p.id} has a rule`);
+        assert.doesNotMatch(p.text, NAMES);
     }
-    assert.equal(ded.profiles.length, 1);
-    const [p] = ded.profiles;
-    assert.equal(p.id, 'cultist');
-    assert.equal(p.parts.join, 'all');
-    assert.ok(!('icon' in p), 'the default hood badge');
-    // the checklist items are in the brief word for word (DL10)
-    for (const item of p.parts.items) assert.ok(sc.scenario_brief.toLowerCase().includes(item.toLowerCase()), item);
-    assert.match(sc.scenario_brief, /two of these four signs/i);
-    assert.doesNotMatch(sc.scenario_brief, /Anyone who|shown as a cult sign/);
 });
 
-test('debrief: the lodge\'s no-profile truth line says the count could settle it, never that the player counted', () => {
-    assert.match(ded.strings.truthGuiltyCount, /could be settled by count/);
+test('debrief: the lodge\'s no-line truth line says the counts could settle it, never that the player counted', () => {
+    assert.match(ded.strings.truthGuiltyCount, /counts could have settled it/);
     assert.match(ded.strings.truthGuiltyCount, /<noun>/);
     assert.doesNotMatch(JSON.stringify(ded.strings) + JSON.stringify(ded.debrief), /by the count|worked (this|it) out by/i);
 });
