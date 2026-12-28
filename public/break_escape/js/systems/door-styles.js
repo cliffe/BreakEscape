@@ -398,6 +398,32 @@ export function sideDoorwayThrough(scenario) {
 }
 
 /**
+ * "through" only: the crossing fade. While a figure stands in an open or shut sloped doorway, the parts drawn over
+ * figures there (the wall-top strip and the wall cut) ease to CROSSING_FADE_ALPHA, so the figure stays readable under
+ * a see-through cap for the whole crossing, either way. Timing as behind-wall-fade.js: out in 150 ms, back in 200 ms.
+ */
+export const CROSSING_FADE_ALPHA = 0.35;
+export const CROSSING_FADE_OUT_MS = 150;
+export const CROSSING_FADE_IN_MS = 200;
+/** The crossing around a doorway centre (x, y): the column plus 10 px either side, rows doorY-48 .. doorY+24. */
+export const CROSSING_REACH = { side: 10, above: 48, below: 24 };
+
+/** Is any body { left, right, feetY } in the crossing of doorway d { x, y }? */
+export function crossingOccupied(d, bodies, reach = CROSSING_REACH) {
+    const lo = d.x - 16 - reach.side, hi = d.x + 16 + reach.side;
+    return (bodies || []).some(b => b && b.right > lo && b.left < hi && b.feetY >= d.y - reach.above && b.feetY <= d.y + reach.below);
+}
+
+/** One step of the crossing fade from k toward target over dt ms (straight to target with reduced motion). */
+export function stepCrossingFade(k, target, dt, reduced = false) {
+    if (reduced) return target;
+    const span = 1 - CROSSING_FADE_ALPHA;
+    if (k > target) return Math.max(target, k - span * dt / CROSSING_FADE_OUT_MS);
+    if (k < target) return Math.min(target, k + span * dt / CROSSING_FADE_IN_MS);
+    return k;
+}
+
+/**
  * Whether a sloped doorway's wall-top strip shows. It normally shows with the wall cut (both rooms loaded and paired).
  * "through" shows it as soon as either room is loaded: the shut leaf is already on screen then, and the cap has to run
  * over it. Both rooms' copies of the shared column carry the same cap.
@@ -713,7 +739,7 @@ if (typeof window !== 'undefined') {
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         slopedWallTopSpan, wallTopStripClearRects, BACK_WALL_PX,
         SD2_FRAME_TOP_ROWS, SD2_FRAME_TOP_INTO, SD2_FRAME_BOTTOM_ROWS, frameTopRects, frameJambRects, frameTopTones, tintTone, lintelRect,
-        SD2_VOID, openLeafVoidRects, sideDoorwayThrough, wallTopStripShown,
+        SD2_VOID, openLeafVoidRects, sideDoorwayThrough, wallTopStripShown, CROSSING_FADE_ALPHA, crossingOccupied, stepCrossingFade,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };
 }

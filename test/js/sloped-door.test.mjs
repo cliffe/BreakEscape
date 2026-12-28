@@ -2287,3 +2287,81 @@ test('through gate: an open interrupted by a close, and a close by an open, leav
     assert.equal(voidState(), 'none');
     assert.equal(listening(w.shown) + listening(w.twin), 0);
 });
+
+// ---- "through": the crossing fade (updateSideWallThrough) ----
+const bodyAt = (x, feetY, extra = {}) => ({ visible: true, active: true, body: { x: x - 9, y: feetY - 10, width: 18, height: 10 }, ...extra });
+function crossingWorld(...args) {
+    const w = buildWorld(PAIR, ['a', 'b'], 'sd2', keyed(args.length ? args[0] : 'through'));
+    buildBoth();
+    const [parts] = [...doors.doorwayStyleParts.values()];
+    const door = sides('a')[0];
+    window.player = bodyAt(door.x - 200, door.y);
+    window.matchMedia = undefined;
+    return { w, parts, door };
+}
+
+test('through crossing: cap and cut ease to see-through while the player crosses, then back, and the fade entry goes', () => {
+    const { parts, door } = crossingWorld();
+    assert.equal(parts.top.visible, true); assert.equal(parts.cut.visible, true);
+    let t = 1000;
+    doors.updateSideWallThrough(t);
+    assert.deepEqual([parts.top.alpha, parts.cut.alpha], [1, 1], 'nobody near');
+    window.player = bodyAt(door.x + 10, door.y);
+    doors.updateSideWallThrough(t += 75);
+    assert.ok(parts.top.alpha < 1 && parts.top.alpha > ds.CROSSING_FADE_ALPHA, 'half way out');
+    doors.updateSideWallThrough(t += 100);
+    assert.deepEqual([parts.top.alpha, parts.cut.alpha], [ds.CROSSING_FADE_ALPHA, ds.CROSSING_FADE_ALPHA]);
+    // a room repaint (showCutIfPainted) writes 1; the next frame puts the fade back
+    doors.buildDoorStyleParts('a');
+    doors.updateSideWallThrough(t += 16);
+    assert.equal(parts.top.alpha, ds.CROSSING_FADE_ALPHA);
+    window.player = bodyAt(door.x + 200, door.y);
+    doors.updateSideWallThrough(t += 100);
+    assert.ok(parts.top.alpha > ds.CROSSING_FADE_ALPHA && parts.top.alpha < 1);
+    doors.updateSideWallThrough(t += 150);
+    assert.deepEqual([parts.top.alpha, parts.cut.alpha], [1, 1]);
+    // settled: further frames write nothing
+    parts.top.alpha = 0.9;
+    doors.updateSideWallThrough(t += 16);
+    assert.equal(parts.top.alpha, 0.9);
+});
+
+test('through crossing: an NPC in the doorway fades it too; a hidden NPC does not', () => {
+    const { parts, door } = crossingWorld();
+    let t = 0;
+    const npc = bodyAt(door.x - 5, door.y + 4);
+    let calls = 0;
+    doors.updateSideWallThrough(t, () => { calls++; return [{ ...npc, visible: false }]; });
+    doors.updateSideWallThrough(t += 500, () => [{ ...npc, visible: false }]);
+    assert.equal(parts.top.alpha, 1);
+    doors.updateSideWallThrough(t += 500, () => [npc]);
+    assert.equal(parts.top.alpha, ds.CROSSING_FADE_ALPHA);
+    assert.equal(calls, 1, 'the NPC list is read once per frame');
+});
+
+test('through crossing: hidden parts are not written; dispose forgets the fade', () => {
+    const { parts, door } = crossingWorld();
+    window.player = bodyAt(door.x, door.y);
+    doors.updateSideWallThrough(0);
+    doors.updateSideWallThrough(500);
+    assert.equal(parts.top.alpha, ds.CROSSING_FADE_ALPHA);
+    delete window.rooms.a; delete window.rooms.b;
+    doors.hideSlopedCutsForDiscarded('a'); doors.hideSlopedCutsForDiscarded('b');
+    assert.deepEqual([parts.top.visible, parts.top.alpha], [false, 0]);
+    doors.updateSideWallThrough(1000);
+    assert.deepEqual([parts.top.visible, parts.top.alpha], [false, 0]);
+    doors.disposeSlopedState();
+    doors.updateSideWallThrough(1500);
+});
+
+test('without the key (or "cut") the crossing fade writes nothing and never reads the NPCs', () => {
+    for (const value of [undefined, 'cut']) {
+        const { parts, door } = crossingWorld(value);
+        window.player = bodyAt(door.x, door.y);
+        const before = JSON.stringify([parts.top.alpha, parts.top.visible, parts.cut.alpha, parts.cut.visible]);
+        let read = 0;
+        for (let t = 0; t < 1000; t += 100) doors.updateSideWallThrough(t, () => { read++; return []; });
+        assert.equal(JSON.stringify([parts.top.alpha, parts.top.visible, parts.cut.alpha, parts.cut.visible]), before, String(value));
+        assert.equal(read, 0);
+    }
+});

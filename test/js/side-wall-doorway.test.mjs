@@ -51,3 +51,28 @@ test('wallTopStripShown: "through" needs one loaded room; otherwise the strip fo
     assert.equal(ds.wallTopStripShown(false, true, false, false), false);
     assert.equal(ds.wallTopStripShown(false, true, true, true), true);
 });
+
+test('crossingOccupied: the column plus 10 px either side, rows doorY-48 .. doorY+24', () => {
+    const d = { x: 336, y: 112 };
+    const body = (cx, feetY) => ({ left: cx - 9, right: cx + 9, feetY });
+    for (const cx of [329, 336, 346, 356]) assert.equal(ds.crossingOccupied(d, [body(cx, 112)]), true, `x ${cx}`);
+    assert.equal(ds.crossingOccupied(d, [body(301, 112)]), false, 'right edge 310, the reach starts at 310');
+    assert.equal(ds.crossingOccupied(d, [body(302, 112)]), true);
+    assert.equal(ds.crossingOccupied(d, [body(371, 112)]), false);
+    assert.equal(ds.crossingOccupied(d, [body(336, 112 - 49)]), false);
+    assert.equal(ds.crossingOccupied(d, [body(336, 112 + 25)]), false);
+    assert.equal(ds.crossingOccupied(d, [null, body(500, 112), body(340, 120)]), true);
+    assert.equal(ds.crossingOccupied(d, []), false);
+});
+
+test('stepCrossingFade: out in 150 ms, back in 200 ms, never past the target; reduced motion jumps', () => {
+    const a = ds.CROSSING_FADE_ALPHA;
+    assert.equal(ds.stepCrossingFade(1, a, 150), a);
+    assert.ok(Math.abs(ds.stepCrossingFade(1, a, 75) - (1 + a) / 2) < 1e-9);
+    assert.equal(ds.stepCrossingFade(1, a, 1000), a);
+    assert.equal(ds.stepCrossingFade(a, 1, 200), 1);
+    assert.ok(ds.stepCrossingFade(a, 1, 100) < 1);
+    assert.equal(ds.stepCrossingFade(1, a, 0), 1);
+    assert.equal(ds.stepCrossingFade(1, a, 5, true), a);
+    assert.equal(ds.stepCrossingFade(a, a, 50), a);
+});

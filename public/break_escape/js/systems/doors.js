@@ -100,6 +100,8 @@ export function resetSlopedState() {
     suppressedCuts.clear();
     openedDoorways.clear();
     frameTopToneCache.clear();
+    crossingFade.clear();
+    crossingLastNow = null;
     sd2Profile = null;
 }
 
@@ -871,6 +873,59 @@ export function hideSlopedCutsForDiscarded(roomId) {
     }
 }
 window.hideSlopedCutsForDiscarded = hideSlopedCutsForDiscarded;
+
+/** "through" only: doorway key -> crossing fade k, kept only while k < 1 (the parts draw at full alpha otherwise). */
+const crossingFade = new Map();
+let crossingLastNow = null;
+const CROSSING_MAX_DT = 250;
+
+/** A figure's collision body as { left, right, feetY }, or null (no body, hidden, gone). */
+function crossingBody(s) {
+    const b = s?.body;
+    if (!b || s.visible === false || s.active === false) return null;
+    if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) return null;
+    return { left: b.x, right: b.x + (b.width ?? 0), feetY: b.y + (b.height ?? 0) };
+}
+
+function prefersReducedMotion() {
+    try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch (e) { return false; }
+}
+
+/**
+ * "through" only, per frame (core/game.js update): the wall-top strip and the wall cut of every sloped doorway ease to
+ * DoorStyles.CROSSING_FADE_ALPHA while the player or an NPC is in its crossing, and back once it is clear. Without
+ * the key it returns before any work. npcSprites is a function giving the NPC sprites, called only past that check.
+ * Parts are written only while shown (showCutIfPainted sets 1 or 0; the next frame puts k back).
+ */
+export function updateSideWallThrough(now, npcSprites = null) {
+    if (!doorwayThrough()) return;
+    const ds = window.DoorStyles;
+    let dt = 0;
+    if (crossingLastNow !== null && Number.isFinite(now) && now > crossingLastNow) dt = Math.min(CROSSING_MAX_DT, now - crossingLastNow);
+    if (Number.isFinite(now)) crossingLastNow = now;
+    let bodies = null;
+    const reduced = prefersReducedMotion();
+    for (const [key, d] of slopedDecisions) {
+        const parts = doorwayStyleParts.get(key);
+        if (!d.sloped || !parts) continue;
+        const shown = [parts.top, parts.cut].filter(o => o && o.visible);
+        if (!shown.length && !crossingFade.has(key)) continue;
+        if (!bodies) {
+            bodies = [crossingBody(window.player)];
+            const npcs = typeof npcSprites === 'function' ? npcSprites() : npcSprites;
+            for (const s of npcs || []) bodies.push(crossingBody(s));
+            bodies = bodies.filter(Boolean);
+        }
+        const target = shown.length && ds.crossingOccupied(d, bodies) ? ds.CROSSING_FADE_ALPHA : 1;
+        const before = crossingFade.get(key) ?? 1;
+        if (before >= 1 && target === 1) continue;
+        const k = ds.stepCrossingFade(before, target, dt, reduced);
+        if (k >= 1) crossingFade.delete(key);
+        else crossingFade.set(key, k);
+        for (const o of shown) o.setAlpha(Math.min(1, k));
+    }
+}
+window.updateSideWallThrough = updateSideWallThrough;
 
 
 let gameRef = null;
