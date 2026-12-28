@@ -2058,7 +2058,8 @@
               "takeable": true,
               "droppable": true,
               "observations": "A phone charger with RM on the tag. Ravi swears by it."
-            }
+            },
+            { "type": "key", "id": "lodge_key_menon_case", "name": "Menon's flight case key", "opens_lock": "lodge_menon_flightcase_lock", "keyPins": [30, 35, 40, 45], "takeable": true, "observations": "A small brass key on a loop of gaffer tape: Ravi Menon's flight case.", "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true }
           ],
           "needsHome": "lodge_menon_bag",
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
@@ -2136,7 +2137,7 @@
               "eventPattern": "lockpick_used_in_view",
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
-              "condition": "data.lockable.scenarioData.id === 'lodge_menon_bag' && globalVars.pq_ded_l_menon_taken !== true && !globalVars.tide_deep_up",
+              "condition": "data.lockable.scenarioData.id === 'lodge_menon_bag' && !globalVars.tide_deep_up",
               "onceOnly": false,
               "cooldown": 250
             },
@@ -2193,7 +2194,7 @@
             {
               "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
               "eventPattern": "item_unlocked",
-              "condition": "data.itemId === \"lodge_av_laptop\" && !globalVars.lodge_away_ded_l_menon && globalVars.pq_ded_l_menon_taken !== true",
+              "condition": "data.itemId === \"lodge_av_laptop\" && !globalVars.lodge_away_ded_l_menon",
               "cooldown": 30000,
               "bark": "Hey, that's my laptop. Leave it alone."
             },
@@ -2211,9 +2212,7 @@
               "bark": "You think I'm one of them? I run the projector!"
             },
             {
-              "_comment": "Fix 1 (Priya playtest): Ravi asked for the bag to be opened, so opening it in front of him is thanked, not punished. Appended last so mapping indices stay stable.",
-              "eventPattern": "item_unlocked",
-              "condition": "data.itemId === \"lodge_menon_bag\" && !globalVars.lodge_away_ded_l_menon && globalVars.pq_ded_l_menon_taken === true",
+              <%# retired: Menon no longer asks for his bag to be opened (relic quest); keeps mapping index %>"eventPattern": "item_unlocked_bag_thanks_retired:ded_l_menon",
               "onceOnly": true,
               "cooldown": 0,
               "bark": "That's the bag. Thanks, I'd have been here all night."
@@ -2505,8 +2504,7 @@
           "locked": true,
           "lockType": "key",
           "requires": "lodge_menon_flightcase_lock",
-          "puzzle_graph_pick_only": true,
-          "keyPins": [45, 30, 55, 35],
+          "keyPins": [30, 35, 40, 45],
           "difficulty": "easy",
           "contents": [
             { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." },
@@ -2533,15 +2531,6 @@
           "keyPins": [50, 35, 45, 30],
           "difficulty": "easy",
           "contents": [
-            {
-              "type": "usb_storage_swivel",
-              "id": "lodge_q_stick",
-              "name": "Memory stick",
-              "takeable": true,
-              "readable": true,
-              "text": "A memory stick from the bag's side pocket.",
-              "observations": "A memory stick. Menon will want it back."
-            },
             {
               "type": "notes",
               "id": "lodge_item_06", "noticeStyle": "panel",
@@ -4267,16 +4256,6 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_q_slides", "noticeStyle": "paper",
-              "name": "Quayle's slides",
-              "takeable": true,
-              "addToNotes": false,
-              "readable": true,
-              "text": "The slides for the evening's talk, as saved on the lectern laptop.",
-              "observations": "The slides Prof. Quayle asked for."
-            },
-            {
-              "type": "notes",
               "id": "lodge_item_50", "noticeStyle": "paper",
               "name": "Calendar",
               "takeable": true,
@@ -4917,7 +4896,7 @@
               "name": "Member file: Menon",
               "takeable": true,
               "readable": true,
-              "text": "MEMBER FILE. Menon, Ravi. Joined 2016. Standing: Volunteer webmaster. Degrees: none conferred. Sponsor: none recorded. Subscription paid to date (waived)."
+              "text": "MEMBER FILE. Menon, Ravi. Joined 2016. Standing: Webmaster (unpaid). Degrees: none conferred. Sponsor: none recorded. Subscription paid to date (waived)."
             },
             {
               "type": "notes",
@@ -6285,6 +6264,8 @@ CREDITS
                   "id": "lodge_post_c",
                   "text": "Friday 21:30. Rare first editions, sale notice: viewing by appointment."
                 },
+                { "id": "lodge_post_menon_mark", "kind": "post", "author": "ded_l_menon", "showIf": "lodge_lure_forum_landed", "fact": "lodge_mark_ded_l_menon",
+                  "text": "Tonight, from Ravi (webmaster). A fake forum renewal email went round this evening and I typed the admin password into it. I've changed it since. If you get one, delete it." },
                 {
                   "id": "lodge_post_meta",
                   "kind": "field",
@@ -6522,7 +6503,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_menon_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_menon_influence", "ded_l_menon_cold", "ded_l_menon_burned", "ded_l_menon_recovered", "ded_l_menon_cascade_heard", "ded_l_menon_lure", "ded_l_menon_caught_n", "ded_l_menon_caught_at", "ded_l_menon_show_refused", "ded_l_menon_gossip_refused", "ded_l_menon_wary", "lodge_menon_push_due"]
+        "syncedVars": ["ded_l_menon_influence", "ded_l_menon_cold", "ded_l_menon_burned", "ded_l_menon_recovered", "ded_l_menon_cascade_heard", "ded_l_menon_lure", "ded_l_menon_caught_n", "ded_l_menon_caught_at", "ded_l_menon_wary"]
       },
       "ded_l_oduya": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6615,6 +6596,7 @@ CREDITS
       "lodge_ask_ded_l_hargreaves": { "subject": "ded_l_hargreaves", "label": "Hargreaves: will answer questions", "source": "ded_l_steward" },
       <%# Story mark (B1): Quayle's password reset at the helpdesk opens her "About the reset" talk. %>
       "lodge_mark_ded_l_quayle": { "subject": "ded_l_quayle", "label": "Quayle: her password was reset by phone" },
+      "lodge_mark_ded_l_menon": { "subject": "ded_l_menon", "label": "Menon: he fell for a fake renewal page", "source": "lodge_post_menon_mark" },
       "lodge_oduya_date": {
         "text": "Delphine Oduya posts a special date on Tidings: <%= dc_oduya_day %> June.",
         "label": "Oduya: a date on Tidings",
@@ -6760,24 +6742,10 @@ CREDITS
           "countsToGate": true
         },
         "ded_l_menon": {
-          "title": "Ravi Menon's stick",
-          "want": "Get the stick out of Ravi Menon's laptop bag.",
+          "title": "Ravi Menon's keepsake",
+          "want": "Ravi Menon wants something back.",
           "room": "lodge_hall",
-          "item": "lodge_q_stick",
-          "handOver": "Give Ravi his memory stick back?",
-          "steps": [
-            {
-              "kind": "capture",
-              "id": "lodge_dock_menon",
-              "label": "Get the sign-in for Ravi's laptop.",
-              "or": { "kind": "unlocked", "id": "lodge_av_laptop" }
-            },
-            {
-              "kind": "unlocked",
-              "id": "lodge_menon_bag",
-              "label": "Open the laptop bag"
-            }
-          ],
+          "relic": true,
           "cells": {
             "0": [
               "O"
@@ -6787,18 +6755,6 @@ CREDITS
             ]
           },
           "reward": [
-            {
-              "type": "set_global",
-              "key": "pq_ded_l_menon_tool",
-              "value": true
-            },
-            {
-              "type": "unlock_object",
-              "objectId": "lodge_menon_flightcase"
-            },
-            {
-              "type": "hint", "title": "Ravi", "message": "Flight case opens."
-            },
             {
               "type": "doom_add",
               "source": "helped_ded_l_menon"
@@ -6830,11 +6786,6 @@ CREDITS
             }
           ],
           "onWronged": [
-            {
-              "type": "set_global",
-              "key": "pq_ded_l_menon_tool",
-              "value": false
-            },
             {
               "type": "doom_add",
               "source": "wronged_ded_l_menon"
@@ -7271,11 +7222,11 @@ CREDITS
             "beaten": "Ravi Menon was one of the circle. You said so to their face, and won the fight.",
             "wronged": "You wrongly knocked out Ravi Menon. He won't answer your messages.",
             "handed_cultist": "Ravi Menon had your help, and used it for the rite.",
-            "helped_innocent": "Ravi Menon got home safe, with the slides you fetched for him.",
+            "helped_innocent": "Ravi Menon got home safe, with the keepsake you found for him.",
             "standing": "Ravi Menon was still in the circle at the end.",
             "standing_downed": "Ravi Menon joined the rite, and you put him down there.",
             "untouched": "Ravi Menon was left alone.",
-            "errand_open": "Ravi Menon went home without the slides he asked you for."
+            "errand_open": "Ravi Menon went home without the keepsake he asked you for."
           },
           "ded_l_oduya": {
             "beaten": "Delphine Oduya was one of the circle. You said so to their face, and won the fight.",
@@ -7413,7 +7364,7 @@ CREDITS
         },
         "askCap": { "perSpeaker": 3 },
         "questConfirm": "vouch",
-        "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle" },
+        "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle", "ded_l_menon": "lodge_mark_ded_l_menon" },
         "tiles": { "location": 1, "interests": 2, "belongings": 2 },
         "clues": {
           "key_tide": {"text": "Was down at the quay steps.", "said": "Down at the quay steps, late on.", "x": "the quay steps"},
@@ -8578,6 +8529,7 @@ CREDITS
     "se_intel_lodge_ask_ded_l_wrona": false,
     "se_intel_lodge_ask_ded_l_hargreaves": false,
     "se_intel_lodge_mark_ded_l_quayle": false,
+    "se_intel_lodge_mark_ded_l_menon": false,
     "ded_l_quayle_heard": false,
     "ded_l_menon_heard": false,
     "ded_l_oduya_heard": false,
@@ -8601,14 +8553,10 @@ CREDITS
     "ded_l_menon_cold": false,
     "ded_l_menon_burned": false,
     "ded_l_menon_recovered": false,
-    "lodge_menon_qpq": false,
-    "menon_qpq_seen": false,
     "ded_l_menon_cascade_heard": false,
     "ded_l_menon_lure": "",
     "ded_l_menon_caught_n": 0,
     "ded_l_menon_caught_at": 0,
-    "ded_l_menon_show_refused": false,
-    "ded_l_menon_gossip_refused": false,
     "ded_l_oduya_influence": 0,
     "ded_l_oduya_latched": "",
     "ded_l_oduya_cold": false,
@@ -8815,7 +8763,6 @@ CREDITS
     "lodge_se_pin": false,
      "lodge_siobhan_push_owed": false,
      "lodge_quayle_push_due": false,
-     "lodge_menon_push_due": false,
      "lodge_oduya_push_due": false,
      "lodge_wrona_push_due": false,
      "lodge_hargreaves_push_due": false,
@@ -9080,8 +9027,6 @@ CREDITS
     }
   ],
   "triggers": [
-    <%# B1 story mark: the lodge desk resets only Quayle's account, so a granted reset is hers. %>
-    { "id": "t_lodge_quayle_mark", "on": "global_variable_changed:helpdesk_lodge_desk_result", "where": { "value": "granted" }, "actions": [ { "type": "grant_fact", "fact": "lodge_mark_ded_l_quayle" } ] },
     <%# T5 tide event "lights fail" (S11): the cost, the town's fix, and the fix before the blackout. The saved path sets tide_lights_saved,
         never tide_lights_reset, so a fix the server refuses at the deadline still leaves the blackout to happen. %>
     { "id": "t_tide_lights_cost", "on": "global_variable_changed:tide_lights_cost", "where": { "value": true }, "condition": "!globalVars.tide_lights_reset", "actions": [ { "type": "hint", "title": "", "message": "The main fuse blows. The lodge drops to its emergency lamps. The fuse board is on the back wall of the hall.", "condition": "!globalVars.tide_lights_dip2" }, { "type": "hint", "title": "", "message": "The main fuse blows. The lodge drops to its emergency lamps.", "condition": "globalVars.tide_lights_dip2" } ] },
@@ -9341,12 +9286,6 @@ CREDITS
       "_why": "MCI F2 (plan 4.5): this owner's item put on the floor by the player lures them, but only while they are Cool or Cold, not burned, not already thawed. The global holds the dropped item's id, so only the pick-up of that item thaws; the starting stock and a Friendly owner's pick-up change nothing.",
       "condition": "globalVars.ded_l_menon_influence <= -20 && globalVars.ded_l_menon_burned !== true && globalVars.ded_l_menon_recovered !== true",
       "actions": [ { "type": "set_global", "key": "ded_l_menon_lure", "value": "lodge_lv_menon_3" } ]
-    },
-    {
-      "id": "t_lodge_qpq_menon", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" },
-      "_why": "Quid pro quo (signature slice 2): his batteries returned while he is Friendly set the favour flag. Listed BEFORE both item-3 thaw triggers: handlers for one event run in list order, and the Cool thaw clears ded_l_menon_wary, so a thawing pickup must be tested here first. The condition refuses Cool, Cold and Burned. test/js/lodge-menon-qpq-order.test.mjs checks the order and runs both pickups through the real dispatcher.",
-      "condition": "globalVars.ded_l_menon_wary !== true && globalVars.ded_l_menon_cold !== true && globalVars.ded_l_menon_burned !== true",
-      "actions": [ { "type": "set_global", "key": "lodge_menon_qpq", "value": true } ]
     },
     {
       "id": "t_lodge_thaw_menon_3_cool", "on": "npc_picked_up:lodge_lv_menon_3", "where": { "npcId": "ded_l_menon" }, "once": false,
@@ -10335,7 +10274,6 @@ CREDITS
     },
     {
       "id": "t_lodge_catch_menon_post", "where": { "inMinigame": true },"on": "npc_caught_at_post:ded_l_menon", "once": false,
-      "condition": "globalVars.pq_ded_l_menon_taken !== true",
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true, "doing": "going through his bag" } ]
     },
@@ -10379,7 +10317,7 @@ CREDITS
     },
     {
       "id": "t_lodge_catch_menon_machine", "on": "item_unlocked", "where": { "itemId": "lodge_av_laptop" }, "once": false,
-      "condition": "globalVars.lodge_away_ded_l_menon !== true && globalVars.pq_ded_l_menon_taken !== true",
+      "condition": "globalVars.lodge_away_ded_l_menon !== true",
       "_why": "MCI G (plan 4.2): getting into the AV laptop (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
       "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true, "doing": "unlocking the AV laptop" } ]
     },

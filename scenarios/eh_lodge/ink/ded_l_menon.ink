@@ -361,7 +361,7 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 === menon_mark ===
 ~ menon_mark_heard = true
 Ravi Menon: Yeah. It had the host's logo and my renewal date, so I didn't even look at the address.
-Ravi Menon: Next time an email wants me to sign in, I'll open the site myself instead of clicking the link.
+Ravi Menon: Next time an email wants me to sign in, I'll go to the site myself, not through the link.
 -> hub.topics
 
 === caught_bag ===
