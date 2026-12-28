@@ -5627,6 +5627,8 @@ Declare the global in the scenario like any other. If going below ends the case 
 
 `earlyCatch`: if the clues the player has found (not ones only heard or sent) already prove a cultist when the accusation opens, beating them applies the doom source once and the casebook says "Proved and stopped: the tide falls back.", with `doom.label` supplying the threat's name. A cultist beaten without that proof gets one message instead, after the search: "You had no proof on <name>, so the Tide stays." (`deduction.strings.stayedNoProof`; the threat's name is `doom.label`). Nothing is said for an innocent.
 
+`doom.riteStrings` gives a mission its own words on the rite screen. Every key is optional, goes in as plain text and replaces one line: `title` (default "THE RITE", at most 40 characters), `tide` (the line under the bar, "Tide <level> of <max>", or "Tide <reading>" on a feet gauge; 60; it may use `<level>`, `<max>` and `<readout>`, the gauge's own display), `why` ("Why the tide is here"; 60), `noCauses` ("Nothing you did pushed it."; 160), `go` ("GO BELOW"; 24) and `below` ("Any cultist you haven't caught will be down there."; 200). `below` leaves the tier's "Below: <tier>." line alone. The validator refuses unknown keys, non-strings and over-long values.
+
 An errand needs two `steps` (DL62). A relic errand may have none.
 
 ### Relic quests (`"relic": true` in a topic-clue case)

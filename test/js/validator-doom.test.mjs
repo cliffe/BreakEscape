@@ -808,3 +808,12 @@ test('DB22 refuses a rite threshold with open_rite that is below the doom max (t
 test('a scenario with no open_rite raises no DB22', { skip }, () => {
   assert.deepEqual(only(lint(good), 22), []);
 });
+
+test('DB1: doom.riteStrings takes the six keys as strings within their limits, and nothing else', { skip }, () => {
+  const own = { title: 'THE STORM', tide: 'Storm <readout>', why: 'Why it broke', noCauses: 'It came anyway.', go: 'PUT TO SEA', below: 'They are still out there.', _note: 1 };
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([own, ['x'], { sentence: 'No' }, { title: 5 }, { why: ' ' }, { go: 'x'.repeat(25) }, { go: 'x'.repeat(24) }].map(withStrings));
+  const counts = results.map((r) => errs(r, 1).length);
+  assert.deepEqual(counts, [0, 1, 1, 1, 1, 1, 0], JSON.stringify(results.map((r) => only(r, 1))));
+  assert.match(errs(results[2], 1)[0], /unknown key 'sentence'/);
+});

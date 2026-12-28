@@ -1,0 +1,67 @@
+// E1: a mission's own words for the rite screen (`doom.riteStrings`): opt-in, today's words otherwise, text only.
+// Real source against jsdom. Run with: bin/test-js test/js/rite-own-strings.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
+
+const dom = new JSDOM('<!doctype html><body></body>');
+globalThis.document = dom.window.document;
+globalThis.window = dom.window;
+const { riteView, openRiteScreen, riteOwnStrings, RITE_OWN_MAX, RITE_STRINGS } = await import('../../public/break_escape/js/ui/rite-screen.js');
+const doc = dom.window.document;
+
+const tiers = [{ at: 0, label: 'Quiet' }, { at: 50, label: 'Roused' }];
+const data = { ok: true, level: 62, max: 100, drift: 0, causes: [] };
+const make = (strings, extra = {}) => riteView({ trigger: 'seal', data, tiers, strings, ...extra });
+const HOSTILE = '<img src=x onerror=alert(1)>';
+
+test('with no riteStrings, an empty set or junk, the view is exactly today\'s', () => {
+  const today = {
+    trigger: 'seal', hasX: true, title: 'THE RITE', level: 62, max: 100, fillPercent: 62, tideLine: 'Tide 62 of 100',
+    tierLabel: 'ROUSED', belowLine: 'Below: ROUSED.', because: 'Nothing makes it harder yet.', causes: [], unavailable: false, driftLine: '', atRite: [],
+    sentence: 'Any cultist you haven\'t caught will be down there.', goNote: ''
+  };
+  for (const strings of [undefined, null, {}, 'THE END', ['x'], 7]) assert.deepEqual(make(strings), today, JSON.stringify(strings));
+});
+
+test('each key replaces its own line, and below leaves the tier line alone', () => {
+  const v = make({ title: 'THE STORM', tide: 'Storm <level> of <max>', below: 'They are still out there.', why: 'Why it broke', noCauses: 'It came anyway.', go: 'PUT TO SEA' });
+  assert.equal(v.title, 'THE STORM');
+  assert.equal(v.tideLine, 'Storm 62 of 100');
+  assert.equal(v.sentence, 'They are still out there.');
+  assert.equal(v.belowLine, 'Below: ROUSED.');
+  assert.deepEqual(v.words, { why: 'Why it broke', noCauses: 'It came anyway.', go: 'PUT TO SEA' });
+});
+
+test('<readout> is the gauge\'s own display', () => {
+  const display = { format: 'band', bands: [{ from: 0, label: 'Calm' }, { from: 50, label: 'Gale' }] };
+  assert.equal(make({ tide: 'Weather: <readout>' }, { display }).tideLine, 'Weather: Gale');
+});
+
+test('unknown keys, non-strings, blank and over-long values are ignored', () => {
+  assert.deepEqual(riteOwnStrings({ restart: 'No', sentence: 'No', title: 5, why: '   ', go: 'x'.repeat(RITE_OWN_MAX.go + 1) }), {});
+  assert.deepEqual(riteOwnStrings({ go: 'x'.repeat(RITE_OWN_MAX.go) }), { go: 'x'.repeat(RITE_OWN_MAX.go) });
+  assert.deepEqual(make({ restart: 'No', atRite: 'No' }), make());
+});
+
+test('the screen shows the mission\'s words, and a hostile string stays text', () => {
+  const handle = openRiteScreen({ doc, view: make({ title: HOSTILE, tide: HOSTILE, why: HOSTILE, noCauses: HOSTILE, go: '<b>GO</b>', below: HOSTILE }) });
+  const overlay = doc.querySelector('.rite-overlay');
+  assert.equal(overlay.querySelectorAll('img, b').length, 0);
+  for (const sel of ['.rite-title', '.rite-tide', '.rite-heading', '.rite-why .rite-line', '.rite-sentence']) {
+    assert.equal(overlay.querySelector(sel).textContent, HOSTILE, sel);
+  }
+  assert.equal(overlay.querySelector('.rite-go').textContent, '<b>GO</b>');
+  assert.equal(overlay.getAttribute('aria-label'), HOSTILE);
+  handle.close();
+  const plain = openRiteScreen({ doc, view: make() });
+  assert.equal(doc.querySelector('.rite-heading').textContent, RITE_STRINGS.why);
+  assert.equal(doc.querySelector('.rite-go').textContent, RITE_STRINGS.go);
+  plain.close();
+});
+
+test('the runtime hands the mission\'s doom.riteStrings to the view', () => {
+  const src = readFileSync(new URL('../../public/break_escape/js/systems/deduction-runtime.js', import.meta.url), 'utf8');
+  assert.match(src, /riteView\(\{[^\n]*strings: scenario\?\.doom\?\.riteStrings/);
+});
