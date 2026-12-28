@@ -356,6 +356,20 @@ v_tc = {
     'int_lighthouses' => 'Sorted through my old lighthouse photographs all over again.',
     'int_charts' => 'Bought another old sea chart I have nowhere to put.'
   } } },
+  # Relic quests: one relic per interests clue, placed in every game (CLUE_PLAN_eh03_V3 step 1b). A person asks for
+  # the relic of their interests 1 clue. One tap to hand a relic over: the engine's popup is the only warning.
+  'questConfirm' => 'vouch',
+  'relicIndex' => 1,
+  'relics' => {
+    'key_bells' => { 'name' => 'the bell from a drowned chapel', 'items' => ['relic_bell'] },
+    'key_towns' => { 'name' => 'the map of the drowned villages', 'items' => ['relic_village'] },
+    'int_diving' => { 'name' => 'the old brass diving helmet', 'items' => ['relic_helmet'] },
+    'int_songs' => { 'name' => 'the old concertina', 'items' => ['relic_concertina'] },
+    'int_finds' => { 'name' => 'the clay pot off the seabed', 'items' => ['relic_amphora'] },
+    'int_bottles' => { 'name' => 'the ship in a bottle', 'items' => ['relic_bottle_ship'] },
+    'int_lighthouses' => { 'name' => 'the brass lamp from an old lighthouse', 'items' => ['relic_lighthouse'] },
+    'int_charts' => { 'name' => 'the old chart of the approaches', 'items' => ['relic_chart'] }
+  },
   # Openers (TC22: never a location cell): the post orders and Beatrix's booking (interests 0), the favour
   # (interests 1) and the camera stills (belongings 0).
   'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
@@ -511,16 +525,12 @@ v_case = {
     # Off: "You have enough on <name>" gives the answer away.
     'nudge' => false,
     'gate' => 0,
+    # Relic quests (README "Relic quests"): each asks for the relic of their dealt interests 1. No item, no steps, no
+    # reward block and nothing scored: the tool each one hands over sits in their itemsHeld behind pq_<s>_handed.
     'quests' => v_s.to_h do |s|
-      item, title, want, room, look_p, look_r = {
-        'dev' => ['dev_workbook', "Dev's workbook", "Dev's errand: bring him his star-sight workbook.", 'bridge', 'Check his phone', 'Look in his footlocker'],
-        'joan' => ['joan_logbook', "Joan's logbook", "Joan's errand: bring her the engine logbook.", 'engine_control', 'Check her sign-ins', 'Look in her footlocker'],
-        'conor' => ['conor_price_list', "Conor's price list", "Conor's errand: bring him his Wi-Fi price list.", 'radio_room', 'Check his toolbox', 'Look in his footlocker'],
-        'luis' => ['ninth_tray', 'The ninth tray', "Luis's errand: bring him the ninth tray, covered.", 'mess', 'Check the hold log', 'Look in his footlocker'],
-        'beatrix' => ['beatrix_camera', "Beatrix's camera", "Beatrix's errand: bring her the camera.", 'mess', 'Check her posts', 'Look in her footlocker']
-      }.fetch(s)
-      [s, { 'title' => title, 'want' => want, 'room' => room, 'item' => item, 'reward' => [],
-            'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] }]
+      room = { 'dev' => 'bridge', 'joan' => 'engine_control', 'conor' => 'radio_room', 'luis' => 'mess', 'beatrix' => 'mess' }.fetch(s)
+      [s, { 'title' => "#{v_first[s]}'s keepsake", 'want' => "#{v_first[s]} is after something old from the sea. Ask what.",
+            'room' => room, 'relic' => true, 'onReveal' => [] }]
     end,
     'accusation' => {
       'fedAt' => 5,
