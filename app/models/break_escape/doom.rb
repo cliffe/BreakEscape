@@ -144,7 +144,7 @@ module BreakEscape
       # actions or toast, or any drift number.
       def doom_public_view(cfg)
         view = cfg.slice('label', 'description', 'style', 'icon', 'max', 'start', 'showWhen', 'hideLabelsUntilNear',
-                         'display', 'strings').deep_dup
+                         'display', 'strings', 'riteStrings').deep_dup
         drift = cfg['drift']
         if drift.is_a?(Hash)
           pause = drift['pauseIn'].is_a?(Array) ? drift['pauseIn'].grep(String) : ['vm']
@@ -224,17 +224,53 @@ module BreakEscape
       DoomModel.rite_view(config, rec)
     end
 
+    # --- the settled meter (ENG3) ----------------------------------------------------------------
+
+    # True once the deduction finale is stamped (go below): the level is settled, so the ending matches what the player
+    # did. False while the go-below request itself runs its lists (they apply as before, in their order), and in every
+    # game without a stamped finale (no deduction case, or nobody has gone below).
+    def doom_settled?
+      return false if @doom_going_below
+
+      respond_to?(:deduction_finale?) && deduction_finale?
+    end
+
+    # The go-below request's own work after the stamp: its doom sources still apply.
+    def doom_going_below
+      @doom_going_below = true
+      yield
+    ensure
+      @doom_going_below = false
+    end
+
+    # The one way into a change of the level: [record, config], or :settled once the finale has begun, or nil without
+    # the bar. Browser sends and server-run sources (apply_doom_source!) and drift (doom_tick!) all come through here.
+    def doom_movable
+      rec = doom_record
+      config = doom_model_config
+      return nil unless rec && config
+      return :settled if doom_settled?
+
+      [rec, config]
+    end
+
     # --- the apply -------------------------------------------------------------------------------
 
     # A rise or fall by a named source. server: true is a server-run list (no `n`); otherwise `n` is the
     # browser's send count. Does not save: every caller saves. Returns { applied:, reason: }.
+    # In the finale nothing is applied, counted or recorded: the browser gets the usual view with the level unchanged.
     def apply_doom_source!(source, n: nil, server: false)
-      rec = doom_record
-      config = doom_model_config
-      unless rec && config
+      movable = doom_movable
+      unless movable
         Rails.logger.info '[doom] doom_add ignored: this game has no doom record' if server
         return { applied: false, reason: 'no_doom' }
       end
+      if movable == :settled
+        Rails.logger.info "[doom] doom_add #{source}: settled (the finale has begun)"
+        return { applied: false, reason: 'settled' }
+      end
+
+      rec, config = movable
 
       before = DoomModel.level_of(config, rec)
       res = DoomModel.apply_source(config, rec, source.to_s, server ? nil : n)
@@ -289,12 +325,15 @@ module BreakEscape
 
     # One drift tick at server time now (ms), on the narrow row. Saves nothing itself.
     # Returns true when the level or a crossing changed (the answer then carries the doom view).
+    # In the finale the drift clock stands still (no activeMs, no crossing); the tide events step still runs.
     def doom_tick!(now, resume: false, chat: nil)
-      rec = doom_record
-      config = doom_model_config
-      return false unless rec && config
+      movable = doom_movable
+      return false unless movable
 
       prune_doom_effects!
+      return tide_events_step!(chat: chat) if movable == :settled
+
+      rec, config = movable
       before = DoomModel.level_of(config, rec)
       elapsed = player_state.dig('scenarioClock', 'elapsedMs')
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}

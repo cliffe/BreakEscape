@@ -122,6 +122,8 @@ module BreakEscape
       assert_equal 38, view['level']
       assert_equal 0, view['drift']
       assert_not_includes view.to_json, 'Never happened'
+      assert_equal 20, view['start']
+      assert_not DoomModel.rite_view(config.merge('start' => 0), DoomModel.fresh_state).key?('start')
     end
   end
 end

@@ -2009,6 +2009,22 @@
       },
       "additionalProperties": false,
       "properties": {
+        "riteStrings": {
+          "type": "object",
+          "description": "The mission's own words for the rite screen; a key left out keeps today's words. Plain text. Keys starting with _ are notes.",
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The screen's title (default \"THE RITE\")." },
+            "tide": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The tide line; may use <level>, <max>, <readout> and <reading>, the same as <readout> (default \"Tide <level> of <max>\", or \"Tide <reading>\" on a feet gauge)." },
+            "why": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The causes heading (default \"Why the tide is here\")." },
+            "noCauses": { "type": "string", "minLength": 1, "maxLength": 160, "description": "Shown when nothing pushed the meter (default \"Nothing you did pushed it.\")." },
+            "go": { "type": "string", "minLength": 1, "maxLength": 24, "description": "The main button (default \"GO BELOW\")." },
+            "below": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The uncaught-cultists sentence (default \"Any cultist you haven't caught will be down there.\"), not the tier's \"Below: <tier>.\" line." },
+            "start": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Follows the starting amount, the first line of the causes, shown when doom.start is above 0 (default \"It started here.\")." },
+            "early": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Shown under the title only when reaching the `rite` mark forced the ending, not the player's own choice (nor when everyone is unmasked). No default." }
+          }
+        },
         "label": {
           "type": "string",
           "minLength": 1,
@@ -3406,6 +3422,7 @@
             "originEmail": {"type": "string", "minLength": 1, "description": "Origin line: the email part"},
             "searchKnown": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a tapped search of a cultist whose clues were all held already; <name>"},
             "askNoOpener": {"type": "string", "minLength": 1, "description": "Topic clues: greyed Ask about entry for a suspect with no opener held"},
+            "askHeardOnly": {"type": "string", "minLength": 1, "description": "Topic clues: the same greyed entry when only hearsay is held about them"},
             "askCap": {"type": "string", "minLength": 1, "description": "Topic clues: the speaker has given their limit of new answers; <name>"},
             "askKnown": {"type": "string", "minLength": 1, "description": "Topic clues: the refusal of a question about something the player already has for certain"},
             "needsClue": {"type": "string", "minLength": 1, "description": "Topic clues: a greyed choice that needs a clue of the suspect's first"},
