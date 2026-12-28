@@ -370,7 +370,30 @@ def run_rows(col, base, xx, yy):
     a = np.where(ok, wgt, 0.0)[..., None]
     detail = (col[rows] - base[rows]) * (1 - a) + (np.where(ok[..., None], tex[..., :3], side) - side) * a
     out[rows] = base[rows] + (side - base[rows]) * wgt[..., None] + detail
+    # Live lighting is not the LIGHT fit at the run deck's sides: the room fills its rect, and beside it the surround
+    # takes the door steps' / basin's fill (west) or the run deck's lit extension (east). Measured live (art1
+    # live5 ds_east.png, bow.png at 1280x720: surround beside the edge / sheet just inside, per sheet row), the west
+    # surround rendered at ~0.80-0.89x the sheet, the east the same: a straight tone seam at x -448 and 32.
+    # Divide those out beside each edge, with the same fade as the side colour, so the two meet at one tone.
+    sr = np.arange(top, rh, dtype=float)
+    def ratio(anchors):
+        ys = [a[0] for a in anchors]
+        return np.stack([np.interp(sr, ys, [a[1][c] for a in anchors]) for c in range(3)], -1)
+    r_w = ratio(RUN_LIVE_WEST)
+    r_e = ratio(RUN_LIVE_EAST)
+    west = (x < rx + lx)[..., None]
+    east = (x > rx + rw - 1)[..., None]
+    r = np.where(west, r_w[:, None, :], np.where(east, r_e[:, None, :], 1.0))
+    f = 1 + (1 / r - 1) * wgt[..., None]
+    out[rows] = out[rows] * f
     return out
+
+
+# Live surround / sheet tone beside the run deck's sides, per sheet row (anchors, interpolated; see run_rows).
+RUN_LIVE_WEST = [(24, (1.0, 1.0, 1.0)), (40, (0.89, 0.90, 0.91)), (64, (0.85, 0.88, 0.89)),
+                 (96, (0.80, 0.88, 0.89)), (320, (0.80, 0.88, 0.89))]
+RUN_LIVE_EAST = [(24, (0.98, 0.98, 0.98)), (40, (0.96, 0.96, 0.96)), (56, (0.87, 0.89, 0.89)),
+                 (88, (0.80, 0.88, 0.88)), (320, (0.80, 0.88, 0.88))]
 
 
 DOOR_COLS = (66, 472)                              # the Door's stone across the door steps sheet's top rows
