@@ -1011,12 +1011,14 @@ v_objs = {
             <%# v_briefing_done covers a save from before v_call_answered existed: its opening never plays again. %>
             { "eventPattern": "game_loaded", "condition": "globalVars.v_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.v_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "v_fight_hold": false } },
-            <%# The opening ends on the casebook, key showing (README "Ending an opening chat on the casebook"). Only once the last %>
-            <%# line was reached (an early close opens nothing); v_key_shown stops a later close opening it again. Nothing else %>
+            <%# The opening ends on the casebook, key showing (README "Ending an opening chat on the casebook"). A close part-way %>
+            <%# (X or Esc, once the first line has set v_call_answered) counts as the end too: it sets v_briefing_done, so the storm %>
+            <%# bar, its three texts and the casebook all start as they would after the last line, and a reload does not replay it. %>
+            <%# v_call_answered alone covers both: the first line sets it before the last line can set v_briefing_done. v_key_shown stops a later close opening it again. Nothing else %>
             <%# that opens a chat, a narrator line or a minigame may run on this close: it would hold back or replace the board. %>
             { "eventPattern": "conversation_closed:v_handler_here", "onceOnly": true,
-              "condition": "globalVars.v_briefing_done === true && !globalVars.v_key_shown",
-              "setGlobal": { "v_key_shown": true },
+              "condition": "globalVars.v_call_answered === true && !globalVars.v_key_shown",
+              "setGlobal": { "v_briefing_done": true, "v_key_shown": true },
               "openMinigame": { "type": "case-file", "minigameData": { "mode": "deduction", "openKey": true } } }
           ] }
       ],
