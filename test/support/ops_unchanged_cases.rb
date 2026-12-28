@@ -144,6 +144,28 @@ module OpsUnchangedCases
     core_network_scenario_names.to_h { |name| ["core_#{name}", core_network_case(name)] }
   end
 
+  # One "core_<scenario>" case on its own. It reads that scenario's folder and no other: it calls
+  # neither `all` nor core_network_scenario_names, so a one-scenario capture never renders the rest.
+  def core_case_only(case_name)
+    name = case_name[/\Acore_(\w[\w-]*)\z/, 1]
+    raise ArgumentError, "#{case_name}: expected core_<scenario folder>" unless name
+    raise ArgumentError, "#{case_name}: a test_ops_* scenario is never captured" if name.start_with?('test_ops_')
+    raise ArgumentError, "#{case_name}: no scenarios/#{name}/scenario.json(.erb)" unless core_scenario_path(name)
+    unless CORE_NAMED_EXTRA.include?(name) || core_render(name)['networks'].is_a?(Hash)
+      raise ArgumentError, "#{case_name}: scenarios/#{name} has no top-level networks map"
+    end
+
+    { case_name => core_network_case(name) }
+  end
+
+  # The cases a capture limited to `only` needs: when every name is a core_ one, just those;
+  # otherwise the full set, as an unlimited capture.
+  def cases_for(only)
+    return all unless only.any? && only.all? { |name| name.start_with?('core_') }
+
+    only.map { |name| core_case_only(name) }.reduce({}, :merge)
+  end
+
   def core_people(scenario)
     people = scenario['rooms'].values.flat_map { |room| room['npcs'] || [] }
     people += Array(scenario['npcs']) + Array(scenario['phoneNPCs'])
