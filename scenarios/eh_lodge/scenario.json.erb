@@ -3938,9 +3938,9 @@
             {
               "type": "id_badge",
               "id": "lodge_keepsake_quayle",
-              "name": "Athenaeum badge",
+              "name": "Athenaeum tie clip",
               "takeable": true,
-              "observations": "An enamel Athenaeum badge, a ship's bell on a blue ground. A gift from the chair."
+              "observations": "An enamel Athenaeum tie clip, an anchor on a blue ground."
             }
           ],
           "needsHome": "lodge_quayle_handbag",
@@ -4333,17 +4333,14 @@
         {
           "type": "notes",
           "id": "lodge_society_shelf",
-          "_why": "setup for the Quayle praise: a shelf card that names her book, title only; reading it sets the global that opens her hub option",
+          "_why": "a shelf card that names Quayle's book, title only",
           "name": "Athenaeum shelf card",
           "takeable": false,
           "readable": true,
           "addToNotes": false,
           "position": { "x": 7.6, "y": 2.7 },
           "observations": "A card on the shelf of Athenaeum publications.",
-          "triggerOnInteract": [
-            {"type": "set_global", "key": "lodge_quayle_book_seen", "value": true}
-          ],
-          "text": "ATHENAEUM PUBLICATIONS\n\nProceedings of the Tidemark Chapter, 1998 to date.\nThe Drowned Parishes of the Tidemark Coast, by H. Quayle.\nA Short History of the Seamen's Chapel."
+          "text": "ATHENAEUM PUBLICATIONS\n\nProceedings of the Tidemark Chapter, 1998 to date.\nHarbour Ledgers, Annotated, by H. Quayle.\nA Short History of the Seamen's Chapel."
         },
         {
           "type": "osint-workstation",
@@ -6514,7 +6511,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_quayle_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_gossip_refused", "ded_l_quayle_wary", "quayle_trick_done", "quayle_trick_won", "quayle_show_won", "lodge_quayle_push_due"]
+        "syncedVars": ["ded_l_quayle_influence", "ded_l_quayle_cold", "ded_l_quayle_burned", "ded_l_quayle_recovered", "ded_l_quayle_cascade_heard", "ded_l_quayle_lure", "ded_l_quayle_caught_n", "ded_l_quayle_caught_at", "ded_l_quayle_show_refused", "ded_l_quayle_wary", "quayle_trick_done", "quayle_show_won", "lodge_quayle_push_due"]
       },
       "ded_l_menon": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6707,25 +6704,10 @@ CREDITS
       ],
       "quests": {
         "ded_l_quayle": {
-          "title": "Prof. Quayle's slides",
-          "want": "Bring Prof. Quayle her slides.",
+          "title": "Prof. Quayle's keepsake",
+          "want": "Prof. Quayle wants something back.",
           "room": "lodge_hall",
-          "item": "lodge_q_slides",
-          "handOver": "Give Prof. Quayle her slides?",
-          "closedBy": "lodge_reset_burned",
-          "closedText": "Siobhan flagged the account. Quayle's reset is off the table.",
-          "steps": [
-            {
-              "kind": "helpdesk_reset",
-              "id": "ded_l_quayle",
-              "label": "Get her password reset (Siobhan's helpdesk line)"
-            },
-            {
-              "kind": "unlocked",
-              "id": "lectern_laptop",
-              "label": "Open the lectern laptop"
-            }
-          ],
+          "relic": true,
           "cells": {
             "0": [
               "M"
@@ -6735,11 +6717,6 @@ CREDITS
             ]
           },
           "reward": [
-            {
-              "type": "set_global",
-              "key": "pq_ded_l_quayle_tool",
-              "value": true
-            },
             {
               "type": "doom_add",
               "source": "helped_ded_l_quayle"
@@ -6771,11 +6748,6 @@ CREDITS
             }
           ],
           "onWronged": [
-            {
-              "type": "set_global",
-              "key": "pq_ded_l_quayle_tool",
-              "value": false
-            },
             {
               "type": "doom_add",
               "source": "wronged_ded_l_quayle"
@@ -7289,11 +7261,11 @@ CREDITS
             "beaten": "Prof. Quayle was one of the circle. You said so to their face, and won the fight.",
             "wronged": "You wrongly knocked out Prof. Quayle. She has turned down your membership.",
             "handed_cultist": "Prof. Quayle had your help, and used it for the rite.",
-            "helped_innocent": "Prof. Quayle got home safe, with her slides and a password that works.",
+            "helped_innocent": "Prof. Quayle got home safe, with the keepsake you found for her.",
             "standing": "Prof. Quayle was still in the circle at the end.",
             "standing_downed": "Prof. Quayle joined the rite, and you put her down there.",
             "untouched": "Prof. Quayle was left alone.",
-            "errand_open": "Prof. Quayle waited all evening for her slides, and went home without them."
+            "errand_open": "Prof. Quayle waited all evening for her keepsake, and went home without it."
           },
           "ded_l_menon": {
             "beaten": "Ravi Menon was one of the circle. You said so to their face, and won the fight.",
@@ -8622,10 +8594,7 @@ CREDITS
     "ded_l_quayle_caught_n": 0,
     "ded_l_quayle_caught_at": 0,
     "ded_l_quayle_show_refused": false,
-    "ded_l_quayle_gossip_refused": false,
-    "lodge_quayle_book_seen": false,
     "quayle_trick_done": false,
-    "quayle_trick_won": false,
     "quayle_show_won": false,
     "ded_l_menon_influence": 0,
     "ded_l_menon_latched": "",
