@@ -628,8 +628,11 @@ falls): nine rows. A key that is not one of them is ignored by the runtime and r
     "right_call": { "amount": 5,  "reason": "Word gets round that someone is asking", "repeat": 6 },
     "vouched":    { "amount": 10, "reason": "You vouched for a cultist", "repeat": 3 },
     "bell_rung":  { "amount": 8,  "reason": "You rang the tide bell" },
-    "ward_lit":   { "amount": -10, "reason": "The ward lamp holds the water back", "toast": false }
+    "ward_lit":   { "amount": -10, "reason": "The ward lamp holds the water back", "toast": false },
+    "seen_fight": { "amount": 3, "repeat": 3, "reason": "Someone saw you fight or shoot", "toast": false }
   },
+  "witness": { "source": "seen_fight",   // optional: a fight or shot a bystander sees adds this source
+               "line": "Someone saw that. Word will get around." },
   "thresholds": [
     { "id": "steps", "at": 40, "label": "The lower steps flood", "icon": "wave",
       "toast": "Handler: \"The water's on the vestry stairs.\"",
@@ -659,6 +662,14 @@ Rules (validator, §6):
   `show_end_screen`), `show_end_screen`. Banned: `give_item` (DL14), `doom_add` (no chains), `grant_fact`,
   `grant_facts`, `deduction_tamper`, `verdict`, `lose_ally` (M4; the bar grants, fades and judges nothing,
   matching the lodge's condition 16, `EH_LODGE_PLAN.md:635`). DB9.
+
+**Seen fight (`witness`).** Optional, `{ "source", "line" }`. The browser
+(`systems/fight-witness.js`) reports the source once per fight, or per shot outside a fight, when a bystander has a
+clear line to the player: walls and closed doors block, open doors do not. A fight ends after 10 seconds with no
+standing hostile person in the player's room. The hostile, knocked out, held asleep, tide creatures, case members
+and the shot's target are not witnesses. The source's `repeat` caps the total; the server refuses the source once
+the deduction finale record exists and answers `count`, and `line` shows only when `count` is 1. `source` is fired
+by nothing else (DB23).
 
 **Why `sources` and not an inline amount.** A rise from a client-run list reaches the server as a request,
 and the server must not take an amount from the browser. With named sources the browser says only which
@@ -1193,7 +1204,7 @@ client rises are re-sent as `n = 1` then `n = 2`, one at a time** (n4); the doom
 logs (n9); a crossing before `showWhen` runs its effect and holds its toast until `showWhen` (n11); a late tick answer does not overwrite a
 newer level (m3); an offline `doom_add` followed by a reload is re-sent and applied once (m4).
 
-## 6. Validator rules (doom lints DB1 to DB20)
+## 6. Validator rules (doom lints DB1 to DB23; DB21 and DB22 are described in the validator)
 
 New module `scripts/validate_social/doom.rb` (`ValidateSocial::Doom.check(ctx)`), called beside
 `Deduction.check` and `Triggers.check`, before the `social` early return (`scripts/validate_social.rb:71-75`).
@@ -1225,6 +1236,7 @@ It returns `[]` at once unless the scenario has a `doom` key, a `doom_add` actio
 | DB18 | ❌ | a source named both in a deduction list and in a client-run list **or an ink `#doom_add:` tag** (n3). Only a deduction list's top-level actions count as server-run: a `doom_add` inside a `confirm_action`'s `onConfirm` runs in the browser, so it is client-run (H-m4; DB10's verdict-time sum ignores it too). The server refuses it from the browser (`serverOnly` is "named in any deduction list", §3.5), and a server-run apply would make the next client `n` read as a replay. Use two sources |
 | DB19 | ⚠️ | a `statsWhen` that is not a list, or a row with no `condition` string, a condition the client's global-condition syntax does not read, an unknown row key, or no positive stat number; also a `statsWhen` anywhere but `npc.behavior.hostile` (DB-J landed: the engine reads `statsWhen`) |
 | DB20 | ❌ / ⚠️ / credit | **A threshold's door (R2-M1).** *Credit:* a threshold's **top-level** `unlock_door` counts as an opener of its `room_id`. `check_pin_locks`' "locked PIN lock with no PIN" warning (`validate_scenario.rb:2650-2653`) is skipped for that room, through the guarded line in D9. When the graph is drawn (without `--no-graph`), `generate_dungeon_graph.rb` draws the threshold as the room's opener, and with no `doom` the graph is unchanged. ❌ `room_id` missing or naming no room. ❌ the room is a server-split gated room (mirror of `gate_splits?`). The existing split check reads only `target_room`, `roomId`, `room` and `connectedRoom` (`validate_scenario.rb:7832`) and so misses `room_id`, which is `unlock_door`'s only key (`validate_social/deduction.rb:3023`). ❌ `unlock_door` or `unlock_object` inside a threshold's `confirm_action.onConfirm`: that runs in the browser only, so the server never unlocks and refuses the room. ❌ the threshold is the room's only opener and DB12 finds it unreachable. ⚠️ the room is not locked, so the action does nothing. **"Only opener" (n3)** means the room's opener set, computed by DB-E, holds this threshold's `unlock_door` and nothing else. The set is: (1) the lock's own non-blank `requires` (a PIN, password, key, combination or cryptex answer, or an `rfid` lock's `requires` card ids), **and an `rfid` lock's `access` list**, which admits any held card it names (`game.rb:4507-4510`; round 4 n1); (2) every `unlock_door` with that `room_id` anywhere outside `doom.thresholds` (triggers, `eventMappings` actions, item and object action lists, `confirm_action.onConfirm`s, the deduction lists, so DL routes count); (3) every ink `#unlock_door:<room>` tag (the scan `validate_social/deduction.rb:2292`, `:1233` already does); (4) every NPC `eventMappings[].unlockDoor` naming the room (`npc_mapping_unlocks_door?`, `game.rb:5717-5724`) and every NPC `unlockable` list holding it (`:5745-5746`); (5) every flag reward that opens it (`flagRewards`, the opener `check_pin_locks` names). Other thresholds' `unlock_door`s count as openers too, each with its own reach. ⚠️ a threshold's `unlock_door` carrying a `condition`: the runner evaluates it once at the crossing (`deduction_case.rb:563-565`) and the crossing is latched, so a condition false at that moment means the room never opens from this threshold (n3). ⚠️ the threshold is the room's only opener and the room's `lockType` opens without its answer: `key` (a lockpick opens it, `game.rb:5294-5299`), or `biometric`, `bluetooth` or `ble` (client-trusted, `:5307-5312`); **⚠️ (rev 5.1, n7) a threshold's `unlock_door` targets an `rfid` room with an `access` list** ("opens to an admitted card before the threshold"), **independent of the only-opener test**, which could never fire because that list is itself an opener (any held card it admits opens the room, `:4507-4510`); the list stays in the opener set for DB12's reach. Use `pin` or `password` with no `requires`, which T517 refuses, or `rfid` with no `requires` and no `access`, which refuses everything (`:4504-4505`, `:4530-4531`) (§3.5, R3-M1, round 4 n1). The `key` case (as built) warns only when the scenario has a `lockpick` item anywhere (DB-E's call) |
+| DB23 | ❌ | `doom.witness` is `{ source, line }` and no other key; `source` is a declared source with an integer `repeat`, fired by no `doom_add` or `#doom_add`; `line` is a short string (at most 80 characters). DB12 counts the witness source as used |
 
 ## 7. The build in packets (m12)
 

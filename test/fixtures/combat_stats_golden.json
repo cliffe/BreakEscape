@@ -9561,6 +9561,68 @@
     "tess"
    ]
   },
+  "test_seen_fight": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "sf_yard_brawler": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 200,
+     "currentHP": 200,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "sf_shed_brawler": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "sf_clerk"
+   ]
+  },
   "test_shared_desk": {
    "fightDifficulty": "story",
    "hostile": {},
