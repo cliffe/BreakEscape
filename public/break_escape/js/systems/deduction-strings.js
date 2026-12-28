@@ -485,7 +485,7 @@ const TABLE = {
     logPickKnown: 'Already known',
     logPickTime: 'Time',
     logPickDoor: 'Door',
-    logPickFound: 'Found: <name> was <found>.',
+    logPickFound: 'Where <name> was: <found>.',
     logPickInCasebook: 'Added to your casebook.',
     logPickFailed: "Couldn't reach the log. Nothing was used up. Try again.",
     logPickRefusedKnown: 'You already know where <name> was. Nothing was used up.',

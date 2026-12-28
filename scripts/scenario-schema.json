@@ -3435,7 +3435,7 @@
             "logPickKnown": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Already known\""},
             "logPickTime": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Time\""},
             "logPickDoor": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Door\""},
-            "logPickFound": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Found: <name> was <found>.\""},
+            "logPickFound": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Where <name> was: <found>.\""},
             "logPickInCasebook": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Added to your casebook.\""},
             "logPickFailed": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Couldn't reach the log. Nothing was used up. Try again.\""},
             "logPickRefusedKnown": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"You already know where <name> was. Nothing was used up.\""},
