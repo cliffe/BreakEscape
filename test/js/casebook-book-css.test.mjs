@@ -72,3 +72,9 @@ test('clue words from many sources wrap and, past the screen height, scroll insi
     assert.match(alone, /min-width: 40px; min-height: 40px/, 'a touch target');
     assert.match(alone, /border-radius: 0/);
 });
+
+test('the open row is marked in ink, never in red: red beside a face reads as guilty', () => {
+    const rule = readFileSync(new URL('../../public/break_escape/css/intel-board-casebook-book.css', import.meta.url), 'utf8').match(/\.ded-book-row\.is-open \{([^}]*)\}/)[1];
+    assert.match(rule, /inset 6px 0 0 var\(--bk-ink\)/);
+    assert.doesNotMatch(rule, /--bk-accent/);
+});
