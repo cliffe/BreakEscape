@@ -370,6 +370,15 @@ class ValidateTopicCluesTest < ActiveSupport::TestCase
     assert_rule(j, 'TC18')
   end
 
+  test 'TC27: a topic-clue case without the open-book casebook is a warning' do
+    j = example
+    j['social']['deduction'].delete('casebook')
+    assert_equal 1, warnings(j, 'TC27').size
+    assert_empty errors(j, 'TC27')
+    j['social']['deduction']['casebook'] = 'book'
+    assert_empty warnings(j, 'TC27')
+  end
+
   test 'TC19: a frame without {x}' do
     j = example
     tc(j)['chat']['frames']['dara']['interests']['self'] = ['I like the sea.']

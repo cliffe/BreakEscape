@@ -44,6 +44,15 @@ module BreakEscape
       assert_equal game.reload.doom_level, body['level']
     end
 
+    test 'the answer carries the starting amount only when it is above 0' do
+      [12, 0].each do |start|
+        game = game_for(mutate: ->(_d, s) { s['doom']['start'] = start })
+        rite(game)
+        assert_response :ok
+        assert_equal start.positive? ? start : nil, response.parsed_body['start']
+      end
+    end
+
     test 'it lists only the sources the player has applied, with amount, reason and count' do
       game = game_for
       game.apply_doom_source!('wronged_ded_pq_ross', server: true)
@@ -131,7 +140,7 @@ module BreakEscape
       assert_equal bodies.first, bodies.last
       json = JSON.parse(bodies.first)
       assert_equal 1, json['causes'].size
-      assert_equal %w[causes drift finale level max ok], json.keys.sort
+      assert_equal %w[causes drift finale level max ok start], json.keys.sort
       refute_match(/cultist|innocent|role|ded_pq_/i, bodies.first)
     end
 

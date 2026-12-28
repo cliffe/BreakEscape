@@ -20,6 +20,7 @@ export const RITE_STRINGS = Object.freeze({
     why: 'Why the tide is here',
     drift: 'The tide came in while you worked.',
     noCauses: 'Nothing you did pushed it.',
+    start: 'It started here.',
     below: 'Below: <tier>.', // used when the case's tier gives no `below` sentence of its own
     lostBelow: 'You are too late to stop the rite.', // the server says the night is already lost (`fed`)
     lostBecause: 'Too late because: <parts>',
@@ -47,16 +48,17 @@ export const RITE_STRINGS = Object.freeze({
 /**
  * E1: a mission's own words for the screen (`doom.riteStrings`), each key at most this long (the schema's and the
  * validator's twins). `below` is the uncaught-cultists line (RITE_STRINGS.unmasked); `tide` may use <readout>, the bar's
- * own display (a band name, feet, a percentage), as well as <level> and <max>. Anything else, a non-string, an empty or an
+ * own display (a band name, feet, a percentage), as well as <level> and <max> (<reading> is <readout>). Anything else, a non-string, an empty or an
  * over-long value is ignored and today's words stay.
  */
-export const RITE_OWN_MAX = Object.freeze({ title: 40, tide: 60, why: 60, noCauses: 160, go: 24, below: 200 });
+export const RITE_OWN_MAX = Object.freeze({ title: 40, tide: 60, why: 60, noCauses: 160, go: 24, below: 200, start: 80, early: 120 });
 export function riteOwnStrings(raw) {
     const out = {};
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
     for (const [k, max] of Object.entries(RITE_OWN_MAX)) {
         const v = Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : undefined;
-        if (typeof v === 'string' && v.trim() && v.trim().length <= max) out[k] = v.trim();
+        // counted in characters (code points), as the validator and the schema count
+        if (typeof v === 'string' && v.trim() && Array.from(v.trim()).length <= max) out[k] = v.trim();
     }
     return out;
 }
@@ -68,7 +70,7 @@ export const triggerHasX = (trigger) => X_TRIGGERS.has(trigger);
 const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in vars ? String(vars[k]) : m));
 
 /**
- * The screen's content, pure. `data` is the server's answer ({ level, max, drift, causes: [{ amount, reason, count }] });
+ * The screen's content, pure. `data` is the server's answer ({ level, max, drift, start?, causes: [{ amount, reason, count }] });
  * `display` is the gauge's own readout config: a feet gauge shows the tide in feet here too.
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
  * `strings` is the mission's `doom.riteStrings` (riteOwnStrings); without it the view is exactly today's.
@@ -76,7 +78,7 @@ const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in va
 export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false, everyone = false, goNote = '', strings } = {}) {
     const own = riteOwnStrings(strings);
     // own.below replaces the uncaught-cultists line (unmasked), not RITE_STRINGS.below (the tier's "Below: <tier>.")
-    const R = { ...RITE_STRINGS, ...(own.title ? { title: own.title } : {}), ...(own.below ? { unmasked: own.below } : {}) };
+    const R = { ...RITE_STRINGS, ...(own.title ? { title: own.title } : {}), ...(own.below ? { unmasked: own.below } : {}), ...(own.start ? { start: own.start } : {}) };
     const d = data && typeof data === 'object' ? data : {};
     const level = Number.isFinite(d.level) ? d.level : null;
     const max = Number.isFinite(d.max) && d.max > 0 ? d.max : 100;
@@ -107,7 +109,7 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         max,
         fillPercent: level === null ? 0 : Math.max(0, Math.min(100, Math.round((level / max) * 100))),
         tideLine: level === null ? ''
-            : own.tide ? fill(own.tide, { level, max, readout: readout(display, level, max) })
+            : own.tide ? fill(own.tide, { level, max, readout: readout(display, level, max), reading: readout(display, level, max) })
                 : feet ? fill(R.tideFeet, { reading: readout(display, level, max) })
                     : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
@@ -115,13 +117,17 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         because: !below ? '' : fed ? (below.fedParts.length ? fill(R.lostBecause, { parts: below.fedParts.join(', ') }) : '') : below.because,
         causes,
         unavailable: unavailable === true,
+        // Why the night ended before the player chose to: the `rite` mark's own trigger, which a reload gives again
+        earlyLine: trigger === 'tide' && own.early ? own.early : '',
+        // What the meter held before anything happened. The lines are not clamped: a bar at either end can show less than their sum
+        startLine: Number.isFinite(d.start) && d.start > 0 ? `${sizeText(d.start)} ${R.start}` : '',
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `${sizeText(d.drift)} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
         sentence: fed ? R.lostNext : trigger === 'all_revealed' ? R.allUnmasked
             : !everyone && (Array.isArray(atRite) ? atRite : []).some((n) => typeof n === 'string' && n) ? R.others : R.unmasked,
         goNote: typeof goNote === 'string' ? goNote.trim() : '',
         // The screen's own headings and button, only when the mission gives any (openRiteScreen falls back to RITE_STRINGS)
-        ...(own.why || own.noCauses || own.go ? { words: { ...(own.why ? { why: own.why } : {}), ...(own.noCauses ? { noCauses: own.noCauses } : {}), ...(own.go ? { go: own.go } : {}) } } : {})
+        ...(own.why || own.noCauses || own.go || own.early ? { words: { ...(own.early ? { early: own.early } : {}), ...(own.why ? { why: own.why } : {}), ...(own.noCauses ? { noCauses: own.noCauses } : {}), ...(own.go ? { go: own.go } : {}) } } : {})
     };
 }
 
@@ -210,7 +216,15 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         x.addEventListener('click', close);
         card.appendChild(x);
     }
-    card.appendChild(el('h2', 'rite-title', view.title));
+    const title = el('h2', 'rite-title', view.title);
+    card.appendChild(title);
+    let earlyShown = false;
+    const showEarly = (line) => {
+        if (!line || earlyShown) return;
+        earlyShown = true;
+        title.after(el('div', 'rite-line rite-early', line));
+    };
+    showEarly(view.earlyLine);
 
     if (view.level !== null) {
         const bar = el('div', 'rite-bar');
@@ -228,6 +242,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
 
     const why = el('div', 'rite-why');
     why.appendChild(el('div', 'rite-heading', R.why));
+    if (view.startLine) why.appendChild(el('div', 'rite-line rite-start', view.startLine));
     if (view.unavailable) {
         why.appendChild(el('div', 'rite-line rite-unreadable', R.unreadable));
     } else if (view.causes.length) {
@@ -242,7 +257,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     }
     if (view.driftLine) why.appendChild(el('div', 'rite-line rite-drift', view.driftLine));
     // A mission with no doom meter has no level to explain, so the block would only say nothing pushed it
-    const noMeter = view.level === null && !view.unavailable && !view.causes.length && !view.driftLine;
+    const noMeter = view.level === null && !view.unavailable && !view.causes.length && !view.driftLine && !view.startLine;
     if (!noMeter) card.appendChild(why);
 
     if (view.belowLine) {
@@ -335,6 +350,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         view.hasX = false;
         if (xButton) { try { xButton.remove(); } catch (e) { /* best effort */ } xButton = null; }
         overlay.dataset.trigger = 'tide';
+        showEarly(view.words?.early); // the tide forced it after all
         if (note.classList.contains('rite-later')) later();
         updateMore();
         return true;

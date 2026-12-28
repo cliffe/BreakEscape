@@ -90,8 +90,8 @@ export function applySource(config, state, sourceId, n) {
 
 /**
  * What the rite screen lists as "why the tide is here": one line per source already applied (in the stored
- * hash's order, which jsonb does not keep as the order they happened), from `applied` and the sources' amount and reason, plus the drift as its own figure. A source never
- * applied has no line. Twin of DoomModel.rite_view.
+ * hash's order, which jsonb does not keep as the order they happened), from `applied` and the sources' amount and reason, plus the drift, and any starting amount above 0, as their own
+ * figures. A source never applied has no line. Twin of DoomModel.rite_view.
  */
 export function riteView(config, state) {
     const causes = [];
@@ -102,7 +102,9 @@ export function riteView(config, state) {
         const src = sourceParts(raw);
         causes.push({ amount: src.amount * n, reason: String(src.reason ?? ''), count: n });
     }
-    return { level: levelOf(config, state), max: config.max, drift: driftOf(config, state), causes };
+    const view = { level: levelOf(config, state), max: config.max, drift: driftOf(config, state), causes };
+    if (config.start > 0) view.start = config.start;
+    return view;
 }
 
 /**

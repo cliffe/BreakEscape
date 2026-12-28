@@ -51,6 +51,14 @@ module BreakEscape
       assert_equal 20, stored(game).dig('globalVariables', 'doom_level')
     end
 
+    test 'ENG3: a meter with no deduction finale is never settled, and still moves' do
+      game = game_for
+      assert_nil stored(game)['deduction']
+      assert_equal false, Game.find(game.id).doom_settled?
+      assert_equal true, add(game, 'bell', 1)['applied']
+      assert_equal 20, stored(game).dig('globalVariables', 'doom_level')
+    end
+
     test 'D-m3: the answer view carries a rev that rises with every applied change and holds on a refusal' do
       game = game_for
       first = add(game, 'valve', 1)
