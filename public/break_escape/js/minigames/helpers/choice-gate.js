@@ -98,11 +98,44 @@ export function anyoneLeftToAsk(ctx) {
     return !!ctx && Array.isArray(ctx.suspects) && ctx.suspects.some((s) => topicsLeftFor(ctx, s).length > 0);
 }
 
+// Copied from casebook-entries.js factTold (same reason as INTEL_PREFIX above; a test holds them equal)
+const WORDS_HOW = new Set(['talk', 'heard', 'mail']);
+export function onlyTold(fact) {
+    if (fact?.origin && typeof fact.origin === 'object') return WORDS_HOW.has(fact.origin.how);
+    const routes = Array.isArray(fact?.deduction?.routes) ? fact.deduction.routes : [];
+    return routes.length > 0 && routes.every((r) => r && (r.via === 'npc' || r.via === 'mail'));
+}
+
+/**
+ * True when what the casebook holds about `about` is only talk: hearsay (heard or dealt, or in the book a clue someone
+ * only told) and nothing found. Their own request for a relic is something asked of the player, not talk about them.
+ */
+function heardTalkOnly(about, { heard, intelFacts, globals, book }) {
+    let talk = Array.isArray(heard) && heard.some((e) => e && e.about === about && e.how !== 'request');
+    for (const [id, fact] of Object.entries(intelFacts || {})) {
+        if (globals[`${INTEL_PREFIX}${id}`] !== true) continue;
+        if (fact?.deduction) {
+            if (fact.deduction.suspect !== about) continue;
+            if (!book || !onlyTold(fact)) return false;
+            talk = true;
+        } else if (fact?.hearsay?.suspect === about) talk = true;
+    }
+    return talk;
+}
+
+/** The greyed "Ask about..." line for a speaker with no opener, on the button and on a refusal alike. */
+function noOpenerLine(ctx) {
+    const S = ctx.strings;
+    const name = ctx.names?.[ctx.speaker] || ctx.speaker;
+    return fillString(ctx.heardOnly ? S.askHeardOnly : S.askNoOpener, { name });
+}
+
 /** The player-facing line for a server refusal reason, or '' for an unknown one. */
 export function refusalText(reason, ctx) {
     const S = ctx?.strings || deductionStrings();
     const key = REFUSAL_KEYS[reason];
     if (!key) return '';
+    if (reason === 'no_opener' && ctx?.speaker) return noOpenerLine({ ...ctx, strings: S });
     return fillString(S[key], { name: ctx?.speaker ? (ctx.names?.[ctx.speaker] || ctx.speaker) : 'them' });
 }
 
@@ -127,7 +160,7 @@ export function gateOf(tags, ctx) {
     // clue found since the load opens the talk at once (live fault 1: greyed until a reload)
     const openNow = ctx.globals?.[`tc_open_${ctx.speaker}`] === true;
     if (!openNow && v.openers && typeof v.openers === 'object' && v.openers[ctx.speaker] !== true) {
-        return { reason: fillString(S.askNoOpener, { name: ctx.names?.[ctx.speaker] || ctx.speaker }), inline: true };
+        return { reason: noOpenerLine({ ...ctx, strings: S }), inline: true };
     }
     const cap = Number(v.askCap);
     if (Number.isFinite(cap) && cap > 0 && Number(v.askCount?.[ctx.speaker] || 0) >= cap) {
@@ -181,11 +214,17 @@ export function gateContextFor(npcId, win) {
     }
     const asked = new Set(Array.isArray(view?.asked) ? view.asked.map(String) : []);
     for (const k of localAsked) asked.add(k);
+    const globals = w.gameState?.globalVariables || {};
+    // Read at each render, so talk just heard changes the line with no reload
+    const heardOnly = !!speaker && heardTalkOnly(speaker, {
+        heard: w.deductionRuntime?.case?.heard, intelFacts: social.intelFacts, globals, book: ded.casebook === 'book'
+    });
     return {
+        heardOnly,
         speaker,
         view,
         asked,
-        globals: w.gameState?.globalVariables || {},
+        globals,
         strings: deductionStrings(ded.strings),
         names,
         suspects

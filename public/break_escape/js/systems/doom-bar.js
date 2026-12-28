@@ -26,6 +26,7 @@ export const TICK_MS = 60000;
 export const PAUSE_WATCH_MS = 1000;
 export const RISE_FOLD_MS = 1500;
 export const IDLE_MS = 1000; // a confirm_action effect waits for this much continuous idle (CONTRACT section 8, L6 R1 B1)
+export const FALL_WAIT_CAP_MS = 30000; // the held catch message is raised by then, busy or not (as the rite's own wait is capped)
 export const IDLE_POLL_MS = 250;
 export const RETRY_BASE_MS = 1000;
 export const RETRY_MAX_MS = 30000;
@@ -79,7 +80,7 @@ export function newEntries(prev, next) {
  */
 export function installDoomBar({
     scenario = null, dispatcher = null, api = null, tickMs = TICK_MS, pauseWatchMs = PAUSE_WATCH_MS, riseFoldMs = RISE_FOLD_MS,
-    retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, retryMaxTries = RETRY_MAX_TRIES, vmActive = null, currentMinigame = null, idleMs = IDLE_MS, idlePollMs = IDLE_POLL_MS
+    retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, retryMaxTries = RETRY_MAX_TRIES, vmActive = null, currentMinigame = null, idleMs = IDLE_MS, idlePollMs = IDLE_POLL_MS, fallCapMs = FALL_WAIT_CAP_MS
 } = {}) {
     const cfg = scenario?.doom;
     if (!isObj(cfg)) return null;
@@ -141,7 +142,7 @@ export function installDoomBar({
         try { window.gameAlert?.(text || title, type, text ? title : '', ms, ...(options ? [options] : [])); } catch (e) { /* a toast never stops the runtime */ }
     }
     /** Rises and falls get separate toasts (a +10 and a -10 inside the fold window must not read as one "rises"). */
-    function foldRises(list) {
+    function foldRises(list, options) {
         for (const group of [list.filter((r) => !((Number(r.amount) || 0) < 0)), list.filter((r) => (Number(r.amount) || 0) < 0)]) {
             if (!group.length) continue;
             const amount = group.reduce((s, r) => s + (Number(r.amount) || 0), 0);
@@ -149,7 +150,7 @@ export function installDoomBar({
             for (const r of group) if (typeof r.reason === 'string' && r.reason) counts.set(r.reason, (counts.get(r.reason) || 0) + 1);
             const reasons = [...counts].map(([text, n]) => (n > 1 ? `${text} (\u00d7${n})` : text));
             const title = fillDoom(amount >= 0 ? S.riseTitle : S.fallTitle, { label });
-            alertText(reasons.join(' '), group.length > 1 ? fillDoom(S.summedTitle, { title, amount: Math.abs(amount) }) : title, 'info');
+            alertText(reasons.join(' '), group.length > 1 ? fillDoom(S.summedTitle, { title, amount: Math.abs(amount) }) : title, 'info', 5000, options);
         }
     }
     function flushRises() {
@@ -162,6 +163,14 @@ export function installDoomBar({
         for (const e of entries) riseBuf.push({ amount: e.amount, reason: e.reason });
         if (!shown) { flushRises(); return; } // held: folded when the bar is first shown
         if (!riseTimer) riseTimer = setTimeout(() => { riseTimer = null; flushRises(); }, riseFoldMs);
+    }
+    // The fall that says who was stopped arrives as the confession opens. Raised then, it was lost: folded into
+    // "earlier updates" at the chat's close, or painted under the KNOCKED OUT card. Hold it until the player is
+    // free, then show it once, kept from the fold. The rite screen lists the catch among its causes, and a toast paints
+    // under it: once that screen opens, the message is dropped.
+    const riteUp = () => typeof document !== 'undefined' && !!document.querySelector?.('.rite-overlay');
+    async function showFallWhenFree(falls) {
+        if (await idleWait({ capMs: fallCapMs, drop: riteUp })) foldRises(falls, { keep: true, staleIf: riteUp });
     }
     // A warning shows at once, even over an open chat, while the cause's info toast waits for the panel to close
     // (notifications.js HOLDABLE_TYPES). Just after a cause toast the mark asks to queue behind whatever is held
@@ -198,14 +207,20 @@ export function installDoomBar({
     const waitingTokens = new Set(); // effects holding for an idle player (not marked yet), so a replay never queues a second wait
     const hasConfirm = (actions) => actions.some((a) => isObj(a) && (a.type === 'confirm_action' || a.type === 'open_rite'));
     const playerIdle = () => !playerBusy({ minigame: framework(), confirms: true, fights: true, combat: true });
-    /** Resolves true after idleMs of continuous idle, false if the bar is uninstalled first. */
-    function idleWait() {
+    // The finale for a full meter: openRite holds it for a fight and its result, two minutes at most counted from the fill.
+    // Waiting out the fight here as well meant openRite was never asked and that limit never applied.
+    const isTideRite = (actions) => actions.some((a) => isObj(a) && a.type === 'open_rite')
+        && actions.every((a) => isObj(a) && a.type !== 'confirm_action' && (a.type !== 'open_rite' || a.trigger === undefined || a.trigger === 'tide'));
+    const riteMayBeAsked = () => !playerBusy({ minigame: framework(), confirms: true, ignoreDelayed: true });
+    /** Resolves true after idleMs of continuous idle or at capMs, false if drop() turns true or the bar is uninstalled first. */
+    function idleWait({ capMs = Infinity, drop = () => false, idle = playerIdle } = {}) {
+        const from = Date.now();
         return new Promise((resolve) => {
             let idleFor = 0;
             const tick = () => {
-                if (!installed) { resolve(false); return; }
-                idleFor = playerIdle() ? idleFor + idlePollMs : 0;
-                if (idleFor >= idleMs) { resolve(true); return; }
+                if (!installed || drop()) { resolve(false); return; }
+                idleFor = idle() ? idleFor + idlePollMs : 0;
+                if (idleFor >= idleMs || Date.now() - from >= capMs) { resolve(true); return; }
                 const t = setTimeout(tick, idlePollMs);
                 if (t && typeof t.unref === 'function') t.unref();
             };
@@ -225,7 +240,7 @@ export function installDoomBar({
                 if (waitingTokens.has(e.token)) continue;
                 waitingTokens.add(e.token);
                 let idle = false;
-                try { idle = await idleWait(); } finally { waitingTokens.delete(e.token); }
+                try { idle = await idleWait({ idle: isTideRite(actions) ? riteMayBeAsked : playerIdle }); } finally { waitingTokens.delete(e.token); }
                 if (!idle || !installed || readG(key) === true) continue; // uninstalled: the mark stays unwritten, a reload offers it again
             }
             writeState(key, true);
@@ -272,7 +287,11 @@ export function installDoomBar({
                 const loud = entries.filter((e) => e && e.quiet !== true); // a quiet source gives no toast, but still emits doom_changed
                 // d.fallReason: this answer's own words for its fall (who was stopped), over the source's shared reason
                 const why = typeof d.fallReason === 'string' ? d.fallReason : '';
-                if (loud.length) queueRise(why ? loud.map((e) => (e.amount < 0 ? { ...e, reason: why } : e)) : loud);
+                const falls = why && shown ? loud.filter((e) => e.amount < 0).map((e) => ({ amount: e.amount, reason: why })) : [];
+                if (falls.length) showFallWhenFree(falls);
+                const rest = falls.length ? loud.filter((e) => !(e.amount < 0)) : loud;
+                // not yet shown: the fall is held with the rises, still in its own words
+                if (rest.length) queueRise(why ? rest.map((e) => (e.amount < 0 ? { ...e, reason: why } : e)) : rest);
             }
         }
         // A mark is passed once. It is read from this answer's view, or from an effect that names it (a

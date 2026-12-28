@@ -170,3 +170,65 @@ test('a locked Ask about carries its reason on the button before any tap; a late
     G.applyGate(b, { reason: 'Needs a clue.' });
     assert.equal(b.dataset.reason, undefined, 'a needs gate keeps its tap-for-reason line');
 });
+
+// ---- only talk held about the person: the greyed line says so ----------------------------------------------
+const HEARD = 'You\'ve only heard talk about Ann Marsh. Find something yourself first.';
+const NOTHING = 'Find out something about Ann Marsh first.';
+const talkWin = ({ heard = [], facts = {}, held = [], casebook = 'book', opener = false } = {}) => {
+    const w = win({ topicClues: { openers: { s1: opener }, asked: [] }, globals: Object.fromEntries(held.map((f) => [`se_intel_${f}`, true])) });
+    Object.assign(w.gameScenario.social, { intelFacts: facts });
+    w.gameScenario.social.deduction.casebook = casebook;
+    w.deductionRuntime = { case: { heard }, topicClues: () => w.gameScenario.social.deduction.topicClues };
+    return w;
+};
+const lineOf = (w) => {
+    const ctx = G.gateContextFor('s1', w);
+    const gate = G.gateOf(['ask_about'], ctx);
+    assert.equal(G.refusalText('no_opener', ctx), gate.reason, 'the button and the refusal say the same');
+    return gate.reason;
+};
+const found = { deduction: { suspect: 's1' }, origin: { how: 'room' } };
+const told = { deduction: { suspect: 's1' }, origin: { how: 'talk', from: 's2' } };
+const dealt = { hearsay: { suspect: 's1', source: 's2' } };
+const word = (extra = {}) => ({ n: 1, about: 's1', from: 's2', how: 'heard', ...extra });
+
+test('nothing known, hearsay only, hearsay plus found, found only', () => {
+    assert.equal(lineOf(talkWin()), NOTHING);
+    assert.equal(lineOf(talkWin({ heard: [word()] })), HEARD);
+    assert.equal(lineOf(talkWin({ facts: { a: dealt }, held: ['a'] })), HEARD);
+    assert.equal(lineOf(talkWin({ facts: { a: told }, held: ['a'] })), HEARD, 'a clue only told counts as talk in the book');
+    assert.equal(lineOf(talkWin({ heard: [word()], facts: { a: found }, held: ['a'] })), NOTHING);
+    assert.equal(lineOf(talkWin({ facts: { a: found }, held: ['a'] })), NOTHING);
+});
+
+test('talk about someone else, a fact not held, their own request, and a cell the icon board shows as found', () => {
+    assert.equal(lineOf(talkWin({ heard: [word({ about: 's2' })] })), NOTHING);
+    assert.equal(lineOf(talkWin({ facts: { a: dealt } })), NOTHING);
+    assert.equal(lineOf(talkWin({ heard: [word({ from: 's1', how: 'request' })] })), NOTHING);
+    assert.equal(lineOf(talkWin({ facts: { a: told }, held: ['a'], casebook: 'icons' })), NOTHING);
+});
+
+test('hearsay arriving changes the line at the next render, and never opens the talk', () => {
+    const w = talkWin();
+    assert.equal(lineOf(w), NOTHING);
+    w.deductionRuntime.case.heard.push(word());
+    assert.equal(lineOf(w), HEARD);
+    assert.equal(G.gateOf(['ask_about'], G.gateContextFor('s1', w)).askAbout, undefined);
+});
+
+test('with no name the id stands in, with no speaker "them"; a mission can word the line itself', () => {
+    const w = talkWin({ heard: [word()] });
+    w.gameScenario.social.people = [];
+    assert.match(G.gateOf(['ask_about'], G.gateContextFor('s1', w)).reason, /about s1\. Find/);
+    assert.equal(G.refusalText('no_opener', null), 'Find out something about them first.');
+    w.gameScenario.social.deduction.strings = { askHeardOnly: 'Only gossip on <name> so far.' };
+    assert.equal(G.gateOf(['ask_about'], G.gateContextFor('s1', w)).reason, 'Only gossip on s1 so far.');
+});
+
+test('the copied "only told" rule agrees with the casebook\'s', async () => {
+    const { factTold } = await import(pathToFileURL(join(js, 'minigames/intel-board/casebook-entries.js')).href);
+    const routes = (...r) => ({ deduction: { suspect: 's1', routes: r } });
+    const cases = [found, told, { deduction: {}, origin: { how: 'mail' } }, { deduction: {}, origin: { how: 'heard' } },
+        routes(), routes({ via: 'npc', id: 's2' }), routes({ via: 'mail' }, { via: 'npc', id: 's2' }), routes({ via: 'npc' }, { via: 'room' })];
+    for (const fact of cases) assert.equal(G.onlyTold(fact), !!factTold(fact), JSON.stringify(fact));
+});
