@@ -123,6 +123,10 @@ Housekeeper: The master? What for?
     -> key_lend
 + {not v_lorna_bolt_told and lorna_gone()} [I'm in twelve, and the bolt's jammed. #kind:trick]
     -> key_lend
+// Met before Lorna: the same ask, and a plain "come back after you've seen her" (BE0's standard on keys).
++ {not v_lorna_bolt_told and not lorna_gone()} [I'm in twelve, and the bolt's jammed. #kind:trick]
+    Housekeeper: Lorna's not told me about twelve. Tell her at the desk first, then come back up.
+    -> hub
 + {v_role_con_artist and not v_lorna_bolt_told and not lorna_gone()} [Lorna sent me up for the master. She can't leave the desk. #kind:trick]
     ~ hk_key_lent = true
     #give_item:key:master_key
