@@ -1096,8 +1096,8 @@ end
                     'setGlobal' => { flag => true },
                     'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>,
 <%# Kits: a reload lifts the hold when the opening (handler_here) has started and the last bell has not rung. Two rows: mapping conditions take no ||. They stay on this record because it always registers. %>
-            { "eventPattern": "game_loaded", "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
-            { "eventPattern": "game_loaded", "condition": "globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true && globalVars.pq_finale !== true", "setGlobal": { "r_fight_hold": false } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true && globalVars.pq_finale !== true", "setGlobal": { "r_fight_hold": false } },
             { "eventPattern": "global_variable_changed:r_gun_warned", "condition": "globalVars.r_gun_warned === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 300, "message": "That revolver has six rounds, and there are no more on this island. A shot counts as your call on whoever you hit. Be sure before you fire." } },
 <%# Kits: Kit's card counts as copied only once the copier has saved it (card_cloned), so a cancelled read leaves his choice open. %>
@@ -1574,11 +1574,13 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }] },
     { "id": "t_r_muster_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_find_cultists" },{ "type": "complete_task", "taskId": "r_call_muster" },
-                  { "type": "unlock_task", "taskId": "r_go_below" }, { "type": "complete_task", "taskId": "r_go_below" }] },
+                  { "type": "unlock_task", "taskId": "r_go_below" }, { "type": "complete_task", "taskId": "r_go_below" },
+                  { "type": "set_global", "key": "r_fight_hold", "value": true }] },
 <%# The alarm sounded (pq_last_bell): fights are held from here (r_fight_hold stays true), so knocking out and calling the
     muster are over even if the rite screen is closed with nothing stamped. The go-below task unlocks first, so the aim
     stays open and the list says what is left: the handler's "[I'm done here. What now?]" reopens the rite.
-    A full Door (s_door_full) opens the rite itself with no X and sets neither pq_last_bell nor r_fight_hold.
+    A full Door (s_door_full) opens the rite itself with no X and sets no pq_last_bell, so t_r_muster_done also holds fights
+    at the stamp, and the rows that lift the hold stand down once pq_finale is set.
     Trigger actions have no unlock_task (apply-actions.js ignores it), so the unlock is r_call_muster's onComplete, which the
     server also records, so it holds after a reload. %>
     { "id": "t_r_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": true,
@@ -1593,10 +1595,10 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
 <%# Kits: the opening over (or the captain's rules heard, for saves from before r_call_answered), fights can start. The game_loaded rows on the handler cover a reload.
     The opening is now handler_here's chat; the phone row stays for a chat with the phone Handler after an early close. %>
     { "id": "t_r_hold_on_here_close", "on": "conversation_closed:handler_here", "once": false,
-      "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true || globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true",
+      "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true && globalVars.pq_finale !== true || globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true && globalVars.pq_finale !== true",
       "actions": [{ "type": "set_global", "key": "r_fight_hold", "value": false }] },
     { "id": "t_r_hold_on_close", "on": "conversation_closed:handler", "once": false,
-      "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true || globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true",
+      "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true && globalVars.pq_finale !== true || globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true && globalVars.pq_finale !== true",
       "actions": [{ "type": "set_global", "key": "r_fight_hold", "value": false }] },
     { "id": "t_r_in_engine_room", "on": "room_entered:engine_room", "once": true,
       "actions": [{ "type": "set_global", "key": "r_in_engine_room", "value": true }] },
