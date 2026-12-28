@@ -3739,6 +3739,73 @@ def lock_ignored_reasons(node)
   reasons
 end
 
+# SK1: lockType "story", a door the story keeps shut. The tap shows only the door's lockedHint, so a
+# story door without one tells the player nothing: an error. It must be locked: true, or nothing is
+# shut. Doors only: an object's lock runs through container, PC and dispenser paths that were not
+# built for it, so a story lock on an object is refused.
+def check_story_locks(json_data)
+  issues = []
+  (json_data['rooms'] || {}).each do |rid, room|
+    next unless room.is_a?(Hash)
+
+    if room['lockType'] == 'story'
+      if room['lockedHint'].to_s.strip.empty?
+        issues << "❌ ERROR: door to room '#{rid}' has lockType \"story\" but no lockedHint. A story door shows only its " \
+                  'lockedHint when tapped; say why it is shut (and who or what opens it) without naming a code.'
+      end
+      unless room['locked'] == true
+        issues << "❌ ERROR: door to room '#{rid}' has lockType \"story\" but is not locked: true, so nothing keeps it shut."
+      end
+      openers = BreakEscape::ServerEvidence.npc_openers(json_data, rid)
+      if openers.empty? && !story_door_opened_without_npc?(json_data, rid)
+        issues << "⚠️ WARNING: door to room '#{rid}' has lockType \"story\" but nothing in the mission opens it. Give an NPC " \
+                  '`unlockable` or an unlockDoor mapping (with npcUnlockRequires), or use an unlock_door flag reward or ' \
+                  'action, a prop_door workaround or accusation.finaleRoom.'
+      end
+      unless openers.empty? || room.key?('npcUnlockRequires')
+        issues << "❌ ERROR: door to room '#{rid}' has lockType \"story\" and NPC '#{openers.join("', '")}' can open it, but " \
+                  'it has no npcUnlockRequires, so a made-up request opens it before the story moment. Add ' \
+                  "rooms/#{rid}/npcUnlockRequires naming that moment with evidence the server holds, for example " \
+                  '{ "task": "submit_flag_1" }, { "objectUnlocked": "duty_log" } or { "serverGlobal": "name" }.'
+      end
+    end
+    %w[objects npcs].each { |k| issues.concat(story_lock_item_errors(room[k], "rooms/#{rid}/#{k}")) }
+  end
+  issues + story_lock_item_errors(json_data['startItemsInInventory'], 'startItemsInInventory')
+end
+
+# The routes other than an NPC on which the server opens a room (each ends in unlock_room!): an
+# unlock_door flag reward, deduction or doom action, a prop_door workaround and the deduction finaleRoom.
+def story_door_opened_without_npc?(json_data, room_id)
+  social = json_data['social']
+  deduction = social.is_a?(Hash) ? social['deduction'] : nil
+  accusation = deduction.is_a?(Hash) ? deduction['accusation'] : nil
+  return true if accusation.is_a?(Hash) && accusation['finaleRoom'] == room_id
+
+  found = lambda do |node|
+    case node
+    when Array then node.any? { |n| found.call(n) }
+    when Hash
+      (node['type'] == 'unlock_door' && (node['target_room'] || node['room_id']) == room_id) ||
+        (node['do'] == 'prop_door' && node['door'] == room_id) || node.values.any? { |v| found.call(v) }
+    else false
+    end
+  end
+  found.call(json_data)
+end
+
+# A story lock on an item, at this node or nested under it.
+def story_lock_item_errors(node, path)
+  case node
+  when Array then node.each_with_index.flat_map { |n, i| story_lock_item_errors(n, "#{path}[#{i}]") }
+  when Hash
+    own = node['lockType'] == 'story' ? ["❌ ERROR: '#{path}'#{node['id'] ? " (#{node['id']})" : ''} has lockType \"story\", which is for doors " \
+                                        'only. Lock the room instead, or use another lock type with an NPC unlock.'] : []
+    own + node.flat_map { |k, v| story_lock_item_errors(v, "#{path}/#{k}") }
+  else []
+  end
+end
+
 def check_typed_lock_ignored(json_data)
   issues = []
   walk = lambda do |node, path|
@@ -13712,6 +13779,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
   run.call('check_lure_fields') { check_lure_fields(json_data) }
   run.call('check_typed_lock_ignored') { check_typed_lock_ignored(json_data) }
+  run.call('check_story_locks') { check_story_locks(json_data) }
   run.call('check_unopenable_containers') { check_unopenable_containers(json_data) }
   run.call('check_npc_held_containers') { check_npc_held_containers(json_data) }
   run.call('check_npc_held_locked_key') { check_npc_held_locked_key(json_data) }

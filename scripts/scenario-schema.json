@@ -3248,6 +3248,7 @@
           "description": "Personal quests slice 5, server-side only (never in the public view). Accusation by fight for a `quests` case: wrongKoTriggersFinale is the owner's open call Q3 (default false: one wrong KO does not end the evening); minFightMs is the wait between the fight-start record and a settle; onLost the list a lost fight runs; finaleRoom the room go below unlocks.",
           "properties": {
             "wrongKoTriggersFinale": {"type": "boolean"},
+            "reportIn": {"type": "boolean", "description": "Default true. false: the mission has no Report in, so a report_in call is refused the same way every time and all_revealed is never the finale trigger."},
             "searchBody": {"type": "boolean", "description": "KO rule: a member's KO settles nothing until the player searches the body (a Search spot on the torso; the settle carries search: true). Only a beaten cultist's search earns their cells; an innocent's gives none. Needs a quests case; checked by DL11."},
             "minFightMs": {"type": "integer", "minimum": 0},
             "onLost": {"$ref": "#/definitions/socialDeductionActions"},
@@ -7101,7 +7102,8 @@
         },
         "lockType": {
           "type": "string",
-          "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble"]
+          "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble", "story"],
+          "description": "story: a door the story keeps shut (SK1). No key, code or tool opens it; the server refuses every unlock method. The tap shows only the door's lockedHint (required). Opened by an NPC with permission (unlockable, an unlockDoor mapping, an unlock_door tag), a flag reward or a deduction effect. Doors only."
         },
         "pickable": {
           "type": "boolean",
