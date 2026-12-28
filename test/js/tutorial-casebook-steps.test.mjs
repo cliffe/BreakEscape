@@ -683,3 +683,17 @@ test('game.js: a mission with no casebook config keeps the old prompt flow', asy
     assert.deepEqual((await runGameCheck({ scenario: none, basics: true })).calls, []);
     assert.equal(win.__tutorialCasebookTracker, undefined);
 });
+
+test('a highlighted tray slot is scrolled into view before it is framed, once per new target', () => {
+    reset();
+    const slot = document.createElement('div');
+    const seen = [];
+    win.revealTraySlot = (el) => seen.push([el, el.className]);
+    const self = { highlighted: null, clearHighlight: TutorialManager.prototype.clearHighlight };
+    const step = { target: () => slot };
+    TutorialManager.prototype.updateHighlight.call(self, step);
+    TutorialManager.prototype.updateHighlight.call(self, step);
+    assert.deepEqual(seen, [[slot, '']]);
+    assert.ok(slot.className, 'then framed');
+    delete win.revealTraySlot;
+});

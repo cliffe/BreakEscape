@@ -996,6 +996,9 @@ export class TutorialManager {
         if (el === this.highlighted) return;
         this.clearHighlight();
         if (el?.classList) {
+            // A tray slot may be scrolled off the end of a phone's strip. Once per new target, so the
+            // player can still scroll the strip while the step waits
+            window.revealTraySlot?.(el);
             el.classList.add(TARGET_CLASS);
             this.highlighted = el;
         }
