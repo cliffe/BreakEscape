@@ -230,6 +230,7 @@ v_roles = [
 <% %w[location_0 interests_0 interests_1 belongings_0 belongings_1].each do |c| %>    "se_intel_tc_<%= s %>_<%= c %>": false,
 <% end %>
     "pq_<%= s %>_wants": "",
+    "se_intel_r_<%= s %>_mark": false,
     "tc_mark_<%= s %>": false,
     "tc_open_<%= s %>": false,
     "pq_<%= s %>_handed": false,
@@ -254,6 +255,12 @@ v_roles = [
     "r_altar_n": 0
   },
   "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
+<%# Topic clues: the two readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
+  "gameClock": { "start": "Mon 08:00" },
+  "logSources": {
+    "door_log": { "title": "Door log", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Door" },
+    "camera_stills": { "title": "Camera stills", "events": ["camera"], "seedRows": [], "noteLabel": "On show" }
+  },
 
 <%# ===== The case: people, facts, deduction, quests, accusation. ===== %>
 <%
@@ -337,6 +344,96 @@ v_mark_text = {
   'karimi' => "Posted the ship's position on a public forum."
 }
 v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
+# CLUE_PLAN_eh04_V3 section 4; "the brig" location reads "the bunk room" (decision 16).
+v_tc_text = {
+  # id => [text, said, saidSelf, x]
+  'key_tide' => ['Was down at the basin edge.', 'Down at the basin edge, early on.', 'Down at the basin edge.', 'down at the basin edge'],
+  'loc_below' => ['Was down in the chain locker.', 'Down in the chain locker, I think.', 'Down in the chain locker.', 'down in the chain locker'],
+  'loc_high' => ['Was up the mast.', 'Up the mast, of all places.', 'Up the mast.', 'up the mast'],
+  'loc_hall' => ['Was in the galley.', 'In the galley, with a brew.', 'In the galley.', 'in the galley'],
+  'loc_quarters' => ['Stayed in the bunk room.', 'Still in the bunk room, I think.', 'In the bunk room.', 'in the bunk room'],
+  'key_bells' => ['Collects tales of bells ringing under the sea.', 'Always on about the drowned bells.', 'I collect the old drowned-bell tales.', 'the drowned-bell tales'],
+  'key_towns' => ['Reads up on villages the sea has taken.', 'Reads all about villages the sea took.', 'I read all I can about drowned villages.', 'drowned villages'],
+  'int_diving' => ['Dives on old wrecks.', 'Dives the old wrecks whenever possible.', 'I dive on old wrecks when I can.', 'wreck diving'],
+  'int_songs' => ['Sings the old songs of the coast.', 'Knows dozens of the old sea songs.', 'I know dozens of the old sea songs.', 'the old sea songs'],
+  'int_finds' => ['Catalogues pots raised from the seabed.', 'Catalogues old pots off the seabed.', 'I catalogue old pots off the seabed.', 'pots off the seabed'],
+  'int_bottles' => ['Builds ships in bottles.', 'Builds ships in bottles, fiddly work.', 'I build ships in bottles.', 'ships in bottles'],
+  'int_lighthouses' => ['Builds models of old lighthouses.', 'Builds little models of old lighthouses.', 'I build models of old lighthouses.', 'lighthouse models'],
+  'int_charts' => ['Collects old sea charts.', 'Has boxes of old sea charts.', "I've boxes of old sea charts.", 'old sea charts'],
+  'key_pendant' => ['Keeps a pale-gold pendant out of sight.', 'Keeps a pale-gold pendant out of sight.', 'A pendant, a family thing.', 'a pale-gold pendant'],
+  'key_medal' => ['Has a lifeboat medal.', 'Has a lifeboat medal, never says what for.', "My lifeboat medal, which I don't talk about.", 'a lifeboat medal'],
+  'key_tattoo' => ['Has a wave tattooed on one wrist.', 'Has a wave tattooed on one wrist.', 'This wave on my wrist, done years back.', 'a wave tattoo'],
+  'bel_coin' => ['Carries an old coin from a wreck.', 'Carries an old wreck coin for luck.', 'An old wreck coin, for luck.', 'an old wreck coin'],
+  'bel_badge' => ["Has a museum volunteer's badge.", "Has a museum volunteer's badge.", 'My museum badge, I volunteer there.', 'a museum badge'],
+  'bel_compass' => ['Carries a brass pocket compass.', 'Carries a brass pocket compass.', 'A pocket compass, old habit.', 'a brass compass'],
+  'bel_spyglass' => ['Carries a folding spyglass.', 'Never without a folding spyglass.', 'A folding spyglass, for the birds.', 'a folding spyglass'],
+  'bel_souwester' => ["Keeps a yellow sou'wester.", "Always has that yellow sou'wester.", "My yellow sou'wester, for the rain.", "a yellow sou'wester"],
+  'bel_whistle' => ["Has a bosun's whistle on a cord.", "Has a bosun's whistle on a cord.", "My dad's old bosun's whistle.", "a bosun's whistle"]
+}
+v_tc_clues = v_tc_text.to_h do |id, (text, said, said_self, x)|
+  h = { 'text' => text, 'said' => said, 'saidSelf' => said_self, 'x' => x }
+  # Hidden: never in a reader's cell or an opening cell, so the camera stills never show it.
+  h['hidden'] = true if id == 'key_pendant'
+  [id, h]
+end
+# Readers: the door log (location) and the camera stills (belongings). No gangway camera. A door log row names only
+# the door. The dealer fills {time} from rowVars and {words} from words.
+v_row_times = { 'solheim' => '06:10', 'brooks' => '06:35', 'bell' => '07:00', 'ito' => '07:25', 'karimi' => '07:50' }
+v_reader = lambda do |topic, place, event, words, not_seen|
+  { 'topic' => topic, 'index' => 0, 'place' => place,
+    'row' => { 'at' => 'Mon {time}', 'event' => event, 'as' => '{suspect}', 'result' => 'ok', 'note' => '{words}' },
+    'rowVars' => v_row_times.transform_values { |t| { 'time' => t } },
+    'words' => words, 'notSeen' => not_seen }
+end
+v_readers = {
+  'door_log' => v_reader.call('location', 'The door log', 'badge_swipe', {
+    'key_tide' => 'Gangway door', 'loc_below' => 'Chain locker hatch', 'loc_high' => 'Mast ladder hatch',
+    'loc_hall' => 'Galley door', 'loc_quarters' => 'Bunk room door'
+  }, 'No card used'),
+  'camera_stills' => v_reader.call('belongings', 'The camera stills', 'camera', {
+    'key_pendant' => nil, 'key_medal' => 'Lifeboat medal in hand', 'key_tattoo' => 'Wave tattoo on the wrist',
+    'bel_coin' => 'Old coin in hand', 'bel_badge' => 'Museum badge in hand', 'bel_compass' => 'Brass compass in hand',
+    'bel_spyglass' => 'Spyglass in hand', 'bel_souwester' => "Yellow sou'wester in hand", 'bel_whistle' => "Bosun's whistle in hand"
+  }, 'Nothing on show')
+}
+# Frames (plan 4b): one other and one self per person and topic. Each is filled with the clue's x.
+v_frames = {
+  'solheim' => [['{name} was {x} this morning.', 'I was {x} all morning.'], ['{name} is keen on {x}.', 'Mostly {x}, if you must know.'],
+                ['{name} has {x}.', 'I have {x}, if it matters.']],
+  'brooks' => [["{name} was {x}, I'm fairly sure.", 'I was {x}, start to finish.'], ["{name}'s big on {x}.", "I'm big on {x}."],
+               ["{name}'s got {x}, I've noticed.", "I've got {x}, why do you ask?"]],
+  'bell' => [['Oh, {name} was {x}, I believe.', 'I was {x}, as it happens.'], ["{name}'s rather taken with {x}.", "I'm rather taken with {x}, actually."],
+             ["{name} has {x}, I'm almost sure.", "I've had {x} for years, as it happens."]],
+  'ito' => [['I think {name} was {x}.', 'I was {x}, for most of the morning.'], ['{name} likes {x}, I think.', 'I like {x}, quietly.'],
+            ['I saw {name} with {x}.', 'Only {x}, nothing special.']],
+  'karimi' => [['{name} was {x}.', 'I was {x}.'], ['{name} likes {x}.', 'Into {x}, mostly.'], ['Seen {name} with {x}.', 'Got {x}.']]
+}
+v_tc = {
+  'cultists' => { 'min' => 1, 'max' => 3 },
+  'tiles' => { 'location' => 1, 'interests' => 2, 'belongings' => 2 },
+  'clues' => v_tc_clues,
+  'readers' => v_readers,
+  # Opening cell and the crew pages' postTexts: CR3 (the posts slice).
+  'questConfirm' => 'vouch',
+  # Openers (TC22: never a location cell): the crew page (interests 0), the favour (interests 1), the camera stills.
+  'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
+  # Story marks: the server writes tc_mark_<s> once the player holds r_<s>_mark.
+  'storyMarks' => v_s.to_h { |s| [s, "r_#{s}_mark"] },
+  'places' => { 'bridge' => 'the bridge', 'captain_cabin' => "the captain's cabin", 'mess' => 'the mess',
+                'engine_room' => 'the engine room', 'brig' => 'the brig', 'open_deck' => 'the open deck',
+                'basin' => 'the basin', 'square' => 'the square', 'lab_hut' => 'the lab hut', 'door_steps' => 'the Door steps' },
+  'askCap' => { 'perSpeaker' => 3 },
+  'chat' => {
+    'questions' => {
+      'location' => { 'other' => 'Where was {name} this morning?', 'self' => 'Where were you this morning?' },
+      'interests' => { 'other' => "What's {name} into?", 'self' => 'What do you do with your time?' },
+      'belongings' => { 'other' => 'What has {name} got on them?', 'self' => "What's that you've got there?" }
+    },
+    'frames' => v_frames.transform_values do |rows|
+      %w[location interests belongings].zip(rows).to_h { |t, (o, f)| [t, { 'other' => [o], 'self' => [f] }] }
+    end
+  }
+}
 
 v_case = {
   'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
@@ -350,22 +447,46 @@ v_case = {
     'verdictNoun' => { 'guilty' => 'Answers to the island', 'clear' => 'Clear' },
     'suspects' => v_s,
     'slots' => [
-      { 'id' => 'E', 'icon' => 'slot-where', 'label' => 'Engine room', 'perSuspect' => 'exactlyOne' },
-      { 'id' => 'C', 'icon' => 'slot-device', 'label' => 'Contact sheet', 'perSuspect' => 'exactlyOne' },
-      { 'id' => 'P', 'icon' => 'slot-has', 'label' => 'Errand', 'perSuspect' => 'exactlyOne' },
-      { 'id' => 'K', 'icon' => 'slot-access', 'label' => 'Kit bag', 'perSuspect' => 'exactlyOne' }
+      { 'id' => 'location', 'label' => 'This morning', 'perSuspect' => 'exactlyOne', 'icon' => 'relic-where' },
+      { 'id' => 'interests', 'label' => 'Interests', 'perSuspect' => 'oneOrMore', 'icon' => 'relic-want' },
+      { 'id' => 'belongings', 'label' => 'Belongings', 'perSuspect' => 'oneOrMore', 'icon' => 'slot-carry' }
     ],
+    # Key clues carry count; ordinary clues do not. Ids, counts and icons as the README example; R'lyeh labels.
     'clues' => {
-      'e_mark' => { 'icon' => 'stairs', 'slot' => 'E', 'label' => 'In the engine room off watch', 'clause' => 'was in the engine room with no reason to be' },
-      'e_clean' => { 'icon' => 'stairs/none', 'slot' => 'E', 'label' => 'Not in the engine room' },
-      'c_mark' => { 'icon' => 'phone', 'slot' => 'C', 'label' => "On the hut's contact sheet", 'clause' => "is on the hut's contact sheet" },
-      'c_clean' => { 'icon' => 'phone/none', 'slot' => 'C', 'label' => 'Not on the sheet' },
-      'p_mark' => { 'icon' => 'briefcase', 'slot' => 'P', 'label' => 'Errand does not add up', 'clause' => 'has an errand that does not add up' },
-      'p_clean' => { 'icon' => 'briefcase/none', 'slot' => 'P', 'label' => 'Errand checks out' },
-      'k_mark' => { 'icon' => 'tide', 'slot' => 'K', 'label' => 'Something wrong in the kit bag', 'clause' => 'has something wrong in their kit bag' },
-      'k_clean' => { 'icon' => 'tide/none', 'slot' => 'K', 'label' => 'Nothing in the kit bag' }
+      'key_tide' => { 'slot' => 'location', 'label' => 'The basin edge', 'icon' => 'relic-tide', 'count' => 2 },
+      'loc_below' => { 'slot' => 'location', 'label' => 'The chain locker', 'icon' => 'relic-stairs' },
+      'loc_high' => { 'slot' => 'location', 'label' => 'The mast', 'icon' => 'ladder' },
+      'loc_hall' => { 'slot' => 'location', 'label' => 'The galley', 'icon' => 'relic-hall' },
+      'loc_quarters' => { 'slot' => 'location', 'label' => 'The bunk room', 'icon' => 'relic-desk' },
+      'key_bells' => { 'slot' => 'interests', 'label' => 'Drowned bells', 'icon' => 'drowned-bell', 'count' => 2 },
+      'key_towns' => { 'slot' => 'interests', 'label' => 'Drowned towns', 'icon' => 'drowned-town', 'count' => 3 },
+      'int_diving' => { 'slot' => 'interests', 'label' => 'Wreck diving', 'icon' => 'diving-helmet' },
+      'int_songs' => { 'slot' => 'interests', 'label' => 'Sea songs', 'icon' => 'concertina' },
+      'int_finds' => { 'slot' => 'interests', 'label' => 'Seabed pots', 'icon' => 'amphora' },
+      'int_bottles' => { 'slot' => 'interests', 'label' => 'Ships in bottles', 'icon' => 'bottle-ship' },
+      'int_lighthouses' => { 'slot' => 'interests', 'label' => 'Lighthouse models', 'icon' => 'lighthouse' },
+      'int_charts' => { 'slot' => 'interests', 'label' => 'Old sea charts', 'icon' => 'sea-chart' },
+      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Pale-gold pendant', 'icon' => 'gold-pendant', 'count' => 1 },
+      'key_medal' => { 'slot' => 'belongings', 'label' => 'Lifeboat medal', 'icon' => 'lifeboat-medal', 'count' => 3 },
+      'key_tattoo' => { 'slot' => 'belongings', 'label' => 'Wave tattoo', 'icon' => 'relic-wave-tattoo', 'count' => 1 },
+      'bel_coin' => { 'slot' => 'belongings', 'label' => 'Wreck coin', 'icon' => 'relic-coin' },
+      'bel_badge' => { 'slot' => 'belongings', 'label' => 'Museum badge', 'icon' => 'relic-name-tag' },
+      'bel_compass' => { 'slot' => 'belongings', 'label' => 'Pocket compass', 'icon' => 'compass' },
+      'bel_spyglass' => { 'slot' => 'belongings', 'label' => 'Spyglass', 'icon' => 'spyglass' },
+      'bel_souwester' => { 'slot' => 'belongings', 'label' => "Sou'wester", 'icon' => 'souwester' },
+      'bel_whistle' => { 'slot' => 'belongings', 'label' => "Bosun's whistle", 'icon' => 'bosun-whistle' }
     },
-    'profiles' => [],
+    'profiles' => [
+      { 'id' => 'line1', 'label' => 'The gold', 'text' => 'Anyone with a pale-gold pendant.',
+        'rule' => { 'has' => 'key_pendant' } },
+      { 'id' => 'line2', 'label' => 'The bells',
+        'text' => 'Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.',
+        'rule' => { 'all' => [{ 'has' => 'key_tide' }, { 'has' => 'key_bells' }, { 'not' => { 'has' => 'key_medal' } }] } },
+      { 'id' => 'line3', 'label' => 'Three signs',
+        'text' => 'Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo.',
+        'rule' => { 'atLeast' => { 'n' => 3, 'of' => %w[key_tide key_bells key_towns key_tattoo] } } }
+    ],
+    'topicClues' => v_tc,
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
     # Kits: six rounds, none to be had on the island. calmTargets unset.
@@ -376,7 +497,6 @@ v_case = {
     'closeRoute' => 'Sound the muster call on the bridge when you are ready. Anyone you have not dealt with stays as they are.',
     'boardView' => 'icons',
     'nudge' => false,
-    'cultists' => { 'min' => 1, 'max' => 3 },
     'gate' => 0,
     'quests' => v_s.to_h do |s|
       title, want, room = {
