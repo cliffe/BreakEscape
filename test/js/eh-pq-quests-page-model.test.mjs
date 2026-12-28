@@ -290,3 +290,23 @@ test('topic case: two errands handed in, each order and after a reload, stay ful
         }
     }
 });
+
+test('a relic errand under a person settled by a fight reads as off, the same for cultist and innocent', () => {
+    const v = `${A}venn`;
+    const { social } = questsCase();
+    social.deduction.quests[v] = { title: 'Job venn', relic: true, item: 'key' };
+    const cv = { heard: [{ how: 'request', from: v, item: 'the bell' }] };
+    const row = (g, opts = {}, view = cv) => M.buildDeductionModel(social, g, view, opts).iconBoard.quests.rows[0];
+    assert.match(row({}).readyLine, /^Find the bell for .+\.$/);
+    const cultist = { [`pq_${v}_beaten`]: true, [`pq_${v}_revealed`]: true };
+    const innocent = { [`pq_${v}_wronged`]: true };
+    for (const g of [cultist, innocent]) {
+        for (const held of [{}, { [`pq_${v}_ready`]: true }]) {
+            const r = row({ ...g, ...held });
+            assert.equal(r.readyLine, `Off. You fought ${r.name}.`);
+            assert.equal(r.state, 'closed');
+        }
+        // handed in first, fought afterwards: the gift keeps its own line
+        assert.match(row({ ...g, [`pq_${v}_handed`]: true }, {}, { ...cv, quests: [v] }).readyLine, /^You gave the bell to /);
+    }
+});
