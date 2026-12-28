@@ -218,7 +218,6 @@ module BreakEscape
     end
 
     test 'after go below a POST doom/add moves nothing' do
-      skip 'E3, open: doom_add! (app/models/break_escape/doom.rb) has no finale check, so the meter still moves. Remove this line with the fix.'
       add = ->(_cfg, s) { (s['doom']['sources'] ||= {})['e3_probe'] = { 'amount' => 7, 'reason' => 'A late noise' } }
       g = game_for(extra: revealed_extra, mutate: add)
       call(g, :report_in)
@@ -227,6 +226,116 @@ module BreakEscape
       before = [level(g), g.reload.player_state['doom'].slice('added', 'crossed', 'recent')]
       post doom_add_game_url(g), params: { source: 'e3_probe', n: 1 }, as: :json
       assert_equal before, [level(g), g.reload.player_state['doom'].slice('added', 'crossed', 'recent')], response.body
+      # Quiet: a normal answer with the level unchanged, the allowance unspent, no reason recorded
+      assert_response :ok
+      assert_equal false, response.parsed_body['applied']
+      assert_equal before[0], response.parsed_body.dig('doom', 'level')
+      assert_not g.reload.player_state.dig('doom', 'applied').key?('e3_probe')
+    end
+
+    # ENG3: drift, a server-run source and a lost fight's list leave the settled meter alone; go below's own list does not
+    E3_SOURCES = lambda do |ded, s|
+      s['doom']['drift'] = { 'perMinute' => 6 }
+      sources = (s['doom']['sources'] ||= {})
+      { 'e3_probe' => 7, 'e3_srv' => 5, 'e3_gb' => 3, 'e3_lost' => 4 }.each { |id, n| sources[id] = { 'amount' => n, 'reason' => id } }
+      acc = ded['accusation']
+      acc['onGoBelow'] = acc['onGoBelow'].is_a?(Hash) ? acc['onGoBelow'] : {}
+      acc['onGoBelow']['always'] = Array(acc['onGoBelow']['always']) + [{ 'type' => 'doom_add', 'source' => 'e3_gb' }]
+      acc['onLost'] = [{ 'type' => 'doom_add', 'source' => 'e3_lost' }, { 'type' => 'set_global', 'key' => 'e3_lost_seen', 'value' => true }]
+    end
+
+    def meter(game)
+      [level(game), game.reload.player_state['doom'].slice('added', 'applied', 'crossed', 'recent', 'activeMs', 'driftFromMs')]
+    end
+
+    def doom_tick(game, params = {})
+      post doom_tick_game_url(game), params: params, as: :json
+    end
+
+    # The finale screen's reasons list and figures (POST deduction/rite)
+    def rite_reasons(game)
+      call(game, :rite).slice('level', 'drift', 'causes')
+    end
+
+    T0 = Time.zone.parse('2026-12-28 10:00:00')
+
+    test 'before go below drift and every source still move the meter' do
+      g = game_for(extra: revealed_extra, mutate: E3_SOURCES)
+      start = level(g)
+      travel_to(T0) { doom_tick(g) }
+      travel_to(T0 + 50) { doom_tick(g) } # 50 s at 6/min
+      assert_equal start + 5, level(g), 'drift'
+      post doom_add_game_url(g), params: { source: 'e3_probe', n: 1 }, as: :json
+      assert_equal true, response.parsed_body['applied']
+      g.reload.apply_doom_source!('e3_srv', server: true)
+      g.save!
+      assert_equal start + 5 + 7 + 5, level(g), 'a browser source and a server-run one'
+    end
+
+    test 'go below still applies its own list, then drift and a server-run source move nothing; crossed marks stay' do
+      g = game_for(extra: revealed_extra, mutate: E3_SOURCES)
+      call(g, :report_in)
+      base = nil
+      travel_to(T0) do
+        doom_tick(g)
+        base = level(g)
+        call(g, :go_below)
+      end
+      assert_equal base + 3, level(g), "go below's own doom_add applies after the stamp, as before"
+      assert_equal 1, g.reload.player_state.dig('doom', 'applied', 'e3_gb')
+      # A mark already crossed stays crossed (the freeze never clears one)
+      g.reload.player_state['doom']['crossed'] |= ['e3_old_mark']
+      g.save!
+      before = meter(g)
+      reasons = rite_reasons(g)
+      assert_includes reasons['causes'].map { |c| c['reason'] }, 'e3_gb', 'the go-below rise is already listed at the stamp'
+      travel_to(T0 + 50) { doom_tick(g) }
+      assert_response :no_content
+      assert_equal before, meter(g), 'drift stands still in the finale'
+      assert_equal({ applied: false, reason: 'settled' }, g.reload.apply_doom_source!('e3_srv', server: true))
+      g.save!
+      assert_equal before, meter(g), 'a server-run source moves nothing in the finale'
+      assert_includes g.reload.player_state.dig('doom', 'crossed'), 'e3_old_mark'
+      assert_equal reasons, rite_reasons(g), 'the reasons list needs no new row after go below'
+    end
+
+    test 'a lost fight in the finale still runs the rest of its list, and its tide source moves nothing' do
+      g = game_for(extra: revealed_extra, mutate: E3_SOURCES)
+      call(g, :report_in)
+      call(g, :go_below)
+      call(g, :settle, suspect: ROSS, lost: true)
+      assert_equal({ 'ok' => false, 'reason' => 'finale' }, response.parsed_body.slice('ok', 'reason'), 'the settle route refuses as before')
+      # Reach the lost-fight list the way a lost settle does, with an open record in the finale
+      g.reload.player_state['deduction']['accusations'] = { ROSS => { 'at' => 1, 'state' => 'open' } }
+      g.save!
+      before = meter(g)
+      reasons = rite_reasons(g)
+      answer = g.reload.send(:apply_lost_fight!, ROSS)
+      assert_equal :ok, answer[:status], 'a refused tide source does not fail the request'
+      assert_equal true, answer[:body][:lost]
+      assert_equal true, globals(g)["pq_#{ROSS}_lost"]
+      assert_equal true, globals(g)['e3_lost_seen'], 'the list runs on past its refused doom_add'
+      assert_equal 1, g.reload.player_state.dig('deduction', 'lostFights', ROSS)
+      assert_equal before, meter(g)
+      assert_equal reasons, rite_reasons(g)
+    end
+
+    test 'a reload in the finale moves nothing: bootstrap, resume tick, later tick and the replayed send' do
+      g = game_for(extra: revealed_extra, mutate: E3_SOURCES)
+      call(g, :report_in)
+      travel_to(T0) do
+        doom_tick(g)
+        call(g, :go_below)
+      end
+      before = meter(g)
+      get scenario_game_url(g), as: :json
+      assert_response :success
+      assert_equal before[0], response.parsed_body.dig('savedDoom', 'level')
+      travel_to(T0 + 40) { doom_tick(g, resume: true) }
+      travel_to(T0 + 80) { doom_tick(g) }
+      post doom_add_game_url(g), params: { source: 'e3_probe', n: 1 }, as: :json
+      assert_response :ok
+      assert_equal before, meter(g)
     end
 
     test 'a player who does not own the game is refused on report in, go below, accuse and settle, and nothing is written' do

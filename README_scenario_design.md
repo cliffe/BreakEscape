@@ -5629,6 +5629,8 @@ Declare the global in the scenario like any other. If going below ends the case 
 
 `doom.riteStrings` gives a mission its own words on the rite screen. Every key is optional, goes in as plain text and replaces one line: `title` (default "THE RITE", at most 40 characters), `tide` (the line under the bar, "Tide <level> of <max>", or "Tide <reading>" on a feet gauge; 60; it may use `<level>`, `<max>` and `<readout>`, the gauge's own display), `why` ("Why the tide is here"; 60), `noCauses` ("Nothing you did pushed it."; 160), `go` ("GO BELOW"; 24) and `below` ("Any cultist you haven't caught will be down there."; 200). `below` leaves the tier's "Below: <tier>." line alone. The validator refuses unknown keys, non-strings and over-long values.
 
+Once the server stamps the finale (go below), the doom level is settled: drift stops, and any later `doom_add` from the browser, a deduction list or a lost fight applies nothing, spends no repeat and adds no reason. The rest of each list still runs, and marks already crossed stay crossed. Only go below's own `onGoBelow` lists still apply their sources, in the same order as before. The tier is read at the stamp, before those lists run. From then on the reasons on the rite screen, the bar and a closing scene reading `doom_level` all keep the level go below left.
+
 An errand needs two `steps` (DL62). A relic errand may have none.
 
 ### Relic quests (`"relic": true` in a topic-clue case)

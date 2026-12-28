@@ -372,15 +372,18 @@ module BreakEscape
       solved = deduction_case_solved_at_go_below?
       (rec['accusations'] || {}).each_value { |a| a['state'] = 'closed' if a.is_a?(Hash) && a['state'] == 'open' }
       finale = deduction_finale_record(trigger)
-      rec['finale'] = finale
-      write_server_globals!('pq_finale' => true)
-      write_server_globals!(deduction_finale_display_globals(finale))
-      write_server_globals!(deduction_finale_globals(finale))
-      room = deduction_accusation_config['finaleRoom']
-      unlock_room!(room) if room.is_a?(String) && !room.empty?
-      run_go_below_effects!(finale)
-      settle_solved_task_at_go_below!(solved)
-      save!
+      # The stamp settles the doom level (ENG3), but this request's own lists still apply theirs, in the same order
+      doom_going_below do
+        rec['finale'] = finale
+        write_server_globals!('pq_finale' => true)
+        write_server_globals!(deduction_finale_display_globals(finale))
+        write_server_globals!(deduction_finale_globals(finale))
+        room = deduction_accusation_config['finaleRoom']
+        unlock_room!(room) if room.is_a?(String) && !room.empty?
+        run_go_below_effects!(finale)
+        settle_solved_task_at_go_below!(solved)
+        save!
+      end
       go_below_answer(trigger, settled)
     end
 
