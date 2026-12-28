@@ -369,6 +369,9 @@ export function lintInk(text, { channel = 'person', names = [], file = '', home 
 //                       retired by a "not ..." guard and the unconditional ones sit last, which is how
 //                       m01's handler hub (m01_phone_agent0x99.ink, knot support_hub) keeps 15 declared
 //                       choices to a handful on screen.
+//   sticky-topic        (check) a knot or stitch the player comes back to whose choice block keeps more
+//                       than 2 sticky choices: `+` with no "not ..." guard. Exits are not counted.
+//                       A topic asked once takes `*`; `+` is for the exit and things worth repeating.
 const NUMBER_WORD = /\b(?:\d[\d,.:]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b/i;
 // Choices that are actions rather than words (a fight, a cutscene "Continue", a "(He's gone.)"
 // description): no reply expected. A body that turns the NPC #hostile is skipped too.
@@ -526,6 +529,122 @@ function choiceBody(lines, i) {
   return body;
 }
 
+
+// ---------- choice blocks (crowded-hub, sticky-topic) ----------
+const STICKY_MAX = 2;
+
+// Each knot's own lines (up to its first stitch) and each stitch.
+function choiceRanges(lines, idx) {
+  const ranges = Object.values(idx).filter(k => !k.stitch).map(k => {
+    let end = k.end;
+    for (let j = k.start + 1; j < k.end; j++) if (lines[j].kind === 'stitch') { end = j; break; }
+    return { name: k.name, start: k.start, end };
+  });
+  for (const k of Object.values(idx)) if (k.stitch) ranges.push({ name: k.name, start: k.start, end: k.end });
+  return ranges;
+}
+
+// A range's top-level choices (invisible fallbacks left out), split into blocks at the gathers
+// and branches that sit between them.
+function choiceBlocks(lines, r) {
+  const cs = [];
+  for (let j = r.start + 1; j < r.end; j++) {
+    const L = lines[j];
+    if (L.kind !== 'choice') continue;
+    const marks = L.t.match(/^((?:[*+]\s*)+)/)[1].replace(/\s/g, '').length;
+    const rest = L.t.replace(/^(?:[*+]\s*)+(?:\(\w+\)\s*)?/, '');
+    if (/^->/.test(rest)) continue;                       // invisible fallback choice
+    const cond = (rest.match(/^(?:\{[^{}]*\}\s*)+/) || [''])[0];
+    cs.push({ i: j, n: L.n, marks, sticky: L.t.startsWith('+'), cond, text: cleanInkText(rest.replace(/^(?:\{[^{}]*\}\s*)+/, '').replace(/[[\]]/g, ' ')) });
+  }
+  if (!cs.length) return [];
+  const top = Math.min(...cs.map(c => c.marks));
+  const breaks = [];
+  for (let j = r.start + 1; j < r.end; j++) if ((lines[j].kind === 'gather' || lines[j].kind === 'branch') && (lines[j].delta || 0) <= 0) breaks.push(lines[j].n);
+  const blocks = [];
+  let cur = [];
+  let bi = 0;
+  for (const c of cs.filter(x => x.marks === top)) {
+    while (bi < breaks.length && breaks[bi] < c.n) { if (cur.length) blocks.push(cur); cur = []; bi++; }
+    cur.push(c);
+  }
+  if (cur.length) blocks.push(cur);
+  return blocks;
+}
+
+const inkCode = L => (L.kind === 'comment' ? '' : L.t.replace(/(^|\s)\/\/.*$/, ''));
+// Every divert, tunnel and thread target on a line; `tunnel` marks one that comes back.
+const targetsOn = L => [...inkCode(L).matchAll(/(->|<-)\s*([A-Za-z_][\w.]*)(?:\([^()]*\))?(\s*->)?/g)]
+  .filter(m => !/^(?:DONE|END)$/.test(m[2])).map(m => ({ to: m[2], tunnel: !!m[3] }));
+const endsChat = L => !!L.exit || /->\s*(?:DONE|END)\b/.test(inkCode(L));
+
+// Names of the ranges the player can come back to: some path of diverts leads from the range to
+// itself, or a range like that tunnels into it.
+function reenterableRanges(lines, idx) {
+  const ranges = choiceRanges(lines, idx);
+  const labels = {};
+  for (const r of ranges) for (let j = r.start + 1; j < r.end; j++) {
+    const m = inkCode(lines[j]).match(/^(?:[-*+]\s*)+\((\w+)\)/);
+    if (m) labels[`${r.name.split('.')[0]}.${m[1]}`] = r.name;
+  }
+  const edges = new Map();
+  for (const r of ranges) {
+    const knot = r.name.split('.')[0];
+    const out = [];
+    for (let j = r.start + 1; j < r.end; j++) for (const t of targetsOn(lines[j])) {
+      const name = labels[`${knot}.${t.to}`] || labels[t.to] || resolveKnot(idx, t.to, knot)?.name;
+      if (name) out.push({ name, tunnel: t.tunnel });
+    }
+    // a knot with only stitches runs into its first one
+    const next = lines[r.end];
+    if (next?.kind === 'stitch' && !lines.slice(r.start + 1, r.end).some(L => !['blank', 'comment'].includes(L.kind))) {
+      out.push({ name: `${knot}.${next.name}`, tunnel: false });
+    }
+    edges.set(r.name, out);
+  }
+  const loops = new Set();
+  for (const [start, out] of edges) {
+    const seen = new Set();
+    const todo = out.map(e => e.name);
+    while (todo.length) {
+      const n = todo.pop();
+      if (seen.has(n)) continue;
+      seen.add(n);
+      for (const e of edges.get(n) || []) todo.push(e.name);
+    }
+    if (seen.has(start)) loops.add(start);
+  }
+  for (const name of loops) for (const e of edges.get(name)) if (e.tunnel) loops.add(e.name);
+  return loops;
+}
+
+// Whether taking the choice ends the chat: in its own lines, or in the first lines of a knot it
+// diverts straight to.
+function choiceLeaves(lines, idx, c) {
+  const own = [lines[c.i]];
+  let d = 0;
+  for (let j = c.i + 1; j < lines.length; j++) {
+    const L = lines[j];
+    if (L.kind === 'knot' || L.kind === 'stitch') break;
+    if ((L.kind === 'gather' || L.kind === 'branch' || L.kind === 'close') && d <= 0) break;
+    if (L.kind === 'choice' && d <= 0 && L.t.match(/^((?:[*+]\s*)+)/)[1].replace(/\s/g, '').length <= c.marks) break;
+    d += L.delta || 0;
+    own.push(L);
+  }
+  if (own.some(endsChat)) return true;
+  const knot = (lines[c.i].knot || '').split('.')[0];
+  return own.flatMap(targetsOn).filter(t => !t.tunnel).some(t => {
+    const k = resolveKnot(idx, t.to, knot);
+    if (!k) return false;
+    for (let j = k.start + 1; j < k.end; j++) {
+      const L = lines[j];
+      if (['knot', 'stitch', 'choice', 'gather'].includes(L.kind)) return false;
+      if (endsChat(L)) return true;
+      if (L.kind === 'divert') return false;
+    }
+    return false;
+  });
+}
 
 // Per-line silencer for a deliberate fixture: a trailing `// lint: ignore <rule>[, <rule>]` comment on the line.
 function lintIgnores(rawLine, rule) {
@@ -821,49 +940,32 @@ export function structureFindings(text, { channel = 'person', names = [], home =
   }
 
   // crowded-hub: more than HUB_MAX choices in one knot's choice block
+  for (const r of choiceRanges(lines, idx)) {
+    for (const b of choiceBlocks(lines, r)) {
+      if (b.length <= HUB_MAX) continue;
+      const conditional = b.filter(c => c.cond);
+      const retired = conditional.filter(c => /\bnot\b|!/.test(c.cond)).length >= 0.75 * conditional.length; // most topics retire once used
+      const lastCond = b.map(c => !!c.cond).lastIndexOf(true);
+      const fixedLast = b.slice(lastCond + 1).every(c => !c.cond) && b.slice(0, lastCond + 1).every(c => !!c.cond);
+      if (conditional.length >= b.length - 3 && retired && fixedLast) continue; // the m01 support_hub pattern
+      F.push({ level: 'check', rule: 'crowded-hub', line: b[0].n, text: b[0].text || r.name, count: b.length,
+        note: `knot "${r.name}" can offer ${b.length} choices at once (more than ${HUB_MAX}; ${conditional.length} conditional). ` +
+          'Fix: order by relevance — topics that arrive later in the mission go first in the ink, so the newest, most relevant choices sit at the top ' +
+          '(see m01\'s handler hub, m01_phone_agent0x99.ink, knot support_hub); retire spent topics.' });
+    }
+  }
+
+  // sticky-topic: more than STICKY_MAX choices that never retire, in a block the player comes back to
   {
-    const ranges = Object.values(idx).filter(k => !k.stitch).map(k => {
-      // a knot's own block stops where its first stitch starts; each stitch is its own block
-      let end = k.end;
-      for (let j = k.start + 1; j < k.end; j++) if (lines[j].kind === 'stitch') { end = j; break; }
-      return { name: k.name, start: k.start, end };
-    });
-    for (const k of Object.values(idx)) if (k.stitch) ranges.push({ name: k.name, start: k.start, end: k.end });
-    for (const r of ranges) {
-      const cs = [];
-      for (let j = r.start + 1; j < r.end; j++) {
-        const L = lines[j];
-        if (L.kind !== 'choice') continue;
-        const marks = L.t.match(/^((?:[*+]\s*)+)/)[1].replace(/\s/g, '').length;
-        const rest = L.t.replace(/^(?:[*+]\s*)+(?:\(\w+\)\s*)?/, '');
-        if (/^->/.test(rest)) continue;                       // invisible fallback choice
-        const cond = (rest.match(/^(?:\{[^{}]*\}\s*)+/) || [''])[0];
-        cs.push({ n: L.n, marks, cond, text: cleanInkText(rest.replace(/^(?:\{[^{}]*\}\s*)+/, '').replace(/[[\]]/g, ' ')) });
-      }
-      if (cs.length <= HUB_MAX) continue;
-      const top = Math.min(...cs.map(c => c.marks));
-      // split into blocks at gathers and branches that sit between top-level choices
-      const breaks = [];
-      for (let j = r.start + 1; j < r.end; j++) if ((lines[j].kind === 'gather' || lines[j].kind === 'branch') && (lines[j].delta || 0) <= 0) breaks.push(lines[j].n);
-      const blocks = [];
-      let cur = [];
-      let bi = 0;
-      for (const c of cs.filter(x => x.marks === top)) {
-        while (bi < breaks.length && breaks[bi] < c.n) { if (cur.length) blocks.push(cur); cur = []; bi++; }
-        cur.push(c);
-      }
-      if (cur.length) blocks.push(cur);
-      for (const b of blocks) {
-        if (b.length <= HUB_MAX) continue;
-        const conditional = b.filter(c => c.cond);
-        const retired = conditional.filter(c => /\bnot\b|!/.test(c.cond)).length >= 0.75 * conditional.length; // most topics retire once used
-        const lastCond = b.map(c => !!c.cond).lastIndexOf(true);
-        const fixedLast = b.slice(lastCond + 1).every(c => !c.cond) && b.slice(0, lastCond + 1).every(c => !!c.cond);
-        if (conditional.length >= b.length - 3 && retired && fixedLast) continue; // the m01 support_hub pattern
-        F.push({ level: 'check', rule: 'crowded-hub', line: b[0].n, text: b[0].text || r.name, count: b.length,
-          note: `knot "${r.name}" can offer ${b.length} choices at once (more than ${HUB_MAX}; ${conditional.length} conditional). ` +
-            'Fix: order by relevance — topics that arrive later in the mission go first in the ink, so the newest, most relevant choices sit at the top ' +
-            '(see m01\'s handler hub, m01_phone_agent0x99.ink, knot support_hub); retire spent topics.' });
+    const reenterable = reenterableRanges(lines, idx);
+    for (const r of choiceRanges(lines, idx)) {
+      if (!reenterable.has(r.name)) continue;
+      for (const b of choiceBlocks(lines, r)) {
+        const sticky = b.filter(c => c.sticky && !/\bnot\b|!/.test(c.cond) && !choiceLeaves(lines, idx, c));
+        if (sticky.length <= STICKY_MAX) continue;
+        F.push({ level: 'check', rule: 'sticky-topic', line: sticky[0].n, text: sticky[0].text || r.name, count: sticky.length,
+          note: `knot "${r.name}" keeps ${sticky.length} sticky choices (more than ${STICKY_MAX}). Use \`*\` for a topic asked once; ` +
+            'keep `+` for the exit and for things worth repeating (a hint, a code read again, a shop or a retryable request).' });
       }
     }
   }
