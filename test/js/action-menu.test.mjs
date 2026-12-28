@@ -31,7 +31,7 @@ function resetWindow(extra = {}) {
     };
 }
 
-const { objectActions, maybeShowObjectActionMenu } = await import(pathToFileURL(mod).href);
+const { objectActions, maybeShowObjectActionMenu, spoiledRefusal } = await import(pathToFileURL(mod).href);
 
 const worldKeycard = () => ({ objectId: 'clerk_card_item', scenarioData: { type: 'keycard', takeable: true, card_id: 'clerk_card', name: 'Clerk card' } });
 const cloner = { scenarioData: { type: 'rfid_cloner' } };
@@ -309,4 +309,38 @@ test('break: one authored action of the object\'s own: the normal interaction is
     assert.deepEqual(acts.map(a => a.label), ['Coffee machine', 'Read the sticker', 'Tip salt into the coffee']);
     acts[0].onSelect();
     assert.equal(globalThis.window._handled, m);
+});
+
+test('break: a spoiled object refuses use with its triedLine and look text, by menu entry too', () => {
+    const said = [];
+    const sys = breakSys({ ...SALT, triedLine: 'Ugh, salty.' }, { spoiled: true });
+    resetWindow({ npcNeedsSystem: sys, gameAlert: (m) => said.push(m) });
+    const m = machine();
+    m.scenarioData.observations = 'A coffee machine.';
+    m.scenarioData.actions = [{ label: 'Brew', do: [{ type: 'x' }] }];
+    objectActions(m).find(a => a.label === 'Brew').onSelect();
+    assert.equal(globalThis.window._applied, undefined);
+    assert.deepEqual(said, ['Ugh, salty.\nA coffee machine.']);
+    sys.spoiled = false;
+    assert.equal(spoiledRefusal(m), false, 'works once mended');
+});
+
+test('break: the refusal has a default line', () => {
+    const said = [];
+    resetWindow({ npcNeedsSystem: breakSys(SALT, { spoiled: true }), gameAlert: (m) => said.push(m) });
+    assert.equal(spoiledRefusal(machine()), true);
+    assert.deepEqual(said, ["Something's wrong with it."]);
+});
+
+test('break: usesItem takes the needsItem out of the bag, for spoil and mend; absent, it stays', () => {
+    const salt = { scenarioData: { id: 'salt_cellar' } };
+    const b = { spoil: { ...SALT.spoil, usesItem: true }, mend: { by: 'player', label: 'Rinse', needsItem: 'salt_cellar', usesItem: true } };
+    for (const [spoiled, label] of [[false, SALT.spoil.label], [true, 'Rinse']]) {
+        resetWindow({ inventory: { items: [salt] }, npcNeedsSystem: breakSys(b, { spoiled }) });
+        objectActions(machine()).find(a => a.label === label).onSelect();
+        assert.deepEqual(globalThis.window._applied.list, [{ type: 'remove_item', item: 'salt_cellar' }]);
+    }
+    resetWindow({ inventory: { items: [salt] }, npcNeedsSystem: breakSys(SALT) });
+    objectActions(machine()).find(a => a.label === SALT.spoil.label).onSelect();
+    assert.equal(globalThis.window._applied, undefined);
 });

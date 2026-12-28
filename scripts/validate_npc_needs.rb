@@ -96,6 +96,13 @@ module ValidateNpcNeeds
       mend = b['mend'].is_a?(Hash) ? b['mend'] : {}
       issues << "❌ ERROR: #{where} has no spoil.label; the player is offered no way to spoil it." if spoil['label'].to_s.strip.empty?
       { 'spoil' => spoil, 'mend' => mend }.each do |part, h|
+        if h.key?('usesItem')
+          if ![true, false].include?(h['usesItem'])
+            issues << "❌ ERROR: #{where} #{part}.usesItem must be true or false."
+          elsif h['usesItem'] && h['needsItem'].to_s.empty?
+            issues << "❌ ERROR: #{where} #{part}.usesItem has no #{part}.needsItem to use up."
+          end
+        end
         want = h['needsItem']
         next if want.nil? || items.include?(want)
 

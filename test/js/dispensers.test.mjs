@@ -242,3 +242,14 @@ test('consumables: a dispensed item is used up from the inventory with a sound a
     assert.deepEqual(notes, ['You eat the cake.']);
     assert.equal(usedUp, item);
 });
+
+test('use: a spoiled dispenser gives nothing and posts nothing', async () => {
+    resetWindow({ spoiledRefusal: () => true });
+    let posts = 0;
+    const real = globalThis.fetch;
+    globalThis.fetch = async () => { posts++; };
+    try {
+        assert.deepEqual(await new D.Dispensers().use(station()), { action: 'spoiled', kind: 'coffee' });
+        assert.equal(posts, 0);
+    } finally { globalThis.fetch = real; }
+});

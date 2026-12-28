@@ -217,12 +217,13 @@ export class Dispensers {
 
     /**
      * Take from a dispenser. Resolves to { action, kind?, item?, reason? } for tests:
-     * taken | held | refused | error | busy | none.
+     * taken | spoiled | held | refused | error | busy | none.
      */
     async use(sprite) {
         const kind = kindOf(sprite);
         const id = dispenserId(sprite);
         if (!kind || !id || !offers(sprite)) return { action: 'none' };
+        if (win().spoiledRefusal?.(sprite)) return { action: 'spoiled', kind };
         if (holdsKind(kind)) {
             this._toast(HELD_MESSAGES[kind]);
             return { action: 'held', kind };

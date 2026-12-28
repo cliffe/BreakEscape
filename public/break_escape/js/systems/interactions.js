@@ -1181,6 +1181,10 @@ export function handleObjectInteraction(sprite) {
     // through window and inert until it is installed.
     if (!sprite._beActionMenuBypass && window.maybeShowObjectActionMenu?.(sprite)) return;
 
+    // Break and mend: a spoiled object gives nothing. A readable dispenser still reads; its
+    // take is refused in dispensers.use
+    if (!window.dispensers?.readableKind?.(sprite) && window.spoiledRefusal?.(sprite)) return;
+
     // A container hand-off whose read waited for its warning (utils/read-action.js): past the
     // warning, it reads here unless its open is still to be decided. A locked one (flag locks,
     // remote ones too) and a container read when unlock-system.js opens them; a triggerOnInteract
