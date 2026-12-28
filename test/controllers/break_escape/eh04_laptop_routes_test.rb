@@ -339,6 +339,28 @@ module BreakEscape
       assert read_log(game, 'bridge_door_log').present?, 'bridge_door_log: no rows after the keyboard sign-in'
     end
 
+    # ---- Jun's radio tablet --------------------------------------------------------------------------------------
+
+    TABLET = 'ito_tablet.screen.open_screen'
+
+    test "wrong techniques on Jun's tablet only warn and never close it; no_password then opens it" do
+      svc = host('ito_tablet')[:services].find { |s| s['name'] == 'screen' }
+      assert_nil svc['weaknesses'].find { |w| w['id'] == 'open_screen' }['fixedIf'], 'the tablet has a fixedIf'
+      assert mappings(TABLET).none? { |m| Array(m['setGlobal']&.keys).any? { |k| k.end_with?('_shut') } },
+             'a tablet row sets a _shut global'
+      game = new_game
+      fitting = card('no_password', TABLET)
+      foothold = reach_findings!(game, 'ito_tablet')
+      confirm!(game, foothold, TABLET)
+      first, second = wrong_cards(TABLET)
+      [first, second, first].each { |c| assert_wrong(game, foothold, TABLET, c) }
+      assert_equal 2, @messages.compact.length, 'the tablet warnings'
+      assert_empty game.reload.player_state['globalVariables'].select { |k, v| k.end_with?('_shut') && v },
+                   'a wrong technique on the tablet shut something'
+      assert_equal true, use_card(game, foothold, TABLET, fitting)['success'], 'no_password after three mistakes'
+      assert_session(game, 'ito_tablet', 'after no_password')
+    end
+
     # ---- the door log -------------------------------------------------------------------------------------------
 
     def suspects
