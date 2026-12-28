@@ -6610,6 +6610,14 @@ CREDITS
       "tc_ded_l_hargreaves_interests_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_hargreaves", "place": "A favour for Mei Lin Hargreaves" } ] } },
       "tc_ded_l_hargreaves_belongings_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [] } },
       "tc_ded_l_hargreaves_belongings_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [ { "via": "object", "id": "lodge_hargreaves_zip_pocket", "place": "Mei Lin Hargreaves's tote" } ] } },
+      <%# Openers earned in talk (B1): each lets the player ask that member questions. Plain facts, never cells. %>
+      "lodge_ask_ded_l_quayle": { "subject": "ded_l_quayle", "text": "Prof. Quayle will answer your questions now.", "label": "Quayle: will answer questions", "source": "ded_l_quayle" },
+      "lodge_ask_ded_l_menon": { "subject": "ded_l_menon", "text": "Ravi Menon will answer your questions now.", "label": "Menon: will answer questions", "source": "ded_l_barman" },
+      "lodge_ask_ded_l_oduya": { "subject": "ded_l_oduya", "text": "Delphine Oduya will answer your questions now.", "label": "Oduya: will answer questions", "source": "ded_l_oduya" },
+      "lodge_ask_ded_l_wrona": { "subject": "ded_l_wrona", "text": "Tomasz Wrona will answer your questions now.", "label": "Wrona: will answer questions", "source": "ded_l_wrona" },
+      "lodge_ask_ded_l_hargreaves": { "subject": "ded_l_hargreaves", "text": "Mrs Hargreaves will answer your questions now.", "label": "Hargreaves: will answer questions", "source": "ded_l_steward" },
+      <%# Story mark (B1): Quayle's password reset at the helpdesk opens her "About the reset" talk. %>
+      "lodge_mark_ded_l_quayle": { "subject": "ded_l_quayle", "text": "Prof. Quayle's password was reset at the helpdesk." },
       "lodge_oduya_date": {
         "text": "Delphine Oduya posts a special date on Tidings: <%= dc_oduya_day %> June.",
         "label": "Oduya: a date on Tidings",
@@ -7424,6 +7432,16 @@ CREDITS
       },
       "topicClues": {
         "cultists": { "min": 1, "max": 2 },
+        "openers": {
+          "ded_l_quayle": ["lodge_ask_ded_l_quayle", "tc_ded_l_quayle_interests_1", "tc_ded_l_quayle_belongings_1"],
+          "ded_l_menon": ["lodge_ask_ded_l_menon", "tc_ded_l_menon_interests_1", "tc_ded_l_menon_belongings_1"],
+          "ded_l_oduya": ["lodge_ask_ded_l_oduya", "tc_ded_l_oduya_interests_1", "tc_ded_l_oduya_belongings_1"],
+          "ded_l_wrona": ["lodge_ask_ded_l_wrona", "tc_ded_l_wrona_interests_1", "tc_ded_l_wrona_belongings_1"],
+          "ded_l_hargreaves": ["lodge_ask_ded_l_hargreaves", "tc_ded_l_hargreaves_interests_1", "tc_ded_l_hargreaves_belongings_1"]
+        },
+        "askCap": { "perSpeaker": 3 },
+        "questConfirm": "vouch",
+        "storyMarks": { "ded_l_quayle": "lodge_mark_ded_l_quayle" },
         "tiles": { "location": 1, "interests": 2, "belongings": 2 },
         "clues": {
           "key_tide": {"text": "Was down at the quay steps.", "said": "Down at the quay steps, late on.", "x": "the quay steps"},
@@ -7527,6 +7545,7 @@ CREDITS
       "witnesses": ["ded_l_barman"],
       "strings": {
         "searchNothing": "Nothing on <name> about the case.",
+        "askNoOpener": "Find something out about <name>, or get them to trust you first.",
         "keyHeading": "The four signs",
         "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
         "legendHeading": "What the icons mean",
@@ -8581,6 +8600,12 @@ CREDITS
     "se_intel_lodge_hargreaves_date": false,
     "se_intel_lodge_forum_host": false,
     "se_intel_lodge_oduya_trade": false,
+    "se_intel_lodge_ask_ded_l_quayle": false,
+    "se_intel_lodge_ask_ded_l_menon": false,
+    "se_intel_lodge_ask_ded_l_oduya": false,
+    "se_intel_lodge_ask_ded_l_wrona": false,
+    "se_intel_lodge_ask_ded_l_hargreaves": false,
+    "se_intel_lodge_mark_ded_l_quayle": false,
     "ded_l_quayle_heard": false,
     "ded_l_menon_heard": false,
     "ded_l_oduya_heard": false,
@@ -9086,6 +9111,8 @@ CREDITS
     }
   ],
   "triggers": [
+    <%# B1 story mark: the lodge desk resets only Quayle's account, so a granted reset is hers. %>
+    { "id": "t_lodge_quayle_mark", "on": "global_variable_changed:helpdesk_lodge_desk_result", "where": { "value": "granted" }, "actions": [ { "type": "grant_fact", "fact": "lodge_mark_ded_l_quayle" } ] },
     <%# T5 tide event "lights fail" (S11): the cost, the town's fix, and the fix before the blackout. The saved path sets tide_lights_saved,
         never tide_lights_reset, so a fix the server refuses at the deadline still leaves the blackout to happen. %>
     { "id": "t_tide_lights_cost", "on": "global_variable_changed:tide_lights_cost", "where": { "value": true }, "condition": "!globalVars.tide_lights_reset", "actions": [ { "type": "hint", "title": "", "message": "The main fuse blows. The lodge drops to its emergency lamps. The fuse board is on the back wall of the hall.", "condition": "!globalVars.tide_lights_dip2" }, { "type": "hint", "title": "", "message": "The main fuse blows. The lodge drops to its emergency lamps.", "condition": "globalVars.tide_lights_dip2" } ] },
