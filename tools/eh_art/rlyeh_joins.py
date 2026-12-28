@@ -147,7 +147,25 @@ def steps_basin():
         for y in range(d):
             below.putpixel((x, y), steps.getpixel((x, steps.height - OVERLAP - 20 + y)))
         shade(below, x, d, 0.5)
+    stair_path(steps, quay_blocks(square))
     return {STEPS: steps, BASIN: below}
+
+
+def stair_path(steps, blocks):
+    """Worn flags leading to the head of the stair, which can't be seen from above the line."""
+    seam = steps.height - OVERLAP
+    for i, (dx, dy) in enumerate(((44, -78), (34, -60), (40, -43), (33, -26), (37, -10))):
+        flag = blocks[i % len(blocks)].copy()
+        for y in range(flag.height):
+            for x in range(flag.width):
+                edge = min(x, flag.width - 1 - x) + min(y, flag.height - 1 - y)
+                r, g, b, a = flag.getpixel((x, y))
+                floor = steps.getpixel((dx + x, seam + dy + y))
+                keep = 0.0 if edge < 3 + (x + y + i) % 2 else 0.55 + 0.06 * i    # chipped corners, clearer towards the drop
+                if keep and y == flag.height - 1:
+                    r, g, b = r // 2, g // 2, b // 2                             # sunk into the silt
+                flag.putpixel((x, y), tuple(int(f + (c - f) * keep) for c, f in zip((r, g, b), floor)) + (a,))
+        steps.paste(flag, (dx, seam + dy))
 
 
 def basin_deck():
