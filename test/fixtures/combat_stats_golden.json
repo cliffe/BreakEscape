@@ -9689,6 +9689,14 @@
     "opener"
    ]
   },
+  "test_side_wall_shared": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "control_operator",
+    "ops_engineer"
+   ]
+  },
   "test_sight_grace": {
    "fightDifficulty": "story",
    "hostile": {},

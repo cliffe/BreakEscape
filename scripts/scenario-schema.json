@@ -356,6 +356,11 @@
       "description": "Scenario default for the look of written text: 'paper' (default), 'aged', 'notepad' or 'panel' (classic look everywhere). An object's own noticeStyle wins. A found note opens as the sheet and is stuck into the Notepad; notepad/panel notes are written on the page. The engine ignores an unknown value.",
       "enum": ["paper", "aged", "notepad", "panel"]
     },
+    "sideWallDoorway": {
+      "type": "string",
+      "enum": ["through"],
+      "description": "Sloped (sd2) side doors: 'through' runs the wall top unbroken over the doorway and over anyone in it, with black between the slants while the door is open. Absent: the doorway is cut out of the wall top."
+    },
     "doorStyle": { "$ref": "#/definitions/doorStyle" },
     "wallTop": { "$ref": "#/definitions/wallTop" },
     "atmosphere": { "$ref": "#/definitions/atmosphere" },

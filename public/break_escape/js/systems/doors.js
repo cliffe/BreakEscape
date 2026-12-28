@@ -81,11 +81,17 @@ function partsFor(styleSpec, axis) {
 /** doorway key "x|y" -> { sloped, ownerId, otherId, x, y, tint, rule, reason }. */
 export const slopedDecisions = new Map();
 /**
- * doorway key -> { square, cut, cutKey, cutTex, squareKey, top, topKey, topTex, topH, lintel, lintelKey, lintelTex, thresholdKey, thresholdTex }:
+ * doorway key -> { square, cut, cutKey, cutTex, squareKey, top, topKey, topTex, topH, lintel, lintelKey, lintelTex, thresholdKey, thresholdTex, voidImg, voidKey }:
  * built once, never destroyed when the door opens (the square shows the threshold then); destroyed at scene shutdown.
  */
 export const doorwayStyleParts = new Map();
 let sd2Profile = null; // lowest opaque row per column, union over every leaf frame and the square
+
+/**
+ * "through" only: doorway key -> { off } while a leaf there is swinging. The black lies behind a moving leaf, so
+ * it shows only through the gap the leaf leaves (holdSlopedVoidBehindLeaf).
+ */
+const swingingDoorways = new Map();
 
 /** Forget every decision, part, opened doorway and profile (tests; disposeSlopedState after destroying the parts). */
 export function resetSlopedState() {
@@ -94,6 +100,8 @@ export function resetSlopedState() {
     suppressedCuts.clear();
     openedDoorways.clear();
     frameTopToneCache.clear();
+    crossingFade.clear();
+    crossingLastNow = null;
     sd2Profile = null;
 }
 
@@ -233,6 +241,9 @@ function paintFrameTops(ctx, top, h, keepCols, slopedDoors, x0 = 0) {
         }
     }
 }
+
+/** Scenario key "sideWallDoorway": "through" (DoorStyles.sideDoorwayThrough). */
+const doorwayThrough = () => window.DoorStyles.sideDoorwayThrough?.(window.gameScenario) === true;
 
 /** Rows and depth of doorway d's wall-top strip (DoorStyles.slopedWallTopSpan), or null. */
 function wallTopSpanFor(ds, d) {
@@ -421,7 +432,8 @@ function paintWallCut(tex, decision, list, repaint) {
  * with the frame-top band of every sloped door on the column drawn over it, then every sloped gap (the square
  * block's rows, all the lintel's columns) and the rows around flat doors on the column cleared. d's lintel canvas
  * (sd2lin_, lintelRect with the kept columns: sd2 12 x 36) is painted from the column's own rows with d's frame top,
- * and draws under figures in the gap.
+ * and draws under figures in the gap. With doorwayThrough() the strip has no frame tops and no sloped gaps, and no
+ * lintel image is made.
  * Returns { key, tex, span, h, lintelKey, lintelTex, lintelRect } or null.
  */
 function buildWallTopStrip(d, existing = null, existingH = 0, existingLintel = null) {
@@ -454,13 +466,15 @@ function buildWallTopStrip(d, existing = null, existingH = 0, existingLintel = n
         ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
     }
     const ys = columnDoorYs(d);
-    paintFrameTops(ctx, span.top, h, keepCols, ys.slopedDoors);
+    const through = doorwayThrough();
+    if (!through) paintFrameTops(ctx, span.top, h, keepCols, ys.slopedDoors);
     // The columns outside the cap and the rows around flat doors, then the sloped gaps (all 32 columns kept in that
     // call, so it gives only the gap rects). A gap is cleared as wide as the lintel, which draws those columns behind
     // the figure: a cap column left here would run down the face of anyone standing in the open doorway.
     const gap = { ...B, x0: lx0, x1: lx0 + lr.w - 1 };
     for (const r of ds.wallTopStripClearRects(span.top, h, keepCols, [], ys.flat, B)) ctx.clearRect(...r);
-    for (const r of ds.wallTopStripClearRects(span.top, h, [[0, 31]], ys.sloped, [], gap)) ctx.clearRect(...r);
+    // "through": no sloped gaps, so the cap runs unbroken over the doorway and over anyone in it
+    if (!through) for (const r of ds.wallTopStripClearRects(span.top, h, [[0, 31]], ys.sloped, [], gap)) ctx.clearRect(...r);
     tex.refresh?.();
     paintLintel(d, lintelTex, lr, keepCols, span);
     return { key, tex, span, h, lintelKey, lintelTex, lintelRect: lr };
@@ -549,8 +563,76 @@ export function openThresholdDepth(d) {
 /** Doorway keys opened at least once: their square shows the threshold. */
 const openedDoorways = new Set();
 
+/**
+ * "through" only: the black between the slants of an open sloped doorway (sd2void_, 32x64, placed like the leaf),
+ * made on the first open and shown while the doorway is in openedDoorways or its leaf is swinging. Under figures:
+ * just above a leaf that has stopped open, just below one that is moving.
+ */
+function showDoorwayVoid(key, d, parts) {
+    if (!(openedDoorways.has(key) || swingingDoorways.has(key)) || !parts || !doorwayThrough()) return;
+    try {
+        if (!parts.voidImg) {
+            const ds = window.DoorStyles;
+            const { leaf, openFrame } = ds.doorParts(d.style, 'side'); // every sloped side names its own leaf
+            const alpha = readAlpha(leaf, 32, 64, openFrame + 1)[openFrame];
+            const voidKey = `sd2void_${Math.round(d.x)}_${Math.round(d.y)}`;
+            if (gameRef.textures.exists?.(voidKey)) gameRef.textures.remove?.(voidKey); // a leftover from an earlier failed build
+            const tex = gameRef.textures.createCanvas(voidKey, 32, 64);
+            if (!tex) throw new Error(`could not create the canvas texture ${voidKey}`);
+            parts.voidKey = voidKey; // recorded first, so destroyDoorwayParts can remove it
+            const ctx = tex.context || tex.getContext?.();
+            ctx.fillStyle = '#000';
+            for (const r of ds.openLeafVoidRects(alpha, 32, 64)) ctx.fillRect(...r);
+            tex.refresh?.();
+            parts.voidImg = gameRef.add.image(d.x, d.y, voidKey);
+            parts.voidImg.setOrigin(0.5, 0.75);
+            parts.voidImg.doorPart = doorPartOf(d);
+        }
+        parts.voidImg.setDepth(window.DoorStyles.slopedDoorDepths(d.y).leaf + (swingingDoorways.has(key) ? -0.004 : 0.004));
+        parts.voidImg.setVisible(true);
+        parts.voidImg.setAlpha(1);
+    } catch (e) {
+        console.warn(`Sloped door void at ${key} failed:`, e);
+    }
+}
+
+function hideDoorwayVoid(key) {
+    const img = doorwayStyleParts.get(key)?.voidImg;
+    img?.setVisible(false);
+    img?.setAlpha(0);
+}
+
+function endSwing(key) {
+    swingingDoorways.get(key)?.off();
+    swingingDoorways.delete(key);
+}
+
+/**
+ * "through" only: the leaf at this doorway has just started to swing, either way. The black goes behind it until
+ * the animation ends, then in front of an open leaf, or away from a shut one. A leaf destroyed mid-swing takes the
+ * black with it (a later room load repaints an open doorway). A suppressed twin is not the leaf on screen.
+ */
+export function holdSlopedVoidBehindLeaf(x, y, leaf) {
+    if (!doorwayThrough()) return;
+    const key = `${Math.round(x)}|${Math.round(y)}`;
+    const d = slopedDecisions.get(key);
+    if (!d?.sloped || leaf?.visualSuppressed || typeof leaf?.on !== 'function') return;
+    endSwing(key);
+    const settle = () => {
+        endSwing(key);
+        if (openedDoorways.has(key)) showDoorwayVoid(key, d, doorwayStyleParts.get(key));
+        else hideDoorwayVoid(key);
+    };
+    const gone = () => { endSwing(key); hideDoorwayVoid(key); };
+    const events = [['animationcomplete', settle], ['animationstop', settle], ['destroy', gone]];
+    for (const [name, fn] of events) leaf.on(name, fn);
+    swingingDoorways.set(key, { off: () => { for (const [name, fn] of events) leaf.off?.(name, fn); } });
+    showDoorwayVoid(key, d, doorwayStyleParts.get(key));
+}
+
 /** Show the threshold in place of the square (doorway opened, or its parts built after it opened). */
 function applyThreshold(key, d, parts) {
+    showDoorwayVoid(key, d, parts);
     if (!openedDoorways.has(key) || !parts?.square) return;
     try {
         // One canvas per doorway, repainted in place on every later call
@@ -601,6 +683,8 @@ export function markSlopedDoorwayClosed(x, y) {
     if (!d?.sloped || !openedDoorways.delete(key)) return;
     repaintFrame(key, d);
     const parts = doorwayStyleParts.get(key);
+    endSwing(key);
+    hideDoorwayVoid(key);
     if (!parts?.square) return;
     try {
         parts.square.setTexture?.(parts.squareKey);
@@ -614,6 +698,7 @@ export function markSlopedDoorwayClosed(x, y) {
 if (typeof window !== 'undefined') {
     window.markSlopedDoorwayOpen = markSlopedDoorwayOpen;
     window.markSlopedDoorwayClosed = markSlopedDoorwayClosed;
+    window.holdSlopedVoidBehindLeaf = holdSlopedVoidBehindLeaf;
 }
 
 /** Repaint the cut and the strip from the rooms' live textures (a painted wall top swapped in at load). */
@@ -657,7 +742,7 @@ function ensureWallTopStrip(d, parts) {
     parts.top.setOrigin(0.5, (d.y - built.span.top) / built.h);
     parts.top.setDepth(built.span.depth);
     // The lintel: placed at the door point too, origin so its top-left is its rect's (lintelRect with the kept columns)
-    if (!parts.lintel) {
+    if (!parts.lintel && !doorwayThrough()) {
         const ds = window.DoorStyles;
         const r = built.lintelRect;
         parts.lintel = gameRef.add.image(d.x, d.y, built.lintelKey);
@@ -672,18 +757,19 @@ function ensureWallTopStrip(d, parts) {
 /** Destroy a doorway's images and remove its canvas textures (scene shutdown, a failed build). */
 function destroyDoorwayParts(parts) {
     if (!parts) return;
-    for (const o of [parts.square, parts.cut, parts.top, parts.lintel]) {
+    for (const o of [parts.square, parts.cut, parts.top, parts.lintel, parts.voidImg]) {
         try { o?.destroy?.(); } catch (_) { /* already gone with the scene */ }
     }
-    for (const k of [parts.cutKey, parts.topKey, parts.lintelKey, parts.thresholdKey]) {
+    for (const k of [parts.cutKey, parts.topKey, parts.lintelKey, parts.thresholdKey, parts.voidKey]) {
         try { if (k && gameRef?.textures?.exists?.(k)) gameRef.textures.remove?.(k); } catch (_) { /* best effort */ }
     }
-    parts.square = parts.cut = parts.top = parts.lintel = null;
+    parts.square = parts.cut = parts.top = parts.lintel = parts.voidImg = null;
     parts.cutTex = parts.topTex = parts.lintelTex = parts.thresholdTex = null;
 }
 
 /** Destroy every doorway's parts and forget the sloped state (scene shutdown). */
 export function disposeSlopedState() {
+    for (const key of [...swingingDoorways.keys()]) endSwing(key);
     for (const parts of doorwayStyleParts.values()) destroyDoorwayParts(parts);
     resetSlopedState();
 }
@@ -700,7 +786,7 @@ export function buildDoorStyleParts(roomId) {
         if (!d.sloped || (d.ownerId !== roomId && d.otherId !== roomId)) continue;
         let parts = doorwayStyleParts.get(key);
         if (!parts) {
-            parts = { square: null, cut: null, cutKey: null, cutTex: null, squareKey: null, top: null, topKey: null, topTex: null, topH: 0, lintel: null, lintelKey: null, lintelTex: null, thresholdKey: null, thresholdTex: null, ownerId: d.ownerId };
+            parts = { square: null, cut: null, cutKey: null, cutTex: null, squareKey: null, top: null, topKey: null, topTex: null, topH: 0, lintel: null, lintelKey: null, lintelTex: null, thresholdKey: null, thresholdTex: null, voidImg: null, voidKey: null, ownerId: d.ownerId };
             try {
                 const depths = window.DoorStyles.slopedDoorDepths(d.y);
                 // The cut first: it is the part that can fail, and it leaves nothing behind when it does
@@ -747,7 +833,7 @@ const suppressedCuts = new Set();
 /**
  * The cut copies the painter room's column, so it shows only while the painter room is loaded and the owner's copy of
  * that column is hidden (the two rooms are paired as a seam). Without the seam facts (node harnesses) both rooms
- * existing is enough.
+ * existing is enough. The wall-top strip follows DoorStyles.wallTopStripShown.
  */
 function showCutIfPainted(key, d, parts) {
     const rooms = window.rooms;
@@ -755,10 +841,11 @@ function showCutIfPainted(key, d, parts) {
     if (show && typeof window.seamPairsForRoom === 'function') {
         show = window.seamPairsForRoom(d.ownerId).some(p => p.westId === d.otherId && p.eastId === d.ownerId);
     }
-    for (const o of [parts.cut, parts.top, parts.lintel]) {
+    const showTop = window.DoorStyles.wallTopStripShown(doorwayThrough(), !!rooms?.[d.ownerId], !!rooms?.[d.otherId], show);
+    for (const [o, on] of [[parts.cut, show], [parts.top, showTop], [parts.lintel, show]]) {
         if (!o) continue;
-        o.setVisible(show);
-        o.setAlpha(show ? 1 : 0);
+        o.setVisible(on);
+        o.setAlpha(on ? 1 : 0);
     }
 }
 
@@ -786,6 +873,77 @@ export function hideSlopedCutsForDiscarded(roomId) {
     }
 }
 window.hideSlopedCutsForDiscarded = hideSlopedCutsForDiscarded;
+
+/** "through" only: doorway key -> crossing fade k, kept only while k < 1 (the parts draw at full alpha otherwise). */
+const crossingFade = new Map();
+let crossingLastNow = null;
+const CROSSING_MAX_DT = 250;
+
+/** A figure's collision body as { left, right, feetY }, or null (no body, hidden, gone). */
+function crossingBody(s) {
+    const b = s?.body;
+    if (!b || s.visible === false || s.active === false) return null;
+    if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) return null;
+    return { left: b.x, right: b.x + (b.width ?? 0), feetY: b.y + (b.height ?? 0) };
+}
+
+function prefersReducedMotion() {
+    try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch (e) { return false; }
+}
+
+/**
+ * "through" only, per frame (core/game.js update): the wall-top strip and the wall cut of every sloped doorway ease to
+ * DoorStyles.CROSSING_FADE_ALPHA while the doorway is open and the player or an NPC is in its crossing, and back once
+ * it is clear or shut. Without
+ * the key it returns before any work. npcSprites is a function giving the NPC sprites, called only past that check.
+ * Parts are written only while shown (showCutIfPainted sets 1 or 0; the next frame puts k back).
+ */
+export function updateSideWallThrough(now, npcSprites = null) {
+    if (!doorwayThrough()) return;
+    const ds = window.DoorStyles;
+    let dt = 0;
+    if (crossingLastNow !== null && Number.isFinite(now) && now > crossingLastNow) dt = Math.min(CROSSING_MAX_DT, now - crossingLastNow);
+    if (Number.isFinite(now)) crossingLastNow = now;
+    let bodies = null;
+    const reduced = prefersReducedMotion();
+    for (const [key, d] of slopedDecisions) {
+        const parts = doorwayStyleParts.get(key);
+        if (!d.sloped || !parts) continue;
+        const shown = [parts.top, parts.cut].filter(o => o && o.visible);
+        if (!shown.length && !crossingFade.has(key)) continue;
+        if (!bodies) {
+            bodies = [crossingBody(window.player)];
+            const npcs = typeof npcSprites === 'function' ? npcSprites() : npcSprites;
+            for (const s of npcs || []) bodies.push(crossingBody(s));
+            bodies = bodies.filter(Boolean);
+        }
+        const target = shown.length && openedDoorways.has(key) && ds.crossingOccupied(d, bodies) ? ds.CROSSING_FADE_ALPHA : 1;
+        const before = crossingFade.get(key) ?? 1;
+        if (before >= 1 && target === 1) continue;
+        const k = ds.stepCrossingFade(before, target, dt, reduced);
+        if (k >= 1) crossingFade.delete(key);
+        else crossingFade.set(key, k);
+        for (const o of shown) o.setAlpha(Math.min(1, k));
+    }
+}
+window.updateSideWallThrough = updateSideWallThrough;
+
+/**
+ * "through" only: the shared wall column of every sloped doorway as { x, y, w, h } (world px, the wall-top strip's
+ * rows), for item-drop.js, which never lands a drop there. [] without the key.
+ */
+export function sharedSideWallColumns() {
+    if (!doorwayThrough()) return [];
+    const ds = window.DoorStyles;
+    const out = [];
+    for (const d of slopedDecisions.values()) {
+        if (!d.sloped) continue;
+        const span = wallTopSpanFor(ds, d);
+        if (span) out.push({ x: d.x - 16, y: span.top, w: 32, h: span.bottom - span.top });
+    }
+    return out;
+}
+window.sharedSideWallColumns = sharedSideWallColumns;
 
 
 let gameRef = null;
@@ -833,7 +991,8 @@ function worldToGrid(worldX, worldY) {
 /**
  * The width a room takes up when placed: its sheet width, less the shared wall column of an 11/16/21 wide
  * sheet. N/S single doors sit at x + this - 48 on the right, so two rooms of mixed stacking (11 over 10)
- * put their doors at the same x. Equal to widthPx for every sheet the shipped missions use.
+ * put their doors at the same x. Less than widthPx for 11/16/21 wide sheets (e.g. the m04 and
+ * Eldritch Hacker lodge rooms), equal to it otherwise.
  */
 function stackingWidthOf(dim) {
     return dim.stackingWidthPx ?? dim.widthPx;
@@ -2218,7 +2377,7 @@ function openDoor(doorSprite, opts = {}) {
             }
 
             // Create animated door sprite on the opposite side
-            createAnimatedDoorOnOppositeSide(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y, props.doorStyle, props.shared === true, props.sloped === true);
+            createAnimatedDoorOnOppositeSide(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y, props.doorStyle, props.shared === true, props.sloped === true, !!doorSprite.proppedOpening);
             
             // Mark door as inactive immediately to prevent interaction checks from processing it
             doorSprite.setActive(false);
@@ -2622,7 +2781,7 @@ function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doo
 }
 
 // Function to create animated door sprite on the opposite side
-function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWorldX, doorWorldY, doorStyleSpec = null, shared = false, sloped = false) {
+function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWorldX, doorWorldY, doorStyleSpec = null, shared = false, sloped = false, restored = false) {
     const styleSpec = doorStyleSpec || resolveStyleFor(fromRoomId, roomId, direction);
     console.log(`Creating animated door on opposite side in room ${roomId} for door from ${fromRoomId} (${direction}) at world position (${doorWorldX}, ${doorWorldY})`);
     // A sloped doorway's square becomes the threshold now, or when either room builds its parts (room not loaded yet)
@@ -2735,8 +2894,11 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             animatedDoorSprite.setDepth(window.DoorStyles.slopedDoorDepths(animatedDoorY).leaf);
             animatedDoorSprite.setFrame(parts.closedFrame || 0);
             animatedDoorSprite.setVisible(true);
-            if (gameRef.anims?.exists?.(parts.openAnim)) animatedDoorSprite.play(parts.openAnim);
-            else animatedDoorSprite.setFrame(parts.openFrame); // no animation registered: rest open
+            // "through": a door restored open (a reload's propped door) stands open at once
+            if (!(restored && doorwayThrough()) && gameRef.anims?.exists?.(parts.openAnim)) {
+                animatedDoorSprite.play(parts.openAnim);
+                holdSlopedVoidBehindLeaf(animatedDoorX, animatedDoorY, animatedDoorSprite);
+            } else animatedDoorSprite.setFrame(parts.openFrame); // no animation registered: rest open
             if (!room.animatedDoors) room.animatedDoors = [];
             room.animatedDoors.push(animatedDoorSprite);
             return;

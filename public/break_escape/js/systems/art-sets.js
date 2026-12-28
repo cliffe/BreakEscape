@@ -46,6 +46,11 @@ export const image = (key, url) => ({ kind: 'image', key, url });
 export const spritesheet = (key, url, frameConfig) => ({ kind: 'spritesheet', key, url, frameConfig });
 export const atlas = (key, url, atlasUrl) => ({ kind: 'atlas', key, url, atlasUrl });
 
+const M04_SIDE_WALL_ROOMS = [
+    'room_aes_reception', 'room_aes_ops', 'room_aes_control', 'room_aes_workshop', 'room_aes_security',
+    'room_aes_hall1', 'room_aes_hall2', 'room_aes_plant', 'room_aes_dock',
+];
+
 export const ART_SETS = {
     // ---------------------------------------------------------------------------------------------------------------
     // Mission 1 (m01), one set per room type (the two hallways share one). Add mission 2's after these.
@@ -335,6 +340,27 @@ export const ART_SETS = {
             image('camp_k_planter_tall', 'art_holding/camp_k/objects/camp_k_planter_tall.png'),
             image('camp_n_bench', 'art_holding/camp_k/objects/camp_n_bench.png'),
             image('camp_n_jacket_hooks', 'art_holding/camp_k/objects/camp_n_jacket_hooks.png'),
+        ],
+    },
+    // ---------------------------------------------------------------------------------------------------------------
+    // Mission 4 angled side walls: the sheets of the room_aes_* maps (scripts/room_gen/aes_side_walls.py).
+    // Chosen by `when`, not roomTypes: those are the types whose maps a set registers, and game.js registers these.
+    // The bootstrap has each room's type, so the sheets load in the preload pass, for a saved game too.
+    // ---------------------------------------------------------------------------------------------------------------
+    m04_side_walls: {
+        note: 'm04 room sheets with angled side walls',
+        sprites: [],
+        when: (s) => Object.values(s.rooms || {}).some(r => M04_SIDE_WALL_ROOMS.includes(r?.type)),
+        files: [
+            image('room_aes_reception_sw', 'tiles/rooms/room_aes_reception_sw.png'),
+            image('room_aes_ops_sw', 'tiles/rooms/room_aes_ops_sw.png'),
+            image('room_aes_control_sw', 'tiles/rooms/room_aes_control_sw.png'),
+            image('room_aes_workshop_sw', 'tiles/rooms/room_aes_workshop_sw.png'),
+            image('room_aes_security_sw', 'tiles/rooms/room_aes_security_sw.png'),
+            image('room_aes_hall1_sw', 'tiles/rooms/room_aes_hall1_sw.png'),
+            image('room_aes_hall2_sw', 'tiles/rooms/room_aes_hall2_sw.png'),
+            image('room_aes_plant_sw', 'tiles/rooms/room_aes_plant_sw.png'),
+            image('room_aes_dock_sw', 'tiles/rooms/room_aes_dock_sw.png'),
         ],
     },
     eh04k_run_deck: {

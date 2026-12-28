@@ -1,0 +1,25 @@
+{
+  "scenario": "test_side_wall_shared",
+  "start_room": "ops_office",
+  "nodes": [
+    {
+      "id": "ops_office",
+      "label": "Ops Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "control_room",
+      "label": "Control Room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "ops_office",
+      "to": "control_room",
+      "soft": false
+    }
+  ]
+}
