@@ -657,10 +657,7 @@ v_case = {
     'boardView' => 'icons',
     'nudge' => true,
     'gate' => 0,
-    'tiers' => [
-      { 'at' => 0, 'label' => 'Low water' }, { 'at' => 50, 'label' => 'Turning' },
-      { 'at' => 70, 'label' => 'Flood' }, { 'at' => 100, 'label' => 'High water' }
-    ],
+    # No tiers: nothing after going below gets harder with the storm here, so the "Below now" lines would only mislead.
     # Relic quests (README "Relic quests"): each guest asks for the relic of their dealt interests_1. No item, no reward
     # block: the tool each one hands over sits in their itemsHeld behind pq_v_<g>_handed (decision 11).
     'quests' => v_g.to_h do |g|
@@ -961,13 +958,14 @@ v_objs = {
             <%# Who is down, for the shot barks (a suspect's own record sets no condition on pq_ globals). New rows go after these. %>
             <%= v_shot_barks.keys.map { |g| { 'eventPattern' => "npc_ko:v_#{g}", 'onceOnly' => true, 'setGlobal' => { "v_down_#{g}" => true } }.to_json }.join(",\n            ") %>,
             <%# The Storm (doom block): three texts the first time the bar shows (its showWhen), then the bells mark's warning. %>
+            <%# The first waits 5 s so the Private Eye's revolver warning (about 1 s in) is read before it, not between them. %>
             <%# New mappings go after these (check_mapping_index_drift). %>
             { "eventPattern": "global_variable_changed:v_briefing_done", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "See the new bar? That's the storm." } },
+              "sendTimedMessage": { "delay": 5000, "message": "See the new bar? That's the storm." } },
             { "eventPattern": "global_variable_changed:v_briefing_done", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 6500, "message": "Questions, break-ins, gunshots and fights all bring it in." } },
+              "sendTimedMessage": { "delay": 10000, "message": "Questions, break-ins, gunshots and lost fights all bring it in." } },
             { "eventPattern": "global_variable_changed:v_briefing_done", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 11500, "message": "If it reaches the shore, the night starts, ready or not." } },
+              "sendTimedMessage": { "delay": 15000, "message": "If it reaches the shore, the night starts early. Catch a cultist you can prove and it backs off." } },
             <%# Urgent: a question asked inside a chat can cross the mark, and more questions there bring the storm closer. %>
             { "eventPattern": "v_storm_bells", "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } }
@@ -1167,6 +1165,7 @@ v_objs = {
 <%# the rite (no X); it is never a loss. The witness (seen_fight) is M2. Bands hold 8 characters. %>
   "doom": {
     "label": "The Storm",
+    "description": "If it comes ashore the night starts early, but you haven't lost. Catching a cultist you can prove pushes it back.",
     "style": "tide",
     "max": 100,
     "start": 20,
