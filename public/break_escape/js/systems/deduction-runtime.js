@@ -2483,6 +2483,14 @@ export function installDeductionRuntime({
     // Never dropped, cap or no cap: a no-X modal over a brief, an overlay, the game menu or a half-played chat is the failure to avoid
     const riteBlockedForGood = () => !!currentMinigame() || window.missionBriefPending === true
         || window.breakEscapeSessionOverlayShowing === true || window.gameMenuOpen === true;
+    // E4, the full-meter (tide) open only: a live fight (player-damage-interrupt.js playerInFight) holds it, cap or no cap,
+    // and so does a settle of a fight's result that has started and not answered (every doSettle caller is in settleBusy or
+    // searchBusy while it runs), so a win in the fight's last second is counted before the screen. An accusation left open
+    // (the player ran, the member left the room) is not a hold. A settle holds for RITE_SETTLE_CAP_MS at most: the request
+    // has no timeout of its own.
+    const RITE_SETTLE_CAP_MS = 20000;
+    const inLiveFight = () => playerBusy({ combat: true, ignoreDelayed: true });
+    const settlesInFlight = () => settleBusy.size + searchBusy.size;
     /**
      * Resolves true when the rite may open: the load has settled, the player has been idle, no reveal effects run, no reveal
      * chat is held and nothing else is up (checked twice, RITE_SETTLE_MS apart). The 30 s cap drops only the effects, hold
@@ -2490,7 +2498,9 @@ export function installDeductionRuntime({
      * Start the rite) or the story did (seal, last bell), and an X screen over a held reveal chat can be closed to hear it.
      * `x` is still accepted and ignored. Never over a minigame, brief, overlay, menu, ending check or a knocked-out player.
      * Resolves false when the runtime goes or the mission has concluded.
-     * @param {{ x?: boolean|Function, capMs?: number, settleMs?: number, retryMs?: number, hudWaitMs?: number }} [o]
+     * `fight` (true, or a function read on every check; openRite sets it while a tide is asked for): also wait out a live
+     * fight and a settle in flight (E4), past the cap too.
+     * @param {{ x?: boolean|Function, fight?: boolean|Function, capMs?: number, settleMs?: number, retryMs?: number, hudWaitMs?: number, settleCapMs?: number }} [o]
      */
     async function whenRiteMayOpen(o = {}) {
         const T = { ...(isObj(riteTimings) ? riteTimings : {}), ...o };
@@ -2502,8 +2512,18 @@ export function installDeductionRuntime({
         if (!installed) return false;
         const started = Date.now();
         const capped = () => Date.now() - started >= capMs;
+        const settleCapMs = Number.isFinite(T.settleCapMs) ? T.settleCapMs : RITE_SETTLE_CAP_MS;
+        const fightWait = () => (typeof T.fight === 'function' ? T.fight() === true : T.fight === true);
+        let settleSince = null;
+        const fightHolds = () => {
+            if (!fightWait()) return false;
+            if (inLiveFight()) return true;
+            if (settlesInFlight() === 0) { settleSince = null; return false; }
+            if (settleSince === null) settleSince = Date.now();
+            return Date.now() - settleSince < settleCapMs;
+        };
         const quiet = () => {
-            if (riteBlockedForGood() || pendingCount() !== 0) return false;
+            if (riteBlockedForGood() || pendingCount() !== 0 || fightHolds()) return false;
             return capped() || (effectsInFlight === 0 && holdSize() === 0);
         };
         for (;;) {
@@ -2546,7 +2566,9 @@ export function installDeductionRuntime({
             // The strongest trigger asked for so far: the first one with no X, else the one that started the open
             const strongest = () => riteWants.find((t) => !xOf(t)) || trigger;
             const giveUp = () => { for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t); };
-            const mayOpen = () => whenRiteMayOpen();
+            // E4: while a tide is asked for (it started this open or joined it), a live fight and its settle hold it too
+            const tideWanted = () => trigger === 'tide' || riteWants.includes('tide');
+            const mayOpen = () => whenRiteMayOpen({ fight: tideWanted });
             if (!(await mayOpen())) { giveUp(); return null; }
             if (kase.finale === true) return null; // stamped while it waited
             // open_rite `ask`: a screen with an X can be offered first. "Not yet" opens and writes nothing. A trigger with no X
@@ -2560,8 +2582,9 @@ export function installDeductionRuntime({
                 if (kase.finale === true) return null;
             }
             let { answer } = await queued('rite', {});
-            // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again
-            if (riteBlockedForGood()) {
+            // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again, and so does
+            // a fight begun during it, for a tide (E4)
+            if (riteBlockedForGood() || (tideWanted() && inLiveFight())) {
                 const waitFrom = Date.now();
                 if (!(await mayOpen())) { giveUp(); return null; }
                 if (kase.finale === true) return null;
