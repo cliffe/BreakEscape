@@ -369,6 +369,24 @@ test('addSource counts doom_sent:<source> before the request and sends n; two qu
     h.uninstall();
 });
 
+test('onSourceAnswer: the hook gets each delivered answer for its source only, and its remover stops it', async () => {
+    reset();
+    wired();
+    const api = stubApi();
+    const h = install(DOOM, { api });
+    const got = [];
+    const off = h.onSourceAnswer('seen_fight', (a) => got.push(a));
+    h.addSource('seen_fight');
+    h.addSource('wrong_call');
+    await sleep(40);
+    assert.deepEqual(got, [{ applied: true }]);
+    off();
+    h.addSource('seen_fight');
+    await sleep(40);
+    assert.equal(got.length, 1);
+    h.uninstall();
+});
+
 test('a network failure retries with back-off and holds the queue; the same n is re-sent, never skipped', async () => {
     reset();
     wired();

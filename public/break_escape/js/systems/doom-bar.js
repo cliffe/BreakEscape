@@ -305,6 +305,8 @@ export function installDoomBar({
     let pumping = false;
     let retryTimer = null;
     let attempt = 0;
+    // source -> fn(answer): called after a 200 for that source is delivered (seen fight: its first-time line)
+    const answerHooks = new Map();
 
     function deliver(answer, clientTs) {
         if (window.stateSync && typeof window.stateSync.applyServerWrites === 'function') window.stateSync.applyServerWrites(answer, clientTs);
@@ -343,6 +345,8 @@ export function installDoomBar({
                 attempt = 0;
                 queue.shift(); queued.delete(`${job.source}:${job.n}`);
                 try { deliver(answer, clientTs); } catch (e) { console.warn('[doom] could not apply the answer:', e?.message || e); }
+                const hook = answerHooks.get(job.source);
+                if (hook) { try { hook(answer); } catch (e) { /* the hook's own fault */ } }
             }
         } finally {
             pumping = false;
@@ -481,6 +485,12 @@ export function installDoomBar({
         addSource,
         runEffects,
         replayLost,
+        /** Call fn(answer) after each doom/add answer for `source` is delivered; returns the remover. */
+        onSourceAnswer(source, fn) {
+            if (typeof source !== 'string' || typeof fn !== 'function') return () => {};
+            answerHooks.set(source, fn);
+            return () => { if (answerHooks.get(source) === fn) answerHooks.delete(source); };
+        },
         tickNow,
         getView: () => ({ ...clone(view), shown }),
         isShown: () => shown,

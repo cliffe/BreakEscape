@@ -14,7 +14,7 @@ const dir = mkdtempSync(join(tmpdir(), 'player-gun-'));
 mkdirSync(join(dir, 'systems'));
 mkdirSync(join(dir, 'utils'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
-for (const f of ['systems/player-gun.js', 'systems/path-avoid.js', 'systems/npc-sight-occlusion.js', 'utils/phaser-alive.js']) {
+for (const f of ['systems/player-gun.js', 'systems/fight-witness.js', 'systems/path-avoid.js', 'systems/npc-sight-occlusion.js', 'utils/phaser-alive.js']) {
     writeFileSync(join(dir, f), readFileSync(join(root, f), 'utf8'));
 }
 // The punch path, cut to what the gun uses of it
