@@ -1,0 +1,495 @@
+// The Cthulhu fight's drawing layer (systems/cthulhu-view.js): its pure maths, and that the interface runs on a fake
+// scene with and without ART1's layers (no Phaser). Run: node test/js/cthulhu-view.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PICTURE, cropRows, wholeScale, riseShare, createCthulhuView } from '../../public/break_escape/js/systems/cthulhu-view.js';
+import { resolveFightConfig } from '../../public/break_escape/js/systems/cthulhu-fight.js';
+import { worldEdges } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
+
+test('crop rows never below the water or past the picture', () => {
+    assert.equal(cropRows(-5), 0);
+    assert.equal(cropRows(250.7), 250);
+    assert.equal(cropRows(999), PICTURE.h);
+});
+
+test('whole-number scale: 1 on phones, 2 on a 1920x1080 view at zoom 1', () => {
+    assert.equal(wholeScale(844, 390), 1);
+    assert.equal(wholeScale(932, 430), 1);
+    assert.equal(wholeScale(1920, 1080), 2);
+    assert.equal(wholeScale(300, 200), 1);
+});
+
+test('rise: tips, dome, full, under; three stills under reduced motion', () => {
+    assert.equal(riseShare(0), 0);
+    assert.ok(Math.abs(riseShare(0.25) - 0.15) < 1e-9);
+    assert.ok(Math.abs(riseShare(0.58) - 0.6) < 1e-9);
+    assert.equal(riseShare(0.83), 1);
+    assert.equal(riseShare(1), 0);
+    assert.deepEqual([0.1, 0.4, 0.7, 0.9].map((p) => riseShare(p, true)), [0.15, 0.6, 1, 0]);
+});
+
+function fakeScene(withArt) {
+    const made = [];
+    const node = () => {
+        const n = new Proxy({ destroyed: false }, { get: (t, k) => (k in t ? t[k] : (...a) => { if (k === 'destroy') t.destroyed = true; return p; }) });
+        const p = n; made.push(n); return n;
+    };
+    const handlers = {};
+    return {
+        made, handlers,
+        textures: { exists: () => withArt },
+        add: { image: node, graphics: node, container: node },
+        events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } },
+        time: { now: 0 }
+    };
+}
+
+for (const withArt of [true, false]) {
+    test(`the interface runs end to end (${withArt ? 'ART1 layers' : 'flat shapes'})`, () => {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+        const sc = fakeScene(withArt);
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false });
+        v.setVisible(true);
+        for (const s of ['high', 'sinking', 'low', 'rising', 'recoil']) { v.setState(s); v.setHeight(280); sc.handlers.update(); }
+        const slam = { x: 100, y: 200, side: 'port' };
+        v.slamWarn(slam); sc.handlers.update(); v.slam(slam); v.horn(slam); v.slamCancel(slam);
+        v.runUp(true); v.hit(1); v.damage(2); v.recoil(); sc.handlers.update();
+        v.rise(0.5); v.rise(1); v.rise(null);
+        for (const b of [1, 2, 3]) { v.beat(b); sc.handlers.update(); }
+        v.destroy();
+        assert.equal(sc.handlers.update, undefined);
+        assert.ok(sc.made.length > 0);
+    });
+}
+
+test('camera: eases to the framing on the fight clock, adds the recoil look-up, puts the old offset back exactly', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    const offs = [];
+    sc.cameras.main.followOffset = { x: 3, y: -7 };
+    sc.cameras.main.setFollowOffset = (x, y) => offs.push([x, y]);
+    let t = 1000;
+    const cfg = resolveFightConfig({ room: 'run_deck' });
+    const v = createCthulhuView(sc, cfg, { reducedMotion: false, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 80 }) });
+    v.setVisible(true);
+    assert.deepEqual(offs.at(-1), [3, -7], 'starts from the old offset');
+    t += 200; sc.handlers.update();
+    assert.ok(offs.at(-1)[1] > -7 && offs.at(-1)[1] < 105, 'half way');
+    t += 250; sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, 105]);
+    v.setState('recoil'); v.recoil(); t += 1500; sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, 105 + 60]);
+    v.setState('high'); sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, 105]);
+    v.setVisible(false);
+    assert.deepEqual(offs.at(-1), [3, -7], 'leaving the room');
+    v.setVisible(true); t += 500; sc.handlers.update();
+    // The ending's own framing (waterline 180 on a phone: offset 180 + 168 - 195 = 153), eased over endEaseMs.
+    const END = 153;
+    v.setState('ending'); v.beat(1); sc.handlers.update();   // the ease starts on the first frame of the ending
+    let el = 0;
+    for (const [n, ms] of [[1, 2500], [2, 3000], [3, 4900]]) {
+        if (n > 1) v.beat(n);
+        for (let e = 0; e < ms; e += 500) {
+            const step = Math.min(500, ms - e); t += step; el += step; sc.handlers.update();
+            if (el >= 1200) assert.deepEqual(offs.at(-1), [3, END], `held in beat ${n}`);
+            else assert.ok(offs.at(-1)[1] > 105 && offs.at(-1)[1] < END, `easing to the ending framing (${offs.at(-1)[1]} at ${el} ms)`);
+        }
+    }
+    t += 100; v.setState('down'); v.beat(3); sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, END], 'held as the down state takes over');
+    t += 600; sc.handlers.update();
+    assert.ok(offs.at(-1)[1] > -7 && offs.at(-1)[1] < END, 'easing back');
+    t += 650; sc.handlers.update();
+    assert.deepEqual(offs.at(-1), [3, -7], 'eased back once the ending is over');
+    v.setState('high'); t += 500; sc.handlers.update();
+    v.destroy();
+    assert.deepEqual(offs.at(-1), [3, -7], 'destroy');
+});
+
+test('camera walk rule: never higher than at the wheel; follows down only once the feet near the HUD (short views: 40 px from the bottom); never past it', () => {
+    for (const [name, viewH, hudPx, touch] of [['844x390', 390, 58, true], ['1920x1080 (zoom 2)', 540, 45, false], ['1920x1080 (zoom 1)', 1080, 90, false]]) {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+        const sc = fakeScene(true);
+        let off = 0;
+        sc.cameras.main.followOffset = { x: 0, y: 0 };
+        sc.cameras.main.setFollowOffset = (x, y) => { off = y; };
+        let t = 0;
+        const p = { y: 192, body: { bottom: 228 } };
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch, now: () => t,
+            viewMetrics: () => ({ viewH, hudPx }), player: () => p });
+        v.setVisible(true); v.setState('high'); v.setHeight(310);
+        const at = (y) => { p.y = y; p.body.bottom = y + 36; t += 50; sc.handlers.update(); return { scroll: y - off - viewH / 2, feet: viewH / 2 + off + 36 }; };
+        at(192); t += 1000;
+        const wheel = at(192);
+        const limit = viewH < 500 ? viewH - 40 : viewH - hudPx - 12;   // short views: the tray is out of the player's column
+        assert.ok(wheel.feet <= limit, `${name}: at the wheel the feet are clear of the HUD (${wheel.feet} <= ${limit})`);
+        let moved = null;
+        for (let y = 40; y <= 304; y += 4) {
+            const r = at(y);
+            assert.ok(r.feet <= limit, `${name}: y ${y} feet ${r.feet} over the HUD line ${limit}`);
+            assert.ok(r.scroll >= wheel.scroll, `${name}: y ${y} scrolled higher than at the wheel`);
+            if (y <= 192) assert.equal(r.scroll, wheel.scroll, `${name}: y ${y} toward the bow the view stays`);
+            if (r.scroll > wheel.scroll && moved === null) { moved = y; assert.ok(r.feet >= limit - 4, `${name}: follows only at the HUD line`); }
+            if (moved !== null) assert.equal(r.feet, limit, `${name}: y ${y} following, feet on the line`);
+        }
+        v.destroy();
+    }
+});
+
+test('camera: reduced motion has no recoil look-up', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    const offs = [];
+    sc.cameras.main.setFollowOffset = (x, y) => offs.push(y);
+    let t = 0;
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: true, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 80 }) });
+    v.setVisible(true); t += 500; sc.handlers.update();
+    v.setState('recoil'); v.recoil(); t += 1500; sc.handlers.update();
+    assert.equal(Math.max(...offs), 105);
+    v.destroy();
+});
+
+test('ending on load: beat(4) is the calm sea at once (camera stays put); beat(1) again starts the ending over', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const mk = () => {
+        const sc = fakeScene(true), offs = [];
+        sc.cameras.main.followOffset = { x: 3, y: -7 };
+        sc.cameras.main.setFollowOffset = (x, y) => offs.push([x, y]);
+        return { sc, offs };
+    };
+    let t = 1000;
+    const opts = { reducedMotion: false, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 80 }) };
+    const cfg = resolveFightConfig({ room: 'run_deck' });
+    // Seen before: calm, the camera never moves to the fight framing.
+    const a = mk(), va = createCthulhuView(a.sc, cfg, opts);
+    va.setState('down'); va.beat(4); va.setVisible(true);
+    for (let i = 0; i < 6; i++) { t += 300; a.sc.handlers.update(); }
+    assert.deepEqual(a.offs.at(-1), [3, -7], 'calm: no framing, no replay');
+    va.destroy();
+    // Not seen: beats 1, 2, then 1 again (back in the room): the framing holds for a whole ending from there.
+    const b = mk(), vb = createCthulhuView(b.sc, cfg, opts);
+    vb.setVisible(true); t += 500; b.sc.handlers.update();
+    vb.setState('ending'); vb.beat(1); t += 2500; vb.beat(2); t += 2000;
+    vb.beat(1); vb.setState('down'); b.sc.handlers.update();
+    for (let e = 400; e <= 8800; e += 400) {
+        t += 400; b.sc.handlers.update();
+        if (e >= 1200) assert.deepEqual(b.offs.at(-1), [3, 153], 'held at the ending framing: the ending runs again');
+        else assert.ok(b.offs.at(-1)[1] > 105 && b.offs.at(-1)[1] < 153, 'easing from the fight framing to the ending one');
+    }
+    vb.destroy();
+});
+
+// ---- frame budget and hidden view ------------------------------------------------------------------------------------
+
+/** A scene whose Graphics count their fillRect calls (and record who was drawn on while hidden). */
+function countingScene(width, height) {
+    const tally = { calls: 0 }, handlers = {}, nodes = [];
+    const node = () => {
+        const n = { calls: 0, destroyed: false };
+        const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
+            if (k === 'fillRect') { t.calls++; tally.calls++; }
+            // Masks made, set, cleared or freed count as drawing too: a hidden view touches none.
+            if (k === 'setMask' || k === 'clearMask' || k === 'createGeometryMask' || k === 'destroy') { t.masks = (t.masks ?? 0) + 1; tally.calls++; }
+            return p;
+        }) });
+        nodes.push(n); return p;
+    };
+    return {
+        tally, handlers, nodes,
+        textures: { exists: () => true },
+        add: { image: node, graphics: node, container: node },
+        make: { graphics: node },
+        events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width, height, flash() {}, shake() {} } }
+    };
+}
+
+/** A view at the start of the ending, with a clock that steps frames. */
+function endingView(width, height, touch) {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320 } } } };
+    const sc = countingScene(width, height);
+    let t = 1000;
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch, now: () => t, viewMetrics: () => ({ viewH: height, hudPx: 58 }) });
+    const step = (ms) => { t += ms; sc.tally.calls = 0; sc.handlers.update(); return sc.tally.calls; };
+    v.setVisible(true); v.damage(2); v.setState('recoil'); v.setHeight(330); v.recoil();
+    for (let i = 0; i < 30; i++) step(16);
+    v.setState('ending');
+    return { sc, v, step };
+}
+
+const BEATS = [2500, 3000, 5000];
+
+test('frame budget: at most 3000 fillRects a frame in every beat, phone and 1080, at 60 and 30 fps', () => {
+    for (const [name, w, h, touch] of [['phone', 844, 390, true], ['1080', 960, 540, false]]) for (const ms of [1000 / 60, 1000 / 30]) {
+        const { v, step } = endingView(w, h, touch);
+        for (const [i, len] of BEATS.entries()) {
+            v.beat(i + 1);
+            let peak = 0, drawn = 0;
+            for (let e = 0; e < len - 0.01; e += ms) { const c = step(ms); peak = Math.max(peak, c); drawn += c; }
+            assert.ok(drawn > 1000, `${name} beat ${i + 1} draws`);
+            assert.ok(peak <= 3000, `${name} beat ${i + 1} at ${Math.round(1000 / ms)} fps: ${peak} fillRects in a frame`);
+        }
+        v.destroy();
+    }
+});
+
+test('a hidden view draws nothing in any beat', () => {
+    for (const [i, len] of BEATS.entries()) {
+        const { v, step } = endingView(844, 390, true);
+        for (let b = 1; b <= i + 1; b++) { v.beat(b); step(b <= i ? BEATS[b - 1] : len * 0.4); }
+        v.setVisible(false);
+        for (let j = 0; j < 4; j++) assert.equal(step(100), 0, `beat ${i + 1}`);
+        v.destroy();
+    }
+});
+
+test('sky and sea cover a very wide view, and are redrawn only when the view outgrows them', () => {
+    const edges = (w, h) => worldEdges({ lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW: w, viewH: h });
+    assert.deepEqual(edges(844, 390), edges(0, 0), 'a phone: the edges it always had');
+    assert.deepEqual(edges(960, 540), edges(0, 0), '1080p: the same');
+    for (const [w, h] of [[2560, 720], [3840, 1080], [390, 844], [1920, 1600]]) {
+        const e = edges(w, h);
+        assert.ok(e.L <= 0 - w / 2 && e.R >= 512 + w / 2 && e.T <= 24 - h / 2 && e.B >= 320 + h - 200, `${w}x${h}`);
+    }
+    const { sc, v, step } = endingView(844, 390, true);
+    const world = sc.nodes[PICTURE.layers.length + 1];   // after his layers and the floating chunk
+    const drawn = world.calls;
+    assert.ok(drawn > 1000, 'the world is painted');
+    sc.cameras.main.width = 960; step(16);
+    assert.equal(world.calls, drawn, 'still covered: not redrawn');
+    sc.cameras.main.width = 3840; step(16);
+    assert.ok(world.calls > drawn, 'wider than the paint: redrawn');
+    const again = world.calls;
+    step(16);
+    assert.equal(world.calls, again, 'once');
+    v.destroy();
+});
+
+test('the full-screen rise is laid out again when the game changes size', () => {
+    const { sc, v } = endingView(844, 390, true);
+    const made = () => sc.nodes.length;
+    v.rise(0.5);
+    const first = made();
+    v.rise(0.55);
+    assert.equal(made(), first, 'same size: the same layer');
+    sc.cameras.main.width = 390; sc.cameras.main.height = 844;
+    v.rise(0.6);
+    assert.ok(made() > first, 'turned: a new layer');
+    v.destroy();
+});
+
+// ---- beat 3: the gate sinks; nothing of it is left behind -------------------------------------------------------------
+
+/** A scene that keeps each Graphics' mask, position, visibility and the fillRects since its last clear. */
+function stateScene() {
+    const handlers = {}, nodes = [];
+    const node = (kind) => (...args) => {
+        const n = { kind, depth: 0, mask: null, x: 0, y: 0, visible: true, rects: [], destroyed: false };
+        const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
+            if (k === 'setDepth') t.depth = a[0];
+            else if (k === 'setMask') t.mask = a[0];
+            else if (k === 'clearMask') t.mask = null;
+            else if (k === 'setPosition') { t.x = a[0]; t.y = a[1]; }
+            else if (k === 'setVisible') t.visible = a[0];
+            else if (k === 'clear') t.rects = [];
+            else if (k === 'fillRect') t.rects.push(a[1]);
+            else if (k === 'destroy') t.destroyed = true;
+            return p;
+        }) });
+        nodes.push(n); return p;
+    };
+    return {
+        handlers, nodes,
+        textures: { exists: () => true },
+        add: { image: node('image'), graphics: node('graphics'), container: node('container') },
+        make: { graphics: node('shape') },
+        events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } }
+    };
+}
+
+test('beat 3: the shut gate sinks out of sight on a phone and at 1080; leaving, coming back or a replay at any point leaves no mask or sunk stone', () => {
+    const ENDING = BEATS.reduce((a, b) => a + b, 0);
+    for (const [w, h, touch] of [[844, 390, true], [960, 540, false]]) for (let at = 0; at <= ENDING; at += 250) {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320 } } } };
+        const sc = stateScene();
+        sc.cameras.main.width = w; sc.cameras.main.height = h;
+        let t = 1000;
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch, now: () => t, viewMetrics: () => ({ viewH: h, hudPx: 58 }) });
+        const step = (ms) => { for (let e = 0; e < ms; e += 50) { t += 50; sc.handlers.update(); } };
+        const d0 = sc.nodes.find((n) => n.kind === 'image').depth;
+        const stone = sc.nodes.filter((n) => n.kind === 'graphics' && Math.abs(n.depth - (d0 + 0.0002)) < 1e-9);
+        assert.equal(stone.length, 2, 'two halves');
+        v.setVisible(true); v.damage(2); v.setState('ending'); v.beat(1);
+        for (let b = 1, el = 0; el < at; b++) {   // the controller's beats, in step with the view's clock
+            const ms = Math.min(BEATS[b - 1] ?? 50, at - el); step(ms); el += BEATS[b - 1] ?? 50;
+            if (b < 3 && el < at) v.beat(b + 1);
+        }
+        const where = `${w}x${h} at ${at} ms`;
+        // Mid-sink (beat 3, 2600-4100 ms): masked, moved down, and a short pillar (its top on screen by the end).
+        const t3 = at - BEATS[0] - BEATS[1];
+        if (t3 > 2700 && t3 < 4000) {
+            for (const s of stone) { assert.ok(s.mask, `${where}: masked at the line`); assert.ok(s.y > 0, `${where}: sunk`); }
+        }
+        v.setVisible(false);
+        for (const s of stone) assert.equal(s.mask, null, `${where}: hidden, no mask`);
+        // Back in the room: the controller starts the ending over from beat 1.
+        v.setVisible(true); v.beat(1); step(100);
+        for (const s of stone) {
+            assert.equal(s.mask, null, `${where}: replay, no mask`);
+            assert.equal(s.y, 0, `${where}: replay, the gate in place`);
+            assert.ok(Math.min(...s.rects) < 24 - 400, `${where}: replay, the whole pillar`);
+        }
+        // And once the ending is over: the calm sea, the stone hidden, nothing masked or kept.
+        step(ENDING + 200); v.setState('down');
+        step(100);
+        for (const s of stone) { assert.equal(s.mask, null, `${where}: calm, no mask`); assert.equal(s.visible, false); assert.equal(s.rects.length, 0, `${where}: calm, nothing kept`); assert.equal(s.y, 0); }
+        v.destroy();
+        assert.ok(sc.nodes.filter((n) => n.kind === 'shape').every((n) => n.destroyed), 'the mask shape is freed');
+    }
+});
+
+test('beat 3 on a phone: the crown of the sinking gate comes into view and goes under the line by 4100 ms', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320 } } } };
+    const sc = stateScene();
+    let t = 1000;
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch: true, now: () => t, viewMetrics: () => ({ viewH: 390, hudPx: 58 }) });
+    const step = (ms) => { for (let e = 0; e < ms; e += 50) { t += 50; sc.handlers.update(); } };
+    const d0 = sc.nodes.find((n) => n.kind === 'image').depth;
+    const stone = sc.nodes.filter((n) => n.kind === 'graphics' && Math.abs(n.depth - (d0 + 0.0002)) < 1e-9);
+    v.setVisible(true); v.damage(2); v.setState('ending');
+    v.beat(1); step(BEATS[0]); v.beat(2); step(BEATS[1]); v.beat(3);
+    const line = 24, rowsOnScreen = 180;   // in the ending a phone shows 180 rows above the waterline
+    const topNow = () => Math.min(...stone.map((s) => Math.min(...s.rects) + s.y));
+    step(2400);
+    assert.ok(topNow() < line - rowsOnScreen, 'shut and standing: the stone fills the view above the line');
+    step(1000);   // 3400 ms: about half way down
+    const mid = topNow();
+    assert.ok(mid > line - rowsOnScreen && mid < line - 20, `half sunk: its crown is on screen (${mid})`);
+    step(800);    // 4200 ms
+    assert.ok(stone.every((s) => s.visible === false), 'gone under');
+    v.destroy();
+});
+
+test('ending to calm with the player walked away: the view eases from where it is, no jump on any frame', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    const offs = [];
+    sc.cameras.main.followOffset = { x: 0, y: 0 };
+    sc.cameras.main.setFollowOffset = (x, y) => offs.push(y);
+    let t = 1000;
+    const p = { y: 192, body: { bottom: 228 } };
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch: true, now: () => t,
+        viewMetrics: () => ({ viewH: 390, hudPx: 108 }), player: () => p });
+    const run = (ms) => { for (let e = 0; e < ms; e += 16) { t += 16; sc.handlers.update(); } };
+    v.setVisible(true); v.setState('high'); run(600);
+    v.setState('ending'); v.beat(1); run(400);
+    p.y = 192 + 68; p.body.bottom = p.y + 36;   // walks down the deck while the gate opens
+    run(2100); v.beat(2); run(3000); v.beat(3); run(5000);
+    const held = offs.at(-1);
+    assert.ok(held > 153, `the walk offset is in the view (${held})`);
+    const from = offs.length;
+    v.setState('down'); run(1600);
+    assert.equal(offs.at(-1), 0, 'calm: the old offset');
+    const seq = [held, ...offs.slice(from)];
+    const jump = Math.max(...seq.slice(1).map((y, i) => Math.abs(y - seq[i])));
+    assert.ok(jump <= 8, `largest step between frames ${jump} px`);
+    v.destroy();
+});
+
+test('screenLine: the waterline on screen from the camera, null while hidden', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 40 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    sc.cameras.main.worldView = { x: 0, y: -70, width: 844, height: 390 };
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch: true, now: () => 0 });
+    assert.equal(v.screenLine(), null);
+    v.setVisible(true);
+    assert.equal(v.screenLine(), 40 + 24 + 70);
+    v.destroy();
+});
+
+// ---- W7b: the slam's shadow and limb ---------------------------------------------------------------------------
+function recordingScene() {
+    const gs = [];
+    const node = () => {
+        const n = { ops: [], fs: null, depth: 0, visible: true };
+        const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
+            if (k === 'clear') t.ops = [];
+            if (k === 'fillStyle') t.fs = [a[0], a[1] ?? 1];
+            if (k === 'fillRect') t.ops.push(['r', t.fs[0], t.fs[1], ...a]);
+            if (k === 'strokeCircle') t.ops.push(['ring', ...a]);
+            if (k === 'setDepth') t.depth = a[0];
+            if (k === 'setVisible') t.visible = a[0];
+            return p;
+        }) });
+        gs.push(n); return p;
+    };
+    const handlers = {};
+    return { gs, handlers, textures: { exists: () => true }, add: { image: node, graphics: node, container: node },
+        events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } }, time: { now: 0 } };
+}
+const LIMB = new Set([0x13110f, 0x2b3534, 0x445046, 0x697664, 0x7a8370, 0xafb6a0]);
+// The 2 px cells of the fight's 64x64 hit square that no rect of the given colours (at least minAlpha) covers.
+function uncovered(sc, s, colours, minAlpha = 0) {
+    const cells = new Set();
+    for (const g of sc.gs) for (const op of g.ops) {
+        if (op[0] !== 'r' || !colours.has(op[1]) || op[2] < minAlpha) continue;
+        const [, , , x, y, w, h] = op;
+        for (let yy = y; yy < y + h; yy += 2) for (let xx = x; xx < x + w; xx += 2) cells.add(`${xx},${yy}`);
+    }
+    const miss = [];
+    for (let y = s.y - 32; y < s.y + 32; y += 2) for (let x = s.x - 32; x < s.x + 32; x += 2) if (!cells.has(`${x},${y}`)) miss.push([x, y]);
+    return miss;
+}
+const rects = (sc, colours) => sc.gs.reduce((a, g) => a + g.ops.filter((o) => o[0] === 'r' && colours.has(o[1])).length, 0);
+
+for (const reduced of [false, true]) for (const side of ['port', 'starboard']) {
+    test(`slam (${side}${reduced ? ', reduced motion' : ''}): the shadow and the landed tentacle cover most of the hit square (a hook round the mark); the dark end stays within 38x36 half-size; the limb goes by 700 ms; no ring`, () => {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+        const sc = recordingScene();
+        let t = 1000;
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: reduced, now: () => t });
+        v.setVisible(true); v.setState('low'); v.setHeight(250);
+        const s = { x: side === 'port' ? 150 : 380, y: 180, side };
+        v.slamWarn(s);
+        t += 1499; sc.handlers.update();
+        const cells = 32 * 32, dark = uncovered(sc, s, new Set([0x050708]), 0.5);
+        assert.ok(dark.length <= cells * 0.3, `the dark shadow covers at least 70% of the hit square at the end of the warning (${dark.length} cells open)`);
+        const all = []; for (const g of sc.gs) for (const o of g.ops) if (o[0] === 'r' && o[1] === 0x050708 && o[2] >= 0.5) all.push(o);
+        const xs = all.flatMap((o) => [o[3], o[3] + o[5]]), ys = all.flatMap((o) => [o[4], o[4] + o[6]]);
+        assert.ok((Math.max(...xs) - Math.min(...xs)) / 2 <= 38 && (Math.max(...ys) - Math.min(...ys)) / 2 <= 36, 'dark end within 38x36 half-size');
+        v.slam(s);
+        for (const ms of [200, 350]) { t = 2499 + ms; sc.handlers.update(); assert.ok(uncovered(sc, s, LIMB).length <= cells * 0.3, `the limb covers at least 70% of the hit square at +${ms} ms`); }
+        assert.ok(!sc.gs.some((g) => g.ops.some((o) => o[0] === 'ring')), 'no ring');
+        t = 2499 + 600; sc.handlers.update();
+        if (reduced) assert.ok(uncovered(sc, s, LIMB).length <= cells * 0.3, 'reduced motion: still lying there, not sliding');
+        else assert.ok(uncovered(sc, s, LIMB).length > cells * 0.6, 'dragged back by +600 ms');
+        t = 2499 + 720; sc.handlers.update();
+        assert.equal(rects(sc, LIMB), 0, 'gone');
+        v.destroy();
+    });
+}
+
+test('beat 3: his eye is open while the stone starts to close and its lid is down just before the gate shuts', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    for (const reduced of [false]) {
+        const sc = recordingScene();
+        let t = 1000;
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: reduced, now: () => t });
+        v.setVisible(true); v.damage(2); v.setState('ending');
+        v.beat(1); t += 2500; v.beat(2); t += 3000; v.beat(3);
+        const lidRows = () => sc.gs.reduce((a, g) => a + g.ops.filter((o) => o[0] === 'r' && o[1] === 0x232b29).length, 0);
+        t += 1200; sc.handlers.update();
+        assert.equal(lidRows(), 0, 'open at 1.2 s');
+        t += 1600 - 1200; sc.handlers.update();
+        const half = lidRows();
+        assert.ok(half >= 1, 'on its way down at 1.6 s');
+        t += 2050 - 1600; sc.handlers.update();
+        assert.ok(lidRows() > half, 'further down at 2.05 s than at 1.6 s');
+        assert.ok(lidRows() >= 5, 'lid down at 2.05 s (the gate shuts at 2.1 s)');
+        v.destroy();
+    }
+});

@@ -26,6 +26,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings, fillString, heldItemIds } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
 import { ICON_ART_PX } from './icon-art.js';
+import { renderBookBoard } from './deduction-book-view.js';
 import { renderIconBoard, settleTilePop, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
@@ -38,6 +39,11 @@ export const DEDUCTION_SKINS = ['safetynet'];
 export function deductionSkin(social) {
     const skin = social?.deduction?.skin;
     return DEDUCTION_SKINS.includes(skin) ? skin : null;
+}
+/** The case's casebook look (social.deduction.casebook): "book" draws the icon board as an open book (deduction-book-view.js).
+    Appearance only. Anything else, or absent, is today's board (returns null, so the root gets no attribute). */
+export function deductionCasebook(social) {
+    return social?.deduction?.casebook === 'book' ? 'book' : null;
 }
 /** The icon art size in px: the one source is icon-art.js (the board shows it at 1x, and at 2x when the board's measured width fits). */
 export const ICON_PX = ICON_ART_PX;
@@ -350,13 +356,14 @@ export function closePopover(root) {
     return true;
 }
 
-export function headshot(suspectId, social) {
+export function headshot(suspectId, social, { scaled = false } = {}) {
     const person = (Array.isArray(social?.people) ? social.people : []).find((p) => p && p.id === suspectId) || {};
     const box = h('span', { class: 'ded-headshot', 'aria-hidden': 'true' });
-    const record = npcRecordFor({ npcId: person.npcId || person.npc || suspectId });
+    // no room loaded (a reload): the bootstrap's `face`, sent for people already met
+    const record = npcRecordFor({ npcId: person.npcId || person.npc || suspectId }) || person.face || null;
     const silhouette = () => { box.hidden = false; box.style.backgroundImage = `url("${SILHOUETTE_URL}")`; box.dataset.frame = 'silhouette'; };
     if (!record) { silhouette(); return box; }
-    applyHeadshotBox(box, headshotSourceFor({}, record), { onResult: (r) => { if (!r) silhouette(); } });
+    applyHeadshotBox(box, headshotSourceFor({}, record), { scaled, onResult: (r) => { if (!r) silhouette(); } });
     return box;
 }
 
@@ -476,7 +483,9 @@ export function renderDeductionBoard(root, model, handlers) {
     const foot = h('footer', { class: 'ded-foot' });
     if (model.reachLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-reach-line', 'data-control': 'reach-line', text: model.reachLine }));
     if (model.footerLine) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
-    if (model.canSubmit) {
+    // a go-below case shows the mission's line until the way down opens, and no button that could only fail
+    if (model.callWaitingLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-call-waiting', 'data-control': 'call-waiting', text: model.callWaitingLine }));
+    if (model.callButton ?? model.canSubmit) {
         const b = h('button', { type: 'button', class: 'ded-btn ded-make-call', 'data-control': 'make-call', text: L.makeCall });
         b.addEventListener('click', () => handlers.makeCall());
         foot.appendChild(b);
@@ -584,6 +593,8 @@ export function renderDebrief(root, dm, handlers) {
         card.append(h('h4', { class: 'ded-h', text: H.held }), c.held.length || !c.heldNone
             ? h('ul', { class: 'ded-list ded-held' }, c.held.map((l) => h('li', { text: l })))
             : h('p', { class: 'ded-line ded-held ded-held-none', text: c.heldNone }));
+        // the book: hearsay about them, under its own heading
+        if (c.told && c.told.length) card.append(h('h4', { class: 'ded-h ded-told-heading', text: H.told }), h('ul', { class: 'ded-list ded-told' }, c.told.map((l) => h('li', { text: l }))));
         card.append(h('h4', { class: 'ded-h', text: H.why }), h('ul', { class: 'ded-list ded-why' }, c.why.map((w) => h('li', { class: `ded-why-line ${w.met ? 'ded-met' : 'ded-unmet'}`, text: w.line }))));
         if (c.alreadyHeld) {
             card.append(h('h4', { class: 'ded-h', text: H.alreadyHeld }), h('ul', { class: 'ded-list ded-already' }, c.alreadyHeld.labels.map((l) => h('li', { text: l }))));
@@ -647,10 +658,12 @@ export class DeductionBoard {
             const cfg = bar.config || {};
             const max = Number(cfg.max) || 100;
             const level = typeof v.level === 'number' ? v.level : 0;
-            const NEAR = 0.15; // hideLabelsUntilNear, as the bar's own labels (doom-bar-ui.js)
             const marks = (cfg.thresholds || []).filter((t) => t && typeof t.at === 'number').map((t) => {
                 const passed = (v.crossed || []).includes(t.id);
-                const label = !cfg.hideLabelsUntilNear || passed || level >= t.at - NEAR * max ? (t.label || t.id) : '?';
+                // as the bar's own labels (markLabel, doom-bar-ui.js): hideLabelsUntilNear within 15 % of max, and a
+                // topic case never names a mark still ahead
+                let label = !cfg.hideLabelsUntilNear || passed || level >= t.at - 0.15 * max ? (t.label || t.id) : '?';
+                if (!passed && window.gameScenario?.social?.deduction?.topicClues) label = cfg.strings?.markAhead?.[t.id] || '';
                 return { id: t.id, at: t.at, passed, label };
             });
             return { shown: v.shown === true, readout: doomReadout(cfg.display, level, max), labels: { name: cfg.label || '', marks }, level };
@@ -708,10 +721,19 @@ export class DeductionBoard {
         const head = h('header', { class: 'ib-head ded-head' }, this.title, this.progress, sc.buildCloseControl());
         this.moreCue = moreBelowCue();
         // a click on the cue scrolls the board down one page, so the rows under the fold are reachable by mouse or tap
-        this.moreCue.addEventListener('click', () => { if (this.body) this.body.scrollBy({ top: pageDownStep(this.body) }); });
+        this.moreCue.addEventListener('click', () => { const sc = this._moreScroller(); if (sc) sc.scrollBy({ top: pageDownStep(sc) }); });
         sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
         const skin = deductionSkin(this.social);
         if (skin) sc.root.setAttribute('data-skin', skin);
+        if (deductionCasebook(this.social)) {
+            sc.root.setAttribute('data-casebook', 'book');
+            // The book's own stylesheet, only for a book case (every rule in it is scoped to [data-casebook="book"])
+            if (typeof document !== 'undefined' && !document.getElementById('intel-board-casebook-book-css')) {
+                const ver = typeof window !== 'undefined' ? window.breakEscapeConfig?.assetsVersion : null;
+                document.head.appendChild(h('link', { id: 'intel-board-casebook-book-css', rel: 'stylesheet',
+                    href: `/break_escape/css/intel-board-casebook-book.css${ver ? `?v=${encodeURIComponent(ver)}` : ''}` }));
+            }
+        }
         sc.gameContainer.appendChild(sc.root);
         this._watchMore();
         this.showView(this.pickView(sc.params.view));
@@ -784,8 +806,10 @@ export class DeductionBoard {
         const cv = this.caseView();
         const S = this.S;
         const icons = this.social?.deduction?.boardView === 'icons';
-        const session = icons ? (this._icon ||= newIconState()).session : null;
-        const opts = { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore() };
+        const session = icons ? this._iconState().session : null;
+        // doomMax: the public doom view's max, for the go-below call's tide rule (riteTideFull, as the server's)
+        const doomMax = typeof window !== 'undefined' ? (window.gameScenario?.doom?.max ?? null) : null;
+        const opts = { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore(), doomMax };
         if (icons && this.view === 'board') {
             Object.assign(opts, {
                 iconSession: { baseline: session.baseline, tipSeen: (this.scene.globals || {})['ded_tip:count'] === true, fullPulsed: session.fullPulsed, readySeen: session.readySeen },
@@ -819,7 +843,7 @@ export class DeductionBoard {
         } else {
             this.title.textContent = txt(this.model.title);
             const handlers = {
-                S, social: this.social, retryDue: cv.retry === 'due',
+                S, social: this.social, retryDue: cv.retry === 'due', heard: cv.heard,
                 mark: (s, m, o) => this.setMark(s, m, o),
                 refresh: () => this.render(),
                 makeCall: () => this.makeCall(),
@@ -856,12 +880,35 @@ export class DeductionBoard {
         for (const x of list) { try { this.runtime?.markDeducedSeen?.(x.id); } catch (e) { /* it shows once more next time */ } }
     }
 
+    /**
+     * The icon view's state, made on first use. A launch with params.openKey (an opening's tag) makes it with the
+     * key sheet open; the first draw keeps that only on a phone layout (.ded-narrow), where the key is a sheet.
+     * Later draws never reopen it: the player's close stands.
+     */
+    _iconState() {
+        if (!this._icon) {
+            this._icon = newIconState();
+            if (this.scene.params.openKey === true) { this._icon.keyOpen = true; this._icon.openKeyFirst = true; }
+        }
+        return this._icon;
+    }
+
     /** Draw the icon board, then keep the session facts the next build needs. True when the count tip fired. */
     _renderIcons(handlers) {
         const st = this._icon;
         const ib = this.model.iconBoard;
         if (ib.tip.fire) { st.tipOpen = true; st.tipShown = true; }
-        const msgs = renderIconBoard(this.body, this.model, handlers, st) || [];
+        const draw = deductionCasebook(this.social) === 'book' ? renderBookBoard : renderIconBoard;
+        let msgs = draw(this.body, this.model, handlers, st) || [];
+        if (st.openKeyFirst) {
+            st.openKeyFirst = false;
+            // Off a phone the key is a static section: an open sheet there could not be closed and would eat an Esc
+            if (st.keyOpen && !this.body.querySelector('.ded-icons.ded-narrow')) {
+                st.keyOpen = false;
+                msgs = draw(this.body, this.model, handlers, st) || [];
+            }
+            if (st.keyOpen) globalThis.window?.tutorialCasebook?.noteKeyShown?.(); // an opening's sheet
+        }
         if (ib.ready !== null) { st.session.readySeen = true; if (ib.readyAppears) msgs.push(ib.labels.readyLive); }
         if (ib.rows.some((r) => r.newlyFull)) st.session.fullPulsed = true;
         st.session.baseline = ib.full.slice();
@@ -901,6 +948,22 @@ export class DeductionBoard {
     makeCall() {
         const p = this.model?.finalPanel;
         if (!this.model?.canSubmit || !p) return;
+        // A case that ends by going below: the board closes and the rite opens, as the mission's way-below object does.
+        // The rite screen asks before anything is stamped, but some of its triggers have no X. A topic-clue case asks first
+        // while there is still somebody to accuse: Not yet goes back to the room.
+        if (p.goBelow) {
+            if (!p.trigger || this.model.callButton === false) { if (this.model.callWaitingLine) this.announce(this.model.callWaitingLine); return; }
+            const rt = this.runtime;
+            if (typeof rt?.openRite !== 'function') { this.announce(this.S.callRefused); return; }
+            this.scene.close();
+            if (this.model.askBeforeCall && typeof window.gameConfirm === 'function') {
+                Promise.resolve(window.gameConfirm(this.S.makeCallAsk, this.S.makeCall, 'Not yet'))
+                    .then((yes) => (yes ? rt.openRite({ trigger: p.trigger }) : null)).catch(() => {});
+                return;
+            }
+            try { const r = rt.openRite({ trigger: p.trigger }); r?.catch?.(() => {}); } catch (e) { /* the runtime reports its own failures */ }
+            return;
+        }
         if (p.blockedLine) { this.announce(p.blockedLine); return; }
         this._closeConfirm();
         const pop = this.scene.pushLayer(() => this.goBack(), 'final-confirm');
@@ -931,6 +994,8 @@ export class DeductionBoard {
         this._busy = false;
         if (res && res.ok === false) {
             if (res.reason === 'network' || res.reason === 'offline' || res.reason === 'request') this.announce(this.S.reachFailed);
+            if (res.reason === 'not_dealt') this.announce(this.S.caseNotReady);
+            if (res.refused === true) this.announce(this.S.callRefused);
             this._restoreFocus({ control: 'make-call' });
         }
         // on success the runtime calls showView(); the board does not re-render itself
@@ -1011,7 +1076,7 @@ export class DeductionBoard {
         const icons = iconTestState(m, this._icon);
         return {
             ...icons,
-            view: this.view, title: m.title, closed: m.closed, canSubmit: m.canSubmit,
+            view: this.view, title: m.title, closed: m.closed, canSubmit: m.canSubmit, callButton: m.callButton, callWaitingLine: m.callWaitingLine,
             submitBlockedBy: m.submitBlockedBy ? [...m.submitBlockedBy] : null,
             progress: { found: m.progress.found, total: m.progress.total },
             footerLine: m.footerLine, clearsByDefault: m.clearsByDefault, notesMode: m.notesMode, notesLine: m.notesLine,
@@ -1039,14 +1104,31 @@ export class DeductionBoard {
     }
 
     /** Show the "more below" tab while the scroll area has more under the fold; hide it at the end (or with no overflow). */
+    /**
+     * What scrolls: the board's body, or in the casebook book (whose body never scrolls) the first page with more below,
+     * the left page first (the ledger, then the key under it), else the left page.
+     */
+    _moreScroller() {
+        const b = this.body;
+        if (!b) return null;
+        const pages = [...b.querySelectorAll('.ded-book-page')];
+        if (!pages.length) return b;
+        return pages.find((p) => p.scrollHeight - p.scrollTop - p.clientHeight > 2) || pages[0];
+    }
+
     updateMoreCue() {
         const b = this.body;
         if (!b || !this.moreCue) return;
-        // Not while a modal layer sits over the board (the final-call confirm, the phone key sheet) or the verdict picker is open
+        const sc = this._moreScroller();
+        // Not while a modal layer sits over the board (the final-call confirm, the phone key sheet) or the verdict picker is open.
+        // The casebook's Key tab shares the key sheet's data-control, but it is a page, not a layer over one.
         // (the cue would sit on the picker's lower edge, by Done).
-        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]'))
+        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]:not(.ded-book-tab)'))
             || !!b.querySelector('.ded-popover');
-        this.moreCue.hidden = covered || !(b.scrollHeight - b.scrollTop - b.clientHeight > 2);
+        this.moreCue.hidden = covered || !(sc.scrollHeight - sc.scrollTop - sc.clientHeight > 2);
+        // the book: the cue sits at the foot of the page that has more (left or right)
+        if (sc !== b) this.moreCue.dataset.page = sc.classList.contains('ded-book-right') ? 'right' : 'left';
+        else delete this.moreCue.dataset.page;
     }
 
     /** Watch the board's content box too (the body's own box does not change when the content does), after each render. */
@@ -1061,8 +1143,9 @@ export class DeductionBoard {
     _watchMore() {
         const b = this.body;
         const update = () => this.updateMoreCue();
-        b.addEventListener('scroll', update);
-        const stops = [() => b.removeEventListener('scroll', update)];
+        // capture: the casebook book's pages scroll inside the body, and scroll events do not bubble
+        b.addEventListener('scroll', update, true);
+        const stops = [() => b.removeEventListener('scroll', update, true)];
         if (typeof window !== 'undefined') { window.addEventListener('resize', update); stops.push(() => window.removeEventListener('resize', update)); }
         if (typeof ResizeObserver !== 'undefined') {
             const ro = new ResizeObserver(update);

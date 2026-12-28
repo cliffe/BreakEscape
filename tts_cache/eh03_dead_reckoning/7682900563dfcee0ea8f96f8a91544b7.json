@@ -1,0 +1,13 @@
+{
+  "key": "7682900563dfcee0ea8f96f8a91544b7",
+  "npc": "captain_bow",
+  "text": "It came over the bow. I can hear more of them in the water.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:19:16Z"
+}

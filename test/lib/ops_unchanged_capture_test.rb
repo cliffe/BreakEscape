@@ -10,6 +10,7 @@ require_relative '../support/ops_unchanged_cases'
 # authored edit changes its own lines and leaves the draws alone (OpsGolden has the rule).
 # The file is left alone when replay would still match. When the script still differs from
 # the stored one, a third render is taken so that two draws that collided are found.
+# When every name in ONLY is a core_<scenario>, only those scenarios are read and rendered.
 module BreakEscape
   class OpsUnchangedCaptureTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
@@ -18,8 +19,8 @@ module BreakEscape
       skip 'set OPS_UNCHANGED_CAPTURE=1 (rake ops:unchanged:capture does)' unless ENV['OPS_UNCHANGED_CAPTURE'].present?
       assert Rails.env.test?, 'capture runs only in the test environment'
       only = ENV['OPS_UNCHANGED_ONLY'].to_s.split(',').map(&:strip).reject(&:empty?)
-      cases = OpsUnchangedCases.all
-      redraws = OpsUnchangedCases.all
+      cases = OpsUnchangedCases.cases_for(only)
+      redraws = OpsUnchangedCases.cases_for(only)
       cases.each do |name, fixture|
         next if only.any? && !only.include?(name)
 
@@ -34,7 +35,7 @@ module BreakEscape
           # the render as it was, not from the first pass's result.
           unless OpsGolden.script_equal?(fixture, stored)
             fixture.replace(pristine)
-            third = OpsUnchangedCases.all[name]
+            third = OpsUnchangedCases.cases_for(only)[name]
             redraw = OpsGolden.redraw_with_any_disagreement(fixture, redraw, third)
             OpsGolden.reuse_stored_render_values(fixture, stored, redraw)
           end

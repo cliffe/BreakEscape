@@ -6,7 +6,7 @@
     "noticeStyle": "aged",
     "titleScreenName": "Eldritch Hacker: Cthulhu Below",
     "titleScreenSubtitle": "The Lodge",
-    "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
+    "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Talk to people, look around, and check what you find on each member against the four signs in your casebook.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
     "ttsNarrateUnvoicedStories": true,
     "actionIcons": {
       "fresh_air": "icon:npc-rest",
@@ -665,6 +665,8 @@
             "displayName": "Handler",
             "npcType": "phone",
             "avatar": "assets/characters/pieter_vos_headshot.png",
+            "spriteTalk": "assets/characters/pieter_vos_talk.png",
+            "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
             "phoneId": "player_phone",
             "itemsHeld": [
               {
@@ -683,18 +685,6 @@
               "name": "Charon",
               "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
               "language": "en-US"
-            },
-            "timedConversation": {
-              "delay": 1500,
-              "waitForEvent": "game_loaded",
-              "targetKnot": "brief_call",
-              "ring": {
-                "untilAnswered": true,
-                "onMissed": "callback",
-                "ringWhile": "!globalVars.eh_briefing_done && !globalVars.lodge_fed"
-              },
-              "callLabel": "Field desk, secure",
-              "skipIfGlobal": "eh_briefing_done"
             },
             "eventMappings": [
               {
@@ -1293,7 +1283,7 @@
               },
               {
                 "eventPattern": "game_loaded",
-                "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false",
+                "condition": "globalVars.lodge_fed_below === true && globalVars.lodge_lost !== true",
                 "setGlobal": {
                   "lodge_fed_resumed": true
                 }
@@ -2141,6 +2131,16 @@
                 "setGlobal": {
                   "lodge_turn_rung": true
                 }
+              },
+              {
+                "_why": "The lost evening's closing scene, reloaded before its chat opened: the rise timer is spent by then (lodge_fed_resumed), so walking back in holds the same 6 s look at the creature before the scene speaks. Appended last.",
+                "eventPattern": "room_entered:lodge_undercroft",
+                "condition": "globalVars.lodge_fed_resumed === true && globalVars.lodge_fed_speaks !== true && globalVars.lodge_lost !== true",
+                "delayMs": 6000,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_fed_speaks": true
+                }
               }
             ]
           },
@@ -2161,7 +2161,7 @@
                 "readable": true,
                 "important": true,
                 "withholdTextUntilGiven": true,
-                "text": "Key-safe code, read out by Siobhan on the desk line: 5-9-4-4. She asked for it to be changed once the card test is done."
+                "text": "Key-safe code, read out by Siobhan on the desk line: 2-2-2-8. She asked for it to be changed once the card test is done."
               }
             ],
             "call": [
@@ -2202,9 +2202,9 @@
                 "bark": "I mend nets, mate. I'm not one of your lodge lot."
               },
               {
-                "_comment": "Opening step 5: the narrator's one line, a few seconds after the first handler call (the ENTROPY brief) closes. waitUntilIdle: it never closes, jumps or covers what the player has open; dropped past maxWaitMs, or once the player is inside or has heard the turn call. The net-mender only hosts it (Narrator[none], no portrait); his own talk is unchanged. Appended last.",
+                "_comment": "Opening step 5: the narrator's one line, a few seconds after the first handler call (the ENTROPY brief) closes. waitUntilIdle: it never closes, jumps or covers what the player has open; dropped past maxWaitMs, or once the player is inside or has heard the turn call. The net-mender only hosts it (Narrator[none], no portrait); his own talk is unchanged. Appended last. Off where the in-person opening runs (lodge_inperson_on): its narration already covers this.",
                 "eventPattern": "global_variable_changed:eh_briefing_done",
-                "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true",
+                "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true && globalVars.lodge_inperson_on !== true",
                 "onceOnly": true,
                 "fireOnlyWhenLoaded": true,
                 "delayMs": 3500,
@@ -2235,6 +2235,56 @@
                 "loop": true
               }
             }
+          },
+          {
+            "id": "ded_l_opening_handler",
+            "displayName": "Handler",
+            "npcType": "person",
+            "position": {
+              "x": 5.2,
+              "y": 6.2
+            },
+            "spriteSheet": "pieter_vos",
+            "spriteTalk": "assets/characters/pieter_vos_talk.png",
+            "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
+            "storyPath": "scenarios/eh_lodge/ink/ded_l_opening.json",
+            "currentKnot": "opening",
+            "koImmune": true,
+            "unlockableAvatar": false,
+            "hiddenIf": "globalVars.ded_l_opening_done === true",
+            "behavior": {
+              "facePlayer": true
+            },
+            "voice": {
+              "name": "Charon",
+              "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
+              "language": "en-US"
+            },
+            "timedConversation": {
+              "delay": 0,
+              "waitForEvent": "game_loaded",
+              "targetKnot": "opening",
+              "skipIfGlobal": "ded_l_opening_done",
+              "disableClose": true
+            },
+            "eventMappings": [
+              {
+                "eventPattern": "conversation_closed:ded_l_opening_handler",
+                "onceOnly": true,
+                "condition": "globalVars.ded_l_opening_done === true && !globalVars.ded_l_opening_key_shown",
+                "setGlobal": {
+                  "ded_l_opening_key_shown": true
+                },
+                "setVisible": false,
+                "openMinigame": {
+                  "type": "case-file",
+                  "minigameData": {
+                    "mode": "deduction",
+                    "openKey": true
+                  }
+                }
+              }
+            ]
           }
         ],
         "objects": [
@@ -4159,7 +4209,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "pirate"
+              "password": "freedom"
             },
             "captureProof": [
               {
@@ -4656,7 +4706,7 @@
             "sprite": "laptop1",
             "locked": true,
             "lockType": "password",
-            "requires": "pirate",
+            "requires": "freedom",
             "contents": [
               {
                 "type": "notes",
@@ -4846,7 +4896,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: pirate"
+                "text": "AV laptop: freedom"
               },
               {
                 "type": "notes",
@@ -5204,7 +5254,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "banana5"
+              "password": "falcon8"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -8491,7 +8541,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "pebblegarden"
+              "password": "saltrose"
             },
             "captureProof": [
               {
@@ -8851,7 +8901,7 @@
             "routeKeepsText": true,
             "locked": true,
             "lockType": "password",
-            "requires": "pebblegarden",
+            "requires": "saltrose",
             "contents": [
               {
                 "type": "keycard",
@@ -8975,7 +9025,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: pebblegarden"
+                "text": "PC: saltrose"
               },
               {
                 "type": "notes",
@@ -9000,7 +9050,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: pirate. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: freedom. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -9042,7 +9092,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: pebblegarden"
+            "text": "S. Doyle. PC: saltrose"
           },
           {
             "type": "ops_log_terminal",
@@ -10813,6 +10863,17 @@
                 "targetKnot": "fed",
                 "disableClose": true,
                 "endingCheck": false
+              },
+              {
+                "_why": "A reload puts the player back in the vestry with lodge_fed_speaks already true, so the row above never comes round again. Walking back in plays the scene from the top, every time, until its last line sets lodge_lost.",
+                "eventPattern": "room_entered:lodge_undercroft",
+                "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_speaks === true && globalVars.lodge_lost !== true",
+                "delayMs": 3000,
+                "cooldown": 0,
+                "conversationMode": "person-chat",
+                "targetKnot": "fed",
+                "disableClose": true,
+                "endingCheck": false
               }
             ]
           }
@@ -11112,47 +11173,83 @@
       "events": [
         {
           "trigger": "game_loaded",
-          "playlist": "eh"
+          "playlist": "eh_sea",
+          "condition": "globalVars.lodge_inside !== true && globalVars.lodge_gone_below !== true"
+        },
+        {
+          "trigger": "game_loaded",
+          "playlist": "eh",
+          "condition": "globalVars.lodge_inside === true && (globalVars.lodge_dreamer_down === true || (globalVars.lodge_gone_below !== true && (globalVars.deduction_closed === true || !(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true))))"
         },
         {
           "trigger": "game_loaded",
           "playlist": "eh_threat",
-          "condition": "(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"
+          "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && (globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"
+        },
+        {
+          "trigger": "game_loaded",
+          "playlist": "eh_rite",
+          "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed_speaks !== true"
+        },
+        {
+          "trigger": "game_loaded",
+          "playlist": "silence",
+          "condition": "globalVars.lodge_fed_speaks === true && globalVars.lodge_dreamer_down !== true"
+        },
+        {
+          "trigger": "global_variable_changed:lodge_inside",
+          "playlist": "eh",
+          "condition": "value === true && window.MusicController.getState().playlist === 'eh_sea'"
         },
         {
           "trigger": "doom_threshold:rite",
           "playlist": "eh_threat",
-          "condition": "window.MusicController.getState().playlist !== 'eh_threat'"
+          "condition": "globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
         },
         {
           "trigger": "global_variable_changed:pq_all_revealed",
           "playlist": "eh_threat",
-          "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+          "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
         },
         {
           "trigger": "global_variable_changed:pq_seal",
           "playlist": "eh_threat",
-          "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+          "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
         },
         {
           "trigger": "global_variable_changed:pq_last_bell",
           "playlist": "eh_threat",
-          "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+          "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
         },
         {
           "trigger": "global_variable_changed:pq_wrong_ko_finale",
           "playlist": "eh_threat",
-          "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+          "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
+        },
+        {
+          "trigger": "global_variable_changed:lodge_gone_below",
+          "playlist": "eh_rite",
+          "condition": "value === true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_rite'"
+        },
+        {
+          "trigger": "room_entered:lodge_undercroft",
+          "playlist": "eh_threat",
+          "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_threat'"
+        },
+        {
+          "trigger": "global_variable_changed:lodge_fed_speaks",
+          "playlist": "silence",
+          "condition": "value === true && window.MusicController.getState().playlist !== 'silence'"
         },
         {
           "trigger": "npc_hostile_state_changed",
           "playlist": "eh_threat",
-          "condition": "isHostile === true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"
+          "condition": "isHostile === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"
         },
         {
           "trigger": "all_hostiles_ko",
           "playlist": "eh",
-          "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist !== 'eh'"
+          "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist === 'eh_threat'"
         },
         {
           "trigger": "global_variable_changed:lodge_dreamer_down",
@@ -16025,7 +16122,17 @@
           "amount": 3,
           "reason": "Kwame has been talking",
           "repeat": 1
+        },
+        "seen_fight": {
+          "amount": 3,
+          "repeat": 3,
+          "reason": "Someone saw you fight or shoot",
+          "toast": false
         }
+      },
+      "witness": {
+        "source": "seen_fight",
+        "line": "Someone saw that. Word will get around."
       },
       "thresholds": [
         {
@@ -16625,6 +16732,9 @@
       "lodge_gone_below": false,
       "lodge_inside": false,
       "lodge_turn_on": true,
+      "lodge_inperson_on": true,
+      "ded_l_opening_done": false,
+      "ded_l_opening_key_shown": false,
       "lodge_turn_heard": false,
       "lodge_turn_rung": false,
       "lodge_porch_never": false,
@@ -17192,7 +17302,7 @@
         "tasks": [
           {
             "taskId": "lodge_answer_handler",
-            "title": "Answer your handler",
+            "title": "Hear your handler out",
             "type": "manual",
             "status": "active"
           },
@@ -20488,6 +20598,21 @@
         ]
       },
       {
+        "id": "t_lodge_board_shown",
+        "_why": "The in-person opening opens the casebook itself (ded_l_opening_handler's conversation_closed mapping), which is no object_interacted: the task ticks here.",
+        "on": "global_variable_changed:ded_l_opening_key_shown",
+        "where": {
+          "value": true
+        },
+        "once": true,
+        "actions": [
+          {
+            "type": "complete_task",
+            "taskId": "lodge_read_profiles"
+          }
+        ]
+      },
+      {
         "id": "t_lodge_taught_bags_lodge_lv_quayle_2",
         "on": "item_picked_up:checklist",
         "where": {
@@ -21687,7 +21812,7 @@
         "id": "t_lodge_fed_scene",
         "on": "room_entered:lodge_undercroft",
         "once": false,
-        "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_below !== true",
+        "condition": "globalVars.lodge_fed === true && globalVars.lodge_lost !== true",
         "actions": [
           {
             "type": "lighting_dip",
@@ -22710,6 +22835,7 @@
         "id": "lodge_fed_rise_t",
         "startOnGlobal": "lodge_fed_below",
         "delayMs": 6000,
+        "condition": "globalVars.lodge_fed_resumed !== true",
         "setGlobal": {
           "lodge_fed_speaks": true
         }
@@ -22719,7 +22845,7 @@
         "startOnGlobal": "lodge_fed_below",
         "delayMs": 45000,
         "cancelOnGlobal": "lodge_fed_chat_open",
-        "condition": "globalVars.lodge_fed_chat_open !== true",
+        "condition": "globalVars.lodge_fed_chat_open !== true && globalVars.lodge_fed_resumed !== true",
         "setGlobal": {
           "lodge_lost": true
         }
@@ -22729,7 +22855,7 @@
         "startOnGlobal": "lodge_fed_chat_open",
         "delayMs": 120000,
         "cancelOnGlobal": "lodge_lost",
-        "condition": "globalVars.lodge_lost !== true",
+        "condition": "globalVars.lodge_lost !== true && globalVars.lodge_fed_resumed !== true",
         "setGlobal": {
           "lodge_lost": true
         }
@@ -22737,7 +22863,8 @@
       {
         "id": "lodge_fed_resume_t",
         "startOnGlobal": "lodge_fed_resumed",
-        "delayMs": 3000,
+        "delayMs": 180000,
+        "waitUntilIdle": true,
         "cancelOnGlobal": "lodge_lost",
         "condition": "globalVars.lodge_lost !== true",
         "setGlobal": {
@@ -22876,6 +23003,7 @@
       "ded_l_handler",
       "ded_l_secretary_line",
       "ded_l_netmender",
+      "ded_l_opening_handler",
       "ded_l_steward",
       "ded_l_tide_caller",
       "ded_l_tide_deep",
@@ -23058,7 +23186,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "pebblegarden",
+        "password": "saltrose",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23077,7 +23205,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "pebblegarden",
+        "password": "saltrose",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -23148,7 +23276,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "pebblegarden",
+        "password": "saltrose",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -23167,7 +23295,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "pebblegarden",
+        "password": "saltrose",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -23232,53 +23360,93 @@
                 "label": "Skull: too late, it begins",
                 "icon": "skull"
               }
-            ]
+            ],
+            "witness": {
+              "source": "seen_fight",
+              "line": "Someone saw that. Word will get around."
+            }
           },
           "music": {
             "events": [
               {
                 "trigger": "game_loaded",
-                "playlist": "eh"
+                "playlist": "eh_sea",
+                "condition": "globalVars.lodge_inside !== true && globalVars.lodge_gone_below !== true"
+              },
+              {
+                "trigger": "game_loaded",
+                "playlist": "eh",
+                "condition": "globalVars.lodge_inside === true && (globalVars.lodge_dreamer_down === true || (globalVars.lodge_gone_below !== true && (globalVars.deduction_closed === true || !(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true))))"
               },
               {
                 "trigger": "game_loaded",
                 "playlist": "eh_threat",
-                "condition": "(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"
+                "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && (globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"
+              },
+              {
+                "trigger": "game_loaded",
+                "playlist": "eh_rite",
+                "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed_speaks !== true"
+              },
+              {
+                "trigger": "game_loaded",
+                "playlist": "silence",
+                "condition": "globalVars.lodge_fed_speaks === true && globalVars.lodge_dreamer_down !== true"
+              },
+              {
+                "trigger": "global_variable_changed:lodge_inside",
+                "playlist": "eh",
+                "condition": "value === true && window.MusicController.getState().playlist === 'eh_sea'"
               },
               {
                 "trigger": "doom_threshold:rite",
                 "playlist": "eh_threat",
-                "condition": "window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:pq_all_revealed",
                 "playlist": "eh_threat",
-                "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:pq_seal",
                 "playlist": "eh_threat",
-                "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:pq_last_bell",
                 "playlist": "eh_threat",
-                "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:pq_wrong_ko_finale",
                 "playlist": "eh_threat",
-                "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
+              },
+              {
+                "trigger": "global_variable_changed:lodge_gone_below",
+                "playlist": "eh_rite",
+                "condition": "value === true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_rite'"
+              },
+              {
+                "trigger": "room_entered:lodge_undercroft",
+                "playlist": "eh_threat",
+                "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_threat'"
+              },
+              {
+                "trigger": "global_variable_changed:lodge_fed_speaks",
+                "playlist": "silence",
+                "condition": "value === true && window.MusicController.getState().playlist !== 'silence'"
               },
               {
                 "trigger": "npc_hostile_state_changed",
                 "playlist": "eh_threat",
-                "condition": "isHostile === true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "isHostile === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "all_hostiles_ko",
                 "playlist": "eh",
-                "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist !== 'eh'"
+                "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist === 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:lodge_dreamer_down",
@@ -27328,6 +27496,7 @@
             {
               "id": "lodge_fed_rise_t",
               "delayMs": 6000,
+              "condition": "globalVars.lodge_fed_resumed !== true",
               "setGlobal": {
                 "lodge_fed_speaks": true
               },
@@ -27336,7 +27505,7 @@
             {
               "id": "lodge_fed_end_t",
               "delayMs": 45000,
-              "condition": "globalVars.lodge_fed_chat_open !== true",
+              "condition": "globalVars.lodge_fed_chat_open !== true && globalVars.lodge_fed_resumed !== true",
               "setGlobal": {
                 "lodge_lost": true
               },
@@ -27346,7 +27515,7 @@
             {
               "id": "lodge_fed_backstop_t",
               "delayMs": 120000,
-              "condition": "globalVars.lodge_lost !== true",
+              "condition": "globalVars.lodge_lost !== true && globalVars.lodge_fed_resumed !== true",
               "setGlobal": {
                 "lodge_lost": true
               },
@@ -27355,12 +27524,13 @@
             },
             {
               "id": "lodge_fed_resume_t",
-              "delayMs": 3000,
+              "delayMs": 180000,
               "condition": "globalVars.lodge_lost !== true",
               "setGlobal": {
                 "lodge_lost": true
               },
               "startOnGlobal": "lodge_fed_resumed",
+              "waitUntilIdle": true,
               "cancelOnGlobal": "lodge_lost"
             },
             {
@@ -30523,6 +30693,20 @@
               ]
             },
             {
+              "id": "t_lodge_board_shown",
+              "on": "global_variable_changed:ded_l_opening_key_shown",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
+                {
+                  "type": "complete_task",
+                  "taskId": "lodge_read_profiles"
+                }
+              ]
+            },
+            {
               "id": "t_lodge_taught_bags_lodge_lv_quayle_2",
               "on": "item_picked_up:checklist",
               "once": true,
@@ -31701,7 +31885,7 @@
                   "syncSoon": true
                 }
               ],
-              "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_below !== true"
+              "condition": "globalVars.lodge_fed === true && globalVars.lodge_lost !== true"
             },
             {
               "id": "t_lodge_fed_lost",
@@ -32121,7 +32305,7 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Answer your handler",
+                  "title": "Hear your handler out",
                   "status": "active",
                   "taskId": "lodge_answer_handler"
                 },
@@ -32390,7 +32574,7 @@
             "spooky-candles-eh_lodge_cluster": {},
             "spooky-candles-eh_lodge_candelabra": {}
           },
-          "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
+          "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Talk to people, look around, and check what you find on each member against the four signs in your casebook.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
           "techniqueHints": "ask",
           "globalVariables": {
             "pq_seal": false,
@@ -32533,6 +32717,7 @@
             "lodge_eddie_badge": false,
             "lodge_fed_resumed": false,
             "lodge_gate_closed": false,
+            "lodge_inperson_on": true,
             "lodge_lesson_what": "",
             "lodge_nar_cascade": false,
             "lodge_nar_push_ok": false,
@@ -32554,6 +32739,7 @@
             "tide_sleeper_home": false,
             "ded_l_menon_burned": false,
             "ded_l_oduya_burned": false,
+            "ded_l_opening_done": false,
             "ded_l_quayle_heard": false,
             "ded_l_quayle_named": false,
             "ded_l_steward_cold": false,
@@ -32778,6 +32964,7 @@
             "tide_sleeper_deep_live": false,
             "ded_l_barman_kind_given": false,
             "ded_l_hargreaves_burned": false,
+            "ded_l_opening_key_shown": false,
             "ded_l_secretary_latched": "",
             "ded_l_steward_caught_at": 0,
             "ded_l_steward_influence": 0,
@@ -32998,6 +33185,7 @@
             "tomasz_wrona",
             "ravi_menon",
             "net_mender",
+            "pieter_vos",
             "gwen_pryce",
             "deep_one",
             "siobhan_doyle",
@@ -33106,6 +33294,7 @@
                   }
                 ],
                 "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
+                "spriteTalk": "assets/characters/pieter_vos_talk.png",
                 "currentKnot": "start",
                 "displayName": "Handler",
                 "eventMappings": [
@@ -33691,7 +33880,7 @@
                     "eventPattern": "game_loaded"
                   },
                   {
-                    "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false",
+                    "condition": "globalVars.lodge_fed_below === true && globalVars.lodge_lost !== true",
                     "setGlobal": {
                       "lodge_fed_resumed": true
                     },
@@ -34507,20 +34696,18 @@
                     "targetKnot": "turn_call",
                     "eventPattern": "game_loaded",
                     "conversationMode": "phone-chat"
+                  },
+                  {
+                    "delayMs": 6000,
+                    "cooldown": 0,
+                    "condition": "globalVars.lodge_fed_resumed === true && globalVars.lodge_fed_speaks !== true && globalVars.lodge_lost !== true",
+                    "setGlobal": {
+                      "lodge_fed_speaks": true
+                    },
+                    "eventPattern": "room_entered:lodge_undercroft"
                   }
                 ],
-                "timedConversation": {
-                  "ring": {
-                    "onMissed": "callback",
-                    "ringWhile": "!globalVars.eh_briefing_done && !globalVars.lodge_fed",
-                    "untilAnswered": true
-                  },
-                  "delay": 1500,
-                  "callLabel": "Field desk, secure",
-                  "targetKnot": "brief_call",
-                  "skipIfGlobal": "eh_briefing_done",
-                  "waitForEvent": "game_loaded"
-                }
+                "spriteVisemes": "assets/characters/pieter_vos_visemes.png"
               },
               {
                 "id": "ded_l_secretary_line",
@@ -34600,7 +34787,7 @@
                   {
                     "delayMs": 3500,
                     "onceOnly": true,
-                    "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true",
+                    "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true && globalVars.lodge_inperson_on !== true",
                     "maxWaitMs": 60000,
                     "targetKnot": "narrator_entropy",
                     "eventPattern": "global_variable_changed:eh_briefing_done",
@@ -34610,6 +34797,56 @@
                   }
                 ],
                 "spriteVisemes": "assets/characters/net_mender_visemes.png"
+              },
+              {
+                "id": "ded_l_opening_handler",
+                "voice": {
+                  "name": "Charon",
+                  "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
+                  "language": "en-US"
+                },
+                "npcType": "person",
+                "behavior": {
+                  "facePlayer": true
+                },
+                "hiddenIf": "globalVars.ded_l_opening_done === true",
+                "koImmune": true,
+                "position": {
+                  "x": 5.2,
+                  "y": 6.2
+                },
+                "storyPath": "scenarios/eh_lodge/ink/ded_l_opening.json",
+                "spriteTalk": "assets/characters/pieter_vos_talk.png",
+                "currentKnot": "opening",
+                "displayName": "Handler",
+                "spriteSheet": "pieter_vos",
+                "eventMappings": [
+                  {
+                    "onceOnly": true,
+                    "condition": "globalVars.ded_l_opening_done === true && !globalVars.ded_l_opening_key_shown",
+                    "setGlobal": {
+                      "ded_l_opening_key_shown": true
+                    },
+                    "setVisible": false,
+                    "eventPattern": "conversation_closed:ded_l_opening_handler",
+                    "openMinigame": {
+                      "type": "case-file",
+                      "minigameData": {
+                        "mode": "deduction",
+                        "openKey": true
+                      }
+                    }
+                  }
+                ],
+                "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
+                "unlockableAvatar": false,
+                "timedConversation": {
+                  "delay": 0,
+                  "targetKnot": "opening",
+                  "disableClose": true,
+                  "skipIfGlobal": "ded_l_opening_done",
+                  "waitForEvent": "game_loaded"
+                }
               }
             ],
             "type": "room_eh_lodge_quay",
@@ -40625,7 +40862,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: pebblegarden",
+                    "text": "PC: saltrose",
                     "type": "notes",
                     "readable": true,
                     "takeable": true
@@ -40651,7 +40888,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: pirate. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: freedom. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -40689,7 +40926,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: pebblegarden",
+                "text": "S. Doyle. PC: saltrose",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -42118,6 +42355,16 @@
                     "eventPattern": "global_variable_changed:lodge_fed_speaks",
                     "conversationMode": "person-chat",
                     "fireOnlyWhenLoaded": true
+                  },
+                  {
+                    "delayMs": 3000,
+                    "cooldown": 0,
+                    "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_speaks === true && globalVars.lodge_lost !== true",
+                    "targetKnot": "fed",
+                    "endingCheck": false,
+                    "disableClose": true,
+                    "eventPattern": "room_entered:lodge_undercroft",
+                    "conversationMode": "person-chat"
                   }
                 ],
                 "unlockableAvatar": false
@@ -43108,53 +43355,93 @@
                 "label": "Skull: too late, it begins",
                 "icon": "skull"
               }
-            ]
+            ],
+            "witness": {
+              "source": "seen_fight",
+              "line": "Someone saw that. Word will get around."
+            }
           },
           "music": {
             "events": [
               {
                 "trigger": "game_loaded",
-                "playlist": "eh"
+                "playlist": "eh_sea",
+                "condition": "globalVars.lodge_inside !== true && globalVars.lodge_gone_below !== true"
+              },
+              {
+                "trigger": "game_loaded",
+                "playlist": "eh",
+                "condition": "globalVars.lodge_inside === true && (globalVars.lodge_dreamer_down === true || (globalVars.lodge_gone_below !== true && (globalVars.deduction_closed === true || !(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true))))"
               },
               {
                 "trigger": "game_loaded",
                 "playlist": "eh_threat",
-                "condition": "(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"
+                "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && (globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"
+              },
+              {
+                "trigger": "game_loaded",
+                "playlist": "eh_rite",
+                "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed_speaks !== true"
+              },
+              {
+                "trigger": "game_loaded",
+                "playlist": "silence",
+                "condition": "globalVars.lodge_fed_speaks === true && globalVars.lodge_dreamer_down !== true"
+              },
+              {
+                "trigger": "global_variable_changed:lodge_inside",
+                "playlist": "eh",
+                "condition": "value === true && window.MusicController.getState().playlist === 'eh_sea'"
               },
               {
                 "trigger": "doom_threshold:rite",
                 "playlist": "eh_threat",
-                "condition": "window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:pq_all_revealed",
                 "playlist": "eh_threat",
-                "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:pq_seal",
                 "playlist": "eh_threat",
-                "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:pq_last_bell",
                 "playlist": "eh_threat",
-                "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:pq_wrong_ko_finale",
                 "playlist": "eh_threat",
-                "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"
+              },
+              {
+                "trigger": "global_variable_changed:lodge_gone_below",
+                "playlist": "eh_rite",
+                "condition": "value === true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_rite'"
+              },
+              {
+                "trigger": "room_entered:lodge_undercroft",
+                "playlist": "eh_threat",
+                "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_threat'"
+              },
+              {
+                "trigger": "global_variable_changed:lodge_fed_speaks",
+                "playlist": "silence",
+                "condition": "value === true && window.MusicController.getState().playlist !== 'silence'"
               },
               {
                 "trigger": "npc_hostile_state_changed",
                 "playlist": "eh_threat",
-                "condition": "isHostile === true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"
+                "condition": "isHostile === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"
               },
               {
                 "trigger": "all_hostiles_ko",
                 "playlist": "eh",
-                "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist !== 'eh'"
+                "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist === 'eh_threat'"
               },
               {
                 "trigger": "global_variable_changed:lodge_dreamer_down",
@@ -47204,6 +47491,7 @@
             {
               "id": "lodge_fed_rise_t",
               "delayMs": 6000,
+              "condition": "globalVars.lodge_fed_resumed !== true",
               "setGlobal": {
                 "lodge_fed_speaks": true
               },
@@ -47212,7 +47500,7 @@
             {
               "id": "lodge_fed_end_t",
               "delayMs": 45000,
-              "condition": "globalVars.lodge_fed_chat_open !== true",
+              "condition": "globalVars.lodge_fed_chat_open !== true && globalVars.lodge_fed_resumed !== true",
               "setGlobal": {
                 "lodge_lost": true
               },
@@ -47222,7 +47510,7 @@
             {
               "id": "lodge_fed_backstop_t",
               "delayMs": 120000,
-              "condition": "globalVars.lodge_lost !== true",
+              "condition": "globalVars.lodge_lost !== true && globalVars.lodge_fed_resumed !== true",
               "setGlobal": {
                 "lodge_lost": true
               },
@@ -47231,12 +47519,13 @@
             },
             {
               "id": "lodge_fed_resume_t",
-              "delayMs": 3000,
+              "delayMs": 180000,
               "condition": "globalVars.lodge_lost !== true",
               "setGlobal": {
                 "lodge_lost": true
               },
               "startOnGlobal": "lodge_fed_resumed",
+              "waitUntilIdle": true,
               "cancelOnGlobal": "lodge_lost"
             },
             {
@@ -50399,6 +50688,20 @@
               ]
             },
             {
+              "id": "t_lodge_board_shown",
+              "on": "global_variable_changed:ded_l_opening_key_shown",
+              "once": true,
+              "where": {
+                "value": true
+              },
+              "actions": [
+                {
+                  "type": "complete_task",
+                  "taskId": "lodge_read_profiles"
+                }
+              ]
+            },
+            {
               "id": "t_lodge_taught_bags_lodge_lv_quayle_2",
               "on": "item_picked_up:checklist",
               "once": true,
@@ -51577,7 +51880,7 @@
                   "syncSoon": true
                 }
               ],
-              "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_below !== true"
+              "condition": "globalVars.lodge_fed === true && globalVars.lodge_lost !== true"
             },
             {
               "id": "t_lodge_fed_lost",
@@ -51997,7 +52300,7 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Answer your handler",
+                  "title": "Hear your handler out",
                   "status": "active",
                   "taskId": "lodge_answer_handler"
                 },
@@ -52266,7 +52569,7 @@
             "spooky-candles-eh_lodge_cluster": {},
             "spooky-candles-eh_lodge_candelabra": {}
           },
-          "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
+          "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Talk to people, look around, and check what you find on each member against the four signs in your casebook.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
           "techniqueHints": "ask",
           "globalVariables": {
             "pq_seal": false,
@@ -52409,6 +52712,7 @@
             "lodge_eddie_badge": false,
             "lodge_fed_resumed": false,
             "lodge_gate_closed": false,
+            "lodge_inperson_on": true,
             "lodge_lesson_what": "",
             "lodge_nar_cascade": false,
             "lodge_nar_push_ok": false,
@@ -52430,6 +52734,7 @@
             "tide_sleeper_home": false,
             "ded_l_menon_burned": false,
             "ded_l_oduya_burned": false,
+            "ded_l_opening_done": false,
             "ded_l_quayle_heard": false,
             "ded_l_quayle_named": false,
             "ded_l_steward_cold": false,
@@ -52654,6 +52959,7 @@
             "tide_sleeper_deep_live": false,
             "ded_l_barman_kind_given": false,
             "ded_l_hargreaves_burned": false,
+            "ded_l_opening_key_shown": false,
             "ded_l_secretary_latched": "",
             "ded_l_steward_caught_at": 0,
             "ded_l_steward_influence": 0,
@@ -52874,6 +53180,7 @@
             "tomasz_wrona",
             "ravi_menon",
             "net_mender",
+            "pieter_vos",
             "gwen_pryce",
             "deep_one",
             "siobhan_doyle",
@@ -53086,6 +53393,12 @@
             3,
             "You lost a fight, and the lodge heard it"
           ],
+          "seen_fight": [
+            3,
+            3,
+            "Someone saw you fight or shoot",
+            true
+          ],
           "beat_ded_l_menon": [
             -12,
             1,
@@ -53197,6 +53510,7 @@
             "Mei Lin Hargreaves is in the circle, and you helped them"
           ]
         },
+        "witness": "seen_fight",
         "serverOnly": [
           "beat_ded_l_hargreaves",
           "beat_ded_l_menon",
@@ -53288,6 +53602,7 @@
         "ded_l_handler",
         "ded_l_secretary_line",
         "ded_l_netmender",
+        "ded_l_opening_handler",
         "ded_l_steward",
         "ded_l_tide_caller",
         "ded_l_tide_deep",

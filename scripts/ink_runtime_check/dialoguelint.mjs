@@ -16,6 +16,11 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
+// The choice kinds public/break_escape/js/minigames/helpers/choice-kinds.js draws (CHOICE_KIND_NAMES there;
+// test/js/choice-kinds.test.mjs keeps the two lists equal). Not imported: public/ has no package type,
+// so Node would warn on every lint run.
+export const CHOICE_KIND_NAMES = ['ask', 'trick', 'help', 'show', 'accuse', 'tech', 'say', 'leave'];
+
 export const CAPS = { person: 30, phone: 25, text: 30, choice: 15 };
 
 // Lines over the word cap that already have cached voice audio. Changing the text would re-key the
@@ -528,6 +533,50 @@ function lintIgnores(rawLine, rule) {
   return !!m && m[1].split(',').map(x => x.trim().toLowerCase()).includes(rule);
 }
 
+/** True when a choice line carries `#ask_about` inside its brackets (where ink keeps it on the choice). */
+function askAboutTag(L) {
+  if (L.kind !== 'choice') return false;
+  const code = L.t.replace(/(^|\s)\/\/.*$/, '');
+  const close = code.indexOf(']');
+  return close >= 0 && /#\s*ask_about\b/i.test(code.slice(0, close));
+}
+
+/** The choice lines of each knot or stitch body (and the top before the first knot), one array each. */
+function choiceSegments(lines) {
+  const segs = [];
+  let cur = [];
+  for (const L of lines) {
+    if (L.kind === 'knot' || L.kind === 'stitch') { segs.push(cur); cur = []; continue; }
+    if (L.kind === 'choice') cur.push(L);
+  }
+  segs.push(cur);
+  return segs;
+}
+
+/** True when the ink has a choice tagged `#ask_about` inside its brackets. */
+export function hasAskAboutChoice(text) {
+  return parseInkLines(text).some(askAboutTag);
+}
+
+/**
+ * ask-about-exit, coverage half: in a topicClues scenario every suspect's NPC (and each contact's phone
+ * NPC) needs an ink with an `#ask_about` choice. inkByNpc maps NPC id to its ink text (or undefined).
+ * @returns {Array<object>} findings for the scenario's texts entry
+ */
+export function askAboutCoverage(info, inkByNpc) {
+  const F = [];
+  if (!info || !info.topicClues) return F;
+  for (const id of info.askNpcs || []) {
+    const text = inkByNpc[id];
+    if (typeof text === 'string' && hasAskAboutChoice(text)) continue;
+    F.push({ level: 'error', rule: 'ask-about-exit', line: 0, text: id,
+      note: typeof text === 'string'
+        ? `${id}'s ink has no #ask_about choice: every suspect (and contact phone) in a topicClues scenario needs one in its hub`
+        : `no ink found for ${id}: every suspect (and contact phone) in a topicClues scenario needs a hub with an #ask_about choice` });
+  }
+  return F;
+}
+
 export function structureFindings(text, { channel = 'person', names = [], home = 'start' } = {}) {
   const lines = parseInkLines(text);
   const idx = knotIndex(lines);
@@ -661,6 +710,60 @@ export function structureFindings(text, { channel = 'person', names = [], home =
         F.push({ level: 'warn', rule: 'phone-self-prefix', line: L.n, text: L.body,
           note: `drop "${L.speaker}:" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)` });
       }
+    }
+  }
+
+  // unknown-choice-kind / choice-kind-placement: `#kind:<name>` inside a choice's brackets puts a kind
+  // icon on the choice (js/minigames/helpers/choice-kinds.js). An unknown name shows no icon; a second
+  // kind tag is ignored (one kind per choice); a kind tag after the bracket is not on the choice.
+  for (const L of lines) {
+    if (L.kind !== 'choice') continue;
+    const code = L.t.replace(/(^|\s)\/\/.*$/, '');
+    if (!/#\s*kind\s*:/i.test(code)) continue;
+    const close = code.indexOf(']');
+    const inside = close < 0 ? '' : code.slice(0, close);
+    const after = close < 0 ? code : code.slice(close + 1);
+    const kinds = [...inside.matchAll(/#\s*kind\s*:\s*([^#\]]*)/gi)].map(m => m[1].trim().toLowerCase());
+    const shown = cleanInkText(L.t.replace(/#\s*kind\s*:[^#\]]*/gi, ''));
+    for (const k of kinds) {
+      if (!CHOICE_KIND_NAMES.includes(k)) {
+        F.push({ level: 'warn', rule: 'unknown-choice-kind', line: L.n, text: shown,
+          note: `"#kind:${k}" is not a choice kind, so no icon shows; use one of ${CHOICE_KIND_NAMES.join(', ')}` });
+      }
+    }
+    if (kinds.length > 1) {
+      F.push({ level: 'warn', rule: 'choice-kind-placement', line: L.n, text: shown,
+        note: 'one kind per choice: only the first #kind tag shows' });
+    }
+    if (/#\s*kind\s*:/i.test(after)) {
+      F.push({ level: 'warn', rule: 'choice-kind-placement', line: L.n, text: shown,
+        note: 'a #kind tag after the bracket is not on the choice; put it inside the brackets (`* [Where were you? #kind:ask]`)' });
+    }
+  }
+
+  // ask-about-exit (topic clues, plan B 5.4): the engine's Ask about menu takes a `#ask_about` choice's
+  // click and its levels come back to this choice set, so the set must never run dry: per knot or
+  // stitch, exactly one `#ask_about` choice, sticky (`+`), beside a sticky leave choice with no condition
+  // that ends the chat (`#exit_conversation`, or `-> END`, on the line or in its body; `#kind:leave` alone
+  // is only an icon, and a Back that loops is no way out). Otherwise a player can be left with "System: Tap Close."
+  for (const seg of choiceSegments(lines)) {
+    const asks = seg.filter(L => askAboutTag(L));
+    if (!asks.length) continue;
+    const where = asks[0];
+    if (asks.length > 1) {
+      F.push({ level: 'error', rule: 'ask-about-exit', line: asks[1].n, text: cleanInkText(asks[1].t),
+        note: `one #ask_about choice per knot or stitch (first on line ${where.n})` });
+    }
+    for (const L of asks) if (!/^\+/.test(L.t)) {
+      F.push({ level: 'error', rule: 'ask-about-exit', line: L.n, text: cleanInkText(L.t),
+        note: 'make the #ask_about choice sticky (`+`): it must stay after every ask' });
+    }
+    const ends = x => x.exit || /->\s*(?:END|DONE)\b/.test(x.t.replace(/(^|\s)\/\/.*$/, ''));
+    const leave = seg.some(L => /^\+/.test(L.t) && !/^(?:\+\s*)+(?:\(\w+\)\s*)?\{/.test(L.t) &&
+      (ends(L) || choiceBody(lines, lines.indexOf(L)).some(ends)));
+    if (!leave) {
+      F.push({ level: 'error', rule: 'ask-about-exit', line: where.n, text: cleanInkText(where.t),
+        note: 'a knot with #ask_about needs a sticky leave choice beside it, with no condition, that ends the chat (`+ [Goodbye #kind:leave #exit_conversation] -> END`)' });
     }
   }
 
@@ -1143,6 +1246,7 @@ export function scenarioInfo(erb) {
   const channels = {};
   const names = {};
   const homes = {};
+  const npcIds = {};
   const spRe = /"storyPath"\s*:\s*"([^"]+)"/g;
   let m;
   while ((m = spRe.exec(erb))) {
@@ -1169,6 +1273,8 @@ export function scenarioInfo(erb) {
       if (id) nm.push(id[1]);
     }
     names[basename(m[1])] = nm;
+    const ownId = [...before.matchAll(/"id"\s*:\s*"([^"]+)"/g)].pop();
+    if (ownId) npcIds[basename(m[1])] = ownId[1];
     // the contact's home knot (currentKnot, default start), nearest to the storyPath like npcType
     const bk = [...before.matchAll(/"currentKnot"\s*:\s*"(\w+)"/g)].pop();
     const ak = after.match(/"currentKnot"\s*:\s*"(\w+)"/);
@@ -1190,7 +1296,26 @@ export function scenarioInfo(erb) {
   while ((m = tm.exec(erb))) { const e = matchBracket(erb, m.index + m[0].length - 1); if (e > 0) push(m.index, e); }
   const sm = /"sendTimedMessage"\s*:\s*\{/g;
   while ((m = sm.exec(erb))) { const e = matchBracket(erb, m.index + m[0].length - 1); if (e > 0) push(m.index, e); }
-  return { channels, names, homes, texts };
+  // topic clues (ask-about-exit coverage): the suspects, and each contact's phone NPC
+  let topicClues = false;
+  const askNpcs = [];
+  const tcAt = erb.search(/"topicClues"\s*:\s*\{/);
+  if (tcAt >= 0) {
+    topicClues = true;
+    const ded = erb.lastIndexOf('"deduction"', tcAt);
+    const sus = erb.slice(ded >= 0 ? ded : 0).match(/"suspects"\s*:\s*\[([^\]]*)\]/);
+    if (sus) for (const q of sus[1].matchAll(/"([^"]+)"/g)) askNpcs.push(q[1]);
+    const open = erb.indexOf('{', tcAt + '"topicClues"'.length);
+    const end = matchBracket(erb, open);
+    const block = end > 0 ? erb.slice(open, end) : '';
+    const cm = block.match(/"contacts"\s*:\s*\{/);
+    if (cm) {
+      const co = cm.index + cm[0].length - 1;
+      const ce = matchBracket(block, co);
+      for (const q of block.slice(co, ce > 0 ? ce : block.length).matchAll(/"phone"\s*:\s*"([^"]+)"/g)) if (!askNpcs.includes(q[1])) askNpcs.push(q[1]);
+    }
+  }
+  return { channels, names, homes, texts, npcIds, topicClues, askNpcs };
 }
 
 export function lintTexts(texts, file = '') {
@@ -1237,6 +1362,14 @@ export function lintTargets(args) {
     Object.assign(names, info.names);
     Object.assign(homes, info.homes);
     const r = lintTexts(info.texts, sc);
+    if (info.topicClues) {
+      const inkByNpc = {};
+      for (const [json, id] of Object.entries(info.npcIds)) {
+        const ink = join(dirname(sc), 'ink', json.replace(/\.json$/, '.ink'));
+        if (existsSync(ink)) inkByNpc[id] = readFileSync(ink, 'utf8');
+      }
+      r.findings.push(...askAboutCoverage(info, inkByNpc));
+    }
     report.texts.push({ file: sc, ...r, count: info.texts.length });
   }
   for (const f of files) {

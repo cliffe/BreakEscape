@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Topic clues",
+  "description": "Test of clues by topic. Five suspects, three small rooms, and every source once: the case pack on the attack laptop, a door log and camera stills, a shelf that shows a dealt clue, a bag, a locker, a drawer, a cupboard and a computer to break into (at the keyboard or over a remote session), an errand that pays with a lock pick, asking in person and by phone, one question that needs the case pack, and a knock-out search to end.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 20,
+  "test_type": "topic_clues",
+  "test_objective": "Prove the deal at creation, every clue source earns only its own cells, asking costs a question once and replays free after a reload, a suspect asked about themselves answers, each break-in is used once, the phone asks like the person, the greyed question opens after the club post, and the knock-out search settles the case"
+}

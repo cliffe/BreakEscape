@@ -12,9 +12,18 @@ module BreakEscape
     include EarnedFacts
     include QuestEvidence
     include FoundMail # found-account mailboxes: withheld until the account is found
+    include TopicPostServe # clue rules: osint posts showing a dealt clue, served by GET /osint_texts (no-op without postTexts)
+    include FoundWifiKeys # found Wi-Fi keys: GET /capture_secrets wifiKeys, wifiCardsSeen merge
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
+    include DeductionOrigins # clue rules 4.1: how and where each clue was first earned (written by the earn points)
+    include TopicClueGlobals # clue rules 5.7: engine-set ink values of a topic-clue case (no-op without topicClues)
+    include TopicAsk # clue rules: POST deduction/ask, the heard list (no-op without topicClues)
+    include RelicQuests # relic quests: POST deduction/quest_ask and the relic hand-in (no-op without topicClues.relics)
+    include TopicBreakin # clue rules: POST deduction/breakin, one search per suspect (no-op without topicClues)
+    include TopicLogPick # clue rules v63: POST deduction/log_pick, one person per location log (no-op without topicClues)
     include DeductionQuests # personal quests slice 4: deduction/quest hand-ins (no-op without social.deduction.quests)
     include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
+    include TopicCaseScore # v63: end-of-case scoring and the early catch (no-op without topicClues.score / earlyCatch)
     include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include TideEvents # T5: tide events dealt per game and released by the tide (a no-op without a tideEvents block)
@@ -236,13 +245,15 @@ module BreakEscape
     # The fresh render for a new case failed; nothing was changed.
     class NewCaseRenderFailed < StandardError; end
 
-    # May Start over deal a new case here? Only a mission with role sets (DeductionDealer.role_sets?),
+    # May Start over deal a new case here? Only a mission with role sets (DeductionDealer.role_sets?) or clues by topic,
     # and never a finished game whose score a host owns (the /reset refusal, which Hacktivity's
     # Reset also keeps). The page asks this to offer the choice; the reset asks it again.
     def new_case_offered?
       return false if host_owns_score? && mission_completed?
 
-      BreakEscape::DeductionDealer.role_sets?(scenario_data)
+      # A topic-clue case offers it dealt or not (review R2, minor 1): a new deal that fails keeps the old game, so for a
+      # case whose deal failed at creation it costs nothing and is the only way out short of leaving.
+      BreakEscape::DeductionDealer.role_sets?(scenario_data) || BreakEscape::TopicClues.on?(scenario_data)
     end
 
     # player_state.runId is always renewed here: the page that asked is one that sends run ids, and
@@ -275,7 +286,7 @@ module BreakEscape
       begin
         forget_scenario_memos! # the fresh copy's preparation must not read the old one's memos
         self.scenario_data = nil
-        generate_scenario_data(carry: carry)
+        generate_scenario_data(carry: carry, strict_deal: true)
         stamp_format_version
         resolve_imported_globals
         keep_imported_globals!(old_data)
@@ -316,7 +327,7 @@ module BreakEscape
       @carried_step_ids @collect_reads_cache @declared_grants @deduction_truth @hard_access_capture_values
       @held_item_global_sources @key_pins_index @lock_referenced_object_ids @needs_npc_ids
       @npc_story_delta_rules @npc_story_scenario @reach_cache @scenario_room_ids @second_step_ids
-      @secret_sources @step_object_homes @usb_habit_stick_ids
+      @secret_sources @step_object_homes @usb_habit_stick_ids @wifi_psks @wifi_text_sources
     ].freeze
 
     def forget_scenario_memos!
@@ -3465,6 +3476,23 @@ module BreakEscape
 
     public :pinned_sprite, :player_sprite_for, :sprite_choice_problem, :sprite_choice_needed?, :carry_pinned_sprite_from
 
+    # A topic case's people whom the player has met carry their picture's source (`face`), since rooms' NPCs are
+    # stripped above and a reload would leave the casebook grey until each room loads. Someone not met gets none.
+    def add_met_faces!(filtered)
+      return unless BreakEscape::TopicClues.on?(scenario_data)
+
+      people = filtered.dig('social', 'people')
+      Array(people).each do |person|
+        next unless person.is_a?(Hash)
+
+        id = person['npcId'] || person['npc'] || person['id']
+        npc = npc_encountered?(id) && find_npc_in_scenario(id)
+        next unless npc
+
+        person['face'] = npc.slice('spriteSheet', 'spriteTalk', 'avatar')
+      end
+    end
+
     # Sprite sheet keys for every NPC with a world sprite (npcType person or both,
     # defaulting to 'hacker' as npc-sprites.js does) plus the scenario's player sprite.
     def character_sprite_keys
@@ -3915,9 +3943,13 @@ module BreakEscape
       withhold_unearned_facts!(filtered)
       # A found account's seeded mail ships only once the account is found (GET /found_mail otherwise)
       withhold_found_mail!(filtered)
+      # A postTexts post ships empty and marked; GET /osint_texts fills it at a reached workstation
+      withhold_topic_post_texts!(filtered)
       # P10-S1 (deduction plan §4.1): social.deduction ships only as its public view, unearned cells
       # and every tie to one are withheld. Returns at once without a case.
       apply_deduction_public_view!(filtered)
+      # Topic cases: the casebook's portraits don't wait for a room to load
+      add_met_faces!(filtered)
       # Doom bar (design section 3.7): `doom` ships as its public view only. Nothing without the block.
       apply_doom_public_view!(filtered)
       # T5 tide events: the whole block stays on the server (the deal, the marks, the pool). The browser learns an
@@ -7300,7 +7332,7 @@ module BreakEscape
       # after the already-completed branch so an honest re-post of a task the server has already
       # credited gets the idempotent "Already completed" rather than a hard block; a forge targets
       # a not-yet-completed task, so it never enters that branch and still hits the guard here.
-      if !trusted && server_completed_only_task_ids.include?(task_id.to_s)
+      if !trusted && (server_completed_only_task_ids.include?(task_id.to_s) || topic_score_task?(task_id))
         return { success: false, error: 'Task is server-completed only' }
       end
 
@@ -7463,7 +7495,7 @@ module BreakEscape
       # already-completed/skipped branch so an honest re-post of a credited task already completed by the server gets
       # the idempotent "Already completed"; a forge targets a not-yet-settled task and still hits
       # the guard here.
-      if !trusted && server_completed_only_task_ids.include?(task_id.to_s)
+      if !trusted && (server_completed_only_task_ids.include?(task_id.to_s) || topic_score_task?(task_id))
         return { success: false, error: 'Task is server-completed only' }
       end
 
@@ -9717,6 +9749,8 @@ module BreakEscape
       # accusation.searchBody: a settle running for an ending (below) may complete a task and land here again; the outer
       # call concludes once every member is settled
       return false if deduction_settling_before_end?
+      # topicClues.score: the finish's own ticks complete tasks and land here again; the outer call concludes
+      return false if topic_case_scoring?
 
       # The ending is withheld only for the technical work the scenario declares
       # in concludeRequires (the mandatory flag nodes from its dungeon graph).
@@ -9730,6 +9764,8 @@ module BreakEscape
       # before anything is counted. The gate is not read again: a settle can skip or complete tasks, and neither may
       # decide whether the mission ends.
       deduction_settle_before_end!
+      # topicClues.score: the verdict and ending ticks, once, now that every call is settled
+      score_topic_case!
 
       player_state[RUN_RESTARTED_KEY] = false
       if mission_concluded_at.nil?
@@ -10149,7 +10185,7 @@ module BreakEscape
       ids.each do |id|
         next if id == task['taskId'].to_s
         # a credited (server-completed-only) task is never skipped, trusted or not (skip_task! says so)
-        next if server_completed_only_task_ids.include?(id)
+        next if server_completed_only_task_ids.include?(id) || topic_score_task?(id)
 
         result = skip_task!(id, trusted: true)
         skipped << id if result[:success] && result[:status] == 'skipped' && !result.key?(:message)
@@ -10618,7 +10654,8 @@ module BreakEscape
     end
 
     # carry: only from rerender_for_new_case! (tooling markers of the copy it replaces).
-    def generate_scenario_data(carry: nil)
+    # strict_deal: a topic-clue deal that fails raises instead of leaving the case undealt (a new case keeps the old game).
+    def generate_scenario_data(carry: nil, strict_deal: false)
       # Only generate scenario data if it's not already set (e.g., in tests)
       return if self.scenario_data.present?
 
@@ -10663,6 +10700,9 @@ module BreakEscape
       # Personal quests (plan 3.4): a case with social.deduction.roleSets draws its cultists now, on the server, and
       # rewrites its cells, hearsay, documents and solution. Returns at once without roleSets.
       deal_deduction_case!(seed: DeductionDeal.new_seed)
+      # Clues by topic (ENGINE_PLAN_A.md 2.5): its own seed, drawn after the case's, so role-set deals are unchanged.
+      # Returns at once without social.deduction.topicClues.
+      deal_topic_clues!(seed: DeductionDeal.new_seed, strict: strict_deal)
       # T5 tide events: their own seed, drawn after the case's, so case deals are unchanged. No-op without the block.
       deal_tide_events!(seed: DeductionDeal.new_seed)
 
@@ -10817,6 +10857,7 @@ module BreakEscape
           self.player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
         end
         seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
+        seed_topic_opening! # clues by topic: the free first clue, only with topicClues and a deal
         seed_tide_events_state!(scenario_data) # T5: the run state from the saved deal, only with tideEvents and the bar
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
         seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
@@ -11125,6 +11166,7 @@ module BreakEscape
       # accusation.searchBody: only once the gate has passed (a refused conclude settles nobody), and before the score
       # is counted. The gate is not read again: the settle alone never decides the ending.
       deduction_settle_before_end!
+      score_topic_case! # topicClues.score: before the score is counted
 
       now = Time.current
       self.mission_concluded_at = now

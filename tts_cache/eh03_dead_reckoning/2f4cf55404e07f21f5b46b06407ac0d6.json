@@ -1,0 +1,13 @@
+{
+  "key": "2f4cf55404e07f21f5b46b06407ac0d6",
+  "npc": "beatrix",
+  "text": "I'm not complaining about the food. Luis would hear.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:13:40Z"
+}

@@ -162,6 +162,8 @@ const noop = () => {};
 const displayDashes = (s) => s, messageClockText = () => '9:41', ASSETS_PATH = '/break_escape/assets';
 const portraitFor = (n) => n, npcDmFields = () => ({}), onAccentColour = noop;
 class TTSManager {} class MusicController {} class ChatInfluence { constructor(opts) { this.opts = opts; } } class PhoneChatConversation {} class InkEngine {}
+const menuHasKinds = () => false, fillKindButton = () => {};
+const choicesNeedGate = () => false, gateContextFor = () => null, gateOf = () => null, applyGate = () => {}, showNudge = () => {};
 const hasHiddenChoicesBelow = noop, numberedChoiceText = (t) => t, createBottomPin = () => ({ destroy: noop, pin: noop }),
   escHtml = (s) => s;
 `;

@@ -31,6 +31,89 @@ function el(tag, className, text) {
     return node;
 }
 
+// The words of the PC desktop's "More below" strip (utils/more-below.js MORE_BELOW_TEXT; a test pins
+// them equal). Copied, not imported, so the many mail test harnesses need no new file.
+export const MAIL_MORE_BELOW_TEXT = 'More below';
+
+/**
+ * The desktop's "More below" strip for a mail pane that runs on past its foot (fix audit 3, 53/61/63/65).
+ * Plain: a strip held at the bottom of `box` (its last child, sticky). With opts.footer, the strip
+ * sits on the top edge of the box's sticky foot instead (the composer's Send bar), so it never
+ * lands on the buttons. It shows only while there is more below, and survives the box being
+ * cleared and redrawn. A tap scrolls the box on (utils/scroll-cue.js scrollOnWhenTapped, loaded
+ * lazily; a plain click handler stands in if it cannot load). The words come from CSS
+ * (attr(data-text)), so they are not part of the pane's text.
+ * @returns {{ cue: HTMLElement|null, update(): void, destroy(): void }}
+ */
+export function attachMoreBelow(box, opts = {}) {
+    if (!box?.appendChild || typeof document === 'undefined') return { cue: null, update() {}, destroy() {} };
+    const win = box.ownerDocument?.defaultView || globalThis;
+    const cue = el('div', opts.footer ? 'mail-more mail-more--tab' : 'mail-more');
+    cue.setAttribute('aria-hidden', 'true');
+    cue.dataset.text = MAIL_MORE_BELOW_TEXT;
+    cue.appendChild(el('span', 'mail-more-arrow'));
+    cue.hidden = true;
+    let destroyed = false;
+    // The composer's foot: the meter and Send bar together where they are pinned, else the Send bar.
+    const footOf = () => {
+        const foot = box.querySelector?.(':scope > .mail-compose-foot');
+        if (foot && win.getComputedStyle?.(foot).display !== 'contents') return foot;
+        return box.querySelector?.('.mail-compose-send-bar') || null;
+    };
+    const place = () => {
+        const host = opts.footer ? footOf() : box;
+        if (!host) { cue.remove?.(); return false; }
+        if (cue.parentNode !== host || (!opts.footer && box.lastChild !== cue)) host.appendChild(cue);
+        return true;
+    };
+    function update() {
+        if (destroyed) return;
+        if (!place()) return;
+        const below = box.scrollHeight - box.clientHeight - box.scrollTop;
+        const show = below > 2;
+        if (cue.hidden === show) cue.hidden = !show;
+    }
+    let frame = 0;
+    const later = () => {
+        if (frame || destroyed) return;
+        if (typeof win.requestAnimationFrame !== 'function') { update(); return; }
+        frame = win.requestAnimationFrame(() => { frame = 0; update(); });
+    };
+    box.addEventListener('scroll', later);
+    win.addEventListener?.('resize', later);
+    const resize = typeof win.ResizeObserver === 'function' ? new win.ResizeObserver(later) : null;
+    resize?.observe(box);
+    const mutations = typeof win.MutationObserver === 'function' ? new win.MutationObserver(later) : null;
+    mutations?.observe(box, { childList: true, subtree: true });
+    let detach = null;
+    const nudge = () => { box.scrollTop += Math.max(40, box.clientHeight - 32); };
+    import('../../utils/scroll-cue.js')
+        .then((m) => {
+            if (destroyed) return;
+            detach = m.scrollOnWhenTapped(box, cue, { coverPx: () => cue.offsetHeight || 0 });
+        })
+        .catch(() => {
+            if (destroyed) return;
+            cue.addEventListener('click', nudge);
+            detach = () => cue.removeEventListener('click', nudge);
+        });
+    update();
+    return {
+        cue,
+        update,
+        destroy() {
+            destroyed = true;
+            if (frame && typeof win.cancelAnimationFrame === 'function') win.cancelAnimationFrame(frame);
+            box.removeEventListener('scroll', later);
+            win.removeEventListener?.('resize', later);
+            resize?.disconnect();
+            mutations?.disconnect();
+            detach?.();
+            cue.remove?.();
+        }
+    };
+}
+
 function icon(name, alt = '') {
     const img = el('img', 'mail-icon');
     img.src = `${ICON}${name}.png`;
@@ -123,6 +206,8 @@ export class MailReader {
         this.readPane = el('div', 'mail-read-pane');
         this.root.append(this.listPane, this.readPane);
         parent.appendChild(this.root);
+        // "More below" on each pane that runs on (fix audit 3, 61/63); opts.noMoreBelow leaves them off.
+        this._more = this.opts.noMoreBelow ? [] : [attachMoreBelow(this.listPane), attachMoreBelow(this.readPane)];
         this.render();
     }
 
@@ -170,6 +255,7 @@ export class MailReader {
         this.root.dataset.folder = this.folder;
         this._renderList();
         this._renderPane();
+        this._more?.forEach((m) => m.update());
     }
 
     _renderList() {
@@ -337,7 +423,7 @@ export class MailReader {
             for (const a of attachments) {
                 const chip = el('span', 'mail-chip mail-chip-attachment');
                 const kind = ATTACH_ICONS.has(a.kind) ? a.kind : 'document';
-                chip.append(icon(`attach-${kind}`), el('span', 'mail-chip-label', a.label || a.kitId || 'Attachment'),
+                chip.append(icon(`attach-${kind}`), el('span', 'mail-chip-label', a.label || this._kitLabel(a.kitId) || a.kitId || 'Attachment'),
                     el('span', 'mail-sr-only', ` (${a.kind === 'executable' ? 'program' : kind} attachment)`));
                 chips.appendChild(chip);
             }
@@ -523,6 +609,18 @@ export class MailReader {
         return box;
     }
 
+    /**
+     * A payload-kit item's label, for an attachment saved before records carried one (56). Looks in
+     * opts.payloadKit, then the scenario's social.mailClient.payloadKit; null when not found.
+     */
+    _kitLabel(kitId) {
+        if (typeof kitId !== 'string' || !kitId) return null;
+        const scenario = this.opts.scenario || (typeof window !== 'undefined' ? window.gameScenario : null);
+        const kit = Array.isArray(this.opts.payloadKit) ? this.opts.payloadKit : scenario?.social?.mailClient?.payloadKit;
+        const item = Array.isArray(kit) ? kit.find((k) => k && k.id === kitId) : null;
+        return item && typeof item.label === 'string' && item.label ? item.label : null;
+    }
+
     _toggleDetails() {
         if (this.detailsOpen) { this._closeDetails(); this.render(); this._focusDetailsToggle(); return; }
         this.detailsOpen = true;
@@ -579,6 +677,8 @@ export class MailReader {
     }
 
     destroy() {
+        this._more?.forEach((m) => m.destroy());
+        this._more = [];
         this._closeDetails();
         this._destroyInfluenceBar();
         this.root.remove?.();

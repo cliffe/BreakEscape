@@ -13,10 +13,12 @@
 
 import PersonChatPortraits from './person-chat-portraits.js';
 import { displayDashes } from '../../utils/display-dashes.js';
+import { menuHasKinds, fillKindButton } from '../helpers/choice-kinds.js';
+import { choicesNeedGate, gateContextFor, gateOf, applyGate, showNudge, showAskLeft } from '../helpers/choice-gate.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { cameraViewFor, phonePortraitSize, PHONE_FRAME_PX } from './person-chat-camera.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
-import { MoreBelowTapGuard, scrollCaptionOn, forwardStripScroll, stripOverlapPx } from './more-below.js';
+import { MoreBelowTapGuard, scrollCaptionOn, forwardStripScroll, stripOverlapPx, hiddenBelowPx, MORE_LINE_PX } from './more-below.js';
 import { prefersReducedMotion } from '../../systems/sprite-breath.js';
 
 export const MORE_BELOW_TEXT = 'More below';
@@ -462,6 +464,7 @@ export default class PersonChatUI {
      */
     showDialogue(text, characterId = 'npc', preserveChoices = false, isNarrator = false, narratorCharacter = null) {
         this.currentSpeaker = characterId;
+        this.clearNoted();
 
         // An opening Narrator[none] keeps the scene shot; anything else brings the NPC in
         if (!(isNarrator && narratorCharacter === 'none')) {
@@ -565,6 +568,20 @@ export default class PersonChatUI {
         // "Continue" in tap-to-continue mode (set by PersonChatMinigame.setTextAdvanceMode)
         this.setContinueLabel(this.advanceLabel || 'Skip');
         this.setSkipAllVisible(true);
+    }
+
+    /** The "Noted as hearsay" row (ask-chat.js), under the answer and above the choices until the next line. */
+    showNoted(row) {
+        this.clearNoted();
+        const box = this.elements?.dialogueText?.parentNode;
+        if (!box?.parentNode) return;
+        box.after(row);
+        this._noted = row;
+    }
+
+    clearNoted() {
+        this._noted?.remove();
+        this._noted = null;
     }
 
     /**
@@ -725,8 +742,10 @@ export default class PersonChatUI {
         // A conversation that opens straight on choices still shows the NPC
         this.revealPortrait();
         
-        // Clear existing choices
+        // Clear existing choices; any render ends an open Ask about level (ask-chat.js reads the mark)
         this.elements.choicesContainer.innerHTML = '';
+        delete this.elements.choicesContainer.dataset.askMenu;
+        this._gates = [];
         
         if (!choices || choices.length === 0) {
             this.elements.choicesContainer.style.display = 'none';
@@ -740,6 +759,12 @@ export default class PersonChatUI {
         this.setSkipRowVisible(false);
         this.elements.choicesContainer.style.display = 'flex';
         
+        // A `#kind:<name>` tag inside a choice's brackets puts a kind icon beside it (choice-kinds.js);
+        // a menu with no tagged choice renders exactly as before
+        const withKinds = menuHasKinds(choices);
+        // `#ask_about` and `#needs:` choices are greyed or hidden (choice-gate.js); a menu with neither renders as before
+        const gateCtx = choicesNeedGate(choices) ? gateContextFor(this.npc?.id) : undefined;
+
         // Create button for each choice (up to 9 choices can have number shortcuts)
         choices.forEach((choice, idx) => {
             const choiceButton = document.createElement('button');
@@ -747,10 +772,13 @@ export default class PersonChatUI {
             choiceButton.dataset.index = idx;
             
             // Add number prefix for choices 1-9
-            if (idx < 9) {
-                choiceButton.textContent = `${idx + 1}. ${displayDashes(choice.text)}`;
-            } else {
-                choiceButton.textContent = displayDashes(choice.text);
+            const text = idx < 9 ? `${idx + 1}. ${displayDashes(choice.text)}` : displayDashes(choice.text);
+            if (withKinds) fillKindButton(choiceButton, text, choice.tags);
+            else choiceButton.textContent = text;
+            
+            if (gateCtx !== undefined) {
+                this._gates[idx] = gateOf(choice.tags, gateCtx);
+                applyGate(choiceButton, this._gates[idx]);
             }
             
             this.elements.choicesContainer.appendChild(choiceButton);
@@ -761,6 +789,22 @@ export default class PersonChatUI {
         console.log(`✅ Displayed ${choices.length} choices`);
     }
     
+    /** The gate of the choice at `i` in the last rendered menu: null, {askAbout}, {hidden} or {reason}. */
+    choiceGateAt(i) {
+        return (this._gates && this._gates[i]) || null;
+    }
+
+    /** One nudge line under the choices (a greyed choice's reason); '' removes it. Replaced, never stacked. */
+    showAskLeft(text) {
+        return showAskLeft(this.elements?.choicesContainer, text);
+    }
+
+    showChoiceNudge(text) {
+        const box = this.elements.choicesContainer;
+        if (!box) return null;
+        return showNudge(box, text);
+    }
+
     /**
      * Hide choices and restore continue button
      */
@@ -887,7 +931,8 @@ export default class PersonChatUI {
         const area = this.elements?.captionArea;
         const more = this.elements?.moreBelow;
         if (!area || !more) return false;
-        const below = (area.scrollHeight - area.clientHeight - area.scrollTop) > 2;
+        // Padding is not "more": only a whole line or more under the edge is
+        const below = hiddenBelowPx(area) >= MORE_LINE_PX;
         if (more.hidden === below) more.hidden = !below;
         return below;
     }

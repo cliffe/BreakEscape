@@ -27,6 +27,8 @@ export const PC_PORTRAIT_ASPECT = 10 / 16;
 
 /** The screen stops growing here, so a large window does not get a wall-sized monitor. */
 export const PC_SCREEN_MAX = Object.freeze({ width: 1120, height: 700 });
+/** The player's own laptop is a workspace, not a prop: on a big screen it takes more room. */
+export const PC_LAPTOP_SCREEN_MAX = Object.freeze({ width: 1600, height: 1000 });
 
 /** The smallest screen worth drawing, when the window has the room for it. */
 export const PC_SCREEN_MIN = Object.freeze({ width: 280, height: 200 });
@@ -279,8 +281,8 @@ export function pcMonitorMetrics(viewW, viewH, { postitHeight = 0, chinRoom = 0,
     width = Math.min(Math.max(width, PC_SCREEN_MIN.width), availW);
     let height = Math.min(Math.max(width / ratio, PC_SCREEN_MIN.height), availH);
     if (laptop) {
-        width = Math.min(availW, PC_SCREEN_MAX.width);
-        height = Math.min(availH, narrow ? availH : PC_SCREEN_MAX.height);
+        width = Math.min(availW, PC_LAPTOP_SCREEN_MAX.width);
+        height = Math.min(availH, narrow ? availH : PC_LAPTOP_SCREEN_MAX.height);
     }
     width = even(width);
     height = even(height);

@@ -1,0 +1,407 @@
+{
+  "scenario_brief": "Nothing is at stake in this test. A three-line opening chat ends by opening the casebook with its key already showing. Refer: Was in the back corridor and had the store-room key. Anyone you don't name is cleared.",
+  "show_scenario_brief": "on_resume",
+  "endGoal": "Nothing to solve. A test of the casebook's openKey option, opened by the opening chat's conversation_closed mapping.",
+  "startRoom": "desk_office",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Charon",
+      "style": "Plain, brisk.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "case-file",
+      "id": "ok_casebook",
+      "name": "Casebook",
+      "sprite": "casebook",
+      "takeable": true,
+      "minigameData": {
+        "mode": "deduction"
+      },
+      "observations": "Your casebook. The key for the case is at the top."
+    }
+  ],
+  "globalVariables": {
+    "ok_opening_done": false,
+    "ok_key_shown": false,
+    "deduction_closed": false,
+    "se_intel_ok_marlow_where": false,
+    "se_intel_ok_sethi_where": false,
+    "se_intel_ok_marlow_has": false,
+    "se_intel_ok_sethi_has": false,
+    "deduction_verdict_ok_marlow": "",
+    "deduction_outcome_ok_marlow": "",
+    "deduction_decidable_ok_marlow": false,
+    "deduction_verdict_ok_sethi": "",
+    "deduction_outcome_ok_sethi": "",
+    "deduction_decidable_ok_sethi": false
+  },
+  "objectives": [
+    {
+      "aimId": "ok_test",
+      "title": "Test the opening key",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "ok_look",
+          "title": "Read the key",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_ok_casebook_opened",
+      "on": "object_interacted",
+      "where": { "objectType": "case-file" },
+      "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "ok_look" } ]
+    }
+  ],
+  "rooms": {
+    "desk_office": {
+      "type": "room_office",
+      "door_sign": "Desk office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes",
+          "id": "ok_rota",
+          "name": "Corridor rota",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "takeable": false,
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "ok_marlow_where",
+                "ok_sethi_where"
+              ]
+            },
+            {
+              "type": "hint",
+              "display": "panel",
+              "message": "Corridor rota. Back corridor, seven o'clock: Jude Marlow. Front desk, hall, all evening: Ravi Sethi."
+            }
+          ],
+          "observations": "The corridor rota for last night."
+        },
+        {
+          "type": "notes",
+          "id": "ok_key_log",
+          "name": "Key log",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "takeable": false,
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "ok_marlow_has",
+                "ok_sethi_has"
+              ]
+            },
+            {
+              "type": "hint",
+              "display": "panel",
+              "message": "Key log. Store-room key: signed out by Ravi Sethi. Jude Marlow: work phone only, nothing signed out."
+            }
+          ],
+          "observations": "The key log for last night."
+        },
+        {
+          "type": "case-file",
+          "id": "ok_desk_file",
+          "name": "Case file",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "takeable": false,
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          },
+          "observations": "The case file. You can send the final call from here."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "ok_host",
+          "displayName": "Ines Calder",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "abena_asante",
+          "storyPath": "scenarios/test_opening_key/ink/ok_host.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff",
+          "timedConversation": {
+            "delay": 0,
+            "targetKnot": "start",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "ok_opening_done"
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "conversation_closed:ok_host",
+              "onceOnly": true,
+              "condition": "globalVars.ok_opening_done === true && !globalVars.ok_key_shown",
+              "setGlobal": {
+                "ok_key_shown": true
+              },
+              "completeTask": "ok_look",
+              "openMinigame": {
+                "type": "case-file",
+                "minigameData": {
+                  "mode": "deduction",
+                  "openKey": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "ok_marlow",
+          "displayName": "Jude Marlow",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 7
+          },
+          "spriteSheet": "chidi_okeke",
+          "storyPath": "scenarios/test_opening_key/ink/ok_staff.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff"
+        },
+        {
+          "id": "ok_sethi",
+          "displayName": "Ravi Sethi",
+          "npcType": "person",
+          "position": {
+            "x": 9,
+            "y": 6
+          },
+          "spriteSheet": "beatrix_lund",
+          "storyPath": "scenarios/test_opening_key/ink/ok_staff.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff"
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "ok_host",
+        "name": "Ines Calder",
+        "role": "Desk manager"
+      },
+      {
+        "id": "ok_marlow",
+        "name": "Jude Marlow",
+        "role": "Porter"
+      },
+      {
+        "id": "ok_sethi",
+        "name": "Ravi Sethi",
+        "role": "Clerk"
+      }
+    ],
+    "intelFacts": {
+      "ok_marlow_where": {
+        "text": "Jude Marlow walked the back corridor at seven.",
+        "label": "marlow where",
+        "subject": "ok_marlow",
+        "deduction": {
+          "suspect": "ok_marlow",
+          "clue": "clue_corridor",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ok_rota",
+              "place": "the corridor rota"
+            }
+          ]
+        }
+      },
+      "ok_sethi_where": {
+        "text": "Ravi Sethi was on the front desk in the hall all evening.",
+        "label": "sethi where",
+        "subject": "ok_sethi",
+        "deduction": {
+          "suspect": "ok_sethi",
+          "clue": "clue_hall",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ok_rota",
+              "place": "the corridor rota"
+            }
+          ]
+        }
+      },
+      "ok_marlow_has": {
+        "text": "Jude Marlow had only his work phone on him.",
+        "label": "marlow has",
+        "subject": "ok_marlow",
+        "deduction": {
+          "suspect": "ok_marlow",
+          "clue": "clue_phone",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ok_key_log",
+              "place": "the key log"
+            }
+          ]
+        }
+      },
+      "ok_sethi_has": {
+        "text": "Ravi Sethi signed out the store-room key last night.",
+        "label": "sethi has",
+        "subject": "ok_sethi",
+        "deduction": {
+          "suspect": "ok_sethi",
+          "clue": "clue_key",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ok_key_log",
+              "place": "the key log"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "The store room",
+      "verdictNoun": {
+        "guilty": "Refer",
+        "clear": "No action"
+      },
+      "suspects": [
+        "ok_marlow",
+        "ok_sethi"
+      ],
+      "boardView": "icons",
+      "slots": [
+        {
+          "id": "where",
+          "label": "Where they were",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-where",
+          "short": "Where"
+        },
+        {
+          "id": "has",
+          "label": "What they had",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-has",
+          "short": "Has"
+        }
+      ],
+      "clues": {
+        "clue_corridor": {
+          "slot": "where",
+          "label": "Back corridor",
+          "count": 1,
+          "icon": "corridor"
+        },
+        "clue_hall": {
+          "slot": "where",
+          "label": "Front hall",
+          "count": 1,
+          "icon": "hall"
+        },
+        "clue_key": {
+          "slot": "has",
+          "label": "Store-room key",
+          "count": 1,
+          "icon": "key"
+        },
+        "clue_phone": {
+          "slot": "has",
+          "label": "Work phone",
+          "count": 1,
+          "icon": "phone"
+        }
+      },
+      "profiles": [
+        {
+          "id": "refer",
+          "label": "Refer",
+          "text": "Was in the back corridor and had the store-room key.",
+          "rule": {
+            "all": [
+              {
+                "has": "clue_corridor"
+              },
+              {
+                "has": "clue_key"
+              }
+            ]
+          }
+        }
+      ],
+      "_why": "Test case: one room, so both suspects are decided early on purpose; the board only needs a key to show.",
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "closeRoute": "Send the final call from the case file on the desk.",
+      "solution": {
+        "ok_marlow": null,
+        "ok_sethi": null
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Nothing is at stake in this test.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": []
+      },
+      "allowEarly": [
+        "ok_marlow",
+        "ok_sethi"
+      ]
+    }
+  },
+  "disableAttacks": true
+}

@@ -1,0 +1,13 @@
+{
+  "key": "3c40c4c40a7ca4d1c77b6a56db96444d",
+  "npc": "beatrix",
+  "text": "Stand still, dear. You'll want to remember this.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:15:42Z"
+}

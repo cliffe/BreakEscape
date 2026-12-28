@@ -1,0 +1,9 @@
+{ "steps": [
+  {"note":"the phone Handler repeats the four signs at the top of the evidence list, six choices at most"},
+  {"talk":"handler","knot":"start","picks":["evidence"]},
+  {"choiceCount":6},
+  {"offered":["What were the four signs again?"]},
+  {"talk":"handler","knot":"key_again","picks":[]},
+  {"lines":{"*":2}},
+  {"offered":["Where do I look for evidence?"]}
+] }

@@ -8,7 +8,7 @@
 // its tray slot is hidden by the tray rule.
 
 import { buildSignInRows } from './signin-rows.js';
-import { earnedFootholds } from '../../systems/captures.js';
+import { earnedFootholds, knownWifiKeys } from '../../systems/captures.js';
 
 export const SEEN_GLOBAL = '__capture_log_seen';
 // One global per seen row (R3): the row key appended to this prefix, value true. This replaces the
@@ -62,6 +62,16 @@ function firstLine(text) {
     return isStr(text) ? text.split('\n')[0].trim() : '';
 }
 
+/**
+ * A row's line in the log: its first line without "Open it from the capture log.", since the
+ * player is in the log already (review fault d; the open session drops the same sentence, container-minigame.js openSessionObservations).
+ */
+export function rowLine(text) {
+    const line = firstLine(text);
+    const sentences = line.match(/[^.!?]+[.!?]*\s*/g) || [line];
+    return sentences.filter((s) => !/^\s*open (it|this|them) (from|in) the capture log\s*[.!?]*\s*$/i.test(s)).join('').trim();
+}
+
 /** Whether a filed item's click opens a view of contents (source 3). */
 function opensContents(d) {
     return Array.isArray(d.contents) || d.hasContents === true;
@@ -78,15 +88,17 @@ function opensContents(d) {
  * keyring: the no-screen GET /keyring answer { entries, captures, firstSeen?, foundVisible? }, or
  * null before the first answer (capture rows from the globals only, tags guessed).
  * secrets: GET /capture_secrets's map, or null. social: the scenario's social block.
+ * wifiKeys: the found Wi-Fi keys (captures.js cleanWifiKeys shape); by default the last answer held
+ * by captures.js knownWifiKeys, so the tray badge counts a found key's row as new too.
  */
-export function buildSections({ holder, items, globals, sessionsSource = null, keyring = null, secrets = null, secretsState = null, social = {} }) {
+export function buildSections({ holder, items, globals, sessionsSource = null, keyring = null, secrets = null, secretsState = null, social = {}, wifiKeys = null }) {
     const hd = dataOf(holder);
     const holds = isObj(hd.holds) ? hd.holds : {};
     const out = { signins: [], hashes: [], captures: [], sessions: [], findings: [] };
 
     if (holds.captures === true) {
         const rows = buildSignInRows({ captures: isObj(globals?.se_captures) ? globals.se_captures : {}, secrets, secretsState, keyring, social,
-            linkNames: linkNames(items), earned: earnedFootholds(social, globals) });
+            linkNames: linkNames(items), earned: earnedFootholds(social, globals), wifiKeys: wifiKeys ?? knownWifiKeys() });
         // hash records get a section of their own: a hash is not a sign-in (R1-C15)
         out.signins = rows.signins.filter((r) => r.group !== 'hash');
         out.hashes = rows.signins.filter((r) => r.group === 'hash');
@@ -101,10 +113,10 @@ export function buildSections({ holder, items, globals, sessionsSource = null, k
         const d = dataOf(item);
         const key = `item:${d.id}`;
         if (d.type === 'network_link') {
-            links.push({ key, kind: 'link', item, name: d.name || 'Network link', line: firstLine(d.observations),
+            links.push({ key, kind: 'link', item, name: d.name || 'Network link', line: rowLine(d.observations),
                 footholdId: d.footholdId || null });
         } else if (opensContents(d)) {
-            views.push({ key, kind: 'view', item, name: d.name || 'Session', line: firstLine(d.observations) });
+            views.push({ key, kind: 'view', item, name: d.name || 'Session', line: rowLine(d.observations) });
         } else {
             out.findings.push({ key, kind: 'finding', item, name: d.name || 'Finding' });
         }

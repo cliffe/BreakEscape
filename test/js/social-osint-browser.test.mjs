@@ -1212,3 +1212,51 @@ test('pinHints off: a no-fact note keeps the plain tick line (no unpinned stylin
     assert.ok(!fb.classList.contains('is-unpinned'));
     assert.match(fb.querySelector('img, svg, .ob-icon')?.outerHTML || '', /mark-tick/);
 });
+
+test('a lookup brings its results to the top of the page when they are not all in view, clear of the tutorial strip', () => {
+    const rect = (top, height) => ({ left: 0, right: 600, width: 600, top, height, bottom: top + height });
+    const proto = window.HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    let main = null;
+    let resultsAt = 500;   // in page coordinates: below a 60..360 page
+    let stripAt = null;
+    proto.getBoundingClientRect = function () {
+        if (this.classList.contains('ob-main')) return rect(60, 300);
+        if (this.classList.contains('ob-results')) return rect(resultsAt - (main?.scrollTop || 0), 100);
+        if (this.classList.contains('tutorial-panel')) return rect(stripAt, 56);
+        return real.call(this);
+    };
+    Object.defineProperty(window, 'innerHeight', { value: 375, configurable: true });
+    try {
+        const run = () => {
+            setGlobals();
+            const s = open({ social });
+            if (stripAt !== null) {
+                const o = document.body.appendChild(document.createElement('div'));
+                o.className = 'tutorial-overlay tutorial-over-minigame';
+                o.appendChild(document.createElement('div')).className = 'tutorial-panel';
+            }
+            main = s.main;
+            let at = 0;
+            Object.defineProperty(main, 'scrollTop', { get: () => at, set: (v) => { at = v; }, configurable: true });
+            s._toolId = 'hunter';
+            s._renderMain = () => {
+                main.innerHTML = '<section class="ob-results"></section>';
+            };
+            s._renderMain();
+            s._revealResults();
+            return resultsAt - at;
+        };
+        assert.equal(run(), 60, 'below the page: to its top');
+        resultsAt = 100;
+        assert.equal(run(), 100, 'all in view: not moved');
+        resultsAt = 500; stripAt = 4;   // strip 4..60 at the top
+        assert.equal(run(), 60);
+        stripAt = 30;   // 30..86 covers the head of the page
+        assert.equal(run(), 86, 'under the strip at the top');
+        resultsAt = 280; stripAt = 315;   // a strip at the foot covers 315..371
+        assert.equal(run(), 60, 'under the strip at the foot: moved up');
+    } finally {
+        proto.getBoundingClientRect = real;
+    }
+});

@@ -71,7 +71,9 @@ function setup({ runtime = true, npcId = 'npc_a' } = {}) {
         doQuest: async (...a) => { calls.push(['doQuest:start', ...a]); await Promise.resolve(); calls.push(['doQuest:end']); return rt.questAnswer; },
         questAnswer: { ok: true },
         reportIn: async () => { calls.push(['reportIn:start']); await Promise.resolve(); calls.push(['reportIn:end']); return rt.reportAnswer; },
-        reportAnswer: { ok: true }
+        reportAnswer: { ok: true },
+        questAsk: async (...a) => { calls.push(['questAsk:start', ...a]); await Promise.resolve(); calls.push(['questAsk:end']); return rt.askAnswer; },
+        askAnswer: { ok: true }
     };
     globalThis.window = {
         gameScenario: SCENARIO,
@@ -329,6 +331,47 @@ test('a #quest with no board to run it writes pq_<s>_refused = ignored, so the i
     const results = await run(['quest:s3']);
     assert.notEqual(results[0].success, true);
     assert.equal(window.gameState.globalVariables.pq_s3_refused, 'ignored');
+});
+
+// Relic quests: #quest_ask:<suspect> is awaited so the next ink line sees the server's pq_<s>_wants.
+test('#quest_ask:<s> is awaited and calls questAsk; a bare #quest_ask names options.npcId; it never calls doQuest', async () => {
+    const { calls } = setup();
+    const results = await run(['quest_ask:s3']);
+    assert.deepEqual(calls.map(c => c[0]), ['questAsk:start', 'questAsk:end'], 'finished before run() resolved');
+    assert.deepEqual(calls[0], ['questAsk:start', 's3']);
+    assert.equal(results[0].success, true);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, '');
+    calls.length = 0;
+    await run(['quest_ask'], { npcId: 'npc_b' });
+    assert.deepEqual(calls[0], ['questAsk:start', 'npc_b']);
+});
+
+test('a refused or offline #quest_ask writes the reason to pq_<s>_refused; with no board it is ignored', async () => {
+    setup();
+    window.deductionRuntime.askAnswer = { ok: false, reason: 'out_of_reach' };
+    const results = await run(['quest_ask:s3']);
+    assert.equal(results[0].success, false);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, 'out_of_reach');
+    window.deductionRuntime.askAnswer = { ok: false };
+    await run(['quest_ask:s3']);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, 'request');
+    setup({ runtime: false });
+    const none = await run(['quest_ask:s3']);
+    assert.notEqual(none[0].success, true);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, 'ignored');
+});
+
+test('isVerdictTag matches #quest_ask: so the next line waits for pq_<s>_wants', () => {
+    assert.equal(isVerdictTag('quest_ask:ded_pq_ross'), true);
+    assert.equal(isVerdictTag('quest_ask'), true, 'a bare #quest_ask waits too');
+    assert.equal(isVerdictTag(' quest_ask '), true);
+    assert.equal(isVerdictTag('quest_asked:x'), false);
+});
+
+test('isVerdictTag matches a bare #quest, so the line after it sees pq_<s>_handed', () => {
+    assert.equal(isVerdictTag('quest'), true);
+    assert.equal(isVerdictTag(' quest '), true);
+    assert.equal(isVerdictTag('quests:x'), false);
 });
 
 test('isVerdictTag matches #quest: so the ink waits for the answer like a verdict', () => {

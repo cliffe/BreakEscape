@@ -1,0 +1,13 @@
+{
+  "key": "b0a7f8d682e880a0ca13e17a810f0c60",
+  "npc": "conor",
+  "text": "There's a junction box that trips.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:08:11Z"
+}

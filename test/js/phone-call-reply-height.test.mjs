@@ -82,8 +82,8 @@ check('js: nothing set outside a call', () => {
 check('js: drawing the replies sets it and clearing them removes it (real addChoices, clearChoices)', () => {
     const t = setup();
     const doc = t.$('v').ownerDocument;
-    const methods = new Function('document', 'getComputedStyle', 'displayDashes', 'numberedChoiceText',
-        `return { ${lift('addChoices')}, ${lift('clearChoices')} };`)(doc, el => doc.defaultView.getComputedStyle(el), s => s, s => s);
+    const methods = new Function('document', 'getComputedStyle', 'displayDashes', 'numberedChoiceText', 'menuHasKinds', 'fillKindButton', 'choicesNeedGate', 'gateOf',
+        `return { ${lift('addChoices')}, ${lift('clearChoices')} };`)(doc, el => doc.defaultView.getComputedStyle(el), s => s, s => s, () => false, () => {}, () => false, () => null);
     Object.assign(t.ui, methods, { syncPanelButtons() {}, updateChoicesScrollCue() {}, syncSkipHint() {} });
     t.ui.addChoices([{ text: 'one' }, { text: 'two' }, { text: 'three' }]);
     assert.equal(t.value(), '49px');

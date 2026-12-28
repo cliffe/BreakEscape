@@ -9,7 +9,7 @@ import { chooseBootRoom, visitedRoomsForBoot } from './ko-respawn.js';
 import { minigameBlocksAttacks, startWakeGrace } from '../systems/npc-attack-guard.js';
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
-import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
+import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange, restoreWifiCardsSeen } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet, roomIdOfTarget } from '../systems/interaction-walls.js';
 import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone, personAgainst } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides, npcTalkMute, freshCardPick } from '../systems/interaction-reach.js';
@@ -54,6 +54,7 @@ import { installFriendfacePhones } from '../systems/friendface-phone.js'; // q35
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { installSocialFeed } from '../systems/social-feed.js'; // Access slice 9.2 C (8.3): revealed posts in place before the browser can open
 import { getTutorialManager, openingScreenUp } from '../systems/tutorial-manager.js';
+import tutorialCasebook from '../systems/tutorial-casebook.js';  // the scenario's casebook steps (sets window.tutorialCasebook)
 import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, DOOR_INTERACTION_RANGE, INTERACTION_RANGE, ARRIVAL_THRESHOLD } from '../utils/constants.js';
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
@@ -1248,6 +1249,7 @@ export function preload() {
     this.load.image('doctors_bag1', 'objects/doctors_bag1.png');
     this.load.image('bp_monitor1', 'objects/bp_monitor1.png');
     this.load.image('sanitiser_bottle1', 'objects/sanitiser_bottle1.png');
+    this.load.image('eh_hip_flask', 'objects/eh_hip_flask.png');
     this.load.image('eye_chart1', 'objects/eye_chart1.png');
     this.load.image('kitchen_counter_sink1', 'objects/kitchen_counter_sink1.png');
     this.load.image('undercounter_fridge1', 'objects/undercounter_fridge1.png');
@@ -1827,6 +1829,23 @@ export function preload() {
     this.load.image('eh_lodge_long_table', 'objects/eh_lodge_long_table.png'); // A8
     this.load.image('eh_lodge_wide_table', 'objects/eh_lodge_wide_table.png'); // A8
     this.load.image('eh_lodge_coat_rack', 'objects/eh_lodge_coat_rack.png'); // A8
+    // Sea relics for personal quests, and the containers that hold people's belongings (room and inventory)
+    this.load.image('eh_coat_closed', 'objects/eh_coat_closed.png');
+    this.load.image('eh_coat_open', 'objects/eh_coat_open.png');
+    this.load.image('eh_locker_closed', 'objects/eh_locker_closed.png');
+    this.load.image('eh_locker_open', 'objects/eh_locker_open.png');
+    this.load.image('eh_satchel_closed', 'objects/eh_satchel_closed.png');
+    this.load.image('eh_satchel_open', 'objects/eh_satchel_open.png');
+    this.load.image('eh_sea_chest_closed', 'objects/eh_sea_chest_closed.png');
+    this.load.image('eh_sea_chest_open', 'objects/eh_sea_chest_open.png');
+    this.load.image('relic_amphora', 'objects/relic_amphora.png');
+    this.load.image('relic_bell', 'objects/relic_bell.png');
+    this.load.image('relic_bottle_ship', 'objects/relic_bottle_ship.png');
+    this.load.image('relic_chart', 'objects/relic_chart.png');
+    this.load.image('relic_concertina', 'objects/relic_concertina.png');
+    this.load.image('relic_helmet', 'objects/relic_helmet.png');
+    this.load.image('relic_lighthouse', 'objects/relic_lighthouse.png');
+    this.load.image('relic_village', 'objects/relic_village.png');
     this.load.image('eh_lodge_coat_rack_b', 'objects/eh_lodge_coat_rack_b.png'); // A8
     this.load.image('eh_lodge_portrait', 'objects/eh_lodge_portrait.png'); // A8
     this.load.image('eh_lodge_pew', 'objects/eh_lodge_pew.png'); // A6
@@ -2216,6 +2235,8 @@ export async function create() {
         console.log(`📝 Restored ${gameScenario.savedNotes.length} note(s) from server`);
     }
 
+    restoreWifiCardsSeen(gameScenario.savedWifiCardsSeen);
+
     // Restore lifted fingerprints (best per owner) so the reader has them after a reload.
     window.restoreBiometricSamples?.(gameScenario.savedBiometricSamples);
 
@@ -2314,6 +2335,12 @@ export async function create() {
     try {
         const doomBar = installDoomBar({ scenario: gameScenario, dispatcher: window.eventDispatcher });
         if (doomBar) import('../ui/doom-bar-ui.js').then((m) => m.installDoomBarUI()).catch(() => {});
+        // Seen fight (systems/fight-witness.js): only for a scenario whose doom block has `witness`.
+        // Any earlier watcher goes first, so it cannot outlive the scenario that installed it.
+        window.fightWitness?.uninstall?.();
+        if (doomBar && gameScenario?.doom?.witness) {
+            import('../systems/fight-witness.js').then((m) => m.installFightWitness()).catch(e => console.warn('fight witness failed', e));
+        }
     } catch (error) {
         console.error('Failed to install the doom bar:', error);
     }
@@ -2400,6 +2427,10 @@ export async function create() {
     // The revolver (systems/player-gun.js): only for a scenario whose case declares social.deduction.shot
     if (window.gameScenario?.social?.deduction?.shot) {
         import('../systems/player-gun.js').then(m => m.installPlayerGun(this, { facePlayerToward, stopClickToMove })).catch(e => console.warn('player gun failed', e));
+    }
+    // The Cthulhu fight (systems/cthulhu-fight.js): only for a scenario with a top-level cthulhuFight block
+    if (window.gameScenario?.cthulhuFight) {
+        import('../systems/cthulhu-fight.js').then(m => m.installCthulhuFight(this)).catch(e => console.warn('cthulhu fight failed', e));
     }
     installBehindWallFade(this);
 
@@ -3436,9 +3467,30 @@ async function checkAndShowTutorial() {
     if (!shouldShowTutorialPrompt(window.breakEscapeConfig, window.gameScenario)) return;
 
     const tutorialManager = getTutorialManager();
+    const isBlocked = (capped) => openingScreenUp(window, { ignoreFlags: capped });
 
+    // The scenario's casebook steps (tutorial.casebook; null without one). Their tracker watches
+    // from now, so an opening chat that ends on the casebook and its key has done those two steps.
+    const casebookCfg = tutorialCasebook.casebookConfig(window.gameScenario);
+    if (casebookCfg) tutorialCasebook.startTracker(window, casebookCfg);
+    const basicsSettled = tutorialManager.hasCompletedTutorial() || tutorialManager.hasDeclinedTutorial();
+    const plan = tutorialCasebook.planRun(window, casebookCfg, basicsSettled);
+
+    if (plan === 'resume') {
+        // Under way when the page went: carry on with no prompt, once the opening screens are clear
+        await tutorialManager.waitUntilClear(isBlocked);
+        if (!tutorialManager.active) tutorialManager.start(() => {}, { casebookOnly: basicsSettled });
+        return;
+    }
+    if (plan === 'prompt') {
+        // The basics are settled (perhaps in another game): ask about the casebook steps alone, once a game
+        const wantsCasebook = await tutorialManager.showTutorialPrompt({ delayMs: 1000, isBlocked, words: casebookCfg.prompt });
+        if (wantsCasebook) tutorialManager.start(() => {}, { casebookOnly: true });
+        else tutorialCasebook.markDeclined(window);
+        return;
+    }
     // Don't show tutorial if already completed or declined
-    if (tutorialManager.hasCompletedTutorial() || tutorialManager.hasDeclinedTutorial()) {
+    if (plan === 'none' || basicsSettled) {
         return;
     }
 
@@ -3447,6 +3499,8 @@ async function checkAndShowTutorial() {
     // prompt counts as open from now, so sight challenges hold through the wait too
     // (npc-sight-challenge.js).
     const wantsTutorial = await tutorialManager.showTutorialPrompt({ delayMs: 1000, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }) });
+    // "No" to the whole tutorial is "no" to the casebook steps as well
+    if (!wantsTutorial && casebookCfg) tutorialCasebook.markDeclined(window);
 
     if (wantsTutorial) {
         // Start the tutorial

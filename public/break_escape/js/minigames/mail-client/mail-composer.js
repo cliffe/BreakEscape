@@ -27,6 +27,8 @@ const PARTS = ['from', 'greeting', 'pretext', 'ask'];
 const ATTACHMENT_KINDS = new Set(['spreadsheet', 'document', 'pdf', 'archive', 'image', 'executable']);
 const NAME_SUFFIXES = ['_first', '_short', '_formal', '_full'];
 const SE_INTEL_PREFIX = 'se_intel_';
+/** An empty blank's line when the host names no research screens (51; BE0 27 Dec). */
+export const NO_EVIDENCE_TEXT = "You haven't found the evidence for this yet.";
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -210,6 +212,11 @@ export function isAddressValue(text) {
     return !!m && m.index === 0 && m[0].length === t.length;
 }
 
+/** A phone or a short window: the sizes where the mail's layout rules differ (mail-client-minigame.css). */
+export function smallWindow(win = typeof window !== 'undefined' ? window : null) {
+    return win?.matchMedia?.('(max-width: 1000px), (max-height: 500px)')?.matches === true;
+}
+
 /**
  * MI3: a short, key-order-free signature of a saved landing-page record (choices and score), so a
  * removal marker can tell the page it was made against from a page rebuilt since. Saved records
@@ -312,9 +319,15 @@ export class MailComposer {
         // "Send as" changed mid-draft: keep what is still valid for the new account (R19 F19-1).
         // The draft being carried wins over an older unsent one the new account holds (lab R20
         // F20-3); the client passes none when the learner had not touched the form.
+        // A carried draft stays its first account's until the learner edits it here (55): switching
+        // back untouched reopens that account's own draft, and a send clears both.
         this.carryNotice = '';
         this.edited = false;
-        if (isObject(opts.carryDraft)) this._carryOver(opts.carryDraft);
+        this.carriedFrom = null;
+        if (isObject(opts.carryDraft)) {
+            this.carriedFrom = isStr(opts.carriedFrom) ? opts.carriedFrom : null;
+            this._carryOver(opts.carryDraft);
+        }
         this.render();
         this._startInk();
     }
@@ -323,11 +336,24 @@ export class MailComposer {
      * Carry a draft over from another account. A part is kept when the new account offers the
      * same option; otherwise it takes this account's default (or stays unchosen) and is named in
      * a one-line notice. Only the recipient, From, greeting, pretext, ask and subject can differ.
+     * A part the carried draft lacks or cannot use here falls back to this account's own unsent
+     * draft when that still fits (55), so a round trip through another account loses nothing.
+     * The carry itself is not an edit: nothing is saved until the learner changes something.
      */
     _carryOver(prev) {
         const cleared = [];
-        const contact = this.contacts.find((c) => c && c.id === prev.contactId)
+        const filled = [];   // parts taken from this account's earlier draft, to be named (m2)
+        const own = this._draftRestored || isObject(this.opts.draft) ? {
+            contactId: this.contactId, to: this.toAddress, choice: { ...this.choice },
+            slots: { ...this.slots }, subject: this._subjectId
+        } : null;
+        let contact = this.contacts.find((c) => c && c.id === prev.contactId)
             || this.contacts.find((c) => c && isStr(prev.to) && arr(c.addresses).includes(prev.to));
+        let ownContact = false;
+        if (!contact && own && isStr(own.contactId)) {
+            contact = this.contacts.find((c) => c && c.id === own.contactId) || null;
+            ownContact = !!contact;
+        }
         // Start clean for whichever recipient this account has, then lay the old choices on top.
         this.contactId = null;
         this._draftRestored = false;
@@ -337,7 +363,9 @@ export class MailComposer {
         this._subjectId = null;
         if (contact) {
             this.selectContact(contact.id, false);
-            if (arr(contact.addresses).includes(prev.to)) this.toAddress = prev.to;
+            const to = ownContact ? own.to : prev.to;
+            if (arr(contact.addresses).includes(to)) this.toAddress = to;
+            if (ownContact && (isStr(prev.contactId) || isStr(prev.to))) filled.push('To');
         } else {
             this._selectDefaultContact();
             if (isStr(prev.contactId) || isStr(prev.to)) cleared.push('To');
@@ -347,28 +375,35 @@ export class MailComposer {
             const was = isObject(prev.templates) ? prev.templates : {};
             for (const part of PARTS) {
                 const id = was[part];
-                if (!isStr(id)) continue;
-                if (this.templateSet(part).includes(id)) {
-                    this.choice[part] = id;
-                    const tpl = templateOf(this.templates, id);
+                const fits = isStr(id) && this.templateSet(part).includes(id);
+                const ownId = own && own.choice[part];
+                const src = fits ? { id, slots: prev.slots }
+                    : (isStr(ownId) && this.templateSet(part).includes(ownId) ? { id: ownId, slots: own.slots } : null);
+                if (src) {
+                    // A hidden From is never named: the account sends as itself.
+                    if (!fits && !(part === 'from' && this.fromForced)) filled.push(names[part]);
+                    this.choice[part] = src.id;
+                    const tpl = templateOf(this.templates, src.id);
                     for (const sl of arr(tpl && tpl.slots)) {
-                        if (isObject(prev.slots) && isStr(prev.slots[sl.id])) this.slots[sl.id] = prev.slots[sl.id];
+                        if (isObject(src.slots) && isStr(src.slots[sl.id])) this.slots[sl.id] = src.slots[sl.id];
                     }
-                } else if (this.choice[part] !== id) {
+                } else if (isStr(id) && this.choice[part] !== id) {
                     cleared.push(names[part]);
                 }
             }
-            if (isStr(prev.subject)) {
-                if (this.visibleSubjects().some((x) => x.id === prev.subject)) this._subjectId = prev.subject;
-                else cleared.push('subject');
-            }
+            const subjectFits = (id) => isStr(id) && this.visibleSubjects().some((x) => x.id === id);
+            if (subjectFits(prev.subject)) this._subjectId = prev.subject;
+            else if (own && subjectFits(own.subject)) { this._subjectId = own.subject; filled.push('subject'); }
+            else if (isStr(prev.subject)) cleared.push('subject');
         }
         if (isStr(prev.attachment)) this.attachment = prev.attachment;
         if (isStr(prev.link)) this.link = prev.link;
         else this._restoreLinkOff(prev.link);
         if (isStr(prev.freeText)) this.freeText = prev.freeText;
-        this._emitChange();
-        if (cleared.length) this.carryNotice = `Cleared for this account: ${cleared.join(', ')}.`;
+        this.carryNotice = [
+            cleared.length ? `Cleared for this account: ${cleared.join(', ')}.` : '',
+            filled.length ? `Filled in from this account's earlier draft: ${filled.join(', ')}.` : ''
+        ].filter(Boolean).join(' ');
     }
 
     // ── state ──────────────────────────────────────────────────────────────
@@ -562,6 +597,8 @@ export class MailComposer {
         if (plan && plan.ok) { ink.index = index; ink.plan = plan; ink.error = ''; }
         else { ink.index = null; ink.plan = null; ink.error = plan && plan.reason === 'forward-missing' ? L.forwardMissing : L.unavailable; }
         this.render();
+        // Show the filled message from the top, To and From first (67).
+        if (this.root) this.root.scrollTop = 0;
     }
 
     /** Back from a filled message to the list of suggestions. */
@@ -601,7 +638,9 @@ export class MailComposer {
         wrap.appendChild(fromRow);
         const plan = ink.plan;
         if (plan) {
-            if (plan.subject !== undefined) {
+            // An empty subject draws no row: an empty "Subject" over the chosen line read as if the
+            // line were the subject (fix audit 3, 67). The line is labelled as the message instead.
+            if (isStr(plan.subject)) {
                 const row = el('div', 'mail-compose-row');
                 row.append(el('span', 'mail-compose-label', L.subject), el('span', 'mail-compose-value mail-ink-subject', plan.subject || ''));
                 wrap.appendChild(row);
@@ -614,7 +653,9 @@ export class MailComposer {
                 row.appendChild(chips);
                 wrap.appendChild(row);
             }
-            wrap.appendChild(el('div', 'mail-ink-body', plan.body || ''));
+            const msgRow = el('div', 'mail-compose-row mail-ink-message-row');
+            msgRow.append(el('span', 'mail-compose-label', L.message || 'Message'), el('div', 'mail-ink-body', plan.body || ''));
+            wrap.appendChild(msgRow);
         } else if (ink.state === 'loading') {
             wrap.appendChild(el('p', 'mail-compose-note', L.loading));
         } else if (ink.state === 'waiting') {
@@ -808,10 +849,15 @@ export class MailComposer {
         if (changed) this._emitChange();
     }
 
-    /** Every slot across the chosen templates, as [{ part, slot }]. */
+    /**
+     * Every slot across the chosen templates, as [{ part, slot }]. A From forced to an account
+     * that cannot spoof is the account itself (the judge and the sent mail both ignore its
+     * blanks), and its row is hidden, so its blanks are not counted (fix audit 3, 50).
+     */
     activeSlots() {
         const out = [];
         for (const part of PARTS) {
+            if (part === 'from' && this.fromForced) continue;
             const tpl = templateOf(this.templates, this.choice[part]);
             for (const s of arr(tpl && tpl.slots)) out.push({ part, slot: s });
         }
@@ -955,7 +1001,7 @@ export class MailComposer {
         const fromTpl = templateOf(this.templates, this.choice.from);
         const fs = fromSlots(fromTpl);
         let headerFrom;
-        if (!fromTpl || !fs.name) {
+        if (!fromTpl || !fs.name || this.fromForced) {
             headerFrom = { account: true };
         } else {
             headerFrom = {
@@ -968,6 +1014,21 @@ export class MailComposer {
         // page record before judging. linkText comes from the page the kit names.
         const linkKit = isStr(this.link) ? this.payloadKit.find((k) => k && k.id === this.link && k.kind === 'link') : null;
         const linkPage = linkKit ? this._pageOf(linkKit) : null;
+        const templates = { ...this.choice };
+        const slots = { ...this.slots };
+        if (this.fromForced) {
+            // The account sends as its plain self: no hidden sender wording, so none of its
+            // blanks or tells go out (or show on the meter).
+            const own = templateOf(this.templates, 'from_own');
+            templates.from = own && !arr(own.slots).length ? 'from_own' : null;
+            const kept = ['greeting', 'pretext', 'ask']
+                .flatMap((part) => arr(templateOf(this.templates, this.choice[part])?.slots).map((x) => x.id));
+            for (const id of Object.keys(this.templates)) {
+                const tpl = templateOf(this.templates, id);
+                if (tpl?.part !== 'from') continue;
+                for (const x of arr(tpl.slots)) if (!kept.includes(x.id)) delete slots[x.id];
+            }
+        }
         return {
             fromAccount: this.account ? this.account.id : null,
             to: this.toAddress || '',
@@ -976,8 +1037,8 @@ export class MailComposer {
                 : (this.contact && isStr(this.contact.targetId) ? this.contact.targetId : null),
             subject: this.subjectId || null,
             headerFrom,
-            templates: { ...this.choice },
-            slots: { ...this.slots },
+            templates,
+            slots,
             attachment: kit ? kit.id : null,
             attachmentKind: kit ? kit.kind : null,
             link: linkKit ? linkKit.id : null,
@@ -1003,7 +1064,8 @@ export class MailComposer {
         if (!target) {
             // A non-target contact can be written to but is never judged (01 §2 To).
             this.gate = { ok: !!this.contactId, reason: this.contactId ? null : 'no-recipient',
-                line: this.contactId ? '' : (this.contacts.length ? 'Pick someone to write to.' : (typeof this.opts.onBackToResearch === 'function' ? 'Nobody is noted yet. Find who to write to in your research first.' : 'Nobody is noted yet.')) };
+                // With nobody noted, the To row already carries the one message (59): no second line here.
+                line: this.contactId || !this.contacts.length ? '' : 'Pick someone to write to.' };
             return this.gate;
         }
         // The pretext is chosen deliberately: block Send until the player picks one, so a
@@ -1293,16 +1355,22 @@ export class MailComposer {
         const id = 'mail-compose-to';
         const label = el('label', 'mail-compose-label', 'To');
         label.htmlFor = id;
+        if (!this.contacts.length) {
+            // Nobody noted (59): plain text, not a drop-down that looks usable, and the only message
+            // about it. A scenario may say what to note (mailClient.emptyToText); else the host's
+            // contactWhere names where people are found (the Browser), else a neutral line.
+            const custom = typeof this.opts.emptyToText === 'string' ? this.opts.emptyToText.trim() : '';
+            const where = typeof this.opts.contactWhere === 'string' ? this.opts.contactWhere.trim() : '';
+            const research = typeof this.opts.onBackToResearch === 'function' ? 'Find who to write to in your research first.' : '';
+            const text = custom || ((where || research) ? `Nobody to write to yet. ${where || research}` : 'Nobody to write to yet: find who to send it to first.');
+            row.append(el('span', 'mail-compose-label', 'To'),
+                el('p', 'mail-compose-value mail-compose-fixed mail-compose-to mail-compose-to-empty', text));
+            this.root.appendChild(row);
+            this._renderBackToResearch();
+            return;
+        }
         const select = el('select', 'mail-compose-to');
         select.id = id;
-        if (!this.contacts.length) {
-            // A scenario may say what to note: mailClient.emptyToText (optional plain text).
-            const custom = typeof this.opts.emptyToText === 'string' ? this.opts.emptyToText.trim() : '';
-            const opt = el('option', null, custom || 'Nobody to write to yet: find who to send it to first.');
-            opt.value = '';
-            select.append(opt);
-            select.disabled = true;
-        }
         for (const c of this.contacts) {
             const opt = el('option', null, `${c.name || c.id}${c.role ? ` (${c.role})` : ''}`);
             opt.value = c.id;
@@ -1459,6 +1527,16 @@ export class MailComposer {
         row.appendChild(wholeChoice(select));
     }
 
+    /**
+     * Where evidence for an empty blank is found, as one short line (51). The host names its own
+     * research screens (opts.evidenceWhere; the mail client names the Browser and Case file only
+     * when the game has both); with none, the line says only that it hasn't been found.
+     */
+    _evidenceWhere() {
+        const own = typeof this.opts.evidenceWhere === 'string' ? this.opts.evidenceWhere.trim() : '';
+        return own || NO_EVIDENCE_TEXT;
+    }
+
     /** The collapsed "Stuck?" disclosure naming where to look, never the value. */
     _stuckPointer(text) {
         const stuck = el('details', 'mail-blank-stuck');
@@ -1473,6 +1551,10 @@ export class MailComposer {
         if (!slots.length) return;
         const wrap = el('div', 'mail-compose-blanks');
         wrap.dataset.part = part;
+        // One where-to-look line for the whole row (m1). The neutral sentence only repeats the
+        // blank's own "no evidence yet", so it waits for a tap.
+        const where = el('p', 'mail-blank-gate', this._evidenceWhere());
+        let anyEmpty = false;
         for (const slot of slots) {
             const options = this.optionsFor(slot);
             const blankLabel = isStr(slot.label) ? slot.label : slot.id;
@@ -1490,8 +1572,7 @@ export class MailComposer {
                 btn.setAttribute('aria-disabled', 'true');
                 btn.dataset.empty = 'true';
                 field.appendChild(btn);
-                // The neutral pre-send line, beside the empty blank, naming nothing (00 §10).
-                field.appendChild(el('p', 'mail-blank-gate', PRE_SEND_GATE_LINE));
+                anyEmpty = true;
                 // Optional where-to-look pointer from the template slot (lab R15 N5), behind
                 // the same "Stuck?" disclosure the Case file board uses. It names a source,
                 // never the value, so the gate line itself stays neutral.
@@ -1503,14 +1584,20 @@ export class MailComposer {
                 // A click on the empty blank gives the same nudge as "Stuck?": it opens that
                 // pointer, or with none, says which blank needs pinning from the research. It
                 // never fills the blank or names the value.
+                // The reply sits right under the tapped blank and is scrolled into view, so the tap
+                // visibly does something where the player is looking (52).
                 btn.addEventListener('click', () => {
+                    // On a small screen 'nearest' leaves the reply under the pinned foot and its strip.
+                    const block = smallWindow(this.root.ownerDocument?.defaultView) ? 'center' : 'nearest';
                     if (stuckEl) {
                         stuckEl.open = true;
+                        stuckEl.scrollIntoView?.({ block });
                         return;
                     }
-                    if (field.querySelector('.mail-blank-nudge')) return;
-                    field.appendChild(el('p', 'mail-blank-nudge',
-                        `Pin the evidence for "${blankLabel}" from your research first, then come back.`));
+                    where.classList.add('mail-blank-nudge');
+                    where.textContent = `Pin the evidence for "${blankLabel}" from your research first, then come back.`;
+                    btn.after(where);
+                    where.scrollIntoView?.({ block });
                 });
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
                 // E3: one held option is no choice. Show it as fixed text. A bare "found" tag marks
@@ -1551,6 +1638,7 @@ export class MailComposer {
             }
             wrap.appendChild(field);
         }
+        if (anyEmpty && where.textContent !== NO_EVIDENCE_TEXT) wrap.appendChild(where);
         this.root.appendChild(wrap);
     }
 
@@ -1799,10 +1887,63 @@ export class MailComposer {
         });
         panel.appendChild(list);
         this.root.appendChild(panel);
-        this._picker = { panel, slot, anchor };
+        this._placePicker(panel, list, anchor);
+        // A turned phone or a resize while it is open: place it again (m6).
+        const win = this.root.ownerDocument?.defaultView;
+        const replace = () => {
+            panel.style.height = '';
+            panel.style.top = '';
+            list.classList.remove('mail-picker-list--anchored');
+            list.style.cssText = '';
+            this._placePicker(panel, list, anchor);
+        };
+        win?.addEventListener('resize', replace);
+        this._picker = { panel, slot, anchor, off: () => win?.removeEventListener('resize', replace) };
         this._popPicker = this.opts.pushLayer?.(() => this._closePicker(true), 'blank-picker') || null;
         setActive(active);
-        list.focus?.();
+        list.focus?.({ preventScroll: true });
+    }
+
+    /**
+     * Fix audit 3, 54: the composer scrolls, so a panel at inset 0 sat at the top of the content,
+     * out of sight. The tapped blank is brought into view, the panel covers just the visible part
+     * (the composer holds still while it is open), and the list opens under the blank, or over it
+     * when there is more room above. On a small screen the list never lies over its blank: it takes
+     * the room on that side and scrolls inside itself. The bottom sheet of the phone frame in a large
+     * window keeps its place.
+     */
+    _placePicker(panel, list, anchor) {
+        const root = this.root;
+        if (!root || typeof root.getBoundingClientRect !== 'function') return;
+        const win = root.ownerDocument?.defaultView;
+        const small = smallWindow(win);
+        anchor?.scrollIntoView?.({ block: small ? 'center' : 'nearest' });
+        root.classList.add('mail-picker-open');
+        panel.style.top = `${root.scrollTop}px`;
+        panel.style.bottom = 'auto';
+        panel.style.height = `${root.clientHeight}px`;
+        const sheet = win?.getComputedStyle?.(panel).alignItems === 'flex-end';
+        if ((sheet && !small) || !anchor?.getBoundingClientRect) return;
+        const box = panel.getBoundingClientRect();
+        const at = anchor.getBoundingClientRect();
+        if (!box.height || !at.height) return;
+        const gap = 4;
+        const below = box.bottom - at.bottom - gap * 2;
+        const above = at.top - box.top - gap * 2;
+        const natural = list.scrollHeight ? list.scrollHeight + 4 : 0; // + its 2px border, top and bottom
+        const under = below >= natural || below >= above;
+        // The whole list stays in view: as tall as it needs, up to the visible height, beside the
+        // blank where it fits and slid up or down just enough where it does not.
+        const room = small ? (under ? below : above) : box.height - gap * 2;
+        const h = Math.max(0, Math.min(natural || room, room));
+        const want = under ? at.bottom - box.top + gap : at.top - box.top - gap - h;
+        const top = small ? want : Math.max(gap, Math.min(want, box.height - h - gap));
+        list.classList.add('mail-picker-list--anchored');
+        list.style.maxHeight = `${Math.floor(small ? h : box.height - gap * 2)}px`;
+        list.style.top = `${Math.round(top)}px`;
+        if (sheet) { list.style.left = `${gap}px`; return; } // full width, from the CSS
+        list.style.left = `${Math.max(gap, Math.min(at.left - box.left, box.width - Math.max(240, at.width) - gap))}px`;
+        list.style.minWidth = `${Math.max(240, Math.round(at.width))}px`;
     }
 
     /** A choice made in the picker: close it, set the blank, and return focus to that blank's button. */
@@ -1816,7 +1957,9 @@ export class MailComposer {
         if (this._popPicker) { this._popPicker(); this._popPicker = null; }
         if (this._picker) {
             const anchor = this._picker.anchor;
+            this._picker.off?.();
             this._picker.panel.remove?.();
+            this.root?.classList?.remove('mail-picker-open');
             this._picker = null;
             if (focusAnchor) anchor?.focus?.();
         }

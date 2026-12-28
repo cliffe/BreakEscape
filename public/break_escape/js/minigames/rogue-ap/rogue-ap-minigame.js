@@ -6,7 +6,8 @@
 //   Clone  one SSID and one portal template (apPortal.templates), the portal preview drawn by the
 //          landing-page builder's renderer, then Start. Start writes the row's cloneGlobals and the
 //          template's setGlobals through writeGlobal; an out-of-scope row shows its refusal and
-//          writes nothing.
+//          writes nothing. A clone then shows a status view (what is copied, a waiting mark, what to
+//          do meanwhile); there is no Stop, because nothing in the game stops a copy from here.
 //   Log    read back from the globals (rogue-ap-model.js logLines): the running clone's line, then
 //          each apCaptureLog line whose global is true, with the NPC's headshot.
 //
@@ -26,7 +27,7 @@ import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import { renderLandingPage } from '../landing-page-builder/landing-page-render.js';
 import {
     scanRows, portalTemplates, captureLogLines, signalWord, clientsText,
-    cloneEffects, cloneLogText, logLines, initialSelection
+    cloneEffects, cloneLogText, logLines, initialSelection, activeClone
 } from './rogue-ap-model.js';
 
 export const SCENE_TYPE = 'rogue-ap';
@@ -40,7 +41,18 @@ export const CHOSEN_TEXT = 'Chosen';
 export const START_TEXT = 'Start';
 /** The Log tab's label once something has been caught while another tab was showing. */
 export const LOG_NEW_TEXT = 'Log (new)';
-export const EMPTY_LOG_TEXT = 'Nothing logged yet.';
+export const EMPTY_LOG_TEXT = 'Nothing logged yet. Start a copy on the Clone tab.';
+/** Recon's one line: what the list is for. */
+export const RECON_HINT_TEXT = 'Wi-Fi networks in range and the devices on them. To copy one, use the Clone tab.';
+/** Beside Start: what Start will copy, so nobody starts blind. */
+export const startSummaryText = (ssid, label) => `Copies ${ssid || 'no network'}${label ? `, showing the ${label}` : ''}`;
+/** The status view after Start. There is no way to stop a copy here, so there is no Stop. */
+export const RUNNING_TEXT = 'Copy running. Waiting for a device to join it.';
+export const RUNNING_HINT_TEXT = 'It keeps running when you close this, so carry on. Anything caught shows in the Log.';
+export const SEE_LOG_TEXT = 'See the Log';
+export const CHANGE_COPY_TEXT = 'Change the copy';
+/** The Log while a copy runs: a sign that it is still waiting. */
+export const LOG_WAITING_TEXT = 'Still running. New catches show here.';
 export const CLONE_NOTE_TEXT = 'The copy carries the network\'s exact name, so a laptop that has used that network before can connect to it on its own, with no password needed, and this page is what it gets.';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -67,6 +79,7 @@ export class RogueApMinigame extends MinigameScene {
         this.selectedTemplateId = sel.templateId;
         this.tab = TABS.some((t) => t.id === p.tab) ? p.tab : 'recon';
         this.status = null; // { text, refused }
+        this.runningView = false; // the Clone tab's status view, straight after Start
         this.unread = false; // a catch landed while another tab was showing
         this.clones = [];
         this.lastClone = null;
@@ -167,6 +180,8 @@ export class RogueApMinigame extends MinigameScene {
     showTab(id) {
         if (!TABS.some((t) => t.id === id)) return;
         this.tab = id;
+        // The Clone tab opens on its choices; the status view shows straight after Start
+        this.runningView = false;
         if (id === 'log' && this.unread) { this.unread = false; this.markLogTab(); }
         this.render();
     }
@@ -195,10 +210,13 @@ export class RogueApMinigame extends MinigameScene {
         const p = this.pane;
         if (!p || !this.more) return false;
         let more = (p.scrollHeight - p.clientHeight - p.scrollTop) > 2;
-        if (more && p.lastElementChild) {
+        // The Start row is pinned to the pane's foot, so it is always in view: judge by the row above it
+        let last = p.lastElementChild;
+        if (last?.classList?.contains('rogue-ap-start-row')) last = last.previousElementSibling;
+        if (more && last) {
             // Margin or padding can leave a few pixels to scroll after the last row is fully in view:
             // nothing is hidden then, so no cue. Skipped when there is no layout (both edges at 0).
-            const lastBottom = p.lastElementChild.getBoundingClientRect().bottom;
+            const lastBottom = last.getBoundingClientRect().bottom;
             const paneBottom = p.getBoundingClientRect().bottom;
             if ((lastBottom || paneBottom) && lastBottom <= paneBottom + 1) more = false;
         }
@@ -230,6 +248,7 @@ export class RogueApMinigame extends MinigameScene {
             this.pane.appendChild(el('p', 'rogue-ap-empty', 'No networks in range.'));
             return;
         }
+        this.pane.appendChild(el('p', 'rogue-ap-hint', RECON_HINT_TEXT));
         const list = el('ul', 'rogue-ap-scan');
         for (const r of this.rows) {
             const li = el('li', 'rogue-ap-scan-row');
@@ -274,8 +293,12 @@ export class RogueApMinigame extends MinigameScene {
     }
 
     renderClone() {
+        if (this.runningView) { this.renderRunning(); return; }
         const pane = this.pane;
-        pane.appendChild(el('h3', 'rogue-ap-heading', 'Network to copy'));
+        // Two short lists, side by side where they fit (rogue-ap.css), stacked where they do not
+        const picks = el('div', 'rogue-ap-picks');
+        const netGroup = el('section', 'rogue-ap-pick-group');
+        netGroup.appendChild(el('h3', 'rogue-ap-heading', 'Network to copy'));
         const ssids = el('div', 'rogue-ap-ssid-list');
         for (const r of this.rows) {
             const b = el('button', 'rogue-ap-ssid-pick rogue-ap-button');
@@ -289,9 +312,11 @@ export class RogueApMinigame extends MinigameScene {
             b.addEventListener('click', (e) => { e.preventDefault(); this.selectSsid(r.ssid); });
             ssids.appendChild(b);
         }
-        pane.appendChild(ssids);
+        netGroup.appendChild(ssids);
+        picks.appendChild(netGroup);
 
-        pane.appendChild(el('h3', 'rogue-ap-heading', 'Portal page'));
+        const pageGroup = el('section', 'rogue-ap-pick-group');
+        pageGroup.appendChild(el('h3', 'rogue-ap-heading', 'Portal page'));
         const tpl = el('div', 'rogue-ap-templates');
         for (const t of this.templates) {
             const b = el('button', 'rogue-ap-template rogue-ap-button');
@@ -305,7 +330,9 @@ export class RogueApMinigame extends MinigameScene {
             b.addEventListener('click', (e) => { e.preventDefault(); this.selectTemplate(t.id); });
             tpl.appendChild(b);
         }
-        pane.appendChild(tpl);
+        pageGroup.appendChild(tpl);
+        picks.appendChild(pageGroup);
+        pane.appendChild(picks);
 
         pane.appendChild(el('p', 'rogue-ap-note', CLONE_NOTE_TEXT));
         const preview = el('div', 'rogue-ap-preview pixel-scroll');
@@ -314,23 +341,61 @@ export class RogueApMinigame extends MinigameScene {
         // The preview's logo can load or fail after this render and change its height: re-check the cue.
         this.watchPreview(preview);
 
+        // Pinned to the pane's bottom: a refusal, then what Start will copy beside Start itself
         const startRow = el('div', 'rogue-ap-start-row');
-        const start = el('button', 'rogue-ap-start rogue-ap-button', START_TEXT);
-        start.type = 'button';
-        start.disabled = !this.selectedRow();
-        start.addEventListener('click', (e) => { e.preventDefault(); this.startClone(); });
-        startRow.appendChild(start);
-        pane.appendChild(startRow);
-
-        // Only when there is a line to show: a hidden last child has no layout box, which would
-        // hide the "More below" cue while Start is still below the fold.
+        // Only when there is a line to show (a refusal: a clone goes to the status view)
         if (this.status) {
             const status = el('p', 'rogue-ap-status');
             status.setAttribute('role', 'status');
             status.textContent = this.status.text;
             status.classList.toggle('is-refused', this.status.refused);
-            pane.appendChild(status);
+            startRow.appendChild(status);
         }
+        const line = el('div', 'rogue-ap-start-line');
+        const row = this.selectedRow();
+        line.appendChild(el('span', 'rogue-ap-start-summary', startSummaryText(row?.ssid, this.selectedTemplate()?.label)));
+        const start = el('button', 'rogue-ap-start rogue-ap-button', START_TEXT);
+        start.type = 'button';
+        start.disabled = !row;
+        start.addEventListener('click', (e) => { e.preventDefault(); this.startClone(); });
+        line.appendChild(start);
+        startRow.appendChild(line);
+        pane.appendChild(startRow);
+    }
+
+    /** After Start: what is being copied, a waiting mark, and what to do meanwhile. No Stop: none exists. */
+    renderRunning() {
+        this._resizeObserver?.disconnect();
+        this._resizeObserver = null;
+        const box = el('div', 'rogue-ap-running');
+        const status = el('p', 'rogue-ap-status');
+        status.setAttribute('role', 'status');
+        status.textContent = this.status?.text || '';
+        box.appendChild(status);
+        box.appendChild(this.waitingLine(RUNNING_TEXT));
+        box.appendChild(el('p', 'rogue-ap-hint', RUNNING_HINT_TEXT));
+        const actions = el('div', 'rogue-ap-running-actions');
+        const log = el('button', 'rogue-ap-see-log rogue-ap-button', SEE_LOG_TEXT);
+        log.type = 'button';
+        log.addEventListener('click', (e) => { e.preventDefault(); this.showTab('log'); });
+        const change = el('button', 'rogue-ap-change rogue-ap-button', CHANGE_COPY_TEXT);
+        change.type = 'button';
+        change.addEventListener('click', (e) => { e.preventDefault(); this.status = null; this.showTab('clone'); });
+        actions.appendChild(log);
+        actions.appendChild(change);
+        box.appendChild(actions);
+        this.pane.appendChild(box);
+    }
+
+    /** A line with the stepped waiting mark (three squares lit in turn, rogue-ap.css). */
+    waitingLine(text) {
+        const line = el('p', 'rogue-ap-waiting');
+        const mark = el('span', 'rogue-ap-wait');
+        mark.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < 3; i++) mark.appendChild(el('span', 'rogue-ap-wait-dot'));
+        line.appendChild(mark);
+        line.appendChild(el('span', 'rogue-ap-waiting-text', text));
+        return line;
     }
 
     watchPreview(preview) {
@@ -376,18 +441,22 @@ export class RogueApMinigame extends MinigameScene {
         const fx = cloneEffects(row, template);
         if (fx.refused) {
             this.status = { text: fx.refusal, refused: true };
+            this.runningView = false;
         } else {
             // Written first, announced after: the writes come from objects jsonb has re-sorted.
             const events = [];
             for (const [name, value] of fx.writes) events.push(...writeGlobal(name, value, { deferEmit: true }).events);
             emitHeldGlobalEvents(events);
             this.status = { text: cloneLogText(row, template) || `Copy of ${row.ssid} up.`, refused: false };
+            this.runningView = true;
         }
         this.clones.push({ ssid: row.ssid, templateId: template?.id ?? null, refused: fx.refused });
         if (!fx.refused) {
             this.lastClone = { ssid: row.ssid, templateId: template?.id ?? null };
             this.gameResult = { ...this.lastClone };
         }
+        // The status view starts at its top; a refusal keeps the choices where they were
+        if (this.runningView) this._renderedTab = null;
         this.render();
         const line = this.pane.querySelector('.rogue-ap-status');
         if (line && typeof line.scrollIntoView === 'function') line.scrollIntoView({ block: 'nearest' });
@@ -397,7 +466,8 @@ export class RogueApMinigame extends MinigameScene {
 
     renderLog() {
         const lines = logLines({ rows: this.rows, templates: this.templates, captureLines: this.captureLines, globals: globals() });
-        if (!lines.length) {
+        const running = !!activeClone(this.rows, globals());
+        if (!lines.length && !running) {
             this.pane.appendChild(el('p', 'rogue-ap-empty', EMPTY_LOG_TEXT));
             return;
         }
@@ -410,6 +480,7 @@ export class RogueApMinigame extends MinigameScene {
             list.appendChild(li);
         }
         this.pane.appendChild(list);
+        if (running) this.pane.appendChild(this.waitingLine(LOG_WAITING_TEXT));
     }
 
     /** X and Esc: success when this visit cloned something. */
@@ -427,6 +498,7 @@ export class RogueApMinigame extends MinigameScene {
                 ssid: this.selectedSsid,
                 templateId: this.selectedTemplateId,
                 status: this.status ? { ...this.status } : null,
+                running: !!this.runningView,
                 clones: this.clones.map((c) => ({ ...c })),
                 log: [...this.frame.querySelectorAll('.rogue-ap-log-text')].map((n) => n.textContent)
             }

@@ -43,8 +43,9 @@ module BreakEscape
 
     # Adds the ids that name a social.intelFacts entry, up to the cap of 64. Called from inside a
     # caller's own save (a flag reward the server has just accepted), so it does NOT save: the
-    # caller's save! writes the state. Returns the ids newly added.
-    def stamp_earned_facts!(ids)
+    # caller's save! writes the state. Returns the ids newly added. `origin` (clue rules 4.1) is stored for
+    # every id newly earned, cell or not, in a case only.
+    def stamp_earned_facts!(ids, origin: nil)
       known = known_intel_fact_ids
       # P10-S1: in a case, cell ids go to earn_cells! (fade check, the record's `earned`, outside the
       # cap) and never onto earnedFacts
@@ -52,7 +53,7 @@ module BreakEscape
       if deduction_case?
         cells = deduction_cell_ids
         cell_ids, ids = Array(ids).partition { |id| cells.include?(id.to_s) }
-        earned_cells = earn_cells!(cell_ids.map(&:to_s))
+        earned_cells = earn_cells!(cell_ids.map(&:to_s), origin: origin)
       end
       held = player_state['earnedFacts'] = Array(player_state['earnedFacts']).grep(String)
       added = []
@@ -64,7 +65,9 @@ module BreakEscape
 
         held << id
         added << id
+        record_deduction_origin!(id, origin) if origin
       end
+      refresh_topic_clue_globals! if added.any? # a story mark or opener fact (clue rules 5.7; no-op without topicClues)
       earned_cells + added
     end
 
@@ -87,6 +90,9 @@ module BreakEscape
       (dealt_hearsay_fact_ids - earned).each do |f|
         social['intelFacts'].delete(f) unless hearsay_recovered?(f)
       end
+      # Clues by topic: a listed plain fact an NPC grants by talk ships only once earned, as a hearsay card does, so the
+      # browser's #grant_fact claims it (hearsayClaims) instead of flipping its global. Without topicClues: [].
+      (topic_talk_withheld_ids - earned).each { |f| social['intelFacts'].delete(f) }
     end
 
     # The dealt hearsay cards that are also intel facts (roleSets only; [] otherwise). Their ids are public (the ink
@@ -102,14 +108,42 @@ module BreakEscape
     # met, its talk not closed), the NPC in the scenario, and its own story holding `#grant_fact:<fact>`. `log:` false
     # for the read-only bootstrap check. Best effort past that: the server cannot tell whether the line was reached.
     def hearsay_claim_ok?(fact, via, npc_id, log: true)
-      return false unless via == 'npc' && npc_id.is_a?(String) && !npc_id.empty?
       return false unless dealt_hearsay_intel_ids.include?(fact)
 
-      npc = find_npc_in_scenario(npc_id)
-      return false unless npc.is_a?(Hash) && npc_encountered?(npc_id)
-      return false if log ? npc_claim_closed?(npc_id) : npc_talk_closed?(npc_id)
+      npc_talk_claim_ok?(fact, via, npc_id, log: log)
+    end
 
-      npc_says_fact?(npc, fact)
+    # Clues by topic: the plain facts (no deduction block, no hearsay block, not a dealt card) that the case lists as an
+    # opener or a story mark ("she trusts you"). One of these may be earned by talk (claim_topic_talk_fact!) or by a
+    # server-run grant_fact. [] without topicClues.
+    def topic_talk_fact_ids
+      return [] unless scenario_data.is_a?(Hash) && BreakEscape::TopicClues.on?(scenario_data)
+
+      facts = scenario_data.dig('social', 'intelFacts')
+      return [] unless facts.is_a?(Hash)
+
+      cells = deduction_cell_ids
+      dealt = dealt_hearsay_fact_ids
+      BreakEscape::TopicClues.listed_fact_ids(scenario_data).select do |f|
+        e = facts[f]
+        e.is_a?(Hash) && !e['deduction'].is_a?(Hash) && !e['hearsay'].is_a?(Hash) && !cells.include?(f) && !dealt.include?(f)
+      end
+    end
+
+    # Whether the NPC `npc_id` may give the listed plain fact `fact` by talk: the same NPC checks as a dealt hearsay
+    # claim (npc_talk_claim_ok?).
+    def topic_talk_claim_ok?(fact, via, npc_id, log: true)
+      topic_talk_fact_ids.include?(fact) && npc_talk_claim_ok?(fact, via, npc_id, log: log)
+    end
+
+    # The listed plain facts some NPC's own story grants (#grant_fact:<id>): the bootstrap withholds these until earned,
+    # so the browser claims them from the NPC who says them and the server decides.
+    def topic_talk_withheld_ids
+      ids = topic_talk_fact_ids
+      return [] if ids.empty?
+
+      npcs = scenario_npc_records.select { |n| n.is_a?(Hash) }
+      ids.select { |f| npcs.any? { |n| npc_says_fact?(n, f) } }
     end
 
     # The ink VAR the engine sets once an NPC's stances are known (ded_l_*.ink: `VAR hearsay_dealt = false`).
@@ -186,6 +220,8 @@ module BreakEscape
       entry = facts[id].deep_dup
       BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
       BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
+      origin = deduction_origin(id) # clue rules 4.3: the first-found record rides on the entry
+      entry['origin'] = origin.deep_dup if origin
       entry
     end
 
@@ -246,6 +282,18 @@ module BreakEscape
       return false unless global_true?("#{FEED_FACT_PREFIX}#{fact}")
 
       scenario_npc_records.any? { |npc| npc.is_a?(Hash) && hearsay_claim_ok?(fact, 'npc', npc['id'], log: false) }
+    end
+
+    # A talk claim by NPC `npc_id` (via 'npc'): the NPC in the scenario, met, its talk not closed, and its own story
+    # holding `#grant_fact:<fact>`. Shared by dealt hearsay and a topic case's listed plain facts.
+    def npc_talk_claim_ok?(fact, via, npc_id, log: true)
+      return false unless via == 'npc' && npc_id.is_a?(String) && !npc_id.empty?
+
+      npc = find_npc_in_scenario(npc_id)
+      return false unless npc.is_a?(Hash) && npc_encountered?(npc_id)
+      return false if log ? npc_claim_closed?(npc_id) : npc_talk_closed?(npc_id)
+
+      npc_says_fact?(npc, fact)
     end
 
     # The NPC's story (compiled JSON, else its ink source) holds a `grant_fact:<fact>` tag for this exact id.

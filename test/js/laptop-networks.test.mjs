@@ -93,6 +93,14 @@ test('nearby only: each says whether it needs a key, and nothing reads Joined', 
     assert.equal(net.isEmpty(), false);
 });
 
+test('a network not joined says Join; a joined one has the arrow', () => {
+    world({ aps: [ap({ id: 'guest', ssid: 'Guest', wifiOpen: true })], held: [lan] });
+    net.open(null);
+    const more = (name) => button(name).querySelector('.laptop-networks-more').textContent;
+    assert.equal(more('Guest'), 'Join');
+    assert.equal(more('Office'), '>');
+});
+
 test('joined only: one network with machines opens straight away, and their X comes to the list', () => {
     const links = world({ held: [{ id: 'f1', via: 'jack', name: 'Box', sourceId: 'jack', network: { id: 'n', name: 'Office LAN' } }] });
     let backs = 0;

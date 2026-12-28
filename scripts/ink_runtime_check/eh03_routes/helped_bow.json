@@ -1,0 +1,119 @@
+{
+ "steps": [
+  {
+   "talk": "dev",
+   "knot": "helped_bow"
+  },
+  {
+   "lines": {
+    "Dev Raman": 1
+   }
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "Leave"
+   ]
+  },
+  {
+   "talk": "dev"
+  },
+  {
+   "lines": {
+    "Dev Raman": 1
+   }
+  },
+  {
+   "talk": "joan",
+   "knot": "helped_bow"
+  },
+  {
+   "lines": {
+    "Joan Kettering": 1
+   }
+  },
+  {
+   "talk": "joan",
+   "picks": [
+    "Leave"
+   ]
+  },
+  {
+   "talk": "joan"
+  },
+  {
+   "lines": {
+    "Joan Kettering": 1
+   }
+  },
+  {
+   "talk": "conor",
+   "knot": "helped_bow"
+  },
+  {
+   "lines": {
+    "Conor Devlin": 1
+   }
+  },
+  {
+   "talk": "conor",
+   "picks": [
+    "Leave"
+   ]
+  },
+  {
+   "talk": "conor"
+  },
+  {
+   "lines": {
+    "Conor Devlin": 1
+   }
+  },
+  {
+   "talk": "luis",
+   "knot": "helped_bow"
+  },
+  {
+   "lines": {
+    "Luis Ferreira": 1
+   }
+  },
+  {
+   "talk": "luis",
+   "picks": [
+    "Leave"
+   ]
+  },
+  {
+   "talk": "luis"
+  },
+  {
+   "lines": {
+    "Luis Ferreira": 1
+   }
+  },
+  {
+   "talk": "beatrix",
+   "knot": "helped_bow"
+  },
+  {
+   "lines": {
+    "Beatrix Lund": 1
+   }
+  },
+  {
+   "talk": "beatrix",
+   "picks": [
+    "Leave"
+   ]
+  },
+  {
+   "talk": "beatrix"
+  },
+  {
+   "lines": {
+    "Beatrix Lund": 1
+   }
+  }
+ ]
+}

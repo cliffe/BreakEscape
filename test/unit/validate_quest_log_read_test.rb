@@ -40,4 +40,14 @@ class ValidateQuestLogReadTest < ActiveSupport::TestCase
     json = JSON.parse(ERB.new(Rails.root.join('../../scenarios/test_feed_read_quest/scenario.json.erb').read).result(binding))
     assert_equal true, json.dig('social', 'trackLogReads')
   end
+
+  test 'DL62: a quest with exactly one step is refused, since it could never be handed in' do
+    run = ->(steps) { ValidateSocial::Deduction.dl62(D.new({ 'quests' => { 'qa' => { 'steps' => steps } } }, {})) }
+    out = run.call([{ 'kind' => 'held', 'id' => 'x' }])
+    assert(out.any? { |m| m.include?("DL62: quest 'qa' has one step") }, out.inspect)
+    assert_empty run.call([{ 'kind' => 'held', 'id' => 'x' }, { 'kind' => 'held', 'id' => 'x' }])
+    # no steps reads as two unticked slots on the server, so only a relic errand (which is asked for none) may have none
+    assert(run.call([]).any? { |m| m.include?("DL62: quest 'qa' has no steps") })
+    assert_empty ValidateSocial::Deduction.dl62(D.new({ 'quests' => { 'qa' => { 'relic' => true } } }, {}))
+  end
 end

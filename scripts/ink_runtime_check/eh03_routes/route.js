@@ -28,7 +28,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/eh03_dead_reckoning';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { handler: 's_handler', captain: 's_captain', kit: 's_kit', dev: 's_dev', joan: 's_joan', conor: 's_conor', luis: 's_luis', beatrix: 's_beatrix', deep: 's_deep', captain_bow: 's_captain_bow' };
+const FILES = { handler: 's_handler', handler_quay: 's_handler_quay', captain: 's_captain', kit: 's_kit', dev: 's_dev', joan: 's_joan', conor: 's_conor', luis: 's_luis', beatrix: 's_beatrix', deep: 's_deep', captain_bow: 's_captain_bow' };
 const CAP = 30;
 
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;

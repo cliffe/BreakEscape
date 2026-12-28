@@ -1,0 +1,4 @@
+{ "globals": {}, "steps": [
+  {"note": "rhys: no menu longer than six, whatever the errand, fight and event order"},
+  {"explore": {"talk": "rhys", "events": [{"pq_v_rhys_taken": true}, {"pq_v_rhys_early": true}, {"pq_v_rhys_taken": true, "pq_v_rhys_ready": true}, {"pq_v_rhys_lost": true}, {"pq_v_grace_beaten": true}], "maxChoices": 6}}
+] }

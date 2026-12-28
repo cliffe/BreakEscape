@@ -418,6 +418,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // Triage renders its own hidden-text reveal through _afterBody (ENG-06), placed after
             // the status line, so the reader must not also add one (it would show twice).
             hiddenReveal: false,
+            // Triage marks its own pane ("More below" above the answer row), so no second strip.
+            noMoreBelow: true,
             linkPrefix: 'This would have gone to: ',
             detailsLabels: { show: 'Show details', hide: 'Hide details' },
             detailsAlwaysOpen: this.set.headerPanel === 'open',

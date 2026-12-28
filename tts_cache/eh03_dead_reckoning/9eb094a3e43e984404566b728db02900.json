@@ -1,0 +1,13 @@
+{
+  "key": "9eb094a3e43e984404566b728db02900",
+  "npc": "joan",
+  "text": "Dev's cabin is next to mine.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:18:07Z"
+}

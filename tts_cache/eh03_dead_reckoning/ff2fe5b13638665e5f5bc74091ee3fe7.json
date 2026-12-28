@@ -1,0 +1,13 @@
+{
+  "key": "ff2fe5b13638665e5f5bc74091ee3fe7",
+  "npc": "conor",
+  "text": "Luis? Best cook I've sailed with.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:08:50Z"
+}

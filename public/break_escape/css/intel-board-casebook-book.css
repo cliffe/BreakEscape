@@ -1,0 +1,490 @@
+/* The casebook as a book (casebook: "book", deduction-book-view.js; mock-up A in tmp/handover/be0-casebook-look).
+   Every rule is scoped to .ded-root[data-casebook="book"], so a case without the flag looks exactly as before.
+   Pixel-art rules: 2px borders or 9-slice art, square corners, art at whole-number scales, GNF and Press Start 2P.
+   The leather and paper are 9-slice / tiled pieces at 2x on a desktop and 1x on a phone.
+   The selectors start with :root so they outweigh the icon board's own rules (intel-board-deduction-icons.css and
+   intel-board-deduction.css) without touching that stylesheet: released boards keep their look. */
+
+/* the minigame window: the book fills the screen and the leather is the frame (no blue dialog frame, no cork) */
+:root .intel-board-game-container:has(> .ded-root[data-casebook="book"]) {
+    width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+    border: 0; border-image: none; background: none; box-shadow: none; }
+:root .minigame-container:has(> .intel-board-game-container > .ded-root[data-casebook="book"]) { padding: 0; background: rgba(6, 8, 12, 0.88); }
+:root .ded-root[data-casebook="book"] {
+    --bk-ink: #1d2740;
+    --bk-pencil: #5f5b55;
+    --bk-paper: #f1e6c9;
+    --bk-paper-hi: #f8f0db;
+    --bk-edge: #5a4632;
+    --bk-accent: #9b2f27;
+    --bk-faint: #b9a67c;
+    --bk-good: #2e6b39;
+    --bk-tile: 52px;
+    --bk-leather: 32px;
+    color: var(--bk-ink);
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.25;
+    background: none;
+    height: 100%;
+}
+:root .ded-root[data-casebook="book"] img { image-rendering: pixelated; }
+
+/* the dialog's own header: only its X stays, at the book's top-right corner */
+:root .ded-root[data-casebook="book"] .ded-head { position: absolute; top: var(--bk-xtop, 12px); right: var(--bk-xright, 12px); z-index: 6; padding: 0; margin: 0; background: none; border: 0; min-height: 0; }
+:root .ded-root[data-casebook="book"] { position: relative; }
+/* the X sits on the leather above the page-edge tabs (the book is centred, at most 1560px wide, 24px in from the screen) */
+:root .ded-root[data-casebook="book"] .ded-head { --bk-edge-x: max(24px, calc((100% - 1560px) / 2)); top: 64px; right: calc(var(--bk-edge-x) + 9px); }
+:root .ded-root[data-casebook="book"] .ded-head > .se-overlay-close { width: 40px; height: 40px; min-width: 40px; min-height: 40px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--bk-paper-hi); color: var(--bk-ink); border: 2px solid var(--bk-ink); border-radius: 0; box-shadow: none; font-family: 'Press Start 2P', monospace; font-size: 16px; line-height: 16px; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-head > .se-overlay-close:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
+:root .ded-root[data-casebook="book"] .ded-head > :not(button) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root .ded-root[data-casebook="book"] .ded-body { padding: 0; background: none; overflow: hidden; height: 100%; }
+/* the shared "More below" cue, at the foot of the book page that has more (deduction-view.js updateMoreCue) */
+:root .ded-root[data-casebook="book"] .ded-more-cue { bottom: 28px; }
+:root .ded-root[data-casebook="book"] .ded-more-cue[data-page="left"] { right: auto; left: 40px; }
+:root .ded-root[data-casebook="book"] .ded-more-cue[data-page="right"] { right: 40px; }
+/* a short screen: the cue goes to the middle of the page foot, clear of the headshots and the verdict column */
+@media (max-height: 560px), (max-width: 1000px) {
+    :root .ded-root[data-casebook="book"] .ded-more-cue,
+    :root .ded-root[data-casebook="book"] .ded-more-cue[data-page] { bottom: 2px; left: 50%; right: auto; margin-left: -24px; }
+}
+
+/* ---- the book: leather 9-slice, salt stains ---- */
+/* one column that never wraps: the icon board's sideways-phone rule (flex-wrap: wrap) put the footer beside a tall page, off screen */
+:root .ded-root[data-casebook="book"] .ded-book { position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; height: 100%; padding: 24px 24px 12px; gap: 6px; box-sizing: border-box; }
+:root .ded-root[data-casebook="book"] .ded-book-cover { position: relative; flex: 1 1 auto; min-height: 0; width: min(1560px, 100%); max-height: 1000px; margin: 0 auto; box-sizing: border-box;
+    border: var(--bk-leather) solid transparent; border-image: url('../assets/ui/casebook_leather9.png') 16 fill / var(--bk-leather) repeat;
+    padding: 0 58px 0 0; }
+:root .ded-root[data-casebook="book"] .ded-book-cover::before { content: ''; position: absolute; left: 90px; top: -28px; width: 80px; height: 24px;
+    background: url('../assets/ui/casebook_salt_a.png') 0 0 / 80px 24px; image-rendering: pixelated; pointer-events: none; }
+:root .ded-root[data-casebook="book"] .ded-book-cover::after { content: ''; position: absolute; right: 120px; bottom: -28px; width: 80px; height: 24px;
+    background: url('../assets/ui/casebook_salt_b.png') 0 0 / 80px 24px; image-rendering: pixelated; pointer-events: none; }
+
+:root .ded-root[data-casebook="book"] .ded-book-spread { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) 16px minmax(0, 1fr); height: 100%; }
+:root .ded-root[data-casebook="book"] .ded-book-page { position: relative; min-height: 0; min-width: 0; overflow: auto; padding: 18px 20px 32px;
+    background: url('../assets/ui/casebook_tidemark.png') 0 100% / 192px 24px repeat-x, url('../assets/ui/casebook_paper.png') 0 0 / 128px 128px;
+    image-rendering: pixelated; scrollbar-width: thin; scrollbar-color: var(--bk-edge) var(--bk-paper); }
+:root .ded-root[data-casebook="book"] .ded-book-gutter { background: url('../assets/ui/casebook_gutter.png') 0 0 / 16px 8px repeat-y; image-rendering: pixelated; }
+
+:root .ded-root[data-casebook="book"] .ded-h { font-family: 'Press Start 2P', monospace; font-weight: normal; letter-spacing: 0; color: var(--bk-ink); margin: 0; }
+:root .ded-root[data-casebook="book"] .ded-book-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;
+    padding-bottom: 8px; margin-bottom: 10px; border-bottom: 2px solid var(--bk-edge); }
+:root .ded-root[data-casebook="book"] .ded-book-title { font-size: 16px; line-height: 24px; }
+:root .ded-root[data-casebook="book"] .ded-book-threat { margin: 0; color: var(--bk-accent); }
+
+/* ---- the ledger: one row per person against the clue topics ---- */
+:root .ded-root[data-casebook="book"] .ded-book-heads,
+:root .ded-root[data-casebook="book"] .ded-book-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 92px; gap: 8px; align-items: center; }
+:root .ded-root[data-casebook="book"] .ded-book-heads { margin: 0 0 6px; padding: 0 8px; color: var(--bk-edge); }
+:root .ded-root[data-casebook="book"] .ded-book-headtiles { grid-column: 2; display: flex; gap: 6px; }
+:root .ded-root[data-casebook="book"] .ded-book-head { position: relative; display: flex; justify-content: center; gap: 6px;
+    margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book-head:focus-visible,
+:root .ded-root[data-casebook="book"] .ded-book-keybtn:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
+/* the key's clue icons are buttons (keyNames): no button chrome, the frame rules below still draw them */
+.ded-root .ded-book-keybtn { margin: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+/* the "no" chip keeps its drawn edge (its word is paper-coloured, so with no edge the "no" vanished and the line read as "has") */
+.ded-root .ded-book-keybtn:not(.ded-nochip) { border: 0; }
+:root .ded-root[data-casebook="book"] .ded-book-headcell { display: flex; align-items: center; justify-content: center; width: var(--bk-tile); height: var(--bk-tile); }
+:root .ded-root[data-casebook="book"] .ded-book-headcell .ded-book-type { width: 48px; height: 48px; }
+:root .ded-root[data-casebook="book"] .ded-book-head .ded-slot-short { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+:root .ded-root[data-casebook="book"] .ded-book-ledger { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+:root .ded-root[data-casebook="book"] .ded-book-row { position: relative; min-height: 64px; padding: 4px 6px; border: 2px solid #d3c39d; background: rgba(255, 250, 236, 0.45); }
+:root .ded-root[data-casebook="book"] .ded-book-row:hover { border-color: var(--bk-edge); }
+/* the row whose page is open: an ink edge. Not the red accent, which beside a face reads as "guilty" (lodge play, 28 Dec) */
+:root .ded-root[data-casebook="book"] .ded-book-row.is-open { border-color: var(--bk-ink); background: var(--bk-paper-hi); box-shadow: inset 6px 0 0 var(--bk-ink); }
+:root .ded-root[data-casebook="book"] .ded-book-who { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 0 0 0 4px; background: none; border: 0;
+    font: inherit; color: inherit; text-align: left; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book-who:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
+:root .ded-root[data-casebook="book"] .ded-headshot { flex: none; display: block; width: 68px; height: 68px; border: 2px solid var(--bk-edge); background-color: #c9b993;
+    background-size: 64px 64px; background-repeat: no-repeat; background-position: center; image-rendering: pixelated; }
+:root .ded-root[data-casebook="book"] .ded-book-row .ded-headshot { width: 68px; height: 68px; background-size: 64px 64px; }
+:root .ded-root[data-casebook="book"] .ded-card-who { display: flex; flex-direction: column; min-width: 0; }
+:root .ded-root[data-casebook="book"] .ded-name { font-size: 16px; line-height: 20px; color: var(--bk-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .ded-root[data-casebook="book"] .ded-role { margin: 0; font-size: 16px; line-height: 20px; color: var(--bk-edge); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+:root .ded-root[data-casebook="book"] .ded-book-tiles { display: flex; gap: 6px; }
+:root .ded-root[data-casebook="book"] .ded-tilegroup { position: relative; display: flex; gap: 6px; min-width: calc(var(--bk-tile) * var(--n, 1) + 6px * (var(--n, 1) - 1)); }
+:root .ded-root[data-casebook="book"] .ded-book-moreheard { position: absolute; right: -4px; top: -6px; z-index: 2; padding: 0 2px; font-size: 16px; line-height: 16px;
+    color: var(--bk-pencil); background: var(--bk-paper-hi); border: 2px solid var(--bk-pencil); pointer-events: auto; }
+/* the count with no box to sit on is a button of its own: a 40px target, the clue words on hover, focus and tap */
+:root .ded-root[data-casebook="book"] button.ded-book-moreheard.is-alone { position: static; align-self: center; min-width: 40px; min-height: 40px; margin: 0;
+    font-family: inherit; cursor: pointer; border-radius: 0; }
+:root .ded-root[data-casebook="book"] .ded-book-tile,
+:root .ded-root[data-casebook="book"] .ded-book-hs { position: relative; flex: none; width: var(--bk-tile); height: var(--bk-tile); display: flex; align-items: center; justify-content: center;
+    padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-cell-shown { background: var(--bk-paper-hi); }
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-cell-shown::after,
+:root .ded-root[data-casebook="book"] .ded-book-hs::after { content: ''; position: absolute; inset: 0; border: 6px solid transparent; pointer-events: none;
+    border-image: url('../assets/ui/casebook_frame_ink.png') 6 repeat; image-rendering: pixelated; }
+:root .ded-root[data-casebook="book"] .ded-book-hs { background: rgba(255, 255, 255, 0.25); }
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-book-told { background: rgba(255, 255, 255, 0.25); }
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-book-told::after { border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-book-told .ded-glyph-img { filter: saturate(0.35); }
+:root .ded-root[data-casebook="book"] .ded-book-hs::after { border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
+:root .ded-root[data-casebook="book"] .ded-book-hs .ded-hs-icon { filter: saturate(0.35); }
+:root .ded-root[data-casebook="book"] .ded-book-hs.ded-hs-struck .ded-hs-icon { opacity: 0.45; }
+:root .ded-root[data-casebook="book"] .ded-book-hs.ded-hs-struck::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 4px; margin-top: -2px; background: var(--bk-accent); transform: rotate(-35deg); z-index: 1; }
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-cell-hidden,
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-cell-destroyed { border: 2px dotted var(--bk-faint); cursor: default; }
+:root .ded-root[data-casebook="book"] .ded-book-empty-ic { width: 24px; height: 24px; opacity: 0.35; filter: grayscale(1); }
+:root .ded-root[data-casebook="book"] .ded-book-tile .ded-glyph { display: flex; align-items: center; justify-content: center; }
+:root .ded-root[data-casebook="book"] .ded-book-tile .ded-glyph-img,
+:root .ded-root[data-casebook="book"] .ded-book-hs .ded-hs-icon { width: 48px; height: 48px; }
+:root .ded-root[data-casebook="book"] .ded-book-pencil { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; z-index: 2; }
+:root .ded-root[data-casebook="book"] .ded-hs-short { font-size: 16px; line-height: 16px; text-align: center; color: var(--bk-pencil); }
+:root .ded-root[data-casebook="book"] .ded-book-tile:focus-visible,
+:root .ded-root[data-casebook="book"] .ded-book-hs:focus-visible,
+:root .ded-root[data-casebook="book"] .ded-book-cluebtn:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
+
+/* the verdict (markCell) and the result strip */
+:root .ded-root[data-casebook="book"] .ded-book-row > .ded-mark,
+:root .ded-root[data-casebook="book"] .ded-book-row > :nth-child(3) { justify-self: center; }
+:root .ded-root[data-casebook="book"] .ded-outcome { display: flex; align-items: center; gap: 4px; font-size: 16px; line-height: 16px; }
+:root .ded-root[data-casebook="book"] .ded-outcome.ded-good { color: var(--bk-good); }
+:root .ded-root[data-casebook="book"] .ded-outcome.ded-bad { color: var(--bk-accent); }
+:root .ded-root[data-casebook="book"] .ded-book-row > .ded-strip,
+:root .ded-root[data-casebook="book"] .ded-book-row > .ded-popover { grid-column: 1 / -1; }
+
+/* legend and key */
+:root .ded-root[data-casebook="book"] .ded-book-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 14px 0 0; padding-top: 10px; border-top: 2px dashed #c7b58c; color: var(--bk-edge); }
+:root .ded-root[data-casebook="book"] .ded-book-leg { display: inline-flex; align-items: center; gap: 8px; }
+:root .ded-root[data-casebook="book"] .ded-book-legbox { display: inline-block; width: 20px; height: 20px; border: 6px solid transparent; border-image: url('../assets/ui/casebook_frame_ink.png') 6 repeat; image-rendering: pixelated; }
+:root .ded-root[data-casebook="book"] .ded-book-leg-pencil .ded-book-legbox { border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
+:root .ded-root[data-casebook="book"] .ded-book-key { margin-top: 14px; padding: 0; background: none; border: 0; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-key-title { font-size: 16px; line-height: 24px; margin: 0 0 4px; }
+:root .ded-root[data-casebook="book"] .ded-book-keyintro { margin: 0 0 8px; color: var(--bk-ink); }
+:root .ded-root[data-casebook="book"] .ded-book-keyhow { margin: 0 0 8px; color: var(--bk-ink); }
+:root .ded-root[data-casebook="book"] .ded-book-keylines { display: flex; flex-wrap: wrap; gap: 6px; }
+:root .ded-root[data-casebook="book"] .ded-book-keyline { flex: 1 1 180px; min-width: 0; margin: 0; padding: 4px; border: 2px solid var(--bk-ink); background: var(--bk-paper-hi); }
+:root .ded-root[data-casebook="book"] .ded-copies { font-size: 16px; line-height: 16px; color: var(--bk-edge); white-space: nowrap; }
+:root .ded-root[data-casebook="book"] .ded-copies.is-none { color: var(--bk-faint); }
+
+/* ---- the right page: a person ---- */
+:root .ded-root[data-casebook="book"] .ded-book-phead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; padding-bottom: 12px; border-bottom: 2px solid var(--bk-edge); }
+:root .ded-root[data-casebook="book"] .ded-book-bigface .ded-headshot { width: 100px; height: 100px; background-size: 96px 96px; }
+:root .ded-root[data-casebook="book"] .ded-book-phead .ded-name { font-family: 'Press Start 2P', monospace; font-size: 16px; line-height: 24px; white-space: normal; }
+:root .ded-root[data-casebook="book"] .ded-book-count { margin: 0; color: var(--bk-edge); }
+:root .ded-root[data-casebook="book"] .ded-book-clues { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+:root .ded-root[data-casebook="book"] .ded-book-clue { margin: 0; }
+:root .ded-root[data-casebook="book"] .ded-book-cluebtn,
+:root .ded-root[data-casebook="book"] .ded-book-clue.is-empty { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 6px 8px;
+    background: none; border: 2px solid transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book-clue.is-ink .ded-book-cluebtn { border-color: var(--bk-ink); background: rgba(255, 250, 236, 0.6); }
+:root .ded-root[data-casebook="book"] .ded-book-clue.is-pencil .ded-book-cluebtn { border: 2px dashed var(--bk-pencil); }
+:root .ded-root[data-casebook="book"] .ded-book-clue.is-empty { cursor: default; }
+:root .ded-root[data-casebook="book"] .ded-book-clueart { position: relative; width: 104px; height: 104px; display: flex; align-items: center; justify-content: center; background: var(--bk-paper-hi); }
+:root .ded-root[data-casebook="book"] .ded-book-clueart::after { content: ''; position: absolute; inset: 0; border: 6px solid transparent; pointer-events: none;
+    border-image: url('../assets/ui/casebook_frame_ink.png') 6 repeat; image-rendering: pixelated; }
+:root .ded-root[data-casebook="book"] .is-pencil .ded-book-clueart::after { border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
+:root .ded-root[data-casebook="book"] .is-pencil .ded-book-clueart .ded-glyph-img { filter: saturate(0.35); }
+:root .ded-root[data-casebook="book"] .ded-book-clueart.is-empty { background: none; }
+:root .ded-root[data-casebook="book"] .ded-book-clueart.is-empty::after { border: 2px dotted var(--bk-faint); border-image: none; }
+:root .ded-root[data-casebook="book"] .ded-book-clueart .ded-glyph-img { width: 96px; height: 96px; }
+:root .ded-root[data-casebook="book"] .ded-book-clueart .ded-book-type { width: 48px; height: 48px; opacity: 0.35; filter: grayscale(1); }
+:root .ded-root[data-casebook="book"] .ded-book-clueart .ded-book-corner { position: absolute; left: -2px; top: -2px; width: 24px; height: 24px; opacity: 1; filter: none; z-index: 2; }
+:root .ded-root[data-casebook="book"] .ded-book-cluewords { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+:root .ded-root[data-casebook="book"] .ded-book-cluename { margin: 0; font-size: 32px; line-height: 32px; color: var(--bk-ink); overflow-wrap: anywhere; }
+:root .ded-root[data-casebook="book"] .is-pencil .ded-book-cluename,
+:root .ded-root[data-casebook="book"] .is-pencil .ded-book-cluehow { color: var(--bk-pencil); }
+:root .ded-root[data-casebook="book"] .is-empty .ded-book-cluename { font-size: 16px; line-height: 20px; color: var(--bk-edge); }
+:root .ded-root[data-casebook="book"] .ded-book-cluehow { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--bk-ink); }
+:root .ded-root[data-casebook="book"] .is-empty .ded-book-cluehow { color: #7a6a4a; }
+:root .ded-root[data-casebook="book"] .ded-book-cluehow .ded-headshot { width: 36px; height: 36px; background-size: 32px 32px; }
+:root .ded-root[data-casebook="book"] .ded-book-tick { width: 16px; height: 16px; flex: none; }
+:root .ded-root[data-casebook="book"] .ded-book-cluebtn .ded-copies { font-size: 32px; line-height: 32px; min-width: 56px; text-align: center; }
+
+/* ---- counts page ---- */
+:root .ded-root[data-casebook="book"] .ded-book-counts .ded-h { font-size: 16px; line-height: 24px; padding-bottom: 8px; border-bottom: 2px solid var(--bk-edge); }
+:root .ded-root[data-casebook="book"] .ded-book-counthead { margin: 14px 0 6px; font-size: 16px; font-weight: normal; color: var(--bk-edge); }
+:root .ded-root[data-casebook="book"] .ded-book-countlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+:root .ded-root[data-casebook="book"] .ded-book-countrow { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 2px 6px; border: 2px solid #d3c39d; background: rgba(255, 250, 236, 0.45); }
+:root .ded-root[data-casebook="book"] .ded-book-countrow .ded-glyph-img { width: 48px; height: 48px; }
+:root .ded-root[data-casebook="book"] .ded-book-countrow .ded-copies[data-copies] { font-size: 32px; line-height: 32px; min-width: 32px; text-align: center; }
+
+/* ---- page-edge tabs ---- */
+:root .ded-root[data-casebook="book"] .ded-book-tabs { position: absolute; top: 56px; right: -56px; display: flex; flex-direction: column; gap: 6px; width: 56px; }
+:root .ded-root[data-casebook="book"] .ded-book-tab { display: flex; align-items: center; justify-content: center; width: 50px; min-height: 120px; padding: 0; margin: 0;
+    border: 12px solid transparent; border-left: 0; border-image: url('../assets/ui/casebook_tab_off.png') 6 fill / 12px 12px 12px 0 repeat; image-rendering: pixelated;
+    background: none; color: var(--bk-edge); font: inherit; font-size: 16px; line-height: 16px; writing-mode: vertical-rl; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book-tab.is-on { width: 56px; border-image-source: url('../assets/ui/casebook_tab_on.png'); color: var(--bk-ink); }
+:root .ded-root[data-casebook="book"] .ded-book-tab:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: -6px; }
+
+/* ---- footer ---- */
+:root .ded-root[data-casebook="book"] .ded-book-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; color: var(--bk-paper); }
+:root .ded-root[data-casebook="book"] .ded-book-foot .ded-footer-line { margin: 0; }
+
+/* ---- the clue's words (hover, focus, tap) ---- */
+:root .ded-root[data-casebook="book"] .ded-cluetip { position: fixed; z-index: 30; display: flex; align-items: flex-start; gap: 8px; max-width: min(360px, calc(100vw - 8px));
+    padding: 8px 8px 8px 12px; background: var(--bk-paper-hi); color: var(--bk-ink); border: 2px solid var(--bk-ink); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
+    font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; }
+:root .ded-root[data-casebook="book"] .ded-cluetip[hidden] { display: none; }
+/* many sources: the words wrap and, past the screen's height, scroll inside the box (a tap in it never closes it) */
+:root .ded-root[data-casebook="book"] .ded-cluetip { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); box-sizing: border-box; }
+:root .ded-root[data-casebook="book"] .ded-cluetip-text { flex: 1 1 auto; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; padding-top: 2px;
+    max-height: calc(100vh - 30px); max-height: calc(100dvh - 30px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bk-ink) var(--bk-paper); }
+:root .ded-root[data-casebook="book"] .ded-cluetip-close { display: none; flex: none; width: 40px; height: 40px; min-width: 40px; padding: 0; background: var(--bk-paper); color: var(--bk-ink);
+    border: 2px solid var(--bk-ink); font-family: 'Press Start 2P', monospace; font-size: 16px; line-height: 16px; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-cluetip.is-pinned .ded-cluetip-close { display: block; }
+
+/* ---- the fold: a phone or a short screen gets one page and 1x leather ---- */
+:root .ded-root[data-casebook="book"] .ded-narrow { --bk-tile: 52px; padding: 2px 4px; gap: 2px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-cover { --bk-leather: 16px; padding: 2px 54px 2px 2px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-cover::before,
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-cover::after { display: none; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-spread { grid-template-columns: minmax(0, 1fr); }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-page { padding: 8px 10px 16px; background-size: 96px 12px, 64px 64px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tabs { top: 8px; right: -54px; width: 54px; gap: 4px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tab { width: 48px; min-height: 88px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tab.is-on { width: 54px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-top { margin-bottom: 6px; padding-bottom: 4px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-title { font-size: 16px; line-height: 20px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-row { min-height: 52px; padding: 2px 4px; gap: 6px; grid-template-columns: minmax(0, 1fr) auto 64px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-row .ded-headshot { width: 36px; height: 36px; background-size: 32px 32px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-heads { display: none; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tiles,
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-tilegroup { gap: 4px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tile.ded-cell-shown::after,
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-hs::after { border-width: 4px; }
+/* told clues stay pencil at every size: the pencil frame, faded colour, the pencil mark inside the box, no found-tile fill */
+:root .ded-root[data-casebook="book"] .ded-book-tile.ded-book-told,
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tile.ded-book-told { background-image: none !important; background-color: rgba(255, 255, 255, 0.25); }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tile.ded-book-told::after { border-width: 4px; border-image-source: url('../assets/ui/casebook_frame_pencil.png'); }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tile.ded-book-told .ded-glyph-img,
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-hs .ded-hs-icon { filter: saturate(0.35); opacity: 0.8; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-pencil { right: 0; bottom: 0; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clueart { width: 56px; height: 56px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clueart .ded-glyph-img { width: 48px; height: 48px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clueart .ded-book-type { width: 24px; height: 24px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clueart .ded-book-corner { width: 24px; height: 24px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-cluebtn,
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clue.is-empty { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; padding: 2px 4px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-cluename { font-size: 16px; line-height: 20px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-cluebtn .ded-copies { font-size: 16px; line-height: 16px; min-width: 32px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-bigface .ded-headshot { width: 68px; height: 68px; background-size: 64px 64px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-phead { gap: 10px; padding-bottom: 6px; }
+:root .ded-root[data-casebook="book"] .ded-narrow .ded-book-clues { margin-top: 6px; gap: 4px; }
+
+/* ---- fixes over the icon board's rules (they reach the book through .ded-icons, .ded-cell, .ded-glyph, .ded-hs) ---- */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-tile.ded-cell { background-image: none !important; flex-direction: row; gap: 0; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-tile.ded-cell-shown { background-color: var(--bk-paper-hi); }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-tile.ded-cell-hidden,
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-tile.ded-cell-destroyed { background-color: rgba(255, 250, 236, 0.35); }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-tile .ded-badge { width: 16px; height: 16px; top: -4px; right: -4px; z-index: 2; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-glyph { display: flex; align-items: center; justify-content: center; width: auto; height: auto; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-hs { display: flex; flex-direction: row; align-self: auto; gap: 0; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, 0.25); font-family: 'GNF', monospace; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-hs .ded-hs-icon { width: 48px; height: 48px; }
+
+/* the ledger's verdict: read-only, icon over word (mock-up A) */
+:root .ded-root[data-casebook="book"] .ded-book-row > .ded-markcell { justify-self: stretch; align-items: center; }
+:root .ded-root[data-casebook="book"] .ded-book-verdict { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
+:root .ded-root[data-casebook="book"] .ded-book-vicon { width: 48px; height: 48px; }
+:root .ded-root[data-casebook="book"] .ded-book-vword { font-size: 16px; line-height: 16px; color: var(--bk-edge); }
+:root .ded-root[data-casebook="book"] .ded-book-verdict.is-guilty .ded-book-vword { color: var(--bk-accent); }
+:root .ded-root[data-casebook="book"] .ded-book-verdict.is-clear .ded-book-vword { color: var(--bk-good); }
+:root .ded-root[data-casebook="book"] .ded-book-verdict.is-locked .ded-book-vword { font-size: 16px; }
+:root .ded-root[data-casebook="book"] .ded-book-row > .ded-strip { margin: 4px 0 0; padding: 6px 8px; background: rgba(255, 250, 236, 0.6); border: 2px solid var(--bk-edge); color: var(--bk-ink); }
+:root .ded-root[data-casebook="book"] .ded-book .ded-strip .ded-line { margin: 0 0 4px; }
+
+/* the title row: the total and the threat */
+:root .ded-root[data-casebook="book"] .ded-book-total { margin: 0; color: var(--bk-edge); white-space: nowrap; }
+:root .ded-root[data-casebook="book"] .ded-book-threat { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: -4px 0 8px; color: var(--bk-accent); }
+:root .ded-root[data-casebook="book"] .ded-book-threat-ic { width: 48px; height: 48px; margin: -8px 0; }
+:root .ded-root[data-casebook="book"] .ded-book-threat-next { color: var(--bk-edge); }
+
+/* the person page: name left, the verdict buttons right; their popover (profile or reasons) under the header */
+:root .ded-root[data-casebook="book"] .ded-book-phead { grid-template-columns: auto minmax(0, 1fr) auto; }
+:root .ded-root[data-casebook="book"] .ded-book-phead .ded-card-who { align-self: center; }
+:root .ded-root[data-casebook="book"] .ded-book-marks { align-items: flex-end; }
+:root .ded-root[data-casebook="book"] .ded-book-marks .ded-verdict-row { display: flex; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-marks .ded-radios { display: flex; gap: 6px; margin: 0; flex-wrap: nowrap; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-marks .ded-radio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 72px; min-height: 72px; padding: 4px;
+    background: var(--bk-paper-hi); border: 2px solid var(--bk-faint); border-radius: 0; color: var(--bk-ink); font-family: 'GNF', monospace; font-size: 16px; line-height: 16px; cursor: pointer; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-marks .ded-radio.is-on { border-color: var(--bk-ink); box-shadow: inset 0 -4px 0 var(--bk-accent); }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-marks .ded-radio.is-on::after { display: none; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-marks .ded-radio .ded-radio-icon { width: 48px; height: 48px; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-marks .ded-radio-word { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: nowrap; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-person > .ded-popover { position: static; margin: 8px 0 0; padding: 8px; background: var(--bk-paper-hi); border: 2px solid var(--bk-ink); color: var(--bk-ink); max-width: none; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-person > .ded-strip { margin: 8px 0 0; padding: 6px 8px; border: 2px solid var(--bk-edge); background: rgba(255, 250, 236, 0.6); }
+
+/* the person page's clue art: the picture fits its box, the tick and type sit outside it */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clueart { flex: none; overflow: hidden; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clueart .ded-glyph { width: 96px; height: 96px; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clueart .ded-glyph-img { width: 96px; height: 96px; display: block; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clueart .ded-book-corner { left: 0; top: 0; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue .ded-book-cluebtn { background-color: transparent; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue.is-ink .ded-book-cluebtn { background-color: rgba(255, 250, 236, 0.6); }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue.is-pencil .ded-book-cluebtn { background-color: rgba(255, 250, 236, 0.3); }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue.ded-hs-struck .ded-book-cluename { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--bk-accent); }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue.ded-hs-inked .ded-book-cluebtn { border-color: var(--bk-ink); }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue { background: none; border: 0; padding: 0; color: inherit; }
+
+/* the footer: plain words under the book, no panel */
+:root .ded-root[data-casebook="book"] .ded-book-foot { background: none; border: 0; padding: 0; }
+:root .ded-root[data-casebook="book"] .ded-book-foot .ded-footer-line { background: none; border: 0; padding: 0; color: var(--bk-paper); }
+:root .ded-root[data-casebook="book"] .ded-book-foot .ded-btn { min-height: 40px; }
+
+/* the key: each line a box with its numeral on a red band (mock-up A) */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 0 0 4px; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline .ded-keybadge { display: none; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline .ded-keyname { display: block; min-width: 0; padding: 2px 4px; background: var(--bk-accent); color: var(--bk-paper-hi); font-family: 'Press Start 2P', monospace; font-size: 16px; line-height: 24px; text-align: center; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline .ded-eq { display: none; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline .ded-alts { justify-content: center; padding: 0 4px; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline .ded-joined { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+/* "any n of these" (topicClues): the line is the key's widest; the caption across the top in words, then each clue
+   as its picture (native size), its name and its copies */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline-any { flex: 2 1 312px; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-term-atleast { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 4px; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-book-anycap { flex: 0 0 100%; color: var(--bk-ink); font-size: 16px; line-height: 16px; text-align: center; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-book-anyitem { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; width: 72px; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-term-atleast .ded-keyframe { width: auto; height: auto; flex-direction: column; gap: 2px; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-term-atleast .ded-cap { display: block; max-width: 72px; color: var(--bk-ink); }
+
+/* the "new" mark: a clue in since the player last looked; a small red square in the tile's corner */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-new { position: absolute; top: 2px; right: 2px; z-index: 2; width: 6px; height: 6px; background: var(--bk-accent); border: 2px solid var(--bk-paper-hi); pointer-events: none; }
+
+/* a call's result in the ledger's verdict column: the tick or cross over the outcome, no box */
+:root .ded-root[data-casebook="book"] .ded-book-row > .ded-markcell { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-row > .ded-markcell .ded-outcome { flex-direction: column; justify-content: center; gap: 2px; min-height: 0; padding: 0; margin: 0;
+    background: none; border: 0; text-align: center; overflow-wrap: anywhere; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-row > .ded-markcell .ded-outcome img { width: 32px; height: 32px; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-row > .ded-markcell .ded-stamp-noun { display: none; }
+
+/* the person page's rows are not buttons: nothing opens from them */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-clue .ded-book-cluebtn { box-sizing: border-box; cursor: default; }
+
+/* the marked star is 32px art, drawn at 32px on the tile's lower corner (the "new" square has the upper one) */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-tile .ded-badge[src$="/star.png"] { width: 32px; height: 32px; top: auto; bottom: -8px; right: -8px; image-rendering: pixelated; }
+
+/* the ledger's role takes up to two lines (phones hide it) */
+:root .ded-root[data-casebook="book"] .ded-book-row .ded-role { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+
+/* a laptop (1001px to 1400px wide): the ledger page gets more of the spread, so names keep their room */
+/* desktop: a long name wraps in the ledger row rather than being cut */
+@media (min-width: 1001px) and (min-height: 561px) {
+    /* a desktop has room for the topic's short word under its column head */
+    :root .ded-root[data-casebook="book"] .ded-book-heads { margin-bottom: 18px; }
+    :root .ded-root[data-casebook="book"] .ded-book-head .ded-slot-short { position: absolute; left: 0; right: 0; top: 100%; width: auto; height: 12px; clip: auto;
+        overflow: hidden; white-space: nowrap; font-family: 'Press Start 2P', monospace; font-size: 8px; line-height: 12px; text-align: center; }
+    :root .ded-root[data-casebook="book"] .ded-book-row .ded-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+}
+
+@media (min-width: 1001px) and (max-width: 1400px) and (min-height: 561px) {
+    :root .ded-root[data-casebook="book"] .ded-book-spread { grid-template-columns: minmax(0, 1.35fr) 16px minmax(0, 1fr); }
+    :root .ded-root[data-casebook="book"] .ded-book-page { padding: 14px 14px 28px; }
+    :root .ded-root[data-casebook="book"] .ded-book-heads,
+    :root .ded-root[data-casebook="book"] .ded-book-row { grid-template-columns: minmax(0, 1fr) auto 80px; gap: 6px; }
+    :root .ded-root[data-casebook="book"] .ded-book-cluename { font-size: 16px; line-height: 20px; }
+    :root .ded-root[data-casebook="book"] .ded-book-cluebtn .ded-copies { font-size: 16px; line-height: 16px; min-width: 32px; }
+    /* the 64px faces need the room back from the gaps, so names are not cut */
+    :root .ded-root[data-casebook="book"] .ded-book-page { padding-left: 10px; padding-right: 10px; }
+    :root .ded-root[data-casebook="book"] .ded-book-who { gap: 6px; padding-left: 0; }
+    :root .ded-root[data-casebook="book"] .ded-book-tiles,
+    :root .ded-root[data-casebook="book"] .ded-tilegroup,
+    :root .ded-root[data-casebook="book"] .ded-book-headtiles,
+    :root .ded-root[data-casebook="book"] .ded-book-head { gap: 4px; }
+    /* the person header: face and name on one line, the verdict buttons on the next */
+    :root .ded-root[data-casebook="book"] .ded-book-phead { grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; }
+    :root .ded-root[data-casebook="book"] .ded-book-phead > .ded-book-marks { grid-column: 1 / -1; justify-self: start; }
+    :root .ded-root[data-casebook="book"] .ded-book-bigface .ded-headshot { width: 68px; height: 68px; background-size: 64px 64px; }
+    :root .ded-root[data-casebook="book"] .ded-book .ded-book-marks .ded-radio { flex-direction: row; min-width: 0; min-height: 56px; padding: 2px 8px 2px 4px; gap: 4px; }
+}
+
+/* the fold (BOOK_NARROW_QUERY): the X at the top of the tab column, the tabs under it; rows as the phone mock-up */
+@media (max-width: 1000px), (max-height: 560px) {
+    :root .ded-root[data-casebook="book"] .ded-head { top: 20px; right: 25px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-tabs { top: 50px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-title { font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-top { align-items: center; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-row { min-height: 54px; padding: 1px 4px; grid-template-columns: minmax(0, 1fr) auto 64px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-page { padding-top: 6px; padding-bottom: 6px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-top { margin-bottom: 4px; padding-bottom: 2px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-row .ded-role { display: none; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-ledger { gap: 2px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-verdict .ded-book-vword { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-threat { margin: 0 0 4px; }
+    /* the person page header: the verdict buttons get their own line under the face and name, each its icon over its word */
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-phead { grid-template-columns: auto minmax(0, 1fr); }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-phead > .ded-book-marks { grid-column: 1 / -1; justify-self: stretch; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radios { width: 100%; }
+    /* each button is as wide as its longest word ("Undecided" whole), the spare width shared out; never a word split */
+    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radio { flex: 1 0 auto; flex-direction: column; min-width: 0; min-height: 56px; padding: 2px 4px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radio .ded-radio-icon { width: 32px; height: 32px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radio-word { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; }
+    /* a closed case: "View the debrief" heads the page on show, stays in view while it scrolls, clear of the X and the tabs */
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-act { position: sticky; top: 0; z-index: 4; display: flex; justify-content: flex-end; margin: 0 0 4px; pointer-events: none; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-act .ded-btn { pointer-events: auto; min-height: 40px; max-width: 100%; white-space: normal; box-sizing: border-box; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-clueart .ded-glyph,
+    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-clueart .ded-glyph-img { width: 48px; height: 48px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-strip .ded-leaves { gap: 4px; }
+    :root .ded-root[data-casebook="book"] .ded-book-foot { font-size: 16px; }
+}
+
+/* a phone held upright: the ledger row is too narrow for a face, a name, the tiles and the verdict on one line, so the face
+   and name take the row's first line and the tiles and verdict the second (names were cut to one letter) */
+@media (max-width: 500px) {
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-row { grid-template-columns: minmax(0, 1fr) 64px; row-gap: 2px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-row > .ded-book-who { grid-column: 1 / -1; min-height: 40px; }
+}
+
+/* the outcome page has no pages of its own to scroll, so on every screen its body does: five people's cards run past a laptop screen */
+:root .ded-root[data-casebook="book"] .ded-body:has(> .ded-debrief) { overflow-x: hidden; overflow-y: auto; }
+
+/* the fold's outcome page: the leather as its frame, the cards on it, a column on the right kept for the X (as the tabs'
+   column in the book) so no line runs under it, and the page scrolls (the book's body does not: its pages do) */
+@media (max-width: 1000px), (max-height: 560px) {
+    :root .ded-root[data-casebook="book"] .ded-body:has(> .ded-debrief) { overflow-x: hidden; overflow-y: auto; box-sizing: border-box; height: 100%;
+        border: 16px solid transparent; border-image: url('../assets/ui/casebook_leather9.png') 16 fill / 16px repeat; padding: 4px 54px 4px 4px; }
+    :root .ded-root[data-casebook="book"] .ded-body > .ded-debrief,
+    :root .ded-root[data-casebook="book"] .ded-body > .ded-debrief-end { margin-left: 0; margin-right: 0; }
+}
+
+/* the Quests page's rules (topicClues cases), under its title */
+:root .ded-root[data-casebook="book"] .ded-qrules { list-style: none; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 2px dashed var(--bk-faint); display: flex; flex-direction: column; gap: 4px; }
+:root .ded-root[data-casebook="book"] .ded-qrule { margin: 0; color: var(--bk-ink); }
+
+/* a topic-clue case: on a full screen the cue sits a little higher, off the footer line */
+@media (min-width: 1001px) and (min-height: 561px) {
+    :root .ded-root[data-casebook="book"]:has(.ded-book.ded-topic) .ded-more-cue { bottom: 34px; }
+}
+
+/* a topic-clue case on the fold: the footer's words stay readable. The cue takes the foot's left corner, which the line
+   keeps clear, and on a short screen the tabs are trimmed to end inside the book instead of hanging over the line */
+@media (max-height: 560px), (max-width: 1000px) {
+    :root .ded-root[data-casebook="book"]:has(.ded-book.ded-topic) .ded-more-cue,
+    :root .ded-root[data-casebook="book"]:has(.ded-book.ded-topic) .ded-more-cue[data-page] { left: 2px; margin-left: 0; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic .ded-book-foot { padding-left: 48px; }
+}
+@media (max-height: 560px) {
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tabs { top: 44px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tab { min-height: 72px; }
+}
+
+/* a topic-clue case on a wide screen, short or full height: under the book the footer's words ran over the game's own
+   bar, so they sit on a strip of the cover's leather joined to the book */
+@media (min-width: 600px) {
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic .ded-book-foot { width: min(1560px, 100%); margin: -6px auto 0; box-sizing: border-box;
+        border: 8px solid transparent; border-image: url('../assets/ui/casebook_leather9.png') 16 fill / 8px repeat; }
+}
+
+/* a topic-clue case on a phone: the Quests page is never folded, so its own heading shows */
+:root .ded-root[data-casebook="book"] .ded-icons.ded-narrow .ded-quests.is-plain.is-open .ded-quests-title { display: block; }
+:root .ded-root[data-casebook="book"] .ded-icons.ded-narrow .ded-quests.is-plain.is-open .ded-qcontent { margin-top: 0; }
+
+/* a topic-clue case on a phone held upright: five clues a row at their art's own size (48px), from 360 wide. The verdict
+   or stamp goes on the name's line, so the tiles have the row's whole width, and the book gives up its spare edges */
+@media (max-width: 500px) {
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow { --bk-tile: 48px; padding-left: 0; padding-right: 0; }
+    /* the footer keeps its place clear of the scroll cue */
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-foot { padding-left: 52px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-cover { padding-left: 0; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-left { padding-left: 2px; padding-right: 2px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-row { grid-template-columns: minmax(0, 1fr) auto; padding-left: 1px; padding-right: 1px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-row > .ded-book-who { grid-column: 1; grid-row: 1; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-row > .ded-markcell { grid-column: 2; grid-row: 1; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-row > .ded-book-tiles { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tiles,
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-tilegroup { gap: 2px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-tilegroup { min-width: calc(var(--bk-tile) * var(--n, 1) + 2px * (var(--n, 1) - 1)); }
+}

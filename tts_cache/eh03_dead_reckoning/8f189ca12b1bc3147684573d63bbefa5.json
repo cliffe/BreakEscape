@@ -1,0 +1,13 @@
+{
+  "key": "8f189ca12b1bc3147684573d63bbefa5",
+  "npc": "joan",
+  "text": "Hear that? Full ahead, and she's not slowing for anyone.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:19:08Z"
+}

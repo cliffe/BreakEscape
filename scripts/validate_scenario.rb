@@ -54,6 +54,7 @@ require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
 require_relative 'validate_room_preload'
 require_relative 'validate_progress_bar'
+require_relative 'validate_casebook_tutorial' # check_casebook_tutorial
 require_relative '../lib/break_escape/scenario_schema'
 require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
@@ -107,7 +108,20 @@ def load_valid_item_types(base_dir)
   types = Dir.glob(File.join(assets_dir, '*.png')).map do |f|
     File.basename(f, '.png')
   end
-  Set.new(types)
+  # Object pictures a held art set loads from its own objects/ folder (systems/art-sets.js)
+  Set.new(types + art_set_object_keys(base_dir))
+end
+
+def art_set_object_keys(base_dir)
+  art_sets_loader_source(base_dir).scan(%r{\bimage\(\s*'([^']+)'\s*,\s*'[^']*/objects/[^']+\.png'}).flatten
+end
+
+# Art-set pictures with no assets/objects/<key>.png: fine in the room, broken in the inventory tray.
+def trayless_art_set_keys
+  @trayless_art_set_keys ||= begin
+    root = File.expand_path('..', __dir__)
+    art_set_object_keys(root).reject { |k| File.exist?(File.join(root, 'public/break_escape/assets/objects', "#{k}.png")) }.to_set
+  end
 end
 
 # Load valid room types from the engine's room map registry. A room's "type" is the key the engine
@@ -1951,6 +1965,44 @@ def give_item_guarded_by_has_branch?(branch_types, item_type)
   branch_types.include?(item_type) && !GIVE_ITEM_PLAYER_SYNCED_HAS_VARS.include?(item_type)
 end
 
+# The value of every #give_item tag on an ink line, wherever on the line it sits; none on a comment.
+def give_item_specs(line)
+  code = line.sub(%r{(\A|\s)//.*}, '')
+  code.scan(/#\s*give_item:([^#{}\[\]\n]*?)\s*(?=#|->|<>|[{}\[\]]|$)/).flatten.map(&:strip).reject(&:empty?)
+end
+
+# #give_item tags naming nothing the NPC holds: the engine matches the first part on an itemsHeld TYPE (then the rest
+# on id, opens_lock or name), so a wrong one thanks the player and gives nothing. A tag at the start of a line has
+# always been an ERROR; one written after text (or as `# give_item:`) is an ERROR in a topic-clue case, else a warning.
+def give_item_held_issues(ink_lines, source_ink_path, npc_path, items_held, topic_clues)
+  types = items_held.map { |item| item['type'] }.compact
+  has_branches = ink_has_item_branches(ink_lines)
+  ink_lines.each_with_index.flat_map do |line, i|
+    level = line.strip.start_with?('#give_item:') || topic_clues ? '❌ ERROR' : '⚠️ WARNING'
+    give_item_specs(line).filter_map do |spec|
+      type, selector = spec.split(/[|:]/, 2).map(&:strip)
+      # Inside {has_<type>: ...} the choice only renders when the NPC holds the type.
+      next if give_item_guarded_by_has_branch?(has_branches[i], type)
+
+      where = "#{level}: '#{source_ink_path}' line #{i + 1}: '#give_item:#{spec}' but NPC '#{npc_path}'"
+      if !types.include?(type)
+        meant = items_held.find { |item| item['type'] && [item['id'], item['name']].compact.map(&:to_s).include?(type) }
+        right = meant && ", here #give_item:#{meant['type']}:#{meant['id'] || meant['name']}"
+        "#{where} has no item with type '#{type}' in itemsHeld: the player would be thanked and given nothing. " \
+          "The form is #give_item:<type>:<id>#{right}."
+      elsif selector && !selector.empty? && items_held.none? { |item| item['type'] == type && give_item_selects?(item, selector) }
+        "#{where} has no itemsHeld entry matching type '#{type}' and selector '#{selector}' " \
+          '(selector checks id, opens_lock, or name).'
+      end
+    end
+  end
+end
+
+# opens_lock is accepted because giveItem matches a selector against it (npc-game-bridge.js) as well as id and name.
+def give_item_selects?(item, selector)
+  [item['id'], item['opens_lock'], item['key_id'], item['name']].compact.map(&:to_s).include?(selector)
+end
+
 # Check for #give_item tags left after the last line of text they belong to.
 # A tag on its own line attaches to the next line of text below it (inkjs gives it
 # with that line's Continue(), and every chat reads tags line by line), so a tag
@@ -2165,41 +2217,9 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
 
         # Cross-reference: every #give_item:type used in this file must match an item
         # in the NPC's itemsHeld array. If not, the give will silently fail at runtime.
-        items_held_types = entry[:items_held_types] || []
         items_held = entry[:items_held] || []
-        has_branches = ink_has_item_branches(ink_lines)
-        ink_lines.each_with_index do |line, i|
-          stripped = line.strip
-          next unless stripped.start_with?('#give_item:')
-
-          item_spec = stripped.sub(/^#give_item:/, '').strip
-          item_type, item_selector = item_spec.split(/[|:]/, 2).map(&:strip)
-          # Inside {has_<type>: ...} the choice only renders when the NPC holds the type.
-          next if give_item_guarded_by_has_branch?(has_branches[i], item_type)
-
-          if item_selector.nil? || item_selector.empty?
-            unless items_held_types.include?(item_type)
-              issues << "❌ ERROR: '#{source_ink_path}' line #{i + 1}: '#give_item:#{item_spec}' but " \
-                        "NPC '#{npc_path}' has no item with type '#{item_type}' in itemsHeld. " \
-                        "Add { \"type\": \"#{item_type}\", ... } to the NPC's itemsHeld array in the scenario JSON."
-            end
-          else
-            matches_selector = items_held.any? do |item|
-              next false unless item['type'] == item_type
-
-              # opens_lock is accepted because giveItem matches a selector against it
-              # (npc-game-bridge.js) as well as against id and name.
-              candidates = [item['id'], item['opens_lock'], item['key_id'], item['name']].compact.map(&:to_s)
-              candidates.include?(item_selector)
-            end
-
-            unless matches_selector
-              issues << "❌ ERROR: '#{source_ink_path}' line #{i + 1}: '#give_item:#{item_spec}' but " \
-                        "NPC '#{npc_path}' has no itemsHeld entry matching type '#{item_type}' and selector '#{item_selector}' " \
-                        "(selector checks id, opens_lock, or name)."
-            end
-          end
-        end
+        issues.concat(give_item_held_issues(ink_lines, source_ink_path, npc_path, items_held,
+                                            ValidateSocial::TopicClues.on?(json_data)))
 
         # Track Narrator usage (checked against a defined narrator voice after the loop),
         # and discourage resolving combat inside ink. Ink is for talk/messages; fights
@@ -5539,7 +5559,8 @@ def check_common_issues(json_data, valid_item_types = nil)
       # there (a PIN-locked folder inside a PC) is a desktop entry the container minigame draws, never a tray slot.
       carried = item['takeable'] == true || (in_contents && item['takeable'] != false) || item_path.include?('/itemsHeld[')
       tray_key = item['sprite'].is_a?(String) && !item['sprite'].empty? ? item['sprite'] : t
-      if carried && (exact_match || variant_match) && !valid_item_types.include?(tray_key)
+      if carried && (exact_match || variant_match) &&
+         (!valid_item_types.include?(tray_key) || trayless_art_set_keys.include?(tray_key))
         issues << "⚠️ WARNING: '#{item_path}' (type '#{t}') has no assets/objects/#{tray_key}.png, so its inventory slot shows a broken image. Add \"sprite\": one of the numbered pictures or another existing one."
       end
     end
@@ -13660,6 +13681,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_vm_flags_load_bearing') { check_vm_flags_load_bearing(json_data) }
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }
+  run.call('check_casebook_tutorial') { check_casebook_tutorial(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }

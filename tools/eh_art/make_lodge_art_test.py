@@ -186,6 +186,8 @@ TWIN_NPC_STORIES = {"ded_l_menon": "scenarios/test_eh_lodge_art/ink/menon.json",
                     "ded_l_secretary": "scenarios/test_eh_lodge_art/ink/office_secretary.json",
                     # fix 5 (run4b): the foyer steward had no story, so a tap on him showed "Error | Failed to load conversation".
                     "ded_l_steward": "scenarios/test_eh_lodge_art/ink/foyer_steward.json",
+                    # the in-person opening: the handler on the quay
+                    "ded_l_opening_handler": "scenarios/test_eh_lodge_art/ink/opening_handler.json",
                     # fix 5 step 4: every other twin NPC had no story either. Quayle and Hargreaves (the vestry pair) reuse
                     # the hall stand-in lines; the undercroft's sixteen figures share one line.
                     "ded_l_quayle": "scenarios/test_eh_lodge_art/ink/hall_quayle.json",

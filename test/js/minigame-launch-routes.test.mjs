@@ -651,3 +651,39 @@ test('m02: Ghost\'s "Back at the console" call is onceOnly and interrupts, so it
         assert.equal(t.m._mappingWouldFire('ghost', 'object_interacted', cfg, {}).fire, false);
     } finally { t.restore(); }
 });
+
+// ── openKey: the opening chat's conversation_closed mapping (scenarios/test_opening_key) ─────
+test('openKey: conversation_closed opens the casebook once, with the params passed through', () => {
+    const openingMapping = {
+        eventPattern: 'conversation_closed:host', onceOnly: true,
+        condition: 'globalVars.ok_opening_done === true && !globalVars.ok_key_shown',
+        setGlobal: { ok_key_shown: true },
+        openMinigame: { type: 'case-file', minigameData: { mode: 'deduction', openKey: true } }
+    };
+    const run = (globals, emits) => {
+        const t = setup();
+        const seen = [];
+        try {
+            window.startIntelBoardMinigame = (obj, options) => seen.push({ obj, options });
+            Object.assign(window.gameState.globalVariables, globals);
+            t.m.registerNPC({ id: 'host', npcType: 'person', displayName: 'Host', storyPath: 'x.json', currentKnot: 'start', eventMappings: [openingMapping] });
+            for (let i = 0; i < emits; i++) { t.m.eventDispatcher.emit('conversation_closed:host', {}); t.runAll(); }
+            return { seen, globals: window.gameState.globalVariables };
+        } finally { t.restore(); delete window.startIntelBoardMinigame; }
+    };
+    assert.equal(run({ ok_opening_done: false }, 1).seen.length, 0, 'the opening is not done');
+    const first = run({ ok_opening_done: true }, 2);
+    assert.equal(first.seen.length, 1, 'once only');
+    assert.deepEqual(first.seen[0].obj.scenarioData.minigameData, { mode: 'deduction', openKey: true });
+    assert.equal(first.seen[0].options.returnTo, undefined, 'nothing to go back to');
+    assert.equal(first.globals.ok_key_shown, true);
+    assert.equal(run({ ok_opening_done: true, ok_key_shown: true }, 1).seen.length, 0, 'after a reload');
+});
+
+test('test_opening_key: "Read the key" is ticked by the opening view and by opening the casebook later', () => {
+    const erb = readFileSync(join(js, '../../../scenarios/test_opening_key/scenario.json.erb'), 'utf8');
+    const at = erb.indexOf('"eventPattern": "conversation_closed:ok_host"');
+    const mapping = erb.slice(at, erb.indexOf('"openMinigame"', at));
+    assert.match(mapping, /"completeTask": "ok_look"/);
+    assert.match(erb, /"on": "object_interacted",\s*"where": \{ "objectType": "case-file" \},\s*"once": true,\s*"actions": \[ \{ "type": "complete_task", "taskId": "ok_look" \} \]/);
+});

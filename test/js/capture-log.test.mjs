@@ -105,6 +105,9 @@ const model = await import(url('minigames/capture-log/capture-log-model.js'));
 const { PcSessions } = await import(url('systems/pc-sessions.js'));
 // The real keyring (no static imports); the device imports the same module copy dynamically.
 const { Keyring } = await import(url('systems/keyring.js'));
+// The real window.addNote (notes-minigame.js), kept aside: reset() puts its own stand-in there.
+await import(pathToFileURL(join(js, 'minigames/notes/notes-minigame.js')).href);
+const realAddNote = window.addNote;
 const { addToInventory, removeFromInventory, initializeInventory, processInitialInventoryItems, trayStateOf, refreshInventoryTray } = inv;
 
 // A reader: any minigame the device's rows open (a text file, a desktop).
@@ -117,12 +120,31 @@ function dispatcher() {
         log: [],
         on(name, fn) { if (!handlers.has(name)) handlers.set(name, []); handlers.get(name).push(fn); },
         off(name, fn) { const l = handlers.get(name) || []; const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); },
-        emit(name, data) { this.log.push(name); for (const fn of [...(handlers.get(name) || [])]) fn(data); },
+        emit(name, data) {
+            this.log.push(name);
+            for (const fn of [...(handlers.get(name) || [])]) fn(data);
+            // prefix listeners ('global_variable_changed:*'), as systems/npc-events.js calls them
+            for (const [key, list] of handlers) if (key.endsWith('*') && name.startsWith(key.slice(0, -1))) for (const fn of [...list]) fn(data, name);
+        },
         count(name) { return (handlers.get(name) || []).length; }
     };
 }
 
 let api;
+// The 2 s retry after a failed keyring ask can outlive its test on a slow machine and be counted in
+// a later one. Remember those timers, so reset() can run them out while no keyring is stubbed.
+const retries = new Map();
+const realSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms, ...args) => {
+    if (ms !== log.CAPTURE_ASK_RETRY_MS) return realSetTimeout(fn, ms, ...args);
+    const t = realSetTimeout(() => { retries.delete(t); fn(...args); }, ms);
+    retries.set(t, fn);
+    return t;
+};
+function runOutRetries() {
+    for (const [t, fn] of retries) { clearTimeout(t); fn(); }
+    retries.clear();
+}
 function reset({ globals = {}, social = { captures: { revealSecret: true } }, playerInventory } = {}) {
     while (MF.currentMinigame) MF.endMinigame(false, null);
     log.disarmReturn();
@@ -145,14 +167,18 @@ function reset({ globals = {}, social = { captures: { revealSecret: true } }, pl
     // A fresh page keyring each test (getKeyring returns window.keyring when it is a Keyring)
     window.keyring = new Keyring();
     delete window.ApiClient;
+    runOutRetries();
     window.handleObjectInteraction = () => {};
     window.MinigameFramework = MF;
     initializeInventory();
 }
-const settle = (ms = 0) => new Promise(r => setTimeout(r, ms));
+const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
+// The wait, then ten more turns of the event loop: on a slow machine the wait can end before the
+// requests and timers started ahead of it have had their turn.
+const settle = async (ms = 0) => { await tick(ms); for (let i = 0; i < 10; i++) await tick(1); };
 // Wait for a condition instead of a fixed time, which a slow machine can miss. Gives up after 5 s,
 // so a real fault still fails on the assertion that follows.
-const until = async (ok) => { for (const t = Date.now(); !ok() && Date.now() - t < 5000;) await settle(2); };
+const until = async (ok) => { for (const t = Date.now(); !ok() && Date.now() - t < 5000;) await tick(2); };
 const add = data => addToInventory({ name: data.type, objectId: `obj_${data.id}`, scenarioData: { ...data } });
 const held = id => window.inventory.items.find(it => it.scenarioData?.id === id);
 const hidden = el => el.parentElement.classList.contains(inv.TRAY_HIDDEN_CLASS);
@@ -571,6 +597,7 @@ test('K3d: the device asks GET /keyring on open (no credentials declared) and bu
     api.get = async () => ({ secrets: { lord_qr: 'Facilities!7', stationery_pin: '4471' } });
     await add(HOLDER);
     await openDevice();
+    await until(() => calls.length >= 1 && /Facilities!7/.test(rowText('account:lord')));
     await settle(5);
     assert.equal(calls.length, 1, 'one background GET /keyring on open');
     assert.equal(calls[0].pcId, null, 'the no-screen ask');
@@ -814,15 +841,16 @@ test('a capture made just before the tablet opens reads Loading... then the valu
 
 test('a capture the first answer lacks is asked for again and shows once served', async () => {
     reset({ globals: { se_captures: structuredClone(CAPTURES) } });
-    log.CaptureLogMinigame.secretRetryMs = 5;
-    let n = 0;
-    api.get = async () => (++n < 3 ? { secrets: {} } : { secrets: { hampshire: 'Recruit-2026' } });
+    log.CaptureLogMinigame.secretRetryMs = 300;
+    let served = false;
+    api.get = async () => (served ? { secrets: { hampshire: 'Recruit-2026' } } : { secrets: {} });
+    const secret = () => device().root.querySelector('.lpb-captures-secret').textContent;
     await add(HOLDER);
     await openDevice();
-    await settle(2);
-    assert.equal(device().root.querySelector('.lpb-captures-secret').textContent, 'Loading...');
-    await settle(40);
-    assert.equal(device().root.querySelector('.lpb-captures-secret').textContent, 'Recruit-2026');
+    assert.equal(secret(), 'Loading...');
+    served = true;
+    await until(() => secret() === 'Recruit-2026');
+    assert.equal(secret(), 'Recruit-2026');
     log.CaptureLogMinigame.secretRetryMs = 1500;
     closeDevice();
 });
@@ -834,7 +862,7 @@ test('when /capture_secrets keeps failing the row says Could not load, not bulle
     const warn = console.warn; console.warn = () => {};
     await add(HOLDER);
     await openDevice();
-    await settle(60);
+    await until(() => device().root.querySelector('.lpb-captures-secret').textContent === 'Could not load');
     console.warn = warn;
     assert.equal(device().root.querySelector('.lpb-captures-secret').textContent, 'Could not load');
     log.CaptureLogMinigame.secretRetryMs = 1500;
@@ -868,4 +896,220 @@ test('R1-C15: a hash record has its own Hashes section, not the Sign-ins one', a
     assert.equal(root.querySelector('[data-section="signins"] [data-key="hash:h1"]'), null);
     assert.ok(headings().indexOf('Hashes') > headings().indexOf('Sign-ins'));
     while (MF.currentMinigame) MF.endMinigame(false, null);
+});
+
+test('fix3 32/31: a finding row carries New inside its card button; the log has a More below strip', async () => {
+    reset();
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    const li = device().root.querySelector('[data-key="item:cable_capture"]');
+    assert.ok(li.classList.contains('capture-log-new'));
+    assert.ok(li.querySelector(':scope > .capture-log-open > .capture-log-new-mark'), 'New is inside the card');
+    assert.equal(li.querySelector(':scope > .capture-log-new-mark'), null, 'not beside it');
+    const more = device().gameContainer.querySelector('.capture-log-more');
+    assert.ok(more, 'the strip is there');
+    assert.equal(more.textContent, 'More below');
+    assert.equal(more.hidden, true, 'hidden when nothing runs past the foot');
+});
+
+test('fix3 33: a text reader opened from a finding gets "< Capture log" and its X in one bar; Back returns to the log', async () => {
+    reset();
+    class TextReader extends MinigameScene {
+        init() { super.init(); this.textFileData = { fileName: 'f' };
+            this.gameContainer.innerHTML = '<div class="text-file-container"><div class="text-file-window-header"><div class="window-title">f</div><div></div></div></div>'; }
+    }
+    MF.registerScene('text-reader', TextReader);
+    window.handleObjectInteraction = () => MF.startMinigame('text-reader', null, {});
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    click('item:cable_capture');
+    const reader = MF.currentMinigame;
+    assert.ok(reader instanceof TextReader);
+    assert.ok(reader.container.classList.contains(log.FINDING_CLASS));
+    const head = reader.container.querySelector('.text-file-window-header');
+    const back = head.querySelector('.capture-log-back');
+    assert.equal(back?.textContent, log.FINDING_BACK_TEXT);
+    assert.ok(head.querySelector('#minigame-close'), 'the X is in the bar');
+    back.click();
+    await settle();
+    assert.ok(device(), 'back on the log');
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+});
+
+test('back from a finding: the same scroll position and row, with focus, also after a redraw', async () => {
+    reset();
+    window.handleObjectInteraction = () => MF.startMinigame('reader', null, {});
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    const row = () => device().root.querySelector('[data-key="item:cable_capture"] button');
+    device().root.scrollTop = 149;
+    row().click();
+    MF.endMinigame(false, null);
+    window.eventDispatcher.emit('minigame_completed', { minigameName: 'Reader' });
+    await until(() => device());
+    assert.equal(device().root.scrollTop, 149);
+    assert.equal(document.activeElement, row(), 'focus is on the row that was opened');
+    // jsdom keeps scrollTop when the list is emptied; a browser drops it to 0
+    const root = device().root;
+    let top = 149;
+    const text = Object.getOwnPropertyDescriptor(window.Node.prototype, 'textContent');
+    Object.defineProperty(root, 'scrollTop', { get: () => top, set: (v) => { top = v; }, configurable: true });
+    Object.defineProperty(root, 'textContent', { get: () => text.get.call(root), set: (v) => { top = 0; text.set.call(root, v); }, configurable: true });
+    device().redraw();
+    assert.equal(root.scrollTop, 149, 'a redraw keeps the scroll');
+    assert.equal(document.activeElement, row(), 'and the focused row');
+    // An ordinary open starts at the top
+    MF.endMinigame(false, null);
+    log.reopenCaptureLog('capture_log');
+    assert.equal(device().root.scrollTop || 0, 0);
+    assert.notEqual(document.activeElement, row());
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+});
+
+test('m3: a finding whose reader opens after a server check is still dressed', async () => {
+    reset();
+    class SlowReader extends MinigameScene {
+        init() { super.init(); this.textFileData = { fileName: 'f' };
+            this.gameContainer.innerHTML = '<div class="text-file-window-header"></div>'; }
+    }
+    MF.registerScene('slow-reader', SlowReader);
+    window.handleObjectInteraction = () => setTimeout(() => MF.startMinigame('slow-reader', null, {}), 200);
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    click('item:cable_capture');
+    await new Promise((r) => setTimeout(r, 400));
+    const reader = MF.currentMinigame;
+    assert.ok(reader instanceof SlowReader);
+    assert.ok(reader.container.querySelector('.capture-log-back'));
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+    log.disarmReturn();
+});
+
+test('fix3 33: a reader with no text file data is left alone', () => {
+    assert.equal(log.dressFinding({ container: document.createElement('div') }), false);
+});
+
+// Review R1 M1: a found Wi-Fi key badges the log with no screen opened. GET /capture_secrets is
+// asked once after load and once a moment after a find (one request per burst), and never in a
+// game with no keyed network.
+const WK = { id: 'wk_aaaaaaaaaaaa', secret: 'Kettle-Orbit-42', where: 'Desk note', network: 'HB-Staff' };
+async function wifiGame({ keyed = true } = {}) {
+    reset();
+    log.WIFI_KEYS_WAIT.ms = 5;
+    if (keyed) window.gameScenario.wifiKeyed = { toldWhen: ['told_key'] };
+    window.networkLinks = {};
+    let wifiKeys = [];
+    let answered = 0;
+    api.get = async (path) => {
+        if (path !== '/capture_secrets') return { secrets: {} };
+        api.wifiCalls++;
+        answered++;
+        return keyed ? { secrets: {}, wifiKeys } : { secrets: {} };
+    };
+    // A request still on its way from an earlier test's device lands now, not in the count
+    await settle(50);
+    api.wifiCalls = 0;
+    answered = 0;
+    add(HOLDER);
+    refreshInventoryTray();
+    // The ask after load has gone out and its answer has been read (a slow machine can take longer than any fixed wait)
+    await until(() => answered >= 1);
+    await settle(30);
+    return { find(list) { wifiKeys = list; } };
+}
+
+test('M1: a note added with no log opened badges the log, one request for a burst of finds', async () => {
+    const g = await wifiGame();
+    const atLoad = api.wifiCalls;
+    assert.equal(atLoad, 1, 'asked once after load');
+    assert.equal(badge(), null, 'nothing found yet');
+    g.find([WK]);
+    window.eventDispatcher.emit('note_added', {});
+    window.eventDispatcher.emit('note_added', {});
+    window.eventDispatcher.emit('wifi_card_seen', { id: 'x' });
+    await until(() => badge() === '1');
+    assert.equal(badge(), '1');
+    assert.equal(api.wifiCalls, atLoad + 1, 'one request for the burst');
+    assert.equal(device(), null, 'the log was never opened');
+});
+
+test('R2-M1: a note the player saves through the real addNote asks once and badges', async () => {
+    const g = await wifiGame();
+    g.find([WK]);
+    realAddNote('Desk note', 'HB-Staff: Kettle-Orbit-42');
+    realAddNote('Desk note', 'HB-Staff: Kettle-Orbit-42'); // the same note again: no signal
+    await until(() => badge() === '1');
+    await settle(30);
+    assert.equal(badge(), '1');
+    assert.equal(api.wifiCalls, 2, 'the load, then one for the note');
+    assert.equal(window.eventDispatcher.log.filter(n => n === 'note_saved').length, 1);
+    assert.equal(window.eventDispatcher.log.includes('note_added'), false);
+});
+
+test('M1: a toldWhen global asks again; any other global does not', async () => {
+    await wifiGame();
+    const on = (name) => window.eventDispatcher.emit(`global_variable_changed:${name}`, {});
+    const atLoad = api.wifiCalls;
+    on('unrelated');
+    await settle(30);
+    assert.equal(api.wifiCalls, atLoad, 'no ask for another global');
+    on('told_key');
+    await until(() => api.wifiCalls === atLoad + 1);
+    assert.equal(api.wifiCalls, atLoad + 1);
+});
+
+test('M1: a game with no keyed network is asked once, then not again, whatever is found', async () => {
+    await wifiGame({ keyed: false });
+    window.eventDispatcher.emit('note_added', {});
+    window.eventDispatcher.emit('wifi_card_seen', { id: 'x' });
+    window.eventDispatcher.emit('global_variable_changed:told_key', {});
+    await settle(30);
+    assert.equal(api.wifiCalls, 1, 'the ask after load, whose answer had no wifiKeys');
+    assert.equal(badge(), null);
+});
+
+test('a keyed game whose bootstrap has no wifiKeyed block still asks on a find', async () => {
+    const g = await wifiGame();
+    delete window.gameScenario.wifiKeyed;
+    g.find([WK]);
+    window.eventDispatcher.emit('note_added', {});
+    await until(() => badge() === '1');
+    assert.equal(badge(), '1');
+});
+
+test('review d: a filed session row in the log drops "Open it from the capture log."', () => {
+    assert.equal(model.rowLine('A remote desktop through the drop box. Open it from the capture log.'), 'A remote desktop through the drop box.');
+    for (const keep of ['Open it in the terminal and read the last line.', 'Open it in the Networks app. Then wait.',
+        'Open it from the capture log and copy the hash.']) assert.equal(model.rowLine(keep), keep);
+    assert.equal(model.rowLine('Line one.\nOpen it from the capture log.'), 'Line one.');
+    assert.equal(model.rowLine(null), '');
+    const holder = { scenarioData: { id: 'lap', holds: { items: true } } };
+    const session = { scenarioData: { id: 's1', name: 'Remote session: drop box', storeIn: 'lap', contents: [],
+        observations: 'A remote desktop through the drop box. Open it from the capture log.' } };
+    const out = model.buildSections({ holder, items: [holder, session], globals: {} });
+    const row = [...out.sessions].find((r) => r.name === 'Remote session: drop box');
+    assert.ok(row, 'the session is listed');
+    assert.equal(row.line, 'A remote desktop through the drop box.');
+});
+
+test('found Wi-Fi passwords have their own heading; the sign-in banner shows only with a captured sign-in', async () => {
+    const headings = () => [...device().root.querySelectorAll('.capture-log-heading')].map((h) => h.textContent);
+    const bannerOf = (section) => device().root.querySelector(`[data-section="${section}"] .capture-log-banner`)?.textContent ?? null;
+    for (const captured of [false, true]) {
+        const g = await wifiGame();
+        window.gameScenario.social = {}; // not revealing: the awareness banner
+        if (captured) window.gameState.globalVariables.se_captures = { hampshire: structuredClone(CAPTURES.hampshire) };
+        g.find([WK]);
+        window.eventDispatcher.emit('note_added', {});
+        await until(() => badge() !== null && api.wifiCalls === 2);
+        await openDevice();
+        await until(() => keysIn('wifi').length === 1);
+        assert.deepEqual(keysIn('wifi'), [`wifi:${WK.id}`]);
+        assert.equal(bannerOf('wifi'), null);
+        assert.equal(keysIn('signins').includes(`wifi:${WK.id}`), false);
+        assert.deepEqual(headings(), captured ? ['Sign-ins', 'Wi-Fi passwords you found'] : ['Wi-Fi passwords you found']);
+        if (captured) assert.match(bannerOf('signins'), /^A sign-in was captured here\./);
+        else assert.equal(device().root.textContent.includes('A sign-in was captured here'), false);
+        closeDevice();
+    }
 });

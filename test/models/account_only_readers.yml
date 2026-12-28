@@ -68,10 +68,17 @@ app/models/break_escape/deduction_case.rb#route_npc_chain:
   action: keep
   why: walks items held on this game's scenario_data for the server's claim check and ships
     nothing to a client; an account-only NPC holds none (privilege_account_only)
+app/models/break_escape/earned_facts.rb#topic_talk_withheld_ids:
+  action: keep
+  why: a yes or no per listed fact (does any story grant it); ships nothing naming an NPC, and a
+    claim goes through find_npc_in_scenario, which answers nil for an account-only NPC
 app/models/break_escape/earned_facts.rb#hearsay_recovered?:
   action: keep
   why: a yes or no about one fact, naming nobody; each id goes through find_npc_in_scenario,
     which already answers nil for an account-only NPC
+app/models/break_escape/found_wifi_keys.rb#room_wifi_sources:
+  action: skip
+  why: an account hands over nothing, so no Wi-Fi key is found in what it holds
 app/models/break_escape/game.rb#account_capture_passwords:
   action: keep
   why: reads accounts or cards from the NPC record; an account keeps it
@@ -633,3 +640,12 @@ app/models/break_escape/game.rb#apply_finale_payload!:
   action: keep
   why: removes or scales named rite figures, bosses and wave NPCs of the finale by id; an account-only NPC is already
     left out of the room before this runs
+app/models/break_escape/deduction_deal.rb#topic_clue_npc_names:
+  action: keep
+  why: display names by id for a topic-clue deal, read only for its suspects and speakers; nothing is placed or met
+app/models/break_escape/topic_post_serve.rb#topic_post_laptop_apps:
+  action: keep
+  why: finds the laptop app a dealt post belongs to by the app's id; the NPC itself is not read
+lib/break_escape/topic_object_texts.rb#suspect_words:
+  action: keep
+  why: validator helper; reads the names of the case's suspects only, by id

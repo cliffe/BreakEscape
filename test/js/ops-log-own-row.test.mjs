@@ -1,6 +1,6 @@
 // The player's own sign-in row (own: true) in the ops log viewer: the YOU tag, the detail line and the
 // free flag. Run with: node test/js/ops-log-own-row.test.mjs
-// Harness copy list as ops-log-viewer.test.mjs: ops-log/ops-log-rows.js and ops-log/ops-log-minigame.js,
+// Harness copy list as ops-log-viewer.test.mjs: ops-log/ops-log-rows.js, ops-log/ops-log-minigame.js and systems/deduction-strings.js,
 // with the base class and ApiClient replaced by stubs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,11 +63,13 @@ globalThis.__api = { logRows: async (id, opts) => { calls.push({ id, opts }); co
 
 const dir = mkdtempSync(join(tmpdir(), 'ops-log-own-row-'));
 writeFileSync(join(dir, 'ops-log-rows.js'), read('minigames/ops-log/ops-log-rows.js'));
+writeFileSync(join(dir, 'deduction-strings.js'), read('systems/deduction-strings.js'));
 writeFileSync(join(dir, 'base.mjs'), `export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; this.gameContainer = c; } start() {} cleanup() {} }`);
 writeFileSync(join(dir, 'api.mjs'), `export const ApiClient = globalThis.__api;`);
 writeFileSync(join(dir, 'ops-log-minigame.js'), read('minigames/ops-log/ops-log-minigame.js')
     .split(`'../framework/base-minigame.js'`).join(`'./base.mjs'`)
-    .split(`'../../api-client.js'`).join(`'./api.mjs'`));
+    .split(`'../../api-client.js'`).join(`'./api.mjs'`)
+    .split(`'../../systems/deduction-strings.js'`).join(`'./deduction-strings.js'`));
 const rows = await import(pathToFileURL(join(dir, 'ops-log-rows.js')).href);
 const { OpsLogMinigame, clearOpsLogCache } = await import(pathToFileURL(join(dir, 'ops-log-minigame.js')).href);
 

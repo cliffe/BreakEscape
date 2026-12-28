@@ -1,0 +1,13 @@
+{
+  "key": "7e583e986891d4529f7570cdb0d8e5d8",
+  "npc": "luis",
+  "text": "My cousin's. I keep it charged for him.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:11:08Z"
+}
