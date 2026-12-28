@@ -1,0 +1,13 @@
+{
+  "key": "f502f74f52ca76d6cbc4c99b373acfc7",
+  "npc": "captain",
+  "text": "When you're sure someone's one of them, punch them. You'll be asked to confirm first, and Kit will see they stay down.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:07:00Z"
+}

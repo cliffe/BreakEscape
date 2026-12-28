@@ -1,0 +1,13 @@
+{
+  "key": "c78e14b24233000512a9de097224bd01",
+  "npc": "conor",
+  "text": "If it's got a wire in it, it's mine. Radios, lights, alarms.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:08:00Z"
+}

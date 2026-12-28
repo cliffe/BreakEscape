@@ -14,6 +14,8 @@ import { displayPhoneLine, otherSpeaker } from './phone-chat-speaker.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { messageClockText } from '../../systems/game-clock.js';
 import { hasHiddenChoicesBelow, numberedChoiceText } from './phone-chat-choices.js';
+import { menuHasKinds, fillKindButton } from '../helpers/choice-kinds.js';
+import { choicesNeedGate, gateContextFor, gateOf, applyGate, showNudge, showAskLeft } from '../helpers/choice-gate.js';
 import { createBottomPin } from './phone-chat-scroll.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { headshotCandidates } from '../../utils/npc-headshot.js';
@@ -1501,6 +1503,7 @@ export default class PhoneChatUI {
         if (!text || text.trim() === '') {
             return Promise.resolve();
         }
+        this.clearNoted();
         // Drawn without a scroll: history, already read (not a live arrival to hold on)
         if (!scrollToBottom && !this.isCallMode) this._bottomPin?.markRead?.();
 
@@ -2025,6 +2028,24 @@ export default class PhoneChatUI {
     }
     
     /**
+     * The "Noted as hearsay" row (ask-chat.js): under the answer, in the thread's column, until the next message.
+     * Not a message: it never enters the history, so a reopened thread does not have it.
+     */
+    showNoted(row) {
+        this.clearNoted();
+        const thread = this.elements?.messagesContainer;
+        if (!thread) return;
+        thread.appendChild(row);
+        this._noted = row;
+        this.scrollToBottom(true, 'live');
+    }
+
+    clearNoted() {
+        this._noted?.remove();
+        this._noted = null;
+    }
+
+    /**
      * Add choice buttons to the conversation
      * @param {Array} choices - Array of choice objects from Ink
      */
@@ -2044,8 +2065,16 @@ export default class PhoneChatUI {
         const refocus = this._refocusChoices && focusFree;
         this._refocusChoices = false;
         this.elements.choicesContainer.innerHTML = '';
+        // Any render ends an open Ask about level (ask-chat.js reads the mark)
+        delete this.elements.choicesContainer.dataset.askMenu;
+        this._gates = [];
         this._homeStubMenu = false;   // the minigame sets it again once it has checked the new menu
 
+        // A `#kind:<name>` tag inside a choice's brackets puts a kind icon beside it (choice-kinds.js);
+        // a menu with no tagged choice renders exactly as before
+        const withKinds = menuHasKinds(choices);
+        // `#ask_about` and `#needs:` choices are greyed or hidden (choice-gate.js); a menu with neither renders as before
+        const gateCtx = choicesNeedGate(choices) ? gateContextFor(this.currentNPCId) : undefined;
         choices.forEach((choice, index) => {
             const choiceButton = document.createElement('button');
             choiceButton.className = 'choice-button';
@@ -2053,7 +2082,13 @@ export default class PhoneChatUI {
             // Number prefix for choices 1-9, as person-chat shows (keys 1-9 pick them)
             // The plain text is kept for the player's message bubble
             choiceButton.dataset.text = displayDashes(choice.text);
-            choiceButton.textContent = numberedChoiceText(choiceButton.dataset.text, index);
+            const text = numberedChoiceText(choiceButton.dataset.text, index);
+            if (withKinds) fillKindButton(choiceButton, text, choice.tags);
+            else choiceButton.textContent = text;
+            if (gateCtx !== undefined) {
+                this._gates[index] = gateOf(choice.tags, gateCtx);
+                applyGate(choiceButton, this._gates[index]);
+            }
             
             this.elements.choicesContainer.appendChild(choiceButton);
         });
@@ -2106,7 +2141,7 @@ export default class PhoneChatUI {
         }
         let height = line.getBoundingClientRect().height;
         const tail = thread.lastElementChild;
-        if (tail?.classList.contains('pretext-tell')) height += tail.getBoundingClientRect().height;
+        if (tail?.classList.contains('pretext-tell') || tail?.classList.contains('ask-noted')) height += tail.getBoundingClientRect().height;
         const style = getComputedStyle(thread);
         for (const edge of [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]) {
             height += parseFloat(edge) || 0;
@@ -2155,6 +2190,25 @@ export default class PhoneChatUI {
     /**
      * Clear all choice buttons
      */
+    /** The gate of the reply at `i` in the last rendered set: null, {askAbout}, {hidden} or {reason}. */
+    choiceGateAt(i) {
+        return (this._gates && this._gates[i]) || null;
+    }
+
+    showAskLeft(text) {
+        return showAskLeft(this.elements?.choicesContainer, text);
+    }
+
+    /** One nudge line just under the bubbles, above the replies (a greyed reply's reason); '' removes it. */
+    showChoiceNudge(text) {
+        const box = this.elements?.choicesContainer;
+        if (!box) return null;
+        const p = showNudge(box, text);
+        // under an Ask about level's cost line the nudge stays at the foot, so no reply moves
+        if (p && box.firstChild !== p && !box.querySelector(':scope > p.ask-left')) box.insertBefore(p, box.firstChild);
+        return p;
+    }
+
     clearChoices() {
         // A reply picked from the keyboard leaves focus on a button that is about to go (or on the
         // reply group itself): remember it so the next reply set's group takes focus, not BODY
@@ -2167,6 +2221,7 @@ export default class PhoneChatUI {
             this._refocusChoices = keyboard;
         }
         this.elements.choicesContainer.innerHTML = '';
+        delete this.elements.choicesContainer.dataset.askMenu;
         this._homeStubMenu = false;
         this.elements.choicesMoreCue?.classList.remove('visible');
         if (this.isCallMode) this.elements.conversationView?.classList.remove('call-has-choices');

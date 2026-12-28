@@ -90,6 +90,7 @@ function busy() {
  * @param {Object} [opts]  the conclusionScreen object
  * @param {string} [opts.title]       heading; default 'Exercise complete'
  * @param {string} [opts.body]        one or two plain-text sentences
+ * @param {Array} [opts.bodyVariants] [{ condition, body }]: the first that holds replaces body
  * @param {string} [opts.buttonText]  default 'Return to missions'
  * @param {Object} [deps]  test seams: { idleMs, pollMs, schedule, clear, navigate, closeTab }
  */
@@ -203,13 +204,15 @@ function openNow(opts, deps) {
     // A CA episode ends on the shared conclusion screen, never on this one. That screen does NOT hide the
     // objectives panel on purpose: its X hands the way out to the panel's "End the episode" button, and a
     // failed leave falls back to it, so the panel must stay up (ending-check.js showCaConclusion).
-    if (win()?.breakEscapeConfig?.missionTitleStyle === 'ca' && typeof win()?.endingCheck?.showCaEnd === 'function') {
+    if (!opts.oneWayOut && win()?.breakEscapeConfig?.missionTitleStyle === 'ca' && typeof win()?.endingCheck?.showCaEnd === 'function') {
         win().endingCheck.showCaEnd(opts, deps);
         return;
     }
 
     const title = typeof opts.title === 'string' && opts.title.trim() ? opts.title : DEFAULT_TITLE;
-    const body = typeof opts.body === 'string' ? opts.body.trim() : '';
+    // bodyVariants are chosen by ui/case-outcome.js, which holds the condition reader
+    const text = win()?.conclusionBody?.(opts) ?? opts.body;
+    const body = typeof text === 'string' ? text.trim() : '';
     const buttonText = returnLabel(opts);
 
     const overlay = doc.createElement('div');
@@ -266,9 +269,16 @@ function openNow(opts, deps) {
         return b;
     };
     const ret = button('success-screen-return', buttonText, true, () => returnToMissions(deps));
-    button('success-screen-close', 'Close', false, () => closeSuccessScreen());
+    // oneWayOut: the list after the credits, with nothing to close back to
+    if (!opts.oneWayOut) button('success-screen-close', 'Close', false, () => closeSuccessScreen());
+    else overlay.style.zIndex = '200001';   // over the visualiser and its credits
     overlay.appendChild(row);
     doc.body.appendChild(overlay);
+    // A topic-clue case adds its list above the buttons (ui/case-outcome.js): at once after the credits, else when it arrives
+    try {
+        if (opts.fill) opts.fill(overlay, row);
+        else win()?.caseOutcome?.mount(overlay, row)?.catch?.(() => {});
+    } catch (e) { /* the screen stands without it */ }
     // The objectives panel (a HUD layer under this overlay) would show through the dim: hide it while open
     // On a reload the panel is built by a dynamic import that may not have resolved yet: leave a note that
     // game.js applies when it builds the panel, or the panel would show over the replayed screen.
@@ -288,7 +298,7 @@ function openNow(opts, deps) {
     // reaches the game underneath (no walking or interacting behind it).
     keyHandler = (e) => {
         if (!isSuccessScreenOpen()) return;
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && !opts.oneWayOut) {
             e.preventDefault();
             closeSuccessScreen();
         }
@@ -298,7 +308,15 @@ function openNow(opts, deps) {
     try { ret.focus(); } catch (e) { /* jsdom without focus */ }
 }
 
+/** The screen after the credits of a topic-clue case (ui/case-outcome.js). Opens at once; true when it did. */
+export function showOutcomeScreen(title, fill) {
+    if (typeof document === 'undefined' || document.getElementById(SUCCESS_SCREEN_ID)) return false;
+    openNow({ title, fill, oneWayOut: true }, {});
+    return true;
+}
+
 if (typeof window !== 'undefined') {
+    window.showOutcomeScreen = showOutcomeScreen;
     window.showSuccessScreen = showSuccessScreen;
     window.closeSuccessScreen = closeSuccessScreen;
     window.setSuccessScreenHold = setSuccessScreenHold;

@@ -132,4 +132,6 @@ test('riteView lists only the sources applied, with their amount and reason, and
     assert.equal(view.max, 100);
     assert.equal(view.drift, 0);
     assert.ok(!JSON.stringify(view).includes('Never happened'));
+    assert.equal(view.start, 20); // its own figure, a line on the screen beside the causes
+    assert.ok(!('start' in riteView({ ...config, start: 0 }, freshState())));
 });

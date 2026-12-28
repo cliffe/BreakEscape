@@ -1257,6 +1257,9 @@ export function startIntelBoardMinigame(sprite, options = {}) {
     if (options.view) params.view = options.view;
     // A carried casebook never submits: tray items carry objectId 'inventory_' + id (systems/inventory.js).
     if (data.allowSubmit) params.allowSubmit = !!sprite?.objectId && !String(sprite.objectId).startsWith('inventory_');
+    // openKey (`# trigger_minigame:case-file mode=deduction openKey=true`): the first draw shows the key open,
+    // so a phone's key sheet needs no tap. Only a real true counts (the tag parses "false" to false).
+    if (data.openKey === true) params.openKey = true;
     window.MinigameFramework.startMinigame('intel-board', null, socialOverlayParams(params));
 }
 window.startIntelBoardMinigame = startIntelBoardMinigame;
@@ -1278,6 +1281,10 @@ export function startOsintBrowserMinigame(sprite, options = {}) {
         routeInfoBind: routeInfoBinderOf(sprite?.scenarioData),
         siteIds: data.siteIds,
         start: data.start,
+        // Clue rules: the workstation the server checks before it fills a post that shows a dealt clue (GET /osint_texts)
+        // (a laptop app sends the id it opens under, laptop_app_<app id>, and the server checks the laptop is held)
+        launcherId: (typeof sprite?.objectId === 'string' && sprite.objectId.startsWith('laptop_app_'))
+            ? sprite.objectId : sprite?.scenarioData?.id,
         onComplete: (success, result) => {
             if (typeof options.onComplete === 'function') options.onComplete(success, result);
         }

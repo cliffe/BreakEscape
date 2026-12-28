@@ -1,0 +1,13 @@
+{
+  "key": "94e6892ad26bc08ac632da053901dfe1",
+  "npc": "luis",
+  "text": "The hold? That's where I keep my stores.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:11:15Z"
+}

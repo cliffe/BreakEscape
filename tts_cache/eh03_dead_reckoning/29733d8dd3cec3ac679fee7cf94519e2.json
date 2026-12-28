@@ -1,0 +1,13 @@
+{
+  "key": "29733d8dd3cec3ac679fee7cf94519e2",
+  "npc": "joan",
+  "text": "Dev's in his bunk by ten every night. I can hear him through the wall.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:18:15Z"
+}

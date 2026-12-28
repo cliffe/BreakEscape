@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'eh-pq-quests-page-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'minigames/intel-board/deduction-model.js']) {
+for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'minigames/intel-board/deduction-model.js', 'minigames/intel-board/casebook-entries.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -53,6 +53,17 @@ test('the page lists only taken quests, in authored order, with the gate line', 
     assert.deepEqual(p.keyLines, [Q.keyOne, Q.keyTwo, Q.keyBar]);
     assert.equal(page().gateLine, 'Members who trust you: none yet (2 opens the way down)');
     assert.equal(p.keyLines.join(' '), `Two signs: in on it. Three ruled out: cleared. One sign proves nothing. ${Q.keyBar}`);
+    // the lodge's quests case keeps its rules on the Key: no rules list on its Quests page
+    assert.equal(p.rules, null);
+});
+
+test('a topicClues case puts only its own key line on the Quests page: no trust-bar line (no bar is on that page) and never the two sign rules', () => {
+    const { social } = questsCase();
+    social.deduction.topicClues = {};
+    const p = M.buildDeductionModel(social, {}, {}, {}).iconBoard.quests;
+    assert.equal(p.rules, null);
+    social.deduction.strings = { ...(social.deduction.strings || {}), keyMark: 'Star: someone vouched for them.' };
+    assert.deepEqual(M.buildDeductionModel(social, {}, {}, {}).iconBoard.quests.rules, ['Star: someone vouched for them.']);
 });
 
 test('the key line about the talk meter keeps its default, and a mission can name the meter itself', () => {
@@ -230,4 +241,52 @@ test('a knock-out settles an open errand: no ticks, step names or reminders, onl
     }
     // handed in first: the record of the errand stays
     assert.deepEqual(row({ [`pq_${v}_handed`]: true, [`pq_${v}_beaten`]: true }).ticks, [true, true]);
+});
+
+test('topic case: an errand handed in has every step ticked, and named steps are the only ticks', () => {
+    const { social } = questsCase();
+    social.deduction.topicClues = {};
+    social.deduction.quests[`${A}venn`].stepLabels = ['Find it', 'Bring it'];
+    const row = (g, extra) => M.buildDeductionModel(social, { [`pq_${A}venn_taken`]: true, ...g }, {}, extra || {}).iconBoard.quests.rows[0];
+    const done = row({ [`pq_${A}venn_handed`]: true }, { questSteps: { [`${A}venn`]: [false, false] } });
+    assert.deepEqual(done.ticks, [true, true]);
+    assert.equal(done.sideTicks, false);
+    assert.equal(row({}, { questSteps: { [`${A}venn`]: [true, false] } }).sideTicks, false);
+    delete social.deduction.topicClues;
+    const other = row({ [`pq_${A}venn_handed`]: true }, { questSteps: { [`${A}venn`]: [false, false] } });
+    assert.deepEqual(other.ticks, [false, false]);
+    assert.equal(other.sideTicks, true);
+});
+
+test('topic case: the gate line counts people helped outside the Order', () => {
+    const { social } = questsCase();
+    social.deduction.topicClues = {};
+    social.deduction.verdictNoun = { guilty: 'Order' };
+    social.deduction.gate = 1;
+    const line = (g) => M.buildDeductionModel(social, g, {}, {}).iconBoard.quests.gateLine;
+    assert.equal(line({}), 'Helped someone outside the Order: 0 of 1. That opens the final call.');
+    assert.equal(line({ pq_gate_count: 3 }), 'Helped someone outside the Order: 1 of 1. That opens the final call.');
+});
+
+// play 5: handing in the second errand must leave the first fully ticked, its item gone and its step no longer true
+test('topic case: two errands handed in, each order and after a reload, stay fully ticked', () => {
+    const { social } = questsCase();
+    social.deduction.topicClues = {};
+    const [a, b] = [`${A}venn`, `${A}okafor`];
+    for (const s of [a, b]) social.deduction.quests[s].stepLabels = ['Find it', 'Bring it'];
+    const gone = { questSteps: { [a]: [false, true], [b]: [false, true] }, itemsHeld: [] };
+    for (const [first, second] of [[a, b], [b, a]]) {
+        const taken = { [`pq_${a}_taken`]: true, [`pq_${b}_taken`]: true };
+        const one = { ...taken, [`pq_${first}_handed`]: true };
+        const two = { ...one, [`pq_${second}_handed`]: true };
+        const rows = (g, cv) => M.buildDeductionModel(social, g, cv, gone).iconBoard.quests.rows;
+        for (const [g, cv, done] of [[one, {}, [first]], [two, {}, [first, second]],
+            // a reload: the saved globals, or the server's list alone
+            [clone(two), { quests: [first, second] }, [a, b]], [taken, { quests: [first, second] }, [a, b]]]) {
+            for (const s of done) {
+                const row = rows(g, cv).find((r) => r.id === s);
+                assert.deepEqual([row.ticks, row.sideTicks], [[true, true], false], `${first} first: ${s}`);
+            }
+        }
+    }
 });

@@ -2593,6 +2593,16 @@ function _applyCloseLabel() {
     btn.title = _missionOver ? 'The mission is over: leave the game' : '';
 }
 
+/** EXIT MISSION. A topic-clue case shows "How you did" first (ui/case-outcome.js), once the player leaves the credits. */
+function _exitMission() {
+    const outcome = window.caseOutcome;
+    if (!outcome?.wanted()) { returnToMissions(); return; }
+    // The score is said once: left off the list when these credits carried it
+    const scored = (_lastCredits || []).some((l) => /^SCORE \d+ \/ 100$/.test(l?.text || ''));
+    outcome.leaveAfterCredits({ showScore: !scored, leave: () => returnToMissions() })
+        .catch(() => returnToMissions());
+}
+
 function _close_overlay() {
     if (_disableClose || _missionOver) return;
     _endNote = null;
@@ -2679,7 +2689,7 @@ function _init() {
     // Close button (EXIT MISSION once the mission is over)
     document.getElementById('bv-close-btn').addEventListener('click', () => {
         if (_disableClose) return;
-        if (_missionOver) returnToMissions();
+        if (_missionOver) _exitMission();
         else BondVisualiser.close();
     });
 

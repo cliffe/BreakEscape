@@ -1,0 +1,16 @@
+{
+  "_comment": "F5: when going below works by the tide. Every case runs through the server's deduction_tide_full? and deduction_finale_trigger (test/models/break_escape/rite_tide_table_test.rb) and the page's twins riteTideFull/riteTriggerNow (deduction-strings.js) and riteTideFull/resolveRiteTrigger('auto') (apply-actions.js) (test/js/rite-tide-table.test.mjs). Server: doom record added = level, crossed = ['rite'] when riteCrossed. Page: globals doom_level = level, doom_threshold_rite = true when riteCrossed, plus `globals`; doomMax = max (null: no doom bar). `full` is the tide rule; `trigger` the first finale trigger standing.",
+  "cases": [
+    { "name": "at max with no rite threshold (the F5 case)", "max": 100, "level": 100, "riteAt": null, "riteCrossed": false, "globals": {}, "full": true, "trigger": "tide" },
+    { "name": "one short of max", "max": 100, "level": 99, "riteAt": null, "riteCrossed": false, "globals": {}, "full": false, "trigger": null },
+    { "name": "empty", "max": 100, "level": 0, "riteAt": null, "riteCrossed": false, "globals": {}, "full": false, "trigger": null },
+    { "name": "rite at max, crossed", "max": 100, "level": 100, "riteAt": 100, "riteCrossed": true, "globals": {}, "full": true, "trigger": "tide" },
+    { "name": "rite crossed, then the tide fell", "max": 100, "level": 60, "riteAt": 80, "riteCrossed": true, "globals": {}, "full": true, "trigger": "tide" },
+    { "name": "rite below max, not crossed", "max": 100, "level": 70, "riteAt": 80, "riteCrossed": false, "globals": {}, "full": false, "trigger": null },
+    { "name": "a small max, full", "max": 30, "level": 30, "riteAt": null, "riteCrossed": false, "globals": {}, "full": true, "trigger": "tide" },
+    { "name": "full ranks above the seal", "max": 100, "level": 100, "riteAt": null, "riteCrossed": false, "globals": { "pq_seal": true }, "full": true, "trigger": "tide" },
+    { "name": "seal with the tide low", "max": 100, "level": 40, "riteAt": null, "riteCrossed": false, "globals": { "pq_seal": true }, "full": false, "trigger": "seal" },
+    { "name": "last bell with the tide low", "max": 100, "level": 40, "riteAt": null, "riteCrossed": false, "globals": { "pq_last_bell": true }, "full": false, "trigger": "last_bell" },
+    { "name": "no doom bar", "max": null, "level": null, "riteAt": null, "riteCrossed": false, "globals": {}, "full": false, "trigger": null }
+  ]
+}

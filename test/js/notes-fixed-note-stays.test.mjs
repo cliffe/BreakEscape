@@ -79,8 +79,11 @@ globalThis.document = dom.window.document;
 const url = (rel) => pathToFileURL(join(dir, rel)).href;
 const inv = await import(url('systems/inventory.js'));
 const { rooms } = await import(url('core/rooms.js'));
-const { handleObjectInteraction } = await import(url('systems/interactions.js'));
+const { handleObjectInteraction, restoreWifiCardsSeen } = await import(url('systems/interactions.js'));
 const { NotesMinigame } = await import(pathToFileURL(notesJs).href);
+const realAddNote = window.addNote; // reset() puts a stand-in over it
+const { TextFileMinigame } = await import(pathToFileURL(join(js, 'minigames/text-file/text-file-minigame.js')).href);
+const { MailClientMinigame } = await import(pathToFileURL(join(js, 'minigames/mail-client/mail-client-minigame.js')).href);
 
 let removedOnServer;
 let plan;
@@ -183,4 +186,100 @@ test('takeable note whose take fails stays in the room', async () => {
     assert.equal(s.active, true, 'still active');
     assert.equal(s.scenarioData.takeable, true, 'takeable again for a retry');
     assert.deepEqual(removedOnServer, [], 'nothing recorded removed');
+});
+
+// Review R1 M3: the wifiCardsSeen hook itself, through the real handleObjectInteraction. A fixed
+// text read in place (a text file, a gameDisplay card with addToNotes false) records its id; a
+// takeable note and a fixed note that goes to the Notepad do not.
+function fixedThing(scenarioData) {
+    const s = { objectId: scenarioData.id, name: scenarioData.type, roomId: 'room_a', visible: true, active: true,
+        setVisible(v) { this.visible = v; }, scenarioData };
+    rooms.room_a = { objects: { [s.objectId]: s } };
+    return s;
+}
+
+test('wifiCardsSeen: a fixed text file read in the text file reader records its id', async () => {
+    reset();
+    const opened = [];
+    window.MinigameFramework = { mainGameScene: {}, startMinigame: (name) => opened.push(name) };
+    handleObjectInteraction(fixedThing({ type: 'text_file', id: 'tf1', name: 'wifi.txt', text: 'GuestNet Lantern-42', takeable: false }));
+    await settle();
+    delete window.MinigameFramework;
+    assert.deepEqual(opened, ['text-file'], 'the reader opened (the branch that returns early)');
+    assert.deepEqual(window.gameState.wifiCardsSeen, { tf1: true });
+});
+
+test('wifiCardsSeen: a gameDisplay card with addToNotes false records its id', async () => {
+    reset();
+    window.gameDisplay = () => {};
+    handleObjectInteraction(fixedThing({ type: 'notes1', id: 'card1', name: 'Wall card', text: 'Key Lantern-42',
+        readable: true, takeable: false, addToNotes: false, readDisplay: 'gameDisplay' }));
+    await settle();
+    delete window.gameDisplay;
+    assert.deepEqual(window.gameState.wifiCardsSeen, { card1: true });
+});
+
+test('wifiCardsSeen: a takeable note and a fixed note that goes to the Notepad record nothing', async () => {
+    reset();
+    handleObjectInteraction(worldNote(true));
+    handleObjectInteraction(worldNote(false));
+    await settle();
+    assert.equal(window.gameState.wifiCardsSeen, undefined);
+});
+
+test('wifiCardsSeen: saved ids are restored on load, so the next card adds to them (review R1 m4)', async () => {
+    reset();
+    restoreWifiCardsSeen(['old1', 7, '', null]);
+    restoreWifiCardsSeen(undefined);
+    window.gameDisplay = () => {};
+    handleObjectInteraction(fixedThing({ type: 'notes1', id: 'card2', name: 'Wall card', text: 'Key Lantern-42',
+        readable: true, takeable: false, addToNotes: false, readDisplay: 'gameDisplay' }));
+    await settle();
+    delete window.gameDisplay;
+    assert.deepEqual(window.gameState.wifiCardsSeen, { old1: true, card2: true });
+});
+
+// Review R2-M1: the player's own notes raise note_saved (the capture log's signal, not note_added,
+// which missions listen to), through the real window.addNote and each real route to it.
+function signals() {
+    const names = [];
+    window.addNote = realAddNote;
+    window.eventDispatcher = { on() {}, off() {}, emit: (name) => names.push(name) };
+    return () => names.filter(n => n === 'note_saved' || n === 'note_added');
+}
+
+test('note_saved: a fixed note read into the Notepad raises it once, and a re-read does not', async () => {
+    reset();
+    const heard = signals();
+    const s = worldNote(false);
+    handleObjectInteraction(s);
+    await settle();
+    handleObjectInteraction(s);
+    await settle();
+    assert.equal(window.gameState.notes.length, 1);
+    assert.deepEqual(heard(), ['note_saved']);
+});
+
+test('note_saved: "Add to Notepad" in the text file reader raises it', async () => {
+    reset();
+    const heard = signals();
+    // as notes-minigame.js takes its arguments: the sixth says "add to the Notepad"
+    window.startNotesMinigame = (item, text, obs, nav, hideNav, autoAdd) => new NotesMinigame(document.getElementById('mg'), {
+        title: item.scenarioData.name, noteContent: text, originalNoteContent: text, autoAddToNotes: autoAdd, item
+    }).start();
+    const reader = new TextFileMinigame(document.getElementById('mg'), { fileName: 'wifi.txt', fileContent: 'GuestNet Lantern-42' });
+    reader.init();
+    reader.start();
+    reader.gameContainer.querySelector('#minigame-notebook').click();
+    await settle(700);
+    assert.equal(window.gameState.notes.length, 1);
+    assert.deepEqual(heard(), ['note_saved']);
+});
+
+test('note_saved: a selection saved from mail raises it', () => {
+    reset();
+    const heard = signals();
+    MailClientMinigame.prototype._saveSelection.call({}, 'Guest key Lantern-42');
+    assert.equal(window.gameState.notes.length, 1);
+    assert.deepEqual(heard(), ['note_saved']);
 });

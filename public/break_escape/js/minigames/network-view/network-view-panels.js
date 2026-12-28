@@ -833,6 +833,9 @@ export class PanelsRenderer {
     techniquesHtml() {
         const cards = techniqueList(this.view);
         if (!cards.length) return '';
+        // No machine anywhere to use a card on (and no session just granted): no panel
+        const machines = rowsOf(this.view).length || furtherBlocks(this.view).some((b) => (b.hosts || []).length);
+        if (!machines && !this.scene?.lastGrant) return '';
         const hit = this.selectedFinding ? findFinding(this.view, this.selectedFinding) : null;
         const card = cards.find(t => t.id === this.selectedTechnique) || null;
         const ready = !!hit && !!card;

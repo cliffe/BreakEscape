@@ -240,6 +240,18 @@ const shareName = (item) => {
     return cut > 0 ? raw.slice(0, cut) : raw;
 };
 
+/**
+ * True when the start panel holds more than This PC and a Desktop entry the player is already
+ * on (finding 35): an account, an action, a share, a remote or relay line, or an open window
+ * that Desktop leads back from. mountPcTaskbar's hideIdleStart hides Start otherwise (the panel
+ * stays in the DOM).
+ */
+export function startHasUse(model, { windowTitle = '' } = {}) {
+    const m = model || {};
+    return !!(m.account || m.remote || m.relay || windowTitle
+        || (Array.isArray(m.actions) && m.actions.length) || (Array.isArray(m.places) && m.places.length));
+}
+
 /** The taskbar's HTML. `windowTitle` names the open share or file; `takeable` adds Take Container. */
 export function pcTaskbarHtml(model, { windowTitle = '', takeable = false } = {}) {
     const m = model || pcTaskbarModel();
@@ -426,7 +438,7 @@ export function resetRememberedDesktops() {
  * and `onAction('lock' | 'switch' | 'signout')` run after the panel has closed.
  *   -> { taskbar, panel, open(), close(), isOpen(), destroy() }
  */
-export function mountPcTaskbar(root, model, { windowTitle = '', takeable = false, shareIcon, onPlace = () => {}, onAction = () => {}, doc = (typeof document !== 'undefined' ? document : null) } = {}) {
+export function mountPcTaskbar(root, model, { windowTitle = '', takeable = false, hideIdleStart = false, shareIcon, onPlace = () => {}, onAction = () => {}, doc = (typeof document !== 'undefined' ? document : null) } = {}) {
     if (!root || !doc) return null;
     const holder = doc.createElement('div');
     holder.innerHTML = pcStartPanelHtml(model, shareIcon ? { shareIcon } : {}) + pcTaskbarHtml(model, { windowTitle, takeable });
@@ -437,6 +449,7 @@ export function mountPcTaskbar(root, model, { windowTitle = '', takeable = false
     root.appendChild(taskbar);
     root.classList?.add?.('pc-has-taskbar');
     const start = taskbar.querySelector('.pc-start-btn');
+    if (start && hideIdleStart && !startHasUse(model, { windowTitle })) start.hidden = true;
 
     // The panel's picture at x2, or x1 on a short screen so the panel fits without scrolling
     const panelScale = () => (root.closest?.('.pc-monitor')?.hasAttribute?.('data-short') || panel.classList?.contains?.('pc-start-compact') ? 1 : 2);

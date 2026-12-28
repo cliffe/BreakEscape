@@ -23,7 +23,7 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 const files = [
     ...readdirSync(join(js, 'minigames/osint-browser')).filter((f) => f.endsWith('.js')).map((f) => `minigames/osint-browser/${f}`),
     ...readdirSync(join(js, 'minigames/mail-client')).filter((f) => f.endsWith('.js')).map((f) => `minigames/mail-client/${f}`),
-    'minigames/ops-log/ops-log-minigame.js', 'minigames/ops-log/ops-log-rows.js',
+    'minigames/ops-log/ops-log-minigame.js', 'minigames/ops-log/ops-log-rows.js', 'systems/deduction-strings.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js', 'ui/modal-stack.js',
     'systems/global-writer.js', 'systems/social-intel.js', 'systems/phish-rules.js', 'systems/mail-ink.js',

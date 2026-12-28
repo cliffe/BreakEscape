@@ -190,6 +190,12 @@ test('a view with no techniques map has no panel, no select or use control, and 
     assert.deepEqual(Object.keys(st.rows[0]).sort(), ['action', 'host', 'id', 'kind', 'name', 'selector', 'session']);
 });
 
+test('held cards but no machine answering: no Techniques panel', async () => {
+    setup(ENTRY({ hosts: [], networks: [{ id: 'lab_net', name: 'Lab network', route: 'up', via: null, hosts: [], swept: true, ops: true }] }));
+    await open();
+    assert.equal(document.querySelectorAll('[data-techniques], [data-technique]').length, 0);
+});
+
 test('the panel lists held cards with name, summary and works-on line, and nothing says which card fits which finding', async () => {
     setup(ENTRY());
     await open();

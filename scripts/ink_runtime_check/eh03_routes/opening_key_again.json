@@ -1,0 +1,10 @@
+{ "steps": [
+  {"note":"opening closed early: the phone Handler offers the key once, and not after the opening is done"},
+  {"set":{"s_call_answered":true}},
+  {"talk":"handler","knot":"start","picks":["What am I looking for"]},
+  {"expect":{"hx_key_told":true}},
+  {"notOffered":["What am I looking for"]},
+  {"set":{"s_briefing_done":true}},
+  {"talk":"handler","knot":"start","picks":[],"reload":"wipe"},
+  {"notOffered":["What am I looking for"]}
+] }

@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Casebook tutorial",
+  "description": "Test of the casebook tutorial steps. An opening chat ends by opening the casebook, then the tutorial has you open the laptop's OSINT, find one clue and see it on the person's row. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "casebook_tutorial",
+  "test_objective": "Prove the casebook tutorial steps run beside an opening chat: the opening's casebook and key count as done, the laptop, OSINT lookup, review and closing steps each finish by doing them, skip works, and a reload carries on or offers no repeat"
+}

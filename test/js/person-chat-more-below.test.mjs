@@ -67,7 +67,10 @@ for (const rel of [
     'minigames/person-chat/person-chat-camera.js',
     'minigames/person-chat/more-below.js',
     'systems/sprite-breath.js',
-    'utils/display-dashes.js'
+    'utils/display-dashes.js',
+    'minigames/helpers/choice-kinds.js',
+    'minigames/helpers/choice-gate.js',
+    'systems/deduction-strings.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
@@ -302,4 +305,15 @@ test('desktop keeps the bar above the speaker name; so does a pretext call on a 
     const phone = withBar(390);
     phone.ui.mountPretext({});
     assert.equal(phone.talk.firstChild, phone.chat.header);
+});
+
+test('padding under the last choice is not "more"; a line of it hidden is', async () => {
+    const { hiddenBelowPx, MORE_LINE_PX } = await import(pathToFileURL(join(js, 'minigames/person-chat/more-below.js')));
+    // 390x844 as played: 22px of scroll range (470 - 448), the last button's foot on the box's edge
+    const box = (bottom) => ({ tagName: 'BUTTON', childNodes: [], getBoundingClientRect: () => ({ bottom, height: 60 }) });
+    const area = (contentBottom, scrollTop = 0) => ({ scrollHeight: 470, clientHeight: 448, scrollTop,
+        querySelectorAll: () => [box(contentBottom)], getBoundingClientRect: () => ({ bottom: 772 }) });
+    assert.ok(hiddenBelowPx(area(772)) < MORE_LINE_PX);
+    assert.ok(hiddenBelowPx(area(772 + MORE_LINE_PX)) >= MORE_LINE_PX);
+    assert.ok(hiddenBelowPx(area(900, 22)) < MORE_LINE_PX, 'at the end of the scroll there is no more');
 });

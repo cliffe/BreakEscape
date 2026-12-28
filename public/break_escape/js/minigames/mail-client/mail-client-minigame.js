@@ -28,7 +28,7 @@
 // requiresKeyboardInput and disableClose are set by the base class.
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
-import { MailReader } from './mail-reader.js';
+import { MailReader, attachMoreBelow } from './mail-reader.js';
 import { MailComposer } from './mail-composer.js';
 import { registerOpenClient, notifyAccountCreated } from './mail-notification.js';
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
@@ -192,6 +192,8 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.reader = new MailReader(root, {
             pushLayer: (close, name) => this.pushLayer(close, name),
             judgedVisible: (rec) => !this._judgePending(rec),
+            // An attachment saved without its label shows the kit item's label, never its id (56).
+            payloadKit: this.config.payloadKit,
             // Opening a message is the player attending to the inbox, so the arrival
             // notice has served its purpose and is cleared (A11: it lingered).
             onOpen: (rec) => { this._clearNotice(); this._markRead(rec); },
@@ -324,8 +326,13 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._unregister) { this._unregister(); this._unregister = null; }
         if (this._offJobs) { this._offJobs(); this._offJobs = null; }
+        if (this._narrowOff) { this._narrowOff(); this._narrowOff = null; }
+        this._contactsMore?.destroy();
+        this._contactsMore = null;
         this.closeCreateAccount(false);
         this._dismissChecklist();
+        this._composeMore?.destroy();
+        this._composeMore = null;
         this.composer?.destroy?.();
         this.composer = null;
         this.reader?.destroy?.();
@@ -354,7 +361,12 @@ export class MailClientMinigame extends SocialOverlayScene {
         // pending "Create account"; a lone account is just the label above.
         this.switcher = el('select', 'mail-account-select');
         this.switcher.setAttribute('aria-label', 'Account');
-        this.addEventListener(this.switcher, 'change', () => this._onSwitcher());
+        this.addEventListener(this.switcher, 'change', () => { this._accountInUse = false; this._onSwitcher(); this._fitAccount(); });
+        // The list opens with the full lines (pointer, touch or keyboard); leaving shortens again.
+        for (const type of ['pointerdown', 'mousedown', 'keydown', 'keyup']) {
+            this.addEventListener(this.switcher, type, (e) => this._accountEvent(e));
+        }
+        this.addEventListener(this.switcher, 'blur', () => this._accountUse(false));
         acct.append(img, this.accountLabel, this.switcher);
 
         const tabs = el('div', 'mail-folders');
@@ -400,11 +412,11 @@ export class MailClientMinigame extends SocialOverlayScene {
 
     _refresh() {
         const acct = this.account;
-        this.accountLabel.textContent = acct ? `${acct.displayName} <${acct.address}>${acct.burned ? ' (reported)' : ''}` : 'No account';
+        this._renderAccountLabel();
         const unread = acct ? recountUnread(this.mailState, acct.mailbox) : 0;
         this._renderSwitcher();
         for (const [btn, folder] of [[this.inboxTab, 'inbox'], [this.sentTab, 'sent']]) {
-            const active = this.folder === folder;
+            const active = this.folder === folder && !this.contactsOpen;
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         }
@@ -456,6 +468,58 @@ export class MailClientMinigame extends SocialOverlayScene {
         return `${a.displayName} <${a.address}>${a.burned ? ' (reported)' : ''}${n > 0 ? ` (${n} unread)` : ''}`;
     }
 
+    /**
+     * Fix audit 3, 60: the closed account box shows the address alone only when "Name <address>"
+     * does not fit, as a cut address cannot be read. The list always has the full lines: the short
+     * one is put back to full while the switcher is in use. The window's width is watched, so a
+     * resize or a turned phone measures again.
+     */
+    _watchWidth() {
+        const root = this.root;
+        const win = root?.ownerDocument?.defaultView;
+        if (this._widthWatch || !root || typeof win?.ResizeObserver !== 'function') return;
+        const watch = new win.ResizeObserver(() => this._fitAccount());
+        watch.observe(root);
+        root.ownerDocument.fonts?.ready?.then(() => this._fitAccount());
+        this._widthWatch = watch;
+        this._narrowOff = () => { watch.disconnect(); this._widthWatch = null; };
+    }
+
+    _fitAccount() {
+        const acct = this.account;
+        if (!acct) return;
+        const full = `${acct.displayName} <${acct.address}>${acct.burned ? ' (reported)' : ''}`;
+        const short = `${acct.address}${acct.burned ? ' (reported)' : ''}`;
+        const label = this.accountLabel;
+        if (label && !label.hidden) {
+            label.textContent = full;
+            if (label.scrollWidth > label.clientWidth + 1) label.textContent = short;
+        }
+        const sw = this.switcher;
+        const opt = sw && !sw.hidden ? [...sw.options].find((o) => o.value === acct.id) : null;
+        if (!opt) return;
+        opt.textContent = this._accountOptionText(acct);
+        if (this._accountInUse || !sw.offsetWidth) return;
+        // A select gives no overflow measure: size a copy holding only the full line.
+        const probe = sw.cloneNode(false);
+        probe.appendChild(opt.cloneNode(true));
+        probe.style.cssText = 'position:absolute;visibility:hidden;width:auto;min-width:0;max-width:none;flex:none';
+        sw.parentNode.appendChild(probe);
+        // The open account's unread count is on the Inbox tab, so the short line leaves it out.
+        if (probe.offsetWidth > sw.offsetWidth) opt.textContent = short;
+        probe.remove();
+    }
+
+    _renderAccountLabel() {
+        const acct = this.account;
+        if (!this.accountLabel) return;
+        const full = acct ? `${acct.displayName} <${acct.address}>${acct.burned ? ' (reported)' : ''}` : 'No account';
+        this.accountLabel.textContent = full;
+        this.accountLabel.title = full;
+        this._watchWidth();
+        this._fitAccount();
+    }
+
     _renderSwitcher() {
         const sw = this.switcher;
         if (!sw) return;
@@ -475,7 +539,24 @@ export class MailClientMinigame extends SocialOverlayScene {
             opt.value = `create:${c.id}`;
             sw.appendChild(opt);
         }
-        if (this.account) sw.value = this.account.id;
+        if (this.account) {
+            sw.value = this.account.id;
+            sw.title = this._accountOptionText(this.account);
+        }
+        this._watchWidth();
+        this._fitAccount();
+    }
+
+    /** Focus alone does not open the list, so only a press or an opening key counts; Escape closes it. */
+    _accountEvent(e) {
+        if (e.key === 'Escape') { this._accountUse(false); return; }
+        if (e.type === 'keyup' || e.key === 'Tab' || e.key === 'Shift') return;
+        this._accountUse(true);
+    }
+
+    _accountUse(inUse) {
+        this._accountInUse = inUse;
+        this._fitAccount();
     }
 
     _onSwitcher() {
@@ -498,9 +579,14 @@ export class MailClientMinigame extends SocialOverlayScene {
             if (this.switcher && this.account) this.switcher.value = this.account.id;
             return false;
         }
+        this._leavePanels();
         const hadCompose = this.composeOpen;
-        // Keep the unsent draft across accounts where it still fits (R19 F19-1).
-        const carry = hadCompose && this.composer?.draft && this.composer.edited ? this.composer.draft() : null;
+        // Keep the unsent draft across accounts where it still fits (R19 F19-1). A draft belongs to
+        // the account it was written from (55): a carried copy left untouched is not carried back
+        // there, so that account reopens its own saved draft with every blank and the attachment.
+        const c = hadCompose ? this.composer : null;
+        const owner = c && !c.edited && c.carriedFrom ? c.carriedFrom : this.account?.id;
+        const carry = c?.draft && (c.edited || (c.carriedFrom && c.carriedFrom !== next.id)) ? c.draft() : null;
         if (hadCompose) this.closeCompose(false);
         this._dismissChecklist();
         this.account = next;
@@ -510,7 +596,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.reader.selectedId = null;
         this.notice = '';
         this._refresh();
-        if (hadCompose) this.openCompose({ carryDraft: carry });
+        if (hadCompose) this.openCompose({ carryDraft: carry, carriedFrom: carry ? owner : null });
         this._changed({ type: 'account', mailbox: next.mailbox, id: next.id });
         return true;
     }
@@ -664,6 +750,7 @@ export class MailClientMinigame extends SocialOverlayScene {
 
     setFolder(folder) {
         const next = folder === 'sent' ? 'sent' : 'inbox';
+        this._leavePanels();
         if (next === this.folder) return;
         this.folder = next;
         this.reader.selectedId = null;
@@ -709,6 +796,7 @@ export class MailClientMinigame extends SocialOverlayScene {
 
     openContacts() {
         if (this.contactsOpen || this.params.readOnly === true) return;
+        this.closeCreateAccount(false);
         this.contactsOpen = true;
         const panel = el('div', 'mail-contacts-panel');
         panel.setAttribute('role', 'dialog');
@@ -716,7 +804,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         panel.appendChild(el('h2', 'mail-contacts-title', 'Contacts'));
         const list = el('ul', 'mail-contacts-list');
         const contacts = this.contacts();
-        if (!contacts.length) list.appendChild(el('li', 'mail-empty', 'No contacts yet.'));
+        if (!contacts.length) list.appendChild(el('li', 'mail-empty', 'No contacts yet. A person is added here once you learn their address.'));
         for (const c of contacts) {
             const li = el('li', 'mail-contact');
             li.dataset.id = c.id;
@@ -735,20 +823,33 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.root.appendChild(panel);
         this.contactsPanel = panel;
         this._syncCovered();
+        this._syncTabs();
         this._popContacts = this.pushLayer(() => this.closeContacts(), 'contacts');
         this.contactsBtn.setAttribute('aria-expanded', 'true');
-        back.focus?.();
+        // 58: the list scrolls under a fixed title and Back, with the "More below" strip; focus
+        // on Back no longer scrolls the title away on a short screen.
+        this._contactsMore = attachMoreBelow(list);
+        back.focus?.({ preventScroll: true });
     }
 
-    closeContacts() {
+    closeContacts(restoreFocus = true) {
         if (!this.contactsOpen) return;
         this.contactsOpen = false;
+        this._contactsMore?.destroy();
+        this._contactsMore = null;
         this.contactsPanel?.remove?.();
         this.contactsPanel = null;
         this._syncCovered();
+        this._syncTabs();
         if (this._popContacts) { this._popContacts(); this._popContacts = null; }
         this.contactsBtn.setAttribute('aria-expanded', 'false');
-        this.contactsBtn.focus?.();
+        if (restoreFocus) this.contactsBtn.focus?.();
+    }
+
+    /** The toolbar stays in use beside Contacts and Create account: choosing from it leaves them. */
+    _leavePanels() {
+        this.closeCreateAccount(false);
+        this.closeContacts(false);
     }
 
     // ── compose (P1-E2) ────────────────────────────────────────────────────────
@@ -773,6 +874,7 @@ export class MailClientMinigame extends SocialOverlayScene {
      */
     openCompose(extra = {}) {
         if (this.composeOpen || !this.account || this._sendCapReached() || this.params.readOnly === true) return;
+        this._leavePanels();
         this.composeOpen = true;
         const social = this.social;
         // A judged follow-up does not reuse the unsent draft of a fresh message.
@@ -793,12 +895,17 @@ export class MailClientMinigame extends SocialOverlayScene {
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
             contacts: this.contacts(),
             emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
+            // Where this game's evidence is found, for empty blanks (mailClient.evidenceWhere wins).
+            evidenceWhere: this._evidenceWhere(),
+            // Where people to write to are found, for an empty To (59): the Browser, by this game's name.
+            contactWhere: this._hasBrowser() ? `Pin someone in ${this._browserName()} first.` : '',
             globals: this.globals,
             draft,
             forceTargetId: extra.forceTargetId || null,
             inReplyTo: extra.inReplyTo || '',
             presetContactId: extra.presetContactId || null,
             carryDraft: extra.carryDraft || null,
+            carriedFrom: extra.carriedFrom || null,
             inkMode: (c) => contactMode(c, this.globals),
             ink: this._inkApi(),
             inkChoice: Number.isInteger(extra.inkChoice) ? extra.inkChoice : null,
@@ -819,12 +926,43 @@ export class MailClientMinigame extends SocialOverlayScene {
             onClose: () => this.closeCompose()
         });
         this.composer.root.classList.add('mail-compose-panel');
+        // The desktop's "More below" strip on the composer, on the Send bar's top edge (53/65).
+        this._composeMore = attachMoreBelow(this.composer.root, { footer: true });
         this._syncCovered();
         this._popCompose = this.pushLayer(() => this.closeCompose(), 'compose');
         this.composeBtn.setAttribute('aria-expanded', 'true');
     }
 
     /** 2b: tell the host, then leave mail as a normal exit so the host's returnTo reopens it. */
+    /**
+     * The empty-blank line: mailClient.evidenceWhere when authored; else it names the Browser and
+     * the Case file, by this game's own titles for them, only when it has both
+     * (social.osint.sites and social.intelBoard); else empty, and the composer says the evidence hasn't been found yet.
+     */
+    _evidenceWhere() {
+        const own = typeof this.config.evidenceWhere === 'string' ? this.config.evidenceWhere.trim() : '';
+        if (own) return own;
+        const social = this.social || {};
+        const hasCaseFile = !!social.intelBoard && typeof social.intelBoard === 'object';
+        if (!this._hasBrowser() || !hasCaseFile) return '';
+        const label = social.intelBoard.labels?.caseButton;
+        const caseName = typeof label === 'string' && label.trim() ? label.trim() : 'Case file';
+        return `Look in ${this._browserName()} or your ${caseName}.`;
+    }
+
+    /** The OSINT Browser's title as the player sees it (osint.title), else "the Browser". */
+    _browserName() {
+        const title = this.social?.osint?.title;
+        return typeof title === 'string' && title.trim() ? title.trim() : 'the Browser';
+    }
+
+    /** Whether this game has the OSINT Browser: authored sites in social.osint.sites. */
+    _hasBrowser() {
+        const social = this.social || {};
+        const sites = social.osint?.sites;
+        return Array.isArray(sites) && sites.length > 0;
+    }
+
     _backToResearch() {
         // Hand the host the picks so far (only when there are some); it keeps them in memory only.
         const c = this.composer;
@@ -837,6 +975,8 @@ export class MailClientMinigame extends SocialOverlayScene {
         if (!this.composeOpen) return;
         this.composeOpen = false;
         this._dismissChecklist();
+        this._composeMore?.destroy();
+        this._composeMore = null;
         this.composer?.destroy?.();
         this.composer = null;
         this._syncCovered();
@@ -1090,12 +1230,18 @@ export class MailClientMinigame extends SocialOverlayScene {
         action?.focus?.();
     }
 
-    /** Clear the saved draft for the open account (P1-T: a send resets the composer). */
+    /**
+     * Clear the saved draft for the open account (P1-T: a send resets the composer), and for the
+     * account a carried draft came from (55): the message it held has gone.
+     */
     _clearDraft() {
         const id = this.account?.id;
         if (!id) return;
-        if (this.scheduler?.setDraft) this.scheduler.setDraft(id, null);
-        else if (this.mailState.drafts) delete this.mailState.drafts[id];
+        const from = this.composer?.carriedFrom;
+        for (const k of (typeof from === 'string' && from && from !== id ? [id, from] : [id])) {
+            if (this.scheduler?.setDraft) this.scheduler.setDraft(k, null);
+            else if (this.mailState.drafts) delete this.mailState.drafts[k];
+        }
     }
 
     _dismissChecklist() {
@@ -1105,19 +1251,24 @@ export class MailClientMinigame extends SocialOverlayScene {
         this._syncCovered();
     }
 
+    /** No folder is drawn as open while Contacts is shown in the reader's place (css, 58). */
+    _syncTabs() {
+        for (const [btn, folder] of [[this.inboxTab, 'inbox'], [this.sentTab, 'sent']]) {
+            btn?.classList.toggle('active', this.folder === folder && !this.contactsOpen);
+        }
+    }
+
     /**
-     * The contacts panel, composer and checklist are opaque panels over the toolbar and reader.
-     * While one is up, what is under it is inert so Tab never lands on a control the player
-     * cannot see (01 "Narrow screens": every control reachable in order).
+     * The composer is an opaque panel over the toolbar and reader, and the checklist covers the
+     * composer. While one is up, what is under it is inert so Tab never lands on a
+     * control the player cannot see (01 "Narrow screens": every control reachable in order). The
+     * window's X is never inert: it shuts the mail whatever is open.
      */
     _syncCovered() {
-        const covered = !!(this.contactsOpen || this.composeOpen || this.checklistPanel);
-        // The window's X is drawn above the composer (css), so while only the composer is up the
-        // rest of the toolbar is inert and the X is not: it closes the mail window.
-        const xOnly = !!this.composeOpen && !this.contactsOpen && !this.checklistPanel;
+        const covered = !!(this.composeOpen || this.checklistPanel);
         const bar = [...(this.toolbar?.children || [])].filter((n) => !n.classList.contains('se-overlay-close'));
-        for (const [node, off] of [[this.toolbar, covered && !xOnly], [this.reader?.root, covered],
-            ...bar.map((n) => [n, xOnly])]) {
+        for (const [node, off] of [[this.reader?.root, covered || this.contactsOpen],
+            ...bar.map((n) => [n, covered])]) {
             if (!node) continue;
             if (off) node.setAttribute('inert', ''); else node.removeAttribute('inert');
         }

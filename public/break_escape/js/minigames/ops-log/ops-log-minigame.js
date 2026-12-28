@@ -21,8 +21,9 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { ApiClient } from '../../api-client.js';
 import {
     COLUMNS, TIME_RANGES, EMPTY_FILTERS, buildFilterOptions, applyFilters, cellText,
-    countText, detailFields, cleanRows, pruneFilters, sortRowsByTime
+    countText, detailFields, cleanRows, pruneFilters, sortRowsByTime, columnsFor, pickRows, timeText
 } from './ops-log-rows.js';
+import { deductionStrings, fillString, possessive } from '../../systems/deduction-strings.js';
 
 // Stylesheet: the page links it with a version stamp (show.html.erb, id ops-log-css); this is
 // only the fallback for a page that does not
@@ -131,12 +132,20 @@ export class OpsLogMinigame extends MinigameScene {
         this._optionSig = {};
         this._rows = [];
         this._title = '';
+        this._noteLabel = '';             // the note column's heading (answer.noteLabel), when a row has a note
+        this._colSig = '';                // the column keys the table header was built for
         this._rev = null;
         this._filters = { ...EMPTY_FILTERS };
         this._selectedId = null;
         this._epoch = 0;
         this._abort = null;
         this._dom = {};
+        // A location log that opens one name (RULES_V63_SPEC.md section 1): pickRows' list, or null for any other log
+        this._pick = null;
+        this._pickConfirm = null;         // the suspect whose confirm is open
+        this._pickBusy = false;           // a log_pick request is out
+        this._pickNote = '';              // the last refusal or failure, shown in the row that was pressed
+        this._pickNoteFor = null;
         this._eventSubs = [];             // { event, handler } pairs, taken off in cleanup()
     }
 
@@ -149,7 +158,9 @@ export class OpsLogMinigame extends MinigameScene {
         if (cached) {
             this._rows = cached.rows;
             this._title = cached.title;
+            this._noteLabel = cached.noteLabel || '';
             this._rev = cached.rev;
+            this._pick = cached.pick || null;
             if (cached.flaggedId) this._flaggedId = cached.flaggedId;
             this._state = 'ready';
         }
@@ -206,17 +217,7 @@ export class OpsLogMinigame extends MinigameScene {
             if (this._note) { this._note = ''; this._renderStatus(); }
             return;
         } else if (Array.isArray(answer.rows)) {
-            const served = cleanRows(answer.rows);
-            this._rows = this._sortByTime ? sortRowsByTime(served, this._clock) : served;
-            this._title = typeof answer.title === 'string' ? answer.title : '';
-            this._rev = typeof answer.rev === 'string' ? answer.rev : null;
-            this._state = 'ready';
-            this._note = '';
-            this._cacheAnswer();
-            this._noteRead();
-            if (this._selectedId && !this._rows.some(r => r.id === this._selectedId)) this._selectedId = null;
-            // A filter whose value left the list is cleared (its select then reads ALL)
-            pruneFilters(this._filters, this._rows);
+            this._takeRows(answer);
         } else {
             this._deny();
             return;
@@ -224,28 +225,56 @@ export class OpsLogMinigame extends MinigameScene {
         this._render();
     }
 
+    // A full log_rows answer (GET, or the log a pick answered with): the rows, title and rev
+    _takeRows(answer) {
+        // Sealed and opened rows are split out before cleanRows, which would drop their marks
+        this._pick = pickRows(answer.rows);
+        const served = this._pick ? [] : cleanRows(answer.rows);
+        this._rows = this._sortByTime ? sortRowsByTime(served, this._clock) : served;
+        this._title = typeof answer.title === 'string' ? answer.title : '';
+        this._noteLabel = typeof answer.noteLabel === 'string' ? answer.noteLabel.slice(0, 20) : '';
+        this._rev = typeof answer.rev === 'string' ? answer.rev : null;
+        this._state = 'ready';
+        this._note = '';
+        this._cacheAnswer();
+        this._noteRead();
+        if (this._selectedId && !this._rows.some(r => r.id === this._selectedId)) this._selectedId = null;
+        // A filter whose value left the list is cleared (its select then reads ALL)
+        pruneFilters(this._filters, this._rows);
+    }
+
     // Posts the "rows were served" record once per reader and route per page load, after the first rows
-    // land (personal quests, slice 2). Only a scenario that declares social.trackLogReads sends it, so
-    // a scenario without the flag posts nothing. Fire and forget: the reader is marked done only when the server
+    // land (personal quests, slice 2). Only a scenario that declares social.trackLogReads (or a topicClues case) sends
+    // it, so a scenario without either posts nothing. Fire and forget: the reader is marked done only when the server
     // accepted it, so a refused or dropped POST is tried again the next time rows arrive. A refusal
     // changes nothing on screen.
     _noteRead() {
         if (!this._objectId || notedReads.has(this._cacheKey) || this._readInFlight) return;
         if (typeof ApiClient.logRead !== 'function') return;
-        if (!(typeof window !== 'undefined' && window.gameScenario?.social?.trackLogReads === true)) return;
+        const social = typeof window !== 'undefined' ? window.gameScenario?.social : null;
+        // Clues by topic: a reader's clues are earned on the server when its log is read, so such a case always posts
+        const topicClues = social?.deduction?.topicClues;
+        if (!(social?.trackLogReads === true || (topicClues && typeof topicClues === 'object'))) return;
         this._readInFlight = true;
         let sent;
         try {
             sent = ApiClient.logRead(this._objectId, { ...(this._route || {}) });
         } catch (e) { this._readInFlight = false; return; }
         Promise.resolve(sent).then(
-            () => { notedReads.add(this._cacheKey); this._readInFlight = false; },
+            (answer) => {
+                notedReads.add(this._cacheKey);
+                this._readInFlight = false;
+                if (answer && typeof answer === 'object') {
+                    try { window.stateSync?.applyServerWrites?.(answer); } catch (e) { /* the next sync carries them */ }
+                    if (answer.facts && typeof answer.facts === 'object') window.deductionRuntime?.grantReadFacts?.(answer.facts, answer.place);
+                }
+            },
             () => { this._readInFlight = false; }
         );
     }
 
     _cacheAnswer() {
-        answerCache.set(this._cacheKey, { rows: this._rows, title: this._title, rev: this._rev, flaggedId: this._flaggedId });
+        answerCache.set(this._cacheKey, { pick: this._pick, rows: this._rows, title: this._title, noteLabel: this._noteLabel, rev: this._rev, flaggedId: this._flaggedId });
     }
 
     _deny() {
@@ -253,8 +282,11 @@ export class OpsLogMinigame extends MinigameScene {
         answerCache.delete(this._cacheKey);
         this._rows = [];
         this._title = '';
+        this._noteLabel = '';
         this._rev = null;
         this._selectedId = null;
+        this._pick = null;
+        this._pickConfirm = null;
         this._flagState = 'idle';
         this._state = 'denied';
         this._render();
@@ -309,6 +341,9 @@ export class OpsLogMinigame extends MinigameScene {
         const d = this._dom;
         if (!d.wrap) return;
         d.caption.textContent = this._state === 'ready' ? (this._title || '') : '';
+        const picking = this._state === 'ready' && !!this._pick;
+        d.wrap.classList[picking ? 'add' : 'remove']('ol-pick-mode');
+        if (picking) { this._renderPick(); return; }
         this._renderFilters();
         this._renderTable();
         this._renderDetail();
@@ -399,17 +434,25 @@ export class OpsLogMinigame extends MinigameScene {
         return ae && typeof ae.getAttribute === 'function' ? ae.getAttribute('data-row-id') : null;
     }
 
-    // The table frame is made once; only its body is replaced, and the scroll position and the
-    // focused row are put back
+    /** The columns shown: COLUMNS, plus the note column when a row carries a note. */
+    _columns() {
+        return columnsFor(this._rows, this._noteLabel);
+    }
+
+    // The table frame is made once (and again when the column set changes, as when rows with notes
+    // arrive); only its body is replaced, and the scroll position and the focused row are put back
     _renderTable() {
         const host = this._dom.tableWrap;
         const scrollTop = host.scrollTop || 0;
         const focusId = this._focusedRowId();
-        if (!this._tbody) {
-            const table = this._el('table', 'ol-table', { 'data-ops-log': 'table', role: 'grid' });
+        const columns = this._columns();
+        const sig = columns.map(c => `${c.key}:${c.label}`).join('|');
+        if (!this._tbody || sig !== this._colSig) {
+            this._colSig = sig;
+            const table = this._el('table', `ol-table${columns.length > COLUMNS.length ? ' ol-table-notes' : ''}`, { 'data-ops-log': 'table', role: 'grid' });
             const thead = this._el('thead');
             const hr = this._el('tr', null, { role: 'row' });
-            for (const col of COLUMNS) {
+            for (const col of columns) {
                 const th = this._el('th', 'ol-th', { 'data-col': col.key, scope: 'col', role: 'columnheader' });
                 th.textContent = col.label;
                 hr.appendChild(th);
@@ -441,7 +484,7 @@ export class OpsLogMinigame extends MinigameScene {
 
     _messageRow(message, kind) {
         const tr = this._el('tr', 'ol-row ol-message', { 'data-state': kind, role: 'row' });
-        const td = this._el('td', 'ol-cell ol-message-cell', { colspan: String(COLUMNS.length), role: 'gridcell' });
+        const td = this._el('td', 'ol-cell ol-message-cell', { colspan: String(this._columns().length), role: 'gridcell' });
         td.textContent = message;
         tr.appendChild(td);
         return tr;
@@ -459,7 +502,7 @@ export class OpsLogMinigame extends MinigameScene {
             tabindex: '-1',
             'aria-selected': selected ? 'true' : 'false'
         });
-        for (const col of COLUMNS) {
+        for (const col of this._columns()) {
             const td = this._el('td', 'ol-cell', { 'data-col': col.key, role: 'gridcell' });
             const text = cellText(row, col.key, this._clock);
             const tagged = own && col.key === 'as';
@@ -546,7 +589,7 @@ export class OpsLogMinigame extends MinigameScene {
         head.textContent = 'ROW DETAIL';
         host.appendChild(head);
         const grid = this._el('div', 'ol-detail-grid', { 'data-ops-log': 'detail-grid' });
-        for (const [label, value] of detailFields(row, this._clock)) {
+        for (const [label, value] of detailFields(row, this._clock, this._columns())) {
             const l = this._el('div', 'ol-detail-label');
             l.textContent = label;
             const v = this._el('div', 'ol-detail-value', { 'data-field': label });
@@ -601,7 +644,7 @@ export class OpsLogMinigame extends MinigameScene {
                 // A log with no note of its own only said 'FLAGGED': name the row that was taken
                 if (this._flaggedNote === DEFAULT_FLAGGED_NOTE) {
                     const what = this._el('div', 'ol-flag-note ol-flag-done', { 'data-ops-log': 'flag-what' });
-                    what.textContent = `Row flagged: ${detailFields(row, this._clock).map(f => f[1]).filter(Boolean).join(' · ')}`;
+                    what.textContent = `Row flagged: ${detailFields(row, this._clock, this._columns()).map(f => f[1]).filter(Boolean).join(' · ')}`;
                     box.appendChild(what);
                     spoken = `${spoken}. ${what.textContent}`;
                     const completesTask = [...this._flagActions, ...this._completionActions]
@@ -724,7 +767,211 @@ export class OpsLogMinigame extends MinigameScene {
         window.eventDispatcher?.emit(`global_variable_changed:${name}`, { name, value, oldValue });
     }
 
+    // ---- a location log that opens one name (RULES_V63_SPEC.md section 1) ----
+    // Every person is listed, sealed, until one is opened; the server sends nothing of a sealed row but the person.
+    // Nothing here marks which name is worth opening: every sealed row reads the same.
+
+    _strings() { return deductionStrings(window.gameScenario?.social?.deduction?.strings); }
+
+    _renderPick() {
+        const d = this._dom;
+        const S = this._strings();
+        const want = this._pickFocus || this._pickFocusNow();
+        this._pickFocus = null;
+        d.filters.textContent = '';
+        this._selects = {};
+        this._optionSig = {};
+        d.detail.textContent = '';
+        d.detail.classList.add('ol-hidden');
+        this._syncRouteInfo();
+        this._tbody = null;           // the table is rebuilt if the log stops being a pick log
+        this._colSig = '';
+        this._rowEls = new Map();
+        this._rowOrder = [];
+        const host = d.tableWrap;
+        const scrollTop = host.scrollTop || 0;
+        host.textContent = '';
+        const box = this._el('div', 'ol-pick', { 'data-ops-log': 'pick' });
+        const opened = this._pick.find(p => p.state === 'opened') || null;
+        // The one-name rule is said here only; once a name is opened, this says whose
+        const intro = this._el('p', 'ol-pick-intro', { 'data-ops-log': 'pick-intro' });
+        intro.textContent = opened ? fillString(S.logPickSealedAfter, { whose: possessive(opened.name), name: opened.name }) : S.logPickIntro;
+        box.appendChild(intro);
+        const list = this._el('ul', 'ol-pick-list', { 'data-ops-log': 'pick-list', 'aria-label': this._title || this._frameTitle || 'Log' });
+        this._pick.forEach((entry, i) => list.appendChild(this._pickRowEl(entry, i, opened, S)));
+        box.appendChild(list);
+        // The note goes in the row that was pressed, beside the focus; under the list only if that row is gone
+        if (this._pickNote) {
+            const note = this._el('p', 'ol-pick-note', { 'data-ops-log': 'pick-note' });
+            note.textContent = this._pickNote;
+            const li = [...list.children].find(el => el.getAttribute('data-suspect') === this._pickNoteFor);
+            (li || box).appendChild(note);
+        }
+        host.appendChild(box);
+        host.scrollTop = scrollTop;
+        this._renderStatus();
+        if (want) {
+            const li = [...list.children].find(el => el.getAttribute('data-suspect') === want.suspect);
+            const target = li && (li.querySelector(`[data-action="${want.action}"]`) || li.querySelector('.ol-pick-name'));
+            if (target && typeof target.focus === 'function') target.focus();
+        }
+    }
+
+    // Where the focus is now, as { suspect, action }, so a re-render puts it back
+    _pickFocusNow() {
+        const el = typeof document !== 'undefined' ? document.activeElement : null;
+        if (!el || !this._dom.tableWrap || typeof this._dom.tableWrap.contains !== 'function' || !this._dom.tableWrap.contains(el)) return null;
+        const li = el.closest ? el.closest('[data-suspect]') : null;
+        return li ? { suspect: li.getAttribute('data-suspect'), action: el.getAttribute('data-action') || '' } : null;
+    }
+
+    _pickRowEl(entry, i, opened, S) {
+        const whose = possessive(entry.name);
+        const li = this._el('li', `ol-pick-row ol-pick-${entry.state}`, { 'data-suspect': entry.suspect, 'data-state': entry.state });
+        const lineId = `ol-pick-line-${i}`;
+        const pressable = entry.state === 'sealed' && !opened;
+        let name;
+        if (pressable) {
+            name = this._el('button', 'ol-pick-name ol-btn', {
+                type: 'button', 'data-action': 'pick', 'aria-label': fillString(S.logPickOpen, { whose, name: entry.name }),
+                'aria-describedby': lineId, 'aria-expanded': this._pickConfirm === entry.suspect ? 'true' : 'false'
+            });
+            if (this._pickBusy) { name.disabled = true; name.setAttribute('disabled', 'disabled'); }
+            name.addEventListener('click', () => this._askPick(entry.suspect));
+        } else {
+            // The opened name takes the focus after the pick (tabindex -1: not a tab stop), so the result is read next
+            name = this._el('span', 'ol-pick-name', entry.state === 'opened' ? { tabindex: '-1' } : {});
+        }
+        name.textContent = entry.name;
+        li.appendChild(name);
+        if (entry.state === 'opened') {
+            const dl = this._el('dl', 'ol-pick-entry', { 'data-ops-log': 'pick-entry' });
+            const row = entry.row || {};
+            const door = typeof row.note === 'string' && row.note ? row.note : (row.where || '');
+            for (const [label, value] of [[S.logPickTime, timeText(row, this._clock)], [S.logPickDoor, door]]) {
+                if (!value || value === '-') continue;
+                const dt = this._el('dt', 'ol-pick-key');
+                dt.textContent = label;
+                const dd = this._el('dd', 'ol-pick-value');
+                dd.textContent = value;
+                dl.appendChild(dt);
+                dl.appendChild(dd);
+            }
+            li.appendChild(dl);
+            if (entry.found) {
+                const found = this._el('p', 'ol-pick-found', { 'data-ops-log': 'pick-found', id: lineId });
+                found.textContent = fillString(S.logPickFound, { name: entry.name, whose, found: entry.found });
+                li.appendChild(found);
+            }
+            const kept = this._el('p', 'ol-pick-line ol-pick-casebook', { 'data-ops-log': 'pick-casebook' });
+            kept.textContent = S.logPickInCasebook;
+            li.appendChild(kept);
+            return li;
+        }
+        const line = this._el('p', 'ol-pick-line', { id: lineId });
+        line.textContent = entry.state === 'known' ? S.logPickKnown : S.logPickSealed;
+        li.appendChild(line);
+        if (pressable && this._pickConfirm === entry.suspect) li.appendChild(this._pickConfirmEl(entry, i, S));
+        return li;
+    }
+
+    _pickConfirmEl(entry, i, S) {
+        const promptId = `ol-pick-confirm-${i}`;
+        const box = this._el('div', 'ol-pick-confirm', { role: 'group', 'aria-labelledby': promptId, 'data-ops-log': 'pick-confirm' });
+        const prompt = this._el('p', 'ol-pick-prompt', { id: promptId });
+        prompt.textContent = fillString(S.logPickConfirm, { whose: possessive(entry.name), name: entry.name });
+        box.appendChild(prompt);
+        const buttons = this._el('div', 'ol-pick-buttons');
+        const yes = this._el('button', 'ol-btn ol-pick-yes', { type: 'button', 'data-action': 'pick-yes' });
+        yes.textContent = S.logPickYes;
+        const no = this._el('button', 'ol-btn ol-pick-no', { type: 'button', 'data-action': 'pick-no' });
+        no.textContent = S.logPickNo;
+        if (this._pickBusy) for (const b of [yes, no]) { b.disabled = true; b.setAttribute('disabled', 'disabled'); }
+        yes.addEventListener('click', () => this._openPick(entry.suspect));
+        no.addEventListener('click', () => this._cancelPick(entry.suspect));
+        box.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            if (typeof e.stopPropagation === 'function') e.stopPropagation();
+            this._cancelPick(entry.suspect);
+        });
+        buttons.appendChild(yes);
+        buttons.appendChild(no);
+        box.appendChild(buttons);
+        return box;
+    }
+
+    _askPick(suspect) {
+        if (this._pickBusy || !this._pick) return;
+        const entry = this._pick.find(p => p.suspect === suspect && p.state === 'sealed');
+        if (!entry) return;
+        this._pickConfirm = suspect;
+        this._pickNote = '';
+        this._pickNoteFor = null;
+        this._pickFocus = { suspect, action: 'pick-yes' };
+        this._renderPick();
+        this._announce(fillString(this._strings().logPickConfirm, { whose: possessive(entry.name), name: entry.name }));
+    }
+
+    _cancelPick(suspect) {
+        if (this._pickBusy) return;
+        this._pickConfirm = null;
+        this._pickFocus = { suspect, action: 'pick' };
+        this._renderPick();
+    }
+
+    // POST deduction/log_pick through the deduction runtime, which applies the case and grants the clue (casebook,
+    // Quests page and Ask choices follow the grant). A failed call or a refusal uses nothing up and says so.
+    async _openPick(suspect) {
+        if (this._pickBusy || !this._pick) return;
+        const entry = this._pick.find(p => p.suspect === suspect);
+        if (!entry) return;
+        const S = this._strings();
+        this._pickBusy = true;
+        this._pickNote = '';
+        this._pickNoteFor = null;
+        this._pickFocus = { suspect, action: 'pick-yes' };
+        this._renderPick();
+        const rt = window.deductionRuntime;
+        let res;
+        try {
+            res = typeof rt?.logPick === 'function'
+                ? await rt.logPick({ reader: this._objectId, suspect, route: this._route, place: this._title || this._frameTitle })
+                : { ok: false, reason: 'request' };
+        } catch (e) {
+            res = { ok: false, reason: 'request' };
+        }
+        this._pickBusy = false;
+        if (this._closed) return;
+        this._pickConfirm = null;
+        if (res && res.ok === true) {
+            if (res.log && Array.isArray(res.log.rows)) this._takeRows(res.log);
+            else this._load();
+            const opened = this._pick && this._pick.find(p => p.state === 'opened');
+            this._pickFocus = { suspect: opened ? opened.suspect : suspect, action: '' };
+            this._render();
+            if (opened) {
+                this._announce(`${opened.found ? fillString(S.logPickFound, { name: opened.name, whose: possessive(opened.name), found: opened.found }) : ''} ${S.logPickInCasebook}`.trim());
+            }
+            return;
+        }
+        const reason = res && res.reason;
+        const known = reason === 'known' || reason === 'nothing_new';
+        this._pickNote = known ? fillString(S.logPickRefusedKnown, { name: entry.name, whose: possessive(entry.name) })
+            : (reason === 'closed' ? S.logPickClosed : (reason === 'not_served' ? S.logPickNotServed : S.logPickFailed));
+        this._pickNoteFor = suspect;
+        this._pickFocus = { suspect, action: 'pick' };
+        this._render();
+        this._announce(this._pickNote);
+        if (known) this._load();     // the row then reads "Already known"
+    }
+
     _renderStatus() {
+        if (this._state === 'ready' && this._pick) {
+            this._dom.count.textContent = this._note || '';
+            if (this._dom.instruction) this._dom.instruction.textContent = '';
+            return;
+        }
         const base = this._state === 'ready' ? countText(this._visibleRows().length, this._rows.length) : '';
         this._dom.count.textContent = this._note && this._state === 'ready' ? `${base}  ${this._note}` : base;
         if (this._dom.instruction) {

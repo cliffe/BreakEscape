@@ -1,0 +1,13 @@
+{
+  "key": "11ed73c93c8e3042d1de46f600eb869c",
+  "npc": "conor",
+  "text": "And the crew Wi-Fi, which I run on the side. Don't tell the captain what I charge.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:08:05Z"
+}

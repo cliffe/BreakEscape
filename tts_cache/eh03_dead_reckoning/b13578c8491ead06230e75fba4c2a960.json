@@ -1,0 +1,13 @@
+{
+  "key": "b13578c8491ead06230e75fba4c2a960",
+  "npc": "beatrix",
+  "text": "Luis feeds me far too well.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:14:43Z"
+}

@@ -500,7 +500,8 @@
    and Skip at 44px. Only the strip takes taps; the room, the player, the inventory, the combat
    buttons and the objectives stay clear for the step that needs them. */
 .tutorial-overlay.tutorial-compact .tutorial-panel {
-    top: 4px;
+    /* --tutorial-top-clear: casebook runs only, the top bar's height, so the strip sits below it */
+    top: calc(4px + var(--tutorial-top-clear, 0px));
     bottom: auto;
     width: min(640px, calc(100vw / var(--hud-zoom, 1) - 16px));
     max-width: none;
@@ -606,6 +607,39 @@
     .tutorial-overlay.tutorial-compact .tutorial-progress { white-space: nowrap; }
 }
 
+/* Casebook steps (systems/tutorial-casebook.js). The element a step points at: a 2px frame that
+   blinks on and off in hard steps (the existing steps had no highlight; this is the one style). */
+.tutorial-target {
+    outline: 2px solid #00ff88 !important;
+    outline-offset: 2px;
+    animation: tutorial-target-blink 1s steps(1, end) infinite;
+}
+
+@keyframes tutorial-target-blink {
+    0% { outline-color: #00ff88; }
+    50% { outline-color: transparent; }
+}
+
+/* Over the casebook, laptop or OSINT (minigames are 1500): above the scene, below the scenario
+   timer (1600). The manager makes it the strip there, at the foot unless that covers the target. */
+.tutorial-overlay.tutorial-over-minigame {
+    z-index: 1550;
+}
+
+/* The scene's shell scrolls (minigames-framework.css): room the strip's height, so the last row
+   can always be scrolled out from under it. The manager sets the two heights. */
+body.tutorial-strip-over-minigame .minigame-container {
+    padding-top: var(--tutorial-strip-top, 0px);
+    padding-bottom: var(--tutorial-strip-bottom, 0px);
+}
+
+/* A toast or clue card moved off a casebook step's target (tutorial-manager.js placeCards). Important:
+   ui/hud-lanes.js places these with inline styles. */
+.tutorial-card-moved {
+    top: var(--tutorial-card-top) !important;
+    bottom: auto !important;
+}
+
 /* High contrast mode for accessibility */
 @media (prefers-contrast: high) {
     .tutorial-prompt-modal,
@@ -649,6 +683,11 @@
 
     /* The frame and the words stay; only the on/off cue goes */
     .tutorial-next.tutorial-next-ready {
+        animation: none !important;
+    }
+
+    /* The highlight stays lit, with no blink */
+    .tutorial-target {
         animation: none !important;
     }
 

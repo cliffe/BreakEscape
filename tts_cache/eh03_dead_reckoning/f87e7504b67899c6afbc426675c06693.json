@@ -1,0 +1,13 @@
+{
+  "key": "f87e7504b67899c6afbc426675c06693",
+  "npc": "beatrix",
+  "text": "I only wanted to keep a promise to some families. I hope you're pleased with yourself.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:15:29Z"
+}

@@ -13,6 +13,10 @@
 // rest): key `hash:<id>`, the account's username, the token in groups of four, a Salted marker,
 // the status words, and a Crack button for a ready or running one. It never holds a password;
 // once cracked the account's password row (source "cracked", value attached) shows beside it.
+// A found Wi-Fi key (GET /capture_secrets `wifiKeys`, captures.js cleanWifiKeys) is a Sign-ins row
+// of its own: key `wifi:<id>`, tag "Wi-Fi password", source Found, the network's name when the
+// server sent one, the key in full and where it was found. One the server marks harvested (a
+// capture already lists it) draws no row. These rows come after the others, in the server's order.
 // Row keys: `account:<npcId>` (every source of that account's password), `capture:<targetId>`
 // (a capture that names no account), `cred:<id>` (a connecting-kind registry entry). A row also
 // carries `seenKeys`: its key plus each of its captures' old `capture:<targetId>` keys, so an
@@ -22,7 +26,8 @@ import { captureList, capturesReveal, displaySecret, maskSecret, SECRET_LOADING_
 import {
     rowKindName, SOURCE_TAG_TEXT, typeItFromLine, alsoInLine, connectFromInventoryLine,
     useOnSignInScreenLine, endedAssistMessage, expiredLine, moreNotesLine, footholdLine,
-    findingLine, pinLine, tokenUseLine, hashTokenText, hashStatusText, CRACK_BUTTON_TEXT, CRACK_OPEN_BUTTON_TEXT, CRACK_FINISH_BUTTON_TEXT, HASH_SALTED_TEXT
+    findingLine, pinLine, tokenUseLine, hashTokenText, hashStatusText, CRACK_BUTTON_TEXT, CRACK_OPEN_BUTTON_TEXT, CRACK_FINISH_BUTTON_TEXT, HASH_SALTED_TEXT,
+    wifiFoundInLine
 } from '../../utils/remote-host-text.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -98,7 +103,7 @@ function valueFor(c, social, secrets, secretsState) {
     return { value: maskSecret(), valueState: null };
 }
 
-export function buildSignInRows({ captures, secrets = null, secretsState = null, keyring = null, social = {}, openedFiles = null, linkNames = null, earned = null } = {}) {
+export function buildSignInRows({ captures, secrets = null, secretsState = null, keyring = null, social = {}, openedFiles = null, linkNames = null, earned = null, wifiKeys = null } = {}) {
     const meta = isObj(keyring?.captures) ? keyring.captures : {};
     const entries = Array.isArray(keyring?.entries) ? keyring.entries.filter((e) => isObj(e) && isStr(e.id)) : [];
     const firstSeen = keyring?.firstSeen;
@@ -297,7 +302,18 @@ export function buildSignInRows({ captures, secrets = null, secretsState = null,
         }
     }
 
-    const rows = [...byKey.values()].sort((a, b) => ((a.group === 'hash') - (b.group === 'hash')) || (a.order - b.order) || a.key.localeCompare(b.key));
+    // 4. found Wi-Fi keys, after the rest in the server's order; a harvested one is already a capture
+    (Array.isArray(wifiKeys) ? wifiKeys : []).forEach((w, i) => {
+        if (!isObj(w) || !isStr(w.id) || !isStr(w.secret) || !isStr(w.where) || w.harvested === true) return;
+        const key = `wifi:${w.id}`;
+        if (byKey.has(key)) return;
+        byKey.set(key, { key, type: 'credential', kinds: ['wifi_key'], sources: [SOURCE_TAG_TEXT.found], captures: [],
+            seenKeys: [key], order: Number.MAX_SAFE_INTEGER, seq: i, title: isStr(w.network) ? w.network : null,
+            value: w.secret, valueState: null, use: w.secret, lines: [wifiFoundInLine(w.where)] });
+    });
+
+    const rows = [...byKey.values()].sort((a, b) => ((a.group === 'hash') - (b.group === 'hash')) || (a.order - b.order)
+        || ((a.seq ?? -1) - (b.seq ?? -1)) || a.key.localeCompare(b.key));
     const signins = rows.filter((r) => r.type === 'credential');
     const capturesOut = rows.filter((r) => r.type === 'capture');
     return { signins, captures: capturesOut };

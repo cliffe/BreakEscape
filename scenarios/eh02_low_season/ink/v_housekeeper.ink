@@ -5,10 +5,27 @@
 // Wrong pretexts get a natural no and can be tried again.
 
 VAR v_lorna_bolt_told = false
+// Kits: the con artist can bluff for the key without having heard Lorna.
+VAR v_role_con_artist = false
+// If Lorna is knocked out or found out before the player meets her, she never mentions the bolt;
+// the player can still name their own room's bolt, so the master key is never out of reach.
+VAR pq_v_lorna_beaten = false
+VAR pq_v_lorna_wronged = false
+VAR pq_v_lorna_revealed = false
+
+=== function lorna_gone() ===
+~ return pq_v_lorna_beaten or pq_v_lorna_wronged or pq_v_lorna_revealed
 
 VAR hk_met = false
 VAR hk_key_lent = false
-VAR hk_rooms_n = 0
+// Each room's answer in full the first time, shorter after that (nothing else records them, so they stay asked).
+VAR hk_15_heard = false
+VAR hk_16_heard = false
+VAR hk_17_heard = false
+VAR hk_18_heard = false
+VAR hk_staff_heard = false
+// Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
+VAR back = 0
 
 === start ===
 { hk_met: -> hub }
@@ -17,54 +34,94 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 -> hub
 
 === hub ===
-+ [I've a question about one of the rooms.] -> rooms
-+ {not hk_key_lent} [Could I borrow your master key?] -> key_ask
-+ {hk_key_lent} [About your key...] -> key_again
-+ [I'll let you get on.]
+{
+- back == 2:
+    ~ back = 0
+    Housekeeper: {&Back again, love?|Still up?|Need something, love?}
+- back == 1:
+    ~ back = 2
+}
++ [I've a question about one of the rooms. #kind:ask] -> rooms
++ {not hk_key_lent} [Could I borrow your master key? #kind:ask] -> key_ask
+* {hk_key_lent} [About your key... #kind:say] -> key_again
++ [I'll let you get on. #kind:leave]
+    ~ back = 2
     #exit_conversation
     Housekeeper: Right you are.
     -> hub
 
 === rooms ===
 Housekeeper: Which one?
-+ [Fifteen.]
-    Housekeeper: Fifteen's the tour lady. Folders and lists, a label on everything. Tidiest room I've had all year.
-    -> rooms_done
-+ [Sixteen.]
-    Housekeeper: Sixteen's the photographer. Camera bags all over the bed, so the bed doesn't get made. His choice.
-    -> rooms_done
-+ [Seventeen.]
-    Housekeeper: Seventeen's the scientist. Little jars on every surface, and a note saying not to touch them. I don't.
-    -> rooms_done
-+ [Eighteen.]
-    Housekeeper: Eighteen's Mr Thwaite. Same room for twenty years. Smells of bait, and he folds his own towels.
-    -> rooms_done
-+ [The staff room.]
-    Housekeeper: Lorna's own room. Kettle, sofa, and a desk I'm not allowed to tidy.
-    -> rooms_done
-+ [Never mind.] -> hub
-
-= rooms_done
-~ hk_rooms_n += 1
--> hub
++ [Fifteen. #kind:ask]
+    { hk_15_heard:
+        Housekeeper: Fifteen's the tour lady. A label on everything.
+    - else:
+        ~ hk_15_heard = true
+        Housekeeper: Fifteen's the tour lady. Folders and lists, a label on everything. Tidiest room I've had all year.
+    }
+    -> hub
++ [Sixteen. #kind:ask]
+    { hk_16_heard:
+        Housekeeper: Sixteen's the photographer. Camera bags all over the bed.
+    - else:
+        ~ hk_16_heard = true
+        Housekeeper: Sixteen's the photographer. Camera bags all over the bed, so the bed doesn't get made. His choice.
+    }
+    -> hub
++ [Seventeen. #kind:ask]
+    { hk_17_heard:
+        Housekeeper: Seventeen's the scientist. Little jars I'm not to touch.
+    - else:
+        ~ hk_17_heard = true
+        Housekeeper: Seventeen's the scientist. Little jars on every surface, and a note saying not to touch them. I don't.
+    }
+    -> hub
++ [Eighteen. #kind:ask]
+    { hk_18_heard:
+        Housekeeper: Eighteen's Mr Thwaite. Bait, and he folds his own towels.
+    - else:
+        ~ hk_18_heard = true
+        Housekeeper: Eighteen's Mr Thwaite. Same room for twenty years. Smells of bait, and he folds his own towels.
+    }
+    -> hub
++ [The staff room. #kind:ask]
+    { hk_staff_heard:
+        Housekeeper: Lorna's own room. A desk I'm not allowed to tidy.
+    - else:
+        ~ hk_staff_heard = true
+        Housekeeper: Lorna's own room. Kettle, sofa, and a desk I'm not allowed to tidy.
+    }
+    -> hub
++ [Never mind. #kind:say] -> hub
 
 === key_ask ===
 Housekeeper: The master? What for?
-+ {v_lorna_bolt_told} [The bolt on twelve's jammed. Lorna said you'd have the master.]
++ {v_lorna_bolt_told} [The bolt on twelve's jammed. Lorna said you'd have the master. #kind:trick]
     -> key_lend
-+ [I'm from head office, checking the locks.]
++ {not v_lorna_bolt_told and lorna_gone()} [I'm in twelve, and the bolt's jammed. #kind:trick]
+    -> key_lend
++ {v_role_con_artist and not v_lorna_bolt_told and not lorna_gone()} [Lorna sent me up for the master. She can't leave the desk. #kind:trick]
+    ~ hk_key_lent = true
+    #give_item:key:master_key
+    Housekeeper: She never can. Go on, then. It saves my knees the stairs.
+    Housekeeper: Here. Tell her I want it back.
+    -> hub
+* [I'm from head office, checking the locks. #kind:trick]
     Housekeeper: Head office hasn't been up these stairs in ten years. Nice try, love.
     -> hub
-+ [I'm a friend of the guest in fifteen. She asked me to fetch something.]
+* [I'm a friend of the guest in fifteen. She asked me to fetch something. #kind:trick]
     Housekeeper: Then she can come and ask me herself. I don't let people into other people's rooms.
     -> hub
-+ [I just want a look round.]
+* [I just want a look round. #kind:say]
     Housekeeper: Don't we all. No.
     -> hub
-+ [Never mind.] -> hub
++ [Never mind. #kind:say] -> hub
 
 === key_lend ===
 Housekeeper: Twelve? It sticks, I know. Lorna's had the locksmith booked a fortnight.
+-> key_give
+
+=== key_give ===
 ~ hk_key_lent = true
 #give_item:key:master_key
 Housekeeper: Here, you can keep it for tonight. Don't lose it, it's the only one.

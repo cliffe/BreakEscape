@@ -25,6 +25,8 @@ const displayPhoneLine = (type, text) => ({ type, text }), otherSpeaker = () => 
 const noop = () => {};
 const portraitFor = () => ({}), npcDmFields = () => ({}), onAccentColour = noop;
 class TTSManager {} class MusicController {} class ChatInfluence {} class PhoneChatConversation {} class InkEngine {}
+const menuHasKinds = () => false, fillKindButton = () => {};
+const choicesNeedGate = () => false, gateContextFor = () => null, gateOf = () => null, applyGate = () => {}, showNudge = () => {};
 const { numberedChoiceText, hasHiddenChoicesBelow } = globalThis.__real;
 const createBottomPin = () => ({}),
   isPhoneCallMode = (p) => !!p && p.voiced === true && p.theme !== 'terminal', callLabelFor = () => 'Voice call',
@@ -260,7 +262,8 @@ test('wiring: showCurrentChoices draws the choices, then syncs the hint from the
 
 test('source: every this.ui.addChoices( in the minigame is followed by this._syncHomeStubHint();', () => {
     const lines = mgSrc.split('\n');
-    const sites = lines.map((l, i) => (l.includes('this.ui.addChoices(') ? i : -1)).filter((i) => i >= 0);
+    // The Ask about menu's `render` and `restoreHub` callbacks are left out: neither menu is ever a lone home stub
+    const sites = lines.map((l, i) => (l.includes('this.ui.addChoices(') && !/^\s*(render|restoreHub):/.test(l) ? i : -1)).filter((i) => i >= 0);
     assert.ok(sites.length >= 4, `found ${sites.length} addChoices sites`);
     for (const i of sites) {
         assert.equal(lines[i + 1].trim(), 'this._syncHomeStubHint();', `line after addChoices at source line ${i + 1}`);

@@ -2342,10 +2342,32 @@ export function getLockRequirementsForItem(item) {
 // the 500 ms cannot be seen from here; the toast then waits out the 4 s hold.
 function containerPanelWillOpen(data) {
     if (data.dispenses === true) return false;
-    if (Array.isArray(data.contents) && data.contents.length === 0) return false;
+    if (Array.isArray(data.contents) && data.contents.length === 0 && breakInStateOf(data.id) !== 'unspent') return false;
     if (!window.handleContainerInteraction || !window.startContainerMinigame) return false;
     if (window.playerIsKnockedOut?.()) return false;
     return true;
+}
+
+/**
+ * Topic clues (live play 3, A): whether this object is a suspect's break-in, and spent or not.
+ * 'unspent', 'spent' or null (not a break-in, or a case with no topicClues). Read from the live
+ * view the deduction runtime keeps (its breakIns[s].used is set on a find, and comes back on a
+ * reload), else the scenario's own topicClues.
+ */
+export function breakInStateOf(objectId) {
+    if (!objectId) return null;
+    let view = null;
+    try { view = typeof window.deductionRuntime?.topicClues === 'function' ? window.deductionRuntime.topicClues() : null; } catch (e) { view = null; }
+    view = view || window.gameScenario?.social?.deduction?.topicClues;
+    const breakIns = view?.breakIns;
+    if (!breakIns || typeof breakIns !== 'object') return null;
+    let state = null;
+    for (const b of Object.values(breakIns)) {
+        if (!b || b.object !== objectId) continue;
+        if (b.used !== true) return 'unspent';
+        state = 'spent';
+    }
+    return state;
 }
 
 // How long after a successful unlock the container opens. 500 ms lets the unlock message show
@@ -2442,8 +2464,9 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                     }
                 }, containerOpenDelayMs(lockable));
             }
-            // Set new state for containers with contents
-            if (lockable.scenarioData.contents) {
+            // Set new state for containers with contents. A break-in (topic clues) whose contents the
+            // server stripped while it was locked opens too: its screen carries the picker, or says it is spent.
+            if (lockable.scenarioData.contents || breakInStateOf(lockable.scenarioData.id)) {
                 lockable.scenarioData.isUnlockedButNotCollected = true;
                 
                 // Clear the interaction indicator immediately since this is now unlocked
@@ -2537,6 +2560,12 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
         }
     }
     console.log(`${type} unlocked successfully`);
+    // A clue object's tap that ran its lock first goes on to the clue now it is open (interactions.js, R2 minor 3)
+    if (type !== 'door' && !opening && typeof lockable?._afterUnlockTap === 'function') {
+        const after = lockable._afterUnlockTap;
+        lockable._afterUnlockTap = null;
+        setTimeout(after, 0);
+    }
     return opening || undefined;
 }
 
@@ -2545,6 +2574,7 @@ window.handleUnlock = handleUnlock;
 window.getLockRequirementsForDoor = getLockRequirementsForDoor;
 window.getLockRequirementsForItem = getLockRequirementsForItem;
 window.unlockTarget = unlockTarget;
+window.breakInStateOf = breakInStateOf;
 window.openLoginPc = openLoginPc;
 window.interactLoginPc = interactLoginPc;
 window.pcInUseBy = pcInUseBy;

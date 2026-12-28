@@ -1,0 +1,13 @@
+{
+  "key": "2d71e36edd581b4940f8a1bdb073fbf8",
+  "npc": "captain",
+  "text": "When you've done what you can, sign off the night's log by the chart table. That ends it.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:07:08Z"
+}

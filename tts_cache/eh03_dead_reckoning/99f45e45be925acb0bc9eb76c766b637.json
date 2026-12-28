@@ -1,0 +1,13 @@
+{
+  "key": "99f45e45be925acb0bc9eb76c766b637",
+  "npc": "kit",
+  "text": "Back again?",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:16:02Z"
+}

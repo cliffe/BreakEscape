@@ -1,0 +1,13 @@
+{
+  "key": "dc14ee1f1389836cde18262f34d21f6a",
+  "npc": "dev",
+  "text": "Joan runs that engine like it's her house. You knock first.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:04:25Z"
+}

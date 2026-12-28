@@ -31,6 +31,7 @@ globalThis.Audio = window.Audio = function () { return anything(); };
 globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
 const { PersonChatMinigame, END_PROMPT } = await imp('minigames/person-chat/person-chat-minigame.js');
+const { closedByExit } = await imp('minigames/person-chat/person-chat-reopen.js');
 const { default: PhoneChatConversation } = await imp('minigames/phone-chat/phone-chat-conversation.js');
 const { default: InkEngine } = await imp('systems/ink/ink-engine.js');
 const { default: stateManager } = await imp('systems/npc-conversation-state.js').then(m => ({ default: m.default || m.npcConversationStateManager }));
@@ -180,3 +181,67 @@ test('guard: a spent reopen whose tags carry no exit still shows the end message
     assert.deepEqual(completed, []);
     assert.deepEqual(over, [END_PROMPT]);
 });
+
+// ── A later step with a line AND #exit_conversation (EH1, live) ──
+// The step after the first used to run its tags and close without showing or voicing its line.
+async function lastLine(source, npcId, extra = {}) {
+    mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+    try {
+        world();
+        const emits = [];
+        window.eventDispatcher.emit = (name, data) => emits.push([name, data]);
+        const { mg, shown, over, completed } = await chat(inkFrom(source), npcId, extra);
+        mg.showCurrentDialogue();
+        for (let t = 0; t < 30000; t += 250) { mock.timers.tick(250); for (let i = 0; i < 10; i++) await Promise.resolve(); }
+        return { emits, shown, over, completed, left: window.gameState.globalVariables.left, story: mg.inkEngine.story };
+    } finally { mock.timers.reset(); }
+}
+
+test('a second step with its own line and #exit_conversation shows the line, runs its tags once, then closes', async () => {
+    const r = await lastLine('VAR left = false\n-> start\n=== start ===\nDana Price: First thing. #speaker:dana_price\n'
+        + 'Dana Price: Last thing, then go. #exit_conversation #set_global:left:true\n-> DONE\n', 'dana_last_line');
+    assert.ok(r.shown.some(s => /First thing/.test(s)), 'first line shown');
+    assert.ok(r.shown.some(s => /Last thing, then go/.test(s)), 'last line shown before the close');
+    assert.equal(r.left, true, 'set_global ran');
+    const sets = r.emits.filter(([n, d]) => /global/i.test(n) && JSON.stringify(d).includes('left'));
+    assert.equal(sets.length, 1, `the set_global ran once: ${JSON.stringify(r.emits.map(e => e[0]))}`);
+    assert.equal(r.story.variablesState.left, true, 'the story has it too');
+    assert.deepEqual(r.completed, [true], 'closed once');
+    assert.equal(closedByExit('dana_last_line'), true, 'marked as closed by its exit');
+    assert.deepEqual(r.over, [], 'no end message');
+});
+
+test('control: the exit tags on their own line after the last line still close after it', async () => {
+    const r = await lastLine('VAR left = false\n-> start\n=== start ===\nDana Price: First thing. #speaker:dana_price\n'
+        + 'Dana Price: Last thing, then go.\n# exit_conversation\n# set_global:left:true\n-> DONE\n', 'dana_last_line_ctl');
+    assert.ok(r.shown.some(s => /Last thing, then go/.test(s)));
+    assert.equal(r.left, true);
+    assert.deepEqual(r.completed, [true]);
+    assert.deepEqual(r.over, []);
+});
+
+test('Skip all stops on that step: its line is shown before the close', async () => {
+    const r = await lastLine('VAR left = false\n-> start\n=== start ===\nDana Price: First thing. #speaker:dana_price\n'
+        + 'Dana Price: Last thing, then go. #exit_conversation #set_global:left:true\n-> DONE\n', 'dana_last_line_skip', { _skipBlock: true, _skipCount: 0, _lineSeq: 0 });
+    assert.ok(r.shown.some(s => /Last thing, then go/.test(s)));
+    assert.equal(r.left, true);
+    assert.deepEqual(r.completed, [true]);
+});
+
+// The live tester's scenario: the same check on its compiled ink (Abena: tags on the line; Colin: the control)
+for (const [npcId, flag] of [['abena_asante', 'abena_left'], ['colin_thwaite', 'colin_left']]) {
+    test(`test_exit_last_line ${npcId}: the last line shows, ${flag} is set, the chat closes once`, async () => {
+        mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+        try {
+            world();
+            const json = JSON.parse(readFileSync(join(root, `scenarios/test_exit_last_line/ink/${npcId}.json`), 'utf8').replace(/^﻿/, ''));
+            const { mg, shown, over, completed } = await chat(json, `tell_${npcId}`);
+            mg.showCurrentDialogue();
+            for (let t = 0; t < 30000; t += 250) { mock.timers.tick(250); for (let i = 0; i < 10; i++) await Promise.resolve(); }
+            assert.ok(shown.some(s => /gone to collect the post/.test(s)), JSON.stringify(shown));
+            assert.equal(window.gameState.globalVariables[flag], true);
+            assert.deepEqual(completed, [true]);
+            assert.deepEqual(over, []);
+        } finally { mock.timers.reset(); }
+    });
+}

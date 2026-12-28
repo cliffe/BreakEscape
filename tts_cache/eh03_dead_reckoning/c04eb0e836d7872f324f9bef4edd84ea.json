@@ -1,0 +1,13 @@
+{
+  "key": "c04eb0e836d7872f324f9bef4edd84ea",
+  "npc": "conor",
+  "text": "I'm off the clock. Go and pay for your Wi-Fi somewhere else.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:07:42Z"
+}

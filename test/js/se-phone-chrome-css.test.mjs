@@ -101,7 +101,7 @@ test('mail-client toolbar: Close stays in the header row at every width up to 10
         767: mediaBlock('mail-client-minigame.css', '(max-width: 767px)'),
     };
     const t = '.mail-client .mail-toolbar:not(.tri-toolbar)';
-    assert.ok(blocks[1000].includes(`${t} .mail-account { flex: 1 1 calc(100% - 40px); }`), '1000px: account leaves room for the X');
+    assert.ok(blocks[1000].includes(`${t} .mail-account { flex: 1 1 calc(100% - 48px); }`), '1000px: account leaves room for the X');
     assert.ok(blocks[1000].includes(`${t} .se-overlay-close { order: 1; margin-left: auto; }`), '1000px: close order 1');
     const grouped = (sel, ind = '') => `${sel} > .mail-folders,\n${ind}${sel} > .mail-contacts-btn,\n${ind}${sel} > .mail-toolbar-actions { order: 2; }`;
     assert.ok(blocks[1000].includes(grouped(t, '    ')), '1000px: folders, contacts and actions all at order 2');
@@ -111,12 +111,12 @@ test('mail-client toolbar: Close stays in the header row at every width up to 10
     assert.ok(!/:not\(\.tri-toolbar\) \{ row-gap/.test(s), 'no row-gap override: every row gap stays 8px');
     assert.ok(!/height: 0; margin/.test(s), 'no negative-margin trick');
     const p = '.mail-client--phone .mail-toolbar:not(.tri-toolbar)';
-    assert.ok(s.includes(`${p} .mail-account { flex: 1 1 calc(100% - 40px); }`), 'phone account leaves room for the X');
+    assert.ok(s.includes(`${p} .mail-account { flex: 1 1 calc(100% - 48px); }`), 'phone account leaves room for the X');
     assert.ok(s.includes(`${p} .se-overlay-close { order: 1; margin-left: auto; }`), 'phone close order 1');
     assert.ok(s.includes(grouped(p)), 'phone: folders, contacts and actions all at order 2');
 });
 
-test('the toolbar width arithmetic behind calc(100% - 40px) is pinned: 8px gap, 30px X, no side margin (B9 R3 m1)', () => {
+test('the toolbar width arithmetic behind calc(100% - 48px) is pinned: 8px gap, 40px mail X, no side margin (B9 R3 m1)', () => {
     const s = read('mail-client-minigame.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const toolbar = s.match(/(?:^|\})\s*\.mail-toolbar \{([^}]*)\}/)?.[1] || '';
     assert.ok(/(?:^|[\s;])gap:\s*8px\s*;/.test(toolbar), 'base .mail-toolbar gap is 8px, got: ' + toolbar.trim().replace(/\s+/g, ' '));
@@ -125,7 +125,11 @@ test('the toolbar width arithmetic behind calc(100% - 40px) is pinned: 8px gap, 
     assert.ok(/(?:^|[\s;])width:\s*30px\s*;/.test(x), 'the X is 30px wide');
     assert.ok(/(?:^|[\s;])min-width:\s*30px\s*;/.test(x), 'the X min-width is 30px');
     assert.ok(/(?:^|[\s;])margin:\s*0\s*;/.test(x), 'the X has no margin');
-    // 30 + 8 = 38 of the 40px that calc(100% - 40px) reserves, leaving 2px of slack
+    // The mail toolbar draws its X at 40px to touch: 40 + 8 = the 48px that calc(100% - 48px) reserves
+    const big = [...s.matchAll(/(?:^|\})\s*\.mail-client \.mail-toolbar \.se-overlay-close \{([^}]*)\}/g)].map((m) => m[1]).join(';');
+    assert.ok(/(?:^|[\s;])width:\s*40px\s*;/.test(big) && /(?:^|[\s;])min-width:\s*40px\s*;/.test(big), 'the mail X is 40px wide');
+    const basis = [...s.matchAll(/\.mail-account \{[^}]*calc\(100% - (\d+)px\)/g)].map((m) => m[1]);
+    assert.ok(basis.length === 2 && basis.every((v) => v === '48'), 'every account basis reserves 48px, got ' + basis.join(','));
     assert.ok(!/(?:^|[\s;])margin-(left|right):\s*[1-9]/.test(x), 'the X has no side margin');
     // every mail-sheet rule on the toolbar or the X, base and inside media blocks, keeps the arithmetic (R1 m2)
     const bad = [];
@@ -137,7 +141,7 @@ test('the toolbar width arithmetic behind calc(100% - 40px) is pinned: 8px gap, 
         for (const d of r[2].split(';').map((q) => q.trim()).filter(Boolean)) {
             const [prop, ...rest] = d.split(':'); const val = rest.join(':').trim();
             if (onBar && prop.trim() === 'gap' && val !== '8px') bad.push(sels.join(',') + ' { ' + d + ' }');
-            if (onX && /^(width|min-width)$/.test(prop.trim())) bad.push(sels.join(',') + ' { ' + d + ' }');
+            if (onX && /^(width|min-width)$/.test(prop.trim()) && !(val === '40px' && sels.join() === '.mail-client .mail-toolbar .se-overlay-close')) bad.push(sels.join(',') + ' { ' + d + ' }');
             if (onX && /^margin-(left|right)$/.test(prop.trim()) && val !== 'auto') bad.push(sels.join(',') + ' { ' + d + ' }');
         }
     }

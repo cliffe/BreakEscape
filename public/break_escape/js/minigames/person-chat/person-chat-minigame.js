@@ -353,12 +353,20 @@ export class PersonChatMinigame extends MinigameScene {
         // textContent, not innerText: while the ending question holds the menu (visibility:hidden,
         // chat-helpers.js holdChoicesWhileAsking) innerText is empty, and the bridge reported the
         // choices as blank "1. ", "2. " (m10 live run, PR #379). A button holds only its label.
-        const choices = choiceButtons.map((btn, i) => ({
-            number: i + 1,
-            index: i,
-            text: (btn.textContent || '').trim().replace(/^\s*\d+[\.)]\s*/, '').slice(0, 300),
-            tags: Array.isArray(inkChoices[i]?.tags) ? inkChoices[i].tags.slice(0, 8) : []
-        }));
+        // An open Ask about level is engine-built: its items are not ink choices, so it reports no ink tags
+        const askOpen = this.ui?.elements?.choicesContainer?.dataset?.askMenu === '1';
+        const choices = choiceButtons.map((btn, i) => {
+            const at = Number(btn.dataset.index);
+            const row = {
+                number: i + 1,
+                index: i,
+                text: (btn.textContent || '').trim().replace(/^\s*\d+[\.)]\s*/, '').slice(0, 300),
+                tags: !askOpen && Array.isArray(inkChoices[at]?.tags) ? inkChoices[at].tags.slice(0, 8) : []
+            };
+            if (btn.dataset.greyed === 'true') row.greyed = true;
+            if (btn.hidden) row.hidden = true;
+            return row;
+        });
         // Held: the choices are hidden under the ending question until it is answered
         const choicesHeld = !!this.ui?.elements?.choicesContainer?.classList?.contains('ending-asking');
 
@@ -1698,6 +1706,47 @@ export class PersonChatMinigame extends MinigameScene {
         return true;
     }
 
+    /**
+     * Topic clues' Ask about menu (plan B 5.2): loaded on first use, so scenarios without it never fetch it.
+     * The ink story never moves: Back at Who re-renders the hub this chat already has.
+     */
+    async _openAskMenu() {
+        if (this._askOpening) return;
+        this._askOpening = true;
+        try {
+            if (!this._askMenu) {
+                const { ChatAskMenu } = await import('../helpers/ask-chat.js');
+                const box = () => this.ui?.elements?.choicesContainer;
+                this._askMenu = new ChatAskMenu({
+                    npcId: this.npcId,
+                    channel: 'person',
+                    io: {
+                        alive: () => !this._cleanedUp && !!this.gameState?.isActive,
+                        render: (items) => { this.ui.showChoices(items); const b = box(); if (b) b.dataset.askMenu = '1'; },
+                        menuShown: () => box()?.dataset?.askMenu === '1',
+                        restoreHub: () => this.ui.showChoices(this.lastResult?.choices || []),
+                        showQuestion: (q) => this.ui.showDialogue(q, 'player', true),
+                        hold: (on) => this._holdChoicesWhileAsking(on),
+                        showAnswer: (line) => this.ui.showDialogue(line, this.npcId, true),
+                        nudge: (t) => this.ui.showChoiceNudge(t),
+                        left: (t) => this.ui.showAskLeft(t)
+                    }
+                });
+            }
+            if (!this._askMenu.open()) {
+                // Nothing to show (the cap was reached since the hub was drawn): say so, stay on the hub
+                const { askContextFor } = await import('../helpers/ask-chat.js');
+                const { refusalText } = await import('../helpers/choice-gate.js');
+                const ctx = askContextFor(this.npcId);
+                if (ctx?.capReached) this.ui.showChoiceNudge(refusalText('cap_reached', ctx.gateCtx));
+            }
+        } catch (e) {
+            console.error('❌ Ask about menu failed:', e);
+        } finally {
+            this._askOpening = false;
+        }
+    }
+
     /** Hide and disable the choice buttons while the ending question is up (chat-helpers.js holdChoicesWhileAsking). */
     _holdChoicesWhileAsking(on) {
         holdChoicesWhileAsking(this.ui?.elements?.choicesContainer, on);
@@ -1710,10 +1759,17 @@ export class PersonChatMinigame extends MinigameScene {
      */
     handleChoice(choiceIndex, { endingAnswered = false } = {}) {
         if (!this.conversation || !this.lastResult) return;
+        // An open Ask about level owns the buttons (its levels can be longer than the hub): never ink
+        if (this._askMenu?.active) { this._askMenu.choose(choiceIndex); return; }
         if (!this.lastResult.choices || choiceIndex >= this.lastResult.choices.length) {
             console.warn(`⚠️ Choice ${choiceIndex} out of range (${this.lastResult.choices?.length ?? 0} available) — ignoring stale click`);
             return;
         }
+        // A greyed choice says where to look and runs nothing; `#ask_about` opens the engine's menu (choice-gate.js)
+        const gate = this.ui.choiceGateAt?.(choiceIndex);
+        if (gate?.hidden) return;
+        if (gate?.reason) { if (!gate.inline) this.ui.showChoiceNudge(gate.reason); return; }
+        if (gate?.askAbout) { this._openAskMenu(); return; }
         if (!endingAnswered && this._askEndingBeforeChoice?.(choiceIndex)) return;
         // A choice taken in the final debrief chat: noted in memory, saved once the chat moves on (ending-check.js D3)
         try { window.endingCheck?.noteChatChoice?.(this.npcId); } catch (e) { /* timers carry on */ }
@@ -2616,8 +2672,11 @@ export class PersonChatMinigame extends MinigameScene {
                 // Store for choice handling
                 this.lastResult = nextLine;
                 
-                // Check for exit_conversation tag FIRST (may come with empty text)
-                if (nextLine.tags && nextLine.tags.some(tag => tag.includes('exit_conversation'))) {
+                // An exit step with no line of its own closes here. One with a line goes to
+                // displayAccumulatedDialogue below, which shows and voices it, runs its tags
+                // once and then closes (it used to close here with the line never shown).
+                if (nextLine.tags && nextLine.tags.some(tag => tag.includes('exit_conversation'))
+                    && !(nextLine.text && nextLine.text.trim())) {
                     console.log('🚪 Exit conversation tag detected after blocks - closing minigame');
                     markClosedByExit(this.npcId);
                     // Process game action tags (set_global, give_item, remove_npc, etc.) before closing.

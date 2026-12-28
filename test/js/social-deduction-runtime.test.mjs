@@ -2111,6 +2111,15 @@ test('questConfirm: a double tap asks once and sends once', async () => {
     t.rt.uninstall();
 });
 
+test('doQuest: a 422 not_dealt warns that the case is not ready (review R2, minor 8)', async () => {
+    const t = questSetup({ questConfirm: null });
+    t.api.post = async () => { throw Object.assign(new Error('x'), { status: 422, body: { error: 'not_dealt' } }); };
+    assert.deepEqual(await t.rt.doQuest('ded_x'), { ok: false, error: 'not_dealt' });
+    assert.ok(t.toasts.some((x) => x[0] === S.caseNotReady && x[1] === 'warning'), JSON.stringify(t.toasts));
+    assert.ok(!t.toasts.some((x) => x[0] === S.reachFailed));
+    t.rt.uninstall();
+});
+
 test('questConfirm: absent or malformed asks nothing and sends as before', async () => {
     for (const questConfirm of [null, 'yes', { body: 'B', confirm: 'C' }]) {
         const t = questSetup({ questConfirm, say: false });
@@ -2178,5 +2187,361 @@ test('questConfirm: steps unknown (no answer) still asks; a stale open tick is a
     await t.rt.doQuest('ded_x');
     assert.equal(t.asked.length, 2, 'the server\'s ticks now are what count');
     assert.equal(t.posts.length, 0);
+    t.rt.uninstall();
+});
+
+// ---- clues by topic: deductionRuntime.ask (ENGINE_PLAN_B.md 3.2, builder 2E) -----------------------------
+/** A transport answering deduction/ask from `replies` in order (a function gets the body); logs every call. */
+function askApi(replies) {
+    const calls = [];
+    return {
+        calls,
+        async post(endpoint, body) {
+            calls.push({ route: endpoint.split('/').pop(), body: clone(body) });
+            const r = replies.shift();
+            const v = typeof r === 'function' ? r(body) : r;
+            if (v instanceof Error) throw v;
+            return clone(v);
+        }
+    };
+}
+const TC_VIEW = { asked: [], askCap: 2, askCount: {}, openers: {} };
+const heardEntry = (n, about, topic, line) => ({ n, about, topic, clue: `c${n}`, text: `t${n}`, line, how: 'heard', from: 'x', channel: 'phone' });
+
+test('ask: an answer merges heard by n, adds the asked key and bumps askCount at once; a repeat changes neither', async () => {
+    const sus = FIX.social.deduction.suspects;
+    const [a, b] = sus;
+    const api = askApi([
+        { asked: true, heard: [heardEntry(1, b, 'hair', 'She has red hair.')], line: 'She has red hair.' },
+        { asked: true, repeat: true, heard: [heardEntry(1, b, 'hair', 'She has red hair.')], line: 'She has red hair.' }
+    ]);
+    const { rt, scenario } = setup({ deduction: { topicClues: clone(TC_VIEW) }, opts: { api } });
+    const r1 = await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'phone' });
+    assert.deepEqual(r1, { ok: true, line: 'She has red hair.' });
+    assert.deepEqual(api.calls[0], { route: 'ask', body: { speaker: a, about: b, topic: 'hair', channel: 'phone' } });
+    const tc = rt.topicClues();
+    assert.equal(tc, scenario.social.deduction.topicClues, 'the live view is the bootstrap view');
+    assert.deepEqual(tc.asked, [`${a}/${b}/hair`]);
+    assert.equal(tc.askCount[a], 1);
+    assert.equal(rt.getState().case.heard.length, 1);
+    const r2 = await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'phone' });
+    assert.deepEqual(r2, { ok: true, line: 'She has red hair.', repeat: true });
+    assert.deepEqual(tc.asked, [`${a}/${b}/hair`]);
+    assert.equal(tc.askCount[a], 1);
+    assert.equal(rt.getState().case.heard.length, 1, 'merged by n, not appended');
+    rt.uninstall?.();
+});
+
+test('ask: a refusal passes the server reason and changes nothing; a failed call is reason "request"', async () => {
+    const [a, b] = FIX.social.deduction.suspects;
+    const api = askApi([{ asked: false, reason: 'cap_reached' }, Object.assign(new Error('x'), { status: 500, body: {} }), { asked: false }]);
+    const { rt } = setup({ deduction: { topicClues: clone(TC_VIEW) }, opts: { api } });
+    assert.deepEqual(await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' }), { ok: false, reason: 'cap_reached' });
+    assert.deepEqual(await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' }), { ok: false, reason: 'request' });
+    assert.deepEqual(await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' }), { ok: false, reason: 'request' });
+    assert.deepEqual(rt.topicClues().asked, []);
+    assert.deepEqual(rt.topicClues().askCount, {});
+    assert.equal((rt.getState().case.heard || []).length, 0);
+    rt.uninstall?.();
+});
+
+test('ask: without askCap no askCount is written; two answers in order keep heard sorted by n', async () => {
+    const [a, b, c] = FIX.social.deduction.suspects;
+    const api = askApi([
+        { asked: true, heard: [heardEntry(2, c, 'coat', 'L2')], line: 'L2' },
+        { asked: true, heard: [heardEntry(1, b, 'hair', 'L1')], line: 'L1' }
+    ]);
+    const view = { asked: [], openers: {} };
+    const { rt } = setup({ deduction: { topicClues: view }, opts: { api } });
+    await rt.ask({ speaker: a, about: c, topic: 'coat', channel: 'person' });
+    await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' });
+    assert.equal(rt.topicClues().askCount, undefined);
+    assert.deepEqual(rt.getState().case.heard.map((e) => e.n), [1, 2]);
+    rt.uninstall?.();
+});
+
+test('ask and breakIn: a 409 not_dealt is reason "not_dealt", not a failed request (review R2, minor 8)', async () => {
+    const [a, b] = FIX.social.deduction.suspects;
+    const notDealt = () => Object.assign(new Error('x'), { status: 409, body: { error: 'not_dealt' } });
+    const api = askApi([notDealt(), notDealt()]);
+    const { rt } = setup({ deduction: { topicClues: clone(TC_VIEW) }, opts: { api } });
+    assert.deepEqual(await rt.ask({ speaker: a, about: b, topic: 'hair', channel: 'person' }), { ok: false, reason: 'not_dealt' });
+    assert.deepEqual(await rt.breakIn(a, 'belongings'), { ok: false, reason: 'not_dealt' });
+    rt.uninstall?.();
+});
+
+// ---- clues by topic: deductionRuntime.breakIn (ENGINE_PLAN_B.md 3.3, builder 2C) ---------------------------
+test('breakIn: posts deduction/breakin, marks the live view used and returns the facts; a refusal passes its reason', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const entry = { text: 'A pale-gold pendant.', label: 'Pendant', deduction: { suspect: a, topic: 'belongings' } };
+    const api = askApi([
+        { found: false, reason: 'not_open' },
+        { found: true, facts: { tc_x_belongings_0: entry } },
+        { found: true, repeat: true, facts: { tc_x_belongings_0: entry } },
+        Object.assign(new Error('x'), { status: 422, body: {} })
+    ]);
+    const view = { asked: [], openers: {}, breakIns: { [a]: { object: 'bag', name: 'Her bag', used: false } } };
+    const { rt, scenario } = setup({ deduction: { topicClues: view }, opts: { api } });
+    assert.deepEqual(await rt.breakIn(a, 'belongings'), { ok: false, reason: 'not_open' });
+    assert.equal(rt.topicClues().breakIns[a].used, false, 'a refusal leaves it unused');
+    const found = await rt.breakIn(a, 'belongings');
+    assert.equal(found.ok, true);
+    assert.deepEqual(Object.keys(found.facts), ['tc_x_belongings_0']);
+    assert.deepEqual(api.calls[1], { route: 'breakin', body: { suspect: a, topic: 'belongings' } });
+    assert.equal(scenario.social.deduction.topicClues.breakIns[a].used, true);
+    assert.ok(window.gameScenario.social.intelFacts.tc_x_belongings_0, 'the fact entry is merged');
+    assert.equal((await rt.breakIn(a, 'location')).repeat, true);
+    assert.deepEqual(await rt.breakIn(a, 'location'), { ok: false, reason: 'request' });
+    rt.uninstall?.();
+});
+
+// ---- a location log that opens one name: deductionRuntime.logPick (RULES_V63_SPEC.md section 1) ------------
+test('logPick: posts deduction/log_pick with the reader, suspect and route, applies the case, grants the cell; a refusal or a dropped call uses nothing', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const entry = { text: 'Down at the slipway.', label: 'Slipway', deduction: { suspect: a, topic: 'location' } };
+    const log = { rev: 'r2', title: 'Door log', rows: [{ id: 'seed_1', at: 'Mon 22:10', note: 'Slipway gate', suspect: a, name: 'Ash', opened: true, found: 'down at the slipway' }] };
+    const api = askApi([
+        { found: false, reason: 'known' },
+        Object.assign(new Error('offline'), { status: 0 }),
+        { found: true, facts: { tc_x_location_0: entry }, case: { earned: ['tc_x_location_0'] }, log },
+        { found: true, repeat: true, facts: { tc_x_location_0: entry }, log }
+    ]);
+    const { rt } = setup({ deduction: { topicClues: { asked: [], openers: {} } }, opts: { api } });
+    assert.deepEqual(await rt.logPick({ reader: 'door_terminal', suspect: a }), { ok: false, reason: 'known' });
+    assert.deepEqual(await rt.logPick({ reader: 'door_terminal', suspect: a }), { ok: false, reason: 'request' });
+    assert.equal(window.gameScenario.social.intelFacts?.tc_x_location_0, undefined, 'nothing granted before the pick');
+    const res = await rt.logPick({ reader: 'door_terminal', suspect: a, route: { from: 'pc_1' }, place: 'Door log' });
+    assert.equal(res.ok, true);
+    assert.deepEqual(res.log, log, 'the new log_rows answer comes back for the screen');
+    assert.deepEqual(api.calls[2], { route: 'log_pick', body: { reader: 'door_terminal', suspect: a, from: 'pc_1' } });
+    assert.ok(window.gameScenario.social.intelFacts.tc_x_location_0, 'the fact entry is merged');
+    assert.deepEqual(rt.getState().case.earned, ['tc_x_location_0'], 'the reply case is applied');
+    assert.equal((await rt.logPick({ reader: 'door_terminal', suspect: a })).repeat, true);
+    rt.uninstall?.();
+});
+
+test('logPick: a location held as told takes the server\'s log origin, so the casebook shows it as found there (F6)', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const told = { how: 'talk', from: 'someone', channel: 'person' };
+    const hack = { how: 'hack', place: 'The door log' };
+    const entry = { text: 'Down at the slipway.', label: 'Slipway', deduction: { suspect: a, topic: 'location' } };
+    const api = askApi([{ found: true, facts: { tc_x_location_0: { ...entry, origin: hack } }, case: { earned: ['tc_x_location_0'] } }]);
+    const { rt } = setup({ deduction: { topicClues: { asked: [], openers: {} } }, opts: { api } });
+    window.gameScenario.social.intelFacts = { ...(window.gameScenario.social.intelFacts || {}), tc_x_location_0: { ...entry, origin: told } };
+    assert.equal((await rt.logPick({ reader: 'door_terminal', suspect: a, place: 'Door log' })).ok, true);
+    assert.deepEqual(window.gameScenario.social.intelFacts.tc_x_location_0.origin, hack);
+    assert.equal(window.gameScenario.social.intelFacts.tc_x_location_0.text, entry.text, 'the rest of the entry is kept');
+    rt.uninstall?.();
+});
+
+// ---- relic quests: deductionRuntime.questAsk (the #quest_ask tag) -----------------------------------------
+test('questAsk: posts quest_ask with the suspect, merges the request into heard by n; a repeat adds nothing', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const req = { n: 1, about: a, topic: 'interests', clue: 'c1', how: 'request', from: a, channel: 'person', item: 'the brass compass', text: 't1' };
+    const api = askApi([{ asked: true, heard: [req] }, { asked: true, repeat: true, heard: [req] }]);
+    const { rt } = setup({ deduction: { topicClues: clone(TC_VIEW) }, opts: { api } });
+    assert.deepEqual(await rt.questAsk(a), { ok: true });
+    assert.deepEqual(api.calls[0], { route: 'quest_ask', body: { suspect: a } });
+    assert.deepEqual(rt.getState().case.heard, [req]);
+    assert.deepEqual(await rt.questAsk(a), { ok: true, repeat: true });
+    assert.equal(rt.getState().case.heard.length, 1, 'merged by n, not appended');
+    assert.deepEqual(rt.topicClues().asked, [], 'a request is not an Ask about question');
+    rt.uninstall?.();
+});
+
+test('questAsk: a refusal passes the server reason; a failed call or no suspect is "request"; nothing is heard', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const api = askApi([{ asked: false, reason: 'out_of_reach' }, Object.assign(new Error('x'), { status: 500, body: {} }), { asked: false }]);
+    const { rt } = setup({ deduction: { topicClues: clone(TC_VIEW) }, opts: { api } });
+    assert.deepEqual(await rt.questAsk(a), { ok: false, reason: 'out_of_reach' });
+    assert.deepEqual(await rt.questAsk(a), { ok: false, reason: 'request' });
+    assert.deepEqual(await rt.questAsk(a), { ok: false, reason: 'request' });
+    assert.deepEqual(await rt.questAsk(''), { ok: false, reason: 'request' });
+    assert.equal(api.calls.length, 3, 'no call without a suspect');
+    assert.equal((rt.getState().case.heard || []).length, 0);
+    rt.uninstall?.();
+});
+
+// ---- the hand-over popup in a topic-clue case: show first (a check only, nothing earned), then the popup ----------
+async function showSetup({ quest, heard = [], items = [], showReply } = {}) {
+    const asked = [];
+    let answer = false;
+    const [a] = FIX.social.deduction.suspects;
+    const t = setup({
+        deduction: { quests: { [a]: quest }, questConfirm: 'vouch', topicClues: clone(TC_VIEW) },
+        win: { inventory: { items }, gameConfirm: (...x) => { asked.push(x); return Promise.resolve(answer); } }
+    });
+    const posts = [];
+    t.api.post = async (endpoint, body) => {
+        if (endpoint === '/deduction/quest_ask') return { asked: true, heard: clone(heard) };
+        posts.push([endpoint, clone(body)]);
+        if (body.show === true) {
+            if (showReply instanceof Error) throw showReply;
+            // an older server still sent the clue with the show: the page must not grant it (LIVEFIX8 G)
+            return showReply || { shown: true, facts: { tc_shown_0: { text: 'Shown clue.' } } };
+        }
+        return { facts: { tc_handed_0: { text: 'Handed clue.' } }, effects: [] };
+    };
+    if (heard.length) await t.rt.questAsk(a);
+    return { ...t, a, asked, posts, answer: (v) => { answer = v; } };
+}
+
+test('relic quest: show goes first, the popup names the requested relic; keep hands nothing over and earns nothing', async () => {
+    const [a] = FIX.social.deduction.suspects;
+    const req = { n: 1, about: a, topic: 'interests', clue: 'c1', how: 'request', from: a, channel: 'person', item: 'the ship in a bottle', text: 't1' };
+    const t = await showSetup({ quest: { relic: true }, heard: [req] });
+    assert.deepEqual(await t.rt.doQuest(a), { ok: false, error: 'kept' });
+    assert.deepEqual(t.posts, [['/deduction/quest', { suspect: a, show: true }]]);
+    assert.equal(t.asked.length, 1);
+    assert.match(t.asked[0][0], /^Give the ship in a bottle to /);
+    assert.ok(!window.gameScenario.social.intelFacts?.tc_shown_0, 'keeping it earns no clue');
+    assert.ok(!window.gameScenario.social.intelFacts?.tc_handed_0, 'nor the hand-in clue');
+    t.answer(true);
+    assert.equal((await t.rt.doQuest(a)).ok, true);
+    assert.deepEqual(t.posts.slice(1), [['/deduction/quest', { suspect: a, show: true }], ['/deduction/quest', { suspect: a }]]);
+    assert.ok(window.gameScenario.social.intelFacts.tc_handed_0, 'the hand-in pays the clue');
+    assert.ok(!window.gameScenario.social.intelFacts.tc_shown_0, 'a show never does');
+    t.rt.uninstall();
+});
+
+test('ordinary errand (LIVEFIX8 G): keep earns nothing and sends no hand-in; the choice stays; hand over then pays', async () => {
+    const t = await showSetup({ quest: { item: 'flask' }, items: [{ scenarioData: { id: 'flask', name: 'the flask' } }] });
+    const granted = () => Object.keys(window.gameScenario.social.intelFacts || {}).filter((k) => /^tc_(shown|handed)_0$/.test(k));
+    assert.deepEqual(await t.rt.doQuest(t.a), { ok: false, error: 'kept' });
+    assert.deepEqual(t.posts, [['/deduction/quest', { suspect: t.a, show: true }]], 'only the check is sent');
+    assert.deepEqual(granted(), [], 'no clue on keep');
+    // kept again: still offered, still nothing
+    assert.deepEqual(await t.rt.doQuest(t.a), { ok: false, error: 'kept' });
+    assert.equal(t.asked.length, 2, 'the popup comes back: the choice is not used up');
+    assert.deepEqual(granted(), []);
+    t.answer(true);
+    assert.equal((await t.rt.doQuest(t.a)).ok, true);
+    assert.deepEqual(t.posts.slice(2).map((p) => p[1]), [{ suspect: t.a, show: true }, { suspect: t.a }]);
+    assert.deepEqual(granted(), ['tc_handed_0'], 'the clue comes with the hand-in only');
+    t.rt.uninstall();
+});
+
+test('relic quest: a request the page has not heard still gets the popup first, and the popup does not name it', async () => {
+    const t = await showSetup({ quest: { relic: true } });
+    assert.deepEqual(await t.rt.doQuest(t.a), { ok: false, error: 'kept' });
+    assert.deepEqual(t.posts, [['/deduction/quest', { suspect: t.a, show: true }]], 'nothing handed over');
+    assert.equal(t.asked.length, 1);
+    assert.match(t.asked[0][0], /^Give it to /);
+    t.rt.uninstall();
+});
+
+test('relic quest: never asked, the show is refused: no popup and no hand-in', async () => {
+    const refusal = Object.assign(new Error('no'), { status: 422, body: { error: 'not asked' } });
+    const t = await showSetup({ quest: { relic: true }, showReply: refusal });
+    assert.deepEqual(await t.rt.doQuest(t.a), { ok: false, error: 'not asked' });
+    assert.equal(t.asked.length, 0);
+    assert.equal(t.posts.length, 1);
+    t.rt.uninstall();
+});
+
+test('ordinary errand in a topic-clue case: show first, then the popup with the held item\'s name', async () => {
+    const t = await showSetup({ quest: { item: 'keepsake' }, items: [{ scenarioData: { id: 'keepsake', name: 'the locket' } }] });
+    t.answer(true);
+    assert.equal((await t.rt.doQuest(t.a)).ok, true);
+    assert.deepEqual(t.posts.map((p) => p[1]), [{ suspect: t.a, show: true }, { suspect: t.a }]);
+    assert.match(t.asked[0][0], /^Give the locket to /);
+    t.rt.uninstall();
+});
+
+test('a show the server refuses: no popup, no hand-in, the refusal passes through', async () => {
+    const refusal = Object.assign(new Error('no'), { status: 422, body: { error: 'item not held' } });
+    const t = await showSetup({ quest: { item: 'keepsake' }, items: [{ scenarioData: { id: 'keepsake', name: 'the locket' } }], showReply: refusal });
+    assert.deepEqual(await t.rt.doQuest(t.a), { ok: false, error: 'item not held' });
+    assert.equal(t.asked.length, 0);
+    assert.equal(t.posts.length, 1);
+    t.rt.uninstall();
+});
+
+test('not_dealt: a refused verdict or close is not kept or re-sent, and says the case is not ready (R4 minor 1)', async () => {
+    const t = setup();
+    let posts = 0;
+    t.api.post = async () => { posts++; throw Object.assign(new Error('x'), { status: 409, body: { error: 'not_dealt' } }); };
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.equal(out.pending, false);
+    assert.equal(t.g['ded_pv:ded_x'], undefined);
+    await t.rt.flushPending();
+    assert.equal(posts, 1, 'nothing re-sent');
+    const closed = await t.rt.close();
+    assert.equal(closed.reason, 'not_dealt');
+    assert.ok(!t.g.ded_pc);
+    assert.equal((await t.rt.retryCall()).reason, 'not_dealt');
+    await t.rt.declineRetry();
+    assert.equal(t.toasts.filter((x) => x[0] === S.caseNotReady && x[1] === 'warning').length, 4, JSON.stringify(t.toasts));
+    assert.ok(!t.toasts.some((x) => x[0] === S.reachFailed));
+    t.rt.uninstall();
+});
+
+// ---- topicClues errands: the clue you already had, and a popup that names the person ---------------------------------
+function topicQuest({ held, handed } = {}) {
+    const asked = [];
+    const t = setup({
+        deduction: { topicClues: {}, quests: { ded_x: { item: 'keepsake' } }, questConfirm: 'vouch' },
+        globals: { ...(held ? { se_intel_tc_x: true } : {}), ...(handed ? { pq_ded_x_handed: true } : {}) },
+        win: {
+            inventory: { items: [{ scenarioData: { id: 'keepsake', name: 'the locket' } }] },
+            gameConfirm: (...a) => { asked.push(a); return Promise.resolve(true); }
+        }
+    });
+    t.api.post = async (endpoint, body) => (body.show && !handed ? { facts: {}, shown: true }
+        : { facts: { tc_x: { label: 'Drowned bells.' } }, effects: [] });
+    const knew = () => t.toasts.map((a) => a[0]).filter((x) => String(x).startsWith('You already knew'));
+    return { ...t, asked, knew };
+}
+
+test('topic errand: a clue already held says so once; a new one and a replay say nothing', async () => {
+    const had = topicQuest({ held: true });
+    assert.equal((await had.rt.doQuest('ded_x')).ok, true);
+    assert.deepEqual(had.knew(), ['You already knew: Drowned bells.']);
+    const body = had.asked[0][0];
+    assert.match(body, /vouching for Ada Okafor\./);
+    assert.match(body, /If Ada Okafor is a cultist/);
+    assert.doesNotMatch(body, /\bthem\b|\bthey\b/);
+    had.rt.uninstall();
+    const fresh = topicQuest();
+    await fresh.rt.doQuest('ded_x');
+    assert.deepEqual(fresh.knew(), []);
+    fresh.rt.uninstall();
+    const replay = topicQuest({ held: true, handed: true });
+    await replay.rt.doQuest('ded_x');
+    assert.deepEqual(replay.knew(), []);
+    replay.rt.uninstall();
+});
+
+test('a tap never hushes the caption: a clue object reads its own words straight after (4I)', async () => {
+    const t = setup({ stub: { routeGrants: { 'object:o1:0': ['x_debt'] } } });
+    const orig = t.api.post;
+    t.api.post = async (e, b) => { const a = await orig(e, b); if (e.endsWith('/fact')) a.routeHeld = ['o1']; return a; };
+    const hushed = [];
+    window.hushHeldLine = (id) => hushed.push([id, window.routeHeldIds.has(id)]);
+    const opts = { source: 'object_interact', objectId: 'o1' };
+    await t.rt.claimRoute(opts, 0);
+    assert.deepEqual(hushed, []);
+    t.rt.uninstall();
+});
+
+test('claimRoute: an objectTexts answer writes the dealt words into the tapped object and marks it earned; a second copy waits for the same claim', async () => {
+    let release;
+    const posts = [];
+    const api = { post: (path, body) => new Promise((resolve) => {
+        posts.push(body);
+        release = () => resolve({ granted: true, facts: {}, objectText: { id: 'o1', field: 'text', text: 'DEALT' } });
+    }) };
+    const t = setup({ opts: { api } });
+    const first = { id: 'o1', text: 'authored' };
+    const copy = { id: 'o1', text: 'authored' };
+    const options = (objectData) => ({ source: 'object_interact', objectId: 'o1', objectData, onClaimSettled: () => {} });
+    const a = t.rt.claimRoute(options(first), 0);
+    const b = t.rt.claimRoute(options(copy), 0);
+    await settle();
+    release();
+    assert.equal((await a).granted, true);
+    assert.equal((await b).granted, true);
+    assert.equal(posts.length, 1, 'one request');
+    for (const data of [first, copy]) assert.deepEqual([data.text, data.clueEarned], ['DEALT', true]);
     t.rt.uninstall();
 });
