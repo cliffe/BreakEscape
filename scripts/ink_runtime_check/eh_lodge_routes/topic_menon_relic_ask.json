@@ -7,7 +7,7 @@
  {"note":"the engine answered the bottle ship (route runner cannot run #quest_ask, so the knot is entered with wants set)"},
  {"set":{"pq_ded_l_menon_wants":"int_bottles"}},
  {"talk":"menon","knot":"menon_relic_ask","picks":[]},
- {"said":["three-master in a green bottle"],"notSaid":["go on then.","[choice] Can I look out for anything for you tonight?","[choice] I've found what you asked for."]},
+ {"said":["ship in a bottle somewhere"],"notSaid":["go on then.","[choice] Can I look out for anything for you tonight?","[choice] I've found what you asked for."]},
  {"note":"reopen: the ask does not come back, and the hand-in stays hidden until the relic is held (pq_ded_l_menon_ready)"},
  {"talk":"menon","knot":"hub","reload":"page","picks":[]},
  {"notSaid":["[choice] Can I look out for anything","[choice] I've found what you asked for."]},

@@ -1178,7 +1178,7 @@
           "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "lodge_porch_never",
                     "deniedText": "The porch door is bolted behind you for the night." } }
       ],
-<%# A2 relic places: the collection store's keypad code (on the raffle printer's job list) and the robing chest's code (Siobhan's mail in Gwen's inbox). Drawn per game. Moved up from the raffle printer so Gwen's itemsHeld can print them; no draw sits between, so the deal is unchanged. %>
+<%# A2 relic places: the collection store's keypad code (on the raffle printer's job list) and the robing chest's code (Siobhan's file on the front desk PC). Drawn per game. Moved up from the raffle printer so Gwen's itemsHeld can print them; no draw sits between, so the deal is unchanged. %>
 <% lodge_store_pin = rand(1000..9999).to_s; lodge_robe_pin = rand(1000..9999).to_s %>
       "npcs": [
         {
@@ -5213,7 +5213,7 @@
               "name": "Ship in a bottle",
               "sprite": "relic_bottle_ship",
               "takeable": true,
-              "observations": "A three-master in a green bottle, the cork sealed with wax."
+              "observations": "A ship in a green bottle, the cork sealed with wax."
             }
           ]
         },
@@ -8057,7 +8057,6 @@ CREDITS
         "_why": "C1b: topicClues.earlyCatch. Once per cultist proved by found clues before the accusation; repeat is cultists.max.",
         "amount": -4,
         "repeat": 2,
-        "toast": false,
         "reason": "You proved it before the fight. The rite is weaker for it"
       },
       "beat_ded_l_hargreaves": {

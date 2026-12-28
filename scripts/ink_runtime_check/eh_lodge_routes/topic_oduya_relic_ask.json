@@ -17,7 +17,7 @@
  {"note":"a second deal: the ship in a bottle"},
  {"set":{"pq_ded_l_oduya_wants":"int_bottles","pq_ded_l_oduya_ready":false}},
  {"talk":"oduya","knot":"oduya_relic_ask","picks":[]},
- {"said":["three-master in a green bottle"],"notSaid":["1801"]},
+ {"said":["ship in a green bottle"],"notSaid":["1801"]},
  {"note":"an unknown wants value takes the safe line"},
  {"set":{"pq_ded_l_oduya_wants":"no_such_clue"}},
  {"talk":"oduya","knot":"oduya_relic_ask","picks":[]},

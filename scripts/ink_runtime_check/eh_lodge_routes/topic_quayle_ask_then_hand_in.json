@@ -3,7 +3,7 @@
  {"note":"quayle, topic mode: ask what she wants, find it, hand it in; innocent, thanks and the tip, no reveal"},
  {"set":{"pq_ded_l_quayle_wants":"int_bottles"}},
  {"talk":"quayle","knot":"quayle_relic_ask","picks":[]},
- {"said":["three-master in a green bottle"],"notSaid":["[choice] I've found what you asked for."]},
+ {"said":["ship in a green bottle"],"notSaid":["[choice] I've found what you asked for."]},
  {"set":{"pq_ded_l_quayle_ready":true}},
  {"answer":{"quest":{"pq_ded_l_quayle_handed":true}}},
  {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},

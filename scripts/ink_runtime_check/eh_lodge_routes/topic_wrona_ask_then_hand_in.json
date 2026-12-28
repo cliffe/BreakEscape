@@ -3,7 +3,7 @@
  {"note":"wrona, topic mode: ask what he wants, find it, hand it in; innocent, thanks, the lamp and the sea steps line, no reveal"},
  {"set":{"pq_ded_l_wrona_wants":"int_bottles"}},
  {"talk":"wrona","knot":"wrona_relic_ask","picks":[]},
- {"said":["three-master in a green bottle"],"notSaid":["[choice] I've found what you asked for."]},
+ {"said":["ship in a green bottle"],"notSaid":["[choice] I've found what you asked for."]},
  {"set":{"pq_ded_l_wrona_ready":true}},
  {"answer":{"quest":{"pq_ded_l_wrona_handed":true}}},
  {"talk":"wrona","knot":"hub","picks":["found what you asked for"]},

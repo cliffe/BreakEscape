@@ -325,7 +325,7 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 - pq_ded_l_menon_wants == "int_finds":
     Ravi Menon: So it does exist. Thanks! The website was right for once.
 - pq_ded_l_menon_wants == "int_bottles":
-    Ravi Menon: Oh, that's lovely. Thank you. The newsletter gets its photo at last.
+    Ravi Menon: Oh, that's lovely. Thank you. The website gets its photo at last.
 - pq_ded_l_menon_wants == "int_lighthouses":
     Ravi Menon: The album. Brilliant, thanks, I'll get it scanned tonight.
 - pq_ded_l_menon_wants == "int_charts":
