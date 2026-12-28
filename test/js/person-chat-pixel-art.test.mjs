@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { hiddenBelowPx, MORE_LINE_PX } from '../../public/break_escape/js/minigames/person-chat/more-below.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(join(here, '../../public/break_escape/css/person-chat-minigame.css'), 'utf8');
@@ -50,7 +51,8 @@ test('the phone caption scrolls with the pixel-art scrollbar and a More below st
 
 test('updateScrollCue shows the strip only while the caption runs on', () => {
     const body = uiSrc.match(/updateScrollCue\(\) \{([\s\S]*?)\n    \}/)[1];
-    const fn = new Function('self', body.replace(/this\./g, 'self.'));
+    const cue = new Function('self', 'hiddenBelowPx', 'MORE_LINE_PX', body.replace(/this\./g, 'self.'));
+    const fn = (self) => cue(self, hiddenBelowPx, MORE_LINE_PX);
     const self = { elements: { captionArea: { scrollHeight: 600, clientHeight: 300, scrollTop: 0 }, moreBelow: { hidden: true } } };
     assert.equal(fn(self), true);
     assert.equal(self.elements.moreBelow.hidden, false);

@@ -334,6 +334,14 @@
     pointer-events: none;
 }
 
+/* The engine's Back rows: the 7x4 down chevron at 4x, turned to point left */
+.person-chat-choice-button .choice-kind-icon.choice-kind-back {
+    width: 28px;
+    height: 16px;
+    margin: 8px 2px;
+    transform: rotate(90deg);
+}
+
 .person-chat-choice-button .choice-kind-word {
     display: block;
     font-family: 'Press Start 2P', monospace;
@@ -643,6 +651,92 @@
 
     .video-call-mode .person-chat-pip {
         display: none;
+    }
+}
+
+/* ---- Phone landscape: room for the choices (be0/chat-choices) ----------------------------------
+   Measured at 844x390 (general theme, touch): the shell's title and "Speaking with" took 92px and
+   its margins 20px more, and each themed choice is 60px tall (12px 9-slice edges top and bottom).
+   One choice of seven showed under a three-line greeting, none of three at 667x375. The speaker's
+   name is already on the caption, so the shell header goes on a short screen and the game area
+   fills the window; the X stays where it is, over the portrait. Kept in its own block. */
+@media (min-width: 600.02px) and (max-height: 520px) {
+    .minigame-container[data-minigame="person-chat"] > .minigame-header {
+        display: none;
+    }
+
+    .minigame-container[data-minigame="person-chat"] > .minigame-game-container {
+        margin: 0;
+    }
+
+    /* 4px, not 6px: the 32px kind icon (24px of the row) still meets the frame's inner edge */
+    .person-chat-choice-button {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+
+    /* 4px above and below the column and between choices: still room for the 2px focus ring at its
+       2px offset, and each choice stays 40px or more for a finger */
+    .person-chat-caption-area {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+
+    .person-chat-choices-container {
+        gap: 4px;
+    }
+
+    /* Five replies at 844x390 ran 6px over, which raised "More below" for a reply almost wholly in
+       view: 4px comes from under the speaker's name and 2px from above the replies */
+    .person-chat-talk-right {
+        gap: 2px;
+    }
+
+    .person-chat-caption-content {
+        gap: 4px;
+    }
+
+    /* "More below" leaves the column, which no longer stops short for it (it cost 30px, and on touch
+       its 44px strip hid 14px of the last choice). It takes the Skip box's place at the bottom right,
+       which is empty while replies are up, or stands just above that box while Skip shows. */
+    .person-chat-caption-area:has(+ .person-chat-more:not([hidden])) {
+        bottom: 0;
+        max-height: 100%;
+    }
+
+    .video-call-mode .person-chat-caption-area:has(+ .person-chat-more:not([hidden])) {
+        max-height: calc(100% - 40px);
+    }
+
+    .person-chat-more:not([hidden]) {
+        left: auto;
+        right: 16px;
+        bottom: calc(8px + var(--pc-lane-h) + 4px);
+        width: min(288px, calc(100% - var(--pc-caption-col) - 32px));
+        height: 44px;
+        border: 2px solid #2d3a44;
+    }
+
+    .person-chat-main-content:has(.person-chat-skip-row[style*="none"]) > .person-chat-more:not([hidden]) {
+        bottom: 12px;
+    }
+}
+
+/* A small phone on its side (667x375): at 60% a long choice wrapped to three lines beside its kind
+   icon and word, so three of them did not fit under the line. At 66% they take two. The speaker
+   moves aside with the column (person-chat-ui.js captionColumnShare reads it) at the same size. */
+@media (min-width: 600.02px) and (max-width: 720px) and (max-height: 520px) {
+    .person-chat-root {
+        --pc-caption-col: 66%;
+    }
+
+    /* Still, a 64-character choice (the longest tenth) takes three lines, and three of those did not
+       fit under a four-line greeting. While replies are up the line steps down to 16px, the choices'
+       own size (GNF is crisp at 16), so it stays on screen with them. Full-width choices were tried
+       instead and covered most of the speaker. */
+    .person-chat-caption-area:has(.person-chat-choices-container[style*="flex"]) .person-chat-dialogue-text {
+        font-size: 16px;
+        line-height: 20px;
     }
 }
 
@@ -1067,3 +1161,36 @@
 .minigame-container.pc-await-first-display {
     visibility: hidden;
 }
+
+/* Topic clues (plan B 5.3): a greyed choice keeps its label and its click (aria-disabled), a click puts
+   one nudge line under the menu; a hidden one stays in the DOM so the number labels keep their place. */
+.person-chat-choice-button[hidden] { display: none !important; }
+.person-chat-choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
+.person-chat-choice-button[data-greyed="true"]:hover { color: #fff; border-color: #555; }
+/* A locked "Ask about": greyed at once, its reason on the button under the label */
+.person-chat-choice-button[data-reason] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; opacity: 0.6; filter: grayscale(1); }
+.person-chat-choice-button[data-reason]::after { content: attr(data-reason); flex: 1 0 100%; text-align: left; font-size: 16px; line-height: 18px; }
+.person-chat-choices-container .choice-nudge,
+.person-chat-choices-container .ask-left {
+    margin: 4px 0 0;
+    padding: 6px 10px;
+    border: 2px solid #8a8f9c;
+    border-radius: 0;
+    background-color: rgba(20, 20, 20, 0.9);
+    color: #fff;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.4;
+}
+/* phones and short screens: the cost line takes less, so a full list of names still fits under it */
+@media (max-width: 600px), (max-height: 520px) {
+    .person-chat-choices-container .ask-left { margin: 0; padding: 0 8px; line-height: 18px; }
+}
+
+/* "Noted as hearsay" under an Ask about answer (ask-chat.js): the clue's icon at its own 48px in the pencil frame */
+.person-chat-talk-right .ask-noted { display: flex; flex: none; align-items: center; gap: 8px; margin: 4px 0; min-width: 0; }
+.person-chat-talk-right .ask-noted-art { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: #f1e6cd; }
+.person-chat-talk-right .ask-noted-art::after { content: ''; position: absolute; inset: 0; border: 6px solid transparent; pointer-events: none;
+    border-image: url('../assets/ui/casebook_frame_pencil.png') 6 repeat; image-rendering: pixelated; }
+.person-chat-talk-right .ask-noted-icon { width: 48px; height: 48px; image-rendering: pixelated; filter: saturate(0.35); }
+.person-chat-talk-right .ask-noted-text { min-width: 0; font-size: 16px; line-height: 20px; color: #d8d3c4; overflow-wrap: break-word; }

@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {"note":"beatrix: a fight the player walked away from, item ready to hand over"},
+  {"talk":"beatrix"},
+  {"set":{"pq_beatrix_ready":true}},
+  {"talk":"beatrix"},
+  {"offered":["Here's"]},
+  {"set":{"s_beatrix_fought":true,"pq_beatrix_lost":false}},
+  {"talk":"beatrix"},
+  {"lines":{"Narrator":0,"Beatrix Lund":1}},
+  {"newLine":"Beatrix Lund"},
+  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"offered":["see you later"]},
+  {"talk":"beatrix"},
+  {"lines":{"*":1}},
+  {"newLine":"Beatrix Lund"},
+  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"expect":{"pq_beatrix_handed":false}},
+  {"note":"beatrix: the same fight before ever talking"},
+  {"set":{"pq_beatrix_taken":false,"pq_beatrix_ready":false}},
+  {"talk":"beatrix","reload":"wipe"},
+  {"lines":{"Narrator":0,"Beatrix Lund":1}},
+  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"expect":{"pq_beatrix_taken":false}}
+ ]
+}

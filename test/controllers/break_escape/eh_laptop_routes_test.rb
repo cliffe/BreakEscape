@@ -10,8 +10,10 @@ module BreakEscape
     include Engine.routes.url_helpers
 
     # [scenario folder, finding id (pc.service.weakness)]
-    # eh02's and eh03's rows live on their own branches; the sets are joined at merge.
+    # eh02's rows live on their own branch; the sets are joined at merge.
     TARGETS = [
+      %w[eh03_dead_reckoning satlink_terminal.signin.crew_login],
+      %w[eh03_dead_reckoning autopilot_pc.maintenance.maker_login],
       %w[eh04_rlyeh bell_laptop.remote.old_remote]
     ].freeze
 

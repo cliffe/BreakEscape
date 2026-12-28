@@ -35,7 +35,7 @@ module BreakEscape
     # change to any of them since creation counts as progress.
     ROLE_PROGRESS_KEYS = %w[notes triggeredEvents scenarioBriefShown room_states npc_given_items health
                             biometricSamples phoneState mailState npcInkVariables npcStoryStates
-                            timedMessages npcVisibility npcHostility commandBoardLog].freeze
+                            timedMessages npcVisibility npcHostility commandBoardLog wifiCardsSeen].freeze
 
     # The roles in this game's own copy of the mission: entries that are objects with a
     # String id. Empty for a mission without the list, or a game made before it.

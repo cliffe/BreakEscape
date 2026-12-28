@@ -28,7 +28,9 @@ LOG_MAX_SEED_ROWS = 100
 LOG_SEED_ID = /\As[0-9]{1,3}\z/.freeze
 LOG_SEED_AT = /\A(?:(Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?([01][0-9]|2[0-3]):([0-5][0-9])\z/.freeze
 LOG_SEED_USERNAME = /\A[A-Za-z0-9_.@-]{1,32}\z/.freeze
-LOG_SEED_KEYS = %w[id at event as where result detail].freeze
+LOG_SEED_KEYS = %w[id at event as where result detail note].freeze
+LOG_NOTE_MAX = 40
+LOG_NOTE_LABEL_MAX = 20
 LOG_EVENT_KEYS = %w[id event as where result detail].freeze
 LOG_EVENT_ID = /\Ae[0-9]{1,3}\z/.freeze
 LOG_MAX_EVENT_ROWS = 20
@@ -103,6 +105,10 @@ def check_log_rows(json_data, events: BreakEscape::OpsLogEvents::EVENTS, kinds: 
     err.call("#{label}: showCardHolder must be true or false") unless show.nil? || [true, false].include?(show)
     own = source['markOwnRows']
     err.call("#{label}: markOwnRows must be true or false") unless own.nil? || [true, false].include?(own)
+    note_label = source['noteLabel']
+    unless note_label.nil? || (note_label.is_a?(String) && !note_label.strip.empty? && note_label.length <= LOG_NOTE_LABEL_MAX)
+      err.call("#{label}: noteLabel must be text of 1 to #{LOG_NOTE_LABEL_MAX} characters")
+    end
 
     where_given = source['where'].is_a?(Hash) && %w[rooms objects places].any? { |k| source['where'].key?(k) }
     wildcard = Array(source['events']).any? { |e| e.is_a?(String) && e.end_with?('_*') }
@@ -261,8 +267,20 @@ def log_check_seed_rows(source, label, data, events, kinds, index, taken, err, w
     log_check_seed_where(row['where'], definition, row['event'], what, kinds, index, err)
     log_check_seed_as(row['as'], row['event'], what, index, err)
     log_check_seed_detail(row['detail'], definition, index, what, err)
+    log_check_seed_note(row, what, err)
     log_check_row_secrets(row, secrets, what, err, index)
   end
+end
+
+# Reader rows carry words (ENGINE_SPLIT.md): a seed row's `note` is plain text of 1 to 40 characters, shown in the
+# log's note column. The server cuts a longer one, so it is an error here rather than a silent cut in play.
+def log_check_seed_note(row, what, err)
+  return unless row.key?('note')
+
+  note = row['note']
+  return if note.is_a?(String) && !note.strip.empty? && note.length <= LOG_NOTE_MAX
+
+  err.call("#{what}: note must be text of 1 to #{LOG_NOTE_MAX} characters")
 end
 
 # A seed row or an event row whose text equals a declared password, PIN or credential is an error. This is
@@ -557,6 +575,7 @@ def log_seed_texts(row, index)
     out << (row['where']['kind'] == 'door' ? index[:room_names][id] : index[:object_names][id]) if id.is_a?(String)
   end
   out.concat(row['detail'].values) if row['detail'].is_a?(Hash)
+  out << row['note']
   out.select { |t| t.is_a?(String) && !t.strip.empty? }
 end
 

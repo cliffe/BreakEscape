@@ -1281,6 +1281,10 @@ export function startOsintBrowserMinigame(sprite, options = {}) {
         routeInfoBind: routeInfoBinderOf(sprite?.scenarioData),
         siteIds: data.siteIds,
         start: data.start,
+        // Clue rules: the workstation the server checks before it fills a post that shows a dealt clue (GET /osint_texts)
+        // (a laptop app sends the id it opens under, laptop_app_<app id>, and the server checks the laptop is held)
+        launcherId: (typeof sprite?.objectId === 'string' && sprite.objectId.startsWith('laptop_app_'))
+            ? sprite.objectId : sprite?.scenarioData?.id,
         onComplete: (success, result) => {
             if (typeof options.onComplete === 'function') options.onComplete(success, result);
         }

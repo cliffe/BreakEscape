@@ -837,3 +837,113 @@ test('K3c: the relay taskbar and start panel show the tag, header, account line,
 test('K3c: the Disconnect icon is the sign-out icon', () => {
     assert.equal(PC_TASKBAR_ICONS.disconnect, PC_TASKBAR_ICONS.signout);
 });
+
+// ── Findings 34 and 35: a remote session filed in the capture log ───────────
+
+const filedSession = (extra = {}) => plainPc({ id: 'dropbox_session', name: 'Remote session: drop box', host: undefined, desktopUser: undefined,
+    storeIn: 'capture_log', observations: 'A remote desktop through the drop box. Open it from the capture log.', ...extra });
+
+test('34: startHasUse is true for an account, action, share, remote, relay or open window, false otherwise', () => {
+    const { startHasUse } = taskbarMod;
+    assert.equal(startHasUse({ account: null, actions: [], places: [] }), false);
+    assert.equal(startHasUse(null), false);
+    assert.equal(startHasUse({ account: { kind: 'session' }, actions: [], places: [] }), true);
+    assert.equal(startHasUse({ actions: ['signout'], places: [] }), true);
+    assert.equal(startHasUse({ actions: [], places: [{ id: 's' }] }), true);
+    assert.equal(startHasUse({ remote: true, actions: [], places: [] }), true);
+    assert.equal(startHasUse({ relay: true, actions: [], places: [] }), true);
+    assert.equal(startHasUse({ actions: [], places: [] }, { windowTitle: 'readme.txt' }), true);
+});
+
+test('35: a filed session with nothing in its menu hides Start; the panel stays in the DOM', async () => {
+    base();
+    await open(filedSession(), { contents: [] });
+    assert.equal(startBtn().hidden, true);
+    assert.ok(document.querySelector('.pc-start-panel'), 'panel kept');
+    assert.equal(text('.pc-taskbar-host'), 'Remote session: drop box');
+});
+
+test('35: a filed session with a share keeps Start', async () => {
+    base();
+    await open(filedSession(), { contents: [SHARE] });
+    await settle();
+    // Places come from the shares mapped on the desktop
+    assert.ok(document.querySelector('.pc-start-places [data-place="share"]'), 'the share is in Places');
+    assert.equal(startBtn().hidden, false);
+});
+
+test('35: an ordinary PC keeps an empty Start (only filed or link-reached sessions change)', async () => {
+    base();
+    await open(plainPc({ desktopUser: undefined, host: undefined, name: 'Reception PC' }), { contents: [] });
+    assert.equal(startBtn().hidden, false);
+});
+
+test('34: a filed session drops "Open it from the capture log" and gets the 16px title class', async () => {
+    base();
+    const mg = await open(filedSession(), { contents: [] });
+    assert.equal(mg.headerObservations(), 'A remote desktop through the drop box.');
+    assert.ok(document.querySelector('.pc-monitor')?.classList.contains('pc-monitor-remote-session'));
+});
+
+test('34: an ordinary PC keeps its observations whole and its 8px name', async () => {
+    base();
+    const mg = await open(plainPc({ observations: 'A desk PC. Open it from the capture log.' }), { contents: [] });
+    assert.equal(mg.headerObservations(), 'A desk PC. Open it from the capture log.');
+    assert.ok(document.querySelector('.pc-monitor'), 'monitor mounted');
+    assert.equal(document.querySelector('.pc-monitor').classList.contains('pc-monitor-remote-session'), false);
+});
+
+test('34: openSessionObservations keeps other sentences and strips only "Open it/this/them from/in the capture log."', async () => {
+    const { openSessionObservations } = await imp('minigames/container/container-minigame.js');
+    assert.equal(openSessionObservations('One. Open this in the capture log. Two!'), 'One. Two!');
+    assert.equal(openSessionObservations('Open them from the capture log.'), '');
+    for (const keep of ['Open it in the terminal and read the last line.', 'Open them from the list.',
+        'Open it from the capture log and copy the hash.']) assert.equal(openSessionObservations(keep), keep);
+    assert.equal(openSessionObservations('Opening it is fine.'), 'Opening it is fine.');
+    assert.equal(openSessionObservations(''), '');
+    assert.equal(openSessionObservations(null), '');
+});
+
+test('m5: the switched-off PC comment sits on PC_OFF_TEXT', () => {
+    const src = readFileSync(join(js, 'minigames/container/container-minigame.js'), 'utf8');
+    assert.match(src, /\/\/ The keyboard refusal at a switched-off PC[^\n]*\nexport const PC_OFF_TEXT/);
+});
+
+test('m6: the session title observer is handed back and cleanup disconnects it', async () => {
+    const { hideCutSessionName, ContainerMinigame } = await imp('minigames/container/container-minigame.js');
+    const root = document.createElement('div');
+    root.innerHTML = '<span class="pc-monitor-name">x</span>';
+    const RO = globalThis.ResizeObserver;
+    let disconnected = 0;
+    globalThis.ResizeObserver = class { observe() {} disconnect() { disconnected += 1; } };
+    try {
+        const scene = Object.create(ContainerMinigame.prototype);
+        Object.assign(scene, { _nameObserver: hideCutSessionName(root), stopTokenLineTimer() {}, reportNetworkExit() {},
+            exitReason: 'item', _eventListeners: [], gameState: {}, container: document.createElement('div') });
+        assert.ok(scene._nameObserver, 'the observer is returned');
+        scene.cleanup();
+        assert.equal(disconnected, 1);
+    } finally { globalThis.ResizeObserver = RO; }
+});
+
+test('review c: a session title cut short is hidden, and shown again once it fits', async () => {
+    const { hideCutSessionName } = await imp('minigames/container/container-minigame.js');
+    const root = document.createElement('div');
+    root.innerHTML = '<span class="pc-monitor-name">Remote session: drop box</span>';
+    const name = root.querySelector('.pc-monitor-name');
+    let sw = 384, cw = 382;
+    Object.defineProperty(name, 'scrollWidth', { get: () => sw });
+    Object.defineProperty(name, 'clientWidth', { get: () => cw });
+    const RO = globalThis.ResizeObserver;
+    let fire = null;
+    globalThis.ResizeObserver = class { constructor(cb) { fire = cb; } observe() {} };
+    try {
+        hideCutSessionName(root);
+        assert.ok(root.classList.contains('pc-monitor-name-cut'), 'cut name hidden');
+        cw = 400; fire();
+        assert.ok(!root.classList.contains('pc-monitor-name-cut'), 'shown again when the frame grows');
+        hideCutSessionName(null);
+    } finally { globalThis.ResizeObserver = RO; }
+    const css = readFileSync(join(here, '../../public/break_escape/css/pc-monitor.css'), 'utf8');
+    assert.match(css, /\.pc-monitor-remote-session\.pc-monitor-name-cut \.pc-monitor-name \{\s*visibility: hidden;/);
+});

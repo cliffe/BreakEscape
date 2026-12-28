@@ -807,6 +807,16 @@ module BreakEscape
       end
     end
 
+    test 'questConfirm: a topic-clue case reads topicClues.questConfirm, never the roleSets one' do
+      own = { 'body' => 'Sure?', 'confirm' => 'Lend it', 'cancel' => 'Not now' }
+      both = { 'roleSets' => { 'rules' => { 'questConfirm' => 'vouch' } } }
+      ['vouch', own].each do |setting|
+        config = both.merge('topicClues' => { 'questConfirm' => setting })
+        assert_equal setting, DeductionCase.quest_confirm_setting(config)
+      end
+      assert_nil DeductionCase.quest_confirm_setting(both.merge('topicClues' => {}))
+    end
+
     test 'questConfirm leaves the hand-in route as it was: the server never asks' do
       game = handed(ROSS, ['pq_stick'])
       game.scenario_data['social']['deduction']['roleSets']['rules']['questConfirm'] = 'vouch'

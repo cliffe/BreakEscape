@@ -137,6 +137,7 @@ test('out-of-date texts are skipped by a declared global', () => {
 // in time. Keyed by the audit's mapping index (new mappings go last, so these stay put).
 // [scenario, contact, mapping indices]
 const OVER = [
+  ['eh03_dead_reckoning', 'handler', [46, 47, 48, 49]],
   ['m03_ghost_in_the_machine', 'agent_0x99', [71, 72, 81, 86, 90, 92]],
   ['m04_critical_failure', 'agent_0x99', [17, 18, 19, 20, 103, 104, 112, 133, 135, 136, 137, 138, 139, 140, 141, 142, 157, 158]],
   ['m06_follow_the_money', 'agent_0x99_handler', [152, 153, 154]],
@@ -144,6 +145,7 @@ const OVER = [
   ['m08_the_mole', 'agent_0x99', [82, 98]],
   ['m09_digital_archaeology', 'agent_0x99', [168, 173]],
   ['sis02_energy', 'helen_marsh_phone', [12, 20, 21]],
+  ['eh02_low_season', 'v_handler', [21, 22, 23, 24]],
 ];
 // The demo scenario for this feature carries the flag too; its mappings are not mission rows
 const DEMO = 'test_timed_text_default_hold';

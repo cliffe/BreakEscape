@@ -18,7 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-deduction-board-model-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'minigames/intel-board/deduction-model.js']) {
+for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'minigames/intel-board/deduction-model.js', 'minigames/intel-board/casebook-entries.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -201,7 +201,25 @@ test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; ever
     // 89: searchKnown (a search of a cultist whose cells are all held already)
     // 93: the revolver's three (shotConfirm, shotConfirmYes, shotWitnesses)
     // 94: accuseConfirmNoErrand and tileQuietText came in on two branches that both wrote 93
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 94, 'a new overridable row updates this count');
+    // 105: topic clues' eleven (askNoOpener, askCap, needsClue, breakinKnown, askOutOfReach, askTalkClosed, askClosed, askYourself, askBack, breakinHeading, breakinLeave)
+    // 107: the break-in's two refusals (breakinNotOpen, breakinNothingNew); 108: askFailed (a failed or busy ask or break-in)
+    // 131: the casebook book's twenty (bookCertain ... bookNoCopies, bookCloseClue ... bookNotes) and the origin line's three (originIn, originPhone, originEmail), from be0/casebook-book
+    // 135: the book's outcome words (bookTruthClear, bookSummaryNamed, bookSummaryWrong, bookSummaryClear)
+    // 138: the book's why line and missing clue in a person's words, and its heading over hearsay (bookWhyNo, bookWhyNoClue, bookHeadingTold), from be0/casebook-book
+    // 142/143: casebook-book's later rows (bookKeyGuilty, bookNotes, originIn, ...) took it to 143 without this count
+    // 159: the door log that opens one name, sixteen (logPickIntro ... logPickClosed, RULES_V63_SPEC.md section 1)
+    // 165: the clue live fixes' six (hearsayAsked, bookCountsKeyOnly, bookKeyCopies, bookToldSame, questInOrder, questNotInOrder)
+    // 167: a topic case's proved-false line (bookWrongShows, bookWrongShow)
+    // 168: a topic case's gate line (questGateOutside)
+    // 170: the Ask about list's count (askLeftMany, askLeftOne)
+    // 171: an errand whose clue you had (errandKnew)
+    // 174: the break-in's find in its window (breakinFound, breakinFoundLine)
+    // 175: the Ask about list's cost line (askCostLine)
+    // 176: who was stopped on proof (threatStopped)
+    // 179: the Counts page's people line (bookHaveOne, bookHaveMany) and the refusal of a certain topic (askKnown)
+    // 180: a member beaten without proof (stayedNoProof)
+    // 181: the question before a call with no way back (makeCallAsk)
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 181, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
@@ -513,6 +531,24 @@ test('why on every card: the matched clause for a guilty suspect, each failing c
     assert.equal(card(d, 'ded_b_okoro').truth.line, 'The evidence says: ENTROPY agent (matched the profile)');
     assert.equal(card(d, 'ded_b_morgan').truth.line, 'The evidence says: Not an agent (matched no profile)');
     assert.equal(card(d, 'ded_b_okoro').truth.profileLabel, 'Insider');
+});
+
+test('the book says a why line that does not fit as a person would; a clue\'s notClause wins; other boards unchanged', () => {
+    const run = (mutate) => debriefB({ verdicts: { ded_b_okoro: { value: 'guilty', kind: 'final' } },
+        outcomes: { ded_b_okoro: 'right_guilty', ded_b_lindqvist: 'right_clear', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' }, mutate });
+    const book = run((s) => { s.deduction.casebook = 'book'; });
+    assert.equal(card(book, 'ded_b_lindqvist').why[0].line, 'Insider: no. No personal device.', 'the fixture clue\'s own notClause, as one sentence');
+    // test_casebook_book: a clue they did not have, in words; then the same with the clue's own notClause; hearsay apart from held
+    const cb = JSON.parse(readFileSync(join(here, '../../scenarios/test_casebook_book/scenario.json.erb'), 'utf8')).social;
+    const g = Object.fromEntries(Object.keys(cb.intelFacts).map((f) => [`se_intel_${f}`, true]));
+    const cv = { verdicts: { ok_marlow: { kind: 'final', value: 'clear' }, ok_sethi: { kind: 'final', value: 'clear' } }, disclosed: true, closed: true };
+    const jude = card(M.buildDebriefModel(clone(cb), g, cv), 'ok_marlow');
+    assert.equal(jude.why[0].line, 'Refer: no. Nothing links them to the store-room key.');
+    const own = clone(cb); own.deduction.clues.clue_key.notClause = 'they never had the store-room key';
+    assert.equal(card(M.buildDebriefModel(own, g, cv), 'ok_marlow').why[0].line, 'Refer: no. They never had the store-room key.');
+    const ravi = card(M.buildDebriefModel(clone(cb), g, cv), 'ok_sethi');
+    assert.ok(ravi.told.length > 0 && ravi.told.every((l) => !ravi.held.includes(l)), `told apart from held: ${JSON.stringify(ravi)}`.slice(0, 300));
+    assert.equal(card(run(), 'ded_b_lindqvist').why[0].line, 'Insider: no, no personal device');
 });
 
 test('P10: the truth line names the profiles the player\'s own held set met; none held says so; an old save falls back to the full truth', () => {
@@ -908,7 +944,7 @@ test('no raw id in any text the board or debrief model produces', () => {
 });
 
 test('the strings module and the model are pure: no window, document or DOM at load', () => {
-    for (const rel of ['systems/deduction-strings.js', 'minigames/intel-board/deduction-model.js']) {
+    for (const rel of ['systems/deduction-strings.js', 'minigames/intel-board/deduction-model.js', 'minigames/intel-board/casebook-entries.js']) {
         const src = readFileSync(join(js, rel), 'utf8');
         assert.ok(!/\b(window|document|localStorage)\b/.test(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')), rel);
     }
@@ -1245,4 +1281,17 @@ test('closedByList: a string or a list, and either global closes the route', () 
         const c = card(M.buildDebriefModel(r.social, r.globals, { verdicts, disclosed: true }), 'ded_b_okoro');
         assert.equal(c.settling[0].closed, closed, JSON.stringify(globals));
     }
+});
+
+test('the book\'s outcome: plain words for "matched no profile", and no "0 of 0" count', () => {
+    const d = debriefB({ verdicts: {}, outcomes: { ded_b_okoro: 'right_clear', ded_b_lindqvist: 'right_clear', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' },
+        mutate: (social) => { social.deduction.casebook = 'book'; } });
+    assert.equal(card(d, 'ded_b_morgan').truth.line, 'The evidence says: Not an agent (no line of the key fits them)');
+    assert.doesNotMatch(d.summary.line, /0 of 0|profile/);
+    assert.match(d.summary.line, /^Rightly left alone: 4/);
+    const g = debriefB({ verdicts: { ded_b_okoro: { value: 'guilty', kind: 'final' } }, outcomes: { ded_b_okoro: 'right_guilty', ded_b_lindqvist: 'right_clear', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' },
+        mutate: (social) => { social.deduction.casebook = 'book'; } });
+    assert.match(g.summary.line, /^Named rightly: 1 of 1\. Rightly left alone: 3/);
+    const old = debriefB({ verdicts: {}, outcomes: { ded_b_okoro: 'right_clear', ded_b_lindqvist: 'right_clear', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' } });
+    assert.match(old.summary.line, /^Named and matched a profile: 0 of 0/, 'other cases keep their line');
 });

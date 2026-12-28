@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Lints for the doom bar (DOOM_BAR_DESIGN.md section 6, DB1 to DB20).
+# Lints for the doom bar (DOOM_BAR_DESIGN.md section 6, DB1 to DB23).
 #
 # Runs for every scenario but returns [] at once unless it has a top-level `doom` block, a `doom_add` action, a
 # `#doom_add` ink tag or a `statsWhen` key. Errors print as "❌ ERROR: DOOM: DB<n>: ..." and warnings as
@@ -9,7 +9,7 @@
 module ValidateSocial
   module Doom
     TOP_KEYS = %w[label description style icon max start showWhen hideLabelsUntilNear display drift driftBelowMarks
-                  expectMinutes sources thresholds strings].freeze
+                  expectMinutes sources thresholds strings witness].freeze
     STYLES = %w[plain tide doom exposure].freeze
     FORMATS = %w[percent value unit band].freeze
     PAUSES = %w[vm conversation minigame].freeze
@@ -165,6 +165,7 @@ module ValidateSocial
       issues.concat(db20(f))
       issues.concat(db21(f))
       issues.concat(db22(f))
+      issues.concat(db23(f))
       issues
     end
 
@@ -272,6 +273,12 @@ module ValidateSocial
         shot = deduction.is_a?(Hash) ? deduction['shot'] : nil
         noise = shot.is_a?(Hash) ? shot['noiseSource'] : nil
         out << { source: noise, ded: true, where: 'social.deduction.shot.noiseSource' } if noise.is_a?(String)
+        # Topic clues: the cost and early-catch sources are server-only too (the same list as the noise source)
+        topic = deduction.is_a?(Hash) && deduction['topicClues'].is_a?(Hash) ? deduction['topicClues'] : {}
+        %w[askCost breakInCost earlyCatch].each do |key|
+          id = topic[key].is_a?(Hash) ? topic[key]['doomSource'] : nil
+          out << { source: id, ded: true, where: "social.deduction.topicClues.#{key}.doomSource" } if id.is_a?(String)
+        end
         f.ink.each do |file, text|
           text.scan(/#\s*doom_add\s*:\s*([\w-]*)/).flatten.each do |s|
             out << { source: s, ded: false, ink: true, where: "ink tag in #{File.basename(file)}" }
@@ -657,6 +664,7 @@ module ValidateSocial
 
       issues = []
       used = adds(f).map { |a| a[:source] }.uniq
+      used << d.dig('witness', 'source') if d['witness'].is_a?(Hash) # DB23: the browser fires it for a seen fight
       sources(f).each_key do |id|
         issues << warn_("DB12: source '#{id}' is declared but nothing uses it") unless used.include?(id)
       end
@@ -1117,6 +1125,41 @@ module ValidateSocial
         out << err("DB22: `#{RITE_ACTION}` is not allowed here: #{why}")
       end
       out + issues_soft
+    end
+
+    # ---- DB23 --------------------------------------------------------------------------------------------
+
+    # Longest first-time line for `doom.witness` (one short toast).
+    WITNESS_LINE_MAX = 80
+
+    # DB23 (seen fight): `doom.witness` = { source, line }. The browser reports a fight or shot a bystander saw as
+    # this source, so it must be a declared source with an integer `repeat` (the server's cap), carry a short line,
+    # and be fired by nothing else (its count decides when the first-time line shows).
+    def self.db23(f)
+      w = f.doom.is_a?(Hash) ? f.doom['witness'] : nil
+      return [] if w.nil?
+      return [err('DB23: `doom.witness` must be an object { "source": ..., "line": ... }')] unless w.is_a?(Hash)
+
+      out = []
+      extra = w.keys - %w[source line]
+      out << err("DB23: `doom.witness` has unknown key(s) #{extra.join(', ')}; only source and line") unless extra.empty?
+      src = w['source']
+      sources = f.doom['sources'].is_a?(Hash) ? f.doom['sources'] : {}
+      if !src.is_a?(String) || !sources.key?(src)
+        out << err("DB23: `doom.witness.source` #{src.inspect} is not a source in `doom.sources`")
+      else
+        out << err("DB23: witness source '#{src}' needs an integer `repeat` (the server's cap on how often a seen fight counts)") unless int?(sources[src]['repeat'])
+        adds(f).select { |a| a[:source] == src }.each do |a|
+          out << err("DB23: witness source '#{src}' is also fired by #{a[:where]}; give the seen fight a source of its own")
+        end
+      end
+      line = w['line']
+      if !text?(line)
+        out << err('DB23: `doom.witness.line` must be a non-empty string (shown the first time a seen fight counts)')
+      elsif line.length > WITNESS_LINE_MAX
+        out << err("DB23: `doom.witness.line` is #{line.length} characters; keep it to #{WITNESS_LINE_MAX} or fewer")
+      end
+      out
     end
 
     def self.db20(f)

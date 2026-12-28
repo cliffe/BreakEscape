@@ -1075,6 +1075,25 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     break;
                 }
 
+                case 'quest_ask': {
+                    // #quest_ask[:<suspect>] (relic quests): awaited, so the next line sees the server's pq_<s>_wants (the
+                    // wanted relic's clue id). pq_<s>_refused is "" when the request landed, else the server's reason
+                    // (closed, out_of_reach, talk_closed) or "request" offline; the ink reads it for the line it plays.
+                    const askNpcId = param || options.npcId || window.currentConversationNPCId;
+                    if (!askNpcId || typeof window.deductionRuntime?.questAsk !== 'function') {
+                        result.message = '⚠️ quest_ask tag ignored: no suspect or no deduction board in this mission';
+                        console.warn(result.message);
+                        if (askNpcId && window.gameState?.globalVariables) window.gameState.globalVariables[`pq_${askNpcId}_refused`] = 'ignored';
+                    } else {
+                        const r = await window.deductionRuntime.questAsk(askNpcId);
+                        const g = window.gameState?.globalVariables;
+                        if (g) g[`pq_${askNpcId}_refused`] = r?.ok ? '' : String(r?.reason || 'request');
+                        result.success = !!r?.ok;
+                        result.message = r?.ok ? `📜 Relic request heard from ${askNpcId}` : `📜 Relic request refused (${r?.reason || 'request'})`;
+                    }
+                    break;
+                }
+
                 case 'report_in': {
                     // #report_in: the player's opt-in call. Awaited, so the next line sees pq_all_revealed (set by the server
                     // only when every cultist is public) or the client's pq_report_failed. The answer is the same in every deal.
@@ -1239,9 +1258,9 @@ export function pushSetGlobalsToStory(tags, story) {
     }
 }
 
-/** True for a #verdict:<kind>[:<suspect>], #quest:<suspect> or #report_in: tag (the tags the ink's next line reads the answer of). */
+/** True for a #verdict:<kind>[:<suspect>], #quest[:<suspect>], #quest_ask[:<suspect>] or #report_in: tag (the tags the ink's next line reads the answer of). */
 export function isVerdictTag(tag) {
-    return /^\s*(verdict|quest|report_in)\s*:/i.test(String(tag));
+    return /^\s*(?:(verdict|report_in)\s*:|(quest|quest_ask)\s*(?::|$))/i.test(String(tag));
 }
 
 /**

@@ -1,0 +1,13 @@
+{
+  "key": "c0aa862525daad6055c2835d9d442008",
+  "npc": "dev",
+  "text": "After that, I'll manage without your help.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:03:11Z"
+}

@@ -28,10 +28,12 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import {
     SEEN_PREFIX, HOLDER_TYPE, allRows, buildSections, filedIn, isHolder, newKeys, readSeen, rowKeys
 } from './capture-log-model.js';
-import { captureBannerText, capturesReveal, loadCaptureSecrets } from './capture-rows.js';
+import { captureBannerText, capturesReveal, loadCaptureSecrets, loadWifiKeys } from './capture-rows.js';
 import { buildSignInRow } from './signin-rows.js';
+import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
+import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import {
-    SIGNINS_HEADING, CAPTURES_HEADING, HASHES_HEADING, HASHES_BANNER_TEXT, SIGNINS_BANNER_TEXT, CAPTURES_ROWS_BANNER_TEXT
+    SIGNINS_HEADING, WIFI_ROWS_HEADING, CAPTURES_HEADING, HASHES_HEADING, HASHES_BANNER_TEXT, SIGNINS_BANNER_TEXT, CAPTURES_ROWS_BANNER_TEXT
 } from '../../utils/remote-host-text.js';
 
 export const SCENE_TYPE = 'capture-log';
@@ -174,6 +176,43 @@ function onInventoryChanged() {
     openScene?.redraw();
 }
 
+// ---- found Wi-Fi keys without opening the log (review R1 M1) -------------------------------
+
+/** The wait after a find before GET /capture_secrets is asked (tests shorten it). */
+export const WIFI_KEYS_WAIT = { ms: 1000 };
+let wifiTimer = null;
+
+/** The gameScenario whose answer had no wifiKeys (no keyed network): it is not asked again. */
+let keylessGame = null;
+
+/**
+ * Ask for the found Wi-Fi keys a moment after a find, so the tray badge counts a new password
+ * without the log or a Join screen being opened. Only with network links, while a capture log is
+ * held, and no more once an answer shows the game has no keyed network. One request per burst: finds while one is waiting
+ * ride on it (the ask waits for the pending sync, so they reach the server first).
+ */
+export function scheduleWifiKeys() {
+    const game = win().gameScenario;
+    if (wifiTimer || (game && keylessGame === game) || !win().networkLinks || !items().some((it) => isHolder(it))) return false;
+    wifiTimer = setTimeout(async () => {
+        wifiTimer = null;
+        const list = await loadWifiKeys({ onKeyless: () => { keylessGame = game; } });
+        if (!list) return;
+        refreshInventoryTray();
+        openScene?.redraw();
+    }, WIFI_KEYS_WAIT.ms);
+    wifiTimer.unref?.();
+    return true;
+}
+
+function onWifiFindMaybe() { scheduleWifiKeys(); }
+function onGlobalChanged(_data, type) {
+    const name = typeof type === 'string' ? type.slice('global_variable_changed:'.length) : '';
+    // The bootstrap leaves wifiKeyed out when no network names a toldWhen global
+    const told = win().gameScenario?.wifiKeyed?.toldWhen;
+    if (Array.isArray(told) && told.includes(name)) scheduleWifiKeys();
+}
+
 /** Listen on the current dispatcher (idempotent; a dispatcher replaced later gets its own). */
 export function ensureListening() {
     const d = win().eventDispatcher;
@@ -183,12 +222,20 @@ export function ensureListening() {
     for (const name of ['pc_signed_in', 'pc_signed_out', 'network_device_unplugged']) d.on(name, onSessionsChanged);
     d.on('inventory_changed', onInventoryChanged);
     d.on('keyring_changed', onKeyringChanged);
+    // Found Wi-Fi keys: a note, a pickup (the start items' load raises it too), a fixed card
+    // read, a toldWhen global, and once now, so a key found before a reload badges too. Never
+    // inventory_changed: the tray refresh after an answer raises it, which would ask again. Each
+    // handler asks nothing once the game is known to have no keyed network.
+    for (const name of ['note_added', 'note_saved', 'item_picked_up:*', 'wifi_card_seen']) d.on(name, onWifiFindMaybe);
+    d.on('global_variable_changed:*', onGlobalChanged);
+    scheduleWifiKeys();
     return true;
 }
 
 // ---- returning to the device --------------------------------------------------------------
 
 let armed = null; // { handler, dispatcher }
+let leftFrom = null; // { holderId, key, top }: the row last opened and the list's scroll then
 
 export function disarmReturn() {
     if (!armed) return;
@@ -219,7 +266,7 @@ export function armReturn(holderId) {
             if (!armed || armed.handler !== handler) return;
             if (MinigameFramework.currentMinigame || win().pendingContainerReturn) return; // stays armed
             disarmReturn();
-            reopenCaptureLog(holderId);
+            returnToCaptureLog(holderId);
         }, 0);
     };
     armed = { handler, dispatcher };
@@ -229,9 +276,19 @@ export function armReturn(holderId) {
 
 /** Reopen the device (a trip's returnTo, the return listener). Nothing happens if it left the inventory. */
 export function reopenCaptureLog(holderId) {
+    // The X of a screen in the laptop's frame closes the laptop: the log does not come back
+    if (win().laptopHome?.closingLaptop?.()) return false;
     const holder = findHolder(holderId);
     if (!holder) return false;
     startCaptureLog(holder);
+    return true;
+}
+
+/** Back from a screen a row opened: the device again, at that row and scroll position. */
+export function returnToCaptureLog(holderId) {
+    const place = leftFrom?.holderId === holderId ? leftFrom : null;
+    if (!reopenCaptureLog(holderId)) return false;
+    if (place) openScene?.showPlace(place);
     return true;
 }
 
@@ -287,7 +344,28 @@ export class CaptureLogMinigame extends MinigameScene {
         this.gameContainer.classList?.add('capture-log-frame');
         this.root = el('div', 'capture-log pixel-scroll');
         this.gameContainer.appendChild(this.root);
+        // "More below" under the list while rows run past its foot, the laptop home's strip
+        this.more = el('div', 'capture-log-more');
+        this.more.hidden = true;
+        this.more.setAttribute('aria-hidden', 'true');
+        this.more.appendChild(el('span', 'capture-log-more-arrow'));
+        this.more.appendChild(el('span', 'capture-log-more-text', MORE_BELOW_TEXT));
+        this.gameContainer.appendChild(this.more);
+        this._stopMoreTaps = scrollOnWhenTapped(this.root, this.more, { root: this.gameContainer });
+        this.addEventListener(this.root, 'scroll', () => this.updateMoreCue());
+        if (typeof window !== 'undefined') this.addEventListener(window, 'resize', () => this.updateMoreCue());
+        if (typeof document !== 'undefined') document.fonts?.ready?.then?.(() => this.updateMoreCue());
         this.redraw();
+    }
+
+    /** Show "More below" while the rows run past the list's bottom edge. */
+    updateMoreCue() {
+        const root = this.root;
+        const more = this.more;
+        if (!root || !more) return false;
+        const below = (root.scrollHeight - root.clientHeight - root.scrollTop) > 2;
+        more.hidden = !below;
+        return below;
     }
 
     start() {
@@ -295,6 +373,7 @@ export class CaptureLogMinigame extends MinigameScene {
         openScene = this;
         this.loadSecrets();
         this.loadKeyring();
+        this.loadWifiKeys();
         // K5: a live token row's minutes step as the page's own clock moves (no request), as the desktop's bar does; it stops when the log closes
         this.tokenTimer = setInterval(() => this.tickTokens(), TOKEN_ROW_REFRESH_MS);
     }
@@ -311,6 +390,16 @@ export class CaptureLogMinigame extends MinigameScene {
         this.root.scrollTop = top;
     }
 
+    /**
+     * The found Wi-Fi keys (GET /capture_secrets `wifiKeys`) in the background, then a redraw. Only
+     * where the game has network links (Wi-Fi joins go through them); a failure keeps the last list.
+     */
+    async loadWifiKeys() {
+        if (typeof window === 'undefined' || !window.networkLinks) return;
+        const list = await loadWifiKeys();
+        if (list && openScene === this) this.redraw();
+    }
+
     /** GET /keyring in the background, then a redraw (keyring_changed redraws too, when the rev moved). */
     async loadKeyring() {
         await askKeyring();
@@ -320,6 +409,8 @@ export class CaptureLogMinigame extends MinigameScene {
     cleanup() {
         if (this.tokenTimer) { clearInterval(this.tokenTimer); this.tokenTimer = null; }
         if (openScene === this) openScene = null;
+        this._stopMoreTaps?.();
+        this._stopMoreTaps = null;
         super.cleanup();
     }
 
@@ -370,6 +461,10 @@ export class CaptureLogMinigame extends MinigameScene {
             .map((r) => r.key));
         this.timedIds = allRows(sections).filter((r) => r.timed && r.entry?.id).map((r) => r.entry.id);
         this.tokenSig = this.timedIds.map((id) => `${id}:${tokenStep(keyringAnswer()?.tokenSecondsLeft?.(id))}`).join('|');
+        // Emptying the list drops its scroll and the focused row: both are put back below
+        const top = this.root.scrollTop;
+        const focusKey = this.root.contains(document.activeElement)
+            ? document.activeElement.closest('[data-key]')?.dataset.key : null;
         this.root.textContent = '';
 
         const reveal = capturesReveal(social());
@@ -385,7 +480,10 @@ export class CaptureLogMinigame extends MinigameScene {
                 node.dataset.key = row.key;
                 if (fresh.has(row.key)) {
                     node.classList.add('capture-log-new');
-                    node.appendChild(el('span', 'capture-log-new-mark', 'New'));
+                    // Inside the card, top right, for every kind of row (a sign-in card is the
+                    // node itself; an item row's card is its button)
+                    const card = node.querySelector?.(':scope > .capture-log-open') || node;
+                    card.appendChild(el('span', 'capture-log-new-mark', 'New'));
                 }
                 list.appendChild(node);
             }
@@ -394,9 +492,14 @@ export class CaptureLogMinigame extends MinigameScene {
         };
 
         const signInRow = (r) => buildSignInRow(r).row;
-        appendSection('signins', SIGNINS_HEADING, sections.signins, signInRow,
+        // Found Wi-Fi passwords sit under their own heading, with no banner: the Sign-ins one
+        // speaks of captured sign-ins, so it shows only over rows of that list
+        const isWifi = (r) => Array.isArray(r.kinds) && r.kinds.includes('wifi_key');
+        const signins = sections.signins.filter((r) => !isWifi(r));
+        appendSection('signins', SIGNINS_HEADING, signins, signInRow,
             reveal ? SIGNINS_BANNER_TEXT
-                : captureBannerText(false, sections.signins.some((r) => Array.isArray(r.kinds) && r.kinds.includes('cracked'))));
+                : captureBannerText(false, signins.some((r) => Array.isArray(r.kinds) && r.kinds.includes('cracked'))));
+        appendSection('wifi', WIFI_ROWS_HEADING, sections.signins.filter(isWifi), signInRow);
         appendSection('hashes', HASHES_HEADING, sections.hashes, signInRow, HASHES_BANNER_TEXT);
         appendSection('captures', CAPTURES_HEADING, sections.captures, signInRow, CAPTURES_ROWS_BANNER_TEXT);
         appendSection('sessions', 'Sessions', sections.sessions, (row) => this.sessionRow(row));
@@ -404,7 +507,11 @@ export class CaptureLogMinigame extends MinigameScene {
 
         if (!this.root.children.length) {
             this.root.appendChild(el('p', 'capture-log-empty', 'Nothing recorded yet.'));
+            this.root.appendChild(el('p', 'capture-log-empty', 'Put a device or a page to work, then look here again.'));
         }
+
+        this.showPlace({ key: focusKey, top });
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this.updateMoreCue());
 
         // A row is new until the device has been opened with it listed. Only the rows that read
         // as new are written: an account row seen under an old capture key writes nothing.
@@ -415,6 +522,14 @@ export class CaptureLogMinigame extends MinigameScene {
             refreshInventoryTray();
             window.stateSync?.sync?.(); // saved now, so a reload straight after keeps them seen
         }
+    }
+
+    /** Focus the row with this key, if it is still listed, and scroll the list to `top`. */
+    showPlace({ key, top }) {
+        const row = key ? [...this.root.querySelectorAll('[data-key]')].find((n) => n.dataset.key === key) : null;
+        row?.querySelector('button')?.focus({ preventScroll: true });
+        this.root.scrollTop = top || 0;
+        this.updateMoreCue?.();
     }
 
     itemRow(row, line, onClick) {
@@ -437,6 +552,7 @@ export class CaptureLogMinigame extends MinigameScene {
             // A listener armed by an earlier row (a refused unlock that opened nothing) is
             // dropped, so only the click that arms one is returned from.
             disarmReturn();
+            leftFrom = { holderId: this.holderId, key: row.key, top: this.root.scrollTop };
             onClick();
         });
         li.appendChild(button);
@@ -444,7 +560,7 @@ export class CaptureLogMinigame extends MinigameScene {
     }
 
     sessionRow(row) {
-        const returnTo = () => reopenCaptureLog(this.holderId);
+        const returnTo = () => returnToCaptureLog(this.holderId);
         if (row.kind === 'link') {
             return this.itemRow(row, row.line, () => {
                 const links = win().networkLinks;
@@ -468,6 +584,17 @@ export class CaptureLogMinigame extends MinigameScene {
         if (typeof handle !== 'function' || !item) return;
         handle(item);
         armReturn(this.holderId);
+        this.dressWhenOpen(armed);
+    }
+
+    /**
+     * A finding's reader opens straight away, or after a server check: look again for a while,
+     * until it is dressed or this click's return listener is gone.
+     */
+    dressWhenOpen(listener, left = DRESS_TRIES) {
+        if (dressFinding(MinigameFramework.currentMinigame, this) || left <= 0 || armed !== listener) return;
+        const t = setTimeout(() => this.dressWhenOpen(listener, left - 1), DRESS_EVERY_MS);
+        t.unref?.();
     }
 
     getTestState() {
@@ -490,6 +617,39 @@ export class CaptureLogMinigame extends MinigameScene {
             }
         };
     }
+}
+
+const DRESS_EVERY_MS = 50;
+const DRESS_TRIES = 40; // 2 s of server check
+export const FINDING_CLASS = 'capture-log-finding';
+export const FINDING_BACK_TEXT = '< Capture log';
+
+/**
+ * A finding opened from the log reads in the log's own look (capture-log-minigame.css): the text
+ * reader gets a class and a "< Capture log" button that closes it, so the return listener brings
+ * the log back. Copy, Select All and Add to Notepad stay as they are. Only a plain text reader
+ * (textFileData, no PC monitor) is dressed; anything else opened from a row is left alone.
+ * Returns true once the reader is dressed.
+ */
+export function dressFinding(scene, log = null) {
+    if (!scene || scene === log || scene instanceof CaptureLogMinigame) return false;
+    if (!scene.textFileData || scene.pcMonitor || !scene.container?.classList) return false;
+    if (scene.container.classList.contains(FINDING_CLASS)) return true;
+    scene.container.classList.add(FINDING_CLASS);
+    const head = scene.container.querySelector('.text-file-window-header');
+    if (!head) return true;
+    const back = el('button', 'capture-log-back', FINDING_BACK_TEXT);
+    back.type = 'button';
+    back.setAttribute('aria-label', 'Back to the capture log');
+    back.addEventListener('click', (e) => {
+        e.preventDefault?.(); e.stopPropagation?.();
+        scene.closeByPlayer?.();
+    });
+    head.insertBefore(back, head.firstChild);
+    // The reader's own X joins the bar (its id and listener kept), so the bar holds every way out
+    const x = scene.container.querySelector(':scope > #minigame-close');
+    if (x) head.appendChild(x);
+    return true;
 }
 
 /** Open the device for a held holder (the registry's start, the reopen path). */

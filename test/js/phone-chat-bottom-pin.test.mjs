@@ -288,11 +288,11 @@ test('the real _drawOpenedHistory asks for the first unread NPC row, taken befor
 
 test('the real addChoices settles the thread, so a hold survives the replies', () => {
     const el = () => ({ dataset: {} });
-    const { addChoices } = new Function('document', 'displayDashes', 'numberedChoiceText', 'menuHasKinds', 'fillKindButton',
-        `return { ${lift('phone-chat-ui.js', 'addChoices')} };`)({ activeElement: null, body: null, createElement: el }, (s) => s, (s) => s, () => false, () => {});
+    const { addChoices } = new Function('document', 'displayDashes', 'numberedChoiceText', 'menuHasKinds', 'fillKindButton', 'choicesNeedGate', 'gateOf',
+        `return { ${lift('phone-chat-ui.js', 'addChoices')} };`)({ activeElement: null, body: null, createElement: el }, (s) => s, (s) => s, () => false, () => {}, () => false, () => null);
     const log = [];
     const ui = (pin) => ({
-        elements: { choicesContainer: { contains: () => false, appendChild() {}, querySelector: () => null, setAttribute() {} } },
+        elements: { choicesContainer: { dataset: {}, contains: () => false, appendChild() {}, querySelector: () => null, setAttribute() {} } },
         syncPanelButtons() {}, syncSkipHint() {}, updateChoicesScrollCue() {},
         scrollToBottom: () => log.push('bottom'), _bottomPin: pin
     });

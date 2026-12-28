@@ -369,6 +369,34 @@ test('addSource counts doom_sent:<source> before the request and sends n; two qu
     h.uninstall();
 });
 
+test('onSourceAnswer: the hook gets each delivered answer for its source only, and its remover stops it', async () => {
+    reset();
+    wired();
+    const api = stubApi();
+    const h = install(DOOM, { api });
+    const got = [];
+    const off = h.onSourceAnswer('seen_fight', (a) => got.push(a));
+    h.addSource('seen_fight');
+    h.addSource('wrong_call');
+    await sleep(40);
+    assert.deepEqual(got, [{ applied: true }]);
+    off();
+    h.addSource('seen_fight');
+    await sleep(40);
+    assert.equal(got.length, 1);
+    h.uninstall();
+});
+
+test('saveGlobal writes a global and asks for a sync, as doom_sent is saved', () => {
+    let synced = 0;
+    reset({ stateSync: { sync: () => { synced += 1; }, requestSoon: () => {} } });
+    const h = install(DOOM);
+    h.saveGlobal('doom_witness_told', true);
+    assert.equal(globalsOf().doom_witness_told, true);
+    assert.equal(synced, 1);
+    h.uninstall();
+});
+
 test('a network failure retries with back-off and holds the queue; the same n is re-sent, never skipped', async () => {
     reset();
     wired();
@@ -1116,4 +1144,14 @@ test('chatTicks: the pause-entry tick carries the chat, and the resume tick afte
     await sleep(30);
     assert.deepEqual(bodies, [{ chat: 'npc_a' }, { resume: true }]);
     h.uninstall();
+});
+
+test('a fall reason on the answer (who was stopped) replaces the source\'s own words; a rise keeps its own', async () => {
+    reset();
+    const h = install({ ...DOOM, start: 50 });
+    const answer = verdictAnswer(45, [], [{ source: 'a', amount: 3, reason: 'Things were moved.', level: 53 }, { source: 'c', amount: -10, reason: 'A member was stopped on proof.', level: 43 }]);
+    answer.doom.fallReason = 'Dara was stopped on proof.';
+    h.applyAnswer(answer, 2);
+    await sleep(40);
+    assert.deepEqual(alerts.map((a) => a.text).sort(), ['Dara was stopped on proof.', 'Things were moved.']);
 });

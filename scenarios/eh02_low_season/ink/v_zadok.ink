@@ -9,6 +9,10 @@ VAR lore_z_3 = false
 VAR lore_z_lead = false
 VAR lore_z_stop = false
 VAR zadok_met = false
+// His "whole story" line, said once on the first talk after the story is told
+VAR zadok_whole_said = false
+// Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
+VAR back = 0
 
 === start ===
 {not zadok_met and not lore_z_stop:
@@ -21,24 +25,38 @@ VAR zadok_met = false
 // so Z6 and a stop cut short by a reload are checked here. Within one talk the turns return to the choices.
 === hub ===
 {lore_z_3 and not lore_z_stop: -> z_stop}
-{lore_z_stop:
-    Zadok Allen: You've had the whole story. Get some sleep, if you can.
+// Return line after a goodbye. Once he has told the whole story, the next talk opens with his "whole story" line,
+// said once (after a goodbye or not); talks after that open with no line.
+{
+- lore_z_stop:
+    ~ back = 0
+    {not zadok_whole_said:
+        ~ zadok_whole_said = true
+        Zadok Allen: You've had the whole story. Get some sleep, if you can.
+    }
+- back == 2:
+    ~ back = 0
+    Zadok Allen: {&Back, are you?|Sit down, then.|Pull up a stool.}
+- back == 1:
+    ~ back = 2
 }
 -> choices
 
 = choices
-+ {not lore_z_stop and not lore_z_1} [Lived here long?]
+// The three turns stay sticky (+): each one's flag is set at its end, so a reload part-way through offers it again.
++ {not lore_z_stop and not lore_z_1} [Lived here long? #kind:ask]
     -> z_long
-+ {not lore_z_stop and lore_z_1 and not lore_z_2} [What did the town pay?]
++ {not lore_z_stop and lore_z_1 and not lore_z_2} [What did the town pay? #kind:ask]
     -> z_paid
-+ {not lore_z_stop and lore_z_2 and not lore_z_3} [Who keeps it going now?]
++ {not lore_z_stop and lore_z_2 and not lore_z_3} [Who keeps it going now? #kind:ask]
     -> z_now
-+ {not lore_z_stop and not lore_z_lead} [Anything I should know about tonight?]
+* {not lore_z_stop and not lore_z_lead} [Anything I should know about tonight? #kind:ask]
     -> z_tonight
-+ [Goodbye.]
++ [Goodbye. #kind:leave]
+    ~ back = 2
     #exit_conversation
     Zadok Allen: Mind how you go.
-    -> hub.choices
+    -> hub
 
 === z_long ===
 Zadok Allen: All my life. When my grandad was young the fish ran out, and the boats came back empty for years.
@@ -55,7 +73,8 @@ Zadok Allen: Everyone knew. Everyone ate the fish.
 -> hub.choices
 
 === z_now ===
-Zadok Allen: The Order. The families that signed, and anyone who's joined them since. They meet at the lodge on the quay.
+Zadok Allen: The Esoteric Order of Sunken Stars. That's the families that signed, and anyone who's joined them since.
+Zadok Allen: They meet under the Athenaeum, on the quay. Most of its members have no idea.
 Zadok Allen: There aren't enough locals left to pay. So they bring strangers in and give them the water.
 Zadok Allen: At the Homecoming they sing them down to the reef, to Father Dagon and the Mother.
 ~ lore_z_3 = true
@@ -67,6 +86,7 @@ Zadok Allen: Stay away from the harbour, and bolt your door if it has a bolt.
 -> hub.choices
 
 === z_stop ===
+~ back = 0
 Zadok Allen: I've seen what comes up off the end of that pier.
 Zadok Allen: I'm going home before the last bell, and I'm locking my door. I don't open it on Homecoming night.
 ~ lore_z_stop = true

@@ -27,8 +27,62 @@
       "optional": false
     },
     {
+      "id": "bridge",
+      "label": "Bridge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "pick_set_forensic_examiner_only",
+      "label": "Pick set (Forensic examiner only)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_conor_toolbox",
+      "label": "Conor Toolbox",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_joan_drawer",
+      "label": "Joan Drawer",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_dev",
+      "label": "Footlocker Dev",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_joan",
+      "label": "Footlocker Joan",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_conor",
+      "label": "Footlocker Conor",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_luis",
+      "label": "Footlocker Luis",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_footlocker_beatrix",
+      "label": "Footlocker Beatrix",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_autopilot_pc",
-      "label": "Autopilot PC<br/>Password lock",
+      "label": "Autopilot PC<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -45,12 +99,6 @@
       "optional": false
     },
     {
-      "id": "lock_conor_toolbox",
-      "label": "Conor's toolbox<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "lock_scanner_pc",
       "label": "Scanner PC<br/>Password lock",
       "kind": "lock",
@@ -58,7 +106,7 @@
     },
     {
       "id": "lock_satlink_terminal",
-      "label": "Sat-link terminal<br/>Password lock",
+      "label": "Sat-link terminal<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -69,63 +117,15 @@
       "optional": false
     },
     {
-      "id": "lock_joan_drawer",
-      "label": "Log drawer<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "lock_engine_pc",
       "label": "Engine PC<br/>Password lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "lock_footlocker_dev",
-      "label": "Dev's footlocker<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_footlocker_joan",
-      "label": "Joan's footlocker<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_footlocker_conor",
-      "label": "Conor's footlocker<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_footlocker_luis",
-      "label": "Luis's footlocker<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_footlocker_beatrix",
-      "label": "Beatrix's footlocker<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "bridge",
-      "label": "Bridge",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "captain_cabin",
-      "label": "Captain",
-      "kind": "room",
-      "optional": false
-    },
-    {
-      "id": "radio_room",
-      "label": "Radio Room",
-      "kind": "room",
+      "id": "grant_mess_pc_log",
+      "label": "Keylogger capture<br/>(granted)",
+      "kind": "item",
       "optional": false
     },
     {
@@ -135,9 +135,141 @@
       "optional": false
     },
     {
-      "id": "crew_berths",
-      "label": "Crew cabins",
+      "id": "card_ship_eng_02",
+      "label": "Engine room card<br/>(Kit Barlow)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_ship_watch",
+      "label": "Ship crew sign-in<br/>(ormecrew)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "radio_room",
+      "label": "Radio Room",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "net_crew_wifi",
+      "label": "Crew Wi-Fi<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_autopilot_pc_maintenance_maker_login",
+      "label": "Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium<br/>fixed if lap_autopilot_pc_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_satlink_terminal_signin_crew_login",
+      "label": "Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium<br/>fixed if lap_satlink_terminal_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wifiap_crew_ap",
+      "label": "Crew Wi-Fi box<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "captain_cabin",
+      "label": "Captain",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "crew_corridor",
+      "label": "Crew corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "open_deck",
+      "label": "Open deck",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_dev",
+      "label": "Dev's cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_joan",
+      "label": "Joan's cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_conor",
+      "label": "Conor's cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_luis",
+      "label": "Luis's cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cabin_beatrix",
+      "label": "Beatrix's cabin",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tech_no_password",
+      "label": "No password set",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_no_password",
+      "label": "Technique: No password set",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_default_logins",
+      "label": "Default logins",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_default_logins",
+      "label": "Technique: Default logins",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_shared_accounts",
+      "label": "Shared accounts",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_shared_accounts",
+      "label": "Technique: Shared accounts",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_missing_updates",
+      "label": "Missing updates",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_missing_updates",
+      "label": "Technique: Missing updates",
+      "kind": "item",
       "optional": false
     }
   ],
@@ -150,6 +282,46 @@
     {
       "from": "door_foredeck",
       "to": "foredeck",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "pick_set_forensic_examiner_only",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_conor_toolbox",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_joan_drawer",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_footlocker_dev",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_footlocker_joan",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_footlocker_conor",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_footlocker_luis",
+      "soft": false
+    },
+    {
+      "from": "pick_set_forensic_examiner_only",
+      "to": "lock_footlocker_beatrix",
       "soft": false
     },
     {
@@ -198,28 +370,92 @@
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_dev",
       "to": "lock_footlocker_dev",
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_joan",
       "to": "lock_footlocker_joan",
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_conor",
       "to": "lock_footlocker_conor",
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_luis",
       "to": "lock_footlocker_luis",
       "soft": false
     },
     {
-      "from": "crew_berths",
+      "from": "cabin_beatrix",
       "to": "lock_footlocker_beatrix",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "grant_mess_pc_log",
+      "soft": true
+    },
+    {
+      "from": "mess",
+      "to": "card_ship_eng_02",
+      "soft": false
+    },
+    {
+      "from": "card_ship_eng_02",
+      "to": "door_engine_control",
+      "soft": false
+    },
+    {
+      "from": "radio_room",
+      "to": "signin_ship_watch",
+      "soft": false
+    },
+    {
+      "from": "signin_ship_watch",
+      "to": "lock_autopilot_pc",
+      "soft": false
+    },
+    {
+      "from": "signin_ship_watch",
+      "to": "lock_satlink_terminal",
+      "soft": false
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "lock_autopilot_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "lock_satlink_terminal",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "weak_autopilot_pc_maintenance_maker_login",
+      "soft": false,
+      "label": "maintenance"
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "weak_satlink_terminal_signin_crew_login",
+      "soft": false,
+      "label": "signin"
+    },
+    {
+      "from": "radio_room",
+      "to": "wifiap_crew_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_crew_ap",
+      "to": "net_crew_wifi",
       "soft": false
     },
     {
@@ -239,8 +475,80 @@
     },
     {
       "from": "mess",
-      "to": "crew_berths",
+      "to": "crew_corridor",
       "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "open_deck",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_dev",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_joan",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_conor",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_luis",
+      "soft": false
+    },
+    {
+      "from": "crew_corridor",
+      "to": "cabin_beatrix",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_no_password",
+      "to": "tech_no_password",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_default_logins",
+      "to": "tech_default_logins",
+      "soft": false
+    },
+    {
+      "from": "tech_default_logins",
+      "to": "weak_autopilot_pc_maintenance_maker_login",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_shared_accounts",
+      "to": "tech_shared_accounts",
+      "soft": false
+    },
+    {
+      "from": "tech_shared_accounts",
+      "to": "weak_satlink_terminal_signin_crew_login",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_missing_updates",
+      "to": "tech_missing_updates",
+      "soft": false
+    },
+    {
+      "from": "weak_autopilot_pc_maintenance_maker_login",
+      "to": "lock_autopilot_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_satlink_terminal_signin_crew_login",
+      "to": "lock_satlink_terminal",
+      "soft": false,
+      "label": "grants session"
     }
   ]
 }

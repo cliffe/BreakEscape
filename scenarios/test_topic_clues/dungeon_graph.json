@@ -1,0 +1,213 @@
+{
+  "scenario": "test_topic_clues",
+  "start_room": "tc_office",
+  "nodes": [
+    {
+      "id": "lock_bram_locker",
+      "label": "Bram's locker<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_tc_lounge_safe",
+      "label": "Lounge safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "npc_cole",
+      "label": "Cole",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "tc_lounge",
+      "label": "Lounge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_pick",
+      "label": "Lock pick",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_tc_tool_cupboard",
+      "label": "Tool cupboard<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_cole",
+      "label": "Cole sign-in<br/>(cole)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_cole_pc",
+      "label": "Cole's computer<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "tc_store",
+      "label": "Store room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "device_tc_dropbox",
+      "label": "Network drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "tc_office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "jack_tc_wall_port",
+      "label": "Wall port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_tc_lan",
+      "label": "Store LAN<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_door_log",
+      "label": "Door log<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_camera_stills",
+      "label": "Quay camera stills<br/>camera",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_tc_door_terminal",
+      "label": "Door log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_tc_stills_terminal",
+      "label": "Camera stills<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "tc_lounge",
+      "to": "lock_bram_locker",
+      "soft": false
+    },
+    {
+      "from": "tc_lounge",
+      "to": "lock_tc_lounge_safe",
+      "soft": false
+    },
+    {
+      "from": "tc_lounge",
+      "to": "npc_cole",
+      "soft": false
+    },
+    {
+      "from": "npc_cole",
+      "to": "lock_pick",
+      "soft": false
+    },
+    {
+      "from": "lock_pick",
+      "to": "lock_bram_locker",
+      "soft": false
+    },
+    {
+      "from": "tc_store",
+      "to": "lock_tc_tool_cupboard",
+      "soft": false
+    },
+    {
+      "from": "tc_lounge",
+      "to": "signin_cole",
+      "soft": false
+    },
+    {
+      "from": "tc_store",
+      "to": "lock_cole_pc",
+      "soft": false
+    },
+    {
+      "from": "signin_cole",
+      "to": "lock_cole_pc",
+      "soft": false
+    },
+    {
+      "from": "tc_office",
+      "to": "device_tc_dropbox",
+      "soft": false
+    },
+    {
+      "from": "tc_office",
+      "to": "jack_tc_wall_port",
+      "soft": false
+    },
+    {
+      "from": "device_tc_dropbox",
+      "to": "jack_tc_wall_port",
+      "soft": false
+    },
+    {
+      "from": "jack_tc_wall_port",
+      "to": "net_tc_lan",
+      "soft": false
+    },
+    {
+      "from": "net_tc_lan",
+      "to": "lock_cole_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "tc_office",
+      "to": "tc_lounge",
+      "soft": false
+    },
+    {
+      "from": "tc_lounge",
+      "to": "tc_store",
+      "soft": false
+    },
+    {
+      "from": "tc_office",
+      "to": "reader_tc_door_terminal",
+      "soft": false
+    },
+    {
+      "from": "log_door_log",
+      "to": "reader_tc_door_terminal",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "tc_office",
+      "to": "reader_tc_stills_terminal",
+      "soft": false
+    },
+    {
+      "from": "log_camera_stills",
+      "to": "reader_tc_stills_terminal",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

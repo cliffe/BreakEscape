@@ -19,7 +19,7 @@ const FX = JSON.parse(readFileSync(join(here, 'fixtures/social/deduction-board.j
 const dir = mkdtempSync(join(tmpdir(), 'social-deduction-board-icons-view-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of ['minigames/intel-board/intel-board-minigame.js', 'minigames/intel-board/board-model.js',
-    'minigames/intel-board/deduction-model.js', 'minigames/intel-board/deduction-view.js', 'minigames/intel-board/deduction-icon-view.js', 'minigames/intel-board/icon-art.js',
+    'minigames/intel-board/deduction-model.js', 'minigames/intel-board/casebook-entries.js', 'minigames/intel-board/deduction-view.js', 'minigames/intel-board/deduction-icon-view.js', 'minigames/intel-board/deduction-book-view.js', 'minigames/intel-board/icon-art.js',
     'systems/social-deduction.js', 'systems/deduction-strings.js', 'systems/doom-model.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'utils/npc-headshot.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
@@ -1204,4 +1204,24 @@ test('openKey: once the player closes the key, a redraw leaves it closed', async
         scene._deduction.render();
         assert.equal(keyShut(scene), true);
     } finally { document.body.classList.remove('hud-compact'); }
+});
+
+test('the casebook tutorial is told as the key sheet opens: a tap, or an opening; not on a shut or wide board', async () => {
+    let told = 0;
+    window.tutorialCasebook = { noteKeyShown: () => { told++; } };
+    try {
+        const scene = await openKeyBoard({}, true);
+        assert.equal(told, 0, 'shut sheet');
+        const bar = () => scene.container.querySelector('[data-control="key-sheet"]');
+        click(bar());
+        assert.equal(told, 1);
+        click(bar()); // shut again at once
+        assert.equal(told, 1);
+        await openKeyBoard({ openKey: true }, true);
+        assert.equal(told, 2);
+        await openKeyBoard({ openKey: true }, false);
+        assert.equal(told, 2, 'off a phone there is no sheet (the poll sees the key in the page)');
+    } finally {
+        delete window.tutorialCasebook;
+    }
 });

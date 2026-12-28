@@ -1,0 +1,13 @@
+{
+  "key": "eb4ecac30f655a99be17bc6e5e90eafb",
+  "npc": "beatrix",
+  "text": "I've waited my whole life to see it come up. I'll be standing at the bow.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:15:25Z"
+}

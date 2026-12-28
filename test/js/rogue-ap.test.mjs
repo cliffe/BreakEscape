@@ -478,7 +478,8 @@ test('picking SSIDs and templates does not grow the tracked listener list (m8a)'
     assert.equal(G().ap_twin_staff, true);
 });
 
-test('a same-tab redraw keeps the pane scroll, and Start brings the status line into view', () => {
+// Fix 3 (finding 39): Start now opens a status view from its top; a refusal keeps the choices' scroll.
+test('a same-tab redraw keeps the pane scroll; Start opens the status view at its top with the line in view', () => {
     reset();
     const scene = open();
     scene.showTab('clone');
@@ -490,10 +491,18 @@ test('a same-tab redraw keeps the pane scroll, and Start brings the status line 
         scene.pane.scrollTop = 120;
         click(qa('.rogue-ap-ssid-pick').find((b) => b.dataset.ssid === 'Ledgerwell-Staff'));
         assert.equal(scene.pane.scrollTop, 120, 'choosing a network does not jump to the top');
+        click(qa('.rogue-ap-ssid-pick').find((b) => b.dataset.ssid === 'BT-Hub-4F2A'));
+        scene.pane.scrollTop = 120;
         click(q('.rogue-ap-start'));
-        assert.equal(scene.pane.scrollTop, 120, 'Start does not jump to the top');
-        assert.ok(scrolledTo && scrolledTo.node.classList.contains('rogue-ap-status'), 'the status line is scrolled into view');
+        assert.equal(scene.pane.scrollTop, 120, 'a refusal does not jump to the top');
+        assert.ok(scrolledTo && scrolledTo.node.classList.contains('rogue-ap-status'), 'the refusal is scrolled into view');
         assert.equal(scrolledTo.arg.block, 'nearest');
+        scrolledTo = null;
+        click(qa('.rogue-ap-ssid-pick').find((b) => b.dataset.ssid === 'Ledgerwell-Staff'));
+        scene.pane.scrollTop = 120;
+        click(q('.rogue-ap-start'));
+        assert.equal(scene.pane.scrollTop, 0, 'the status view starts at its top');
+        assert.ok(scrolledTo && scrolledTo.node.classList.contains('rogue-ap-status'), 'the status line is scrolled into view');
         scene.showTab('log');
         assert.equal(scene.pane.scrollTop, 0, 'a tab change starts at the top');
     } finally {
@@ -646,4 +655,56 @@ test('hint 2 is cancelled by switching back to the key page inside the minute (A
     const holds = (globalVars, value = true) => new Function('value', 'globalVars', `return (${m[1]});`)(value, globalVars);
     assert.equal(holds({ ap_portal_account: true, ap_twin_staff: true }), true, 'still on the sign-in page');
     assert.equal(holds({ ap_portal_account: false, ap_twin_staff: true }), false, 'back on the key page within the minute');
+});
+
+// ---- Fix 3: findings 38, 39, 41, 42 ------------------------------------------------------
+
+test('Recon has one plain line on what the list is for', () => {
+    reset();
+    open();
+    assert.equal(q('.rogue-ap-pane .rogue-ap-hint').textContent, ap.RECON_HINT_TEXT);
+});
+
+test('Start names the chosen network and page beside it, and follows a new pick', () => {
+    reset();
+    open();
+    MF.currentMinigame.showTab('clone');
+    assert.equal(q('.rogue-ap-start-summary').textContent, ap.startSummaryText('Ledgerwell-Staff', 'Key page'));
+    click(qa('.rogue-ap-template').find((b) => b.dataset.template === 'signin'));
+    assert.match(q('.rogue-ap-start-summary').textContent, /Ledgerwell-Staff.*Sign-in page/);
+    assert.equal(qa('.rogue-ap-picks .rogue-ap-pick-group').length, 2, 'network and page as two lists');
+});
+
+test('after Start: a status view with the copy, a waiting mark and no Stop; the Clone tab returns to the choices', () => {
+    reset();
+    open();
+    pick('Ledgerwell-Staff', 'key');
+    const scene = MF.currentMinigame;
+    assert.equal(scene.getTestState().rogueAp.running, true);
+    assert.equal(q('.rogue-ap-running .rogue-ap-status').textContent, 'Copy of Ledgerwell-Staff up (open), showing the Wi-Fi key page.');
+    assert.equal(qa('.rogue-ap-running .rogue-ap-wait-dot').length, 3);
+    assert.equal(q('.rogue-ap-ssid-pick'), null, 'the choices are replaced');
+    assert.ok(!qa('.rogue-ap button').some((b) => /stop/i.test(b.textContent)), 'no Stop: nothing stops a copy');
+    click(q('.rogue-ap-change'));
+    assert.ok(q('.rogue-ap-ssid-pick'), 'Change the copy shows the choices again');
+    pick('Ledgerwell-Staff', 'key');
+    click(q('.rogue-ap-see-log'));
+    assert.equal(scene.tab, 'log');
+    assert.equal(q('.rogue-ap-waiting .rogue-ap-waiting-text').textContent, ap.LOG_WAITING_TEXT, 'the Log shows the copy is still running');
+});
+
+test('a refusal stays on the choices with the refusal beside Start', () => {
+    reset();
+    open();
+    pick('BT-Hub-4F2A');
+    assert.equal(MF.currentMinigame.getTestState().rogueAp.running, false);
+    assert.ok(q('.rogue-ap-start-row .rogue-ap-status.is-refused'));
+    assert.equal(q('.rogue-ap-waiting'), null);
+});
+
+test('the Log with no copy running shows no waiting mark', () => {
+    reset();
+    open();
+    MF.currentMinigame.showTab('log');
+    assert.equal(q('.rogue-ap-waiting'), null);
 });

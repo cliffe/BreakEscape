@@ -147,7 +147,7 @@ export function resolveObjectField(data, fieldName, fallbackValue = null, global
         return (typeof window !== 'undefined' && window.deductionStrings?.routeFaded) || ROUTE_FADED_TEXT;
     }
     // The held line is a default: an object that has its own observationVariants keeps them (the author chose the wording)
-    if (fieldName === 'observations' && routeObjectHeld(data) && !(Array.isArray(data.observationVariants) && data.observationVariants.length)) {
+    if (fieldName === 'observations' && data?.clueText !== true && routeObjectHeld(data) && !(Array.isArray(data.observationVariants) && data.observationVariants.length)) {
         return (typeof window !== 'undefined' && window.deductionStrings?.routeHeld) || ROUTE_HELD_TEXT;
     }
     const baseValue = data?.[fieldName] ?? fallbackValue;

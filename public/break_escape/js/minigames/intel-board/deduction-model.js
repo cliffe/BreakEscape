@@ -20,8 +20,9 @@
 // snapshot taken at close: a route that closed after the call reads as closed (plan §6.2).
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
 
+import { factOrigin, factTold, originLine, factText } from './casebook-entries.js';
 import * as D from '../../systems/social-deduction.js';
-import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, belowNowView, questStampIds, questActCounts, builtBoardView, iconKeyLines, iconTerm, altSentence } from '../../systems/deduction-strings.js';
+import { riteTriggerNow, deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, belowNowView, questStampIds, questActCounts, builtBoardView, iconKeyLines, iconTerm, altSentence } from '../../systems/deduction-strings.js';
 export { iconAlts } from '../../systems/deduction-strings.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 
@@ -139,7 +140,7 @@ export function hearsayView(ded, intel, S, people, held, ctx) {
     return out;
 }
 
-export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null, questSteps = null, questItemIn = null, itemsHeld = null } = {}) {
+export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null, questSteps = null, questItemIn = null, itemsHeld = null, doomMax = null } = {}) {
     const g = globals || {};
     const cv = caseView || {};
     const ded = social.deduction;
@@ -182,7 +183,10 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
     const cellList = D.cellsOf(ded, intel);
-    const hearsayBy = hearsayView(ded, intel, S, peopleOf(social), held, D.buildContext(held, ded, intel));
+    // the book: a clue only someone told you backs or strikes no hearsay (the solver, fits and counts keep the full held)
+    const bookMode = ded.casebook === 'book';
+    const provedBy = bookMode ? new Set([...held].filter((f) => !factTold(intel[f]))) : held;
+    const hearsayBy = hearsayView(ded, intel, S, peopleOf(social), held, D.buildContext(provedBy, ded, intel));
     const heldCells = cellList.filter((c) => held.has(c.fact));
 
     const recovered = cellList.filter((c) => held.has(c.fact) && isFaded(g, c.fact)).map((c) => c.fact);
@@ -333,7 +337,9 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const nudgeSummary = nudgeSummaryOn && !closed && settleN > 0 && cardsWithClue >= 2 && unmarkedN >= 2 ? fillString(S.nudgeSummary, { n: settleN }) : null;
 
     const allVerdicts = suspects.every((x) => x.verdict);
-    const footerLine = closed ? null : (allVerdicts ? (ded.closeHint || S.closeHint) : (ded.closeRoute || null));
+    // The finale is stamped: the run is over, so the foot no longer says how to end it
+    const finaleStamped = g.pq_finale === true || cv.finale === true;
+    const footerLine = closed || finaleStamped ? null : (allVerdicts ? (ded.closeHint || S.closeHint) : (ded.closeRoute || null));
     const clearsByDefault = !allowed.includes('trust') && !allowed.includes('final');
 
     const fc = verdictsCfg.finalCall || {};
@@ -357,6 +363,17 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             goBackLabel: S.goBack
         };
     }
+    // A case that ends by going below (personal quests): the server shuts `close`, so Make the call opens the rite as
+    // the mission's own way-below object does (open_rite `auto`). Until a finale trigger stands there is no button, only
+    // the mission's line saying what is still needed. After the stamp neither is shown.
+    const goBelowCall = canSubmit && isQuestsCase(ded);
+    // The tide slot is riteTideFull (deduction-strings.js), the server's deduction_tide_full?: full, or the rite crossed
+    const riteTrigger = goBelowCall && !finaleStamped ? riteTriggerNow(g, doomMax) : null;
+    if (goBelowCall && finalPanel) Object.assign(finalPanel, { goBelow: true, trigger: riteTrigger, blockedLine: null });
+    const callWaitingLine = goBelowCall && !finaleStamped && !riteTrigger ? (String(S.callWaiting || '').trim() || null) : null;
+    // a full threat's screen has no way back, and there may still be somebody to accuse
+    const askBeforeCall = isObj(ded.topicClues) && riteTrigger === 'tide';
+    const callButton = canSubmit && !(goBelowCall && (finaleStamped || !riteTrigger));
 
     const k = ded.guiltyCount;
     const profilesIntro = Number.isInteger(k) ? (k === 0 ? S.profilesIntroCountNone : k === 1 ? S.profilesIntroCountOne : fillString(S.profilesIntroCount, { k })) : S.profilesIntro;
@@ -383,8 +400,9 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         introLine: (anyMarked || closed) ? null : (notesMode ? S.boardIntroNotes : S.boardIntro),
         notesMode,
         // a quests board draws no mark controls, so its line only says how a call is made
-        notesLine: !notesMode ? null : iconBoard?.quests ? (String(notesHow || '').trim() || null) : fillString(S.notesLine, { how: notesHow }).trim(),
-        notesMarkedLine: notesMode && anyMarked && !anyVerdict ? fillString(S.notesMarked, { how: notesHow }).trim() : null,
+        notesLine: !notesMode || finaleStamped ? null : iconBoard?.quests ? (String(notesHow || '').trim() || null) : fillString(S.notesLine, { how: notesHow }).trim(),
+        notesFinal: !!notesMode && notesHow === S.notesHowFinal,
+        notesMarkedLine: notesMode && anyMarked && !anyVerdict && !finaleStamped ? fillString(S.notesMarked, { how: notesHow }).trim() : null,
         knockoutLine: allowed.includes('ko') ? S.firstPunchAttacksOn : null,
         progress,
         profiles,
@@ -394,7 +412,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         remainingBySlot,
         stakes,
         suspects,
-        nudgeOn, closed, canSubmit, submitBlockedBy, finalPanel,
+        nudgeOn, closed, canSubmit, submitBlockedBy, finalPanel, callButton, askBeforeCall, callWaitingLine,
         footerLine,
         reachLine, witnesses, witnessesHeading: S.witnessesHeading, leads, leadsHeading: S.leadsHeading,
         clearsByDefault,
@@ -407,6 +425,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
 /** How a call is made while the marks are notes: the mission's `strings.notesHow`, else by the first kind it allows. */
 function notesHowLine(ded, S, allowed) {
     if (isObj(ded.strings) && typeof ded.strings.notesHow === 'string' && ded.strings.notesHow.trim()) return S.notesHow;
+    if (isQuestsCase(ded)) return S.notesHowQuests;
     const verdicts = isObj(ded.verdicts) ? ded.verdicts : {};
     // Precedence (R1-F2): the kind that makes the call, in the order accuse, report, final, act. A case that
     // is `when: 'final'` makes its call at the end whatever else it allows (fixture D: final + ko); `ko` counts
@@ -572,20 +591,44 @@ function renderLeaf(ctx, rctx, s, leaf, truthy) {
             const heldClue = box.revealed[0];
             return { text: clueClause(ctx, heldClue), labels: [ctx.clues[heldClue].label || ''] };
         }
-        return { text: fillString(S.whyNoClue, { label: def.label || '' }), labels: [] };
+        return { text: noClue(ctx, def), labels: [] };
     }
     if (k === 'markedAtLeast') return thresholdText(leaf.markedAtLeast, true, !truthy);
+    // "any n of" (plan A 2.6): met, the listed clues they hold; not met, "fewer than n of" the whole list
+    const atLeastText = (spec, enough) => {
+        const own = spec.of.filter((c) => ctx.clues[c] && rctx.cells[s] && rctx.cells[s][ctx.clues[c].slot] && rctx.cells[s][ctx.clues[c].slot].revealed.includes(c));
+        const labels = own.map((c) => ctx.clues[c].label || '');
+        if (enough && own.length) return { text: joinList(own.map((c) => clueClause(ctx, c))), labels };
+        const vars = { n: spec.n, labels: joinList(spec.of.map((c) => (ctx.clues[c] && ctx.clues[c].label) || '')) };
+        return { text: fillString(enough ? S.atLeastAlt : S.notAtLeastAlt, vars), labels };
+    };
+    if (k === 'atLeast') return atLeastText(leaf.atLeast, truthy);
     if (k === 'not') {
         const ik = keyOf(leaf.not);
         if (ik === 'has') {
             const c = leaf.not.has;
             // `notClause` (optional): how the clue reads negated, when "no <label>" would not
-            if (truthy) return { text: (ctx.clues[c] && ctx.clues[c].notClause) || fillString(S.whyNoClue, { label: ctx.clues[c].label || '' }), labels: [] };
+            if (truthy) return { text: (ctx.clues[c] && ctx.clues[c].notClause) || noClue(ctx, ctx.clues[c] || {}), labels: [] };
             return { text: clueClause(ctx, c), labels: [ctx.clues[c].label || ''] };
         }
         if (ik === 'markedAtLeast') return thresholdText(leaf.not.markedAtLeast, false, false);
+        if (ik === 'atLeast') return atLeastText(leaf.not.atLeast, !truthy);
     }
     return { text: '', labels: [] };
+}
+
+/** A clue the person did not have, in the why line. The book: the clue's notClause, else bookWhyNoClue ("Nothing links them
+ *  to the store-room key"); other boards keep whyNoClue ("no Store-room key"). */
+function noClue(ctx, def) {
+    if (!ctx.book) return fillString(ctx.S.whyNoClue, { label: def.label || '' });
+    return def.notClause || fillString(ctx.S.bookWhyNoClue, { label: inSentence(def.label || '') });
+}
+
+/** A label inside a sentence: "Store-room key" reads "store-room key"; a name ("Mercy Hall", "SAFETYNET") keeps its capitals. */
+function inSentence(label) {
+    const words = label.split(' ');
+    if (words.length < 2 || words.slice(1).some((w) => /^\p{Lu}/u.test(w)) || /^\p{Lu}{2}/u.test(words[0])) return label;
+    return label.charAt(0).toLowerCase() + label.slice(1);
 }
 
 function whyEntries(ctx, s, status, allHeld, rctx) {
@@ -595,7 +638,10 @@ function whyEntries(ctx, s, status, allHeld, rctx) {
         const clause = parts.map((p) => p.text).join('; ');
         const labels = [...new Set(parts.flatMap((p) => p.labels))];
         const profLabel = ctx.profileLabel[profileId] || '';
-        return { profileLabel: profLabel, met, clause, labels, line: fillString(met ? S.whyYes : S.whyNo, { profile: profLabel, clause }) };
+        // the book: "Refer: no. Nothing links them to the store-room key." (one sentence, its first letter a capital)
+        const bookNo = ctx.book && !met;
+        const said = bookNo ? clause.replace(/[.\s]+$/, '').replace(/^\p{Ll}/u, (ch) => ch.toUpperCase()) : clause;
+        return { profileLabel: profLabel, met, clause, labels, line: fillString(bookNo ? S.bookWhyNo : (met ? S.whyYes : S.whyNo), { profile: profLabel, clause: said }) };
     };
     if (status === D.STATUS.GUILTY) {
         const m = D.matchedClause(s, allHeld, ctx.ded, ctx.intel);
@@ -653,7 +699,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
     const rs = isObj(reveal.suspects) ? reveal.suspects : {};
     const clues = ded.clues || {};
     const profileLabel = Object.fromEntries((ded.profiles || []).map((p) => [p.id, p.label]));
-    const ctx = { ded, intel, S, people, info, globals: g, clues, slots: ded.slots || [], profileLabel };
+    const ctx = { ded, intel, S, people, info, globals: g, clues, slots: ded.slots || [], profileLabel, book: ded.casebook === 'book' };
 
     const cellList = D.cellsOf(ded, intel);
     const allHeld = cellList.map((c) => c.fact);
@@ -675,7 +721,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         // a verdict stored before that has none, and the line names the full truth's profile as it always did
         const heldProfiles = Array.isArray(rvS.profiles) ? rvS.profiles.filter((id) => profileLabel[id]) : null;
         let truthLine;
-        if (t.status !== D.STATUS.GUILTY) truthLine = fillString(S.truthClear, { noun: nouns.clear });
+        if (t.status !== D.STATUS.GUILTY) truthLine = fillString(ded.casebook === 'book' ? S.bookTruthClear : S.truthClear, { noun: nouns.clear });
         else if (heldProfiles === null) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': truthLabel });
         else if (heldProfiles.length === 0) truthLine = fillString(S.truthGuiltyCount, { noun: nouns.guilty });
         else if (heldProfiles.length === 1) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': profileLabel[heldProfiles[0]] });
@@ -711,7 +757,11 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 
         const why = whyEntries(ctx, s, t.status, allHeld, rctx);
         const whyClause = why.map((w) => w.line).join(' ');
-        const held = cellList.filter((c) => c.suspect === s && heldNow.has(c.fact)).map((c) => labelOfFact(ctx, c.fact));
+        const heldCells = cellList.filter((c) => c.suspect === s && heldNow.has(c.fact));
+        // the book: hearsay is not something the player held, so it goes under "What you were told" (bookHeadingTold)
+        const isTold = (c) => ctx.book && !!factTold(intel[c.fact]);
+        const held = heldCells.filter((c) => !isTold(c)).map((c) => labelOfFact(ctx, c.fact));
+        const told = heldCells.filter(isTold).map((c) => labelOfFact(ctx, c.fact));
 
         const decided = rvS.decided === true;
         const early = verdictRaw !== null && verdictRaw.kind !== 'none' && rvS.decided === false;
@@ -784,7 +834,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             id: s, name, role: info[s].role,
             truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, heldProfiles, line: truthLine },
             verdict, mark, outcome, outcomeWord, outcomeGood: good, outcomeIcon: good ? 'mark-tick' : 'mark-cross', deduced,
-            held, heldNone: held.length ? null : fillString(S.heldNone, { name }), outOfReachLine, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
+            held, told, heldNone: held.length ? null : fillString(S.heldNone, { name }), outOfReachLine, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
             _decided: decided, _none: none
         };
     });
@@ -807,7 +857,11 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         reasonedClears: cards.filter((c) => c.outcome === 'right_clear' && c.mark && c.mark.mark === 'clear' && c.mark.because.length > 0).length,
         rightGuilty, guiltyTotal: rightGuilty + missed, wrongGuilty: count('wrong_guilty'), rightClear: count('right_clear')
     };
-    summary.line = fillString(S.summary, { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear })
+    const counts = { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear };
+    // the book: plain words, and no "0 of 0" (a count shows only when there is someone it counts)
+    const bookParts = [summary.guiltyTotal > 0 ? fillString(S.bookSummaryNamed, counts) : null, summary.wrongGuilty > 0 ? fillString(S.bookSummaryWrong, counts) : null,
+        summary.rightClear + summary.wrongGuilty > 0 ? fillString(S.bookSummaryClear, counts) : null].filter(Boolean);
+    summary.line = (ded.casebook === 'book' ? bookParts.join('. ') : fillString(S.summary, counts))
         + (summary.reasonedClears > 0 ? fillString(S.summaryReasoned, { reasoned: summary.reasonedClears }) : '')
         + (summary.early > 0 ? fillString(S.summaryEarly, { early: summary.early }) : '') + '.';
 
@@ -843,7 +897,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 
     return {
         heading: (isObj(ded.debrief) && ded.debrief.heading) || S.debriefHeading,
-        headings: { hearsay: S.hearsayHeading, held: S.headingHeld, why: S.headingWhy, note: S.headingNote, alreadyHeld: S.headingAlreadyHeld, settling: S.headingSettling, finish: S.finish, from: S.fromWord },
+        headings: { hearsay: S.hearsayHeading, held: S.headingHeld, told: S.bookHeadingTold, why: S.headingWhy, note: S.headingNote, alreadyHeld: S.headingAlreadyHeld, settling: S.headingSettling, finish: S.finish, from: S.fromWord },
         cards: cards.map(({ _decided, _none, ...card }) => card),
         favoursBackfired, destroyed, saved, lies,
         closingLine: typeof reveal.closingLine === 'string' && reveal.closingLine ? reveal.closingLine : null,
@@ -858,7 +912,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 // Everything below reads held cells, the case view, in-session memory passed in by the caller and the doom view the
 // caller passes in. It never calls truth, grade or gradeVerdict, and writes nothing.
 
-/** The leaf rules (has, not has, markedAtLeast) of a rule, in order. With `isTrue`, an `any` shows only its first true branch. */
+/** The leaf rules (has, not has, markedAtLeast, atLeast) of a rule, in order. With `isTrue`, an `any` shows only its first true branch. */
 function ruleLeaves(rule, isTrue) {
     const k = isObj(rule) ? keyOf(rule) : null;
     if (k === 'all') return rule.all.flatMap((r) => ruleLeaves(r, isTrue));
@@ -871,13 +925,15 @@ function ruleLeaves(rule, isTrue) {
 
 /**
  * The clue ids (and a marked flag) a rule that holds without counting rests on, for the "Fits" outline:
- * has gives its clue, markedAtLeast the marked tiles, not nothing; all gives every part, any its first true branch.
+ * has gives its clue, markedAtLeast the marked tiles, atLeast its listed clues, not nothing; all gives every part, any its
+ * first true branch.
  */
 function supportOf(rule, s, ctx) {
     const k = keyOf(rule);
     const T = (r) => D.evalRule(r, s, ctx, { counting: false }) === 'T';
     if (k === 'has') return { clues: [rule.has], marked: false };
     if (k === 'markedAtLeast') return { clues: [], marked: true };
+    if (k === 'atLeast') return { clues: rule.atLeast.of.slice(), marked: false };
     if (k === 'not') return { clues: [], marked: false };
     if (k === 'all') {
         const parts = rule.all.map((r) => supportOf(r, s, ctx));
@@ -944,14 +1000,21 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         return !(typeof item === 'string' && item) || (Array.isArray(itemsHeld) && itemsHeld.includes(item));
     };
     const rows = [];
+    const topicCase = isObj(ded.topicClues);
+    // a relic quest's request (the server's heard entry, how 'request'): it names the relic, and it lists the errand at once
+    const heardList = Array.isArray(cv.heard) ? cv.heard.filter((e) => isObj(e)) : [];
+    const requestOf = (s) => heardList.find((e) => e.how === 'request' && e.from === s) || null;
     for (const [s, q] of Object.entries(ded.quests)) {
         const handed = g[`pq_${s}_handed`] === true || handedIds.includes(s);
-        const taken = g[`pq_${s}_taken`] === true || handed;
+        const request = q.relic === true ? requestOf(s) : null;
+        const taken = g[`pq_${s}_taken`] === true || handed || !!request;
         if (!taken) continue;
         // heading stays the person's name; with no suspect info and no people name, the quest title, then the raw id
         const titled = typeof q.title === 'string' ? q.title.trim() : '';
         const who = info[s] || { id: s, name: (people[s] || {}).name || titled || s, role: (people[s] || {}).role || '' };
-        const t = Array.isArray(steps[s]) ? [steps[s][0] === true, steps[s][1] === true] : null;
+        // a relic quest has no steps (the server answers []): no ticks, one plain line with the person and the relic
+        const relicPlain = q.relic === true && !(Array.isArray(steps[s]) && steps[s].length > 0) && !(Array.isArray(q.stepLabels) && q.stepLabels.length > 0);
+        const t = !relicPlain && Array.isArray(steps[s]) ? [steps[s][0] === true, steps[s][1] === true] : null;
         const stamps = questStampsFor(s, g, cv);
         const done = t ? t.filter(Boolean).length : null;
         // the quest's own closedBy global (story-set, e.g. the chance went with a scene): the server refuses that hand-in too
@@ -965,20 +1028,37 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         let state = 'open';
         if (handed || stamps.length || shut) state = 'closed';
         else if (done === 2 && itemOk) state = 'ready';
+        else if (relicPlain && g[`pq_${s}_ready`] === true) state = 'ready';
+        const who1 = (who && who.name) || titled || s;
+        const relicItem = !relicPlain ? '' : (request && typeof request.item === 'string' && request.item.trim() ? request.item.trim().slice(0, 80)
+            : (() => { const c = ded.clues && ded.clues[g[`pq_${s}_wants`]]; return c && typeof c.label === 'string' ? c.label.trim() : ''; })());
+        const relicLine = !relicPlain || shut ? null : handed ? fillString(relicItem ? Q.relicGiven : Q.relicGivenNone, { item: relicItem, name: who1 }) : state === 'ready'
+            ? fillString(relicItem ? Q.relicHeld : Q.relicHeldNone, { item: relicItem, name: who1 })
+            : fillString(relicItem ? Q.relicFind : Q.relicFindNone, { item: relicItem, name: who1 });
         const stampWord = { circle: Q.stampCircle, helped: Q.stampHelped, beaten: Q.stampBeaten, wronged: Q.stampWronged };
         // a knock-out settles an errand not handed in: there is nothing left to do, so no ticks, step names or reminders
         const settled = !handed && (stamps.includes('beaten') || stamps.includes('wronged'));
+        // a topicClues case, handed in: the card shows only the outcome, and says whether they are in the Order, which the
+        // hand-in has shown (pq_<s>_revealed, the stamp, the trust count). Nothing of it before the hand-in.
+        const noun = isObj(ded.verdictNoun) && typeof ded.verdictNoun.guilty === 'string' ? ded.verdictNoun.guilty.trim() : '';
+        const outcome = topicCase && handed && noun && S
+            ? fillString(g[`pq_${s}_revealed`] === true ? S.questInOrder : S.questNotInOrder, { name: who1, noun }) : null;
+        // a topicClues case: handed in is every step ticked, and named steps carry the only ticks (no second column)
+        const named = !settled && !relicPlain && Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim());
+        const shown = !topicCase ? t : handed ? [true, true] : t;
         rows.push({
             id: s, name: who.name || titled || s, role: who.role || '', staff: !info[s], title: titled,
-            want: typeof q.want === 'string' ? q.want : '', ticks: settled ? null : t, state,
+            want: topicCase && handed ? '' : relicPlain && relicItem ? fillString(Q.relicWant, { item: relicItem }) : typeof q.want === 'string' ? q.want : '', ticks: settled || relicPlain ? null : shown, sideTicks: !(topicCase && named), state, relic: relicPlain,
+            outcomeLine: outcome,
             // strike lost steps whenever the row is shut (burned, accused, case over or closedBy); never a handed or
             // stamped quest, since shut already excludes those (Helped must never look failed)
             lost: shut,
             // optional plain-words step names (scenario step.label via the public view); null when none is authored
-            stepLabels: !settled && Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
+            stepLabels: !settled && !relicPlain && Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
                 ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,
             progress: handed ? Q.handed : settled || done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
-            readyLine: state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? bringLine(s) : null),
+            // a topicClues case: an open errand's want line already names the item, so no "Find <item>" line under it
+            readyLine: relicPlain && relicLine ? (topicCase && relicItem && state === 'open' ? null : relicLine) : state === 'ready' ? Q.ready : shut ? closedLine : (!handed && !stamps.length && done === 2 ? bringLine(s) : null),
             stamps: stamps.map((id) => ({ id, word: stampWord[id] })),
             // handed in, not beaten, and the reveal chat over (`_seen` also takes the member out of the room): say where they went
             departedLine: g[`pq_${s}_revealed`] === true && g[`pq_${s}_seen`] === true && stamps.length === 1 && stamps[0] === 'circle'
@@ -991,13 +1071,19 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
     const below = doomView && doomView.shown === true ? belowNowView({ level: doomView.level, tiers: ded.tiers, ...counts }) : null;
     const readyN = rows.filter((r) => r.state === 'ready').length;
     const openN = rows.filter((r) => r.state === 'open').length;
+    // a topicClues case: the gate counts people outside the Order, and "member" means one inside it everywhere else
+    const outside = topicCase && isObj(ded.verdictNoun) && typeof ded.verdictNoun.guilty === 'string' ? ded.verdictNoun.guilty.trim() : '';
     return {
         heading: Q.heading, empty: Q.empty, rows, readyN, openN,
         // the phone fold shows only this line until opened: ready first, else how many are still open
         summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : openN ? fillString(Q.summaryOpen, { n: openN }) : Q.heading,
-        gateLine: gate ? fillString(n ? Q.gate : Q.gateNone, { n, k: gate }) : null,
+        gateLine: !gate ? null : outside && S ? fillString(S.questGateOutside, { noun: outside, n, k: gate }) : fillString(n ? Q.gate : Q.gateNone, { n, k: gate }),
         below,
-        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo, (S && S.keyBar) || Q.keyBar]
+        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo, (S && S.keyBar) || Q.keyBar],
+        // a topicClues case: the rules go at the top of the Quests page, and only those about what is on it (the case's own
+        // key line). The two "sign" rules belong to the lodge's role sets and no trust bar is on the page, so neither shows.
+        rules: ded && typeof ded.topicClues === 'object' && ded.topicClues !== null && !Array.isArray(ded.topicClues)
+            && S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : null
     };
 }
 
@@ -1057,7 +1143,10 @@ function buildIconBoard(a) {
                     let aria = c.aria;
                     if (c.isNew) aria += S.cellNewSuffix;
                     if (c.marked) aria += fillString(S.cellMarkedSuffix, { 'marked label': ded.markedLabel || S.markedWord });
-                    tiles.push({ slot: y.id, state: 'found', fact: c.fact, clue: c.clue, icon: def.icon, alt: c.label, short: (typeof def.short === 'string' && def.short) || c.label, aria, badges });
+                    // the book's hover text (casebook-entries.js): the fact's sentence and its origin line (the record, else one agreed route)
+                    const fx = intel[c.fact];
+                    tiles.push({ slot: y.id, state: 'found', fact: c.fact, clue: c.clue, icon: def.icon, alt: c.label, short: (typeof def.short === 'string' && def.short) || c.label, aria, badges,
+                        text: factText(fx, c.label), origin: factOrigin(S, fx, peopleOf(a.social)), ...(ded.casebook === 'book' && factTold(fx) ? { told: factTold(fx) } : {}) });
                 } else {
                     const destroyed = c.state === 'destroyed';
                     const out = !destroyed && c.outOfReach === true;
@@ -1078,7 +1167,7 @@ function buildIconBoard(a) {
             stamps: questsOn ? questStampsFor(s, g, cv).map((id) => ({ id, word: { circle: QUESTS_STRINGS.stampCircle, helped: QUESTS_STRINGS.stampHelped, beaten: QUESTS_STRINGS.stampBeaten, wronged: QUESTS_STRINGS.stampWronged }[id] })) : [],
             suspect: s, tiles, full, newlyFull, fullText: full ? fillString(S.rowFull, { k: tiles.length }) : null,
             fits: null, result: null,
-            hearsay: (sx.hearsay || []).map((x) => ({ ...x, icon: (clues[x.clue] || {}).icon, short: (clues[x.clue] && clues[x.clue].short) || x.label }))
+            hearsay: (sx.hearsay || []).map((x) => ({ ...x, icon: (clues[x.clue] || {}).icon, short: (clues[x.clue] && clues[x.clue].short) || x.label, origin: originLine(S, intel[x.fact] && intel[x.fact].origin, peopleOf(a.social)) }))
         };
         // the Sherlock click: a mark with a picked line, still open, and the line holds on found tiles alone
         const picked = sx.mark === 'guilty' && !sx.locked && !closed && sx.profile && profileById[sx.profile] ? profileById[sx.profile] : null;
@@ -1119,6 +1208,8 @@ function buildIconBoard(a) {
         keyLines,
         quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, questItemIn: a.questItemIn, itemsHeld: a.itemsHeld, doomView: dv, closed, S }) : null,
         legend: legendOf(S, heads),
+        canSearch: cv.searchBody === true,
+        earlyCaught: Array.isArray(cv.earlyCaught) ? cv.earlyCaught : [], // members stopped early on proof (the server's list, filled at the settle)
         heads,
         rows,
         full: fullRows,
@@ -1126,7 +1217,7 @@ function buildIconBoard(a) {
         tip,
         tideChip: dv ? { shown: dv.shown === true, readout: dv.readout === undefined ? null : dv.readout, labels: dv.labels === undefined ? null : dv.labels, level: typeof dv.level === 'number' ? dv.level : null } : null,
         labels: {
-            keyGuilty: k === null ? null : fillString(S.keyGuilty, { k }), readyChip: ready === null ? null : fillString(S.readyChip, { n: ready }),
+            keyGuilty: k === null ? null : fillString(S.keyGuilty, { k }), bookKeyGuilty: k === null ? null : fillString(S.bookKeyGuilty, { k }), readyChip: ready === null ? null : fillString(S.readyChip, { n: ready }),
             wordsToggle: S.wordsToggle, fitsStamp: S.fitsStamp, deducedStamp: S.deducedStamp, byCount: S.byCount, noneFit: S.noneFit, holdNow: S.holdNow, allFound: S.allFound,
             countTip: S.countTip, readyLive: S.readyLive, guiltyNoun: nouns.guilty, clearNoun: nouns.clear
         },
@@ -1151,13 +1242,15 @@ function triLeaves(a, s, tiles, rule, heldSet, stored = null) {
         let value = D.evalRule(leaf, s, ctx, null);
         const reduced = D.evalRule(leaf, s, ctx, { counting: false });
         const mine = tiles.map((t, i) => [t, i]).filter(([t]) => t.state === 'found' && heldSet.has(t.fact));
+        const listed = term.kind === 'atLeast' || term.kind === 'notAtLeast' ? term.of.map((x) => x.clue) : null;
         const tilesFor = term.kind === 'marked' ? mine.filter(([t]) => clues[t.clue] && clues[t.clue].marked === true).map(([, i]) => i)
-            : mine.filter(([t]) => t.clue === term.clue).map(([, i]) => i);
+            : listed ? mine.filter(([t]) => listed.includes(t.clue)).map(([, i]) => i)
+                : mine.filter(([t]) => t.clue === term.clue).map(([, i]) => i);
         const item = { term, value, byCount: value !== 'U' && value !== reduced, tiles: tilesFor };
         // the Deduced stamp's gold outline (plan 11.8): the leaves the stored call-time byCount names, else the ones counted now
         if (stored) item.deduced = stored.mode === 'stored' && !(term.kind === 'marked' && markedTerms > 1) ? storedCounted(stored.byCount, term) : item.byCount;
         if (value === 'F') {
-            if (term.kind === 'not') item.brokeBy = tilesFor.slice();
+            if (term.kind === 'not' || term.kind === 'notAtLeast') item.brokeBy = tilesFor.slice();
             else if (term.kind === 'has') {
                 const y = (ded.slots || []).find((z) => z.id === clues[term.clue].slot);
                 item.brokeBy = y && y.perSuspect === 'exactlyOne' ? mine.filter(([t]) => t.slot === y.id && t.clue !== term.clue).map(([, i]) => i) : [];
@@ -1168,8 +1261,12 @@ function triLeaves(a, s, tiles, rule, heldSet, stored = null) {
     return out;
 }
 
-/** Whether a stored call-time byCount entry ({ clue, how }) names a strip term: a clue for has/not, a forced mark for marked. */
+/**
+ * Whether a stored call-time byCount entry ({ clue, how }) names a strip term: a clue for has/not, one of the listed clues
+ * for atLeast, a forced mark for marked.
+ */
 function storedCounted(byCount, term) {
+    if (term.kind === 'atLeast' || term.kind === 'notAtLeast') return byCount.some((e) => term.of.some((x) => x.clue === e.clue));
     return byCount.some((e) => (term.kind === 'marked' ? e.how === 'markedForced' : e.clue === term.clue));
 }
 

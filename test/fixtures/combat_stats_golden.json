@@ -916,7 +916,8 @@
    "defaultNpcs": [
     "v_deep_1",
     "v_deep_2",
-    "v_hax",
+    "v_handler",
+    "v_handler_here",
     "v_housekeeper",
     "v_zadok"
    ]
@@ -1062,17 +1063,24 @@
    },
    "defaultNpcs": [
     "beatrix_bow",
+    "beatrix_bow_helped",
     "beatrix_bow_twist",
     "captain",
     "captain_bow",
     "conor_bow",
+    "conor_bow_helped",
     "dev_bow",
+    "dev_bow_helped",
     "handler",
+    "handler_quay",
     "joan_bow",
+    "joan_bow_helped",
     "kit",
     "luis_bow",
+    "luis_bow_helped",
     "s_deep_1",
-    "s_deep_2"
+    "s_deep_2",
+    "ship_watch"
    ]
   },
   "eh04_rlyeh": {
@@ -1886,6 +1894,7 @@
     "ded_l_handler",
     "ded_l_manifest_fed",
     "ded_l_netmender",
+    "ded_l_opening_handler",
     "ded_l_rite_hargreaves",
     "ded_l_rite_menon",
     "ded_l_rite_oduya",
@@ -5775,6 +5784,16 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_art_relics": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_art_relics_dark": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_art_rlyeh": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6321,6 +6340,24 @@
     "ded_b_tomas"
    ]
   },
+  "test_casebook_book": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ok_host",
+    "ok_marlow",
+    "ok_sethi"
+   ]
+  },
+  "test_casebook_tutorial": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ctk_host",
+    "ctk_marlow",
+    "ctk_sethi"
+   ]
+  },
   "test_chat_close": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6853,6 +6890,7 @@
     "t_ded_l_menon",
     "t_ded_l_netmender",
     "t_ded_l_oduya",
+    "t_ded_l_opening_handler",
     "t_ded_l_quayle",
     "t_ded_l_rite_hargreaves",
     "t_ded_l_rite_menon",
@@ -8191,6 +8229,15 @@
    "defaultNpcs": [
     "ep_host",
     "ob_desk"
+   ]
+  },
+  "test_opening_key": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ok_host",
+    "ok_marlow",
+    "ok_sethi"
    ]
   },
   "test_ops_access": {
@@ -9552,6 +9599,68 @@
     "tess"
    ]
   },
+  "test_seen_fight": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "sf_yard_brawler": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 200,
+     "currentHP": 200,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "sf_shed_brawler": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "sf_clerk"
+   ]
+  },
   "test_shared_desk": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -10174,6 +10283,150 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_topic_clues": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "ash": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "bram": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "cole": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "dara": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "eve": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "bram_phone",
+    "office"
+   ]
+  },
   "test_triage_message_globals": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -10234,6 +10487,11 @@
     "kim",
     "sam"
    ]
+  },
+  "test_wifi_keys": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_withhold_note": {
    "fightDifficulty": "story",

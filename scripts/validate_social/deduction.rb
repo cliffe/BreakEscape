@@ -7,7 +7,9 @@ require_relative '../../lib/break_escape/action_condition' unless defined?(Break
 require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
 require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
 require_relative '../../lib/break_escape/declared_grants' unless defined?(BreakEscape::DeclaredGrants)
+require_relative '../../lib/break_escape/topic_clues' unless defined?(BreakEscape::TopicClues) # ink_var_names
 require_relative '../validate_player_roles' unless defined?(PlayerRoleReach)
+require_relative 'topic_clues'
 
 # The deduction board lints (deduction plan §8, §5.10). Called as its own hook beside Exercises.check, before
 # ValidateSocial.check's `social` early return, so DL20 fires on a scenario with a deduction board and no `social`
@@ -84,7 +86,8 @@ module ValidateSocial
       issues.concat(dl6(d)) if shape_ok
       issues.concat(dl7(d))
       # DL8 reads the evaluator, which needs clue counts; a dealt case authors none, and R4 (DL50) is its dealt version
-      issues.concat(dl8(d)) if shape_ok && !BreakEscape::DeductionDealer.role_sets?(d.json)
+      # A topic-clue case is dealt too (TC10 deals it): no authored clue counts for the evaluator
+      issues.concat(dl8(d)) if shape_ok && !BreakEscape::DeductionDealer.role_sets?(d.json) && !ValidateSocial::TopicClues.on?(d.json)
       issues.concat(dl46(d)) if shape_ok
       issues.concat(dl9(d))
       issues.concat(dl10(d))
@@ -121,6 +124,7 @@ module ValidateSocial
       issues.concat(dl47(d))
       issues.concat(dl49(d))
       issues.concat(dl50(d))
+      issues.concat(tc_quest_taken(d))
       issues.concat(dl51(d))
       issues.concat(dl52(d))
       issues.concat(dl53(d))
@@ -129,9 +133,11 @@ module ValidateSocial
       issues.concat(dl56(d))
       issues.concat(dl57(d))
       issues.concat(dl58(d))
+      issues.concat(dl62(d))
       issues.concat(dl59(d))
       issues.concat(dl60(d))
       issues.concat(dl61(d))
+      issues.concat(ValidateSocial::TopicClues.check(d)) # TC1 to TC19; silent without topicClues
       issues
     end
 
@@ -467,6 +473,7 @@ module ValidateSocial
         issues << err("DL1: deduction 'boardView' must be \"icons\" or \"text\"")
       end
       issues << err("DL1: deduction 'countTip' must be true or false") if ded.key?('countTip') && ![true, false].include?(ded['countTip'])
+      issues << err("DL1: deduction 'casebook' must be \"book\"") if ded.key?('casebook') && ded['casebook'] != 'book'
       issues << err("DL1: deduction 'cluePopup' must be true or false") if ded.key?('cluePopup') && ![true, false].include?(ded['cluePopup'])
       issues << err("DL1: deduction 'title' must be a non-empty string") if ded.key?('title') && !text?(ded['title'])
       if ded.key?('verdictNoun')
@@ -521,6 +528,23 @@ module ValidateSocial
         next unless kinds.include?('log_read')
 
         out << err("DL57: quest '#{id}' has a log_read step, but social.trackLogReads is not true; the browser never reports the read, so the step can never be done")
+      end
+    end
+
+    # DL62: the server reads two steps per quest and counts an empty step slot as not done, so a quest with fewer than
+    # two is always refused at the hand-in. A relic quest with no steps is the exception: the server asks for none.
+    def self.dl62(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash)
+
+      quests.each_with_object([]) do |(id, quest), out|
+        next if id.to_s.start_with?('_') || !quest.is_a?(Hash)
+
+        n = Array(quest['steps']).size
+        next if n >= 2 || (n.zero? && quest['relic'] == true)
+
+        out << err("DL62: quest '#{id}' has #{n.zero? ? 'no steps' : 'one step'}; the server needs two, so it could never " \
+                   'be handed in (give it two, or repeat the first)')
       end
     end
 
@@ -638,8 +662,9 @@ module ValidateSocial
       d.clues.each do |id, c|
         issues << err("DL2: clue id '#{id}' must match ^[a-z][a-z0-9_]*$") unless id.match?(CLUE_ID)
         issues << err("DL2: clue '#{id}' names slot '#{c['slot']}', which is not declared") unless d.slot_ids.include?(c['slot'])
-        # A dealt case (roleSets) authors no count: a clue's count would show how many cultists were dealt (DL50, plan 4.6)
-        next if BreakEscape::DeductionDealer.role_sets?(d.json)
+        # A dealt case (roleSets) authors no count: a clue's count would show how many cultists were dealt (DL50, plan 4.6).
+        # A topic-clue case gives counts to key clues only; TC6 checks them.
+        next if BreakEscape::DeductionDealer.role_sets?(d.json) || ValidateSocial::TopicClues.on?(d.json)
 
         issues << err("DL2: clue '#{id}' count must be a whole number of at least 1") unless c['count'].is_a?(Integer) && c['count'] >= 1
       end
@@ -647,6 +672,8 @@ module ValidateSocial
     end
 
     def self.dl3(d)
+      return dl3_topic(d) if ValidateSocial::TopicClues.on?(d.json)
+
       issues = []
       held = Hash.new(0)
       per = Hash.new { |h, k| h[k] = Hash.new(0) }
@@ -682,6 +709,21 @@ module ValidateSocial
       issues
     end
 
+    # DL3 in a topic-clue case: the dealer writes each cell's clue, so a cell names its suspect and its topic (TC4 checks
+    # the topic against the id) and never a clue. Counts and slots per suspect are the tiles (TC3, TC6).
+    def self.dl3_topic(d)
+      d.cells.flat_map do |fact, c|
+        s = c['suspect']
+        out = []
+        out << err("DL3: fact '#{fact}' names suspect '#{s}', which is not a suspect") unless d.suspects.include?(s)
+        out << err("DL3: fact '#{fact}' needs deduction.topic in a topic-clue case") unless c.key?('topic')
+        out << err("DL3: fact '#{fact}' must not author deduction.clue in a topic-clue case; the dealer writes it") if c.key?('clue')
+        subject = d.intel_facts[fact]['subject']
+        out << err("DL3: fact '#{fact}' has subject '#{subject}' but suspect '#{s}': they must match") unless subject == s
+        out
+      end
+    end
+
     def self.dl4(d)
       issues = []
       raw = d.ded['profiles']
@@ -694,7 +736,8 @@ module ValidateSocial
         errors = EVAL.validate_rule(p['rule'], d.clues.keys)
         errors.each { |e| issues << err("DL4: profile '#{p['id']}' #{e}") }
         next unless errors.empty?
-        next if BreakEscape::DeductionDealer.role_sets?(d.json) # satisfiability reads clue counts; a dealt case has none
+        # satisfiability reads clue counts; a dealt case has none (TC10 deals a topic-clue case instead)
+        next if BreakEscape::DeductionDealer.role_sets?(d.json) || ValidateSocial::TopicClues.on?(d.json)
 
         sat = EVAL.profile_satisfiable(p, d.ded, d.intel_facts)
         issues << warn_("DL4: profile '#{p['id']}' can be true for nobody: #{sat['reason']}") unless sat['ok']
@@ -722,7 +765,7 @@ module ValidateSocial
         issues << err("DL11: verdicts.knockouts is #{ko_mode.inspect}: use \"verdict\" (the default) or \"fight\"")
       end
       issues << warn_('DL11: note: verdicts.knockouts has no effect on a quests case (a knockout there only ends a fight)') if quests && KNOCKOUTS.include?(ko_mode)
-      search_body = d.ded.dig('accusation', 'searchBody')
+      search_body = d.hash_at('accusation')['searchBody']
       if search_body == true && !quests
         issues << err('DL11: accusation.searchBody needs a quests case: only an accusation fight leaves a body to search')
       elsif search_body == true && attacks_off
@@ -923,6 +966,7 @@ module ValidateSocial
       end
     end
 
+    # Term := has | not has | atLeast | not atLeast | markedAtLeast.
     # Rule := Term | {all: [Term | {any: [Term | AllOfTerms]}]} | {any: [Term | AllOfTerms]}   (plan 2.2)
     def self.drawable_rule?(rule)
       return false unless rule.is_a?(Hash) && rule.size == 1
@@ -951,10 +995,21 @@ module ValidateSocial
 
       case r.keys.first
       when 'has' then r['has'].is_a?(String)
-      when 'not' then r['not'].is_a?(Hash) && r['not'].size == 1 && r['not']['has'].is_a?(String)
+      when 'not' then negatable?(r['not'])
       when 'markedAtLeast' then r['markedAtLeast'].is_a?(Integer)
+      when 'atLeast' then at_least?(r['atLeast'])
       else false
       end
+    end
+
+    def self.negatable?(r)
+      return false unless r.is_a?(Hash) && r.size == 1
+
+      r.key?('atLeast') ? at_least?(r['atLeast']) : r['has'].is_a?(String)
+    end
+
+    def self.at_least?(v)
+      v.is_a?(Hash) && v['n'].is_a?(Integer) && v['n'] >= 1 && list?(v['of']) { |c| c.is_a?(String) }
     end
 
     def self.rule_terms(rule, &block)
@@ -1123,7 +1178,7 @@ module ValidateSocial
       d.suspects.each { |s| server.push("deduction_verdict_#{s}", "deduction_outcome_#{s}") }
       d.hash_at('favours').each_key { |s| server << "deduction_favour_#{s}" }
       each_hash(d.ded) { |h| server << h['key'] if h['type'] == 'set_global' && h['key'].is_a?(String) }
-      fg = d.ded.dig('accusation', 'finaleGlobals')
+      fg = d.hash_at('accusation')['finaleGlobals']
       fg.each_key { |k| server << k.to_s } if fg.is_a?(Hash)
       (server.uniq - ['mission_failed']).to_set
     end
@@ -1540,7 +1595,9 @@ module ValidateSocial
       favours = d.hash_at('favours')
       d.cells.each do |f, cell|
         routes = Array(cell['routes']).grep(Hash)
-        ok = server_earned(d).include?(f) || (d.favour_cells? && favours.key?(cell['suspect'])) || routes.any? { |r| route_resolves?(d, f, r, grants) }
+        ok = server_earned(d).include?(f) || (d.favour_cells? && favours.key?(cell['suspect'])) ||
+             routes.any? { |r| route_resolves?(d, f, r, grants) || ValidateSocial::TopicClues.engine_route?(d, f, r) } ||
+             ValidateSocial::TopicClues.breakin_cell?(d, f)
         issues << err("DL30: cell '#{f}' has no route the server can earn or check: declare its route in deduction.routes, or award it by revealsFacts") unless ok
         grants.select { |_, _, g| g == f }.each do |via, id, _|
           next if routes.any? { |r| r['via'] == via && r['id'] == id }
@@ -2343,11 +2400,19 @@ module ValidateSocial
         quests.each_key { |s| globals.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
         # B2: a cultist's hand-in and a lost fight
         quests.each_key { |s| globals.push("pq_#{s}_helped", "pq_#{s}_lost") }
+        # Relic quests (RelicQuests.wants_global_names_in): the wanted relic's clue id, written by deduction/quest_ask
+        if config.dig('topicClues', 'relics').is_a?(Hash)
+          Array(config['suspects']).grep(String).uniq.each do |s|
+            globals.push("pq_#{s}_wants", "pq_#{s}_taken", "pq_#{s}_ready") if quests[s].is_a?(Hash) && quests[s]['relic'] == true
+          end
+        end
       end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
       # EH1 revolver (DeductionAccusation.shot_rounds_global): the rounds count, written only by the shot route
       rounds = config['shot'].is_a?(Hash) ? config['shot']['roundsGlobal'] : nil
       globals << rounds if rounds.is_a?(String) && rounds.match?(/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/)
+      # Clues by topic (plan B 5.7): the engine-set ink values (DeductionCase.deduction_global_names_in's twin)
+      globals.concat(BreakEscape::TopicClues.ink_var_names(json))
       tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
       solved = config['stakes'].is_a?(Hash) ? config['stakes']['solvedTask'] : nil
       tasks << solved if text?(solved)
@@ -3162,8 +3227,8 @@ module ValidateSocial
     def self.dl46(d, table = PICK_BASELINE)
       return [] unless start_lockpick?(d)
       # A dealt case authors no clue counts, so the evaluator cannot grade it from the base clues; R4 (DL50) is its version,
-      # and its cells stay behind quest steps rather than key locks (PQ 7b).
-      return [] if BreakEscape::DeductionDealer.role_sets?(d.json)
+      # and its cells stay behind quest steps rather than key locks (PQ 7b). A topic-clue case is dealt the same way.
+      return [] if BreakEscape::DeductionDealer.role_sets?(d.json) || ValidateSocial::TopicClues.on?(d.json)
 
       base, listed = baseline_of(d, table)
       got = pick_verdicts(d)
@@ -4248,8 +4313,13 @@ module ValidateSocial
       issues = []
       d.cells.each do |f, cell|
         # an award the server earns itself (an item's revealsFacts, a flagRewards grant, a feed post) is a route too
-        issues << err("DL18: fact '#{f}' has no route") if d.routes_of(f).empty? && !server_earned(d).include?(f)
-        Array(cell['routes']).grep(Hash).each { |r| issues.concat(dl18_route(d, f, r)) }
+        no_route = d.routes_of(f).empty? && !server_earned(d).include?(f) && !ValidateSocial::TopicClues.breakin_cell?(d, f)
+        issues << err("DL18: fact '#{f}' has no route") if no_route
+        Array(cell['routes']).grep(Hash).each do |r|
+          next if ValidateSocial::TopicClues.engine_route?(d, f, r) # a reader or an objectTexts object (TC14, TO rules)
+
+          issues.concat(dl18_route(d, f, r))
+        end
       end
       client_grants(d).each do |via, id, f|
         next if Array(d.cells[f]['routes']).grep(Hash).any? { |r| r['via'] == via && r['id'] == id }
@@ -4266,7 +4336,14 @@ module ValidateSocial
 
       source = route_source(d, via, id)
       return [err("DL18: fact '#{fact}' lists route #{via} '#{id}', which does not exist")] unless source
-      return [err("DL18: fact '#{fact}' lists route #{via} '#{id}', which grants nothing of the kind")] unless route_grants?(d, fact, via, source)
+      unless route_grants?(d, fact, via, source)
+        if via == 'object' && ValidateSocial::TopicClues.breakin_cell?(d, fact) &&
+           d.ded['topicClues']['breakIns'].any? { |s, b| fact.start_with?("tc_#{s}_") && b.is_a?(Hash) && b['object'] == id }
+          return [err("DL18: fact '#{fact}' lists route object '#{id}': a break-in cell needs no route to its break-in object: " \
+                      'POST deduction/breakin earns it, and the casebook uses breakIns.name')]
+        end
+        return [err("DL18: fact '#{fact}' lists route #{via} '#{id}', which grants nothing of the kind")]
+      end
       return [err("DL18: route #{via} '#{id}' of fact '#{fact}' has no place")] if PLACED_VIAS.include?(via) && !text?(route['place'])
       return [] if via != 'npc' || text?(route['place']) || text?(d.people.dig(id, 'name'))
 
@@ -4302,6 +4379,9 @@ module ValidateSocial
     end
 
     def self.dl5(d)
+      # a topic-clue case's solution is the dealer's, authored {} (TC2); TC10 checks the deal matches the profiles
+      return [] if ValidateSocial::TopicClues.on?(d.json)
+
       t = truth(d)
       return [] unless t
 
@@ -5044,12 +5124,16 @@ module ValidateSocial
       end
     end
 
-    # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise
-    # its row never shows), and the case needs explicit `tiers` (ascending, first at 0) for the Below now line.
-    def self.dl50_quest_page(d)
+    # A topic-clue case's Quests page (DL50 above runs only for dealt roles). A relic quest is skipped: the server writes
+    # its pq_<id>_taken.
+    def self.tc_quest_taken(d)
       quests = d.ded['quests']
-      return [] unless quests.is_a?(Hash) && !quests.empty?
+      return [] unless d.ded['topicClues'].is_a?(Hash) && !d.ded.key?('roleSets') && quests.is_a?(Hash)
 
+      quest_taken(d, quests.reject { |_, v| v.is_a?(Hash) && v['relic'] == true })
+    end
+
+    def self.quest_taken(d, quests)
       issues = []
       all_texts = ink_texts(d).join("\n")
       globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
@@ -5064,6 +5148,16 @@ module ValidateSocial
         where = giver ? "#{q}'s own ink" : 'ink'
         issues << err("DL50: #{where} does not set #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/)
       end
+      issues
+    end
+
+    # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise
+    # its row never shows), and the case needs explicit `tiers` (ascending, first at 0) for the Below now line.
+    def self.dl50_quest_page(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash) && !quests.empty?
+
+      issues = quest_taken(d, quests)
       tiers = d.ded['tiers']
       if !tiers.is_a?(Array) || tiers.empty?
         issues << err('DL50: a quests case needs social.deduction.tiers ([{at, label}], ascending, first at 0) for the Below now line')
@@ -5082,7 +5176,7 @@ module ValidateSocial
     # DL52 (PQ S7a): the finale config under `accusation`. `finaleGlobals` values are known kinds; every `onGoBelow` list
     # holds only the allowed action types, a `set_global` carries no condition (its value comes from `finaleGlobals`), a
     # `lose_ally` carries no `text` (a replay would speak it twice), and `byTier` names real tiers.
-    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids].freeze
+    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids rite_stopped].freeze
     GO_BELOW_TYPES = %w[unlock_door set_global lose_ally reveal_hostiles hint lighting_dip complete_task].freeze
     FINALE_ROLE_KEYS = %w[riteMembers altarObjects].freeze
     CREDIT_MEMBER_KEYS = %w[beaten wronged handed_cultist helped_innocent standing standing_downed untouched errand_open].freeze

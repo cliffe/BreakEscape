@@ -48,9 +48,10 @@ module BreakEscape
     # OPS_LOG_ROWS_PLAN.md section 10, check 2: no scenario outside test_ops_* and the demo_ops_* showcases
     # declares logSources, so no existing scenario gains a row, a state key or an answer field.
     # test_tide_deep needs its logSources: the door log is where its case evidence is read (trackLogReads).
+    # test_topic_clues too: its door log and camera stills are where clues are read (topicClues.readers).
     test 'no scenario outside test_ops_* and demo_ops_* declares logSources' do
       root = File.expand_path('../../../scenarios', __dir__)
-      allowed = %w[test_ops_ demo_ops_ showcase_deduction_kit eh_lodge test_mistakes_cost_info test_body_search test_pq_deal test_pq_quests test_feed_read_quest test_pq_finale test_pq_finale_wrongko test_pq_network test_s8_engine_fixes test_phone_form_resume test_vish_keys test_eh_deduce test_tide_deep test_quest_doom]
+      allowed = %w[test_ops_ demo_ops_ showcase_deduction_kit eh_lodge test_mistakes_cost_info test_body_search test_pq_deal test_pq_quests test_feed_read_quest test_pq_finale test_pq_finale_wrongko test_pq_network test_s8_engine_fixes test_phone_form_resume test_vish_keys test_eh_deduce test_tide_deep test_quest_doom test_topic_clues]
       files = Dir.glob(File.join(root, '*', '**', '*.json{,.erb}')).reject { |f| allowed.any? { |a| File.basename(File.dirname(f)).start_with?(a) } }
       files = files.reject { |f| allowed.any? { |a| f.sub("#{root}/", '').start_with?(a) } }
       assert_operator files.size, :>, 50, 'the scan finds the scenarios'

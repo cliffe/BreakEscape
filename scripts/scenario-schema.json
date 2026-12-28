@@ -162,6 +162,134 @@
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."
     },
+    "tutorial": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Extra tutorial steps for this scenario (systems/tutorial-casebook.js). Left out, the tutorial is the usual controls only.",
+      "properties": {
+        "casebook": {
+          "description": "Steps before the controls, each done by doing it: open the casebook, read the key, open the laptop, open OSINT, find a clue, then the casebook open on the person's row, where the strip says what solid and pencil marks and Fits mean; closing the casebook ends the steps. Steps already done are left out. true for the default words, or an object. Steps done early (an opening chat that shows the casebook and its key) count. Players who settled the controls tutorial before are asked about these steps alone, once a game. README_scenario_design.md, Tutorial casebook steps.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": { "type": "boolean", "description": "false turns the steps off." },
+                "clueFacts": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "social.intelFacts ids whose find completes the clue step (held as se_intel_<id>). Required (the validator gives an error without it): the page cannot see facts the player has not earned, so it cannot pick one."
+                },
+                "culprit": { "type": "string", "description": "The word put in place of {culprit} in the step lines. Default 'cultist'." },
+                "prompt": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The prompt shown to a player who settled the controls tutorial before.",
+                  "properties": {
+                    "title": { "type": "string" },
+                    "text": { "type": "string" },
+                    "yes": { "type": "string" },
+                    "no": { "type": "string" }
+                  }
+                },
+                "steps": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "Words per step: title, text (the point), objective (desktop), objectiveTouch, objectiveCompact (the phone layout), objectiveCovered (the laptop is over the casebook button), textOpen and objectiveOpen (review, while the casebook shows the clue). Each left out keeps its default.",
+                  "properties": {
+                    "open": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "key": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "laptop": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "osint": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "lookup": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              },
+                    "review": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": { "type": "string" },
+                  "text": { "type": "string" },
+                  "objective": { "type": "string" },
+                  "objectiveTouch": { "type": "string" },
+                  "objectiveCompact": { "type": "string" },
+                  "objectiveCovered": { "type": "string" },
+                  "textOpen": { "type": "string" },
+                  "objectiveOpen": { "type": "string" }
+                }
+              }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
     "creditsTheme": {
       "type": "string",
       "enum": ["safetynet", "cyber"],
@@ -470,6 +598,7 @@
           },
           "showCardHolder": {"type": "boolean", "default": false, "description": "Whether a badge row opened by a copied card names the card's holder."},
           "markOwnRows": {"type": "boolean", "default": false, "description": "Whether the reader marks a sign-in row the player's own attempt wrote as theirs (a YOU tag); flagging one costs nothing."},
+          "noteLabel": {"type": "string", "maxLength": 20, "default": "Seen", "description": "The heading of the note column, shown only when a row of this log carries a note."},
           "maxRows": {"type": "integer", "minimum": 10, "maximum": 150, "default": 50, "description": "This source's cap on stored play rows. The sum over all sources is at most 300 (the validator checks it)."},
           "seedRows": {
             "type": "array",
@@ -487,7 +616,8 @@
                 "as": {"type": "string", "maxLength": 40, "description": "An NPC id (at most 40 characters) or, for a signin_* event, a plain username of at most 32 (the validator checks that)."},
                 "where": {"type": "object", "required": ["kind", "id"], "additionalProperties": false, "properties": {"kind": {"type": "string"}, "id": {"type": "string"}}},
                 "result": {"type": "string", "pattern": "^[a-z]{2,16}$"},
-                "detail": {"x-id-map": false, "type": "object", "maxProperties": 4, "description": "Under the event's own detail rules."}
+                "detail": {"x-id-map": false, "type": "object", "maxProperties": 4, "description": "Under the event's own detail rules."},
+                "note": {"type": "string", "minLength": 1, "maxLength": 40, "description": "Plain words shown in the log's note column (headed by the source's noteLabel). A topic-clue reader row puts {words} here. The column appears only when some row has a note."}
               }
             }
           },
@@ -527,7 +657,7 @@
           "wifi": {
             "type": "object",
             "description": "Slice 9.3b (Wi-Fi, 5.3): an in-game SSID and pre-shared key for this network. Never sent in the bootstrap. psk absent means an open network. An access point object (wifiAp) joins it in the key minigame.",
-            "properties": { "ssid": { "type": "string", "minLength": 1 }, "psk": { "type": "string" }, "_comment": { "type": "string" } },
+            "properties": { "ssid": { "type": "string", "minLength": 1 }, "psk": { "type": "string" }, "toldWhen": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Found Wi-Fi keys: a global the scenario sets when an NPC tells the player this key in a chat, call or message. Once it is true, the key is listed in the capture log and on the Join screen (GET /capture_secrets wifiKeys). Optional: a key written in a note needs nothing here." }, "toldBy": { "type": "string", "minLength": 1, "maxLength": 60, "description": "With toldWhen: the label shown for where the key was found, such as the NPC's name. Default \"Told in a chat\"." }, "_comment": { "type": "string" } },
             "required": ["ssid"],
             "additionalProperties": false,
             "patternProperties": { "^_": {} }
@@ -1955,6 +2085,16 @@
         },
         "strings": {
           "$ref": "#/definitions/doomStrings"
+        },
+        "witness": {
+          "type": "object",
+          "description": "Seen fight (opt-in): a fight that starts, or a shot outside a fight, that a bystander really sees adds the named doom source once per fight or shot (DB23). source must be a declared source with a repeat cap that nothing else fires; line is shown the first time the server applies it, once per game.",
+          "required": ["source", "line"],
+          "properties": {
+            "source": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"},
+            "line": {"type": "string", "minLength": 1, "maxLength": 80}
+          },
+          "additionalProperties": false
         }
       }
     },
@@ -2430,6 +2570,11 @@
           "type": "string",
           "description": "Default \"{threshold}\"."
         },
+        "markAhead": {
+          "type": "object",
+          "additionalProperties": {"type": "string", "minLength": 1},
+          "description": "Topic-clue cases: threshold id -> the line shown while that mark is ahead, saying what it does (\"At 100% the final call opens early.\"). Without one only the number shows. The mark's own label shows once it is reached."
+        },
         "cardNext": {
           "type": "string",
           "description": "Default \"Next: {threshold} at {at}\"."
@@ -2834,11 +2979,12 @@
     },
     "socialDeductionCell": {
       "type": "object",
-      "description": "A deduction cell on an intel fact (deduction plan 4.2).",
-      "required": ["suspect", "clue", "routes"],
+      "description": "A deduction cell on an intel fact (deduction plan 4.2). An authored case needs clue (DL3). A topic-clue case (social.deduction.topicClues) needs topic and no clue: the server deals the clue at game creation (TC4).",
+      "required": ["suspect", "routes"],
       "properties": {
         "suspect": {"type": "string"},
         "clue": {"type": "string"},
+        "topic": {"type": "string", "enum": ["location", "interests", "belongings"], "description": "Topic-clue cases only: the slot this cell belongs to. The cell id is tc_<suspect>_<topic>_<index> (TC4)."},
         "routes": {
           "type": "array",
           "items": {
@@ -3065,6 +3211,7 @@
               "unlockFact": {"type": "string"},
               "room": {"type": "string"},
               "item": {"type": "string"},
+              "relic": {"type": "boolean", "description": "Relic quests (README_scenario_design.md 'Relic quests'): true makes this a suspect's relic quest in a topicClues case. The person asks for the relic of their errand-cell interest (ink tag #quest_ask, server global pq_<s>_wants) and the server picks the held relic at the hand-in. No item; steps are optional. Server-only. Checked by RQ1 to RQ5 (scripts/validate_social/relics.rb)."},
               "handOver": {"type": "string", "minLength": 1, "maxLength": 80, "description": "Optional, only with item. The hand-over popup's question in natural words, e.g. \"Give Mei Lin her phone back?\" or \"Give Tomasz the tide table?\": the name the player uses for them and the item with its article. It fills <give> in roleSets.rules.questConfirm (the vouch heading is <give>); without it <give> reads \"Give <item> to <name>?\". Plain popup text, not voiced. Public."},
               "steps": {
                 "type": "array",
@@ -3116,8 +3263,7 @@
             "bossFraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
             "staffCool": {"type": "integer", "minimum": -100, "maximum": 0},
             "calmTargets": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "uniqueItems": true, "description": "NPC ids a tap shoots while they are calm (each needs an authored behavior.hostile block, or the server refuses it). Optional, default none: any other calm person is talked to. Browser only; the server cannot see calm, so its target check is unchanged."},
-            "warnGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$", "description": "A bool global the browser sets true once per game, on the first of role pick, finding the revolver or first draw; the scenario hangs the handler's gun warning on its change."},
-            "accuses": {"type": "string", "enum": ["target"], "description": "Optional. \"target\": a shot accuses only its target (no room members), and a new accusation needs the player in the suspect's server-known room (else not_here, nothing spent). Absent: every calm member in the room is accused, as in the lodge."}
+            "warnGlobal": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$", "description": "A bool global the browser sets true once per game, on the first of role pick, finding the revolver or first draw; the scenario hangs the handler's gun warning on its change."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -3152,12 +3298,14 @@
         "skin": {"type": "string", "enum": ["paper", "safetynet"], "description": "Colour skin of the board. \"paper\" or absent: the aged-paper look (Eldritch Hacker). \"safetynet\": the spy UI theme's dark kit (for SAFETYNET missions). Text board only for now."},
         "boardView": {"type": "string", "enum": ["icons", "text"], "description": "Which board the player sees. \"icons\": the icon board (every clue and slot needs an icon); \"text\": the text board. Absent means \"text\" until the default flips"},
         "cluePopup": {"type": "boolean", "description": "Opt in to the clue achievement popup (ui/clue-popup.js): a card with the NPC headshot, the clue title and 'n/of clues from <NPC>' with a pip per slot, that flies into the casebook button, in place of the 'Noted' toast for this case's clues (while the popup runs; a favour's batch toast is skipped too). Absent means false"},
+        "casebook": {"type": "string", "enum": ["book"], "description": "Icon board appearance only: \"book\" draws the casebook as an open book (ledger of suspects and the key on the left page; the open person, counts or quests on the right; one page with tabs on a phone), with a hover/tap text for every clue saying where it came from. Absent means today's board. No scoring or rule change"},
         "countTip": {"type": "boolean", "description": "Icon board: the one-time count tip when a row becomes full while a pip is still empty. Absent means true in the icon view; ignored in the text view"},
         "cultists": {"type": "object", "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 0}}, "patternProperties": {"^_": {}}, "additionalProperties": false, "description": "Dealt case (personal-quests plan 2.1): the range the server draws the cultist count from at game creation. Public by design; the draw never is. Needs roleSets and maxRangeProven covering it."},
         "gate": {"type": "integer", "minimum": 0, "description": "Dealt case: innocent member hand-ins needed for the seal. Fixed per scenario range, never per deal; innocents at the range maximum must be at least gate + 1 (R12)."},
         "tiers": {"type": "array", "items": {"type": "object", "required": ["at", "label"], "properties": {"at": {"type": "integer", "minimum": 0}, "label": {"type": "string"}, "below": {"type": "string", "minLength": 1}}, "additionalProperties": false}, "description": "Quests case (personal-quests S6b): the named tide tiers the casebook's Below now line reads, ascending by `at`, the first at 0. `below` is the rite card's sentence for that tier. Public and role-neutral."},
         "gates": {"type": "object", "x-id-map": true, "propertyNames": {"pattern": "^[0-9]+$"}, "additionalProperties": {"type": "integer", "minimum": 0}, "description": "Dealt case: a range-specific gate keyed by the range maximum (\"3\": 1). Chosen by the range, not the draw."},
         "roleSets": {"type": "object", "x-free-data": true, "x-serverOnly": true, "properties": {"hearsay": {"type": "array", "x-free-data": true, "items": {"type": "object", "x-free-data": true, "properties": {"said": {"type": "object", "description": "Optional: what the source said, short, for each stance. The dealer writes the dealt one to the intel fact's hearsay.said, shown on the casebook tile. Both at most 60 characters and different.", "required": ["mark", "clean"], "properties": {"mark": {"type": "string"}, "clean": {"type": "string"}}, "additionalProperties": false}}}}}, "description": "Dealt case (personal-quests plan 3.3), withheld from the browser: cells (member to slot to intelFact id), questOnly, rules (marksPerCultist, maxGeneralMarks, herrings, hearsayTrue, maxRangeProven, circleAt, clearAt, stepsPerMember, cellsPerMember, cultistPool, handInCap), tide, handInCap, cultistPool, fixtures, templates, cleanFor, dealVars, documents, hearsay, requiredLocks, openingCells. Read by lib/break_escape/deduction_dealer.rb; checked by validator rule DL50 (R1 to R12). Each member's steps and effects are derived from social.deduction.quests. The suspect pool is social.deduction.suspects; rules.cultistPool (a list of ids) widens who can be dealt guilty."},
+        "topicClues": {"type": "object", "x-free-data": true, "x-serverOnly": true, "description": "Topic-clue case (clue engine plan A, README_scenario_design.md 'Topic clues'), withheld from the browser: the server deals each suspect's clues per topic at game creation, answers questions (innocents truthfully, cultists with a clue nobody holds) and serves only a fresh public slice (topicClues in the deduction view: tiles, openers, breakIns name/object/used, storyMarks, asked, askCap/askCount, askCost, chat). Turns the mode on; without it nothing changes. Read by lib/break_escape/topic_clues.rb; checked by validator rules TC1 to TC25 (scripts/validate_social/topic_clues.rb). Not with roleSets or guiltyCount; the cultist range comes from topicClues.cultists (else deduction.cultists, else 1 to 3).", "properties": {"cultists": {"type": "object", "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 1}, "max": {"type": "integer", "minimum": 1}}, "additionalProperties": false, "description": "{min, max}: the range the server draws the cultist count from at game creation, each count equally likely, max at most the number of suspects. Absent: deduction.cultists, else 1 to 3. Server-only like the rest of topicClues; the mission's own text decides what the player is told."}, "tiles": {"type": "object", "x-free-data": true, "description": "Cells per suspect per topic: {location, interests, belongings}, each 1 to 3. Eldritch Hacker: 1, 2, 2 (TC3). Every slot should carry an icon: the casebook uses it as the topic picture."}, "clues": {"type": "object", "x-free-data": true, "description": "Clue id -> {text, said, x?, saidSelf?, hidden?}, one entry for every deduction.clues id (TC5). text: the casebook sentence, subject-free, at most 60 characters. said: the one short spoken answer, subject-free, at most 60, no { placeholders; used when the speaker has no chat.frames. x: the short thing alone (\"the old hymns\"), at most 40, no {; needed on every clue once any chat.frames exist (the server puts it into a frame). saidSelf: optional first-person form of said. hidden: true keeps the clue out of every reader's cells and the opening cell (kept out of sight, e.g. a pendant under a collar); it is never marked in the public view."}, "readers": {"type": "object", "x-free-data": true, "description": "Log source id -> {topic, index, place, row, rowVars?, words, notSeen}: a log that lists every suspect's cell at (topic, index). words names every clue of the topic: a string (shown in these words, at most 40) or null (could not be seen: the row shows notSeen) (TC13 to TC15)."}, "opening": {"type": "object", "x-free-data": true, "description": "{cell, place}: the free first clue, an interests cell, earned at game creation (TC8)."}, "openers": {"type": "object", "x-free-data": true, "description": "Suspect -> [intel fact ids]: holding any one lets the player ask that suspect. Every suspect (TC9)."}, "storyMarks": {"type": "object", "x-free-data": true, "description": "Suspect -> intel fact id: the suspect's one cyber security act, never a cell, never in a profile."}, "breakIns": {"type": "object", "x-free-data": true, "description": "Suspect -> {object, name}: the one bag, locker or computer where the player picks a topic. name is the origin place, at most 60 (TC12, TC17)."}, "contacts": {"type": "object", "x-free-data": true, "description": "Suspect -> {phone?: phone NPC id, email?: correspondent id}: other channels for asking (TC9). Asking by email is not built yet."}, "places": {"type": "object", "x-free-data": true, "description": "Room id -> words (at most 60) for clue origins; falls back to the room's door_sign."}, "askCost": {"type": "object", "x-free-data": true, "description": "{doomSource}: threat per new answer, a doom.sources id (TC11). At least one of askCost and askCap."}, "askCap": {"type": "object", "x-free-data": true, "description": "{perSpeaker}: at most this many new answers from each speaker (TC11)."}, "breakInCost": {"type": "object", "x-free-data": true, "description": "{doomSource}: threat per break-in. Absent: free."}, "chat": {"type": "object", "x-free-data": true, "description": "Chat menu settings. questions: {topic: {other: \"Where was {name} last night?\", self: \"Where were you last night?\"}}; {name} is allowed only here (choice labels are never voiced); sent to the browser as topicClues.chat. frames (optional, server-only, never in the public view): {speaker: {topic: {other: [frames], self: [frames]}}}, one-sentence answer frames holding {x} once and optionally {name}, {she}, {her} (other only). With frames the server composes the answer from a frame and the clue's x and stores it at the first ask, so a replay reads the same; without them said is used."}, "objectTexts": {"type": "object", "x-free-data": true, "description": "Object id -> {cell, field?, place?, inSight?, texts}: a thing in a room that shows one dealt clue (a coat on a rail, a device screen, a shelf). cell: the tc_<suspect>_<topic>_<index> cell it shows. texts: clue id -> what the object shows, one for every clue of that topic, all of one form and similar length, naming no suspect (at most 160). At deal the server writes the dealt clue's text into the object's field (default text), as roleSets.texts does, and wires the look: looking earns the cell as certain, origin found, with place (at most 60) or the room's words. The object's id, name and authored field must name no clue of the topic: they ship before the look. inSight: true marks an object anyone can see (a coat on a rail): its cell counts as in sight, so the dealer never deals a hidden clue there and texts may leave hidden clues out; absent or false, the object is out of sight (a locked bag). A locked object gives nothing until it is open; an object with contents is refused, put the note inside (TO1 to TO7, lib/break_escape/topic_object_texts.rb)."}, "postTexts": {"type": "object", "x-free-data": true, "description": "Osint block id -> {texts: {clue: string}} or {words: {clue: string}} (exactly one): a post or page block that shows one dealt clue. Read by lib/break_escape/topic_clues.rb."}, "rules": {"type": "object", "x-free-data": true, "description": "{lieMargin, maxShuffles}. Ordinary (no count) clues are dealt from their topic's pool with repeats between people, never twice to one person, and at least one kind per pool is always left undealt for lies (TC6). maxShuffles default 2000."}, "relics": {"type": "object", "x-free-data": true, "description": "Relic quests: interests clue id -> {name, items}. One entry for every interests clue (RQ1). name: how the request and the casebook say the relic, 1 to 60 characters, plain words. items: the relic's item id, one per interest (the deal orders each person's interests so that no two people want the same relic). Each id is placed once, inside a room container or on a display (RQ2). Server-only; never in the public view."}, "relicIndex": {"type": "integer", "minimum": 0, "description": "Relic quests: the interests cell index a relic quest names and the hand-in earns (tc_<s>_interests_<relicIndex>, which needs the favour route). Default 1; 0 is the case-pack cell."}, "score": {"type": "object", "required": ["verdicts", "allCultists", "ending"], "additionalProperties": false, "description": "End-of-case scoring (README_scenario_design.md 'Scoring and the early catch'). Needs deduction.quests. The named tasks are ticked only by the server, at the mission's end. The mission scores exactly the five verdict tasks and the two aims holding allCultists and ending; everything else is \"scored\": false (TC25). Server-only.", "properties": {"verdicts": {"type": "object", "x-free-data": true, "description": "Suspect id -> task id, one for each of the five suspects. 14 points each."}, "allCultists": {"type": "string", "description": "Task id, alone in a scored aim: every cultist stopped, none helped, no innocent stopped. 15 points."}, "ending": {"type": "string", "description": "Task id, alone in a scored aim: the good ending. 15 points."}, "wonGrades": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Optional: the accusation.grades ids that count as the good ending. Absent: any finale that was not fed."}, "lostIfNoneStopped": {"type": "boolean", "description": "Optional: with no cultist beaten the ending is a lost one, whatever its grade."}}}, "earlyCatch": {"type": "object", "required": ["doomSource"], "additionalProperties": false, "description": "When a cultist is beaten in a fight that opened on found clues proving them, the doom source applies, once per suspect. Server-only. TC25.", "properties": {"doomSource": {"type": "string", "description": "A doom.sources id with a negative amount."}}}, "dealt": {"type": "object", "x-free-data": true, "description": "Server-written at game creation. Never authored (TC2)."}}},
         "favourGrants": {"type": "string", "enum": ["cells", "reward"], "description": "What a favour pays. \"cells\" (absent: the default) earns the suspect's cells as well as the reward; \"reward\" pays only the favour's own reward and backfire, and unlockFact may then be left out (the favour is offered once the suspect is met)"},
         "countsView": {"type": "string", "enum": ["grid", "list"], "description": "Clue counts view: \"grid\" is pips and found names only; \"list\" is the sentence view (opt-in, names whose clue is hidden). Absent means \"grid\""},
         "strings": {
@@ -3186,7 +3334,10 @@
             "shotWitnesses": {"type": "string", "minLength": 1},
             "debriefNamedByFight": {"type": "string", "minLength": 1},
             "makeCall": {"type": "string", "minLength": 1, "description": "The button that opens the call"},
+            "makeCallAsk": {"type": "string", "minLength": 1, "description": "Topic-clue cases: the question before a final call that has no way back"},
             "confirmCall": {"type": "string", "minLength": 1, "description": "The button that confirms the call"},
+            "goBelowNote": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Personal quests: a small line on the rite screen's GO BELOW button, for a case whose finale has no fight after it (e.g. This ends the case.). Absent: no line."},
+            "callWaiting": {"type": "string", "minLength": 1, "maxLength": 200, "description": "A case that ends by going below (personal quests): the line the casebook shows in place of Make the call until a finale trigger stands. Say what the player still has to do, never a count (default: Not yet. The call is made here once everyone in on it has been unmasked.)"},
             "clueAlreadyHeld": {"type": "string", "minLength": 1, "description": "The line an examine panel adds when the clicked object's clues are already held"},
             "routeHeld": {"type": "string", "minLength": 1, "description": "The examine line of a route object once every intel fact it offers is held (default: Nothing here you don't already have.)"},
             "routeFaded": {"type": "string", "minLength": 1, "description": "The examine line of a route object whose every missing intel cell was destroyed by a tamper (default: The trace here has been destroyed.)"},
@@ -3223,7 +3374,54 @@
             "searching": {"type": "string", "minLength": 1, "description": "accusation.searchBody: shown while the search waits for the server; <name>"},
             "searchNothing": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a search that found no clue; <name>"},
             "searchPockets": {"type": "string", "minLength": 1, "description": "accusation.searchBody: before the clue cards of a search made on the way out; <name>"},
+            "bookCertain": {"type": "string", "minLength": 1, "description": "Casebook book: the lead word of a found clue's text"},
+            "bookHearsay": {"type": "string", "minLength": 1, "description": "Casebook book: the lead word of a heard clue's text"},
+            "bookTabAll": {"type": "string", "minLength": 1, "description": "Casebook book: the phone tab for the ledger of everyone"},
+            "bookTabKey": {"type": "string", "minLength": 1, "description": "Casebook book: the key tab"},
+            "bookTabQuests": {"type": "string", "minLength": 1, "description": "Casebook book: the quests tab"},
+            "bookTabPerson": {"type": "string", "minLength": 1, "description": "Casebook book: the open person tab"},
+            "bookTabCounts": {"type": "string", "minLength": 1, "description": "Casebook book: the clue counts tab"},
+            "bookNotYet": {"type": "string", "minLength": 1, "description": "Casebook book: an empty clue on the person page; <topic>"},
+            "bookNotYetHow": {"type": "string", "minLength": 1, "description": "Casebook book: the line under an empty clue"},
+            "bookCluesOf": {"type": "string", "minLength": 1, "description": "Casebook book: the clue count; <found>, <total>"},
+            "bookCopies": {"type": "string", "minLength": 1, "description": "Casebook book: copies of a key clue in play; <n>"},
+            "bookInk": {"type": "string", "minLength": 1, "description": "Casebook book: the ink legend"},
+            "bookPencil": {"type": "string", "minLength": 1, "description": "Casebook book: the pencil legend"},
+            "bookKeyIntro": {"type": "string", "minLength": 1, "description": "Casebook book: the line under the key heading"},
+            "bookNoCopies": {"type": "string", "minLength": 1, "description": "Casebook book: a key clue with no copies in play"},
+            "bookCloseClue": {"type": "string", "minLength": 1, "description": "Casebook book: the label of the X on pinned clue text"},
+            "bookNotYetAsk": {"type": "string", "minLength": 1, "description": "Casebook book: the line under an empty clue when the case has no search"},
+            "bookMoreHeard": {"type": "string", "minLength": 1, "description": "Casebook book: hearsay a ledger row has no room for; <n>"},
+            "bookKeyGuilty": {"type": "string", "minLength": 1, "description": "Casebook book: the key's count line; <k>. A case's keyGuilty, when set, is shown instead"},
+            "bookNotes": {"type": "string", "minLength": 1, "description": "Casebook book: the line under the book when the call is made at the end"},
+            "bookTruthClear": {"type": "string", "minLength": 1, "description": "Casebook book: the outcome line for someone no key line fits; <noun>"},
+            "bookSummaryNamed": {"type": "string", "minLength": 1, "description": "Casebook book: outcome count of rightly named people; <right_guilty>, <guilty total>. Shown only when someone fits"},
+            "bookSummaryWrong": {"type": "string", "minLength": 1, "description": "Casebook book: outcome count of people named whom no key line fits; <wrong_guilty>. Shown only when above 0"},
+            "bookSummaryClear": {"type": "string", "minLength": 1, "description": "Casebook book: outcome count of people rightly left alone; <right_clear>. Shown only when someone fits no line"},
+            "bookWhyNo": {"type": "string", "minLength": 1, "description": "Casebook book: the outcome page's why line when a key line does not fit; <profile>, <clause> (clauses joined by '; ', first letter a capital, no full stop)"},
+            "bookWhyNoClue": {"type": "string", "minLength": 1, "description": "Casebook book: a clue the person did not have, in that why line; <label> (lower case unless a name). A clue's notClause wins"},
+            "bookHeadingTold": {"type": "string", "minLength": 1, "description": "Casebook book: the outcome card's heading over hearsay about the person, apart from What you held"},
+            "originIn": {"type": "string", "minLength": 1, "description": "Origin line: the in-person part; <place>"},
+            "originPhone": {"type": "string", "minLength": 1, "description": "Origin line: the phone part"},
+            "originEmail": {"type": "string", "minLength": 1, "description": "Origin line: the email part"},
             "searchKnown": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a tapped search of a cultist whose clues were all held already; <name>"},
+            "askNoOpener": {"type": "string", "minLength": 1, "description": "Topic clues: greyed Ask about entry for a suspect with no opener held"},
+            "askCap": {"type": "string", "minLength": 1, "description": "Topic clues: the speaker has given their limit of new answers; <name>"},
+            "askKnown": {"type": "string", "minLength": 1, "description": "Topic clues: the refusal of a question about something the player already has for certain"},
+            "needsClue": {"type": "string", "minLength": 1, "description": "Topic clues: a greyed choice that needs a clue of the suspect's first"},
+            "breakinKnown": {"type": "string", "minLength": 1, "description": "Topic clues: a break-in topic already known"},
+            "askOutOfReach": {"type": "string", "minLength": 1, "description": "Topic clues: the suspect has not been met"},
+            "askTalkClosed": {"type": "string", "minLength": 1, "description": "Topic clues: the speaker will not talk now"},
+            "askClosed": {"type": "string", "minLength": 1, "description": "Topic clues: asking after the case is closed"},
+            "askYourself": {"type": "string", "minLength": 1, "description": "Topic clues: the Who menu's entry for the speaker"},
+            "askBack": {"type": "string", "minLength": 1, "description": "Topic clues: the Ask about menu's Back entry"},
+            "breakinHeading": {"type": "string", "minLength": 1, "description": "Topic clues: the break-in picker's heading"},
+            "breakinLeave": {"type": "string", "minLength": 1, "description": "Topic clues: the break-in picker's button to leave"},
+            "breakinNotOpen": {"type": "string", "minLength": 1, "description": "Topic clues: a break-in refused because the object is still locked"},
+            "breakinNothingNew": {"type": "string", "minLength": 1, "description": "Topic clues: a break-in refused because there is nothing new to find"},
+            "breakinFound": {"type": "string", "minLength": 1, "description": "Topic clues: the heading over a break-in's find, in the window"},
+            "breakinFoundLine": {"type": "string", "minLength": 1, "description": "Topic clues: a break-in's find; <name> is whose things, <clue> the clue's name"},
+            "askFailed": {"type": "string", "minLength": 1, "description": "Topic clues: a failed or busy ask or break-in call; nothing was asked, the player can try again"},
             "footerReach": {"type": "string", "minLength": 1, "description": "The board footer count; <n>, <total>, <k>"},
             "alreadyInCasebook": {"type": "string", "minLength": 1, "description": "The tag on a lead whose cell is already held"},
             "leadsHeading": {"type": "string", "minLength": 1, "description": "The heading over the board leads"},
@@ -3252,6 +3450,44 @@
             "leafRuledOut": {"type": "string", "minLength": 1, "description": "Icon board: the accessible-name word for a crossed term in a result strip (default \"ruled out\")"},
             "leafNotFound": {"type": "string", "minLength": 1, "description": "Icon board: the accessible-name word for an unfound term in a result strip (default \"not found\")"},
             "supplyCount": {"type": "string", "minLength": 1, "description": "Icon board: a header icon's accessible name; <label> is the clue label, <found> and <count> the pips (default \"<label>: <found> of <count>\")"},
+            "hearsayAsked": {"type": "string", "minLength": 1, "description": "Casebook hearsay; default \"Asked you for <item>.\""},
+            "logPickIntro": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"This log opens one name only. Once you open an entry, the others stay sealed.\""},
+            "logPickSealed": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Sealed\""},
+            "logPickSealedAfter": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"You opened <whose> entry. The others stay sealed.\""},
+            "logPickOpen": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Open <whose> entry\""},
+            "logPickConfirm": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Open <whose> entry? You can only open one.\""},
+            "logPickYes": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Open it\""},
+            "logPickNo": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Cancel\""},
+            "logPickKnown": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Already known\""},
+            "logPickTime": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Time\""},
+            "logPickDoor": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Door\""},
+            "logPickFound": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Found: <name> was <found>.\""},
+            "logPickInCasebook": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Added to your casebook.\""},
+            "logPickFailed": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"Couldn't reach the log. Nothing was used up. Try again.\""},
+            "logPickRefusedKnown": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"You already know where <name> was. Nothing was used up.\""},
+            "logPickNotServed": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"This log isn't open to you from here.\""},
+            "logPickClosed": {"type": "string", "minLength": 1, "description": "Topic clues: the one-name log; default \"The case is closed.\""},
+            "bookCopyOne": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"<n> copy\""},
+            "bookCopiesMany": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"<n> copies\""},
+            "bookAtLeastOf": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"any <n> of these\""},
+            "bookNotAtLeastOf": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"fewer than <n> of these\""},
+            "bookCountsKeyOnly": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"How many of the <n> have each clue on the key.\""},
+            "bookHaveOne": {"type": "string", "minLength": 1, "description": "Casebook (book view), Counts tab; default \"<n> person has one of these\""},
+            "bookHaveMany": {"type": "string", "minLength": 1, "description": "Casebook (book view), Counts tab; default \"<n> people have one of these\""},
+            "bookKeyCopies": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"The number by a clue: how many of the <n> have it.\""},
+            "bookToldSame": {"type": "string", "minLength": 1, "description": "Casebook (book view); default \"<source> told you the same.\""},
+            "questInOrder": {"type": "string", "minLength": 1, "description": "Errand page; default \"<name> is one of the <noun>.\""},
+            "questNotInOrder": {"type": "string", "minLength": 1, "description": "Errand page; default \"<name> is not one of the <noun>, and trusts you now.\""},
+            "threatStopped": {"type": "string", "minLength": 1, "description": "Topic clues: the threat fall when a member is stopped early; default \"<name> was stopped on proof.\""},
+            "stayedNoProof": {"type": "string", "minLength": 1, "description": "Topic clues with earlyCatch: a member beaten without proof; <name>, <threat>. Default \"You had no proof on <name>, so <threat> stays.\""},
+            "askCostLine": {"type": "string", "minLength": 1, "description": "Topic clues: under the Ask about list when asking costs threat; default \"Each question raises <threat> a little.\""},
+            "errandKnew": {"type": "string", "minLength": 1, "description": "Topic clues: an errand handed in whose clue was already held; default \"You already knew: <clue>.\""},
+            "callOpen": {"type": "string", "minLength": 1, "description": "Topic clues: said once when the final call opens; default \"The case file is ready for your final call.\""},
+            "askLeftMany": {"type": "string", "minLength": 1, "description": "Topic clues: the Ask about list; default \"<name> will answer <n> more.\""},
+            "askLeftOne": {"type": "string", "minLength": 1, "description": "Topic clues: the Ask about list, one left; default \"<name> will answer one more.\""},
+            "questGateOutside": {"type": "string", "minLength": 1, "description": "Errand page, topic clues; default \"Helped someone outside the <noun>: <n> of <k>. That opens the final call.\""},
+            "bookWrongShows": {"type": "string", "minLength": 1, "description": "Casebook (book view), topic clues, one source; default \"<who> was wrong: <source> shows otherwise.\""},
+            "bookWrongShow": {"type": "string", "minLength": 1, "description": "Casebook (book view), topic clues, several sources; default \"<who> was wrong: <source> show otherwise.\""},
             "legendHeading": {"type": "string", "minLength": 1, "description": "Casebook legend (opt-in): the heading. Setting it turns the legend on; header icons also become tappable and pin a caption. The legend says what the symbols mean, never what a mark says about a member."},
             "legendStar": {"type": "string", "minLength": 1, "description": "Casebook legend: one line on what the star means"},
             "legendMail": {"type": "string", "minLength": 1, "description": "Casebook legend: one line on the mail slot (which result counts)"},
@@ -3259,7 +3495,7 @@
             "keyMark": {"type": "string", "minLength": 1, "description": "A quests case's signs panel: one line on what makes a find a mark (no values named)"},
             "supplyMarkedWord": {"type": "string", "minLength": 1, "description": "Appended to a tapped header icon's caption when its clue is a mark (default \"a mark\")"}
           },
-          "patternProperties": {"^_": {}},
+          "patternProperties": {"^_": {}, "^needs_": {"type": "string", "minLength": 1}},
           "additionalProperties": false
         },
         "showMarked": {"oneOf": [{"type": "boolean"}, {"type": "string"}], "description": "Whether the board shows the marked star (markedLabel) on clues: true, false, \"key\", or a condition string over declared globals (globalVars.x === true, the action-condition grammar), re-read on every draw. Absent means true. \"key\" (icon view) stars the marked kinds in the legend and the column-head supply icons only, never a found tile until the case closes. Board view only: the solver, markedAtLeast, the debrief and the server still use marked. A closed board always shows the star."},
@@ -3377,6 +3613,7 @@
         "text": {"type": "string"},
         "fact": {"type": "string"},
         "alsoAwards": {"type": "boolean", "description": "true on a block that credits a fact another block (the fact's source) already awards; the validator allows it as a second award path"},
+        "claimOnOpen": {"type": "boolean", "description": "Clues by topic: the block's fact is claimed as soon as its page opens (the opening clue's post), not when the post is read"},
         "note": {"type": "string"},
         "showIf": {"type": "string", "description": "A global name; the block shows only when it is true (osint-model.js)"},
         "name": {"type": "string"},
@@ -6716,6 +6953,16 @@
             "body": {
               "type": "string",
               "description": "success: one or two plain-text sentences under the title (optional). end_screen: HTML."
+            },
+            "bodyVariants": {
+              "type": "array",
+              "description": "success only: the first entry whose condition (globalVars syntax) holds when the screen opens replaces body.",
+              "items": {
+                "type": "object",
+                "properties": { "condition": { "type": "string" }, "body": { "type": "string" } },
+                "required": ["condition", "body"],
+                "additionalProperties": false
+              }
             },
             "buttonText": {
               "type": "string",

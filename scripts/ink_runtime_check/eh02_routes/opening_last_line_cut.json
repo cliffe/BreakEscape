@@ -1,0 +1,8 @@
+{ "steps": [
+  {"note":"closed (X or Esc) with the last spoken line on screen: the seen global is still unset, so no casebook opens and the opening plays again; the tag-only line after it sets the global and exits"},
+  {"talk":"handler_here","knot":"opening","picks":["Understood"],"cutAfter":1},
+  {"visits":{"opening.last":1}},
+  {"expect":{"v_call_answered":true}},
+  {"expect":{"v_briefing_done":false}},
+  {"tags":{"set_global:v_briefing_done:true":0,"exit_conversation":0}}
+] }

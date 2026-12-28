@@ -679,3 +679,11 @@ test('openKey: conversation_closed opens the casebook once, with the params pass
     assert.equal(first.globals.ok_key_shown, true);
     assert.equal(run({ ok_opening_done: true, ok_key_shown: true }, 1).seen.length, 0, 'after a reload');
 });
+
+test('test_opening_key: "Read the key" is ticked by the opening view and by opening the casebook later', () => {
+    const erb = readFileSync(join(js, '../../../scenarios/test_opening_key/scenario.json.erb'), 'utf8');
+    const at = erb.indexOf('"eventPattern": "conversation_closed:ok_host"');
+    const mapping = erb.slice(at, erb.indexOf('"openMinigame"', at));
+    assert.match(mapping, /"completeTask": "ok_look"/);
+    assert.match(erb, /"on": "object_interacted",\s*"where": \{ "objectType": "case-file" \},\s*"once": true,\s*"actions": \[ \{ "type": "complete_task", "taskId": "ok_look" \} \]/);
+});

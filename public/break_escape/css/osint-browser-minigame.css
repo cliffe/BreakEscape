@@ -337,8 +337,12 @@
 }
 
 /* ── social ── */
-.ob-profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.ob-profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
 .ob-profile-link { gap: 10px; padding: 6px 8px; border: 2px solid #c9c2b2; text-decoration: none; width: 100%; box-sizing: border-box; }
+/* The headshot, then the name over the handle: side by side, a long handle ran out of its card */
+.ob-profiles .ob-profile-link { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 10px; }
+.ob-profiles .ob-headshot { grid-row: span 2; }
+.ob-profiles .ob-profile-name, .ob-profiles .ob-handle { min-width: 0; overflow-wrap: anywhere; }
 .ob-profile-name { font-weight: 700; text-decoration: underline; }
 .ob-handle { color: #4a4f5c; font-size: 16px; }
 .ob-headshot { width: 64px; height: 64px; image-rendering: pixelated; background: #d8d2c2; flex: 0 0 auto; }
@@ -477,6 +481,25 @@
     .ob-strip { padding: 4px 8px; }
     .ob-site { min-height: 40px; padding: 2px 12px; }
     .ob-main { margin: 0 8px 6px; padding: 8px 12px; }
+}
+
+/* ── opened from the attack laptop: its bar has the name and the X, and the browser fills the rest ── */
+.laptop-app-framed .osint-browser-game-container { height: 100%; max-height: 900px; }
+.laptop-app-framed .ob-title { visibility: hidden; height: 0; }
+.laptop-app-framed .ob-head:not(:has(button:not(.se-overlay-close))) { display: none; }
+.laptop-app-framed .ob-head { justify-content: flex-end; }
+
+/* short screens: the address and the site tabs share one row, and the site's banner is small */
+@media (max-height: 500px) {
+    .ob-nav { display: flex; align-items: center; gap: 8px; margin: 0 8px; flex-shrink: 0; min-width: 0; }
+    .ob-nav > .ob-address { flex: 1 1 0; min-width: 0; margin: 0; min-height: 40px; box-sizing: border-box; }
+    .ob-nav .ob-address-label { display: none; }
+    .ob-nav .ob-address-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ob-nav > .ob-strip { flex: 0 1 auto; flex-wrap: nowrap; overflow-x: auto; max-width: 62%; padding: 4px 0; display: flex; }
+    .ob-nav .ob-site { flex: 0 0 auto; justify-content: center; }
+    .ob-nav .ob-site-url { display: none; }
+    .ob-site-head { gap: 8px; padding-bottom: 4px; }
+    .ob-logo { height: 40px; }
 }
 
 /* osint.noteToast: a line drawn inside the browser at the moment a block is recorded */

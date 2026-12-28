@@ -1523,7 +1523,6 @@
     -webkit-line-clamp: 2;
 }
 
-.laptop-card-name { -webkit-line-clamp: 1; }
 .laptop-card-line { color: #a9bcc0; }
 
 .laptop-card-open,
@@ -1568,6 +1567,9 @@
     object-fit: fill;
     padding: calc((44px - var(--art-h)) / 2) calc((44px - var(--art-w)) / 2);
 }
+
+/* Two cards share the width: the wider first card left too little for the second one's words */
+.laptop-news-cards:has(> :nth-child(2)) .laptop-card-lead { flex-grow: 1; }
 
 /* Three cards side by side on a big screen: each button goes under its words */
 @media (min-width: 501px) and (min-height: 451px) {
@@ -1840,3 +1842,132 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
 }
 
 /* The frame's rules are in css/pc-monitor.css with the rest of the bezel. */
+
+/* Break-in picker (topic clues, plan B 5.5; js/minigames/helpers/breakin-picker.js): "Look for:" and one
+   button per topic at the top of the opened object. Pixel-art UI rule: 2px borders, no radius, pixel fonts.
+   Greyed topics keep their click (aria-disabled), as the chat's greyed choices. */
+.breakin-picker {
+    margin: 0 0 12px;
+    padding: 8px;
+    border: 2px solid #8a8f9c;
+    border-radius: 0;
+    background: rgba(10, 12, 18, 0.85);
+}
+
+.breakin-picker .breakin-heading {
+    margin: 0 0 8px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 16px;
+}
+
+.breakin-picker .breakin-whose {
+    margin: 0 0 8px;
+    font-family: 'GNF', monospace;
+}
+
+.breakin-picker .breakin-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.breakin-picker .breakin-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    width: 100%;
+    text-align: left;
+    border-radius: 0;
+    font-family: 'GNF', monospace;
+}
+
+.breakin-picker .choice-kind-slot { flex: 0 0 84px; display: flex; align-items: center; gap: 4px; }
+.breakin-picker .choice-kind-icon { width: 32px; height: 32px; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+.breakin-picker .breakin-topic-icon { width: 48px; height: 48px; }
+.breakin-picker .choice-kind-word { font-family: 'Press Start 2P', monospace; font-size: 8px; line-height: 8px; white-space: nowrap; opacity: 0.75; }
+.breakin-picker .choice-kind-word::before { content: attr(data-word); }
+
+.breakin-picker .breakin-choice[data-greyed="true"] { opacity: 0.7; cursor: help; }
+.breakin-picker .breakin-choice[aria-busy="true"] { cursor: wait; }
+
+.breakin-picker .choice-nudge {
+    margin: 8px 0 0;
+    padding: 4px 8px;
+    border: 2px solid #8a8f9c;
+    border-radius: 0;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+}
+
+/* The find, at the top of the window after a break-in. */
+.breakin-found {
+    margin: 0 0 12px;
+    padding: 8px;
+    border: 2px solid #d9b44a;
+    background: rgba(10, 12, 18, 0.85);
+    text-align: center;
+}
+.breakin-found-heading { margin: 0 0 8px; font-family: 'Press Start 2P', monospace; font-size: 8px; line-height: 16px; }
+.breakin-found-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-family: 'GNF', monospace; font-size: 16px; }
+.breakin-found-icon { width: 48px; height: 48px; image-rendering: pixelated; }
+.container-contents-section[hidden] { display: none; }
+
+/* A phone held sideways: all three topics and "Leave it" fit without scrolling. */
+@media (max-height: 500px) {
+    .breakin-picker .breakin-choices { display: grid; grid-template-columns: 1fr 1fr; }
+    .breakin-picker { margin-bottom: 8px; padding: 6px; }
+    .breakin-picker .choice-kind-slot { flex-basis: 76px; }
+    .breakin-picker .breakin-topic-icon { width: 40px; height: 40px; }
+}
+
+/* ── Laptop home fixes (FIX_BRIEF): what each app is for under its name, one plain line; the
+   icons and the notebook pad in two grid columns, never over each other. ── */
+.laptop-app-does {
+    max-width: 100%;
+    padding: 0 2px;
+    text-align: center;
+    font: 16px/18px 'GNF', monospace;
+    color: #a9bcc0;
+    text-shadow: 2px 2px 0 #000;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+}
+/* State lines read as plain text over the wallpaper, not a black block */
+.laptop-home .laptop-app-state { background: transparent; text-shadow: 2px 2px 0 #000; }
+.laptop-home .laptop-desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+}
+.pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-desk > .desktop-icons {
+    grid-template-columns: repeat(auto-fill, 128px);
+}
+/* The tape sits on the paper's edge */
+.laptop-pad-tape-top { top: -22px; }
+.laptop-pad-tape-bottom { bottom: -22px; right: 8px; }
+@media (max-height: 450px) {
+    /* Up to two lines per icon on a short screen, what is new or what it is for, not cut mid-phrase */
+    .laptop-home .laptop-app-state,
+    .laptop-app-does { display: -webkit-box; -webkit-line-clamp: 3; }
+    .pc-monitor .container-minigame.desktop-mode.pc-desktop.laptop-home .laptop-desk > .desktop-icons {
+        grid-template-columns: repeat(auto-fill, 96px);
+    }
+    /* Cards: "Open" without " it", kicker and name run on as two lines at most */
+    .laptop-card-it { display: none; }
+    .laptop-card-text { display: block; overflow: hidden; max-height: 40px; }
+    .laptop-card-kicker::after { content: ' '; }
+    .laptop-card-kicker, .laptop-card-name { display: inline; }
+    .laptop-bar { min-height: 44px; padding: 0 8px; }
+    .laptop-pad-tape-top { top: -22px; }
+    .laptop-pad-tape-bottom { bottom: -22px; }
+    /* The pad's column is as wide as its words: keep Techniques off the paper's right edge (review e) */
+    .laptop-home .laptop-pad { padding-right: 12px; }
+}
+@media (max-width: 500px) {
+    .laptop-home .laptop-desk { grid-template-columns: minmax(0, 1fr); }
+}

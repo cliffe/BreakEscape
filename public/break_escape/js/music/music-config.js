@@ -169,28 +169,64 @@ export const MUSIC_CONFIG = {
             ]
         },
 
-        // 'eh' — the Eldritch Hacker lodge score: the five PeaceFolk tracks again (the quietest and
-        // darkest of the existing music), so the lodge shares their files, not a playlist entry.
+        // 'eh' — the quiet score of the Eldritch Hacker missions: looking round, talking, working things out.
         eh: {
-            displayName: 'Lodge',
+            displayName: 'Unease',
             shuffle: 'shuffle',
             tracks: [
-                { title: 'Gently Decaying',       file: 'PeaceFolk/Gently Decaying.mp3' },
-                { title: 'Gently Decaying Again', file: 'PeaceFolk/Gently Decaying Again.mp3' },
-                { title: 'Guitar Motif',          file: 'PeaceFolk/Guitar Motif.mp3' },
-                { title: 'Quietly Cinematic',     file: 'PeaceFolk/Quietly Cinematic.mp3' },
-                { title: 'Quiet Reflection',      file: 'PeaceFolk/Quiet Reflection.mp3' },
+                { title: 'The Unresolved Cell', file: 'Horror/The Unresolved Cell.mp3' },
+                { title: 'The Unresolved Cell 2', file: 'Horror/The Unresolved Cell 2.mp3' },
+                { title: 'The Unresolved Ostinato', file: 'Horror/The Unresolved Ostinato.mp3' },
+                { title: 'The Unresolved Ostinato 2', file: 'Horror/The Unresolved Ostinato 2.mp3' },
+                { title: 'The Unresolved Motif', file: 'Horror/The Unresolved Motif.mp3' },
+                { title: 'The Unseen Variable', file: 'Horror/The Unseen Variable.mp3' },
             ]
         },
 
-        // 'eh_threat' — the lodge threat cue (Dagon, the rite): two CutScene tracks, slow and
-        // dark, in place of the busy SpyAgro 'threat' playlist.
+        // 'eh_sea' — the quiet score by the shore or on the water.
+        eh_sea: {
+            displayName: 'The Sea',
+            shuffle: 'shuffle',
+            tracks: [
+                { title: 'The Fog Beyond the Breaker', file: 'Horror/The Fog Beyond the Breaker.mp3' },
+                { title: 'The Fog Beyond the Breaker 2', file: 'Horror/The Fog Beyond the Breaker 2.mp3' },
+                { title: "The Foghorn's Last Call", file: "Horror/The Foghorn's Last Call.mp3" },
+                { title: "The Tide's Ancient Secret", file: "Horror/The Tide's Ancient Secret.mp3" },
+                { title: 'The Tide Deforms', file: 'Horror/The Tide Deforms.mp3' },
+            ]
+        },
+
+        // 'eh_deep' — the quiet score somewhere no person built.
+        eh_deep: {
+            displayName: 'The Deep',
+            shuffle: 'shuffle',
+            tracks: [
+                { title: 'The Void Between Stars', file: 'Horror/The Void Between Stars.mp3' },
+                { title: 'The Void Between Stars 2', file: 'Horror/The Void Between Stars 2.mp3' },
+                { title: "The Tide's Ancient Secret", file: "Horror/The Tide's Ancient Secret.mp3" },
+                { title: 'The Tide Deforms', file: 'Horror/The Tide Deforms.mp3' },
+            ]
+        },
+
+        // 'eh_threat' — a fight or a chase in an Eldritch Hacker mission.
         eh_threat: {
-            displayName: 'Lodge Threat',
+            displayName: 'Dread',
+            shuffle: 'shuffle',
+            tracks: [
+                { title: 'The Thing in the Deep', file: 'Horror/The Thing in the Deep.mp3' },
+                { title: 'Salt-Worn Glitch', file: 'Horror/Salt-Worn Glitch.mp3' },
+                { title: 'The Thing in the Deep 2', file: 'Horror/The Thing in the Deep 2.mp3' },
+                { title: "The Tide's Final Hail", file: "Horror/The Tide's Final Hail.mp3" },
+            ]
+        },
+
+        // 'eh_rite' — sung chants, the only Eldritch Hacker tracks with voices: for a mission's biggest moment, not for a room.
+        eh_rite: {
+            displayName: 'The Rite',
             shuffle: 'sequential',
             tracks: [
-                { title: 'Shadow Code 1', file: 'CutScene/Shadow Code 1.mp3' },
-                { title: 'Shadow Code 0', file: 'CutScene/Shadow Code 0.mp3' },
+                { title: 'Cthulhu Tribal Sea Shanty', file: 'Horror/Cthulhu Tribal Sea Shanty.mp3' },
+                { title: 'Cthulhu Tribal Sea Shanty 2', file: 'Horror/Cthulhu Tribal Sea Shanty 2.mp3' },
             ]
         },
 

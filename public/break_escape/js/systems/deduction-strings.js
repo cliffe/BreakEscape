@@ -21,7 +21,10 @@ export const OVERRIDABLE_KEYS = [
     // EH1 revolver (T4 4.3): the room confirm, its button and the staff line (<names> joined "A, B and C")
     'shotConfirm', 'shotConfirmYes', 'shotWitnesses',
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
-    'makeCall', 'confirmCall', 'clueAlreadyHeld',
+    'makeCall', 'makeCallAsk', 'confirmCall', 'clueAlreadyHeld',
+    // a case that ends by going below (personal quests): the line the casebook shows in place of Make the call until a
+    // finale trigger stands. Say what the player still has to do; never a count.
+    'callWaiting',
     // the errand page's line about the talk meter: a mission can name the meter as its casebook does
     'keyBar',
     // MCI J (m2): a route object's examine line once everything it offers is held
@@ -41,7 +44,7 @@ export const OVERRIDABLE_KEYS = [
     // They explain what the symbols mean, never what a mark says about a member.
     'legendHeading', 'legendStar', 'legendMail', 'legendNew', 'keyMark', 'supplyMarkedWord',
     // mistakes-cost plan 6.3: hearsay pencils on the board and the debrief's lie lines
-    'hearsayHeard', 'hearsayPencil', 'hearsayInked', 'hearsayStruck', 'hearsayHeading', 'hearsayLie',
+    'hearsayHeard', 'hearsayAsked', 'hearsayPencil', 'hearsayInked', 'hearsayStruck', 'hearsayHeading', 'hearsayLie',
     // mistakes-cost plan 8: the mood pip, out-of-reach cells and counts, leads you already hold, the debrief's reach line
     'moodFriendly', 'moodCool', 'moodCold', 'moodBurned', 'moodWary', 'moodRefuses', 'moodReported', 'moodLabel', 'outOfReach', 'cardOutOfReach', 'footerReach', 'alreadyInCasebook', 'leadsHeading', 'witnessesHeading', 'debriefOutOfReach', 'tileOutOfReach',
     // EH1: a cell that has lost a route (no number, no route named)
@@ -51,8 +54,29 @@ export const OVERRIDABLE_KEYS = [
     // KO rule: searching a knocked-out member (accusation.searchBody)
     'searchLabel', 'searching', 'searchNothing', 'searchPockets',
     // KO4: a search of a cultist whose cells the player already holds
-    'searchKnown'
+    'searchKnown',
+    // topic clues (plan B 5.3): the Ask about menu, greyed choices and the break-in picker
+    'askNoOpener', 'askCap', 'askKnown', 'needsClue', 'breakinKnown', 'askOutOfReach', 'askTalkClosed', 'askClosed',
+    'askYourself', 'askBack', 'breakinHeading', 'breakinLeave', 'breakinNotOpen', 'breakinNothingNew', 'breakinFound', 'breakinFoundLine', 'askFailed',
+    // the door log that opens one name (RULES_V63_SPEC.md section 1): its lead line, rows, confirm, result and refusals
+    'logPickIntro', 'logPickSealed', 'logPickSealedAfter', 'logPickOpen', 'logPickConfirm', 'logPickYes', 'logPickNo',
+    'logPickKnown', 'logPickTime', 'logPickDoor', 'logPickFound', 'logPickInCasebook', 'logPickFailed', 'logPickRefusedKnown', 'logPickNotServed', 'logPickClosed',
+    // the casebook as a book (casebook: "book"): the clue text's lead words and clauses, the tabs and the page words
+    'bookCertain', 'bookHearsay', 'bookTabAll', 'bookTabKey', 'bookTabQuests', 'bookTabPerson',
+    'bookTabCounts', 'bookNotYet', 'bookNotYetHow', 'bookCluesOf', 'bookCopies', 'bookInk', 'bookPencil', 'bookKeyIntro', 'bookNoCopies',
+    'bookCopyOne', 'bookCopiesMany', 'bookHaveOne', 'bookHaveMany', 'bookAtLeastOf', 'bookNotAtLeastOf', 'bookCountsKeyOnly', 'bookKeyCopies', 'bookToldSame', 'questInOrder', 'questNotInOrder', 'threatStopped', 'stayedNoProof', 'askCostLine', 'errandKnew', 'callOpen', 'askLeftMany', 'askLeftOne', 'questGateOutside', 'bookWrongShows', 'bookWrongShow',
+    'bookCloseClue', 'bookNotYetAsk', 'bookMoreHeard', 'bookKeyGuilty', 'bookNotes',
+    'bookTruthClear', 'bookSummaryNamed', 'bookSummaryWrong', 'bookSummaryClear',
+    // the book's outcome page in a person's words: a why line that says no, a clue they did not have, and the heading over hearsay
+    'bookWhyNo', 'bookWhyNoClue', 'bookHeadingTold',
+    // the origin line of a clue (ENGINE_PLAN §4.4): how and where the player got it; <place> and <name> are scenario words
+    'originIn', 'originPhone', 'originEmail'
 ];
+
+// A mission's own reasons for `#needs_reason:<key>` (choice-gate.js): any key that starts with `needs_`.
+// Plain text only (the view sets textContent), trimmed and cut to NEEDS_REASON_MAX characters.
+export const NEEDS_REASON_PREFIX = 'needs_';
+export const NEEDS_REASON_MAX = 120;
 
 const TABLE = {
     // profiles
@@ -124,14 +148,32 @@ const TABLE = {
     notesHowAct: 'To make a call, act on what you know.',
     notesHowFinal: 'The call comes later, naming everyone at once.',
     notesHowAny: 'Nothing counts until you act on it.',
+    // personal quests: people are accused as the game goes, and nobody is named at the final call
+    notesHowQuests: 'Accuse people to their faces, before you make the final call.',
     // final call
     finalUndecided: 'Anyone still Undecided will be cleared.',
     finalGuessing: 'You are guessing on: <names>.',
     finalRests: 'Every mark rests on the evidence.',
     finalConfirm: 'This closes the case.',
     makeCall: 'Make the call',
+    // a topic-clue case, asked before a final call with no way back from it
+    makeCallAsk: "Make the final call now? You can't accuse anyone after this.",
     confirmCall: 'Confirm the call',
     goBack: 'Go back',
+    bookCloseClue: 'Close clue text',
+    // the line under the casebook when the call is made at the end (notesHowFinal); other cases keep notesLine
+    bookNotes: 'Your marks are only notes. You name everyone at the end.',
+    // the book's outcome page, in the key's words ("matched no profile" reads as jargon); each count shows only when there is one to count
+    bookTruthClear: 'The evidence says: <noun> (no line of the key fits them)',
+    bookSummaryNamed: 'Named rightly: <right_guilty> of <guilty total>',
+    bookSummaryWrong: 'Named, but no line of the key fits them: <wrong_guilty>',
+    bookSummaryClear: 'Rightly left alone: <right_clear>',
+    // the why line on the book's outcome page when a key line does not fit (whyNo elsewhere); <clause> is one or more clauses joined by "; "
+    bookWhyNo: '<profile>: no. <clause>.',
+    // a clue they did not have, in that line (a clue's own notClause wins); <label> as it reads mid-sentence
+    bookWhyNoClue: 'Nothing links them to the <label>',
+    // the outcome card's heading over hearsay about the person ("What you held" lists only what the player saw)
+    bookHeadingTold: 'What you were told',
     markEveryone: 'Mark every suspect first. Still undecided: <names>.',
     // first punch
     firstPunch: 'Knocking out a suspect counts as accusing them.',
@@ -196,6 +238,8 @@ const TABLE = {
     noteBecause: ', because of <labels>',
     placeUnknown: 'the scene',
     reachFailed: "Couldn't reach the case file. Try again.",
+    callRefused: "The case file can't take that call.",
+    callWaiting: "Not yet. There's more to do before you can make the call.",
     verdictNoted: 'Your call is noted; it will be filed when the connection is back.',
     placeResearch: 'your research',
     placeMail: 'your mail',
@@ -227,13 +271,72 @@ const TABLE = {
     headingHeld: 'What you held',
     // hearsay (mistakes-cost plan 6.3): <source> is the speaker's name, <text> the item's own reported-speech line
     hearsayHeard: 'Heard from <source>',
+    hearsayAsked: 'Asked you for <item>.',
     hearsayPencil: 'Unconfirmed',
     hearsayInked: 'Confirmed',
     hearsayStruck: 'Wrong',
     hearsayHeading: 'What you were told',
+    // the casebook as a book: a clue's text reads "<lead>: <text>. <source>." then the backed or proved-false clause.
+    // <by> is one or more sources joined by "; " (today's cases: "<label> found").
+    bookCertain: 'Certain',
+    bookHearsay: 'Hearsay',
+    bookTabAll: 'Everyone',
+    bookTabKey: 'Key',
+    bookTabQuests: 'Quests',
+    bookTabPerson: 'Person',
+    bookTabCounts: 'Counts',
+    bookNotYet: '<topic>: not yet known',
+    bookNotYetHow: 'Ask about it, or search their things',
+    // a case with no search (no accusation.searchBody): bookNotYetHow would hint at a move the player does not have
+    bookNotYetAsk: 'Ask about it, or look around',
+    bookMoreHeard: '<n> more heard: see their page',
+    bookCluesOf: '<found> of <total> clues',
+    bookCopies: 'x<n>',
+    bookInk: 'Ink: certain, you saw it',
+    bookPencil: 'Pencil: hearsay, someone told you',
+    bookKeyIntro: 'Someone fits when they match one whole line of the key.',
+    // the book's count of how many fit: no "x", which the key's lines use for copies in play
+    bookKeyGuilty: '<k> to find',
+    bookNoCopies: 'none in play',
+    // the book key says copies in words ("1 copy", "2 copies") and an "any n" rule as "Any three of these" (<n> is a word)
+    bookCopyOne: '<n> copy',
+    bookCopiesMany: '<n> copies',
+    // the Counts tab's number in a topicClues case: people, not "copies" (<n> is the number as a word)
+    bookHaveOne: '<n> person has one of these',
+    bookHaveMany: '<n> people have one of these',
+    // a topicClues case's Counts tab: only key clues have a fixed count, so only they show one (<n> is the suspects, a word)
+    bookCountsKeyOnly: 'How many of the <n> have each clue on the key.',
+    // under the key's title in a topicClues case: what the number by a clue means there and on the Person page (<n> is the suspects, a word)
+    bookKeyCopies: 'The number by a clue: how many of the <n> have it.',
+    // on a certain clue's Person card, for each one who told you the same clue (<source> is their names): no second card
+    bookToldSame: '<source> told you the same.',
+    // a topicClues case's Quests card once the errand is handed in (never before): the hand-in has shown it, as the stamp
+    // and the trust count do. <noun> is the case's verdictNoun.guilty ("Order"); with none, the line is left out
+    questInOrder: '<name> is one of the <noun>.',
+    questNotInOrder: '<name> is not one of the <noun>, and trusts you now.',
+    threatStopped: '<name> was stopped on proof.',
+    // said once when a member is beaten without proof found beforehand (<threat> is "the " and doom.label)
+    stayedNoProof: 'You had no proof on <name>, so <threat> stays.',
+    askCostLine: 'Each question raises <threat> a little.',
+    errandKnew: 'You already knew: <clue>.',
+    callOpen: 'The case file is ready for your final call.',
+    askLeftMany: '<name> will answer <n> more.',
+    askLeftOne: '<name> will answer one more.',
+    questGateOutside: 'Helped someone outside the <noun>: <n> of <k>. That opens the final call.',
+    bookWrongShows: '<who> was wrong: <source> shows otherwise.',
+    bookWrongShow: '<who> was wrong: <source> show otherwise.',
+    bookAtLeastOf: 'any <n> of these',
+    bookNotAtLeastOf: 'fewer than <n> of these',
+    originIn: ', in <place>',
+    originPhone: ', by phone',
+    originEmail: ', by email',
     // the debrief reads in the past tense: <text> is the item's reported-speech line, so it reads "Ada Quill says ... That was wrong."
     // (an item may carry its own `debriefText`, which ships with the reveal only, to say it in the past: "Harriet told you Delphine posts under her own name. She doesn't.")
     hearsayLie: '<text> That was wrong.',
+    // relic quests: a suspect's request is hearsay (origin how 'request'); the hand-in's errand origin names the relic.
+    // <item> is the relic's authored name ("the brass compass"); the casebook puts "Certain." before the errand line
+    originRequest: '<name> asked you for <item>.',
+    originErrandItem: '<name> was delighted when you brought back <item>.',
     // mistakes-cost plan 8 (slice I): the casebook's mood pip, out-of-reach cells, held leads and the debrief's reach line
     // the suspects' band words are the chat influence bar's (wary, cold, burned), so one band has one name
     moodFriendly: 'Friendly', moodCool: 'Wary', moodCold: 'Cold', moodBurned: 'Burned',
@@ -334,17 +437,76 @@ const TABLE = {
     cellNewSuffix: ', new',
     cellMarkedSuffix: ', <marked label>',
     markedAtLeastAlt: 'at least <n> <marked label>',
+    // "any 3 of" key lines (topic clues plan A 2.6): the sentence, its negation and the key's small caption
+    atLeastAlt: 'any <n> of <labels>',
+    notAtLeastAlt: 'fewer than <n> of <labels>',
+    atLeastOf: '<n> of',
+    notAtLeastOf: 'fewer than <n> of',
     // close hint default
-    closeHint: "Everyone has a verdict. Close the case when you're ready."
+    closeHint: "Everyone has a verdict. Close the case when you're ready.",
+    // topic clues (plan B 5.3): reasons on greyed choices, the server's refusals, menu and picker words
+    askNoOpener: 'Find out something about <name> first.',
+    askCap: '<name> has nothing more to tell you.',
+    askKnown: 'You already know that for certain.',
+    needsClue: 'Not yet. Find what this needs first.',
+    breakinKnown: 'You already know this.',
+    askOutOfReach: 'Go and find them first.',
+    askTalkClosed: "They won't talk to you now.",
+    askClosed: 'The case is closed.',
+    // a failed call or a busy server (POST ask / break-in): nothing was asked, the player can try again
+    askFailed: 'No answer. Try again in a moment.',
+    // the game has no dealt case (server not_dealt); not overridable
+    caseNotReady: "The case isn't ready.",
+    askYourself: 'Yourself',
+    askBack: 'Back',
+    // under an Ask about answer: <name> is who it was about, <clue> the case's clue name
+    notedHearsay: 'Noted as hearsay: <name>, <clue>.',
+    breakinHeading: 'Look for:',
+    // under the heading: whose things they are (<name> is the break-in's name) and that it is one go; not overridable
+    breakinWhose: '<name>. You have time to look for one thing.',
+    breakinLeave: 'Leave it',
+    // what a break-in turned up, shown in the window
+    breakinFound: 'You found something',
+    breakinFoundLine: '<name>: <clue>.',
+    // the break-in's own refusals (POST deduction/breakin): the object is not open yet; every clue of the topic is held
+    breakinNotOpen: "It's still locked.",
+    breakinNothingNew: "Nothing here you don't already know.",
+    // a location log that opens one name (RULES_V63_SPEC.md section 1). <name> is the person's name, <whose> its
+    // possessive, <found> the place words the server sends. Never a hint about which name is worth opening.
+    logPickIntro: 'This log opens one name only. Once you open an entry, the others stay sealed.',
+    // a sealed row says only this; the rule is the banner's (logPickIntro), and after the pick the banner is logPickSealedAfter
+    logPickSealed: 'Sealed',
+    logPickSealedAfter: 'You opened <whose> entry. The others stay sealed.',
+    logPickOpen: 'Open <whose> entry',
+    logPickConfirm: 'Open <whose> entry? You can only open one.',
+    logPickYes: 'Open it',
+    logPickNo: 'Cancel',
+    logPickKnown: 'Already known',
+    logPickTime: 'Time',
+    logPickDoor: 'Door',
+    logPickFound: 'Found: <name> was <found>.',
+    logPickInCasebook: 'Added to your casebook.',
+    logPickFailed: "Couldn't reach the log. Nothing was used up. Try again.",
+    logPickRefusedKnown: 'You already know where <name> was. Nothing was used up.',
+    logPickNotServed: "This log isn't open to you from here.",
+    logPickClosed: 'The case is closed.',
+
+    // topicClues.earlyCatch: on the person's casebook page once the fight has settled
+    stoppedOnProof: 'Stopped early, on proof.'
 };
 
-/** The table with the mission's overrides applied. Only the overridable keys, only non-empty strings. */
+/** The table with the mission's overrides applied. Only the overridable keys and `needs_*` reasons, only non-empty strings. */
 export function deductionStrings(overrides) {
     const out = { ...TABLE };
     if (overrides && typeof overrides === 'object') {
         for (const k of OVERRIDABLE_KEYS) {
             const v = overrides[k];
             if (typeof v === 'string' && v.trim()) out[k] = v;
+        }
+        for (const [k, v] of Object.entries(overrides)) {
+            if (!k.startsWith(NEEDS_REASON_PREFIX) || k === NEEDS_REASON_PREFIX || typeof v !== 'string') continue;
+            const text = v.replace(/\s+/g, ' ').trim();
+            if (text) out[k] = text.length > NEEDS_REASON_MAX ? `${text.slice(0, NEEDS_REASON_MAX - 1).trimEnd()}…` : text;
         }
     }
     return out;
@@ -353,7 +515,30 @@ export function deductionStrings(overrides) {
 /** Replace each `<key>` for which `vars` has a value; any other placeholder is left as written. */
 export function fillString(template, vars) {
     const v = vars || {};
-    return String(template).replace(/<([^<>]+)>/g, (whole, key) => (Object.prototype.hasOwnProperty.call(v, key) && v[key] != null ? String(v[key]) : whole));
+    return String(template).replace(/<([^<>]+)>/g, (whole, key, at, line) => {
+        if (!Object.prototype.hasOwnProperty.call(v, key) || v[key] == null) return whole;
+        return key === 'place' ? placeAt(line.slice(0, at), v[key]) : String(v[key]);
+    });
+}
+
+/** A place is authored as it starts a line ("The camera stills"): after other words the article goes lower-case. */
+export function placeAt(before, place) {
+    const text = String(place);
+    const starts = /(^|[.!?:\n])\s*$/.test(before);
+    return starts ? text : text.replace(/^The /, 'the ');
+}
+
+/**
+ * The casebook's source line for a relic quest's origin record, or null for any other record (the caller's own lines
+ * apply then): a request ({ how: 'request', item }) or a relic hand-in ({ how: 'errand', item }). An errand without
+ * an item is an ordinary errand and gets null. The item and the person's name are scenario text, used as authored.
+ */
+export function relicOriginLine(S, origin, name) {
+    if (!origin || typeof origin !== 'object' || typeof origin.item !== 'string' || !origin.item.trim()) return null;
+    const vars = { item: origin.item.trim(), name: (typeof name === 'string' && name.trim()) || 'Someone' };
+    if (origin.how === 'request') return fillString(S.originRequest, vars);
+    if (origin.how === 'errand') return fillString(S.originErrandItem, vars);
+    return null;
 }
 
 /** The kind word of a verdict kind ('accuse' to "accused"); '' for an unknown kind. */
@@ -389,7 +574,23 @@ export function iconTerm(S, ded, leaf) {
         const alt = fillString(S.markedAtLeastAlt, { n: leaf.markedAtLeast, 'marked label': ded.markedLabel || S.markedWord });
         return { kind: 'marked', icon: 'star', alt, n: leaf.markedAtLeast, clause: alt };
     }
+    if (k === 'atLeast' || (k === 'not' && isObj(leaf.not) && keyOf(leaf.not) === 'atLeast')) return atLeastTerm(S, clues, k === 'atLeast' ? leaf.atLeast : leaf.not.atLeast, k === 'not');
     return null;
+}
+
+// "any n of these clues" (plan A 2.6) as one Term: the n, then the listed clues' icons in order. Null when the shape is
+// wrong or a listed clue has no icon, so the board falls back to words as it does for any rule it cannot draw.
+function atLeastTerm(S, clues, spec, negated) {
+    if (!isObj(spec) || !Number.isInteger(spec.n) || !Array.isArray(spec.of) || !spec.of.length) return null;
+    const of = [];
+    for (const c of spec.of) {
+        const def = typeof c === 'string' && hasKey(clues, c) ? clues[c] : null;
+        if (!def || typeof def.icon !== 'string' || !def.icon) return null;
+        of.push({ clue: c, icon: def.icon, alt: def.label || '' });
+    }
+    const vars = { n: spec.n, labels: of.map((x) => x.alt).join(', ') };
+    const alt = fillString(negated ? S.notAtLeastAlt : S.atLeastAlt, vars);
+    return { kind: negated ? 'notAtLeast' : 'atLeast', n: spec.n, of, caption: fillString(negated ? S.notAtLeastOf : S.atLeastOf, vars), alt, clause: alt };
 }
 
 /** §2.2 grammar: the rule as alternative lines of terms ([[Term]]), or null when it cannot be drawn. */
@@ -514,6 +715,14 @@ export const QUESTS_STRINGS = Object.freeze({
     summaryReady: 'Quests (<n> ready)',
     summaryOpen: 'Quests (<n> open)',
     handed: 'Handed over',
+    // a relic quest (no steps): one plain line naming the person and the relic
+    relicWant: 'Wants <item>.',
+    relicFind: 'Find <item> for <name>.',
+    relicFindNone: 'Find what <name> asked for.',
+    relicHeld: 'You have <item>. Take it to <name>.',
+    relicHeldNone: 'You have what <name> asked for. Take it to them.',
+    relicGiven: 'You gave <item> to <name>.',
+    relicGivenNone: 'You gave <name> what they asked for.',
     stampCircle: 'In the circle',
     departedCircle: 'Gone below to join the rite.',
     stampHelped: 'Helped',
@@ -534,6 +743,32 @@ export const QUESTS_STRINGS = Object.freeze({
  * The tier for a tide level from the case's own `tiers` ([{at, label}], ascending, the first at 0; social.deduction.tiers,
  * checked by the validator): the last one whose `at` the level has reached. Null when the case authors none.
  */
+// The finale triggers public globals show, in the server's order (deduction_accusation.rb deduction_finale_trigger). Each
+// global is server-owned and set only from the player's own public acts. Twin of apply-actions.js's list for open_rite.
+// The 'tide' slot is riteTideFull, not a global of its own.
+export const RITE_AUTO_ORDER = Object.freeze([['pq_all_revealed', 'all_revealed'], ['doom_threshold_rite', 'tide'], ['pq_seal', 'seal'], ['pq_last_bell', 'last_bell'], ['pq_wrong_ko_finale', 'wrong_ko']]);
+const riteOn = (v) => v === true || v === 'true';
+/**
+ * The page's tide rule for going below, the twin of the server's deduction_tide_full? (deduction_accusation.rb): the
+ * threat at its max, or the rite's mark already crossed (one-way, so a later fall keeps it). `doom_level` and
+ * `doom_threshold_rite` are server-written globals; `doomMax` is the public doom view's `max` (scenario.doom.max).
+ * apply-actions.js keeps a twin; test/fixtures/doom/rite_tide_cases.json runs the same cases through all three.
+ */
+export function riteTideFull(globals, doomMax) {
+    const g = globals && typeof globals === 'object' ? globals : {};
+    if (riteOn(g.doom_threshold_rite)) return true;
+    const max = Number(doomMax);
+    const level = Number(g.doom_level);
+    return doomMax !== null && doomMax !== undefined && g.doom_level !== null && g.doom_level !== undefined && g.doom_level !== ''
+        && Number.isFinite(max) && Number.isFinite(level) && level >= max;
+}
+/** The first finale trigger standing in `globals` (the tide by riteTideFull), or null: what the casebook's call opens the rite with. */
+export function riteTriggerNow(globals, doomMax) {
+    const g = globals && typeof globals === 'object' ? globals : {};
+    const hit = RITE_AUTO_ORDER.find(([name, trigger]) => (trigger === 'tide' ? riteTideFull(g, doomMax) : riteOn(g[name])));
+    return hit ? hit[1] : null;
+}
+
 export function tierFor(level, tiers) {
     const list = (Array.isArray(tiers) ? tiers : []).filter((t) => t && typeof t.at === 'number' && Number.isFinite(t.at) && typeof t.label === 'string' && t.label);
     if (!list.length || typeof level !== 'number' || !Number.isFinite(level)) return null;
@@ -621,6 +856,12 @@ export const QUEST_CONFIRM_VOUCH = Object.freeze({
     cancel: 'Keep it for now'
 });
 
+/** The same warning in a topicClues case: the popup is about one person, so it says who. */
+export const QUEST_CONFIRM_VOUCH_NAMED = Object.freeze({
+    ...QUEST_CONFIRM_VOUCH,
+    body: "You're vouching for <name>. This is your final word, and you can't take it back. If <name> is a cultist, you'll have cleared one, and things will get worse."
+});
+
 /**
  * The popup before a quest hand-over, or null when the setting is off or malformed (then no popup, as before).
  * setting: "vouch" or { heading?, body, confirm, cancel } (author text, shown as plain text). item and name fill
@@ -628,9 +869,9 @@ export const QUEST_CONFIRM_VOUCH = Object.freeze({
  * <give> reads "Give <item> to <name>?" as before. Nothing here reads a role.
  * @returns {{ message: string, confirm: string, cancel: string } | null}
  */
-export function questConfirmPrompt(setting, { item = '', name = '', give = '' } = {}) {
+export function questConfirmPrompt(setting, { item = '', name = '', give = '', named = false } = {}) {
     let t = null;
-    if (setting === 'vouch') t = QUEST_CONFIRM_VOUCH;
+    if (setting === 'vouch') t = named && name ? QUEST_CONFIRM_VOUCH_NAMED : QUEST_CONFIRM_VOUCH;
     else if (setting && typeof setting === 'object' && !Array.isArray(setting) &&
              ['body', 'confirm', 'cancel'].every((k) => typeof setting[k] === 'string' && setting[k].trim() !== '')) {
         t = { heading: typeof setting.heading === 'string' ? setting.heading : QUEST_CONFIRM_VOUCH.heading,

@@ -16,6 +16,9 @@
 require 'json'
 require 'set'
 require_relative '../lib/break_escape/access_work' unless defined?(BreakEscape::AccessWork) # feed_elements (osint.rb)
+require_relative '../lib/break_escape/topic_clues' unless defined?(BreakEscape::TopicClues) # ink_var_names (needs tags)
+require_relative '../lib/break_escape/topic_object_texts' unless defined?(BreakEscape::TopicObjectTexts) # objectTexts (TO1 to TO6)
+require_relative '../lib/break_escape/topic_post_texts' unless defined?(BreakEscape::TopicPostTexts) # postTexts (TP1 to TP8)
 
 module ValidateSocial
   # raw: the rendered JSON text, when the caller has it (P2-W), so lints can tell a \u escape
@@ -72,6 +75,15 @@ module ValidateSocial
     issues.concat(DmApp.check(ctx)) # phone `app` blocks, NPC handle and profile; silent unless a scenario sets them
     issues.concat(Triggers.check(ctx)) # top-level `triggers` (DL16) and DL25/DL26 over every object; needs no social block
     issues.concat(Deduction.check(ctx)) # social.deduction and deduction boards (DL20); silent unless a case or a board exists
+    issues.concat(Relics.check(ctx)) # relic quests (RQ1 to RQ5); silent unless a quest has `relic` or topicClues.relics is set
+    issues.concat(BreakEscape::TopicObjectTexts.static_issues(json)) # topicClues.objectTexts TO1 to TO6; silent without them
+    # topicClues.postTexts TP1 to TP8; silent without them
+    issues.concat(BreakEscape::TopicPostTexts.static_issues(json) do
+      require_relative 'server_owned_globals'
+      scenario_server_owned_globals(json)
+    end)
+    issues.concat(quest_tags(ctx)) # ink `#quest` alone on its line; topic-clue cases only
+    issues.concat(needs_tags(ctx)) # ink `#needs:` / `#needs_reason:` (choice-gate.js); needs no social block
     issues.concat(Doom.check(ctx)) # the doom bar (DB1 to DB20); silent unless a doom block, a doom_add or a statsWhen key exists
     return issues unless json['social'].is_a?(Hash)
 
@@ -82,6 +94,97 @@ module ValidateSocial
     AREAS.each { |area| issues.concat(area.check(ctx)) }
     issues.concat(AuthenticatorDevice.check(ctx)) # a separate hook: the area list is pinned by a test
     issues
+  end
+
+  DEDUCTION_STRINGS_JS = File.expand_path('../public/break_escape/js/systems/deduction-strings.js', __dir__)
+
+  # The engine's own string keys (deduction-strings.js TABLE): `#needs_reason:` may name any of them.
+  def self.engine_string_keys
+    @engine_string_keys ||= File.read(DEDUCTION_STRINGS_JS, encoding: 'UTF-8')[/^const TABLE = \{$.*?^\};$/m]
+                                .to_s.scan(/^\s+([A-Za-z]\w*):/).flatten.to_set
+  end
+
+  # The page cuts a mission's `needs_*` string at this length (deduction-strings.js NEEDS_REASON_MAX).
+  NEEDS_REASON_MAX = 120
+
+  def self.needs_string_lengths(mission)
+    mission.filter_map do |key, value|
+      next unless key.to_s.start_with?('needs_') && value.is_a?(String)
+
+      length = value.split.join(' ').length
+      next if length <= NEEDS_REASON_MAX
+
+      "❌ ERROR: social.deduction.strings.#{key} is #{length} characters: the page cuts it at #{NEEDS_REASON_MAX}"
+    end
+  end
+
+  # `#needs:<global>` greys a choice until the global is true; `#needs_reason:<key>` picks the line it shows. An
+  # unknown key would show the default line without a word, and an unknown global never opens the choice.
+  def self.needs_tags(ctx)
+    social = ctx.json['social']
+    deduction = social.is_a?(Hash) ? social['deduction'] : nil
+    mission = deduction.is_a?(Hash) ? deduction['strings'] : nil
+    mission = {} unless mission.is_a?(Hash)
+    too_long = needs_string_lengths(mission)
+    files = npc_records(ctx.json).filter_map { |n| ink_source_path(ctx.repo_root.to_s, n['storyPath']) }
+                                 .flat_map { |src| ink_files(src) }.uniq
+    vars = Set.new
+    tags = files.flat_map do |file|
+      File.readlines(file, encoding: 'UTF-8').each_with_index.flat_map do |line, i|
+        vars << Regexp.last_match(1) if line =~ /\A\s*VAR\s+(\w+)\s*=/
+        line.sub(%r{(\A|\s)//.*}, '').scan(/#\s*(needs|needs_reason)\s*:\s*([^\s#\[\]]+)/)
+            .map { |tag, value| [tag, value, "#{File.basename(file)} line #{i + 1}"] }
+      end
+    end
+    return too_long if tags.empty?
+
+    known = vars | ctx.all_globals.keys | BreakEscape::TopicClues.ink_var_names(ctx.json)
+    too_long + tags.filter_map do |tag, value, at|
+      if tag == 'needs'
+        next if known.include?(value)
+
+        "⚠️  INK: #{at}: #needs:#{value} is no declared VAR or globalVariables key, so the choice may never open"
+      else
+        next if engine_string_keys.include?(value) || (value.start_with?('needs_') && !mission[value].to_s.strip.empty?)
+
+        "❌ ERROR: INK: #{at}: #needs_reason:#{value} is an unknown key: use a key starting needs_ defined in " \
+          'social.deduction.strings, or an engine string key'
+      end
+    end
+  end
+
+  # ink-engine.js continue() reads on to the next line with text before a line's tags are handled, so a `#quest` tag
+  # with no text before it runs after a following {pq_<s>_handed: ...} has been read: the player hands the item over,
+  # hears the "keep it" line and gets nothing.
+  def self.quest_tags(ctx)
+    social = ctx.social
+    deduction = social.is_a?(Hash) ? social['deduction'] : nil
+    return [] unless deduction.is_a?(Hash) && deduction['topicClues'].is_a?(Hash)
+
+    files = npc_records(ctx.json).filter_map { |n| ink_source_path(ctx.repo_root.to_s, n['storyPath']) }
+                                 .flat_map { |src| ink_files(src) }.uniq
+    files.flat_map do |file|
+      ink_lines(file).filter_map do |line, i|
+        line = line.sub(%r{(\A|\s)//.*}, '')
+        next unless line =~ /#\s*quest(?!\w)/ && spoken_text(line).empty?
+
+        "❌ ERROR: INK: #{File.basename(file)} line #{i + 1}: the #quest tag is on a line with no text of its own, so " \
+          'the line after it is read before the hand-in happens: put the tag at the end of the spoken line'
+      end
+    end
+  end
+
+  # What an ink line prints before its first tag: markers, branch conditions, diverts and choice-only [text] removed
+  def self.spoken_text(line)
+    text = line.split('#', 2).first.to_s.strip
+    return '' if text.start_with?('~')
+
+    choice = text.start_with?('*', '+')
+    branch = text.match?(/\A(-(?!>)|\{)/)
+    text = text.sub(/\A(?:(?:\*|\+|-(?!>))\s*)+/, '').sub(/\A\(\w+\)\s*/, '')
+    text = text.sub(/\A(?:\{[^{}]*\}\s*)+/, '').sub(/\[[^\]]*\]/, '') if choice
+    text = text.sub(/\A\{?[^{}:|]*:\s*\z/, '') if branch
+    text.sub(/->.*/, '').gsub('<>', '').sub(/\A[{}|\s]+\z/, '').strip
   end
 
   def self.import_name(entry)
@@ -626,4 +729,5 @@ require_relative 'validate_social/triggers'
 
 # The deduction board lints (deduction plan §8; run for every scenario, not an AREA, so DL20 sees a board with no social block)
 require_relative 'validate_social/deduction'
+require_relative 'validate_social/relics'
 require_relative 'validate_social/doom'
