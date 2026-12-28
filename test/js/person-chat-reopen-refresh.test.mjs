@@ -532,54 +532,84 @@ Boss: Hello.
     assert.deepEqual(charges, [-10], 'the deferred charge lands on the next fresh visit, once');
 });
 
-test('R1 barman: a reopen never charges se_influence (the dry-run stub returns 0); the next press charges again', async () => {
-    // ded_l_barman.ink kwame_press: `~ temp band = se_influence(-20, "pressed")`. Inside a dry run every effectful
-    // external is stubbed to 0, so a change seen only through that return value is not picked up and no charge is made.
-    // The charge is not lost: it is made by the real call when the player takes the topic again (a fresh visit).
-    const e = await env(loadLodge('ded_l_barman'), { locals: ['ded_l_barman_questions', 'kwame_met', 'kwame_till_asked', 'kwame_printout_asked',
-        'kwame_stirs_noted', 'kwame_robes_noted', 'kwame_ready_noted', 'ded_l_barman_kind_given', 'ded_l_barman_wary', 'ded_l_barman_reported'] });
+test('R1 press: a reopen never charges se_influence (the dry-run stub returns 0); the next press charges again', async () => {
+    // A topic that charges through the return value: `~ temp band = se_influence(-20, "pressed")`. Inside a dry run every
+    // effectful external is stubbed to 0, so a change seen only through that return value is not picked up and no charge
+    // is made. The charge is not lost: it is made by the real call when the player takes the topic again (a fresh visit).
+    const e = await env(compile(`EXTERNAL se_influence(delta, reason)
+VAR presses = 0
+VAR alarm = false
+=== function se_influence(delta, reason) ===
+~ return 0
+=== hub ===
+Barman: Back again.
+-> topics
+= topics
++ {alarm} [Alarm ask] -> hub.topics
++ [Come on] -> press
+=== press ===
+~ presses += 1
+~ temp band = se_influence(-20, "pressed")
+Barman: {band == 0: No.|No, and watch yourself.}
+-> hub.topics
+`));
     e.spy.se = [];
     e.engine.bindExternalFunction('se_influence', (...a) => { e.spy.se.push(a); return 0; });
-    e.story.variablesState.hearsay_dealt = true; // as the engine does before the first line: the press needs it
-    toChoices(e, 'start');
-    pick(e, /Come on, Kwame/);
-    pick(e, /Someone here isn't what they seem/);
+    toChoices(e, 'hub');
+    pick(e, /Come on/);
     assert.deepEqual(e.spy.se, [[-20, 'pressed']], 'the first press charged once, for real');
-    assert.ok(texts(e).some(t => /Come on, Kwame/.test(t)), 'back at the topics');
-    const knotsBefore = e.story.variablesState.ded_l_barman_questions;
+    assert.ok(texts(e).some(t => /Come on/.test(t)), 'back at the topics');
+    const pressesBefore = e.story.variablesState.presses;
     for (let i = 0; i < 3; i++) {
-        e.gs.ded_hs_struck = i >= 1; // a global that changes the hub, so the helper has real work to do
+        e.gs.alarm = i >= 1; // a global that changes the topics, so the helper has real work to do
         const r = reopen(e);
-        assert.ok(['unchanged', 'refreshed', 'changed', 'kept'].includes(r.mode));
+        assert.ok(['unchanged', 'refreshed', 'changed', 'kept'].includes(r.mode), r.mode);
         if (r.result) rememberShownText(e.id, r.result.text, r.result.tags);
     }
+    assert.ok(texts(e).includes('Alarm ask'), 'the reopen showed the changed topics');
     assert.equal(e.spy.se.length, 1, 'reopening never calls se_influence, in the dry runs or after');
-    assert.equal(e.story.variablesState.ded_l_barman_questions, knotsBefore, 'the press counter was not run again');
+    assert.equal(e.story.variablesState.presses, pressesBefore, 'the press counter was not run again');
     // the next fresh visit: the player takes the topic again, and the real call charges once more
-    pick(e, /Come on, Kwame/);
-    pick(e, /Someone here isn't what they seem/);
+    pick(e, /Come on/);
     assert.deepEqual(e.spy.se, [[-20, 'pressed'], [-20, 'pressed']], 'the deferred charge lands on the next fresh visit, once');
 });
 
-test('reopen keeps hargreaves_went_cold: the cold-gated topics stay shut over two reopens', async () => {
-    const coldGated = [/join the Athenaeum/, /make of the lodge/, /in the tote/];
+// quayle_went_cold is reset at the top of her hub; quayle_bag_asked is saved with her own variables.
+async function quayleAtTopics() {
+    const e = await env(loadLodge('ded_l_quayle'), { locals: ['quayle_went_cold', 'quayle_bag_asked', 'quayle_push_owed'] });
+    e.spy.se = [];
+    e.engine.bindExternalFunction('se_influence', (...a) => { e.spy.se.push(a); return 0; });
+    let r = toChoices(e, 'start');
+    for (let i = 0; i < 6 && !e.story.currentChoices.some(c => /lecture/.test(c.text)); i++) {
+        if (!r.choices.length) break;
+        e.story.ChooseChoiceIndex(0);
+        r = toChoices(e);
+    }
+    return e;
+}
+
+test('reopen keeps quayle_went_cold: the cold-gated topics stay shut over two reopens', async () => {
+    const coldGated = [/lecture/, /Ask about/, /cuff pocket/];
     // control: the old path (re-run the knot top) clears went_cold and reopens the topics
-    const control = await hargreavesAtTopics();
-    control.story.variablesState.hargreaves_went_cold = true;
+    const control = await quayleAtTopics();
+    assert.ok(coldGated.every(re => texts(control).some(t => re.test(t))), 'open before going cold');
+    control.story.variablesState.quayle_went_cold = true;
     control.story.ChoosePathString('hub.topics'); toChoices(control);
     assert.equal(coldGated.some(re => texts(control).some(t => re.test(t))), false, 'shut before the reopen');
     oldReopen(control);
-    assert.equal(control.story.variablesState.hargreaves_went_cold, false, 'the old path reset it');
+    assert.equal(control.story.variablesState.quayle_went_cold, false, 'the old path reset it');
 
-    const e = await hargreavesAtTopics();
+    const e = await quayleAtTopics();
     const se0 = e.spy.se.length;
-    e.story.variablesState.hargreaves_went_cold = true;
+    e.story.variablesState.quayle_went_cold = true;
+    e.story.variablesState.quayle_bag_asked = true;
     e.story.ChoosePathString('hub.topics'); toChoices(e);
     assert.equal(coldGated.some(re => texts(e).some(t => re.test(t))), false);
     for (let i = 0; i < 2; i++) {
         const r = reopen(e);
         assert.equal(r.mode, 'unchanged', `reopen ${i + 1}`);
-        assert.equal(e.story.variablesState.hargreaves_went_cold, true, `still cold after reopen ${i + 1}`);
+        assert.equal(e.story.variablesState.quayle_went_cold, true, `still cold after reopen ${i + 1}`);
+        assert.equal(e.story.variablesState.quayle_bag_asked, true, `her saved variable is kept after reopen ${i + 1}`);
         for (const re of coldGated) assert.equal(texts(e).some(t => re.test(t)), false, `${re} stays hidden after reopen ${i + 1}`);
     }
     assert.equal(e.spy.se.length, se0, 'no se_influence call in either reopen');

@@ -42,9 +42,9 @@ for (const [id, name] of Object.entries(MEMBERS)) {
     });
 }
 
-test('Wrona: the lost lamp, said in the old Wrong hint, is still said', () => {
+test('Wrona: the fight result reasons say which he was', () => {
     assert.match(sources.beat_ded_l_wrona.reason, /^Tomasz Wrona was a cultist\./);
-    assert.match(sources.wronged_ded_l_wrona.reason, /lamp no longer opens anything/);
+    assert.match(sources.wronged_ded_l_wrona.reason, /^Tomasz Wrona was no cultist\./);
 });
 
 // How to accuse is said once, in the casebook, as the engine does it: the first punch asks "Accuse <name>...?" (deduction-runtime.js
