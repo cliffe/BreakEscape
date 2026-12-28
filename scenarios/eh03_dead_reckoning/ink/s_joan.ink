@@ -1,7 +1,6 @@
 // Joan Kettering: chief engineer, in engine control. Blunt, and it is always "my engine".
-// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
+// Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 // Quest: a relic from the deal (pq_joan_wants, set by #quest_ask:joan). Her thank-you is a keylogger, the same for every role.
-// Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
 
 // Relic quest: the clue id she asks for. The engine sets pq_joan_ready while the player holds it.
 VAR pq_joan_wants = ""
@@ -18,27 +17,10 @@ VAR pq_joan_wronged = false
 VAR pq_joan_refused = ""
 // Mission global: set when a fight with her ends in a walk-away calm (npc_calmed mapping).
 VAR s_joan_fought = false
-VAR se_intel_joan_n = false
-VAR se_intel_joan_v = false
-VAR se_intel_joan_p = false
-VAR se_intel_joan_r = false
-VAR hearsay_dealt = false
-VAR s_hs_mark_conor_p = false
-VAR s_hs_mark_dev_r = false
-VAR se_intel_hs_conor_p = false
-VAR se_intel_hs_dev_r = false
-VAR pq_conor_beaten = false
-VAR pq_conor_wronged = false
-VAR pq_dev_beaten = false
-VAR pq_dev_wronged = false
 
 // Story state
 VAR joan_met = false
 VAR joan_job_heard = false
-VAR joan_asked_n = false
-VAR joan_asked_v = false
-VAR joan_asked_p = false
-VAR joan_asked_r = false
 VAR joan_beaten_seen = false
 VAR joan_wronged_seen = false
 VAR joan_found_seen = false
@@ -61,19 +43,6 @@ VAR joan_lost_seen = false
 // The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
 === function joan_relic_open() ===
 ~ return not joan_done() and not joan_fought() and not pq_finale and not pq_joan_handed
-
-// What the two grouped choices open onto (hub.marks, hub.rumours).
-=== function joan_marks_open() ===
-~ return (se_intel_joan_n and not joan_asked_n) or (se_intel_joan_v and not joan_asked_v) or (se_intel_joan_p and not joan_asked_p) or (se_intel_joan_r and not joan_asked_r)
-
-=== function joan_rumour_conor_open() ===
-~ return hearsay_dealt and not se_intel_hs_conor_p and not pq_conor_beaten and not pq_conor_wronged
-
-=== function joan_rumour_dev_open() ===
-~ return hearsay_dealt and not se_intel_hs_dev_r and not pq_dev_beaten and not pq_dev_wronged
-
-=== function joan_rumours_open() ===
-~ return joan_rumour_conor_open() or joan_rumour_dev_open()
 
 === start ===
 { joan_met or joan_done(): -> hub }
@@ -114,10 +83,12 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
 }
 -> topics
 
-// Short menu (LISTS_RULE): the relic slot first (ask, then one hand-in per relic), then the job, then one choice each
-// for the marks and the rumours. #quest_ask and #quest wait for the server, so each sits at the end of a spoken line.
-// Hand-in is one tap: the engine's popup is the only warning. Thanks and tool are the same whatever her role.
+// Short menu: Ask about (the engine builds its menu and answers, and greys it at the cap), then the relic slot
+// (ask, then one hand-in per relic), then the job, then goodbye. #quest_ask and #quest wait for the server, so each
+// sits at the end of a spoken line. Hand-in is one tap: the engine's popup is the only warning. Thanks and tool are
+// the same whatever her role.
 = topics
++ {not joan_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {joan_relic_open() and pq_joan_wants == ""} [Anything I can find for you? #kind:help]
     Joan Kettering: Since you ask, yes. #quest_ask:joan
     {
@@ -228,9 +199,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
         Joan Kettering: Suit yourself.
     }
     -> topics
-* {not joan_done() and not joan_job_heard} [What does the chief engineer do? #kind:ask] -> job
-+ {not joan_done() and joan_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
-+ {not joan_done() and joan_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
+* {not joan_done() and not joan_job_heard} [What keeps an engine like this going? #kind:ask] -> job
 + [I'll let you get on. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { joan_cold() and not joan_done():
@@ -247,91 +216,12 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     }
     -> hub
 
-= marks
-{ not joan_marks_open(): -> topics }
-+ {se_intel_joan_n and not joan_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
-+ {se_intel_joan_v and not joan_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
-+ {se_intel_joan_p and not joan_asked_p} [About your engine records. #kind:ask] -> ask_p
-+ {se_intel_joan_r and not joan_asked_r} [About your cabin. #kind:ask] -> ask_r
-+ [That's all I wanted to ask. #kind:say] -> topics
-
-= rumours
-{ not joan_rumours_open(): -> topics }
-* {joan_rumour_conor_open()} [What's Conor like? #kind:ask] -> rumour_conor
-* {joan_rumour_dev_open()} [What do you make of Dev? #kind:ask] -> rumour_dev
-+ [That's all I wanted to ask. #kind:say] -> topics
-
+// The job answer: what the engine needs, never where on the ship she goes.
 === job ===
 ~ joan_job_heard = true
-Joan Kettering: I keep the engine turning and the lights on. The bridge asks for revs, and I decide how she gives them.
+Joan Kettering: Fuel, oil, cooling water, and me checking all three. The bridge asks for revs, and I decide how she gives them.
 Joan Kettering: Twenty years on this engine. I know every noise she makes.
 -> hub.topics
-
-// A mark question stays on offer until the player states the finding: her answer is not in the casebook.
-// Engine records: both findings can be put to her, one at a time; the topic goes once both are said.
-=== ask_n ===
-Joan Kettering: What about it?
-* [You were down in the steering gear room last night. #kind:show]
-    ~ joan_asked_n = true
-    Joan Kettering: It's my steering gear.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Joan Kettering: Check all you like. Just don't get under my feet.
-    -> hub.topics
-
-=== ask_v ===
-Joan Kettering: Well?
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
-    ~ joan_asked_v = true
-    Joan Kettering: It's for the engine software. It won't run on mine.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Joan Kettering: Then go and read Conor's machines, not mine.
-    -> hub.topics
-
-=== ask_p ===
-Joan Kettering: My records are my business. What is it?
-* (laptop) [An unlisted laptop sends your engine log to an outside address. #kind:show]
-    ~ joan_asked_p = logbook > 0
-    Joan Kettering: The old firm reads the logs. I'm not paying for that.
-    -> hub.marks
-* (logbook) [Your logbook has two night entries the bridge never asked for. #kind:show]
-    ~ joan_asked_p = laptop > 0
-    Joan Kettering: I write down what I do, asked or not.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Joan Kettering: Good. They're in better order than the bridge's.
-    -> hub.topics
-
-=== ask_r ===
-Joan Kettering: You've been in my cabin.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
-    ~ joan_asked_r = true
-    Joan Kettering: I check the gear at the stern. It's wet down there.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Joan Kettering: Next time, knock.
-    -> hub.topics
-
-=== rumour_conor ===
-~ se_intel_hs_conor_p = true
-Joan Kettering: Conor's cheeky, but he keeps the radios working.
-{ s_hs_mark_conor_p:
-    Joan Kettering: Conor signed out network cable and cable ties from the stores. Not fuses. #grant_fact:hs_conor_p
-- else:
-    Joan Kettering: Conor only ever signs out fuses. I've seen the stores sheet. #grant_fact:hs_conor_p
-}
--> hub.rumours
-
-=== rumour_dev ===
-~ se_intel_hs_dev_r = true
-Joan Kettering: Dev's cabin is next to mine.
-{ s_hs_mark_dev_r:
-    Joan Kettering: Saw Dev come below at four, soaked through, a chart under his arm. #grant_fact:hs_dev_r
-- else:
-    Joan Kettering: Dev's in his bunk by ten every night. I can hear him through the wall. #grant_fact:hs_dev_r
-}
--> hub.rumours
 
 // Her reveal, after the thanks and the logger when she is one of them (or on the next talk, from hub).
 === errand_done ===
