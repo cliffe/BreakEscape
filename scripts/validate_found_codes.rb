@@ -75,6 +75,34 @@ def found_code_lines(entry, code)
   found_code_texts(entry[:obj], fields).split("\n").map(&:strip).select { |l| l.include?(code) && l != code }
 end
 
+# The checks on a named source that states one of `codes` (a lock's code, or the passwords a sign-in
+# admits): pushes copies of its lines onto `repeated`, and warns when it can never help.
+def check_found_code_sources(objects, lock, at, door_of, ids, id, stating, codes, noun, warn, repeated)
+  # A note proves nothing for a line that an unnamed text shares. Only a source read through
+  # notes can lose by it: not a start item, an NPC's item or a card read in place.
+  stating.reject { |s| s[:carried] || s[:held] || found_code_in_view?(s[:obj]) }.each do |s|
+    lines = codes.flat_map { |code| found_code_lines(s, code) }
+    objects.each do |other|
+      next if ids.include?(other[:id])
+
+      text = found_code_texts(other[:obj])
+      repeated << [other[:id] || other[:path], id] if lines.any? { |l| text.include?(l) }
+    end
+  end
+  behind = stating.all? do |s|
+    s[:containers].any? { |c| c.equal?(lock) } || (door_of && !s[:held] && s[:room] == door_of)
+  end
+  warn.call("#{at}: '#{id}' is behind the lock it gives the #{noun} to.") if behind
+  unseen = stating.all? do |s|
+    !s[:carried] && !s[:held] && found_code_in_view?(s[:obj]) &&
+      codes.none? { |code| found_code_texts(s[:obj], %w[text]).include?(code) }
+  end
+  return unless unseen
+
+  warn.call("#{at}: '#{id}' is read in place and states the #{noun} only in observations or postitNote, " \
+            "so the #{noun} is never listed. Put it in text.")
+end
+
 def check_found_codes(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
@@ -111,7 +139,7 @@ def check_found_codes(json_data)
       next
     end
     if login
-      check_login_found_codes(json_data, lock, at, by_id, err)
+      check_login_found_codes(json_data, lock, at, by_id, objects, err, warn, repeated)
       next
     end
     code = lock['requires']
@@ -142,28 +170,7 @@ def check_found_codes(json_data)
          stating.none? { |s| found_code_texts(s[:obj]).match?(/(?<!\d)#{code}(?!\d)/) }
         warn.call("#{at}: '#{id}' states the PIN only as part of a longer number.")
       end
-      # A note proves nothing for a line that an unnamed text shares. Only a source read through
-      # notes can lose by it: not a start item, an NPC's item or a card read in place.
-      stating.reject { |s| s[:carried] || s[:held] || found_code_in_view?(s[:obj]) }.each do |s|
-        lines = found_code_lines(s, code)
-        objects.each do |other|
-          next if ids.include?(other[:id])
-
-          text = found_code_texts(other[:obj])
-          repeated << [other[:id] || other[:path], id] if lines.any? { |l| text.include?(l) }
-        end
-      end
-      behind = stating.all? do |s|
-        s[:containers].any? { |c| c.equal?(lock) } || (entry[:door_of] && !s[:held] && s[:room] == entry[:door_of])
-      end
-      warn.call("#{at}: '#{id}' is behind the lock it gives the code to.") if behind
-      unseen = stating.all? do |s|
-        !s[:carried] && !s[:held] && found_code_in_view?(s[:obj]) && !found_code_texts(s[:obj], %w[text]).include?(code)
-      end
-      if unseen
-        warn.call("#{at}: '#{id}' is read in place and states the code only in observations or postitNote, " \
-                  'so the code is never listed. Put it in text.')
-      end
+      check_found_code_sources(objects, lock, at, entry[:door_of], ids, id, stating, [code], 'code', warn, repeated)
     end
   end
   repeated.uniq.each do |other, source|
@@ -186,8 +193,21 @@ def found_code_login_passwords(json_data, pc)
   end.uniq
 end
 
+# The passwords that sit in `text` but that it never states as a whole word: between whitespace or
+# the text's edges, with at most punctuation around. A stated password is blanked out, longest first,
+# so a shorter one inside it is not counted as stated.
+def found_code_buried_passwords(text, passwords)
+  rest = text.dup
+  unstated = passwords.sort_by { |pw| -pw.length }.reject do |pw|
+    rest.gsub!(/(\A|\s)(\p{P}*)#{Regexp.escape(pw)}(?=\p{P}*(?:\s|\z))/, '\1\2 ')
+  end
+  unstated.select { |pw| text.include?(pw) }
+end
+
 # codeFoundIn on a sign-in PC: a list of object ids, each stating an admitted account's password.
-def check_login_found_codes(json_data, pc, at, by_id, err)
+# The server matches by substring, so a named note must not hold another admitted password inside
+# a longer word: it would be listed too.
+def check_login_found_codes(json_data, pc, at, by_id, objects, err, warn, repeated)
   ids = pc['codeFoundIn']
   unless ids.is_a?(Array) && !ids.empty? && ids.all? { |id| id.is_a?(String) && !id.empty? }
     err.call("#{at}: codeFoundIn must be a non-empty list of object ids.")
@@ -206,9 +226,16 @@ def check_login_found_codes(json_data, pc, at, by_id, err)
                'a person\'s itemsHeld or the start items.')
       next
     end
-    next if sources.any? { |s| passwords.any? { |pw| found_code_texts(s[:obj]).include?(pw) } }
-
-    err.call("#{at}: codeFoundIn names '#{id}', whose text, observations and postitNote do not state the " \
-             'password of an account this sign-in admits.')
+    stating = sources.select { |s| passwords.any? { |pw| found_code_texts(s[:obj]).include?(pw) } }
+    if stating.empty?
+      err.call("#{at}: codeFoundIn names '#{id}', whose text, observations and postitNote do not state the " \
+               'password of an account this sign-in admits.')
+      next
+    end
+    if sources.any? { |s| found_code_buried_passwords(found_code_texts(s[:obj]), passwords).any? }
+      err.call("#{at}: codeFoundIn names '#{id}', whose text holds the password of an account this sign-in " \
+               'admits inside a longer word, so reading it would list a password it does not state.')
+    end
+    check_found_code_sources(objects, pc, at, nil, ids, id, stating, passwords, 'password', warn, repeated)
   end
 end

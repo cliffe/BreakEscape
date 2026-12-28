@@ -12,8 +12,9 @@ module BreakEscape
   # named, so it never appears.
   #
   # A sign-in PC (lockType `login`) may carry the same field. Its code is the password of an account
-  # the PC admits, as that account signs in now: a note states the password it was written with, so
-  # once a desk reset has changed it the note lists nothing (neither the old value nor the new one).
+  # the PC admits: it lists the password the note states, and only while the account signs in with
+  # that password now. A note with the old password stops at a desk reset; a note with the issued one
+  # starts then.
   # These codes are passwords; a pin or password lock's code is not, and a sign-in screen leaves it
   # out (CapturedPasswords).
   #
