@@ -6673,7 +6673,7 @@ export function createEngineWorld() {
                     // would open for the player for good on her first trip (E-Gate R1 M1).
                     const lockedRoom = p.locked !== false;
                     if (gate || lockedRoom) {
-                        if (!(gate && (lockedRoom || gateCfg?.ownRoom) && this.npcMayUnlock(id, roomId) && this.gateSplits(gateCfg))) continue;
+                        if (!(gate && (lockedRoom || gateCfg?.ownRoom) && (gateCfg?.ownRoom || this.npcMayUnlock(id, roomId)) && this.gateSplits(gateCfg))) continue;
                     }
                     const b = back[p.direction] || [0, 0];
                     const cell = pm.findNearestWalkableWorldCell(wx + b[0] * TILE, wy + b[1] * TILE, 1);
