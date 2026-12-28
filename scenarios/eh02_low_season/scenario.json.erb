@@ -1008,10 +1008,7 @@ v_objs = {
               "sendTimedMessage": { "delay": 15000, "message": "If it reaches the shore, the night starts early. Catch a cultist you can prove and it backs off." } },
             <%# Urgent: a question asked inside a chat can cross the mark, and more questions there bring the storm closer. %>
             { "eventPattern": "v_storm_bells", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } },
-            <%# The rain threshold (35): the sound of the rain coming on. Sound only, no text. %>
-            { "eventPattern": "v_storm_rain", "onceOnly": true,
-              "actions": [ { "type": "play_sound", "sound": "eh_sea_shore_rain", "volume": 0.4, "times": 2 } ] }
+              "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } }
           ] },
         <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
         <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>
@@ -1122,8 +1119,13 @@ v_objs = {
           <%# The storm at 35: Zadok's warning reaches a player who never goes to the kitchen or talks to her again (text only). %>
           <%# Re-checked after the delay and when a held bark is released: dropped once the squall is in (a jump past 55), %>
           <%# once Zadok has said it himself, or once she has said her 35 line in a chat. Shown, it sets v_hk_rain_said. %>
+          <%# Her mappings exist only once landing_2 has loaded: if it had not by 35, the room_entered twin says it on arrival. %>
           "eventMappings": [
             { "eventPattern": "global_variable_changed:doom_threshold_rain", "onceOnly": true, "delayMs": 1500,
+              "condition": "globalVars.doom_threshold_rain === true && globalVars.doom_threshold_squall !== true && globalVars.v_zadok_rain_said !== true && globalVars.v_hk_rain_said !== true",
+              "bark": "Zadok says he's off home if it gets any worse.",
+              "setGlobal": { "v_hk_rain_said": true }, "applyOnShow": true },
+            { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
               "condition": "globalVars.doom_threshold_rain === true && globalVars.doom_threshold_squall !== true && globalVars.v_zadok_rain_said !== true && globalVars.v_hk_rain_said !== true",
               "bark": "Zadok says he's off home if it gets any worse.",
               "setGlobal": { "v_hk_rain_said": true }, "applyOnShow": true }
@@ -1265,7 +1267,8 @@ v_objs = {
     },
     "witness": { "source": "seen_fight", "line": "Someone saw that. Word will get around." },
     "thresholds": [
-      <%# The rain comes on: the public rooms dim a little (v_storm_dim) and the handler's v_storm_rain row plays the rain. %>
+      <%# The rain comes on: the public rooms dim a little (v_storm_dim). v_storm_rain has no listener yet: the rain loop %>
+      <%# (eh_sea_shore_rain) is a room ambience loop that play_sound cannot play, so its sound waits on engine support. %>
       { "id": "rain", "at": 35, "label": "Nearer", "icon": "eye", "toast": "The rain's started.",
         "actions": [ { "type": "emit_event", "event_name": "v_storm_rain" } ] },
       { "id": "squall", "at": 55, "label": "The bay", "icon": "eye", "toast": "The wind's getting up." },

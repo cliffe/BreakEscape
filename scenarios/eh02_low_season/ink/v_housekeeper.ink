@@ -33,7 +33,7 @@ VAR back = 0
 VAR doom_threshold_rain = false
 VAR doom_threshold_squall = false
 VAR v_zadok_rain_said = false
-VAR v_hk_rain_said = false
+VAR v_hk_rain_said = false // Synced scenario global (her bark mapping sets it too)
 VAR v_hk_squall_said = false
 
 === start ===
