@@ -2391,7 +2391,8 @@
               "takeable": true,
               "readable": true,
               "text": "A browser session left open on the AV laptop: the Athenaeum's forum, signed in."
-            }
+            },
+            {"type": "notes", "id": "lodge_menon_messages", "noticeStyle": "panel", "name": "Messages", "takeable": true, "readable": true, "text": "The message app from Ravi's phone, synced to the laptop. The newest message is at the top."}
           ]
         },
         {
@@ -2449,7 +2450,8 @@
           "contents": [
             { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." },
             { "type": "notes", "id": "lodge_item_65", "name": "Rack label sheet", "takeable": true, "readable": true, "addToNotes": false, "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN." },
-            { "type": "notes", "id": "lodge_item_66", "noticeStyle": "paper", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A page printed from the mail link log, headed with Ravi Menon's account: the rows for the committee's message about tonight's rite time." }
+            { "type": "notes", "id": "lodge_item_66", "noticeStyle": "paper", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A page printed from the mail link log, headed with Ravi Menon's account: the rows for the committee's message about tonight's rite time." },
+            {"type": "notes", "id": "lodge_menon_lid_pocket", "name": "Lid pocket", "takeable": true, "readable": true, "text": "A mesh pocket in the lid, with something tucked into it."}
           ]
         },
         {
@@ -3315,7 +3317,7 @@
               "name": "Location history",
               "takeable": true,
               "readable": true,
-              "text": "Location history, Friday evening.\n\n19:45 the bar\n20:30 the hall\n20:58 the terrace\n21:10 the terrace\n21:35 the bar"
+              "text": "Location history for Friday evening, from the tablet's map app."
             }
           ]
         },
@@ -3389,7 +3391,8 @@
               "takeable": true,
               "readable": true,
               "text": "Ravi's AV laptop: the password is written on the booking sheet in the secretary's office."
-            }
+            },
+            {"type": "notes", "id": "lodge_oduya_side_pocket", "name": "Side pocket", "takeable": true, "readable": true, "text": "A side pocket with a press stud, something small inside."}
           ]
         },
         {
@@ -3425,7 +3428,8 @@
               "takeable": true,
               "readable": true,
               "text": "Insurer: Oduya Books, cover for tonight's stock is confirmed. Do not leave the stock in the van."
-            }
+            },
+            {"type": "notes", "id": "lodge_oduya_draft", "noticeStyle": "panel", "name": "Draft post", "takeable": true, "readable": true, "text": "A draft post for Tidings, written tonight and never sent."}
           ]
         },
         {
@@ -4407,7 +4411,8 @@
               "takeable": true,
               "readable": true,
               "text": "RESTRICTED SHELF, LOAN SLIP. Item: reference volume, shelf 3. Borrower: M. L. Hargreaves. Returned 11 Nov."
-            }
+            },
+            {"type": "notes", "id": "lodge_hargreaves_zip_pocket", "name": "Zip pocket", "takeable": true, "readable": true, "text": "A zipped pocket inside the tote, something small inside."}
           ]
         },
         {
@@ -4439,10 +4444,10 @@
             {
               "type": "notes",
               "id": "lodge_item_18", "noticeStyle": "panel",
-              "name": "Photo",
+              "name": "Photos",
               "takeable": true,
               "readable": true,
-              "text": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30."
+              "text": "Her photos from tonight, newest first."
             },
             {
               "type": "notes",
@@ -4450,7 +4455,7 @@
               "name": "Photo, zoomed",
               "takeable": true,
               "readable": true,
-              "text": "Photo info, zoomed: her one shot of the door, stamped 20:30. Nothing else is in the frame."
+              "text": "Photo info for her newest shot: taken on this phone, with no location saved."
             },
             {
               "type": "notes",
@@ -6493,31 +6498,31 @@ CREDITS
     },
     "intelFacts": {
       <%# Topic-clue cells (slice 4): the dealer writes each clue. The coats, the device and cupboard notes and the bag notes add their own object routes at the deal (topicClues.objectTexts). %>
-      "tc_ded_l_quayle_location_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_quayle_location_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" }, { "via": "object", "id": "lodge_item_50", "place": "Prof. Quayle's calendar" } ] } },
       "tc_ded_l_quayle_interests_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_quayle", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_quayle" },
       "tc_ded_l_quayle_interests_1": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_quayle", "place": "A favour for Prof. Quayle" } ] } },
       "tc_ded_l_quayle_belongings_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "belongings", "routes": [] } },
-      "tc_ded_l_quayle_belongings_1": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "belongings", "routes": [] } },
-      "tc_ded_l_menon_location_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_quayle_belongings_1": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "belongings", "routes": [ { "via": "object", "id": "lodge_item_20", "place": "Prof. Quayle's handbag" } ] } },
+      "tc_ded_l_menon_location_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" }, { "via": "object", "id": "lodge_menon_messages", "place": "Ravi Menon's messages" } ] } },
       "tc_ded_l_menon_interests_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_menon", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_menon" },
       "tc_ded_l_menon_interests_1": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_menon", "place": "A favour for Ravi Menon" } ] } },
       "tc_ded_l_menon_belongings_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "belongings", "routes": [] } },
-      "tc_ded_l_menon_belongings_1": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "belongings", "routes": [] } },
-      "tc_ded_l_oduya_location_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_menon_belongings_1": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "belongings", "routes": [ { "via": "object", "id": "lodge_menon_lid_pocket", "place": "Ravi Menon's flight case" } ] } },
+      "tc_ded_l_oduya_location_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" }, { "via": "object", "id": "lodge_oduya_draft", "place": "Delphine Oduya's draft post" } ] } },
       "tc_ded_l_oduya_interests_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_oduya", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_oduya" },
       "tc_ded_l_oduya_interests_1": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_oduya", "place": "A favour for Delphine Oduya" } ] } },
       "tc_ded_l_oduya_belongings_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "belongings", "routes": [] } },
-      "tc_ded_l_oduya_belongings_1": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "belongings", "routes": [] } },
-      "tc_ded_l_wrona_location_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_oduya_belongings_1": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "belongings", "routes": [ { "via": "object", "id": "lodge_oduya_side_pocket", "place": "Delphine Oduya's briefcase" } ] } },
+      "tc_ded_l_wrona_location_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" }, { "via": "object", "id": "lodge_item_56", "place": "Tomasz Wrona's location history" } ] } },
       "tc_ded_l_wrona_interests_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_wrona", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_wrona" },
       "tc_ded_l_wrona_interests_1": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_wrona", "place": "A favour for Tomasz Wrona" } ] } },
       "tc_ded_l_wrona_belongings_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "belongings", "routes": [] } },
-      "tc_ded_l_wrona_belongings_1": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "belongings", "routes": [] } },
-      "tc_ded_l_hargreaves_location_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_wrona_belongings_1": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "belongings", "routes": [ { "via": "object", "id": "lodge_item_55", "place": "Tomasz Wrona's tablet case" } ] } },
+      "tc_ded_l_hargreaves_location_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" }, { "via": "object", "id": "lodge_item_18", "place": "Mei Lin Hargreaves's photos" } ] } },
       "tc_ded_l_hargreaves_interests_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_hargreaves", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_hargreaves" },
       "tc_ded_l_hargreaves_interests_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_hargreaves", "place": "A favour for Mei Lin Hargreaves" } ] } },
       "tc_ded_l_hargreaves_belongings_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [] } },
-      "tc_ded_l_hargreaves_belongings_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_hargreaves_belongings_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [ { "via": "object", "id": "lodge_hargreaves_zip_pocket", "place": "Mei Lin Hargreaves's tote" } ] } },
       "lodge_quayle_have_3": {
         "text": "Prof. Quayle holds the Tidemark degree.",
         "label": "Quayle: the Tidemark degree",
@@ -7392,7 +7397,28 @@ CREDITS
           "lodge_coat_wrona": { "cell": "tc_ded_l_wrona_belongings_0", "field": "text", "place": "Tomasz Wrona's coat on the rail", "inSight": true,
             "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} },
           "lodge_coat_hargreaves": { "cell": "tc_ded_l_hargreaves_belongings_0", "field": "text", "place": "Mei Lin Hargreaves's coat on the rail", "inSight": true,
-            "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} }
+            "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} },
+          <%# Notes inside locked devices and bags: location_0 (device or cupboard) and belongings_1 (bag or case). Never inSight. %>
+          "lodge_item_50": { "cell": "tc_ded_l_quayle_location_0", "place": "Prof. Quayle's calendar",
+            "texts": {"key_tide": "Friday, 21:00 to 21:30: down at the quay steps to see the visitors off.", "loc_below": "Friday, 21:00 to 21:30: down in the cellars, sorting the archive boxes.", "loc_high": "Friday, 21:00 to 21:30: up on the terrace for some air after the talk.", "loc_hall": "Friday, 21:00 to 21:30: in the great hall for questions after the talk.", "loc_quarters": "Friday, 21:00 to 21:30: in the library, checking the talk's references."} },
+          "lodge_menon_messages": { "cell": "tc_ded_l_menon_location_0", "place": "Ravi Menon's messages",
+            "texts": {"key_tide": "Sent at 21:10: \"Down on the quay steps if anyone needs me.\"", "loc_below": "Sent at 21:10: \"Down in the cellars if anyone needs me.\"", "loc_high": "Sent at 21:10: \"Up on the terrace if anyone needs me.\"", "loc_hall": "Sent at 21:10: \"In the great hall if anyone needs me.\"", "loc_quarters": "Sent at 21:10: \"In the library if anyone needs me.\""} },
+          "lodge_oduya_draft": { "cell": "tc_ded_l_oduya_location_0", "place": "Delphine Oduya's draft post",
+            "texts": {"key_tide": "Draft, 21:11: out on the quay steps for some sea air, lovely night.", "loc_below": "Draft, 21:11: down in the cellars looking at the old wine racks, so dusty.", "loc_high": "Draft, 21:11: up on the terrace with the whole bay lit up below.", "loc_hall": "Draft, 21:11: in the great hall waiting for the raffle, fingers crossed.", "loc_quarters": "Draft, 21:11: in the library with a book I can't afford, as usual."} },
+          "lodge_item_56": { "cell": "tc_ded_l_wrona_location_0", "place": "Tomasz Wrona's location history",
+            "texts": {"key_tide": "Friday 21:12: the quay steps, by the harbour wall.", "loc_below": "Friday 21:12: the cellars, under the main building.", "loc_high": "Friday 21:12: the terrace, at the back of the lodge.", "loc_hall": "Friday 21:12: the great hall, on the ground floor.", "loc_quarters": "Friday 21:12: the library, on the first floor."} },
+          "lodge_item_18": { "cell": "tc_ded_l_hargreaves_location_0", "place": "Mei Lin Hargreaves's photos",
+            "texts": {"key_tide": "Newest photo, 21:13: the quay steps at night, one lamp on the wall.", "loc_below": "Newest photo, 21:13: the cellars, a low arch over a row of barrels.", "loc_high": "Newest photo, 21:13: the terrace at night, the bay dark below it.", "loc_hall": "Newest photo, 21:13: the great hall, the lecturer packing up.", "loc_quarters": "Newest photo, 21:13: the library, a reading lamp over open books."} },
+          "lodge_item_20": { "cell": "tc_ded_l_quayle_belongings_1", "place": "Prof. Quayle's handbag",
+            "texts": {"key_pendant": "Under the cloth: a pale-gold pendant on a fine chain.", "key_medal": "Under the cloth: a lifeboat medal on a blue ribbon.", "key_tattoo": "Under the cloth: a tattooist's aftercare card for a wrist wave.", "bel_coin": "Under the cloth: an old coin from a wreck, worn thin.", "bel_badge": "Under the cloth: a museum volunteer's name badge.", "bel_compass": "Under the cloth: a brass pocket compass.", "bel_spyglass": "Under the cloth: a folding brass spyglass.", "bel_souwester": "Under the cloth: a yellow sou'wester, rolled tight.", "bel_whistle": "Under the cloth: a bosun's whistle on a cord."} },
+          "lodge_menon_lid_pocket": { "cell": "tc_ded_l_menon_belongings_1", "place": "Ravi Menon's flight case",
+            "texts": {"key_pendant": "In the lid pocket: a pale-gold pendant on a fine chain.", "key_medal": "In the lid pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the lid pocket: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the lid pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the lid pocket: a museum volunteer's name badge.", "bel_compass": "In the lid pocket: a brass pocket compass.", "bel_spyglass": "In the lid pocket: a folding brass spyglass.", "bel_souwester": "In the lid pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the lid pocket: a bosun's whistle on a cord."} },
+          "lodge_oduya_side_pocket": { "cell": "tc_ded_l_oduya_belongings_1", "place": "Delphine Oduya's briefcase",
+            "texts": {"key_pendant": "In the side pocket: a pale-gold pendant on a fine chain.", "key_medal": "In the side pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the side pocket: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the side pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the side pocket: a museum volunteer's name badge.", "bel_compass": "In the side pocket: a brass pocket compass.", "bel_spyglass": "In the side pocket: a folding brass spyglass.", "bel_souwester": "In the side pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the side pocket: a bosun's whistle on a cord."} },
+          "lodge_item_55": { "cell": "tc_ded_l_wrona_belongings_1", "place": "Tomasz Wrona's tablet case",
+            "texts": {"key_pendant": "In the pouch: a pale-gold pendant on a fine chain.", "key_medal": "In the pouch: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pouch: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the pouch: an old coin from a wreck, worn thin.", "bel_badge": "In the pouch: a museum volunteer's name badge.", "bel_compass": "In the pouch: a brass pocket compass.", "bel_spyglass": "In the pouch: a folding brass spyglass.", "bel_souwester": "In the pouch: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pouch: a bosun's whistle on a cord."} },
+          "lodge_hargreaves_zip_pocket": { "cell": "tc_ded_l_hargreaves_belongings_1", "place": "Mei Lin Hargreaves's tote",
+            "texts": {"key_pendant": "In the zip pocket: a pale-gold pendant on a fine chain.", "key_medal": "In the zip pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the zip pocket: a tattooist's aftercare card for a wrist wave.", "bel_coin": "In the zip pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the zip pocket: a museum volunteer's name badge.", "bel_compass": "In the zip pocket: a brass pocket compass.", "bel_spyglass": "In the zip pocket: a folding brass spyglass.", "bel_souwester": "In the zip pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the zip pocket: a bosun's whistle on a cord."} }
         },
         <%# Members' portal posts: one per member, the dealt interest in the member's own words. Menon's is the opening cell. %>
         "postTexts": {
