@@ -1059,7 +1059,17 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
   "titleScreenSubtitle": "R'lyeh",
   "creditsOverlay": { "name": "Eldritch Hacker: Cthulhu Below", "operation": "R'LYEH","ticker": ["DROWNED ISLAND", "MUSTER CALLED", "STONE DOOR"] },
   "music": { "events": [
-    { "trigger": "game_loaded", "playlist": "eh" },
+<%# The deep, dread in a fight, silence once the player has gone below, the chant as he rises (or on the lost ram),
+    dread again from the first hit. A reload after the rise goes back to dread on the run deck. %>
+    { "trigger": "game_loaded", "condition": "globalVars.pq_finale !== true", "playlist": "eh_deep" },
+    { "trigger": "game_loaded", "condition": "globalVars.pq_finale === true", "playlist": "silence" },
+    { "trigger": "npc_hostile_state_changed", "condition": "isHostile === true && globalVars.pq_finale !== true", "playlist": "eh_threat" },
+    { "trigger": "all_hostiles_ko", "condition": "globalVars.pq_finale !== true", "playlist": "eh_deep" },
+    { "trigger": "global_variable_changed:pq_finale", "condition": "value === true", "playlist": "silence" },
+    { "trigger": "global_variable_changed:v_rise_seen", "condition": "value === true", "playlist": "eh_rite" },
+    { "trigger": "global_variable_changed:r_lost_go", "condition": "value === true", "playlist": "eh_rite" },
+    { "trigger": "global_variable_changed:v_rams", "condition": "value === 1", "playlist": "eh_threat" },
+    { "trigger": "room_entered:run_deck", "condition": "globalVars.v_rise_seen === true && globalVars.v_cthulhu_down !== true && globalVars.r_closing !== true", "playlist": "eh_threat" },
     { "trigger": "global_variable_changed:r_closing", "condition": "value === true",
       "playlist": "end", "autoStop": true, "disableClose": true, "fade": true,
       "headerText": "R'LYEH // MUSTER", "statusText": "CASE CLOSED",
