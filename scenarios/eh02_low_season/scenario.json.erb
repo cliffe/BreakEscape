@@ -38,12 +38,18 @@ v_promenade    = SecureRandom.hex(8)
 
 v_night = [{ 'condition' => 'globalVars.pq_finale === true', 'mode' => 'dark', 'ambient' => '#59627a' }]
 v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
+# The storm in the public rooms: the lamps a little lower once the rain is on (35), lower again at the squall (55). Lit
+# rooms both times, far brighter than v_night, so doors, people and things to pick up stay easy to see. The first variant
+# whose condition holds wins, so v_night stays first. (Stock lit ambient is #c4cad8.)
+v_storm_dim = v_night + [{ 'condition' => 'globalVars.doom_threshold_squall === true', 'mode' => 'on', 'ambient' => '#9ea5b6' },
+                         { 'condition' => 'globalVars.doom_threshold_rain === true', 'mode' => 'on', 'ambient' => '#b0b7c6' }]
 # A room with side doors: a lit storm lantern stands under each one and glows, lit room or dark. The glow follows the
 # lantern art (prefix), never a lantern's id: an id named here would mark the lantern "referenced" and keep it a tap
 # target, and a live lantern swallows taps meant for the door above it. The ids passed in are only a record.
-v_lit_doors = ->(*_ids) do
+# storm: false keeps a staff room (the laundry) at full light while the storm rises.
+v_lit_doors = ->(*_ids, storm: true) do
   glow = [{ 'prefix' => 'eh_lodge_storm_lantern', 'color' => '#ffc46b', 'radius' => 28, 'intensity' => 0.5, 'effect' => 'fire', 'offsetY' => 2 }]
-  { 'mode' => 'on', 'variants' => v_night, 'glow' => glow }.to_json
+  { 'mode' => 'on', 'variants' => storm ? v_storm_dim : v_night, 'glow' => glow }.to_json
 end
 # Kits: v_fight_hold keeps every guest calm until the opening chat (v_handler_here) closes, and again from the last bell (KITS_PLAN_V3 5).
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100,
@@ -249,6 +255,7 @@ v_rewards = {
     "pq_report_failed": false,
     "v_rite_stopped": false,
     "doom_level": 20,
+    "doom_threshold_rain": false,
     "doom_threshold_squall": false,
     "doom_threshold_bells": false,
     "doom_threshold_rite": false,
@@ -995,7 +1002,10 @@ v_objs = {
               "sendTimedMessage": { "delay": 15000, "message": "If it reaches the shore, the night starts early. Catch a cultist you can prove and it backs off." } },
             <%# Urgent: a question asked inside a chat can cross the mark, and more questions there bring the storm closer. %>
             { "eventPattern": "v_storm_bells", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } }
+              "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } },
+            <%# The rain threshold (35): the sound of the rain coming on. Sound only, no text. %>
+            { "eventPattern": "v_storm_rain", "onceOnly": true,
+              "actions": [ { "type": "play_sound", "sound": "eh_sea_shore_rain", "volume": 0.4, "times": 2 } ] }
           ] },
         <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
         <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>
@@ -1059,7 +1069,7 @@ v_objs = {
       "objects": <%= v_objs['kitchen'].to_json %>
     },
     "laundry": {
-      "type": "room_control_1x2gu", "door_sign": "Laundry", "lighting": <%= v_lit_doors.call('lantern_laundry_e') %>,
+      "type": "room_control_1x2gu", "door_sign": "Laundry", "lighting": <%= v_lit_doors.call('lantern_laundry_e', storm: false) %>,
       "connections": { "east": "kitchen", "north": "staff_room" },
       "objects": <%= v_objs['laundry'].to_json %>
     },
@@ -1235,6 +1245,9 @@ v_objs = {
     },
     "witness": { "source": "seen_fight", "line": "Someone saw that. Word will get around." },
     "thresholds": [
+      <%# The rain comes on: the public rooms dim a little (v_storm_dim) and the handler's v_storm_rain row plays the rain. %>
+      { "id": "rain", "at": 35, "label": "Nearer", "icon": "eye", "toast": "The rain's started.",
+        "actions": [ { "type": "emit_event", "event_name": "v_storm_rain" } ] },
       { "id": "squall", "at": 55, "label": "The bay", "icon": "eye", "toast": "The wind's getting up." },
       <%# The handler's warning is a v_handler mapping on this event (the last rows there). %>
       { "id": "bells", "at": 80, "label": "Harbour", "icon": "alarm", "toast": "The church bell's ringing.",
