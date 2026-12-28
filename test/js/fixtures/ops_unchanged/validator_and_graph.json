@@ -615,7 +615,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 35 issue(s) and suggestion(s):",
+        "⚠️ Found 38 issue(s) and suggestion(s):",
         "",
         "1. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
         "2. 💡 SUGGESTION: Consider adding flag station terminals (type: 'flag-station') for VM flag submission. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -652,6 +652,9 @@
         "33. ℹ️ Reachable without a foothold: sign-in host 'lena_pc' in open room 'finance_room'",
         "34. ℹ️ Reachable without a foothold: sign-in host 'ops_pc' in open room 'comms_room'",
         "35. ℹ️ Network 'server_lan' has hosts or resources and no jack (it may exist only for NPC work)",
+        "36. 💡 SUGGESTION: found codes: object 'lena_pc' states a password that sign-in PC 'lena_pc' accepts, and no codeFoundIn there names it. Is this meant to be listed under Captured passwords? If so, add its id to codeFoundIn on that PC (the line must say more than the password itself). Leave it if the player is meant to work the password out.",
+        "37. 💡 SUGGESTION: found codes: object 'sign_finance' states a password that sign-in PC 'lena_pc' accepts, and no codeFoundIn there names it. Is this meant to be listed under Captured passwords? If so, add its id to codeFoundIn on that PC (the line must say more than the password itself). Leave it if the player is meant to work the password out.",
+        "38. 💡 SUGGESTION: found codes: object 'lena_passwords_txt' states a password that sign-in PC 'jake_pc' accepts, and no codeFoundIn there names it. Is this meant to be listed under Captured passwords? If so, add its id to codeFoundIn on that PC (the line must say more than the password itself). Leave it if the player is meant to work the password out.",
         "",
         "⚠️ Found 2 missing recommended field(s):",
         "",
@@ -1112,7 +1115,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 41 issue(s) and suggestion(s):",
+        "⚠️ Found 45 issue(s) and suggestion(s):",
         "",
         "1. ⚠️ WARNING: 'rooms/workshop/objects[2]' is locked ('Bench PC') but contains no takeable items, readable notes, or clue objects — players have no reward for solving this lock. Add useful contents or remove the lock (set locked: false).",
         "2. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -1155,6 +1158,10 @@
         "39. ℹ️ Reachable without a foothold: sign-in host 'sv_fs02' in open room 'server_room'",
         "40. ℹ️ Network 'guest_wifi' has hosts or resources and no jack (it may exist only for NPC work)",
         "41. ℹ️ Network 'server_net' has hosts or resources and no jack (it may exist only for NPC work)",
+        "42. 💡 SUGGESTION: found codes: object 'sam_pc' states a password that sign-in PC 'bench_pc' accepts, and no codeFoundIn there names it. Is this meant to be listed under Captured passwords? If so, add its id to codeFoundIn on that PC (the line must say more than the password itself). Leave it if the player is meant to work the password out.",
+        "43. 💡 SUGGESTION: found codes: object 'sam_pc' states a password that sign-in PC 'sam_pc' accepts, and no codeFoundIn there names it. Is this meant to be listed under Captured passwords? If so, add its id to codeFoundIn on that PC (the line must say more than the password itself). Leave it if the player is meant to work the password out.",
+        "44. 💡 SUGGESTION: found codes: object 'sam_pc' states a password that sign-in PC 'ops_pc' accepts, and no codeFoundIn there names it. Is this meant to be listed under Captured passwords? If so, add its id to codeFoundIn on that PC (the line must say more than the password itself). Leave it if the player is meant to work the password out.",
+        "45. 💡 SUGGESTION: found codes: object 'sam_pc' states a password that sign-in PC 'kiosk_pc' accepts, and no codeFoundIn there names it. Is this meant to be listed under Captured passwords? If so, add its id to codeFoundIn on that PC (the line must say more than the password itself). Leave it if the player is meant to work the password out.",
         "",
         "⚠️ Found 2 missing recommended field(s):",
         "",
@@ -2369,7 +2376,7 @@
       "graphHtmlHash": "58b8cb563e6a4fa1999b12526394d8a1543be5e24ffdc088e72df8739e2b1f9d"
     },
     "demo_access_tour": {
-      "sourceHash": "78e937dc08be25a5b6041036a9c7aff183f9cacf59d3249f43b44003596ed290",
+      "sourceHash": "5d47dc60eb04a8a3b94416492fdc5449c73f0b0fe6cb8ca3ed57607948c12c9b",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/demo_access_tour/scenario.json.erb",
@@ -2417,7 +2424,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 46 issue(s) and suggestion(s):",
+        "⚠️ Found 47 issue(s) and suggestion(s):",
         "",
         "1. 💡 BEST PRACTICE: 'rooms/reception/npcs[1]' appears to be a mission-ending phone NPC with sendTimedMessage. Consider using event-driven cutscene architecture instead: 1) Add #set_global:variable_name:true tag in Ink story, 2) Add #exit_conversation tag to close phone, 3) Create separate person NPC with eventMapping listening for global_variable_changed:variable_name. See scenarios/m01_first_contact/scenario.json.erb for reference implementation",
         "2. ✅ GOOD PRACTICE: Scenario uses timedConversation.skipIfGlobal — the opening briefing will not replay when the player resumes the scenario.",
@@ -2465,6 +2472,7 @@
         "44. ℹ️ Reachable without a foothold: sign-in host 'thandiwe_laptop' in open room 'open_plan'",
         "45. ℹ️ Reachable without a foothold: sign-in host 'yasmin_pc' in open room 'open_plan'",
         "46. ℹ️ Network 'server_lan' has hosts or resources and no jack (it may exist only for NPC work)",
+        "47. 💡 SUGGESTION: found codes: object 'facilities_txt' states a password that sign-in PC 'door_controller' accepts, and no codeFoundIn there names it. Is this meant to be listed under Captured passwords? If so, add its id to codeFoundIn on that PC (the line must say more than the password itself). Leave it if the player is meant to work the password out.",
         "",
         "NPC habits report (for authors and regression testers; never shown to a tester playing blind):",
         "- delphine: no level",
@@ -8019,6 +8027,15 @@
         "m02_ransomed_trust"
       ],
       "reason": "m01 and m02 atmosphere (merged with the labs' refresh)",
+      "date": "2026-12-28"
+    },
+    {
+      "scenarios": [
+        "demo_access_tour",
+        "test_access_keyring",
+        "test_access_networks"
+      ],
+      "reason": "new validator suggestion: a fixed note states a sign-in password no codeFoundIn names (135f5bd7a1)",
       "date": "2026-12-28"
     }
   ]
