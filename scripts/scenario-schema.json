@@ -288,8 +288,8 @@
     },
     "creditsTheme": {
       "type": "string",
-      "enum": ["safetynet", "cyber"],
-      "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. Each theme sets which visualiser modes are enabled."
+      "enum": ["safetynet", "cyber", "eldritch"],
+      "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. 'eldritch' (Eldritch Hacker) rolls the credits over a pixel-art night sea that ebbs with the music, headed by the mission name (or the credits entry's headerText), with no panels, stamps, map, ticker, matrix rain or logo. Each theme sets which visualiser modes are enabled."
     },
     "creditsOverlay": {
       "type": "object",
