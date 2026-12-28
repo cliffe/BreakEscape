@@ -281,12 +281,27 @@ def ship_walls():
 JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls}
 
 
+# The doorless doorways (eh_gap*) are opaque crops of the owner room's sheet, drawn over it: cut them again from the
+# painted sheet, or they put the old pixels back. (door image, sheet, x, y, height), six identical 32 px frames.
+GAP_DOORS = [('basin_ns', BASIN, 32, 0, 64), ('j_ns', SQUARE, 32, 0, 64), ('deck_side', DECK, 32, 64, 32)]
+
+
+def gap_doors():
+    for name, path, x, y, h in GAP_DOORS:
+        crop = sheet(path).crop((x, y, x + 32, y + h))
+        out = Image.new('RGBA', (192, h))
+        for i in range(6):
+            out.paste(crop, (i * 32, 0))
+        out.save(os.path.join(ROOT, f'public/break_escape/assets/tiles/door_eh_gap_{name}.png'))
+
+
 def main():
     for name, join in JOINS.items():
         DONE.update(join())
     for path, img in DONE.items():
         img.save(os.path.join(ROOT, path))
         print(path)
+    gap_doors()
 
 
 if __name__ == '__main__':
