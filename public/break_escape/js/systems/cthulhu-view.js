@@ -3,9 +3,11 @@
  * so ART1's moving layers can replace the inside without touching the controller:
  *
  *   setVisible(bool)   setState(state)    setHeight(rows above the water)   damage(0|1|2)
- *   rise(progress 0..1 | null to close)   recoil()   hit(n)   miss()   runUp(bool)
+ *   rise(progress 0..1 | null to close, stay: the lost ram's rise ends up, not sunk)   recoil()   hit(n)   miss()   runUp(bool, { at, ms } on the fight clock)
+ *   seaSpeed(): the ship's speed through the run, px/s (fades the wake picture; for tests)
  *   slamWarn(slam)   slam(slam)   slamCancel(slam)   horn(slam)          slam: { x, y, side } world px
  *   beat(1|2|3|4: calm at once)   destroy()          reducedMotion (read-only)
+ *   wheelFraming(bool): the lost ram's camera, framed as at the wheel wherever the held player stands (eased)
  *
  * Now: ART1's close picture (688x384, five layers: base, tentacle_left, tentacle_right, eye_left, eye_right), cropped
  * at a moving waterline behind the bow; the night sky and sea round the deck (cthulhu-scenery.js), broken foam, the
@@ -14,8 +16,8 @@
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
-import { BEAT3, SCENERY, framingLine, framingOffset, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
-    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView } from './cthulhu-scenery.js';
+import { BEAT3, SCENERY, framingLine, framingOffset, heldFramingY, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
+    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView, FLOW } from './cthulhu-scenery.js';
 
 // The rise: picture x runs of his wings' flat top edge, and the two claws hanging from it (x 140-184, 496-542, rows
 // 0-27), masked whole so nothing floats once the edge is torn.
@@ -49,10 +51,12 @@ export function wholeScale(viewW, viewH, w = PICTURE.w, h = PICTURE.h) { return 
 /**
  * The rise at progress 0..1 (12 s): rows above the water, as a share of the picture. 0-0.25 tips break the surface,
  * 0.25-0.58 dome and eyes, 0.58-0.83 shoulders and wings, then he sinks right under. Reduced motion: three stills.
+ * stay (the lost ram): he stays up from 0.83 to the end, and the cut finds him already up on the deck.
  */
-export function riseShare(p, reduced = false) {
+export function riseShare(p, reduced = false, stay = false) {
     const k = Math.min(1, Math.max(0, p));
-    if (reduced) return k < 0.25 ? 0.15 : k < 0.58 ? 0.6 : k < 0.83 ? 1 : 0;
+    if (reduced) return k < 0.25 ? 0.15 : k < 0.58 ? 0.6 : k < 0.83 || stay ? 1 : 0;
+    if (stay && k >= 0.83) return 1;
     const s = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     if (k < 0.25) return 0.15 * s(0, 0.25, k);
     if (k < 0.58) return 0.15 + 0.45 * s(0.25, 0.58, k);
@@ -258,16 +262,26 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (mode === 'calm') return saved.y;
         return framingOffset(framingOpts(metrics(), mode === 'end')).offsetY;
     };
+    const lookUpPx = () => cfg.camera?.recoilLookUpPx ?? 60;
     const lift = () => (state === 'recoil' && !reduced
-        ? recoilLift(now() - recoilAt, cfg.ms?.recoil ?? 3000, cfg.camera?.recoilLookUpPx ?? 60, cfg.camera?.recoilEaseMs ?? 600) : 0);
+        ? recoilLift(now() - recoilAt, cfg.ms?.recoil ?? 3000, lookUpPx(), cfg.camera?.recoilEaseMs ?? 600) : 0);
     const setOffset = (x, y) => { try { cam()?.setFollowOffset?.(x, y); } catch (e) { /* none */ } };
-    /** The player (opts.player): y from the wheel and feet below y (world px), or null (no player: no clamp). */
+    /** The player (opts.player): x and y from the wheel and feet below y (world px), or null (no player: no clamp). */
     const walker = () => {
         let p = null;
         try { p = opts.player?.(); } catch (e) { /* none */ }
         if (!p || !Number.isFinite(p.y)) return null;
         const feet = Number.isFinite(p.body?.bottom) ? p.body.bottom - p.y : F.feetBelowPx;
-        return { dy: p.y - (origin().y + F.wheelPlayerY), feet };
+        const dx = Number.isFinite(p.x) ? p.x - (origin().x + (cfg.pictureX ?? 256)) : 0;   // the wheel is on his centre line
+        return { dx, dy: p.y - (origin().y + F.wheelPlayerY), feet };
+    };
+    // Lost ram only (wheelFraming): the at-the-wheel view wherever the held player stands, look-up uncapped; a short
+    // view holds the hit's whole look-up throughout, to keep the face in view. Blended in and out over easeMs.
+    let lockOn = false, lockAt = 0, lockFrom = 0;
+    const lockK = () => lockFrom + ((lockOn ? 1 : 0) - lockFrom) * (F.easeMs > 0 ? smooth((now() - lockAt) / F.easeMs) : 1);
+    const setLock = (on) => {
+        if (!!on === lockOn) return;
+        lockFrom = saved ? lockK() : 0; lockAt = now(); lockOn = !!on;
     };
     /**
      * Called every frame while shown: eases to a new resting offset (the framing at the wheel), adds the recoil's
@@ -293,31 +307,85 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         camBase = Math.round(camFrom + (camTo - camFrom) * k);
         let y = camBase + lift();
         const m = w ? metrics() : null;
+        let cap = Infinity;
         if (w && mode === 'fight') {
             const bottom = isShortView(m.viewH) ? F.shortFeetBottomPx : m.hudPx + F.feetClearPx;
-            const cap = Math.floor(m.viewH / 2 - bottom - w.feet);
+            cap = Math.floor(m.viewH / 2 - bottom - w.feet);
             y = Math.min(Math.min(camBase, cap) + w.dy + lift(), cap);   // + dy: the view itself stays put
         } else if (w && mode === 'end') {
             y = Math.min(camBase + w.dy, Math.floor(m.viewH / 2 - F.endPlayerBottomPx));
         }
-        if (y !== camLast) { camLast = y; setOffset(saved.x, y); }
+        let x = saved.x;
+        const lk = w && mode === 'fight' ? lockK() : 0;
+        if (lk > 0) {
+            x = Math.round(saved.x + w.dx * lk);
+            const up = isShortView(m.viewH) ? lookUpPx() : lift();   // lift() never exceeds lookUpPx()
+            const want = Math.min(camBase, cap) + w.dy + up;   // the look-up is not capped by the walk rule here
+            // His eyes and the held player's head stay in view (the bottom HUD is faded): follows the recoil, still otherwise.
+            const held = heldFramingY({ viewH: m.viewH, dy: w.dy, feet: w.feet, rows: Math.max(cfg.heights?.high ?? 310, rows), want, waterlineY: cfg.waterlineY ?? 24 });
+            y = Math.round(y + (held - y) * lk);
+        }
+        if (y !== camLast || x !== camLastX) { camLast = y; camLastX = x; setOffset(x, y); }
     };
+    let camLastX = null;
     const frameOn = () => {
         if (saved) return;
         const fo = cam()?.followOffset;
         saved = { x: fo?.x ?? 0, y: fo?.y ?? 0 };
-        camTo = null; camBase = null; camLast = null; camModeLast = null;
+        camTo = null; camBase = null; camLast = null; camLastX = null; camModeLast = null;
         frame();
     };
     const frameOff = () => {
+        lockOn = false; lockFrom = 0;   // back in the room the normal framing, unless told again
         if (!saved) return;
         setOffset(saved.x, saved.y);
-        saved = null; camTo = null; camBase = null; camLast = null; camModeLast = null;
+        saved = null; camTo = null; camBase = null; camLast = null; camLastX = null; camModeLast = null;
     };
 
     /** The gate pillars' inner edges (world px): they cover his picture's cut edges. */
     const gate = (cx) => { const left = cx - PICTURE.w / 2; return [left + SCENERY.pillar.inner, left + PICTURE.w - SCENERY.pillar.inner]; };
     let worldKey = '', stoneKey = '';
+    // ---- the ship's speed: from the controller's real run-up, on the fight clock ------------------------------------
+    // run: the run-up as told ({ at, ms }); stopAt/stopV: when runUp(false) came and the speed then; tail: the ease to a
+    // stop after a hit or a miss on that same clock time. Numbers only: nothing is made a frame.
+    let runAt = -1, runMs = 0, stopAt = -1, stopV = 0, tailAt = -1, tailV = 0, tailMs = 0;
+    const seaSpeed = (t) => {
+        if (reduced || !visible) return 0;
+        if (runAt >= 0) return FLOW.vmax * smooth(runMs > 0 ? (t - runAt) / runMs : 1);
+        if (tailAt >= 0) { const k = (t - tailAt) / tailMs; if (k < 1) { const q = 1 - Math.max(0, k); return tailV * q * q; } tailAt = -1; }
+        return 0;
+    };
+    const flowTail = (ms) => { if (stopAt >= 0 && stopAt === now() && stopV > 0) { tailAt = stopAt; tailV = stopV; tailMs = ms; } };
+    const flowReset = () => { runAt = -1; stopAt = -1; tailAt = -1; };
+    // ---- the wake picture (SEA4): the room picture's own texture key + '_wake', if the art set loaded one ---------
+    // Made once, the first time the world is drawn: an image at the room's origin just over the room picture, and the
+    // world's wake streaks on their own Graphics; both faded with the ship's speed (hidden still, and so under
+    // reduced motion). Not loaded: nothing is made and the world draws its wake as before.
+    let wakeTried = false, wakeImg = null, wakeG = null, wakeA = -1;
+    const wakeKey = () => {
+        const sets = room()?.map?.tilesets;
+        if (!Array.isArray(sets)) return null;
+        for (const ts of sets) {
+            if (!(ts?.columns > 0)) continue;
+            for (const k of [ts.image?.key, ts.name]) if (k && scene.textures?.exists?.(`${k}_wake`)) return `${k}_wake`;
+        }
+        return null;
+    };
+    const ensureWake = () => {
+        if (wakeTried || destroyed) return;
+        wakeTried = true;
+        const k = wakeKey();
+        if (!k) return;
+        wakeG = scene.add.graphics().setDepth(d0 - 0.0039).setVisible(false);
+        wakeImg = scene.add.image(0, 0, k).setOrigin(0, 0).setDepth(d0 - 0.0038).setVisible(false);
+    };
+    const wakeFrame = (t) => {
+        if (!wakeImg) return;
+        const a = visible ? Math.round(20 * seaSpeed(t) / FLOW.vmax) / 20 : 0;
+        if (a === wakeA) return;
+        wakeA = a;
+        for (const n of [wakeImg, wakeG]) { n.setVisible(a > 0); if (a > 0) n.setAlpha(a); }
+    };
     /** The room's lit extension in the lighting system (none in a room without lighting); null clears it. */
     const lightExt = (ext) => { try { window.lightingSystem?.setRoomExtension?.(cfg.room, ext); } catch (e) { /* none */ } };
     /** The camera's view in game px (all of it has to be painted). */
@@ -366,7 +434,9 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const wk = `${o.x},${o.y},${cx},${lineY},${edges.L},${edges.R},${edges.T},${edges.B},${rooms.map((r) => `${r.x}:${r.y}:${r.w}:${r.h}`).join(';')}`;
         if (wk !== worldKey) {
             worldKey = wk; world.clear();
-            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms });
+            ensureWake();
+            if (wakeG) { wakeG.clear(); wakeImg.setPosition(o.x, o.y); }
+            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, wakeG });
             // The painted sea and deck take the room's light (from the waterline down), and the room's south, east
             // and west lose their wall bands, so the picture meets the painted world with no seam or band.
             lightExt({ rects: [{ x: edges.L, y: lineY, w: edges.R - edges.L, h: edges.B - lineY }], open: ['south', 'east', 'west'] });
@@ -685,6 +755,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         drawChunk(cx, lineY, t);
         if (!reduced && hitFlashAt >= 0 && t - hitFlashAt < 120) { g.fillStyle(C.flash, 0.7); g.fillRect(cx - 400, lineY - 400, 800, 400); }
         drawScenery(o, cx, lineY, { ...gateNow, gone: n === 4 || gateNow.gone });
+        wakeFrame(t);
 
         limb.clear();
         impacts = impacts.filter((im) => t - im.at < IMPACT.goneMs);
@@ -888,7 +959,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         }
     };
 
-    const onUpdate = () => draw();
+    const onUpdate = () => { try { draw(); } catch (e) { console.warn('[cthulhu-view] draw failed:', e); } };
     scene.events?.on?.('update', onUpdate);
 
     const closeRise = () => { if (riseLayer) { riseLayer.destroy(true); riseLayer = null; } };
@@ -903,19 +974,31 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         },
         setVisible(v) {
             visible = !!v;
-            if (visible) frameOn(); else { frameOff(); slams.clear(); impacts = []; limb.clear(); closeRise(); lightExt(null); worldKey = ''; }
+            if (visible) frameOn(); else { frameOff(); slams.clear(); impacts = []; limb.clear(); closeRise(); lightExt(null); worldKey = ''; flowReset(); }
             draw();
         },
         setState(s) { state = s; },
+        wheelFraming(on) { setLock(on); },
         setHeight(r) { rows = r; },
         damage(n) { dmg = Math.max(0, Math.min(2, n | 0)); },
         recoil() { recoilAt = now(); },
         hit() {
             hitFlashAt = now();
+            flowTail(FLOW.hitMs);   // she has struck: the sea stops with her
             if (!reduced) { try { scene.cameras.main.flash(120, 255, 255, 255); } catch (e) { /* none */ } }
         },
-        miss() {},
-        runUp(on) { runningUp = !!on; },
+        miss() { flowTail(FLOW.missMs); },   // she runs on past him: the sea eases off
+        runUp(on, run) {
+            runningUp = !!on;
+            const t = now();
+            if (on) {
+                runAt = Number.isFinite(run?.at) ? run.at : t; runMs = Number.isFinite(run?.ms) ? run.ms : cfg.ms?.runUp ?? 2000;
+                stopAt = -1; tailAt = -1;
+            } else {
+                stopV = runAt >= 0 ? seaSpeed(t) : 0; stopAt = runAt >= 0 ? t : -1; runAt = -1; tailAt = -1;
+            }
+        },
+        seaSpeed() { return seaSpeed(now()); },
         slamWarn(s) { slams.set(s, { at: now() }); },
         slam(s) {
             slams.delete(s);
@@ -931,7 +1014,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             endAt = beatN === 0 && n === 3 ? now() : now() - b.slice(0, n - 1).reduce((a, v) => a + v, 0);
             beatN = n; beatAt = now();
         },
-        rise(p) {
+        rise(p, stay = false) {
             if (p === null) { closeRise(); return; }
             const cam = scene.cameras?.main;
             const vw = cam?.width ?? 844, vh = cam?.height ?? 390;
@@ -960,7 +1043,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                 drawPillar(pillars, { innerX: left + PICTURE.w * sc - inner, baseY: line, side: 1, s: sc, seed: 17 });
             }
             const { sc, line: lineY, left } = riseLayer;
-            const r = cropRows(PICTURE.h * riseShare(p, reduced));
+            const r = cropRows(PICTURE.h * riseShare(p, reduced, stay));
             for (const img of riseLayer.imgs) { img.setPosition(left, lineY - r * sc); img.setCrop(0, 0, PICTURE.w, r); img.setVisible(r > 0); }
             const fg = riseLayer.fg; fg.clear();
             if (riseLayer.imgs.length === 0 && r > 0) { fg.fillStyle(C.silhouette, 1); fg.fillEllipse(vw / 2, lineY - r * sc / 2, 260 * sc, r * sc); }
@@ -968,6 +1051,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             if (riseLayer.imgs.length > 0 && r > 0) maskWingTops(fg, { left, top: lineY - r * sc, lineY, s: sc, depth: 40, torn: true, spans: RISE_WING_SPANS, cover: RISE_CLAWS });
             const inner = SCENERY.pillar.inner * sc;
             drawFoam(fg, left + inner, left + PICTURE.w * sc - inner, lineY, now(), { reduced, s: sc });
+            return true;   // the full-screen picture is up (the lost ram stands the held player at the wheel under it)
         },
         destroy() {
             frameOff();
@@ -980,6 +1064,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             world.destroy(); vault.destroy(); if (strips) for (const st of strips) st.img.destroy(); bits.destroy(); g.destroy(); deck.destroy(); limb.destroy(); fog.destroy();
             for (const h of stone) h.g.destroy();
             sinkMask?.destroy(); sinkShape?.destroy();
+            wakeImg?.destroy(); wakeG?.destroy();
         }
     };
 }
