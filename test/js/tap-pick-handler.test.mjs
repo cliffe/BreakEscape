@@ -97,7 +97,7 @@ const HELPERS = ['findObjectsAtPosition',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
     'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'actOnTappedNpc', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
     'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach',
-    'downedUnderTap', 'bodyWalkStoppedShort', 'watchBodyWalks', 'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget',
+    'downedUnderTap', 'tapYieldsToBody', 'bodyWalkStoppedShort', 'watchBodyWalks', 'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget',
     'openWaysNow', 'pastOpenWay', 'openWayTapNow', 'doorFitsTarget',
     'seatRoomObjects', 'seatRoomStations', 'seatRoomSeats', 'ownerPost', 'otherNeedsPosts', 'useObjectInReachOrWalk'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
@@ -114,7 +114,7 @@ const IMPORT_NAMES = ['tapWorldPoint', 'drawnAbove', 'isGone', 'swallowWorldPres
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'smallObjectSlopPoint', 'keepsTapNpc', 'ownSeatPick', 'farSeatUnderTap', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
-    'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'personAgainst', 'sameDoorway',
+    'standerYieldsToBody', 'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'personAgainst', 'sameDoorway',
     'openlyReachable', 'targetInLineWithDoor', 'REPEAT_WINDOW_MS', 'backWallFoot', 'createSeatTap', 'postSeatKey', 'freshCardPick'];
 const body = [
     ...HELPERS.map(fnSource),
@@ -141,7 +141,7 @@ const body = [
     stmtSource('const pendingPunchReach = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
     src.match(/^ *window\.__clearPendingTapUse = .*$/m)[0],   // what the keys call (player.js)
-    'return { handler, watchBodyWalks, pendingBodyLine, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow: () => doorTapOnward, useTargetPastDoor, useBlockingTarget };'
+    'return { handler, watchBodyWalks, pendingBodyLine, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow: () => doorTapOnward, useTargetPastDoor, useBlockingTarget, openCoverArrivalMenu };'
 ].join('\n\n');
 // playerIsMoving is a live binding in game.js (imported from player.js); a destructured stub
 // would freeze it at false, so the cut text reads it from deps each time
@@ -231,10 +231,10 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         cameras: { main: { scrollX: 0, scrollY: 0, ...camera } },
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
-    const { handler, watchBodyWalks, pendingBodyLine, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow, useTargetPastDoor, useBlockingTarget } = factory.call(scene, deps);
+    const { handler, watchBodyWalks, pendingBodyLine, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow, useTargetPastDoor, useBlockingTarget, openCoverArrivalMenu } = factory.call(scene, deps);
     const tap = (x, y, pointer = {}) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {}, ...pointer });
     // cam: the scene camera, so a test can scroll it between taps (it follows the walking player)
-    return { watchBodyWalks, onwardNow, useTargetPastDoor, useBlockingTarget, ovr,tap, log, state, cam: scene.cameras.main, pendingBodyLine, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
+    return { openCoverArrivalMenu, scene, watchBodyWalks, onwardNow, useTargetPastDoor, useBlockingTarget, ovr,tap, log, state, cam: scene.cameras.main, pendingBodyLine, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
@@ -295,6 +295,90 @@ test('handler body search: a leaving person over the body does not take the sear
         w.tap(208, 95);
         assert.ok(w.log.length === 1 && w.log[0].includes('search_ravi'), w.log.join());
     } finally { globalThis.window.workstationState = prev; }
+});
+
+// ── BT1: a tap on a body goes to the body, even with somebody standing beside it ──
+// Ravi lies at (200,100), figure x 190-210, y 82-122. Menon stands beside him: the 80 px frame covers the tap on Ravi,
+// the figure (20 px wide) does not.
+const BESIDE = { left: 175, right: 225 };
+const MOUSE = {}, TOUCH = { wasTouch: true };
+function beside(side, { near, searched, objects = [], doors = [], hostile = [], menonY = 100, ko = ['ravi'] } = {}) {
+    const mx = BESIDE[side];
+    const body = npc('ravi', 200, 100, { depth: 50 });
+    const spot = sprite('search_ravi', 200, 90, 32, 32, { originX: 0.5, originY: 0.5, depth: 4900,
+        data: { type: 'body_search', suspect: 'ravi' } });
+    const menon = npc('menon', mx, menonY, { depth: 90 });
+    const player = near ? { x: 200, y: 110 } : { x: 420, y: 100 };
+    const w = world({ player, objects: searched ? objects : [spot, ...objects], npcs: [body, menon], doors, hostile, ko });
+    w.win.bodySearch = searched ? { bodyOf: () => null, spot: () => null }
+        : { bodyOf: (o) => (o === spot ? body : null), spot: () => spot };
+    return { ...w, spot, menon, mx };
+}
+const noTalk = (w) => {
+    assert.ok(!w.log.some(l => l.startsWith('talk') || l.startsWith('menu')), w.log.join());
+    assert.equal(w.pendingNpcTalk.get(), null, 'no walk to talk');
+};
+for (const side of ['left', 'right']) for (const [how, ptr] of [['click', MOUSE], ['touch', TOUCH]]) for (const near of [true, false]) {
+    const name = `handler BT1: ${how} on a body, ${near ? 'near' : 'far'}, person on the ${side}`;
+    test(`${name}, unsearched: searched`, () => {
+        const w = beside(side, { near, searched: false });
+        w.tap(200, 118, ptr);
+        noTalk(w);
+        if (near) assert.deepEqual(w.log, ['use:search_ravi']);
+        else assert.equal(w.pendingTapUse.get()?.obj, w.spot);
+    });
+    test(`${name}, searched: Out cold.`, () => {
+        const w = beside(side, { near, searched: true });
+        w.tap(200, 118, ptr);
+        noTalk(w);
+        if (near) assert.deepEqual(w.log.filter(l => l.startsWith('outcold')), ['outcold:ravi']);
+        else assert.ok(w.pendingBodyLine.get(), 'the line is owed on arrival');
+    });
+}
+for (const side of ['left', 'right']) for (const searched of [false, true]) {
+    test(`handler BT1: a tap on both drawings stays with the standing person (${side}, searched ${searched})`, () => {
+        const w = beside(side, { near: true, searched });
+        // 2 px off the figure's edge is still on the figure (opaqueNear), over the body's drawing
+        const b = npc('ravi', 200, 100);
+        const x = side === 'left' ? 191 : 209;
+        w.menon.x = side === 'left' ? 181 : 219;              // figure edge at x 191 / 209
+        assert.ok(b.shape(x - 160, 50));
+        w.tap(x, 118);
+        assert.ok(w.log.includes('talk:menon') || w.log.some(l => l.startsWith('menu') && l.includes('menon')), w.log.join());
+    });
+    test(`handler BT1: a tap on the standing person's empty margin with no body there opens their chat (${side}, searched ${searched})`, () => {
+        const w = beside(side, { near: true, searched });
+        w.tap(w.mx, 135);                                      // in their frame, under their feet, off the body
+        assert.deepEqual(w.log, ['talk:menon']);
+    });
+}
+for (const near of [true, false]) {
+    test(`handler BT1: a hostile beside the body is unchanged (${near ? 'near' : 'far'})`, () => {
+        const w = beside('right', { near, searched: true, hostile: ['menon'] });
+        w.tap(200, 118);
+        assert.ok(!w.log.some(l => l.startsWith('talk') || l.startsWith('toast')), w.log.join());
+    });
+}
+test('handler BT1: two things under the tap still open their menu, with a person beside the body', () => {
+    const drop = sprite('charger', 192, 110, 16, 16, { depth: 10 });
+    const w = beside('right', { near: true, searched: false, objects: [drop] });
+    w.tap(200, 118);
+    assert.deepEqual(w.log, ['menu:search_ravi|charger']);
+});
+test('handler BT1: a door under the tap is unchanged (the door, not the person or the body)', () => {
+    const door = sprite('door', 200, 140, 32, 64, { originX: 0.5, originY: 0.5, doorProperties: { roomId: 'r1', connectedRoom: 'r2', open: false } });
+    const w = beside('right', { near: false, searched: true, doors: [door] });
+    w.win.handleDoorInteraction = () => w.log.push('door');
+    w.tap(200, 118);
+    assert.ok(!w.log.some(l => l.startsWith('talk')), w.log.join());
+    assert.equal(w.pendingNpcTalk.get(), null);
+    assert.equal(w.pendingBodyLine.get(), null);
+});
+test('handler BT1: the arrival pick does not turn a tap on a body into a chat', () => {
+    const thing = sprite('crate', 200, 118, 8, 8, { originX: 0.5, originY: 0.5 });
+    const w = beside('right', { near: true, searched: true });
+    w.openCoverArrivalMenu({ x: 200, y: 100, scene: w.scene, pointer: {} }, thing);
+    assert.deepEqual(w.log, ['use:crate']);
 });
 
 // ── M1: an in-reach NPC over a far object ──

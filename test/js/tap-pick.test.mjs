@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tapPickList, seatsGiveWay, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, OVERLAP_MARGINS, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, PENDING_TAP_USE_MS, keepsTapNpc } from '../../public/break_escape/js/systems/tap-pick.js';
+import { tapPickList, seatsGiveWay, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, OVERLAP_MARGINS, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, PENDING_TAP_USE_MS, keepsTapNpc , standerYieldsToBody } from '../../public/break_escape/js/systems/tap-pick.js';
 import { withoutChairsIfOthers, withoutLeavingNpcsIfObjects } from '../../public/break_escape/js/systems/interaction-reach.js';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
@@ -1372,3 +1372,15 @@ test('objectWalkOpts: every stand point objectStandPoint accepts ends in reach f
         assert.equal(keepsTapNpc({ npcsUnderTap: [her, other], objectsUnderTap: [locker] }, base), null);
     });
 }
+
+// ── BT1: a standing person beside a body ──
+test('standerYieldsToBody: only a tap on the body\'s drawing and off the person\'s, and never for a hostile or over a door', () => {
+    const who = { npcId: 'menon' };
+    const deps = { bodyOnPixels: () => true, npcOnFigure: () => false, hostile: () => false, doorUnderTap: () => false };
+    assert.equal(standerYieldsToBody(who, deps), true);
+    assert.equal(standerYieldsToBody(who, { ...deps, bodyOnPixels: () => false }), false);
+    assert.equal(standerYieldsToBody(who, { ...deps, npcOnFigure: () => true }), false);
+    assert.equal(standerYieldsToBody(who, { ...deps, hostile: () => true }), false);
+    assert.equal(standerYieldsToBody(who, { ...deps, doorUnderTap: () => true }), false);
+    assert.equal(standerYieldsToBody(null, deps), false);
+});
