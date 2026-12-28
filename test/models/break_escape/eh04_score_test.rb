@@ -127,6 +127,7 @@ module BreakEscape
       trigger['actions'].select { |a| a['type'] == 'set_global' }.each { |a| game.player_state['globalVariables'][a['key']] = a['value'] }
       game.player_state['globalVariables']['pq_last_bell'] = true
       assert_equal true, game.do_deduction_go_below![:body][:finale], 'the muster ends'
+      assert_includes game.player_state['unlockedRooms'], 'run_deck', 'the stamp opens the run deck, and it is saved'
       concluded = false
       @sc['objectives'].select { |aim| aim['missionConclusion'] }.flat_map { |aim| aim['tasks'] }.each do |task|
         break if concluded

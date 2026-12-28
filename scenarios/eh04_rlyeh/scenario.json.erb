@@ -26,8 +26,6 @@ v_hut_box_code      = v_code.call
 v_master_card       = 'RLYEH-MASTER-01'
 # Kits: Kit's own card, engine room only. The con artist copies it in conversation (r_kit.ink tags the same id).
 v_kit_card          = 'RLYEH-BOSUN-03'
-# run_deck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
-v_run_deck          = SecureRandom.hex(8)
 v_lifejacket_pins = v_pins.call # lifejacket_locker, captain_key
 v_drawer_pins     = v_pins.call # radio spares drawer, spares_drawer_key (Ito)
 v_incident_pins   = v_pins.call # incident_locker, incident_key (Pilar)
@@ -1381,8 +1379,8 @@ end
       "type": "room_eh04k_run_deck", "door_sign": "Run Deck",
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
       "outdoor": { "openSides": ["north"] },
-      "locked": true, "lockType": "password", "requires": <%= v_run_deck.to_json %>,
-      "lockedHint": "The run deck stays shut until the muster has sounded.",
+<%# A story door: no key or password. The server opens it at the stamp (accusation.finaleRoom), and a reload keeps it open. %>
+      "locked": true, "lockType": "story",      "lockedHint": "The run deck opens once the muster is done. Sound it on the bridge. Already sounded it? Ask the handler \"What now?\"",
       "connections": { "south": "open_deck" },
 <%# Ending cast: one figure at the rail at any grade, a second that walks the deck unless the night was clean, and the
     captain with her grade line. All hidden until the grade is written; tiles checked against room_eh04k_run_deck's boxes (bow rails, the posts' feet). %>

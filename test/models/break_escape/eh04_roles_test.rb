@@ -293,6 +293,15 @@ module BreakEscape
       assert_equal({ 'unlockTask' => 'r_go_below' }, muster&.dig('onComplete'))
     end
 
+    test 'the run deck is a story door with nothing to type, and its hint says the next step' do
+      door = data['rooms']['run_deck']
+      assert_equal 'story', door['lockType']
+      assert_not door.key?('requires'), 'a story door has no code'
+      assert_equal 'run_deck', data.dig('social', 'deduction', 'accusation', 'finaleRoom'), 'the stamp opens it'
+      assert_includes door['lockedHint'], 'Sound it on the bridge'
+      assert_includes door['lockedHint'], 'ask the handler', 'for a closing screen shut before the stamp'
+    end
+
     test 'the opening ends on the casebook: the close mapping is the only chat or minigame on that close' do
       closed = 'conversation_closed:handler_here'
       assert_equal false, data['globalVariables']['r_key_shown']
