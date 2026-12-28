@@ -38,6 +38,12 @@ const LOCK_COMPACT_BELOW = 0.75;
 // before any of it.
 // Canvas height that holds the key-selection panel under the lock picture (the panel ends at 518)
 const LOCK_TALL_H = 520;
+// Empty rows at the top of the lock picture (the highest label starts at y 44). A desktop window
+// short of LOCK_TALL_H gives these up first, so the lock keeps 1x with the panel under it
+const LOCK_TOP_TRIM = 40;
+// Still short: lock and panel are drawn smaller, down to this zoom. The panel's GNF x2 text has a
+// 20.48px em, so below 0.79 it would read under 16px
+const LOCK_KEY_ZOOM_FLOOR = 0.79;
 // Smallest whole zoom a wide layout may be kept for
 const LOCK_WIDE_MIN_ZOOM = 2;
 
@@ -350,18 +356,20 @@ export class LockpickingMinigamePhaser extends MinigameScene {
         // Create display for the locked item (door, chest, etc.)
         const itemName = this.params?.itemName || this.lockable || 'Locked Item';
         const itemImage = this.params?.itemImage || null;
-        const itemObservations = this.params?.itemObservations || '';
-        
-        if (!itemImage) return; // Only create if image is provided
+        // No picture (a box inside a container): no strip, unless the lock has its own lines to
+        // show. Then the strip is the name and those lines only
+        if (!itemImage && !this.params?.lockText?.length) return;
+        const itemObservations = (itemImage && this.params?.itemObservations) || '';
         
         // Create container for the item display
         const itemDisplayDiv = document.createElement('div');
         itemDisplayDiv.className = 'lockpicking-item-section';
         this._itemSection = itemDisplayDiv;
-        itemDisplayDiv.innerHTML = `
-            <img src="${escapeItemText(itemImage)}" 
+        const picture = itemImage ? `<img src="${escapeItemText(itemImage)}" 
                  alt="${escapeItemText(itemName)}" 
-                 class="lockpicking-item-image">
+                 class="lockpicking-item-image">` : '';
+        itemDisplayDiv.innerHTML = `
+            ${picture}
             <div class="lockpicking-item-info">
                 <h4>${escapeItemText(displayDashes(itemName))}</h4>
                 ${itemObservations ? `<p>${escapeItemText(displayDashes(itemObservations))}</p>` : ''}
@@ -415,6 +423,18 @@ export class LockpickingMinigamePhaser extends MinigameScene {
             note.setAttribute('role', 'status');
             heading.insertAdjacentElement('afterend', note);
             note.textContent = 'None of your keys fit this lock.';
+        }
+
+        // A lock that can't be picked, on the key screen: its own wardedMessage and lockedHint
+        // under the name. Scenario text, set with textContent only.
+        let after = heading;
+        for (const line of this.params?.lockText || []) {
+            if (!after) break;
+            const el = document.createElement('div');
+            el.className = 'lockpicking-lock-text';
+            el.textContent = displayDashes(line);
+            after.insertAdjacentElement('afterend', el);
+            after = el;
         }
 
         // Add mode switch button if applicable
@@ -706,7 +726,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
         const c = this.keySelectionContainer;
         if (!c || typeof c.setY !== 'function') return;
         c.setX?.(KeySelection.panelX(this._portraitCameraOffset, c.panelWidth || 500));
-        c.setY(KeySelection.panelY(this._portraitCameraOffset, c.panelHeight || 160, this._lockCanvasH === LOCK_TALL_H));
+        c.setY(KeySelection.panelY(this._portraitCameraOffset, c.panelHeight || 160, this._lockCanvasH > 400));
     }
 
     // The key panel has just been built. From now until the player turns to picking, the canvas
@@ -793,13 +813,21 @@ export class LockpickingMinigamePhaser extends MinigameScene {
         const LZ = LockpickingMinigamePhaser.lockZoom;
         // With the key panel in play the canvas is LOCK_TALL_H high if the room holds that at 1x
         // or better and that costs no zoom: a 2x lock with the panel over its foot reads better
-        // than a 1x lock with the panel under it. Otherwise lock and panel stay as they were
+        // than a 1x lock with the panel under it. A room that only holds the lock at 1x or less
+        // keeps the panel under it: first by losing up to LOCK_TOP_TRIM empty rows at the top,
+        // then by a smaller zoom. Below LOCK_KEY_ZOOM_FLOOR the panel goes over the lock
         const tall = !!(this._lockTall && this.keyMode);
         const fitFor = (r) => {
             const z400 = LZ(r.w, r.h);
             const zTall = LockpickingMinigamePhaser.wholeZoom(r.w, r.h, 600, LOCK_TALL_H);
-            return tall && r.w >= 600 && r.h >= LOCK_TALL_H && zTall >= z400
-                ? { h: LOCK_TALL_H, z: zTall } : { h: 400, z: z400 };
+            if (tall && r.w >= 600) {
+                if (r.h >= LOCK_TALL_H && zTall >= z400) return { h: LOCK_TALL_H, z: zTall };
+                const minH = LOCK_TALL_H - LOCK_TOP_TRIM;
+                if (z400 <= 1 && r.h >= minH) return { h: Math.min(LOCK_TALL_H, Math.floor(r.h)), z: 1 };
+                const small = Math.floor(Math.min(r.w / 600, r.h / minH) * 100) / 100;
+                if (z400 <= 1 && small >= LOCK_KEY_ZOOM_FLOOR) return { h: minH, z: small };
+            }
+            return { h: 400, z: z400 };
         };
         if (sec) {
             const sticky = !relax && !!this._lockCompact;
@@ -821,7 +849,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                     // The strip is never compacted to make room for the key panel (it hides
                     // observations that can hold clues). Where the full strip already holds the
                     // tall canvas, compact only if that canvas then zooms further
-                    if (keep && tall && fitFor(full).h === LOCK_TALL_H) keep = fitFor(room).z > fitFor(full).z;
+                    if (keep && tall && fitFor(full).h > 400) keep = fitFor(room).z > fitFor(full).z;
                     if (!keep) {
                         sec.classList.remove('lockpicking-compact');
                         room = full;
@@ -838,6 +866,9 @@ export class LockpickingMinigamePhaser extends MinigameScene {
             this._lockCanvasH = h;
             game.scale._resetZoom = true;   // NONE mode writes the canvas CSS size only when asked
             game.scale.setGameSize(600, h);
+            // A trimmed canvas looks past the empty rows: the labels are laid out on that view
+            this.scene?.cameras?.main?.setScroll?.(0, h > 400 ? LOCK_TALL_H - h : 0);
+            try { this.lockLabels?.apply(); } catch (e) { /* scene gone */ }
         }
         if (game.scale.zoom !== z) game.scale.setZoom(z);
         box.style.maxWidth = (600 * z) + 'px';

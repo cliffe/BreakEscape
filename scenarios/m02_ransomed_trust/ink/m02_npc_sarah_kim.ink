@@ -202,7 +202,7 @@ Dr. Sarah Kim: The server room I can't help with at all.
     -> hub
 }
 
-+ {not keycard_held} [So my route is Gary.]
+* {not keycard_held} [So my route is Gary.]
     Dr. Sarah Kim: Your route is Gary.
     ~ kim_gave_route = true
     #set_global:kim_gave_route:true
@@ -211,7 +211,7 @@ Dr. Sarah Kim: The server room I can't help with at all.
     ~ hub_quiet = true
     -> hub
 
-+ {not ransom_decision_made} [Then what have you actually got?]
+* {not ransom_decision_made} [Then what have you actually got?]
     Dr. Sarah Kim: A telephone, a dead terminal and four hours.
     ~ hub_quiet = true
     -> hub
@@ -327,13 +327,13 @@ Dr. Sarah Kim: He's going to be sacked. I don't think I get to make that decisio
 
 Dr. Sarah Kim: And the worst of it is, he'll believe it was my idea.
 
-+ [Was it?]
+* [Was it?]
     Dr. Sarah Kim: No.
     Dr. Sarah Kim: But I deferred his budget, told him to stop escalating, and haven't been through that door once tonight.
     ~ hub_quiet = true
     -> hub
 
-+ [Then go and tell him. It costs you nothing.]
+* [Then go and tell him. It costs you nothing.]
     # influence_increased
     {ransom_decision_made:
         Dr. Sarah Kim: I'll ring him now. He should hear it from me before the paperwork reaches him.
@@ -364,12 +364,12 @@ Dr. Sarah Kim: Statement of fact. The remediation was costed, escalated seven ti
 
 Dr. Sarah Kim: If they want a name on this, they can have the correct one.
 
-+ [This will end your career.]
+* [This will end your career.]
     Dr. Sarah Kim: Probably. It was going to anyway. This way it ends accurately.
     ~ hub_quiet = true
     -> hub
 
-+ [I'll make sure it reaches the right people.]
+* [I'll make sure it reaches the right people.]
     # influence_increased
     Dr. Sarah Kim: Do.
     ~ hub_quiet = true
@@ -492,7 +492,7 @@ Dr. Sarah Kim: They dial in the moment they've finished arguing. What do I tell 
 
 Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it myself, and I won't name you if it goes badly.
 
-+ [Pay. Whatever it costs later, the people on those generators are yours tonight.]
+* [Pay. Whatever it costs later, the people on those generators are yours tonight.]
     #set_global:advised_board_pay:true
     #set_global:advised_board_refuse:false
     # influence_increased
@@ -501,7 +501,7 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
     ~ hub_quiet = true
     -> hub
 
-+ [{offline_keys_recovered:Don't pay. I've got the offline keys. Hold them off while I use them.|Don't pay. Give me the time and I'll bring you the keys myself.}]
+* [{offline_keys_recovered:Don't pay. I've got the offline keys. Hold them off while I use them.|Don't pay. Give me the time and I'll bring you the keys myself.}]
     #set_global:advised_board_refuse:true
     #set_global:advised_board_pay:false
     # influence_increased
@@ -511,7 +511,7 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
     ~ hub_quiet = true
     -> hub
 
-+ [It isn't my decision. Buy me time and I'll change the options.]
+* [It isn't my decision. Buy me time and I'll change the options.]
     #set_global:advised_board_time:true
     #set_global:advised_board_refuse:false
     #set_global:advised_board_pay:false
@@ -547,7 +547,7 @@ Dr. Sarah Kim: Somebody in this building understood that before you did, and bef
     ~ hub_quiet = true
     -> hub
 
-+ {not ransom_decision_made} [Take the call when it comes. I'll handle the rest of it.]
+* {not ransom_decision_made} [Take the call when it comes. I'll handle the rest of it.]
     Dr. Sarah Kim: Yes. Find something for me to hold up in there.
     ~ hub_quiet = true
     -> hub
@@ -565,7 +565,7 @@ Dr. Sarah Kim: Somebody in this building understood that before you did, and bef
 
 Dr. Sarah Kim: If I were working with these people, I'd be the least competent traitor in the history of the profession.
 
-+ [You're right. That doesn't add up. I'm sorry.]
+* [You're right. That doesn't add up. I'm sorry.]
     ~ kim_accuse_soft_heard = true
     # influence_decreased
     Dr. Sarah Kim: I made a catastrophic decision on Tuesday. Inviting them in wasn't part of it.

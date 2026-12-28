@@ -103,10 +103,6 @@ module BreakEscape
       response.parsed_body
     end
 
-    def wrong_for(right)
-      right == '000000' ? '000001' : '000000'
-    end
-
     def hold_foothold
       take_drop_box
       plant('office_port')

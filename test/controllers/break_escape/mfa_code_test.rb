@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../support/keyring_login_scenario'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # S8a unit 16 (feature A22, M1a): GET /mfa/device and POST /mfa/verify through the real routes.
@@ -7,6 +8,7 @@ module BreakEscape
   # stale, wrong, locked and expired answers; the rows each action writes; and no code in any
   # answer but the held device route's. Time is frozen.
   class MfaCodeTest < ActionDispatch::IntegrationTest
+    include MfaWrongCode
     include Engine.routes.url_helpers
     include NetworkRequests
 
@@ -47,7 +49,7 @@ module BreakEscape
     end
 
     def wrong_code
-      code == '000000' ? '000001' : '000000'
+      wrong_mfa_code(@game, 'sam_fob')
     end
 
     def first_step(pc = 'sam_pc', user: 'sokafor', pw: NS::SAM_PASSWORD)

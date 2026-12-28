@@ -933,9 +933,20 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     motion sensors. Once Torres is named (about 20:00, after the 19:00 after-hours
     line) the front of house drops to night lighting and the corridor goes on its
     sensor, and the route his badge just took (server hallway, server room, vault)
-    is lit. The upload terminal: amber while it runs, red once it is stopped.
+    is lit. The upload terminal: amber while it runs, steady green once it is stopped.
     && only, no ||. %>
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#c6c4c8" },
+<%# Atmosphere (be0 m05 pass): soft shadows everywhere, skipped under desks, tables,
+    benches and trolleys on legs, the wide reception counter, the server rack row
+    and the lobby bench (texture-key prefixes, schema max 16; "i" is the instrument
+    trolley and IT workbench, "qdc_c" the CCTV desk, cryostat and collection tin).
+    No vignette or dither: no room is properly dark with the player in it. %>
+  "atmosphere": {
+    "dropShadows": {
+      "alpha": 0.3,
+      "skip": ["zds_desk", "desk", "exec_desk", "reception_counter", "glass_coffee_table", "display_table", "foosball_table", "qdc_lab_desk", "smalldesk","qdc_optical_bench", "qdc_c", "qdc_glovebox", "i", "book-trolley", "servers", "lecture_seat"]
+    }
+  },
 <%# Office life (office_life/PLAN.md): break room and corridor only. %>
   "officePresets": true,
 <%# Office-life delta 3.2: room tone beds. Unmapped rooms carry the music only. %>
@@ -3278,7 +3289,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         "darkAmbient": "#0a0f1c",
         "emitters": {
           "pc": [
-            { "condition": "globalVars.final_choice !== ''", "color": "#ff4a3a", "radius": 40, "intensity": 1.0, "effect": null, "offsetY": 0, "above": true, "floorTint": 0.6 },
+            <%# be0 m05 atmosphere: stopped is a steady green, plainly different from the
+                amber swell while it runs (red read as failure and sat close to amber). %>
+            { "condition": "globalVars.final_choice !== ''", "color": "#5dff8a", "radius": 48, "intensity": 1.0, "effect": null, "offsetY": 0, "above": true, "floorTint": 0.6 },
             { "condition": "globalVars.torres_identified === true", "color": "#ff8a1a", "radius": 44, "intensity": 1.0, "effect": "breathe", "offsetY": 0, "above": true, "floorTint": 0.65 }
           ],
           "qdc_rack_black": [{ "color": "#6dffb0", "radius": 40, "intensity": 0.45, "effect": "blink", "leds": 0.6 }],
