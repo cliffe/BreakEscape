@@ -123,15 +123,21 @@
       "optional": false
     },
     {
-      "id": "card_ship_eng_02",
-      "label": "Engine room card<br/>(Kit Barlow)",
-      "kind": "key",
+      "id": "grant_mess_pc_log",
+      "label": "Keylogger capture<br/>(granted)",
+      "kind": "item",
       "optional": false
     },
     {
       "id": "mess",
       "label": "Mess",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "card_ship_eng_02",
+      "label": "Engine room card<br/>(Kit Barlow)",
+      "kind": "key",
       "optional": false
     },
     {
@@ -387,6 +393,11 @@
       "from": "cabin_beatrix",
       "to": "lock_footlocker_beatrix",
       "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "grant_mess_pc_log",
+      "soft": true
     },
     {
       "from": "mess",
