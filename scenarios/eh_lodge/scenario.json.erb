@@ -4372,7 +4372,6 @@
             "y": 5.2
           },
           "observations": "A handbag beside the armchair.",
-          "routeFacts": ["lodge_quayle_have_3"],
           "routeKeepsText": true,
           "sprite": "bag5",
           "affordance": { "useFrom": { "dx": 1, "dy": 0 } },
@@ -4392,19 +4391,11 @@
             },
             {
               "type": "notes",
-              "id": "lodge_item_10", "noticeStyle": "panel",
-              "name": "Heavy ring",
-              "takeable": true,
-              "readable": true,
-              "text": "A heavy ring with a crest cut into the bezel, worn smooth at the edges."
-            },
-            {
-              "type": "notes",
               "id": "lodge_item_39",
-              "name": "Chapter summons",
+              "name": "Committee notice",
               "takeable": true,
               "readable": true,
-              "text": "TIDEMARK CHAPTER, ATHENAEUM OF MARITIME ANTIQUITIES. To Prof. H. Quayle, Tidemark degree: the chapter committee meets after Members' Night."
+              "text": "ATHENAEUM OF MARITIME ANTIQUITIES. To Prof. H. Quayle, Chair: the committee meets after Members' Night to agree next season's talks."
             }
           ]
         },
@@ -4893,7 +4884,7 @@
             "elevation": 30
           },
           "observations": "Siobhan's PC, holding the membership roll.",
-          "routeFacts": ["lodge_quayle_have_3", "oduya_address"],
+          "routeFacts": ["oduya_address"],
           "routeKeepsText": true,
           "locked": true,
           "lockType": "password",
@@ -4921,7 +4912,7 @@
               "name": "Member file: Quayle",
               "takeable": true,
               "readable": true,
-              "text": "MEMBER FILE. Quayle, Harriet (Prof.). Joined 1987. Standing: Chair. Degrees: Tidemark degree, conferred at the vestry, 2016. Sponsor: the late A. Penrose. Subscription paid to date."
+              "text": "MEMBER FILE. Quayle, Harriet (Prof.). Joined 1987. Standing: Chair. Degrees: none conferred. Sponsor: the late A. Penrose. Subscription paid to date."
             },
             {
               "type": "notes",
@@ -5379,7 +5370,7 @@
               "name": "Officer's robe",
               "takeable": true,
               "readable": true,
-              "text": "A folded robe, a name tape sewn in (H. QUAYLE) and a star sinking under three wavy lines stitched under the collar."
+              "text": "A folded officer's robe of dark blue wool, the hem let down twice. No name in it."
             }
           ]
         },
@@ -6619,12 +6610,6 @@ CREDITS
       "tc_ded_l_hargreaves_interests_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_hargreaves", "place": "A favour for Mei Lin Hargreaves" } ] } },
       "tc_ded_l_hargreaves_belongings_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [] } },
       "tc_ded_l_hargreaves_belongings_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [ { "via": "object", "id": "lodge_hargreaves_zip_pocket", "place": "Mei Lin Hargreaves's tote" } ] } },
-      "lodge_quayle_have_3": {
-        "text": "Prof. Quayle holds the Tidemark degree.",
-        "label": "Quayle: the Tidemark degree",
-        "subject": "ded_l_quayle",
-        "source": "lodge_siobhan_pc"
-      },
       "lodge_oduya_date": {
         "text": "Delphine Oduya posts a special date on Tidings: <%= dc_oduya_day %> June.",
         "label": "Oduya: a date on Tidings",
@@ -8589,7 +8574,6 @@ CREDITS
     "se_intel_tc_ded_l_hargreaves_belongings_0": false,
     "se_intel_tc_ded_l_hargreaves_belongings_1": false,
     "lodge_topic_mode": true,
-    "se_intel_lodge_quayle_have_3": false,
     "se_intel_oduya_address": false,
     "se_intel_oduya_trace": false,
     "se_intel_hargreaves_photo": false,
@@ -10098,36 +10082,6 @@ CREDITS
         {
           "type": "grant_fact",
           "fact": "oduya_address"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_27",
-      "_why": "Slice D second clue (MISTAKES_COST_INFO_PLAN section 5): Quayle's member file on Siobhan's PC, the record route for the Tidemark degree.",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_36"
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_quayle_have_3"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_30",
-      "_why": "Slice H payoff fill (rule 1d): the Tidemark Chapter summons in Quayle's handbag, a second route on the degree outside the office gate. No fade.",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_39"
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_quayle_have_3"
         }
       ]
     },
