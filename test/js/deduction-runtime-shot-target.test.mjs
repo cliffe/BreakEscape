@@ -599,3 +599,32 @@ test('tide below the meter max: the reload turn is as before', async () => {
     assert.deepEqual(t.turned, ['ded_t']);
     t.rt.uninstall();
 });
+
+// (CF5, minor 10) The two gaps the mutation runs found
+test('a second release replays nothing, even with the members calmed in between', async () => {
+    const t = riteSetup();
+    await t.load();
+    const h = await t.rt.openRite({ trigger: 'wrong_ko' });
+    await t.rt.shot(BODY);
+    h.close();
+    await settle();
+    assert.deepEqual(sorted(t.turned), ['ded_m', 'ded_t']);
+    t.hostileSet.clear(); // calmed (a lost fight, the ceiling)
+    const again = await t.rt.openRite({ trigger: 'wrong_ko' });
+    again.close();
+    await settle();
+    assert.deepEqual(sorted(t.turned), ['ded_m', 'ded_t'], 'the held list was emptied by the first release');
+    assert.deepEqual(sorted(t.attacked), ['ded_m', 'ded_t']);
+    t.rt.uninstall();
+});
+
+test('a member who has walked out (ded_fl, fight verdict recorded) is not turned on reload', async () => {
+    // ded_v's fight verdict is recorded (the case view's verdicts); the walk-out is saved, still deferred
+    const t = riteSetup({ fighting: ['ded_v'], globals: { 'ded_fl:ded_v': true } });
+    await t.load();
+    await settle(20);
+    window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
+    assert.deepEqual(t.turned, []);
+    assert.deepEqual(t.attacked, []);
+    t.rt.uninstall();
+});
