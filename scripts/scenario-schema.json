@@ -389,6 +389,7 @@
       "type": "object",
       "description": "Music system configuration. Events trigger music changes based on game events.",
       "properties": {
+        "voiceDuck": { "type": "boolean", "description": "false: the music is not lowered while a voiced line plays (default true). Read by core/game.js; see music/voice-duck.js." },
         "events": {
           "type": "array",
           "items": {

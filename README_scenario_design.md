@@ -2933,7 +2933,7 @@ A mission can read what the player chose in an earlier mission (full design: `do
 
 ## Music System
 
-Dynamic music based on in-game events:
+Dynamic music based on in-game events. The music also drops while a voiced line plays; `"voiceDuck": false` beside `events` turns that off for a mission.
 
 ```json
 "music": {
