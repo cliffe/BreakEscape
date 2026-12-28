@@ -2,6 +2,9 @@
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 // Quest: a relic from the deal (pq_luis_wants, set by #quest_ask:luis). His thank-you is his pass card, for every role.
 
+// Topic clues: story mark, written by the server
+VAR tc_mark_luis = false
+
 // Relic quest: the clue id he asks for. The engine sets pq_luis_ready while the player holds it.
 VAR pq_luis_wants = ""
 VAR pq_luis_ready = false
@@ -194,6 +197,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: No matter, my friend, it stays with you.
     }
     -> topics
+* {not luis_done()} [{tc_mark_luis: About the galley tablet|About something you found} #kind:show #needs:tc_mark_luis] -> mark_talk
 * {not luis_done() and not luis_job_heard} [What's cooking tonight? #kind:ask] -> job
 + [I'll leave you to cook. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
@@ -217,6 +221,16 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 Luis Ferreira: The ones who climb up out of the sea are hungry. I feed them, and I keep a door open for them.
 Luis Ferreira: Soon there'll be more of them aboard than of us.
 ->->
+
+// The story mark (an unlocked device). The same words whatever his role; two replies, each with its own answer.
+= mark_talk
+Luis Ferreira: The tablet lives by the stove, and my hands are always in flour. A lock just gets in the way, my friend.
++ [Anyone passing could order on your card. #kind:say]
+    Luis Ferreira: Then anyone could buy their dinner on me. A lock it is, flour or no flour.
+    -> topics
++ [Who else uses it? #kind:ask]
+    Luis Ferreira: Whoever's hungry and wants something on the next order. It's a ship, my friend. We share.
+    -> topics
 
 === job ===
 ~ luis_job_heard = true
