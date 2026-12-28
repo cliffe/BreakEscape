@@ -1,0 +1,11 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"quayle, topic mode: the ask refused (offline, then closed); the ask stays on the menu"},
+ {"set":{"pq_ded_l_quayle_refused":"request"}},
+ {"talk":"quayle","knot":"hub","picks":["look out for anything"]},
+ {"said":["Let me think.","That didn't go through","[choice] Can I look out for anything"],"notSaid":["can't think what it's called"]},
+ {"set":{"pq_ded_l_quayle_refused":"closed"}},
+ {"talk":"quayle","knot":"hub","picks":["look out for anything"]},
+ {"said":["Nothing comes to mind just now"]},
+ {"maxRun":9}
+]}

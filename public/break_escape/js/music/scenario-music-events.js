@@ -78,8 +78,11 @@ export function endingReplayOptions(scenario, globals, score, counts) {
     const shown = score !== undefined ? score : (typeof window !== 'undefined' ? window.breakEscapeConfig?.missionScore : null);
     const num = Number.isFinite(shown) ? shown : null;
     const made = score !== undefined ? counts : (typeof window !== 'undefined' ? window.breakEscapeConfig?.missionScoreCounts : null);
+    const credits = withScoreLine(withCaseClosedLine(found.sequence, scenario, { caseClosedLine: found.entry.caseClosedLine }), num, made);
+    // A reload of a concluded game: ask for "How you did" now (ui/case-outcome.js)
+    if (typeof window !== 'undefined' && window.breakEscapeConfig?.missionConcludedAt) window.caseOutcome?.askEarly?.(credits);
     return {
-        credits: withScoreLine(withCaseClosedLine(found.sequence, scenario, { caseClosedLine: found.entry.caseClosedLine }), num, made),
+        credits,
         endNote: scoreStatusNote(num),
         headerText: found.entry.headerText,
         statusText: found.entry.statusText,
@@ -487,7 +490,8 @@ function playEntry(entry, data, opts = {}) {
         // has agreed, so MISSION COMPLETE can no longer print over a game the
         // server still calls in_progress -- which is exactly what used to
         // happen here, because this path opened the visualiser and never asked.
-        const openCredits = (adjust = (o) => o, score = null, counts = null) => window.BondVisualiser.open(adjust({
+        const openCredits = (adjust = (o) => o, score = null, counts = null, concluded = false) => {
+            const options = adjust({
             credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario, { caseClosedLine: entry.caseClosedLine }), score, counts),
             endNote:      scoreStatusNote(score),                 // stays in the STATUS row once the credits have finished
             autoClose:    !!entry.stopAfterTrack,  // legacy: close when track ends
@@ -500,7 +504,11 @@ function playEntry(entry, data, opts = {}) {
             threatTone:   entry.threatTone,             // optional "red" | "green" | "cyan"
             outcome:      entry.outcome,                // optional "contained" | "active"
             creditsAfter: MusicController.context?.state === 'suspended' ? audible?.ready : undefined,
-        }));
+            });
+            window.BondVisualiser.open(options);
+            // Only once the conclusion is saved can the "How you did" list be asked for
+            if (concluded) window.caseOutcome?.askEarly?.(options.credits);
+        };
 
         suspendRinger(true);
         _endingAsking = true;
@@ -534,7 +542,7 @@ function playEntry(entry, data, opts = {}) {
                 _endingOwnsMusic = true;
                 // The score the server holds goes on the screen as the last credit line.
                 closeRinger();
-                openCredits(undefined, result.score, result.scoreCounts);
+                openCredits(undefined, result.score, result.scoreCounts, true);
                 return;
             }
             // Refused: the scenario declared technical work that is not done.

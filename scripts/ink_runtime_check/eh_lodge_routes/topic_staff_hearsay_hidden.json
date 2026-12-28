@@ -1,0 +1,64 @@
+{
+ "steps": [
+  {
+   "note": "clue-topic mode: the staff hearsay choices are not offered"
+  },
+  {
+   "set": {
+    "lodge_topic_mode": true
+   }
+  },
+  {
+   "talk": "steward",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "slip out during the lecture"
+   ],
+   "said": [
+    "help me open"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_barman_tool": true
+   }
+  },
+  {
+   "talk": "barman",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Who was on the terrace",
+    "acting strangely"
+   ],
+   "said": [
+    "[choice] Has anything been handed in"
+   ]
+  },
+  {
+   "talk": "secretary",
+   "knot": "hub",
+   "picks": [
+    "Where is the door controller"
+   ]
+  },
+  {
+   "notSaid": [
+    "forum",
+    "Nobody's enrolled for the sea steps"
+   ],
+   "said": [
+    "It only knows cards enrolled at the hall reader.",
+    "[choice] Can you reset someone's password?"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

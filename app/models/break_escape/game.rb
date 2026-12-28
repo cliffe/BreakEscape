@@ -6519,7 +6519,11 @@ module BreakEscape
       'ble' => %w[ble],
       'rfid' => %w[rfid],
       'combination' => %w[combination],
-      'cryptex' => %w[cryptex]
+      'cryptex' => %w[cryptex],
+      # SK1: a door the story keeps shut takes no method at all. Only the story opens it, through
+      # an NPC with permission ('npc' above) or unlock_room! (a flag reward, a deduction effect).
+      # A type missing here is refused the same way; this entry keeps that from being an accident.
+      'story' => []
     }.freeze
 
     def unlock_method_matches_lock?(lock_type, method)

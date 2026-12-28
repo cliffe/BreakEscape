@@ -1,0 +1,10 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"menon, topic mode: Kwame's warning names no stick, once"},
+ {"set":{"menon_met":true,"lodge_menon_warned_kwame":true}},
+ {"talk":"menon","knot":"hub","picks":["let you get on"]},
+ {"said":["Kwame rang me","Bit odd"],"notSaid":["stick"]},
+ {"talk":"menon","knot":"hub","picks":["let you get on"]},
+ {"notSaid":["Kwame rang me"]},
+ {"maxRun":9}
+]}

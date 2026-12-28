@@ -11,27 +11,27 @@ Two minutes, and I can have everyone covered tonight.
 -> choose
 
 === choose ===
-+ {not tide_caller_asked_who} [Who is this again?]
+* {not tide_caller_asked_who} [Who is this again? #kind:ask]
     ~ tide_caller_asked_who = true
     Gordon Hale, Marine Mutual. Very wise to ask. Now, who's first?
     -> choose
-+ [Sorry, not over the phone.]
++ [Sorry, not over the phone. #kind:say]
     No, of course. I'd just hate to see anyone go uncovered. Night, then. #set_global:tide_caller_refused:true
     -> handled
-+ [I'll ring back on the number we have.]
++ [I'll ring back on the number we have. #kind:say]
     Oh, no need for all that! I'll give you my direct line.
     -> his_number
-+ [All right, here's the list.]
++ [All right, here's the list. #kind:say]
     Lovely. Fire away, I've got a pen. #set_global:tide_caller_gave:true
     That's the lot? Marvellous. You've been so helpful. #set_global:tide_caller_done:true
     #exit_conversation
     -> DONE
 
 === his_number ===
-+ [No thanks. I'll use the number we have.]
++ [No thanks. I'll use the number we have. #kind:say]
     Ah. Well, it can probably wait until morning. Night! #set_global:tide_caller_checked:true
     -> handled
-+ [All right, I'll read it to you on that line.]
++ [All right, I'll read it to you on that line. #kind:say]
     Perfect. It comes straight to me. #set_global:tide_caller_gave:true
     #set_global:tide_caller_done:true
     #exit_conversation

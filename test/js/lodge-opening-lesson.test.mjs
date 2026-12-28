@@ -30,9 +30,9 @@ const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape
 const npcs = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []);
 const handler = npcs.find((n) => n.id === 'ded_l_handler');
 const onEarn = sc.social.deduction.onEarn;
-const SLOTS = { w: 'Where', o: 'Online', b: 'Bag', m: 'Mail' };
+const SLOTS = { location_0: 'Where', interests_0: 'Online', belongings_1: 'Bag' };
 const MEMBERS = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
-const CELLS = MEMBERS.flatMap((m) => Object.keys(SLOTS).map((s) => `lodge_${m}_${s}`));
+const CELLS = MEMBERS.flatMap((m) => Object.keys(SLOTS).map((s) => `tc_ded_l_${m}_${s}`));
 const nameOf = (member) => npcs.find((n) => n.id === `ded_l_${member}`).displayName;
 const LESSON_RE = /^global_variable_changed:lodge_lesson_(who|what)$/;
 const lessonMaps = handler.eventMappings.filter((m) => LESSON_RE.test(m.eventPattern));
@@ -118,7 +118,7 @@ function game(extra = {}) {
 }
 // The new game's real order: the first call, then (in the foyer) the turn call, where the lesson is offered
 function openingCalls(g, answer) {
-    const brief = g.talk('brief_call', ['Go on']);
+    const brief = g.talk('brief_call', ['Go on', 'Go on']);
     g.write('lodge_inside', true); // no-op for a player who answered inside: eh_briefing_done rang it
     assert.equal(g.G.lodge_turn_rung, true, 'the turn call rang');
     const turn = g.talk('turn_call', ['What does that change?', answer]);
@@ -126,18 +126,19 @@ function openingCalls(g, answer) {
     return { brief, turn, lines: [...brief.lines, ...turn.lines], text: `${brief.text}\n${turn.text}` };
 }
 const optIn = (g) => openingCalls(g, 'Talk me through');
-const lessonLine = (text) => (text.match(/New on (.+?)'s row in your casebook: the (\w+) tile\./) || []).slice(1);
+const lessonLine = (text) => (text.match(/New on (.+?)'s row in your casebook: the (\w+) card\./) || []).slice(1);
 
 // ---- structure --------------------------------------------------------------------------------------------------
-test('mappings: exactly two lesson mappings (who, what) then the 10 hearsay ones, last on the handler but for the early-fight and go-below entries, no cell reads', () => {
+test('mappings: exactly two lesson mappings (who, what), last on the handler but for the early-fight and go-below entries, no cell reads', () => {
     assert.equal(lessonMaps.length, 2);
-    assert.equal(hearsayMaps.length, 10);
+    assert.equal(hearsayMaps.length, 0, 'the hearsay lesson is gone');
     // Order is pinned up to the Deep One's warning text; later work appends after it (older indexes still hold)
     const pinned = handler.eventMappings.slice(0, handler.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:tide_deep_warned') + 1);
     // The early Deep One fights' three entries were appended after these twelve
     const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
-    // Everything appended after the early-fight entries belongs to the go-below stamp or its reload
-    const below = (m) => /lodge_(gone_below|ready_below|fed_resumed)/.test(JSON.stringify(m));
+    // Everything appended after the early-fight entries belongs to the go-below stamp or its reload,
+    // or to the Wrona case text and the three public-act texts (clue slices); retired rows keep their index only
+    const below = (m) => /_retired$/.test(m.eventPattern) || /lodge_(gone_below|ready_below|fed_resumed|wrona_case_opened|public_(mail|prints|coats))/.test(JSON.stringify(m));
     const at = pinned.findIndex(early);
     assert.ok(pinned.slice(at, at + 3).every(early), 'the three early-fight entries sit together');
     // 1be186da8e: the laptop text's pair (the desktop opened, then the nudge) is appended last, after the go-below entries
@@ -148,22 +149,22 @@ test('mappings: exactly two lesson mappings (who, what) then the 10 hearsay ones
     assert.deepEqual(pinned.slice(-3, -1).map((m) => m.eventPattern), ['item_picked_up:revolver', 'global_variable_changed:lodge_gun_warned'], 'the gun warning pair comes just before it');
     assert.deepEqual(pinned.slice(-5, -3).map((m) => m.eventPattern), laptop, 'the laptop pair comes just before that');
     assert.ok(pinned.slice(at + 3, -5).every(below), 'only go-below entries come between them and the laptop pair');
-    const tail = pinned.slice(at - 12, at);
-    assert.deepEqual(tail, [...lessonMaps, ...hearsayMaps], 'appended last, lesson pair first');
+    const tail = pinned.slice(at - 2, at);
+    assert.deepEqual(tail, lessonMaps, 'the lesson pair comes just before the early fights');
     // DL32: no handler mapping reads a cell earn global
     for (const m of pinned) {
-        assert.doesNotMatch(`${m.eventPattern} ${m.condition || ''}`, /se_intel_lodge_(quayle|menon|oduya|wrona|hargreaves)_[wobm]\b/);
+        assert.doesNotMatch(`${m.eventPattern} ${m.condition || ''}`, /se_intel_tc_ded_l_/);
     }
 });
 
 test('lesson mappings: repeatable, set only waiting, one short nudge that waits for idle and names nobody', () => {
-    for (const m of [...lessonMaps, ...hearsayMaps]) {
+    for (const m of lessonMaps) {
         const t = m.sendTimedMessage;
         assert.ok(t, 'sends a timed text');
-        // the nudge is under 90 characters; R1's hearsay text is 98
-        assert.ok(t.message.length < (lessonMaps.includes(m) ? 90 : 100), t.message);
+        // the nudge is under 90 characters
+        assert.ok(t.message.length < 90, t.message);
         assert.equal(t.waitUntilIdle, true);
-        assert.equal(t.skipIfGlobal, lessonMaps.includes(m) ? 'lodge_lesson_quiet' : 'lodge_lesson_off');
+        assert.equal(t.skipIfGlobal, 'lodge_lesson_quiet');
         assert.ok(!('targetKnot' in t) && !('knot' in m), 'no targetKnot: the hub routes');
         assert.doesNotMatch(t.message, /Quayle|Menon|Oduya|Wrona|Hargreaves|cultist|clean|is a sign/i);
     }
@@ -177,17 +178,17 @@ test('lesson mappings: repeatable, set only waiting, one short nudge that waits 
 });
 
 test('onEarn: every cell writes who (the casebook row name) and what (the column), set_global only, never waiting', () => {
-    assert.deepEqual(Object.keys(onEarn).sort(), [...CELLS].sort());
+    // coats in plain sight open with no lesson; every other earn entry is one of the cells that teach
+    assert.deepEqual(Object.keys(onEarn).filter((k) => onEarn[k].some((a) => /^lodge_lesson_/.test(a.key))).sort(), [...CELLS].sort());
     for (const cell of CELLS) {
-        const [, member, slot] = cell.match(/^lodge_(\w+)_([wobm])$/);
+        const [, member, slot] = cell.match(/^tc_ded_l_(\w+?)_(location_0|interests_0|belongings_1)$/);
         const list = onEarn[cell];
         assert.ok(list.every((a) => a.type === 'set_global'), cell);
         assert.deepEqual(list.filter((a) => a.key === 'lodge_lesson_who').map((a) => a.value), [nameOf(member)], cell);
         assert.deepEqual(list.filter((a) => a.key === 'lodge_lesson_what').map((a) => a.value), [SLOTS[slot]], cell);
         assert.ok(!list.some((a) => a.key === 'lodge_lesson_waiting'), cell);
     }
-    assert.ok(onEarn.lodge_menon_w.some((a) => a.key === 'acct_lodge_menon'), 'account grant kept');
-    assert.ok(onEarn.lodge_oduya_w.some((a) => a.key === 'acct_lodge_oduya'), 'account grant kept');
+    assert.ok(!Object.values(onEarn).flat().some((a) => /^acct_lodge_/.test(a.key)), 'no clue opens a mailbox: the note does');
     assert.doesNotMatch(ink, /~\s*lodge_lesson_(who|what)\s*=|set_global:lodge_lesson_(who|what)/, 'the ink never writes who/what');
     assert.ok(!('lodge_lesson_done' in sc.globalVariables) && !/lodge_lesson_done/.test(ink), 'the unread done flag is gone');
 });
@@ -201,60 +202,60 @@ test('who and what always come from the same clue, whatever was earned before', 
             g.earn(a);
             g.G.lodge_lesson_waiting = false; // the first was taught
             g.earn(b);
-            const [, member, slot] = b.match(/^lodge_(\w+)_([wobm])$/);
+            const [, member, slot] = b.match(/^tc_ded_l_(\w+?)_(location_0|interests_0|belongings_1)$/);
             assert.deepEqual([g.G.lodge_lesson_who, g.G.lodge_lesson_what], [nameOf(member), SLOTS[slot]], `${a} then ${b}`);
             assert.equal(g.nudges.length, 2, `${a} then ${b}: one nudge each (same member or same column still changes one)`);
         }
     }
     const g = game({ lodge_lesson_on: true, eh_briefing_done: true });
-    g.earn('lodge_wrona_o');
+    g.earn('tc_ded_l_wrona_interests_0');
     assert.deepEqual(lessonLine(g.talk('hub').text), [nameOf('wrona'), 'Online']);
 });
 
 test('one nudge per lesson: a lesson waiting holds every later cell back, the next one after the answer nudges again', () => {
     const g = optInGame();
-    g.earn('lodge_quayle_b');
+    g.earn('tc_ded_l_quayle_belongings_1');
     assert.equal(g.nudges.length, 1);
     assert.equal(g.G.lodge_lesson_waiting, true);
-    g.earn('lodge_quayle_m'); // same member: only what changes
-    g.earn('lodge_hargreaves_m'); // same column: only who changes
-    g.earn('lodge_menon_o'); // both change
+    g.earn('tc_ded_l_quayle_interests_0'); // same member: only what changes
+    g.earn('tc_ded_l_hargreaves_belongings_1'); // same column: only who changes
+    g.earn('tc_ded_l_menon_interests_0'); // both change
     assert.equal(g.nudges.length, 1, 'still one nudge for the waiting lesson');
-    g.talk('hub', ['It shows the sign', 'Thanks']);
+    g.talk('hub', ['It does.', 'Thanks']);
     assert.equal(g.G.lodge_lesson_n, 1);
     assert.equal(g.G.lodge_lesson_waiting, false);
-    g.earn('lodge_wrona_w');
+    g.earn('tc_ded_l_wrona_location_0');
     assert.equal(g.nudges.length, 2);
 });
 
 test('two clues in quick succession: one nudge, the later clue is taught, n counts lessons not cells', () => {
     const g = optInGame();
-    g.earn('lodge_oduya_m');
-    g.earn('lodge_wrona_b');
+    g.earn('tc_ded_l_oduya_interests_0');
+    g.earn('tc_ded_l_wrona_belongings_1');
     assert.equal(g.nudges.length, 1);
-    const open = g.talk('hub', ['It shows something else', 'Thanks']);
+    const open = g.talk('hub', ['Not yet.', 'Thanks']);
     assert.deepEqual(lessonLine(open.text), [nameOf('wrona'), 'Bag']);
     assert.equal(g.G.lodge_lesson_n, 1);
-    assert.doesNotMatch(g.talk('hub').text, /tile\./, 'no second lesson for the skipped cell');
+    assert.doesNotMatch(g.talk('hub').text, /in your casebook: the \w+ card\./, 'no second lesson for the skipped cell');
 });
 
 test('reopen mid-lesson (R1 m4): the knot top writes nothing, so the same lesson shows and n is unchanged', () => {
     const g = optInGame();
-    g.earn('lodge_quayle_w');
+    g.earn('tc_ded_l_quayle_location_0');
     const first = g.talk('hub');
     const second = g.talk('hub');
     assert.equal(first.text, second.text);
-    assert.match(first.text, /Does it show the sign\?/);
+    assert.match(first.text, /Does their row match a line of the key now\?/);
     assert.equal(g.G.lodge_lesson_n, 0);
     assert.equal(g.G.lodge_lesson_waiting, true);
-    g.talk('hub', ['It shows the sign']);
+    g.talk('hub', ['It does.']);
     assert.equal(g.G.lodge_lesson_n, 1);
     assert.equal(g.G.lodge_lesson_waiting, false);
 });
 
 test('clue earned before opting in: no nudge then; the opt-in points at the thread and that clue is taught', () => {
     const g = game();
-    g.earn('lodge_menon_o');
+    g.earn('tc_ded_l_menon_interests_0');
     assert.equal(g.nudges.length, 0, 'lesson not on yet');
     const call = optIn(g);
     assert.match(call.text, /You've found something already\. Open my thread after this call/);
@@ -262,8 +263,8 @@ test('clue earned before opting in: no nudge then; the opt-in points at the thre
     assert.equal(g.G.lodge_lesson_waiting, true);
     assert.deepEqual(lessonLine(g.talk('hub').text), [nameOf('menon'), 'Online']);
     // and the next cell after that lesson still nudges
-    g.talk('hub', ['It shows the sign', 'Thanks']);
-    g.earn('lodge_quayle_w');
+    g.talk('hub', ['It does.', 'Thanks']);
+    g.earn('tc_ded_l_quayle_location_0');
     assert.equal(g.nudges.length, 1);
 });
 
@@ -275,16 +276,15 @@ test('nothing earned at the opt-in: the first step names Quayle and promises a t
     assert.equal(g.G.lodge_lesson_waiting, false);
 });
 
-test('skip path is silent: no nudge, no hearsay text, no lesson in the thread', () => {
+test('skip path is silent: no nudge, no lesson in the thread', () => {
     const g = game();
     const call = openingCalls(g, "I'll work it out myself");
     assert.match(call.text, /Fine\. It's all in your casebook\. Call me if you're stuck\./);
     assert.equal(g.G.lodge_lesson_off, true);
-    for (const c of ['lodge_quayle_b', 'lodge_hargreaves_b', 'lodge_menon_w', 'lodge_wrona_m']) g.earn(c);
+    for (const c of ['tc_ded_l_quayle_belongings_1', 'tc_ded_l_hargreaves_belongings_1', 'tc_ded_l_menon_location_0', 'tc_ded_l_wrona_interests_0']) g.earn(c);
     assert.equal(g.nudges.length, 0);
-    for (const m of hearsayMaps) assert.equal(safeEvaluateCondition(m.condition, { value: true }), false);
     const hub = g.talk('hub');
-    assert.doesNotMatch(hub.text, /tile\./);
+    assert.doesNotMatch(hub.text, /in your casebook: the \w+ card\./);
     assert.ok(hub.choices.includes('Nothing for now.'));
 });
 
@@ -292,44 +292,44 @@ test('last bell guard: no nudge after an urgent global, and a waiting lesson nev
     for (const urgent of ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale']) {
         const g = optInGame();
         g.G[urgent] = true;
-        g.earn('lodge_oduya_b');
+        g.earn('tc_ded_l_oduya_belongings_1');
         assert.equal(g.nudges.length, 0, urgent);
         g.G.lodge_lesson_waiting = true; // a nudge queued before the bell
         const hub = g.talk('hub');
-        assert.doesNotMatch(hub.text, /tile\./, urgent);
+        assert.doesNotMatch(hub.text, /in your casebook: the \w+ card\./, urgent);
         assert.ok(hub.choices.includes('Go below'), `${urgent}: ${hub.choices}`);
     }
     for (const urgent of URGENT) {
         window.gameState.globalVariables = { ...sc.globalVariables, lodge_lesson_on: true, [urgent]: true };
-        for (const m of [...lessonMaps, ...hearsayMaps]) assert.equal(safeEvaluateCondition(m.condition, { value: 'Bag' }), false, urgent);
+        for (const m of lessonMaps) assert.equal(safeEvaluateCondition(m.condition, { value: 'Bag' }), false, urgent);
     }
 });
 
 test('stops after three: lessons 1-3 then nothing, even with waiting forced on', () => {
     const g = optInGame();
     const said = [];
-    for (const [cell, pick] of [['lodge_quayle_b', 'It shows the sign'], ['lodge_hargreaves_b', 'something else'], ['lodge_menon_o', 'It shows the sign']]) {
+    for (const [cell, pick] of [['tc_ded_l_quayle_belongings_1', 'It does.'], ['tc_ded_l_hargreaves_belongings_1', 'Not yet.'], ['tc_ded_l_menon_interests_0', 'It does.']]) {
         g.earn(cell);
         said.push(g.talk('hub', [pick]).text);
         if (g.G.lodge_lesson_n < 3) g.talk('hub', []);
     }
     assert.equal(g.G.lodge_lesson_n, 3);
     assert.equal(g.nudges.length, 3);
-    assert.match(said[0], /One proves nothing/);
-    assert.match(said[1], /Three ruled out, and they can't reach two any more/);
+    assert.match(said[0], /only the pendant does that/);
+    assert.match(said[1], /A lifeboat medal there cancels line two/);
     assert.match(said[2], /That's the lot/);
-    g.earn('lodge_wrona_m');
+    g.earn('tc_ded_l_wrona_interests_0');
     assert.equal(g.nudges.length, 3, 'no fourth nudge');
     g.G.lodge_lesson_waiting = true;
-    assert.doesNotMatch(g.talk('hub').text, /tile\./);
+    assert.doesNotMatch(g.talk('hub').text, /in your casebook: the \w+ card\./);
 });
 
 test('stop part-way: "That\'s enough lessons" ends the nudges', () => {
     const g = optInGame();
-    g.earn('lodge_quayle_b');
-    g.talk('hub', ['It shows the sign', "That's enough lessons"]);
+    g.earn('tc_ded_l_quayle_belongings_1');
+    g.talk('hub', ['It does.', "That's enough lessons"]);
     assert.equal(g.G.lodge_lesson_off, true);
-    g.earn('lodge_wrona_w');
+    g.earn('tc_ded_l_wrona_location_0');
     assert.equal(g.nudges.length, 1);
 });
 
@@ -393,7 +393,7 @@ test('old save (lodge_turn_on false): the first call offers the lesson once, and
     for (const extra of [{ lodge_turn_on: false }, { lodge_turn_on: undefined }]) {
         const g = game(extra);
         assert.equal(offers(walk(g, 'brief_call')), 1);
-        g.talk('brief_call', ['Go on', OFFER]);
+        g.talk('brief_call', ['Go on', 'Go on', OFFER]);
         assert.equal(g.G.lodge_lesson_on, true);
         g.write('lodge_inside', true);
         g.emit('game_loaded');
@@ -406,12 +406,12 @@ test('new game: the first call never offers the lesson, the turn call does', () 
     for (const lodge_inside of [false, true]) {
         const g = game({ lodge_inside });
         for (const first of ['Who opened it?', 'Go on']) {
-            const story = game({ lodge_inside }).talk('brief_call', [first]);
+            const story = game({ lodge_inside }).talk('brief_call', [first, 'Go on']);
             assert.deepEqual(story.choices, [], first);
         }
         window.gameState.globalVariables = g.G;
         assert.equal(offers(walk(g, 'brief_call')), 0);
-        g.talk('brief_call', ['Go on']);
+        g.talk('brief_call', ['Go on', 'Go on']);
         assert.equal(offers(walk(g, 'turn_call')), 1);
     }
 });
@@ -421,7 +421,7 @@ test('missed first call: entering the foyer rings no turn call until the first c
     g.write('lodge_inside', true);
     assert.equal(g.emit('game_loaded'), handler.eventMappings.filter((m) => m.eventPattern === 'game_loaded' && m.targetKnot !== 'turn_call' && safeEvaluateCondition(m.condition, {})).length);
     assert.equal(g.G.lodge_turn_rung, false);
-    g.talk('brief_call', ['Go on']); // called back: heard now, already inside
+    g.talk('brief_call', ['Go on', 'Go on']); // called back: heard now, already inside
     assert.equal(g.G.lodge_turn_rung, true);
     const rows = handler.eventMappings.filter((m) => m.targetKnot === 'turn_call');
     assert.equal(rows.length, 3);
@@ -440,36 +440,36 @@ function refusedGame() {
 test('refused, then asked for in the thread with nothing found: same directions, and the first clue is texted', () => {
     const g = refusedGame();
     assert.ok(offersLate(g));
-    const reply = g.talk('hub', ['Go on, then. Show me how the clues work.']);
+    const reply = g.talk('hub', ['Show me how the clues work.']);
     assert.match(reply.text, /Find Professor Quayle in the library/);
     assert.match(reply.text, /When you've found something, I'll text you\./);
     assert.ok(reply.choices.includes('Nothing for now.'));
     assert.deepEqual([g.G.lodge_lesson_on, g.G.lodge_lesson_off, g.G.lodge_lesson_waiting], [true, false, false]);
     assert.ok(!offersLate(g), 'offered once');
-    g.earn('lodge_quayle_b');
+    g.earn('tc_ded_l_quayle_belongings_1');
     assert.equal(g.deliver().length, 1);
     assert.deepEqual(lessonLine(g.talk('hub').text), [nameOf('quayle'), 'Bag']);
 });
 
 test('refused, then asked for in the thread with one clue found: that clue is taught at once', () => {
     const g = refusedGame();
-    g.earn('lodge_menon_o');
+    g.earn('tc_ded_l_menon_interests_0');
     assert.equal(g.deliver().length, 0);
     const reply = g.talk('hub', [LATE]);
     assert.deepEqual(lessonLine(reply.text), [nameOf('menon'), 'Online']);
     assert.match(reply.text, /You've found something already\./);
     assert.doesNotMatch(reply.text, /after this call|I'll text you/);
     assert.equal(g.G.lodge_lesson_waiting, true);
-    g.talk('hub', ['It shows the sign']);
-    g.earn('lodge_wrona_w');
+    g.talk('hub', ['It does.']);
+    g.earn('tc_ded_l_wrona_location_0');
     assert.equal(g.deliver().length, 1, 'the next clue still texts');
 });
 
 test('the late offer is only for a refusal: not before the call, not after "That\'s enough lessons", not when urgent', () => {
     assert.ok(!offersLate(game({ eh_briefing_done: true })), 'call not answered with a refusal');
     const stopped = optInGame();
-    stopped.earn('lodge_quayle_b');
-    stopped.talk('hub', ['It shows the sign', "That's enough lessons"]);
+    stopped.earn('tc_ded_l_quayle_belongings_1');
+    stopped.talk('hub', ['It does.', "That's enough lessons"]);
     assert.ok(!offersLate(stopped));
     for (const urgent of ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale', 'pq_finale']) {
         const g = refusedGame();
@@ -479,13 +479,13 @@ test('the late offer is only for a refusal: not before the call, not after "That
 });
 
 test('no stale text once the lesson has been read in the thread; the next clue still texts', () => {
-    for (const answer of [['It shows the sign'], ['It shows something else'], ['It shows the sign', "That's enough lessons"]]) {
+    for (const answer of [['It does.'], ['Not yet.'], ['It does.', "That's enough lessons"]]) {
         const g = optInGame();
-        g.earn('lodge_quayle_b'); // text queued, held while a chat is open
+        g.earn('tc_ded_l_quayle_belongings_1'); // text queued, held while a chat is open
         g.talk('hub', answer);
         assert.deepEqual(g.deliver(), [], answer.join());
         if (answer.length > 1) continue;
-        g.earn('lodge_wrona_w');
+        g.earn('tc_ded_l_wrona_location_0');
         assert.equal(g.deliver().length, 1, answer.join());
     }
 });
@@ -497,31 +497,24 @@ test('a text still queued when the lessons are refused never arrives', () => {
     assert.deepEqual(g.deliver(), []);
 });
 
-test('after the third lesson: no queued text arrives, no new one is sent, and no hearsay text', () => {
+test('after the third lesson: no queued text arrives, no new one is sent', () => {
     const g = optInGame();
-    for (const cell of ['lodge_quayle_b', 'lodge_hargreaves_b', 'lodge_menon_o']) {
+    for (const cell of ['tc_ded_l_quayle_belongings_1', 'tc_ded_l_hargreaves_belongings_1', 'tc_ded_l_menon_interests_0']) {
         g.earn(cell);
-        g.talk('hub', ['It shows the sign']);
+        g.talk('hub', ['It does.']);
     }
     assert.equal(g.G.lodge_lesson_n, 3);
     assert.deepEqual(g.deliver(), []);
-    g.earn('lodge_wrona_m');
+    g.earn('tc_ded_l_wrona_interests_0');
     assert.deepEqual(g.deliver(), []);
-    window.gameState.globalVariables = g.G;
-    for (const m of hearsayMaps) {
-        assert.equal(safeEvaluateCondition(m.condition, { value: true }), false);
-        g.G.lodge_lesson_n = 2;
-        assert.equal(safeEvaluateCondition(m.condition, { value: true }), true, 'still sent before the third');
-        g.G.lodge_lesson_n = 3;
-    }
 });
 
 test('the first lesson points at the key without telling the player to open it', () => {
     const g = optInGame();
-    g.earn('lodge_quayle_b');
+    g.earn('tc_ded_l_quayle_belongings_1');
     const { text } = g.talk('hub');
-    assert.match(text, /Look at "What the icons mean" in your casebook\./);
-    assert.doesNotMatch(text, /Open "What the icons mean"/);
+    assert.match(text, /Put their row beside the key on your board\./);
+    assert.doesNotMatch(text, /\bopen\b/i);
 });
 
 function optInGame() {
@@ -535,19 +528,16 @@ test('the next step never names a member who has refused, gone cold or been knoc
     const next = (extra) => {
         const g = optInGame();
         Object.assign(g.G, extra);
-        g.earn('lodge_oduya_m');
-        return g.talk('hub', ['It shows something else']).text;
+        g.earn('tc_ded_l_oduya_interests_0');
+        return g.talk('hub', ['Not yet.']).text;
     };
-    assert.match(next({}), /Next, Mei Lin Hargreaves/);
-    for (const why of ['ded_l_hargreaves_show_refused', 'ded_l_hargreaves_cold', 'pq_ded_l_hargreaves_beaten']) {
+    // Hargreaves's folder is no longer shown, so Quayle is the only member the step names
+    assert.match(next({}), /Next, Professor Quayle/);
+    for (const why of ['ded_l_quayle_show_refused', 'ded_l_quayle_cold', 'pq_ded_l_quayle_beaten', 'quayle_show_won']) {
         assert.ok(why in sc.globalVariables, why);
-        assert.match(next({ [why]: true }), /Next, Professor Quayle/, why);
-        for (const both of ['ded_l_quayle_show_refused', 'ded_l_quayle_cold', 'pq_ded_l_quayle_beaten']) {
-            assert.ok(both in sc.globalVariables, both);
-            const text = next({ [why]: true, [both]: true });
-            assert.match(text, /Next, get another member/, `${why} ${both}`);
-            assert.doesNotMatch(text, /Next, (Mei|Prof)/);
-        }
+        const text = next({ [why]: true });
+        assert.match(text, /Next, get another member/, why);
+        assert.doesNotMatch(text, /Next, (Mei|Prof)/);
     }
 });
 
@@ -563,35 +553,35 @@ test('no lesson on a member already unmasked, beaten or handed over (playtest 08
     for (const member of MEMBERS) {
         for (const state of ['revealed', 'beaten', 'handed']) {
             const g = optInGame();
-            g.earn(`lodge_${member}_b`);
+            g.earn(`tc_ded_l_${member}_belongings_1`);
             g.G[`pq_ded_l_${member}_${state}`] = true;
             const hub = g.talk('hub');
-            assert.doesNotMatch(hub.text, /Does it show the sign\?/, `${member} ${state}`);
+            assert.doesNotMatch(hub.text, /Does their row match a line of the key now\?/, `${member} ${state}`);
             assert.match(hub.text, /already settled that row/, `${member} ${state}: the text's promise is answered`);
             assert.ok(hub.choices.includes('Nothing for now.'));
             assert.deepEqual([g.G.lodge_lesson_waiting, g.G.lodge_lesson_n], [false, 0], 'not counted as a lesson');
             assert.doesNotMatch(g.talk('hub').text, /settled/, 'said once');
         }
         const g = optInGame();
-        g.earn(`lodge_${member}_b`);
-        assert.match(g.talk('hub').text, /Does it show the sign\?/, `${member} still open`);
+        g.earn(`tc_ded_l_${member}_belongings_1`);
+        assert.match(g.talk('hub').text, /Does their row match a line of the key now\?/, `${member} still open`);
     }
 });
 
 test('a clue on a settled member never holds back the text for the next clue on an open row (follow-ups R1)', () => {
     const g = optInGame();
     g.G.pq_ded_l_oduya_beaten = true;
-    g.earn('lodge_oduya_b');
+    g.earn('tc_ded_l_oduya_belongings_1');
     assert.equal(g.deliver().length, 1);
     assert.match(g.talk('hub').text, /already settled that row/);
-    g.earn('lodge_wrona_o');
+    g.earn('tc_ded_l_wrona_interests_0');
     assert.equal(g.deliver().length, 1, 'the next clue is texted');
     assert.deepEqual(lessonLine(g.talk('hub').text), [nameOf('wrona'), 'Online']);
 });
 
 test('settled before the thread is opened: the queued text is dropped once the thread has answered it', () => {
     const g = optInGame();
-    g.earn('lodge_oduya_b');
+    g.earn('tc_ded_l_oduya_belongings_1');
     g.G.pq_ded_l_oduya_revealed = true;
     g.talk('hub');
     assert.deepEqual(g.deliver(), []);
@@ -599,7 +589,7 @@ test('settled before the thread is opened: the queued text is dropped once the t
 
 test('asked for late with the only clue on a settled member: the directions are given, not an empty promise', () => {
     const g = refusedGame();
-    g.earn('lodge_oduya_b');
+    g.earn('tc_ded_l_oduya_belongings_1');
     g.G.pq_ded_l_oduya_beaten = true;
     const reply = g.talk('hub', [LATE]);
     assert.doesNotMatch(reply.text, /found something already|settled/);

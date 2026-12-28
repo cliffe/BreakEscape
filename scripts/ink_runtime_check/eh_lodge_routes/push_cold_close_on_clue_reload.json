@@ -1,96 +1,20 @@
 {
  "influence": true,
  "steps": [
-  {
-   "note": "quayle: a push won at -35, chat closed on the clue line, then a reload: the -10 is charged once at the next hub, and Cold follows (PUSH-COLD)"
-  },
-  {
-   "set": {
-    "lodge_quayle_book_seen": true,
-    "quayle_society_heard": true,
-    "quayle_met": true,
-    "lodge_push_quayle_trick": 1,
-    "ded_l_quayle_influence": -35
-   }
-  },
-  {
-   "talk": "quayle",
-   "knot": "hub",
-   "picks": [
-    "I read your book",
-    "anyway"
-   ],
-   "closeOn": "where she has been tonight"
-  },
-  {
-   "facts": [
-    "lodge_quayle_w"
-   ]
-  },
-  {
-   "factWith": {
-    "lodge_quayle_w": {
-     "ded_l_quayle_influence": -35
-    }
-   }
-  },
-  {
-   "expect": {
-    "ded_l_quayle_influence": -35,
-    "lodge_quayle_push_due": true,
-    "quayle_trick_won": true
-   }
-  },
-  {
-   "said": [
-    "where she has been tonight"
-   ],
-   "notSaid": [
-    "It worked, but it cost you"
-   ]
-  },
-  {
-   "talk": "quayle",
-   "reload": "wipe"
-  },
-  {
-   "expect": {
-    "ded_l_quayle_influence": -45,
-    "lodge_quayle_push_due": false
-   }
-  },
-  {
-   "said": [
-    "It worked, but it cost you",
-    "They had stopped helping you"
-   ],
-   "notSaid": [
-    "I read your book"
-   ]
-  },
-  {
-   "note": "a second reload: no second charge"
-  },
-  {
-   "talk": "quayle",
-   "reload": "wipe"
-  },
-  {
-   "expect": {
-    "ded_l_quayle_influence": -45,
-    "lodge_quayle_push_due": false
-   }
-  },
-  {
-   "notSaid": [
-    "It worked, but it cost you",
-    "They had stopped helping you"
-   ]
-  },
-  {
-   "noFacts": [
-    "lodge_quayle_w"
-   ]
-  }
+  {"note": "quayle: a show-me push won at -35, chat closed on the pocket line, then a reload: the -10 is charged once at the next hub, and Cold follows (PUSH-COLD)"},
+  {"set": {"quayle_met": true, "lodge_push_quayle_show": 1, "ded_l_quayle_influence": -35}},
+  {"talk": "quayle", "knot": "hub", "picks": ["cuff pocket", "anyway"], "closeOn": "turns out her cuff pocket"},
+  {"facts": ["lodge_ask_ded_l_quayle"]},
+  {"factWith": {"lodge_ask_ded_l_quayle": {"ded_l_quayle_influence": -35}}},
+  {"expect": {"ded_l_quayle_influence": -35, "lodge_quayle_push_due": true, "quayle_show_won": true}},
+  {"said": ["turns out her cuff pocket"], "notSaid": ["It worked, but it cost you"]},
+  {"talk": "quayle", "reload": "wipe"},
+  {"expect": {"ded_l_quayle_influence": -45, "lodge_quayle_push_due": false}},
+  {"said": ["It worked, but it cost you", "They had stopped helping you"], "notSaid": ["[choice] What's in your cuff pocket?"]},
+  {"note": "a second reload: no second charge"},
+  {"talk": "quayle", "reload": "wipe"},
+  {"expect": {"ded_l_quayle_influence": -45, "lodge_quayle_push_due": false}},
+  {"notSaid": ["It worked, but it cost you", "They had stopped helping you"]},
+  {"noFacts": ["lodge_ask_ded_l_quayle"]}
  ]
 }

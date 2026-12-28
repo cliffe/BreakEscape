@@ -119,7 +119,7 @@ Tomasz: Once we start, that's the engagement closed. Report goes to Gareth and n
 - else:
     Tomasz: Anything left to do, do it first.
 }
-+ [Go ahead. Close it out.]
++ [Go ahead. Close it out. #ending_check]
     -> debrief
 + [Not yet, I want to finish something.]
     Tomasz: Fine. I'll be here.
@@ -159,13 +159,13 @@ Tomasz: Here's what it showed. An open inbox trusts anyone, a From line is just 
     Tomasz: And Dev gave you enough to write Sofia's email. A call-back to a number on file stops every line of that.
 }
 Tomasz: That report's got three fixes in it. I'll get budget for one this year, if I'm lucky. Which would you pick?
-+ [A call-back rule on the service desk.]
+* [A call-back rule on the service desk.]
     Tomasz: Cheapest fix on the list, and it would have stopped Sofia's whole chain. Good pick.
     -> debrief_close
-+ [Move DMARC off p=none, plus an external-sender banner.]
+* [Move DMARC off p=none, plus an external-sender banner.]
     Tomasz: That kills the Jed spoof outright. It takes a month of testing first, but yes.
     -> debrief_close
-+ [A report button, so people tell us.]
+* [A report button, so people tell us.]
     Tomasz: That's the one I'd pick. The other two can't help once someone's slipped and stays quiet.
     -> debrief_close
 

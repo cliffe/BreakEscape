@@ -2363,6 +2363,7 @@ function resetOutdoorState() {
     outdoorLastAttempt.clear();
     if (outdoorBumpTimer) { try { outdoorBumpTimer.remove(false); } catch (e) { /* scene gone */ } }
     outdoorBumpTimer = null;
+    try { window.outdoorSurround?.reset?.(); } catch (e) { /* none */ }
 }
 
 // True when the room's north side is open: back-wall items stand on the ground, not on a wall
@@ -2383,7 +2384,11 @@ function initOutdoorRoom(roomId, roomData, position, map) {
         joins,
         joinGuards: [],
         backdrop: outdoorRoomsLib.backdropOf(source),
-        joinFeatherPx: Number.isFinite(source.outdoor?.joinFeatherPx) ? source.outdoor.joinFeatherPx : 48
+        joinFeatherPx: Number.isFinite(source.outdoor?.joinFeatherPx) ? source.outdoor.joinFeatherPx : 48,
+        // outdoor.surround: the full room data carries it (the bootstrap slice does not); the bootstrap is the fallback.
+        // Checked and clamped in systems/outdoor-surround.js (kept out of this file's imports for the test harnesses).
+        surround: Array.isArray(roomData?.outdoor?.surround) ? roomData.outdoor.surround
+            : (Array.isArray(scenarioRoom?.outdoor?.surround) ? scenarioRoom.outdoor.surround : [])
     };
     if (outdoorListenerOn !== window.eventDispatcher && window.eventDispatcher?.on) {
         outdoorListenerOn = window.eventDispatcher;
@@ -2456,6 +2461,12 @@ function buildOutdoorGuards(roomId, position) {
         } catch (e) {
             console.warn(`Outdoor room ${roomId}: backdrop "${cfg.backdrop}" not drawn`, e);
         }
+    }
+
+    // Painted scenery beyond the open sides (systems/outdoor-surround-layers.js), after the tile layers in room.layers
+    if (cfg.surround?.length) {
+        try { window.outdoorSurround?.build?.(gameRef, roomId, room, position, cfg.surround); }
+        catch (e) { console.warn(`Outdoor room ${roomId}: surround not drawn`, e); }
     }
 }
 

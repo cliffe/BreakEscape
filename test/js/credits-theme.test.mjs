@@ -112,3 +112,59 @@ test('creditsOverlay: operation falls back to the mission display name', () => {
     const bv = readFileSync(join(here, '../../public/break_escape/js/music/bond-visualiser.js'), 'utf8');
     assert.match(bv, /scenarioCreditsOverlay\(window\.gameScenario, missionName\)/);
 });
+
+test('eldritch: every credit look has a 2px hard dark shadow, so it reads over foam and lightning', () => {
+    for (const [name, style] of Object.entries(T.ELDRITCH_STYLES)) {
+        const shadow = style.match(/text-shadow:([^;]*)/)?.[1] || '';
+        assert.match(shadow, /(^|,)2px 0 0 #000/, name);
+        assert.match(shadow, /(^|,)0 2px 0 #000/, name);
+        for (const part of shadow.split(',')) assert.match(part, /^-?(0|2px) -?(0|2px) 0 #000$/, `${name}: no blur`);
+    }
+});
+
+// 28 Dec: "eldritch", the Eldritch Hacker close: credits over a night sea (eldritch-sea.js).
+test('eldritch: opted into by creditsTheme only, never by default or by a near miss', () => {
+    assert.equal(T.resolveCreditsTheme({ creditsTheme: 'eldritch' }), 'eldritch');
+    for (const s of [{}, null, { creditsTheme: 'Eldritch' }, { creditsTheme: 'eldritch ' }, { creditsTheme: 'sea' }]) {
+        assert.equal(T.resolveCreditsTheme(s), 'safetynet', JSON.stringify(s));
+    }
+    assert.equal(T.getCreditsTheme('eldritch'), T.CREDITS_THEMES.eldritch);
+});
+
+test('eldritch: a sea scene, its own pixel-font styles, the label high, nothing from the agency', () => {
+    const e = T.CREDITS_THEMES.eldritch;
+    assert.equal(e.scene, 'sea');
+    assert.equal(e.creditsAlign, 'flex-start');
+    assert.equal(e.stamp, false);
+    assert.ok(e.logMessages.length > 0, 'the log tick divides by its length');
+    for (const style of ['title', 'subtitle', 'section-header', 'entry', 'warning', 'card', 'teaser']) {
+        const css = e.creditStyles[style];
+        assert.ok(css, style);
+        assert.match(css, /font-size:(16|24)px/, `${style} is 16 or 24 px`);
+        assert.match(css, /font-family:('Press Start 2P'|VT323)/, `${style} is a pixel font`);
+        assert.doesNotMatch(css, /italic|blur|rgba/, style);
+    }
+    const o = e.overlay({ missionName: 'The Lodge', credits: [{ text: 'A', style: 'subtitle' }] });
+    assert.equal(o.heading, 'THE LODGE');
+    assert.equal(o.ticker, '');
+    assert.deepEqual(o.rows, []);
+    // every field bond-visualiser.js _applyOverlayText reads is present
+    for (const k of ['heading', 'subheading', 'liveBadge', 'badge', 'scene', 'status', 'phase', 'leftTitle', 'logTitle', 'logFirst', 'rightTitle', 'rows', 'footer', 'ticker']) {
+        assert.ok(k in o, k);
+    }
+    assert.equal(e.overlay({}).heading, 'BREAK ESCAPE');
+    assert.doesNotMatch(JSON.stringify(o), /SAFETYNET|ENTROPY|CLASSIFIED|AGENT|INTEL/);
+});
+
+test('safetynet and cyber are unchanged by the eldritch theme', () => {
+    for (const name of ['safetynet', 'cyber']) {
+        const d = T.CREDITS_THEMES[name];
+        assert.equal(d.scene, undefined, `${name} draws the visualiser`);
+        assert.equal(d.creditStyles, undefined, `${name} keeps STYLE_MAP`);
+        assert.equal(d.creditsAlign, undefined, `${name} keeps the centred label`);
+    }
+    assert.deepEqual(T.CREDITS_THEMES.safetynet.modes, T.ALL_VIS_MODES);
+    assert.deepEqual(T.CREDITS_THEMES.cyber.modes, ['wave', 'siem', 'cctv', 'bars', 'circle', 'matrix', 'tunnel', 'plasma', 'particles', 'lissajous']);
+    assert.equal(T.CREDITS_THEMES.safetynet.logo, 'shield');
+    assert.equal(T.CREDITS_THEMES.cyber.logo, 'padlock');
+});

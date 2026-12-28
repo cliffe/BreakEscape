@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "steward: Try anyway with a winning roll hands over the page at a cost of 10 influence"
+   "note": "steward: Try anyway with a winning roll gets her to put in a word at a cost of 10 influence"
   },
   {
    "set": {
@@ -22,7 +22,7 @@
   {
    "said": [
     "A ticket's a ticket",
-    "pass the bag back for Delphine to collect"
+    "puts the bag by her chair"
    ]
   },
   {

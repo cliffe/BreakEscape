@@ -427,6 +427,35 @@ module BreakEscape
       seen[0].each_key { |k| assert seen[0][k] == seen[1][k], "#{k} differs by role" }
     end
 
+    # Gun fault B: a shot answered while the rite screen is up lands nothing in the browser (no hit, no knock-out). Going
+    # below then counts nothing for it, with no word from the browser: the accusations it opened close unsettled, nobody
+    # is beaten or wronged by it, and the answer carries no settle.
+    test 'a shot that landed nothing, then go below: its accusations close uncounted, either role' do
+      %w[A B].each do |fixture|
+        sc = shot_scenario(fixture: fixture)
+        sc['doom']['start'] = sc['globalVariables']['doom_level'] = 97
+        game = game_for(scenario: sc)
+        shoot(game, VALE, members: [VALE, ROSS], id: "held-#{fixture}")
+        assert_response :ok
+        assert_equal %w[open open], accusations(game).values_at(VALE, ROSS).map { |a| a['state'] }, fixture
+        post deduction_go_below_game_url(game), as: :json
+        assert_response :ok
+        body = response.parsed_body
+        assert_equal [true, 'tide'], body.values_at('ok', 'trigger'), fixture
+        assert_nil body['facts'], "#{fixture}: no settle rides the answer"
+        [VALE, ROSS].each do |s|
+          a = accusations(game)[s]
+          assert_equal 'closed', a['state'], "#{fixture} #{s}"
+          assert_not a.key?('result'), "#{fixture} #{s}: nothing counted"
+        end
+        g = game.reload
+        cultists = g.send(:deduction_suspects).select { |s| g.send(:deduction_guilty?, s) }
+        fin = state(game).dig('deduction', 'finale')
+        assert_equal [], fin['wronged'], fixture
+        assert_equal cultists.sort, fin['standing'], "#{fixture}: nobody beaten"
+      end
+    end
+
     test 'the browser cannot write the rounds, and the bootstrap carries the spent count after a reload' do
       game = game_for
       shoot(game, VALE)
