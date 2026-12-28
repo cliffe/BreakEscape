@@ -19,9 +19,7 @@ v_scanner_login = v_word.call
 # dev_phone PIN: his certificate date, day and month (DDMM), on the crew list in the key cabinet.
 v_dev_pin       = format('%02d%02d', 1 + v_rng.rand(28), 1 + v_rng.rand(12))
 v_cabinet_pins  = v_pins.call  # key_cabinet, cabinet_key (Kit)
-v_drawer_pins   = v_pins.call  # joan_drawer, joan_drawer_key (hook board)
 v_toolbox_pins  = v_pins.call  # conor_toolbox, conor_toolbox_key (hook board)
-v_berth_pins    = v_pins.call  # footlocker_<s> x5, berth_ring (berth_key_ring in the key cabinet)
 # Clue slice 3 (relics): the captain's display case (its key in the key cabinet; pickable) and the radio spares
 # locker (PIN, written only on the autopilot PC's maintenance page, which the browser gets once that PC is opened).
 v_case_pins     = v_pins.call  # display_case, display_case_key (key cabinet)
@@ -138,7 +136,7 @@ v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogge
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
 v_roles = [
   ['examiner', 'Forensic examiner', 'A pick set that opens small locks, and a print kit that shows which keys on a keypad have been pressed.',
-   [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox joan_drawer footlocker_dev footlocker_joan footlocker_conor footlocker_luis footlocker_beatrix]),
+   [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox display_case]),
     v_prints.merge('id' => 's_role_prints')]],
   ['technician', 'Technician', 'Two keyloggers. Plug one into a keyboard lead and it records the next password typed on that computer.',
    [v_logger.merge('id' => 's_role_logger_a'), v_logger.merge('id' => 's_role_logger_b')]],
@@ -568,23 +566,6 @@ v_box = lambda do |type, id, name, sprite, x, y, obs, contents, lock = {}|
   v_at.call({ 'type' => type, 'id' => id, 'name' => name, 'takeable' => false, 'sprite' => sprite,
               'locked' => !lock.empty?, 'observations' => obs }.merge(lock).merge('contents' => contents), x, y)
 end
-v_quest_item = lambda do |id, name, sprite, text, obs|
-  { 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => true, 'readable' => true, 'addToNotes' => false,
-    'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }
-end
-# The five errand items (5.3). Joan's logbook is also her P route 2: its text is dealt (roleSets.texts).
-v_items = {
-  'dev_workbook' => v_quest_item.call('dev_workbook', "Dev's star-sight workbook", 'notes_notebook1',
-                                      'Columns of star sights in pencil, one page a night. D. Raman on the cover.', "Dev's workbook."),
-  'joan_logbook' => v_quest_item.call('joan_logbook', "Joan's engine logbook", 'notes_ledger1',
-                                      'Nothing entered.', "Joan's engine logbook, in her own hand."),
-  'conor_price_list' => v_quest_item.call('conor_price_list', "Conor's Wi-Fi price list", 'notes_clip1',
-                                          "SHIP WI-FI. One day, one week, whole trip. Ask Conor in the radio room.", "Conor's price list for the ship's Wi-Fi."),
-  'ninth_tray' => v_quest_item.call('ninth_tray', 'The ninth tray, covered', 'mugs_tray1',
-                                    'A breakfast tray under a cloth, set apart from the other eight.', 'A covered tray, still warm.'),
-  'beatrix_camera' => v_quest_item.call('beatrix_camera', "Beatrix's camera", 'office-misc-camera',
-                                        'A small camera with a strap. B. LUND on a label underneath.', "Beatrix's camera.")
-}
 v_password = ->(code) { { 'lockType' => 'password', 'requires' => code } }
 # Laptop slice: a ship PC that signs in with an account-only account and can also be reached over the crew Wi-Fi.
 # Clue slice 2 (decision 19d): the sat-link uses the shared crew account (ship_watch, its own dealt word); the autopilot
@@ -669,7 +650,6 @@ v_objs = {
                   'observations' => "The spare master card. #{v_sleeve}" },
                 { 'type' => 'notes', 'id' => 'crew_list', 'name' => 'Crew list', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'text' => v_crew_list, 'observations' => 'The crew list, with certificate dates.' },
-                v_key.call('berth_ring', 'Crew footlocker keys', v_berth_pins, 'A key ring with a tag: Crew footlockers.'),
                 v_key.call('display_case_key', 'Display case key', v_case_pins, "A small brass key with a tag: Captain's display case."),
                 # Kits: finds (plan 2). The copier sets s_has_copier when picked up, so Kit's copy choice shows for any role.
                 v_prints.merge('id' => 's_found_prints', 'onePerType' => true),
@@ -690,8 +670,7 @@ v_objs = {
   ],
   'radio_room' => [
     v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 5.95, 4.15, "Conor's toolbox, his name on the lid, with a hasp for a small padlock.",
-               [v_items['conor_price_list']] +
-                 [v_logger.merge('id' => 's_found_logger', 'onePerType' => true,
+               [v_logger.merge('id' => 's_found_logger', 'onePerType' => true,
                                  'observations' => 'A keylogger, still in its bag. It records what is typed on a keyboard.')],
                v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
     v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
@@ -712,7 +691,7 @@ v_objs = {
   ],
   'mess' => [
     v_on.call(v_box.call('safe', 'galley_counter', 'Galley counter', 'mugs_tray1', 4.0, 1.9, 'The galley counter. Breakfast trays are set out on it.',
-               [v_items['ninth_tray']])),
+               [])),
     v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. Beatrix has her own sign-in on it.',
                [v_log_app.call('mess_orders', 'Post orders', 'crew_orders', 'What each person aboard has asked to be sent out with the post.')],
                v_password.call(v_beatrix_login))),
@@ -758,11 +737,10 @@ v_objs = {
                [v_relic.call('relic_helmet', 'Old brass diving helmet', 'An old brass diving helmet, dented, the glass still whole.')])
   ],
   'engine_control' => [
-    v_on.call(v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer, with a small lock. Joan's name is on it.",
-               [v_items['joan_logbook']], v_key_lock.call('joan_drawer_key', v_drawer_pins))),
+    v_on.call(v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer. Joan's name is on it.",
+               [])),
     v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6.3, 1.95, 'Keys on hooks, each with a paper tag.',
-               [v_key.call('joan_drawer_key', 'Small key: Log drawer', v_drawer_pins, 'A small key with a paper tag: Log drawer.'),
-                v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
+               [v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
     v_on.call(v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet on a clipboard.',
                [])),
     v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
@@ -771,15 +749,13 @@ v_objs = {
   ],
   'foredeck' => []
 }
-# One footlocker per cabin, over the painted sea chest where the cabin has one.
+# One footlocker per cabin, over the painted sea chest where the cabin has one. Dressing only (clue slice 3): no lock, nothing in it.
 v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [2.5, 4.3] }
 %w[dev joan conor luis beatrix].each do |s|
   x, y = v_locker_at.fetch(s)
   v_objs["cabin_#{s}"] = [
     v_box.call('safe', "footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_gb_crate1', x, y,
-               "A footlocker with a small lock. The name card says #{v_full[s]}.",
-               { 'dev' => [v_items['dev_workbook']], 'beatrix' => [v_items['beatrix_camera']] }.fetch(s, []),
-               v_key_lock.call('berth_ring', v_berth_pins))
+               "A footlocker. The name card says #{v_full[s]}.", [])
   ]
 end
 %>
@@ -807,11 +783,9 @@ end
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "eventMappings": [
             { "eventPattern": "room_entered:foredeck", "condition": "globalVars.ship_grade !== '' && !globalVars.s_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "foredeck_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.s_debrief_go" } },
-<%# One sign-off reminder, the first time a crew member is dealt with (or all five have been searched). %>
-<% v_all_taken = v_s.map { |s| "globalVars.pq_#{s}_taken === true" }.join(' && ') %>
+<%# One sign-off reminder, the first time a crew member is dealt with. %>
             <%= v_s.flat_map { |s|
-              %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true'] } +
-                [["pq_#{s}_taken", "value === true && globalVars.s_signoff_told !== true && #{v_all_taken}"]] }.map { |g, condition|
+              %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true'] } }.map { |g, condition|
                 { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 4500, 'message' => "When you're done, the log's by the chart table." },
                   'setGlobal' => { 's_signoff_told' => true } }.to_json }.join(",\n            ") %>,
