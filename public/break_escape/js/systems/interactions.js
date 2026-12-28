@@ -487,6 +487,8 @@ function getInteractionSpriteKey(obj) {
         if (obj.doorProperties.locked) {
             // Check door lock type
             const lockType = obj.doorProperties.lockType;
+            // Nothing the player holds opens a story door, so no lock picture
+            if (lockType === 'story') return null;
             if (lockType === 'password') return 'password';
             if (lockType === 'pin') return 'pin';
             if (lockType === 'backup_recovery') return 'password';
