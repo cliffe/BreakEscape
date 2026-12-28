@@ -38,9 +38,11 @@ v_promenade    = SecureRandom.hex(8)
 
 v_night = [{ 'condition' => 'globalVars.pq_finale === true', 'mode' => 'dark', 'ambient' => '#59627a' }]
 v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
-# A room with side doors: a lit storm lantern stands under each one and glows, lit room or dark.
-v_lit_doors = ->(*ids) do
-  glow = ids.map { |id| { 'id' => id, 'color' => '#ffc46b', 'radius' => 28, 'intensity' => 0.5, 'effect' => 'fire', 'offsetY' => 2 } }
+# A room with side doors: a lit storm lantern stands under each one and glows, lit room or dark. The glow follows the
+# lantern art (prefix), never a lantern's id: an id named here would mark the lantern "referenced" and keep it a tap
+# target, and a live lantern swallows taps meant for the door above it. The ids passed in are only a record.
+v_lit_doors = ->(*_ids) do
+  glow = [{ 'prefix' => 'eh_lodge_storm_lantern', 'color' => '#ffc46b', 'radius' => 28, 'intensity' => 0.5, 'effect' => 'fire', 'offsetY' => 2 }]
   { 'mode' => 'on', 'variants' => v_night, 'glow' => glow }.to_json
 end
 # Kits: v_fight_hold keeps every guest calm until the opening chat (v_handler_here) closes, and again from the last bell (KITS_PLAN_V3 5).
@@ -733,10 +735,10 @@ v_break_in = lambda do |id, name, art, x, y, obs, lock|
   v_box.call('safe', id, name, "#{art}_closed", x, y, obs, [], lock)
 end
 
-# The lanterns under the side doors (walk-through, like any prop with no physics body).
-v_lantern = ->(id, to, x, y) do
-  v_at.call({ 'type' => 'eh_lodge_storm_lantern', 'id' => id, 'name' => 'Storm lantern', 'takeable' => false,
-              'observations' => "A lit storm lantern by the door #{to}." }, x, y)
+# The lanterns under the side doors (walk-through, like any prop with no physics body). No observations and no id named
+# anywhere else, so each is inert decor (utils/inert-object.js): a tap on one reaches the door behind it.
+v_lantern = ->(id, _to, x, y) do
+  v_at.call({ 'type' => 'eh_lodge_storm_lantern', 'id' => id, 'name' => 'Storm lantern', 'takeable' => false }, x, y)
 end
 v_objs = {
   'lobby' => [
