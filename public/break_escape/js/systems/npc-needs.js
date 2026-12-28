@@ -2283,14 +2283,20 @@ export class NPCNeedsSystem {
         }
     }
 
-    /** needsMinHomeS: true until the NPC has reached home after a job and stood there that long. */
+    /**
+     * needsMinHomeS: true until the NPC has reached home after a job and stood there that long. It never
+     * holds for good: once they have given up getting home (idle elsewhere: unreachable or taken), the
+     * same time runs from there, and an urgent need passes at once.
+     */
     _heldAtHome(s) {
         const h = s.homeHold;
-        if (h.since === null) {
-            if (s.mode === 'idle' && (s.atPost || !s.home)) h.since = this.clockMs;
-            return true;
-        }
-        if (this.clockMs - h.since < h.ms) return true;
+        // A first abandon with its quick re-plan still to come is not giving up
+        const idle = s.mode === 'idle' && !s.returnAbandon?.replan;
+        const home = idle && (s.atPost || !s.home);
+        if (home && !h.arrived) { h.arrived = true; h.since = this.clockMs; }
+        else if (idle && h.since === null) h.since = this.clockMs;
+        if (h.since === null) return true;
+        if (this.clockMs - h.since < h.ms && !(idle && !home && this._anyUrgent(s))) return true;
         s.homeHold = null;
         s.selectRetryAt = 0;
         return false;
