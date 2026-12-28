@@ -179,6 +179,28 @@ class ValidateTideEventsTest < ActiveSupport::TestCase
     [{}, { 'item' => '' }].each { |quest| assert_empty check_quest_confirm(data.call('vouch', quest), root), quest.inspect }
   end
 
+  test 'questConfirm in a topic-clue case: read from topicClues, with item and relic quests needing a kept branch' do
+    root = BreakEscape::Engine.root.to_s
+    data = lambda do |setting, quest = { 'item' => 'pq_stick' }|
+      { 'social' => { 'deduction' => { 'topicClues' => { 'questConfirm' => setting },
+                                       'quests' => { 'ded_pq_ross' => quest } } },
+        'npcs' => [{ 'id' => 'ded_pq_ross', 'storyPath' => 'scenarios/test_feed_read_quest/ink/ded_pq_ross.json' }] }
+    end
+    ['yes', { 'body' => 'b' }].each do |bad|
+      assert_includes check_quest_confirm(data.call(bad), root).join, "ERROR: 'topicClues.questConfirm'", bad.inspect
+    end
+    [{ 'item' => 'pq_stick' }, { 'relic' => true }].each do |quest|
+      warning = check_quest_confirm(data.call('vouch', quest), root)
+      assert_equal 1, warning.size, quest.inspect
+      assert_includes warning[0], 'no "kept" branch'
+    end
+    assert_empty check_quest_confirm(data.call('vouch', {}), root)
+    given = { 'relic' => true, 'handOver' => 'Give it back?' }
+    assert(check_quest_confirm(data.call('vouch', given), root).none? { |i| i.include?('handOver') })
+    off = check_quest_confirm(data.call({ 'body' => 'b', 'confirm' => 'c', 'cancel' => 'n', 'heading' => '' }, given), root)
+    assert_includes off.join, 'topicClues.questConfirm is off or its text has no <give>'
+  end
+
   test 'quest handOver: plain text on a quest with an item, shown only where the popup says <give>' do
     root = BreakEscape::Engine.root.to_s
     data = lambda do |setting, quest|

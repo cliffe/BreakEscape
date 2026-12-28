@@ -93,6 +93,7 @@ function termEl(t, S) {
             h('span', { class: 'ded-times', 'aria-hidden': 'true', text: `${t.n} x` }),
             h('span', { class: 'ded-keyframe' }, h('img', { class: 'ded-ic', src: `${BASE}star.png`, alt: t.alt }), h('span', { class: 'ded-cap', text: t.alt })));
     }
+    if (t.kind === 'atLeast' || t.kind === 'notAtLeast') return atLeastEl(t);
     const g = glyph(t.icon, t.alt);
     if (t.kind === 'not') {
         return h('span', { class: 'ded-term ded-term-not', 'data-kind': 'not' },
@@ -100,6 +101,15 @@ function termEl(t, S) {
             h('span', { class: 'ded-cap', text: t.alt }));
     }
     return h('span', { class: 'ded-term ded-term-has', 'data-kind': 'has' }, h('span', { class: 'ded-keyframe' }, g), h('span', { class: 'ded-cap', text: t.alt }));
+}
+
+// "any 3 of" (plan A 2.6): a small "3 of" caption, then each listed clue's icon in order. The sentence is the term's name.
+function atLeastEl(t, small = false) {
+    const named = small ? {} : { role: 'img', 'aria-label': t.alt }; // in a strip leaf the leaf carries the words
+    const box = h('span', { class: `ded-term ded-term-atleast${t.kind === 'notAtLeast' ? ' ded-term-not-atleast' : ''}`, 'data-kind': t.kind, ...named },
+        h('span', { class: 'ded-times', 'aria-hidden': 'true', text: t.caption }));
+    for (const x of t.of) box.appendChild(h('span', { class: 'ded-keyframe', 'data-clue-icon': baseOf(x.icon) }, glyph(x.icon, small ? '' : x.alt)));
+    return box;
 }
 
 function altEl(alt, S) {
@@ -364,6 +374,7 @@ function leafEl(l, row, S) {
         return box;
     }
     if (t.kind === 'marked') box.appendChild(h('span', { class: 'ded-keyframe' }, h('img', { class: 'ded-ic', src: `${BASE}star.png`, alt: '' })));
+    else if (t.kind === 'atLeast' || t.kind === 'notAtLeast') box.appendChild(atLeastEl(t, true));
     else if (t.kind === 'not') box.appendChild(h('span', { class: 'ded-nochip' }, h('span', { class: 'ded-no-word', text: S.leafNo }), glyph(t.icon)));
     else box.appendChild(h('span', { class: 'ded-keyframe' }, glyph(t.icon)));
     if (l.value === 'F') box.appendChild(badgeImg('mark-cross', BASE));
@@ -417,19 +428,24 @@ function liveForResult(name, res, S, outcomeWord) {
 
 // ---------------------------------------------------------------- the Quests page (personal quests, plan 4.2)
 function questsSection(q, handlers, st, rerender) {
-    // phone: a header button folds the section, so the clue grid stays near the top; open by default only when a row is ready
-    const open = st && typeof st.questsOpen === 'boolean' ? st.questsOpen : q.readyN > 0;
-    const secWhole = h('section', { class: `ded-quests${open ? ' is-open' : ''}`, 'data-view': 'quests', 'aria-label': q.heading });
+    // phone: a header button folds the section, so the clue grid stays near the top; open by default only when a row is ready.
+    // A topicClues case has a Quests page of its own, so there is nothing to fold: plain heading, cards showing
+    const plain = !!handlers.social?.deduction?.topicClues;
+    const open = plain || (st && typeof st.questsOpen === 'boolean' ? st.questsOpen : q.readyN > 0);
+    const secWhole = h('section', { class: `ded-quests${open ? ' is-open' : ''}${plain ? ' is-plain' : ''}`, 'data-view': 'quests', 'aria-label': q.heading });
     const toggle = h('button', { type: 'button', class: 'ded-qtoggle', 'data-control': 'quests-toggle', 'aria-expanded': String(open), text: q.summary });
     toggle.addEventListener('click', () => { if (st) st.questsOpen = !open; rerender(); });
-    secWhole.appendChild(toggle);
+    if (!plain) secWhole.appendChild(toggle);
     const sec = h('div', { class: 'ded-qcontent' });
     secWhole.appendChild(sec);
     sec.appendChild(h('h3', { class: 'ded-h ded-quests-title', text: q.heading }));
+    if (Array.isArray(q.rules) && q.rules.length) {
+        sec.appendChild(h('ul', { class: 'ded-qrules', 'data-control': 'quest-rules' }, q.rules.map((t) => h('li', { class: 'ded-line ded-qrule', text: t }))));
+    }
     if (!q.rows.length) sec.appendChild(h('p', { class: 'ded-line ded-quests-empty', text: q.empty }));
     const list = h('ul', { class: 'ded-qrows' });
     for (const r of q.rows) {
-        const ticks = !r.ticks ? null : h('span', { class: 'ded-qticks', role: 'img', 'aria-label': r.progress }, (r.ticks || []).map((on, i) => {
+        const ticks = !r.ticks || r.sideTicks === false ? null : h('span', { class: 'ded-qticks', role: 'img', 'aria-label': r.progress }, (r.ticks || []).map((on, i) => {
             const lost = r.lost === true && !on;
             return h('span', { class: `ded-qtick${on ? ' is-on' : ''}${lost ? ' is-closed' : ''}`, 'data-step': String(i), text: lost ? '-' : '' });
         }));
@@ -437,7 +453,7 @@ function questsSection(q, handlers, st, rerender) {
             headshot(r.id, handlers.social),
             h('div', { class: 'ded-qbody' },
                 h('p', { class: 'ded-qname', text: r.name }),
-                h('p', { class: 'ded-line ded-qwant', text: r.want || (r.name === r.title ? '' : r.title) }),
+                h('p', { class: 'ded-line ded-qwant', text: r.outcomeLine ? '' : r.want || (r.name === r.title ? '' : r.title) }),
                 r.stepLabels ? h('ul', { class: 'ded-qsteps' }, r.stepLabels.map((lbl, i) => {
                     if (!lbl) return null;
                     const on = !!(r.ticks && r.ticks[i]);
@@ -450,6 +466,7 @@ function questsSection(q, handlers, st, rerender) {
                         h('span', { class: 'ded-sr', text: ` ${on ? 'done' : lost ? 'closed' : 'to do'}` }));
                 })) : null,
                 r.readyLine ? h('p', { class: 'ded-line ded-qready', text: r.readyLine }) : null,
+                r.outcomeLine ? h('p', { class: 'ded-line ded-qoutcome', text: r.outcomeLine }) : null,
                 r.departedLine ? h('p', { class: 'ded-line ded-qdeparted', text: r.departedLine }) : null),
             ticks,
             h('span', { class: 'ded-qstamps' }, r.stamps.map((x) => h('span', { class: `ded-qstamp ded-qstamp-${x.id}`, 'data-stamp': x.id, text: x.word }))));
@@ -788,7 +805,9 @@ export function renderIconBoard(root, model, handlers, st) {
     if (note) foot.appendChild(h('p', { class: 'ded-notes ded-footer-line', 'data-marked': String(!!model.notesMarkedLine) }, icon('pencil'), h('span', { text: note })));
     if (model.reachLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-reach-line', 'data-control': 'reach-line', text: model.reachLine }));
     if (model.footerLine) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
-    if (model.canSubmit) {
+    // a go-below case shows the mission's line until the way down opens, and no button that could only fail
+    if (model.callWaitingLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-call-waiting', 'data-control': 'call-waiting', text: model.callWaitingLine }));
+    if (model.callButton ?? model.canSubmit) {
         const b = h('button', { type: 'button', class: 'ded-btn ded-make-call', 'data-control': 'make-call', text: model.labels.makeCall });
         b.addEventListener('click', () => handlers.makeCall());
         foot.appendChild(b);

@@ -710,3 +710,39 @@ test('X9 (before window): braces and brackets inside strings do not move the NPC
   assert.equal(info.channels['a.json'], 'phone');
   assert.equal(info.channels['b.json'], 'person');
 });
+
+test('ask-about-exit: one sticky #ask_about beside a sticky leave per knot', async () => {
+  const { askAboutCoverage } = await import(tool);
+  const good = `=== hub ===\nHi.\n+ [Ask about... #kind:ask #ask_about] -> hub\n+ [Your errand #kind:help] -> hub\n+ [Goodbye #kind:leave #exit_conversation] -> END\n`;
+  assert.deepEqual(structureFindings(good).filter(f => f.rule === 'ask-about-exit'), []);
+  const once = good.replace('+ [Ask about', '* [Ask about');
+  assert.match(structureFindings(once).find(f => f.rule === 'ask-about-exit').note, /sticky/);
+  const two = good.replace('+ [Your errand #kind:help]', '+ [More #ask_about]');
+  assert.match(structureFindings(two).find(f => f.rule === 'ask-about-exit').note, /one #ask_about/);
+  const noLeave = good.replace('+ [Goodbye', '* [Goodbye');
+  assert.match(structureFindings(noLeave).find(f => f.rule === 'ask-about-exit').note, /leave choice/);
+  // the way out must end the chat and always be there
+  const leaveCount = src => structureFindings(src).filter(f => f.rule === 'ask-about-exit').length;
+  const bye = '+ [Goodbye #kind:leave #exit_conversation] -> END';
+  assert.equal(leaveCount(good.replace(bye, '+ [Back #kind:leave] -> hub')), 1);
+  assert.equal(leaveCount(good.replace(bye, '+ {met} [Goodbye #exit_conversation] -> END')), 1);
+  assert.equal(leaveCount(good.replace(bye, '+ [Goodbye]\n    See you.\n    -> END')), 0);
+  assert.equal(leaveCount(good.replace(bye, '+ [Goodbye]\n    See you. #exit_conversation\n    -> hub')), 0);
+  // the leave must be in the same knot or stitch
+  const elsewhere = `=== hub ===\n+ [Ask #ask_about] -> hub\n= other\n+ [Bye #exit_conversation] -> END\n`;
+  assert.equal(structureFindings(elsewhere).filter(f => f.rule === 'ask-about-exit').length, 1);
+  // a tag after the bracket is not on the choice, and no #ask_about means no finding
+  assert.deepEqual(structureFindings(`=== hub ===\n* [Ask] #ask_about\n-> END\n`).filter(f => f.rule === 'ask-about-exit'), []);
+  // coverage: every suspect and contact phone NPC needs an #ask_about knot
+  const erb = `{"social":{"deduction":{"suspects":["s1","s2"],"topicClues":{"contacts":{"s2":{"phone":"s2_phone"}}}}},
+    "npcs":[{"id":"s1","displayName":"Ann","storyPath":"x/ink/s1.json"},{"id":"s2","displayName":"Bo","storyPath":"x/ink/s2.json"},
+    {"id":"s2_phone","npcType":"phone","displayName":"Bo","storyPath":"x/ink/s2_phone.json"}]}`;
+  const info = scenarioInfo(erb);
+  assert.equal(info.topicClues, true);
+  assert.deepEqual(info.askNpcs, ['s1', 's2', 's2_phone']);
+  assert.equal(info.npcIds['s2_phone.json'], 's2_phone');
+  const cov = askAboutCoverage(info, { s1: good, s2: `=== hub ===\n+ [Bye #exit_conversation] -> END\n` });
+  assert.deepEqual(cov.map(f => f.text), ['s2', 's2_phone']);
+  assert.ok(cov.every(f => f.rule === 'ask-about-exit' && f.level === 'error'));
+  assert.deepEqual(askAboutCoverage(scenarioInfo('{"npcs":[]}'), {}), []);
+});

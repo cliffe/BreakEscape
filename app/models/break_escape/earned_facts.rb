@@ -43,8 +43,9 @@ module BreakEscape
 
     # Adds the ids that name a social.intelFacts entry, up to the cap of 64. Called from inside a
     # caller's own save (a flag reward the server has just accepted), so it does NOT save: the
-    # caller's save! writes the state. Returns the ids newly added.
-    def stamp_earned_facts!(ids)
+    # caller's save! writes the state. Returns the ids newly added. `origin` (clue rules 4.1) is stored for
+    # every id newly earned, cell or not, in a case only.
+    def stamp_earned_facts!(ids, origin: nil)
       known = known_intel_fact_ids
       # P10-S1: in a case, cell ids go to earn_cells! (fade check, the record's `earned`, outside the
       # cap) and never onto earnedFacts
@@ -52,7 +53,7 @@ module BreakEscape
       if deduction_case?
         cells = deduction_cell_ids
         cell_ids, ids = Array(ids).partition { |id| cells.include?(id.to_s) }
-        earned_cells = earn_cells!(cell_ids.map(&:to_s))
+        earned_cells = earn_cells!(cell_ids.map(&:to_s), origin: origin)
       end
       held = player_state['earnedFacts'] = Array(player_state['earnedFacts']).grep(String)
       added = []
@@ -64,7 +65,9 @@ module BreakEscape
 
         held << id
         added << id
+        record_deduction_origin!(id, origin) if origin
       end
+      refresh_topic_clue_globals! if added.any? # a story mark or opener fact (clue rules 5.7; no-op without topicClues)
       earned_cells + added
     end
 
@@ -186,6 +189,8 @@ module BreakEscape
       entry = facts[id].deep_dup
       BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
       BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
+      origin = deduction_origin(id) # clue rules 4.3: the first-found record rides on the entry
+      entry['origin'] = origin.deep_dup if origin
       entry
     end
 

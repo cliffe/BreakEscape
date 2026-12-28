@@ -22,7 +22,8 @@ for (const rel of ['minigames/intel-board/intel-board-minigame.js', 'minigames/i
     'systems/social-deduction.js', 'systems/deduction-strings.js', 'systems/doom-model.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'utils/npc-headshot.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
-    'systems/global-writer.js', 'systems/social-influence.js', 'ui/influence-bar.js']) {
+    'systems/global-writer.js', 'systems/social-influence.js',
+    'systems/deduction-runtime.js', 'systems/body-search.js', 'systems/player-idle.js', 'systems/social-intel.js', 'ui/influence-bar.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -137,6 +138,39 @@ test('a row has one box per clue: five tiles, found or not', async () => {
     assert.ok(scene.container.querySelector('.ded-book'));
     assert.equal(boxes(scene, 'okafor').length, 5);
     assert.equal(boxes(scene, 'okafor').filter((b) => b.dataset.state === 'shown').length, 2);
+});
+
+test('an answer asked in chat is pencilled on their page at once, counted, with its clue icon and name', async () => {
+    const { installDeductionRuntime } = await import(pathToFileURL(join(dir, 'systems/deduction-runtime.js')));
+    const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
+    window.gameState = { globalVariables: globals };
+    window.gameScenario = { social };
+    const answer = { asked: true, heard: HEARD, line: 'Okafor wants the Codex, I hear.' };
+    const rt = installDeductionRuntime({ scenario: { social }, api: { post: async () => clone(answer) } });
+    try {
+        assert.equal((await rt.ask({ speaker: `${A}venn`, about: `${A}okafor`, topic: 'want' })).ok, true);
+        current?.cleanup?.();
+        document.body.innerHTML = '';
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        const scene = new IntelBoardMinigame(container, { mode: 'deduction', runtime: rt });
+        scene._sceneType = 'intel-board';
+        window.MinigameFramework.currentMinigame = scene;
+        scene.init();
+        scene.start();
+        await scene.deductionReady;
+        current = scene;
+        assert.equal(boxes(scene, 'okafor').find((b) => b.classList.contains('ded-book-hs'))?.dataset.state, 'pencil');
+        const page = scene.container.querySelector('.ded-book-person');
+        const line = page.querySelector('.ded-book-clue.ded-hs-pencil');
+        const label = social.deduction.clues.wants_codex.label;
+        assert.equal(line.querySelector('.ded-book-cluename').textContent, label);
+        assert.match(line.querySelector('.ded-book-clueart .ded-glyph-img').getAttribute('src'), /ic-wants-codex/);
+        assert.match(page.querySelector('.ded-book-count').textContent, /^2 of 5 clues/);
+        assert.match(scene.container.querySelector('.ded-book-total').textContent, /^2 of /);
+    } finally {
+        rt.uninstall();
+    }
 });
 
 test('hearsay takes the place of an empty tile of its topic, not a sixth box', async () => {
@@ -337,6 +371,17 @@ test('every row\'s topic group is as wide as the widest row\'s, so tiles stay un
     for (const g of groups) assert.equal(g.style.getPropertyValue('--n').trim(), String(heads));
 });
 
+test('a member stopped early on proof says so on their own page, and on no other', async () => {
+    const line = (scene) => scene.container.querySelector('.ded-book-person .ded-book-caught');
+    const { scene } = await openBook(['a_okafor_pass']);
+    assert.equal(line(scene), null);
+    for (const [who, want] of [['okafor', 'Stopped early, on proof.'], ['nobody', null]]) {
+        const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
+        const { scene: s2 } = await open({ social, globals, caseView: { earlyCaught: [`${A}${who}`] } });
+        assert.equal(line(s2)?.textContent ?? null, want);
+    }
+});
+
 test('an empty clue on the person page hints at a search only when the case has one', async () => {
     const { scene } = await openBook(['a_okafor_pass']);
     const hows = [...scene.container.querySelectorAll('.ded-book-person .ded-book-clue.is-empty .ded-book-cluehow')].map((x) => x.textContent);
@@ -483,6 +528,11 @@ test('the line under the book: "Your marks are only notes. You name everyone at 
     const { scene } = await open({ social, globals });
     const note = scene.container.querySelector('.ded-book-foot .ded-notes');
     assert.equal(note.textContent, 'Your marks are only notes. You name everyone at the end.');
+    // personal quests: people are accused as the game goes, and nobody is named at the end
+    f.deduction.quests = { okafor: { title: 'Her book', want: 'She wants a book.' } };
+    const q = pub(['a_okafor_pass'], null, f);
+    const quests = await open({ social: q.social, globals: q.globals });
+    assert.equal(quests.scene.container.querySelector('.ded-book-foot .ded-notes').textContent, 'Accuse people to their faces, before you make the final call.');
     const other = await openBook(['a_okafor_pass']);
     assert.match(other.scene.container.querySelector('.ded-book-foot .ded-notes').textContent, /accuse them to their face/);
 });
@@ -691,4 +741,34 @@ test('at the report form, the footer does not tell the player to go to the repor
     const { scene } = await open({ ...pub(['a_okafor_pass'], null, f), params: { allowSubmit: true } });
     assert.ok(scene.container.querySelector('[data-control="make-call"]'));
     assert.doesNotMatch(scene.container.querySelector('.ded-book-foot').textContent, /report form on the desk/);
+});
+
+test('topic case: a clue only heard takes the place of one "not yet known" card of its topic', async () => {
+    const empties = (scene) => scene.container.querySelectorAll('.ded-book-person .ded-book-clue.is-empty').length;
+    const run = async (topic) => {
+        const f = bookFx();
+        if (topic) f.deduction.topicClues = {};
+        const { social, globals } = pub(['a_okafor_pass'], null, f);
+        return (await open({ social, globals, heard: HEARD })).scene;
+    };
+    assert.equal(empties(await run(false)), 4, 'other cases are as before');
+    const scene = await run(true);
+    assert.equal(empties(scene), 3);
+    assert.equal(scene.container.querySelectorAll('.ded-book-person .ded-book-clue').length, 5);
+    assert.equal(scene.container.querySelectorAll('.ded-book-person .ded-book-clue[data-slot="want"].ded-hs-pencil').length, 1);
+});
+
+test('no room loaded: a met person\'s portrait has a picture from the bootstrap face; an unmet one the silhouette', async () => {
+    const { headshot } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')));
+    const Old = globalThis.Image;
+    globalThis.Image = class { set src(v) { setTimeout(() => { this.naturalWidth = 32; this.naturalHeight = 32; this.onload(); }, 0); } };
+    try {
+        assert.equal(window.npcManager, undefined, 'no NPC records: nothing is loaded');
+        const social = { people: [{ id: 'ash', name: 'Ash', face: { spriteSheet: 'daniel_seo' } }, { id: 'dara', name: 'Dara' }] };
+        const met = headshot('ash', social);
+        const unmet = headshot('dara', social);
+        await new Promise((r) => setTimeout(r, 10));
+        assert.match(met.style.backgroundImage, /daniel_seo_headshot\.png/);
+        assert.match(unmet.style.backgroundImage, /pc-user-silhouette/);
+    } finally { globalThis.Image = Old; }
 });

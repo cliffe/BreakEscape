@@ -1618,6 +1618,7 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
 .rite-buttons { display: flex; gap: 6px 10px; flex-wrap: wrap; position: sticky; bottom: -14px; margin-bottom: -14px; padding-bottom: 14px; background: #14141f; }
 /* GO BELOW fills the row; RESTART sits apart under a 2px rule, smaller and grey (playtest: a mis-tap cost the evening) */
 .rite-go { flex: 1 1 100%; font-size: 12px; }
+.rite-go-note { display: block; margin-top: 4px; font-family: 'VT323', monospace; font-size: 18px; line-height: 18px; }
 /* Sits on the top edge of the pinned button while lines are still under it */
 .rite-more {
     position: absolute;

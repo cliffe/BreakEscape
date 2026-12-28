@@ -1249,6 +1249,7 @@ export function preload() {
     this.load.image('doctors_bag1', 'objects/doctors_bag1.png');
     this.load.image('bp_monitor1', 'objects/bp_monitor1.png');
     this.load.image('sanitiser_bottle1', 'objects/sanitiser_bottle1.png');
+    this.load.image('eh_hip_flask', 'objects/eh_hip_flask.png');
     this.load.image('eye_chart1', 'objects/eye_chart1.png');
     this.load.image('kitchen_counter_sink1', 'objects/kitchen_counter_sink1.png');
     this.load.image('undercounter_fridge1', 'objects/undercounter_fridge1.png');

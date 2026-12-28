@@ -20,6 +20,8 @@
 #
 # Returns an array of issue strings starting with "❌" (error, fails --strict-social) or "⚠️"
 # (warning), in the style of validate_scenario.rb.
+require_relative 'topic_clues'
+
 module ValidateSocial
   module Osint
     # ctx: ValidateSocial::Context (json, repo_root, valid_item_types, imports, ...)
@@ -371,6 +373,9 @@ module ValidateSocial
       return false unless ded.is_a?(Hash)
 
       cell = fact['deduction']
+      # a topic-clue break-in cell: POST deduction/breakin earns it, no route needed (DL18's rule, shared)
+      return true if ValidateSocial::TopicClues.breakin_cell_json?(ctx.json, fid)
+
       favours = ded['favours'].is_a?(Hash) ? ded['favours'] : {}
       return true if cell.is_a?(Hash) && (Array(cell['routes']).any? { |r| r.is_a?(Hash) } || favours.key?(cell['suspect']))
 

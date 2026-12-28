@@ -359,7 +359,8 @@ export function closePopover(root) {
 export function headshot(suspectId, social, { scaled = false } = {}) {
     const person = (Array.isArray(social?.people) ? social.people : []).find((p) => p && p.id === suspectId) || {};
     const box = h('span', { class: 'ded-headshot', 'aria-hidden': 'true' });
-    const record = npcRecordFor({ npcId: person.npcId || person.npc || suspectId });
+    // no room loaded (a reload): the bootstrap's `face`, sent for people already met
+    const record = npcRecordFor({ npcId: person.npcId || person.npc || suspectId }) || person.face || null;
     const silhouette = () => { box.hidden = false; box.style.backgroundImage = `url("${SILHOUETTE_URL}")`; box.dataset.frame = 'silhouette'; };
     if (!record) { silhouette(); return box; }
     applyHeadshotBox(box, headshotSourceFor({}, record), { scaled, onResult: (r) => { if (!r) silhouette(); } });
@@ -482,7 +483,9 @@ export function renderDeductionBoard(root, model, handlers) {
     const foot = h('footer', { class: 'ded-foot' });
     if (model.reachLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-reach-line', 'data-control': 'reach-line', text: model.reachLine }));
     if (model.footerLine) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
-    if (model.canSubmit) {
+    // a go-below case shows the mission's line until the way down opens, and no button that could only fail
+    if (model.callWaitingLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-call-waiting', 'data-control': 'call-waiting', text: model.callWaitingLine }));
+    if (model.callButton ?? model.canSubmit) {
         const b = h('button', { type: 'button', class: 'ded-btn ded-make-call', 'data-control': 'make-call', text: L.makeCall });
         b.addEventListener('click', () => handlers.makeCall());
         foot.appendChild(b);
@@ -655,10 +658,12 @@ export class DeductionBoard {
             const cfg = bar.config || {};
             const max = Number(cfg.max) || 100;
             const level = typeof v.level === 'number' ? v.level : 0;
-            const NEAR = 0.15; // hideLabelsUntilNear, as the bar's own labels (doom-bar-ui.js)
             const marks = (cfg.thresholds || []).filter((t) => t && typeof t.at === 'number').map((t) => {
                 const passed = (v.crossed || []).includes(t.id);
-                const label = !cfg.hideLabelsUntilNear || passed || level >= t.at - NEAR * max ? (t.label || t.id) : '?';
+                // as the bar's own labels (markLabel, doom-bar-ui.js): hideLabelsUntilNear within 15 % of max, and a
+                // topic case never names a mark still ahead
+                let label = !cfg.hideLabelsUntilNear || passed || level >= t.at - 0.15 * max ? (t.label || t.id) : '?';
+                if (!passed && window.gameScenario?.social?.deduction?.topicClues) label = cfg.strings?.markAhead?.[t.id] || '';
                 return { id: t.id, at: t.at, passed, label };
             });
             return { shown: v.shown === true, readout: doomReadout(cfg.display, level, max), labels: { name: cfg.label || '', marks }, level };
@@ -802,7 +807,9 @@ export class DeductionBoard {
         const S = this.S;
         const icons = this.social?.deduction?.boardView === 'icons';
         const session = icons ? this._iconState().session : null;
-        const opts = { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore() };
+        // doomMax: the public doom view's max, for the go-below call's tide rule (riteTideFull, as the server's)
+        const doomMax = typeof window !== 'undefined' ? (window.gameScenario?.doom?.max ?? null) : null;
+        const opts = { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore(), doomMax };
         if (icons && this.view === 'board') {
             Object.assign(opts, {
                 iconSession: { baseline: session.baseline, tipSeen: (this.scene.globals || {})['ded_tip:count'] === true, fullPulsed: session.fullPulsed, readySeen: session.readySeen },
@@ -836,7 +843,7 @@ export class DeductionBoard {
         } else {
             this.title.textContent = txt(this.model.title);
             const handlers = {
-                S, social: this.social, retryDue: cv.retry === 'due',
+                S, social: this.social, retryDue: cv.retry === 'due', heard: cv.heard,
                 mark: (s, m, o) => this.setMark(s, m, o),
                 refresh: () => this.render(),
                 makeCall: () => this.makeCall(),
@@ -941,6 +948,22 @@ export class DeductionBoard {
     makeCall() {
         const p = this.model?.finalPanel;
         if (!this.model?.canSubmit || !p) return;
+        // A case that ends by going below: the board closes and the rite opens, as the mission's way-below object does.
+        // The rite screen asks before anything is stamped, but some of its triggers have no X. A topic-clue case asks first
+        // while there is still somebody to accuse: Not yet goes back to the room.
+        if (p.goBelow) {
+            if (!p.trigger || this.model.callButton === false) { if (this.model.callWaitingLine) this.announce(this.model.callWaitingLine); return; }
+            const rt = this.runtime;
+            if (typeof rt?.openRite !== 'function') { this.announce(this.S.callRefused); return; }
+            this.scene.close();
+            if (this.model.askBeforeCall && typeof window.gameConfirm === 'function') {
+                Promise.resolve(window.gameConfirm(this.S.makeCallAsk, this.S.makeCall, 'Not yet'))
+                    .then((yes) => (yes ? rt.openRite({ trigger: p.trigger }) : null)).catch(() => {});
+                return;
+            }
+            try { const r = rt.openRite({ trigger: p.trigger }); r?.catch?.(() => {}); } catch (e) { /* the runtime reports its own failures */ }
+            return;
+        }
         if (p.blockedLine) { this.announce(p.blockedLine); return; }
         this._closeConfirm();
         const pop = this.scene.pushLayer(() => this.goBack(), 'final-confirm');
@@ -971,6 +994,8 @@ export class DeductionBoard {
         this._busy = false;
         if (res && res.ok === false) {
             if (res.reason === 'network' || res.reason === 'offline' || res.reason === 'request') this.announce(this.S.reachFailed);
+            if (res.reason === 'not_dealt') this.announce(this.S.caseNotReady);
+            if (res.refused === true) this.announce(this.S.callRefused);
             this._restoreFocus({ control: 'make-call' });
         }
         // on success the runtime calls showView(); the board does not re-render itself
@@ -1051,7 +1076,7 @@ export class DeductionBoard {
         const icons = iconTestState(m, this._icon);
         return {
             ...icons,
-            view: this.view, title: m.title, closed: m.closed, canSubmit: m.canSubmit,
+            view: this.view, title: m.title, closed: m.closed, canSubmit: m.canSubmit, callButton: m.callButton, callWaitingLine: m.callWaitingLine,
             submitBlockedBy: m.submitBlockedBy ? [...m.submitBlockedBy] : null,
             progress: { found: m.progress.found, total: m.progress.total },
             footerLine: m.footerLine, clearsByDefault: m.clearsByDefault, notesMode: m.notesMode, notesLine: m.notesLine,

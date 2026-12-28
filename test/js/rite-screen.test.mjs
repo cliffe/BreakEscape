@@ -42,8 +42,9 @@ test('the fixed sentence is the same in every deal and every trigger (all_reveal
     const perTrigger = new Set();
     for (const atRite of [[], ['A'], ['A', 'B', 'C']]) {
       const v = riteView({ trigger, data, tiers, atRite });
-      perTrigger.add(v.sentence);
-      if (trigger !== 'all_revealed') sentences.add(v.sentence);
+      if (!atRite.length) perTrigger.add(v.sentence);
+      else if (trigger !== 'all_revealed') assert.equal(v.sentence, RITE_STRINGS.others);
+      if (trigger !== 'all_revealed' && !atRite.length) sentences.add(v.sentence);
       assert.ok(!/\b(of|out of|remaining|left|still)\b.*\b(cultists?|hidden|unrevealed|unmasked)\b/i.test(JSON.stringify(v).replace(RITE_STRINGS.unmasked, '')), JSON.stringify(v));
     }
     assert.equal(perTrigger.size, 1, `${trigger}: one sentence in every deal`);
@@ -53,8 +54,20 @@ test('the fixed sentence is the same in every deal and every trigger (all_reveal
   const handle = open('seal');
   const shown = text();
   handle.close();
-  assert.ok(shown.includes('Any cultist you haven\'t caught will be down there.'));
+  assert.ok(shown.includes(make('seal').atRite.length ? RITE_STRINGS.others : RITE_STRINGS.unmasked));
   assert.ok(!/\d+\s*(more|cultists?|hidden|unrevealed|left|remain)/i.test(shown.replace(/Tide \d+ of \d+/, '')), shown);
+});
+
+test('with names shown the sentence says anyone else is there too, unless everyone is unmasked; the go note is off unless set', () => {
+  assert.equal(riteView({ trigger: 'seal', data, tiers, atRite: ['A'] }).sentence, 'Anyone else you\'ve missed will be there too.');
+  assert.equal(riteView({ trigger: 'seal', data, tiers, atRite: ['A'], everyone: true }).sentence, RITE_STRINGS.unmasked);
+  assert.equal(riteView({ trigger: 'all_revealed', data, tiers, atRite: ['A'], everyone: true }).sentence, RITE_STRINGS.allUnmasked);
+  const plain = openRiteScreen({ doc, view: make('seal') });
+  assert.equal(doc.querySelector('.rite-go-note'), null);
+  plain.close();
+  const noted = openRiteScreen({ doc, view: make('seal', { goNote: 'This ends the case.' }) });
+  assert.equal(doc.querySelector('.rite-go .rite-go-note').textContent, 'This ends the case.');
+  noted.close();
 });
 
 test('only members the caller passes are named, and the names come in as text, not markup', () => {

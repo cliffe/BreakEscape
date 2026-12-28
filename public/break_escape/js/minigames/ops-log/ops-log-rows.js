@@ -2,7 +2,8 @@
  * Ops log viewer: pure helpers (no DOM, no imports), so a node test can run them directly.
  * Plan: OPS_LOG_ROWS_PLAN.md 5.2 and 7. A row from GET /log_rows has exactly the keys
  * id, elapsedMs or at, event, as, where, result, detail, and `own: true` on a row the player's own
- * sign-in wrote when the source sets markOwnRows. Every other value is a string or number;
+ * sign-in wrote when the source sets markOwnRows, and `note` (text, at most 40 characters) on an
+ * authored row that carries words. Every other value is a string or number;
  * the viewer shows each through textContent.
  */
 
@@ -14,6 +15,25 @@ export const COLUMNS = [
     { key: 'result', label: 'RESULT' },
     { key: 'detail', label: 'DETAIL' }
 ];
+
+/** The heading of the note column when the answer gives none. */
+export const NOTE_LABEL = 'Seen';
+
+/** True when some row carries a note. */
+export function hasNotes(rows) {
+    return Array.isArray(rows) && rows.some(r => r && text(r.note) !== '');
+}
+
+/**
+ * The columns for these rows: COLUMNS, plus a note column (headed by noteLabel, default "Seen")
+ * before DETAIL only when some row has a note, so a log without notes looks as it always did.
+ */
+export function columnsFor(rows, noteLabel) {
+    if (!hasNotes(rows)) return COLUMNS;
+    const label = (text(noteLabel).trim() || NOTE_LABEL).slice(0, 20).toUpperCase();
+    const at = COLUMNS.findIndex(c => c.key === 'detail');
+    return [...COLUMNS.slice(0, at), { key: 'note', label }, ...COLUMNS.slice(at)];
+}
 
 // Four six-hour ranges, read from the row's hour (never from string positions)
 export const TIME_RANGES = [
@@ -142,7 +162,7 @@ export function pruneFilters(filters, rows) {
 
 export const EMPTY_FILTERS = Object.freeze({ event: '', result: '', where: '', as: '', time: '' });
 
-/** Rows that match every set filter. IDENTITY is a case-insensitive substring. */
+/** Rows that match every set filter. IDENTITY is a case-insensitive substring of the identity or the note. */
 export function applyFilters(rows, filters, clock) {
     const f = { ...EMPTY_FILTERS, ...(filters || {}) };
     const who = f.as.trim().toLowerCase();
@@ -150,7 +170,7 @@ export function applyFilters(rows, filters, clock) {
         (!f.event || text(r.event) === f.event) &&
         (!f.result || resultWord(r.result) === f.result) &&
         (!f.where || text(r.where) === f.where) &&
-        (!who || text(r.as).toLowerCase().includes(who)) &&
+        (!who || text(r.as).toLowerCase().includes(who) || text(r.note).toLowerCase().includes(who)) &&
         (!f.time || timeRangeOf(r, clock) === f.time));
 }
 
@@ -160,12 +180,15 @@ export function countText(shown, total) {
     return shown >= total ? `${total} ${noun(total)}` : `${shown} of ${total} ${noun(total)}`;
 }
 
-/** Detail panel fields, in order, each [label, value]. */
-export function detailFields(row, clock) {
-    return COLUMNS.map(c => [c.label, cellText(row, c.key, clock)]);
+/** Detail panel fields, in order, each [label, value]. `columns` defaults to COLUMNS (pass columnsFor's). */
+export function detailFields(row, clock, columns = COLUMNS) {
+    return columns.map(c => [c.label, cellText(row, c.key, clock)]);
 }
 
-/** Keeps only the answer's seven keys, coerced to plain values, and own only when it is exactly true. Anything else is dropped. */
+/**
+ * Keeps only the answer's seven keys, coerced to plain values, own only when it is exactly true and
+ * note only when it is non-empty text (cut to 40). Anything else is dropped.
+ */
 export function cleanRows(rows) {
     if (!Array.isArray(rows)) return [];
     return rows.filter(r => r && typeof r === 'object' && text(r.id) !== '').map(r => {
@@ -174,6 +197,32 @@ export function cleanRows(rows) {
         else if (typeof r.elapsedMs === 'number') out.elapsedMs = r.elapsedMs;
         for (const k of ['event', 'as', 'where', 'result', 'detail']) out[k] = text(r[k]);
         if (r.own === true) out.own = true;
+        const note = text(r.note).slice(0, 40);
+        if (note.trim() !== '') out.note = note;
         return out;
     });
+}
+
+/**
+ * A location log that opens one name (RULES_V63_SPEC.md section 1). null when no row is sealed or opened (every other
+ * log). Otherwise one entry per person in the server's order: { suspect, name, state, row?, found? } where state is
+ * 'sealed', 'known' (a sealed row whose location the player has already found; told is not found) or 'opened' (row: the cleaned row with
+ * its time and door, found: the place words). A sealed row keeps only its person: nothing else of it is read.
+ */
+export function pickRows(rows) {
+    if (!Array.isArray(rows)) return null;
+    const isRow = (r) => r && typeof r === 'object';
+    if (!rows.some(r => isRow(r) && (r.sealed === true || r.opened === true))) return null;
+    const out = [];
+    for (const r of rows) {
+        if (!isRow(r) || text(r.suspect) === '') continue;
+        const name = text(r.name) || text(r.suspect);
+        if (r.opened === true) {
+            const [row] = cleanRows([r]);
+            if (row) out.push({ suspect: text(r.suspect), name, state: 'opened', row, found: text(r.found) });
+        } else if (r.sealed === true) {
+            out.push({ suspect: text(r.suspect), name, state: r.known === true ? 'known' : 'sealed' });
+        }
+    }
+    return out;
 }

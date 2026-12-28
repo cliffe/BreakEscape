@@ -114,6 +114,21 @@ module BreakEscape
       refute_includes E.cells_of(b['deduction'], facts).map { |c| c['fact'] }, 'stray'
     end
 
+    test 'a malformed atLeast is refused by validate_rule and evaluates to nil (topic clues plan A 2.6 state 6)' do
+      known = %w[grievance access_out_of_role gadgets]
+      msg = ['rule: atLeast needs n (an integer of at least 1) and of (at least n distinct known clues)']
+      [{ 'n' => 0, 'of' => known }, { 'n' => 3, 'of' => known.first(2) }, { 'n' => 1, 'of' => %w[grievance nope] },
+       { 'n' => 2, 'of' => %w[grievance grievance gadgets] }, { 'n' => 1.5, 'of' => known },
+       { 'n' => 1, 'of' => known, 'extra' => 1 }, { 'n' => 1 }, [1, known], nil].each do |bad|
+        assert_equal msg, E.validate_rule({ 'atLeast' => bad }, known), bad.inspect
+      end
+      assert_equal [], E.validate_rule({ 'not' => { 'atLeast' => { 'n' => 2, 'of' => known } } }, known)
+      b = case_named('B opening')
+      bad = b['deduction'].merge('profiles' => [{ 'id' => 'x', 'rule' => { 'atLeast' => { 'n' => 0, 'of' => ['grievance'] } } }])
+      assert_nil E.evaluate_all([], bad, b['intelFacts'])
+      assert_nil E.truth(bad, b['intelFacts'])
+    end
+
     test 'held_from_globals reads se_intel_<id> exactly true' do
       facts = { 'a' => {}, 'b' => {}, 'c' => {} }
       assert_equal %w[a], E.held_from_globals({ 'se_intel_a' => true, 'se_intel_b' => 'true', 'se_intel_c' => 1 }, facts)

@@ -76,6 +76,9 @@ module BreakEscape
       'mfa_prompt_sent' => { label: 'MFA', places: %w[pc object door], results: %w[ok] },
       'mfa_prompt_approved' => { label: 'MFA', places: %w[pc object door], results: %w[ok], detail: { 'approver' => %w[owner held_phone own_phone] } },
       'mfa_prompt_denied' => { label: 'MFA', places: %w[pc object door], results: %w[denied] },
+      # Clue engine extras 6: a person caught on a camera still. No place (the log source names the camera); what the
+      # still shows is the row's note (seed rows only, a topic-clue reader's {words}).
+      'camera' => { label: 'SEEN', places: [], results: %w[ok] },
       # S8b helpdesk: a request to a desk, and the two things a desk can do. No typed answer is ever a detail value.
       'helpdesk_request' => { label: 'HELPDESK', places: %w[desk], results: %w[granted refused blocked],
                               save_limit: { 'blocked' => 10 }, detail: { 'what' => %w[password mfa] } },

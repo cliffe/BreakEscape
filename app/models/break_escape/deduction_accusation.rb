@@ -59,6 +59,7 @@ module BreakEscape
     # The cells a settled member's answer carries: the member's favour cells, or with searchBody only a beaten member's.
     def deduction_settle_cells(suspect)
       return [] if deduction_search_body? && deduction_accusations.dig(suspect, 'result') != 'beaten'
+      return deduction_suspect_cells(suspect) if BreakEscape::TopicClues.on?(scenario_data)
 
       deduction_favour_cells(suspect)
     end
@@ -104,6 +105,8 @@ module BreakEscape
     # :opened (written now) or a refusal reason. Reads nothing that depends on the role: `revealed` and `settled` follow
     # only the player's own public acts, and the KO record is the browser's.
     def open_deduction_accusation!(suspect)
+      return 'not_dealt' if deduction_topic_undealt? # a failed topic deal: no truth to settle against (fix A2, step 5)
+
       accusations = (deduction_record!['accusations'] ||= {})
       current = accusations[suspect]
       return :open if current.is_a?(Hash) && current['state'] == 'open'
@@ -112,6 +115,9 @@ module BreakEscape
       return 'defeated' if npc_defeated?(suspect)
 
       accusations[suspect] = { 'at' => accusation_now_ms, 'state' => 'open' }
+      # topicClues.earlyCatch: whether the player's found cells prove the person at this moment. Server-only, and the
+      # same answer either way: only a settle that beats the member reads it.
+      accusations[suspect]['proved'] = true if topic_early_catch_proved?(suspect)
       :opened
     end
 
@@ -295,6 +301,7 @@ module BreakEscape
       s = params['suspect'].to_s
       return accusation_refusal('not_accusable') unless deduction_suspects.include?(s)
       return accusation_refusal('finale') if deduction_finale?
+      return accusation_refusal('not_dealt') if deduction_topic_undealt?
 
       current = deduction_accusations[s]
       return accusation_refusal('no_accusation') unless current.is_a?(Hash)
@@ -513,6 +520,7 @@ module BreakEscape
         when 'fed' then finale['fed'] == true
         when 'grade' then deduction_finale_grade(finale)
         when 'lost_ids' then Array(finale['lost']).join(',')
+        when 'rite_stopped' then topic_finale_won?(finale)
         end
       end.compact
     end
@@ -721,6 +729,12 @@ module BreakEscape
       { status: :unprocessable_entity, body: { ok: false, reason: reason } }
     end
 
+    # A clues-by-topic case whose deal failed (plan A 6.3, deduction_deal.rb drop_topic_clue_deal!): its cells hold no
+    # dealt values, so the truth would grade an empty board. Accusing, settling and handing in are refused (not_dealt).
+    def deduction_topic_undealt?
+      BreakEscape::TopicClues.on?(scenario_data) && BreakEscape::TopicClues.dealt(scenario_data).nil?
+    end
+
     def accusation_now_ms
       (Time.now.to_f * 1000).to_i
     end
@@ -781,13 +795,14 @@ module BreakEscape
       return nil unless accusation_move!(suspect, SETTLEABLE_STATES, 'settled', 'result' => guilty ? 'beaten' : 'wronged')
 
       cells = deduction_settle_cells(suspect)
-      earn_cells!(cells, fade_check: false) if cells.any?
+      earn_cells!(cells, fade_check: false, origin: { 'how' => 'search', 'from' => suspect }) if cells.any?
       globals = { "pq_#{suspect}_#{guilty ? 'beaten' : 'wronged'}" => true }
       globals["pq_#{suspect}_revealed"] = true if guilty
       # A fight lost earlier is superseded in the same save: at most one of lost, beaten and wronged is true
       globals["pq_#{suspect}_lost"] = false if global_true?("pq_#{suspect}_lost")
       globals['pq_wrong_ko_finale'] = true if !guilty && deduction_accusation_config['wrongKoTriggersFinale'] == true
       write_server_globals!(globals)
+      apply_topic_early_catch!(suspect) if guilty # topicClues.earlyCatch: the fall, once, when proved at the accusation
       quest = deduction_quests[suspect]
       list = quest.is_a?(Hash) ? Array(quest[guilty ? 'onBeaten' : 'onWronged']) : []
       run_deduction_actions!(list, settle_token(suspect))
@@ -805,6 +820,9 @@ module BreakEscape
       cells = deduction_settle_cells(suspect)
       body = { ok: true, settled: true, case: deduction_client_case, facts: deduction_cell_entries(cells),
                effects: deduction_effects_for(settle_token(suspect)) }
+      body[:earlyCatch] = topic_early_catch_line if topic_early_caught?(suspect)
+      # A cultist beaten in a case with an early catch, but not proved at the accusation: the browser says why nothing fell
+      body[:noProof] = true if topic_early_catch_source && record.is_a?(Hash) && record['result'] == 'beaten' && !topic_early_caught?(suspect)
       solved = deduction_config.dig('stakes', 'solvedTask').to_s
       if record.is_a?(Hash) && record['result'] == 'wronged' && player_state.dig('objectivesState', 'tasks', solved, 'status') == 'skipped'
         body[:skippedTasks] = [solved]

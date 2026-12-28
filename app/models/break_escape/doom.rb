@@ -44,6 +44,12 @@ module BreakEscape
         # EH1 revolver: the shot's noise, applied only by the shot route
         noise = config['shot'].is_a?(Hash) ? config['shot']['noiseSource'] : nil
         names << noise if noise.is_a?(String)
+        # Topic clues: a question's or break-in's cost and the early catch's fall, each applied only by its own route
+        topic = config['topicClues'].is_a?(Hash) ? config['topicClues'] : {}
+        %w[askCost breakInCost earlyCatch].each do |key|
+          id = topic[key].is_a?(Hash) ? topic[key]['doomSource'] : nil
+          names << id if id.is_a?(String)
+        end
         names.reject(&:empty?).uniq.sort
       end
 
