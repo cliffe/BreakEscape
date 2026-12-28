@@ -670,7 +670,7 @@
             },
             {
               "_why": "Retired in place (C1): pq_all_revealed is gone; Go below no longer depends on who is left.",
-              "eventPattern": "global_variable_changed:pq_all_revealed_retired",
+              "eventPattern": "all_revealed_retired",
               "condition": "false"
             },
             {
@@ -770,7 +770,7 @@
               },
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true", "skipTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite === true", "skipTask": "lodge_ready_below"},
-              {"_why": "Retired in place (C1): pq_all_revealed is gone.", "eventPattern": "global_variable_changed:lodge_gone_below_retired", "condition": "false"},
+              {"_why": "Retired in place (C1): pq_all_revealed is gone.", "eventPattern": "gone_below_retired", "condition": "false"},
               {"_why": "Retired in place (C1): pq_all_revealed is gone.", "eventPattern": "game_loaded_retired", "condition": "false"},
               {
                 "eventPattern": "global_variable_changed:lodge_public_mail",
@@ -847,7 +847,7 @@
               {"eventPattern": "global_variable_changed:tide_guest_cost", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
               {"_why": "The server drops the event by writing tide_guest_due false.", "eventPattern": "global_variable_changed:tide_guest_due", "condition": "value === false", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false}},
               {"eventPattern": "global_variable_changed:pq_finale", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
-              {"_why": "Retired in place (C1): pq_all_revealed is gone.", "eventPattern": "global_variable_changed:pq_all_revealed_retired", "condition": "false", "onceOnly": false, "cooldown": 0},
+              {"_why": "Retired in place (C1): pq_all_revealed is gone.", "eventPattern": "all_revealed_retired", "condition": "false", "onceOnly": false, "cooldown": 0},
               {"eventPattern": "global_variable_changed:doom_threshold_rite", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
               {"eventPattern": "global_variable_changed:pq_seal", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
               {"eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "setGlobal": {"tide_guest_on_terrace": false, "tide_guest_over": true}},
@@ -6023,7 +6023,7 @@ CREDITS
       {"trigger": "game_loaded", "playlist": "silence", "condition": "globalVars.lodge_fed_speaks === true && globalVars.lodge_dreamer_down !== true"},
       {"trigger": "global_variable_changed:lodge_inside", "playlist": "eh", "condition": "value === true && window.MusicController.getState().playlist === 'eh_sea'"},
       {"trigger": "doom_threshold:rite", "playlist": "eh_threat", "condition": "globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_all_revealed_retired", "playlist": "eh_threat", "condition": "false"},
+      {"trigger": "all_revealed_retired", "playlist": "eh_threat", "condition": "false"},
       {"trigger": "global_variable_changed:pq_seal", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "global_variable_changed:pq_last_bell", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "global_variable_changed:pq_wrong_ko_finale", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
