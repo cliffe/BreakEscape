@@ -785,7 +785,7 @@ v_objs = {
                                  "The crew Wi-Fi box's sign-up page, open in another tab.",
                                  "ORME CREW WI-FI\nRun by C. Devlin, electrical officer.\nA week: 10 pounds. A month: 30 pounds. Cash to Conor.\n" \
                                  "Box settings: no admin password set.")],
-               v_password.call(v_scanner_login))),
+               v_password.call(v_scanner_login).merge('codeFoundIn' => ['comms_sheet', 'desk_sticker']))),
     v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the shared crew account.',
                [v_log_app.call('satlink_stills', 'Camera stills', 'camera_stills', "Stills from the ship's cameras, one of each person.")],
                v_satlink_lock)),
@@ -798,7 +798,7 @@ v_objs = {
     v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, 'A grey spares locker with a keypad on the door.',
                [v_relic.call('relic_amphora', 'Clay pot off the seabed', 'A small clay pot, crusted with old shell. It came up from the seabed.'),
                 v_relic.call('relic_lighthouse', 'Brass lamp from an old lighthouse', 'A heavy brass lamp, taken out of an old lighthouse.')],
-               { 'lockType' => 'pin', 'requires' => v_spares_pin })
+               { 'lockType' => 'pin', 'requires' => v_spares_pin, 'codeFoundIn' => ['autopilot_maintenance'] })
   ],
   'mess' => [
     v_on.call(v_box.call('safe', 'galley_counter', 'Galley counter', 'mugs_tray1', 4.0, 1.9, 'The galley counter. Breakfast trays are set out on it.',
@@ -876,7 +876,7 @@ v_objs = {
     # Break-in (Luis): his cash tin on the counter. Its code is only in one of the galley tablet's notes.
     v_on.call(v_box.call('safe', 'luis_cash_tin', "Luis's cash tin", 'hq_desk_safe1', 5.0, 2.3,
                'A small cash tin with a keypad, on the galley counter. Luis keeps the galley float in it.',
-               [], { 'lockType' => 'pin', 'requires' => v_tin_pin,
+               [], { 'lockType' => 'pin', 'requires' => v_tin_pin, 'codeFoundIn' => ['galley_note_float'],
                      'lockedHint' => "A four-digit keypad. Luis isn't one to remember numbers; he writes things down." }))
   ],
   # Relics: a gear chest on the open deck, not locked.
@@ -891,7 +891,7 @@ v_objs = {
     v_on.call(v_look.call('engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet. Nothing on it you need.')),
     v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
                [v_log_app.call('engine_door_log', 'Door log', 'door_log', "The ship's door log for tonight. It opens one person's row.")],
-               v_password.call(v_ship_login))),
+               v_password.call(v_ship_login).merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
     # Break-in (Joan): her laptop under the console, on the crew Wi-Fi. No keyboard way in (headless): the laptop's
     # Networks app reaches it from anywhere the crew Wi-Fi does, so the engine-control door is no bar.
     v_box.call('pc', 'joan_laptop', "Joan's laptop", 'laptop1', 4.6, 2.8,
