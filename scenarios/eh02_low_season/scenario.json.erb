@@ -533,6 +533,8 @@ v_tc = {
   # at 3 or 4: ask_noticed's repeat is suspects x cap (TC11), and DB4 allows at most 20.
   'askCost' => { 'doomSource' => 'ask_noticed' },
   'breakInCost' => { 'doomSource' => 'break_in' },
+  # Beating a cultist the player's found clues already prove pushes the storm back, once each.
+  'earlyCatch' => { 'doomSource' => 'early_catch' },
   # Scoring (README "Scoring and the early catch"): the server ticks these seven at the end, nothing else may. Five
   # verdicts (14 each), every cultist stopped and the rite stopped (15 each). No cultist knocked out loses the ending.
   'score' => {
@@ -1126,8 +1128,8 @@ v_objs = {
   },
 
 <%# ===== The Storm (METER_PLAN_eh02 V2, slice M1): noise has a price the player can see. No drift: a quiet player %>
-<%# never fills it. Every source is server-run (askCost, breakInCost, shot noise, accusation.onLost). A full bar opens %>
-<%# the rite (no X); it is never a loss. The witness (seen_fight) is M2, the early catch M3. Bands hold 8 characters. %>
+<%# never fills it. Every source is server-run (askCost, breakInCost, shot noise, accusation.onLost, earlyCatch). A full bar opens %>
+<%# the rite (no X); it is never a loss. The witness (seen_fight) is M2. Bands hold 8 characters. %>
   "doom": {
     "label": "The Storm",
     "style": "tide",
@@ -1144,7 +1146,8 @@ v_objs = {
       "ask_noticed": { "amount": 2, "repeat": 15, "reason": "People noticed your questions.", "toast": false },
       "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
       "shot_noise": { "amount": 4, "repeat": 6, "reason": "The shot carried." },
-      "lost_fight": { "amount": 5, "repeat": 3, "reason": "Word got round that you lost a fight." }
+      "lost_fight": { "amount": 5, "repeat": 3, "reason": "Word got round that you lost a fight." },
+      "early_catch": { "amount": -4, "repeat": 5, "reason": "Proved and stopped." }
     },
     "thresholds": [
       { "id": "squall", "at": 55, "label": "The bay", "icon": "eye", "toast": "The wind's getting up." },
