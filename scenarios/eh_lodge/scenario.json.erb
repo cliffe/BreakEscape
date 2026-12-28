@@ -12,8 +12,11 @@
 <% ask_values = ask_names.product(ask_names).reject { |a, s| a == s }.to_h { |a, s| ["lodge_ask_#{a}_#{s}", Kernel.rand(6000)] } %>
 <%# Push rolls (MCI plan 4.3): one roll per (suspect, priced request), 1..100, rendered once per game so a reload cannot reroll. F1 holds Quayle and
     Hargreaves, F2 adds Menon and Oduya; F3 adds Wrona, Gwen (the witness) and Siobhan, the rest of the thirteen. Kernel#rand as above. %>
-<% push_reqs = { "quayle" => %w[show gossip trick], "menon" => %w[show gossip], "oduya" => %w[show gossip trick], "wrona" => %w[show gossip trick], "steward" => %w[witness], "secretary" => %w[menon oduya trick] } %>
-<% push_values = push_reqs.flat_map { |n, rs| rs.map { |r| ["lodge_push_#{n}_#{r}", Kernel.rand(100) + 1] } }.to_h %>
+<%# Push rolls (1..100), one per push an ink still reads: Quayle and Wrona show, Oduya trick (ded_l_<name>.ink), and the
+    secretary three (secretary_trick in ded_l_secretary.ink; menon and oduya kept for the desk-line ink, unchecked). The
+    retired gossip, show and witness pushes still draw, unused, so every later rand per seed (the deal) is unchanged. %>
+<% push_rolls = %w[quayle_show quayle_gossip quayle_trick menon_show menon_gossip oduya_show oduya_gossip oduya_trick wrona_show wrona_gossip wrona_trick steward_witness secretary_menon secretary_oduya secretary_trick].to_h { |k| [k, Kernel.rand(100) + 1] } %>
+<% push_values = %w[quayle_show oduya_trick wrona_show secretary_menon secretary_oduya secretary_trick].to_h { |k| ["lodge_push_#{k}", push_rolls[k]] } %>
 <%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
 <%
   tide_ft = lambda { |l| tenths = (Rational(l * 0.05) * 10 + Rational(1, 2)).floor; "#{tenths / 10}.#{tenths % 10}" }
@@ -262,7 +265,7 @@
       "sprite": "casebook",
       "takeable": true,
       "puzzle_graph_unlocks": "lodge_undercroft",
-      "observations": "Your notes on the five members: the four signs, and what you've found on each.",
+      "observations": "Your notes on the five members: the key, and what you've found on each.",
       "minigameData": {
         "mode": "deduction"
       }
@@ -507,7 +510,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "You're through the vestry door. That new row on the log is you, under someone else's name. It says whose print, not whose hand.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
+                "message": "You're through the vestry door on someone else's print. The reader can't tell whose hand it was.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -884,7 +887,12 @@
               {"_why": "The turn call (OPENING_BUILD): Father Dagon is told here, once the first call has been heard and the player is in the foyer. This row: entering the foyer after the first call. The next row: the first call heard late, already inside. The game_loaded twin re-arms a reload inside the delay. lodge_turn_rung (written at the offer, put back if ringWhile drops it) keeps it to one ring; a miss or a hang-up leaves Call back. Appended last.", "eventPattern": "global_variable_changed:lodge_inside", "condition": "value === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
               {"eventPattern": "global_variable_changed:eh_briefing_done", "condition": "value === true && globalVars.lodge_inside === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_inside === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
-              {"_why": "The lost evening's closing scene, reloaded before its chat opened: the rise timer is spent by then (lodge_fed_resumed), so walking back in holds the same 6 s look at the creature before the scene speaks. Appended last.", "eventPattern": "room_entered:lodge_undercroft", "condition": "globalVars.lodge_fed_resumed === true && globalVars.lodge_fed_speaks !== true && globalVars.lodge_lost !== true", "delayMs": 6000, "cooldown": 0, "setGlobal": {"lodge_fed_speaks": true}}
+              {"_why": "The lost evening's closing scene, reloaded before its chat opened: the rise timer is spent by then (lodge_fed_resumed), so walking back in holds the same 6 s look at the creature before the scene speaks. Appended last.", "eventPattern": "room_entered:lodge_undercroft", "condition": "globalVars.lodge_fed_resumed === true && globalVars.lodge_fed_speaks !== true && globalVars.lodge_lost !== true", "delayMs": 6000, "cooldown": 0, "setGlobal": {"lodge_fed_speaks": true}},
+              {"_why": "C2 item 5: one warning a game, after the first wrong knockout (every member's onWronged emits lodge_settle_wronged:<s>). It opens with 'That one was honest' only once the game has said so: the tide bar (shown from lodge_evening_started) names the member as no cultist, or a tapped search played the member's own wronged line. Otherwise only the second sentence. lodge_wronged_warned (saved) is shared by the three rows, so one sends, and none after a reload replay. A condition has no OR, hence three exclusive rows. Appended last.", "eventPattern": "lodge_settle_wronged:*", "condition": "globalVars.lodge_evening_started === true && !globalVars.lodge_wronged_warned && !globalVars.lodge_gone_below && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_wronged_warned": true}, "sendTimedMessage": {"delay": 3000, "message": "That one was honest. Keep getting it wrong and they'll finish the rite.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_gone_below"}},
+              {"eventPattern": "lodge_settle_wronged:*", "condition": "globalVars.lodge_evening_started !== true && data.searchTapped === true && !globalVars.lodge_wronged_warned && !globalVars.lodge_gone_below && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_wronged_warned": true}, "sendTimedMessage": {"delay": 3000, "message": "That one was honest. Keep getting it wrong and they'll finish the rite.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_gone_below"}},
+              {"eventPattern": "lodge_settle_wronged:*", "condition": "globalVars.lodge_evening_started !== true && data.searchTapped !== true && !globalVars.lodge_wronged_warned && !globalVars.lodge_gone_below && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_wronged_warned": true}, "sendTimedMessage": {"delay": 3000, "message": "Keep getting it wrong and they'll finish the rite.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_gone_below"}},
+              {"_why": "C2 item 7: while the Deep One is in, the members walk out to their exit rooms (tide_maps) and come back only once it is down, which nothing said. One text on its arrival, once a game (lodge_deep_hide_told, saved, shared with the load twin). Dropped if it is down or the finale clears it first. Appended last.", "eventPattern": "global_variable_changed:tide_deep_in", "condition": "value === true && !globalVars.tide_deep_clear && !globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_deep_hide_told", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_deep_hide_told": true}, "sendTimedMessage": {"delay": 4000, "message": "The members have run for cover. They'll stay hidden while that thing is loose.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "tide_deep_clear"}},
+              {"_why": "Same, for an arrival written while the page was away.", "eventPattern": "game_loaded", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear && !globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_deep_hide_told", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_deep_hide_told": true}, "sendTimedMessage": {"delay": 4000, "message": "The members have run for cover. They'll stay hidden while that thing is loose.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "tide_deep_clear"}}
           ]
         },
         {
@@ -1552,7 +1560,7 @@
               "name": "Mail relay panel",
               "sprite": "lodge_log_terminal1",
               "takeable": false,
-              "observations": "Inside, the mail relay panel shows what was sent under a member's name. It logs who followed each link the relay sent, and from where.",
+              "observations": "Inside, the mail relay panel shows what was sent under a member's name. It logs each link the relay sent, and the computer it was opened on.",
               "minigameData": {
                 "logSource": "oduya_mail_relay",
                 "anomaly": {
@@ -1561,7 +1569,7 @@
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
                 "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Flagged. One clue saved in your casebook.",
+                "flaggedNote": "Flagged. That one was opened at a staff desk.",
                 "sortByTime": true,
                 "wrongNotes": {"named": "This row is in a member's own name. It doesn't show which computer they used.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [
@@ -1603,7 +1611,7 @@
               "name": "Mail link log",
               "sprite": "lodge_log_terminal1",
               "takeable": false,
-              "observations": "The front desk's log of clicks on links in the Athenaeum's mail. It logs what each member did with the link, and when.",
+              "observations": "The front desk's log of clicks on links in the Athenaeum's mail: when each link was opened, and on which computer.",
               "minigameData": {
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
@@ -1612,7 +1620,7 @@
                 "flagCue": true,
                 "burnOnWrongFlag": true,
                 "burnMessage": "Wrong row. The office won't take another flag from you.",
-                "flaggedNote": "Flagged. Three clues saved in your casebook.",
+                "flaggedNote": "Flagged. Someone opened it before the notice went out.",
                 "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
               }
             },
@@ -4791,7 +4799,7 @@
                 "flagActionLabel": "Flag it",
                 "flagCue": true,
                 "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM.",
-                "flaggedNote": "Flagged. One clue saved in your casebook.",
+                "flaggedNote": "Flagged. That one was opened at a staff desk.",
                 "sortByTime": true,
                 "wrongNotes": {"named": "This row is in a member's own name. It doesn't show which computer they used.", "unnamed": "Members use that computer, so an opened link there is nothing unusual."},
                 "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
@@ -5270,7 +5278,7 @@
           "name": "Vestry reader log",
           "takeable": false,
           "position": "as-type:pc",
-          "observations": "The vestry reader's log panel. It shows the lodge door log: which card opened which door, and when.",
+          "observations": "The vestry reader's log panel. It reads the lodge door log, but opens only one member's entry.",
           "sprite": "lodge_log_terminal1",
           "minigameData": { "logSource": "lodge_door_log" }
         },
@@ -6072,7 +6080,7 @@ CREDITS
 <%= member_credits %>
           { "text": "Your handler: Dagon's gone back down. Low water helped.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
           { "text": "Your handler: He's gone back down, at least. It was closer than I'd like.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
-          { "text": "Your handler: You walked away from Father Dagon. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" },
+          { "text": "Your handler: You put Dagon down with the sea at the door. Let's not cut it that fine again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" },
           { "section": "WHAT YOU USED", "lines": [
             { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
             { "text": "You guessed a phone code from what its owner had posted in public. Birthdays, even a cat's, are the first thing anyone tries.", "condition": "globalVars.lodge_se_pin" },
@@ -7417,7 +7425,7 @@ CREDITS
       "strings": {
         "searchNothing": "Nothing on <name> about the case.",
         "askNoOpener": "Find something out about <name>, or get them to trust you first.",
-        "keyHeading": "The four signs",
+        "keyHeading": "The key",
         "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
         "legendHeading": "What the icons mean",
         "legendStar": "Star: this kind of find is a sign.",
@@ -8464,7 +8472,6 @@ CREDITS
     "se_intel_tc_ded_l_hargreaves_interests_1": false,
     "se_intel_tc_ded_l_hargreaves_belongings_0": false,
     "se_intel_tc_ded_l_hargreaves_belongings_1": false,
-    "lodge_topic_mode": true,
     "se_intel_oduya_address": false,
     "se_intel_oduya_trace": false,
     "se_intel_hargreaves_photo": false,
@@ -8654,6 +8661,8 @@ CREDITS
     "tide_guest_over": false,
     "tide_guest_carried": false,
     "lodge_guest_loss_told": false,
+    "lodge_wronged_warned": false,
+    "lodge_deep_hide_told": false,
 <% %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves ded_l_steward ded_l_barman].each do |tide_id| %>    "<%= tide_id %>_fled": false,
     "<%= tide_id %>_down": false,
     "<%= tide_id %>_ran": false,
@@ -8665,10 +8674,7 @@ CREDITS
     "lodge_lesson_n": 0,
     "lodge_lesson_who": "",
     "lodge_lesson_what": "",
-    "lodge_lesson_hs_told": false,
     "lodge_lesson_quiet": false,
-    "lodge_rapport_quayle": false,
-    "lodge_rapport_hargreaves": false,
     "call_answer_seconds": 0,
     "call_is_callback": false,
     "lodge_alarm_firm_seen": false,

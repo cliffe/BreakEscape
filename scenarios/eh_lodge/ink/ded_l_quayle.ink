@@ -34,7 +34,6 @@ VAR ded_l_quayle_recovered = false // Synced scenario global
 VAR ded_l_quayle_cascade_heard = false // Synced scenario global
 VAR ded_l_quayle_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR quayle_push_owed = false
-VAR lodge_rapport_quayle = false // Synced scenario global: shown after a friendly question, no push
 VAR quayle_push_new = 0
 VAR lodge_quayle_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_quayle_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
@@ -179,7 +178,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
     }
 - lodge_vestry_print == "lodge_print_a" and not quayle_print_noted:
     ~ quayle_print_noted = true
-    Prof. Harriet Quayle: Ravi tells me the vestry reader has me going in just now. Well, it wasn't me just now. #delivery: dry
+    Prof. Harriet Quayle: Ravi says the vestry reader flashed my name just now. It wasn't me, I assure you. #delivery: dry
 - doom_threshold_stirs and not quayle_tide_noted:
     ~ quayle_tide_noted = true
     Prof. Harriet Quayle: The windows are weeping. This building does that at spring tides, and tonight isn't one.
@@ -241,9 +240,6 @@ Prof. Harriet Quayle: And this was a seamen's chapel, after all. #delivery: dry
 === quayle_show_open ===
 Narrator: She turns out her cuff pocket: a handkerchief and a stub of pencil. #grant_fact:lodge_ask_ded_l_quayle #set_global:quayle_show_won:true
 ~ quayle_show_won = true
-{ ded_l_quayle_questions > 0 and not quayle_push_owed:
-    ~ lodge_rapport_quayle = true
-}
 Prof. Harriet Quayle: There. Now, what did you want to ask me?
 -> quayle_push_close
 
@@ -436,7 +432,7 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
     Prof. Harriet Quayle: Thank you. That's just what I wanted.
 }
 // Her gift is a spoken tip (no item): a place to look, never a verdict.
-Prof. Harriet Quayle: One thing in return. The vestry door has a card reader, and it keeps a list of every card that goes through.
+Prof. Harriet Quayle: One thing in return. The vestry reader keeps a door log. It opens one member's entry, so choose with care.
 { pq_ded_l_quayle_revealed:
     -> quayle_reveal
 }

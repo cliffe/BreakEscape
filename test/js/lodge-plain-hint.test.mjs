@@ -84,7 +84,7 @@ test('board: the icon view, key "The circle\'s signs", star on the key only (B1)
     assert.equal(ded.boardView, 'icons');
     assert.equal(ded.nudge, false);
     assert.equal(ded.countTip, true);
-    assert.equal(ded.strings.keyHeading, 'The four signs');
+    assert.equal(ded.strings.keyHeading, 'The key');
     // B1 (timing-04): the four sign kinds carry the star in the legend and the column heads, never on a found tile until the case closes
     assert.equal(ded.showMarked, 'key');
     for (const k of ['countsView', 'markedLabel']) assert.ok(!(k in ded), `${k} removed`);
