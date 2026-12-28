@@ -7151,6 +7151,26 @@
                     },
                     "additionalProperties": false
                   },
+                  "ownRoom": { "type": "boolean", "description": "An own room (a guest bedroom, a private office): the openFor NPCs go in offstage to use it, the player never tailgates them and no NPC unlock ever opens it for the player (the server refuses every one). The player earns it once by the room's own lock (key, pick, password, PIN, card) and may then come and go. Needs a locked room with a lockType and a non-empty openFor; no NPC may list the room in unlockable or an unlockDoor mapping. The gate always splits." },
+                  "serves": {
+                    "type": "array",
+                    "description": "Own rooms only: the needs the room meets for its guests while they are inside (npc-own-rooms.js). Each entry is a preset name (bed: rest, sink: thirst) or an object.",
+                    "items": {
+                      "oneOf": [
+                        { "type": "string", "enum": ["bed", "sink"] },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "need": { "type": "string", "minLength": 1, "description": "The need served; defaults to the officeType preset's need" },
+                            "restores": { "type": "number", "minimum": 0, "description": "Level restored (preset or 60 by default)" },
+                            "seconds": { "type": "number", "minimum": 0, "description": "Seconds inside for this need (preset or 30 by default)" },
+                            "officeType": { "type": "string", "enum": ["bed", "sink"], "description": "A preset to take need, restores and seconds from" }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
                   "sound": {
                     "oneOf": [
                       { "type": "string" },
