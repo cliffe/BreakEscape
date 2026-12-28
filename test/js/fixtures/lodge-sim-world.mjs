@@ -221,8 +221,9 @@ export function simulate(sc, opts = {}) {
     lw.run(minutes * 60000, (s) => {
         for (const id of ids) {
             const st = s.getState(id);
-            per[id].samples++;
-            if (st?.atPost && st.mode === 'idle') per[id].atPost++;
+            const w = (per[id].win || (per[id].win = []))[Math.floor(s.clockMs / 600000)] ||= { samples: 0, atPost: 0 };
+            per[id].samples++; w.samples++;
+            if (st?.atPost && st.mode === 'idle') { per[id].atPost++; w.atPost++; }
         }
         const log = s.getLog();
         for (; lastLog < log.length; lastLog++) {
@@ -260,6 +261,7 @@ export function simulate(sc, opts = {}) {
             firstS: leaves.length ? leaves[0] / 1000 : null,
             meanGapS: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null,
             atPostPct: Math.round(100 * p.atPost / Math.max(1, p.samples)),
+            atPostPctBy10Min: (p.win || []).map(w => Math.round(100 * w.atPost / Math.max(1, w.samples))),
             minStayS: stays.length ? stays[0] : null,
             medianStayS: stays.length ? stays[Math.floor(stays.length / 2)] : null,
             longestChain: p.chain,
