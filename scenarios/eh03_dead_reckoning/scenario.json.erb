@@ -24,6 +24,8 @@ v_toolbox_pins  = v_pins.call  # conor_toolbox, conor_toolbox_key (hook board)
 # locker (PIN, written only on the autopilot PC's maintenance page, which the browser gets once that PC is opened).
 v_case_pins     = v_pins.call  # display_case, display_case_key (key cabinet)
 v_spares_pin    = v_digits.call(4) # spares_locker
+# Slice 5: Beatrix's camera bag, a year (19 and two other different digits), so dusting leaves two orders. Written nowhere.
+v_bag_pin       = "19#{([0, 2, 3, 4, 5, 6, 7, 8].sample(2, random: v_rng)).join}" # beatrix_camera_bag
 v_master_card   = 'SHIP-MASTER-01'
 v_kit_card      = 'SHIP-ENG-02' # Kits: Kit's own card, engine room only (con artist copies it)
 v_steward_card  = 'SHIP-STW-03' # Clue slice 3: Luis's thank-you card, engine room only (the door has three other ways)
@@ -388,7 +390,8 @@ v_tc = {
   # One break-in per suspect, each opened its own way; the player picks the topic (plan section 4). None holds a relic.
   'breakIns' => {
     'dev' => { 'object' => 'dev_phone', 'name' => "Dev's phone" },
-    'conor' => { 'object' => 'conor_toolbox', 'name' => "Conor's toolbox" }
+    'conor' => { 'object' => 'conor_toolbox', 'name' => "Conor's toolbox" },
+    'beatrix' => { 'object' => 'beatrix_camera_bag', 'name' => "Beatrix's camera bag" }
   },
   'places' => { 'bridge' => 'the bridge', 'captain_cabin' => "the captain's cabin", 'radio_room' => 'the radio room',
                 'mess' => 'the mess', 'engine_control' => 'engine control', 'crew_corridor' => 'the crew corridor',
@@ -733,7 +736,13 @@ v_objs = {
                     'message' => 'You already have a copy of what it caught.' }
                 ] }, 8.2, 2.2),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
-               [v_relic.call('relic_concertina', 'Old concertina', 'An old concertina with cracked bellows. It still wheezes out a note.')])
+               [v_relic.call('relic_concertina', 'Old concertina', 'An old concertina with cracked bellows. It still wheezes out a note.')]),
+    # Break-in (Beatrix): her camera bag by her seat. Dust the lock (print kit: key cabinet, a starting kit or Conor's
+    # thanks). Only the _closed art: no object field swaps in the _open picture yet (as Innsmouth).
+    v_box.call('safe', 'beatrix_camera_bag', "Beatrix's camera bag", 'eh_satchel_closed', 9.4, 5.0,
+               "Beatrix's camera bag, by her seat. It has a four-digit combination lock, the kind people set to a year.",
+               [], { 'lockType' => 'pin', 'requires' => v_bag_pin, 'dustable' => true,
+                     'lockedHint' => 'A four-digit combination lock, the kind people set to a year.' })
   ],
   # Relics: a gear chest on the open deck, not locked.
   'open_deck' => [
