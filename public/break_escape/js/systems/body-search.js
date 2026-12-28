@@ -250,6 +250,7 @@ export function installBodySearch({
     const handle = {
         place, remove, restore, tap, atKO, dropSkipAngles, bodyOf,
         has: (s) => spots.has(s),
+        spot: (s) => spots.get(s)?.sprite || null,
         members: () => [...spots.keys()],
         onRoomExited,
         uninstall() {
