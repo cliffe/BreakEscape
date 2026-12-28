@@ -128,6 +128,7 @@ module BreakEscape
     test 'the browser cannot supply the story moment' do
       put sync_state_game_url(@game), params: { unlockedObjects: ['log_box'],
                                                  globalVariables: { 'log_signed' => true } }, as: :json
+      assert_response :success, response.body
       assert_refused_and_unchanged(targetType: 'door', targetId: 'vault', method: 'npc', attempt: 'warden')
     end
 
