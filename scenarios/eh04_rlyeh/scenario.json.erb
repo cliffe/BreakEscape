@@ -1141,7 +1141,28 @@ end
                  ["#{v_itab_base} !== true", 'lap_ito_tablet_warned', "That technique doesn't fit the radio tablet. It has logged the attempt, nothing more. Try another."]].map { |cond, flag, msg|
                   { 'eventPattern' => 'network_technique_refused:ito_tablet.screen.open_screen', 'condition' => cond, 'onceOnly' => true,
                     'setGlobal' => { flag => true },
-                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>
+                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>,
+<%# The Door (B4), appended last (check_mapping_index_drift): the bar's first appearance (doom_shown fires once and not on
+    a reload), then per mark a dip (and the shake at gaping) and a text. The dips take no condition; the delay parks them
+    while a chat or minigame is open. A jump plays only the top mark's text. %>
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 0, "message": "See the new bar? That's the Door up the steps." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "It starts part way along. That's where it stood when you arrived." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 10000, "message": "Questions, break-ins, gunshots and fights all open it further." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 15000, "message": "If it opens all the way, the muster starts early, ready or not." } },
+            { "eventPattern": "doom_threshold:ajar", "onceOnly": true, "delayMs": 600,
+              "actions": [ { "type": "lighting_dip", "level": 0.85, "ms": 1200 } ] },
+            { "eventPattern": "doom_threshold:ajar", "condition": "!globalVars.s_door_opening", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Go easy on the noise. It carries up those steps." } },
+            { "eventPattern": "doom_threshold:opening", "onceOnly": true, "delayMs": 600,
+              "actions": [ { "type": "lighting_dip", "level": 0.7, "ms": 1600 } ] },
+            { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "It's past halfway. Sound the muster when you're ready, before it picks the time for you." } },
+            { "eventPattern": "doom_threshold:gaping", "onceOnly": true, "delayMs": 600,
+              "actions": [ { "type": "lighting_dip", "level": 0.5, "ms": 1600 }, { "type": "screen_shake", "strength": 4, "durationMs": 800 } ] },
+            { "eventPattern": "doom_threshold:gaping", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Keep the noise down, or the muster starts early." } },
+<%# The bar shows once the opening chat has closed, by its last line or by the X. Kept last in the list. %>
+            { "eventPattern": "conversation_closed:handler_here", "onceOnly": true, "setGlobal": { "s_door_shown": true } }
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
