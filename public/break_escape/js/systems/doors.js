@@ -927,6 +927,23 @@ export function updateSideWallThrough(now, npcSprites = null) {
 }
 window.updateSideWallThrough = updateSideWallThrough;
 
+/**
+ * "through" only: the shared wall column of every sloped doorway as { x, y, w, h } (world px, the wall-top strip's
+ * rows), for item-drop.js, which never lands a drop there. [] without the key.
+ */
+export function sharedSideWallColumns() {
+    if (!doorwayThrough()) return [];
+    const ds = window.DoorStyles;
+    const out = [];
+    for (const d of slopedDecisions.values()) {
+        if (!d.sloped) continue;
+        const span = wallTopSpanFor(ds, d);
+        if (span) out.push({ x: d.x - 16, y: span.top, w: 32, h: span.bottom - span.top });
+    }
+    return out;
+}
+window.sharedSideWallColumns = sharedSideWallColumns;
+
 
 let gameRef = null;
 let rooms = null;

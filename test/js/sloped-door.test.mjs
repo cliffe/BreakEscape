@@ -2365,3 +2365,13 @@ test('without the key (or "cut") the crossing fade writes nothing and never read
         assert.equal(read, 0);
     }
 });
+
+test('sharedSideWallColumns: the column over the strip rows with "through", none without', () => {
+    crossingWorld();
+    const [d] = [...doors.slopedDecisions.values()].filter(x => x.sloped);
+    const cols = doors.sharedSideWallColumns();
+    assert.equal(cols.length, 1);
+    assert.equal(cols[0].x, d.x - 16); assert.equal(cols[0].w, 32); assert.ok(cols[0].h > 0);
+    crossingWorld(undefined);
+    assert.deepEqual(doors.sharedSideWallColumns(), []);
+});
