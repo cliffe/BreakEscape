@@ -2,9 +2,12 @@
 
 # eh_lodge — Scenario Graph Reference
 
-You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Talk to people, look around, and check what you find on each member against the four signs in your casebook.
+You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.
 
-The key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.
+The key: a member is in on it if any one of these three lines fits them.
+Anyone with a pale-gold pendant.
+Anyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.
+Anyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.
 
 Stakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.
 
@@ -18,7 +21,7 @@ Stakes: Help a member with their errand and their file fills in, but if they're 
 | Physical locks | 34 |
 | AND-gate convergences | 0 |
 | Rooms | 15 |
-| Puzzle graph nodes / edges | 113 / 140 |
+| Puzzle graph nodes / edges | 112 / 140 |
 | Story graph nodes / edges | 3 / 0 |
 
 ## Critical Path
@@ -155,8 +158,7 @@ flowchart TD
   lodge_porch("Porch")
   lodge_terrace("Terrace")
   log_forum_signins[("Forum sign-in log<br/>signin_*, session_*")]
-  log_door_controller[("Door controller<br/>badge_swipe")]
-  log_vestry_reader[("Vestry reader<br/>badge_swipe")]
+  log_lodge_door_log[("Door log<br/>badge_swipe")]
   log_members_proxy[("Mail link log: 'Rite moved to 21:40'<br/>link_followed")]
   log_oduya_mail_relay[("Mail relay<br/>link_followed")]
   reader_lodge_relay_log{"Mail relay panel<br/>(log reader)"}
@@ -305,11 +307,11 @@ flowchart TD
   lock_lodge_forum_pc --> reader_lodge_forum_mail_log
   log_oduya_mail_relay -.- reader_lodge_forum_mail_log
   lock_lodge_doorctl_pc --> reader_lodge_doorctl_log
-  log_door_controller -.- reader_lodge_doorctl_log
+  log_lodge_door_log -.- reader_lodge_doorctl_log
   lock_lodge_door_log --> reader_lodge_door_log
-  log_door_controller -.- reader_lodge_door_log
+  log_lodge_door_log -.- reader_lodge_door_log
   lodge_vestry --> reader_lodge_vestry_reader
-  log_vestry_reader -.- reader_lodge_vestry_reader
+  log_lodge_door_log -.- reader_lodge_vestry_reader
   cred_src_lodge_till_slip --> cred_till_hash
   cred_till_hash -->|crack (easy)| crackpw_ded_l_barman
   cred_src_card_forum --> tech_forum_module
@@ -340,7 +342,7 @@ flowchart TD
   class lock_picks_forensic_examiner_only,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
   class host_raffle01,resource_lodge_files container
   class pivot_lodge_doorctl_pc,pivot_lodge_forum_pc gate
-  class log_forum_signins,log_door_controller,log_vestry_reader,log_members_proxy,log_oduya_mail_relay note
+  class log_forum_signins,log_lodge_door_log,log_members_proxy,log_oduya_mail_relay note
   class node_start start
 ```
 
@@ -476,8 +478,7 @@ flowchart TD
   lodge_porch("Porch")
   lodge_terrace("Terrace")
   log_forum_signins[("Forum sign-in log<br/>signin_*, session_*")]
-  log_door_controller[("Door controller<br/>badge_swipe")]
-  log_vestry_reader[("Vestry reader<br/>badge_swipe")]
+  log_lodge_door_log[("Door log<br/>badge_swipe")]
   log_members_proxy[("Mail link log: 'Rite moved to 21:40'<br/>link_followed")]
   log_oduya_mail_relay[("Mail relay<br/>link_followed")]
   reader_lodge_relay_log{"Mail relay panel<br/>(log reader)"}
@@ -629,11 +630,11 @@ flowchart TD
   lock_lodge_forum_pc --> reader_lodge_forum_mail_log
   log_oduya_mail_relay -.- reader_lodge_forum_mail_log
   lock_lodge_doorctl_pc --> reader_lodge_doorctl_log
-  log_door_controller -.- reader_lodge_doorctl_log
+  log_lodge_door_log -.- reader_lodge_doorctl_log
   lock_lodge_door_log --> reader_lodge_door_log
-  log_door_controller -.- reader_lodge_door_log
+  log_lodge_door_log -.- reader_lodge_door_log
   lodge_vestry --> reader_lodge_vestry_reader
-  log_vestry_reader -.- reader_lodge_vestry_reader
+  log_lodge_door_log -.- reader_lodge_vestry_reader
   cred_src_lodge_till_slip --> cred_till_hash
   cred_till_hash -->|crack (easy)| crackpw_ded_l_barman
   cred_src_card_forum --> tech_forum_module
@@ -665,7 +666,7 @@ flowchart TD
   class lock_picks_forensic_examiner_only,card_lodge_secretary_card,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_lodge_travel_router,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,tech_default_logins,tech_missing_updates,tech_guessable_passwords,tech_shared_accounts,tech_leftover_accounts,tech_read_in_clear,tech_urgency,tech_cover_story,tech_borrowed_authority,tech_fake_page,desk_lodge_desk_ded_l_quayle_password key
   class host_raffle01,resource_lodge_files container
   class pivot_lodge_doorctl_pc,pivot_lodge_forum_pc gate
-  class log_forum_signins,log_door_controller,log_vestry_reader,log_members_proxy,log_oduya_mail_relay note
+  class log_forum_signins,log_lodge_door_log,log_members_proxy,log_oduya_mail_relay note
   class aim_lodge_members_night,aim_lodge_stop_the_rite,aim_tide_events_hidden aim
   class node_start start
 ```

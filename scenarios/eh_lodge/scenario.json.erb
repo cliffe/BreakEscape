@@ -163,7 +163,7 @@
   "noticeStyle": "aged",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
-  "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Talk to people, look around, and check what you find on each member against the four signs in your casebook.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
+  "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.\n\nThe key: a member is in on it if any one of these three lines fits them.\nAnyone with a pale-gold pendant.\nAnyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.\nAnyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
   "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine" },
   "narrator": {
@@ -713,16 +713,6 @@
             },
               {"eventPattern": "global_variable_changed:lodge_lesson_what", "cooldown": 0, "condition": "value && globalVars.lodge_lesson_on === true && !globalVars.deduction_closed && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_waiting && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_waiting": true, "lodge_lesson_quiet": false}, "sendTimedMessage": {"message": "New on your board. Open my thread and I'll go through it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_quiet"}},
               {"eventPattern": "global_variable_changed:lodge_lesson_who", "cooldown": 0, "condition": "value && globalVars.lodge_lesson_on === true && !globalVars.deduction_closed && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_waiting && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_waiting": true, "lodge_lesson_quiet": false}, "sendTimedMessage": {"message": "New on your board. Open my thread and I'll go through it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_quiet"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_gwen_hargreaves_vestry", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_siobhan_menon_deepone", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_siobhan_oduya_deepone", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_quayle_oduya_own_name", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_menon_wrona_flask", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_menon_wrona_vestry", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_oduya_hargreaves_deepone", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_wrona_quayle_own_name", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_hargreaves_menon_codex", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_kwame_quayle_vestry", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
               {
                 "eventPattern": "global_variable_changed:lodge_ko_deep_a",
                 "condition": "data.value === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed",
@@ -1509,7 +1499,6 @@
           },
           "sprite": "pc4",
           "observations": "A PC that signs in to the Athenaeum's members' portal. A member's name and password open their profile.",
-          "routeFacts": ["lodge_quayle_o", "lodge_wrona_o"],
           "locked": true,
           "lockType": "login",
           "access": {
@@ -1530,7 +1519,6 @@
           "takeable": false,
           "position": { "x": 2.3, "y": 2.6 },
           "observations": "The mail relay for the Athenaeum's list, in an old cabinet with a lock you could pick.",
-          "routeFacts": ["lodge_oduya_m"],
           "locked": true,
           "lockType": "key",
           "requires": "lodge_relay_cabinet_lock",
@@ -1545,9 +1533,6 @@
               "sprite": "lodge_log_terminal1",
               "takeable": false,
               "observations": "Inside, the mail relay panel shows what was sent under a member's name. It logs who followed each link the relay sent, and from where.",
-              "routeFacts": [
-                "lodge_oduya_m"
-              ],
               "minigameData": {
                 "logSource": "oduya_mail_relay",
                 "anomaly": {
@@ -1582,11 +1567,6 @@
             "y": 2.25, "elevation": 20
           },
           "observations": "Gwen's desk PC, still signed in on her counter.",
-          "routeFacts": [
-            "lodge_menon_m",
-            "lodge_wrona_m",
-            "lodge_hargreaves_m"
-          ],
           "contents": [
             {
               "type": "text_file",
@@ -2383,7 +2363,6 @@
             "y": 3.96
           },
           "observations": "The AV laptop on Menon's desk.",
-          "routeFacts": ["lodge_menon_o"],
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
@@ -2460,7 +2439,6 @@
           "takeable": false,
           "position": { "x": 9.25, "y": 6.38 },
           "observations": "A flight case of AV cables beside the side table. It has a small brass lock.",
-          "routeFacts": ["lodge_menon_m"],
           "sprite": "bag3",
           "locked": true,
           "lockType": "key",
@@ -2484,8 +2462,6 @@
             "y": 4.1
           },
           "observations": "A laptop bag under the AV desk.",
-          "routeFacts": ["lodge_menon_b"],
-          "routeKeepsText": true,
           "sprite": "bag3",
           "affordance": { "useFrom": { "dx": 1, "dy": 0 } },
           "locked": true,
@@ -3323,9 +3299,6 @@
           },
           "observations": "Tomasz Wrona's tablet, propped against the bar's back shelf. Its case is out on the terrace, by the bench.",
           "lockedHint": "The tablet's case is out on the terrace, by the bench.",
-          "routeFacts": [
-            "lodge_wrona_w"
-          ],
           "locked": true,
           "lockType": "pin",
           "requires": "<%= dc_tablet_pin %>",
@@ -3373,7 +3346,6 @@
             35
           ],
           "difficulty": "easy",
-          "routeFacts": ["lodge_oduya_b", "lodge_oduya_o"],
           "contents": [
             {
               "type": "notes",
@@ -3435,7 +3407,7 @@
             "y": 6.53125, "elevation": 14
           },
           "observations": "A phone on charge on the shelf beside her stool.",
-          "routeFacts": ["lodge_oduya_b", "lodge_oduya_trade"],
+          "routeFacts": ["lodge_oduya_trade"],
           "routeKeepsText": true,
           "sprite": "phone2",
           "locked": true,
@@ -3471,7 +3443,6 @@
             "y": 6.25
           },
           "observations": "Wrona's duffel. He keeps it at his feet. He keeps his tablet case separate.",
-          "routeFacts": ["lodge_wrona_m"],
           "sprite": "bag7",
           "affordance": { "useFrom": { "dx": 1, "dy": 0 } },
           "locked": true,
@@ -3774,10 +3745,6 @@
             "y": 5.0
           },
           "observations": "A padded case with a small brass lock, on the terrace by the bench.",
-          "routeFacts": [
-            "lodge_wrona_b"
-          ],
-          "routeKeepsText": true,
           "locked": true,
           "lockType": "key",
           "requires": "wrona_tablet_case_lock",
@@ -4236,10 +4203,6 @@
             "y": 2.1
           },
           "observations": "A small cupboard under the lectern, with a brass lock. A laptop is shut in it, still awake.",
-          "routeFacts": [
-            "lodge_quayle_w",
-            "lodge_quayle_m"
-          ],
           "locked": true,
           "lockType": "key",
           "requires": "lectern_laptop_lock",
@@ -4278,7 +4241,6 @@
         {
           "type": "notes",
           "id": "lodge_item_60", "noticeStyle": "paper",
-          "routeFacts": ["lodge_quayle_o"],
           "name": "Forum printout",
           "takeable": true,
           "readable": true,
@@ -4290,7 +4252,6 @@
         {
           "type": "notes",
           "id": "lodge_item_61", "noticeStyle": "paper",
-          "routeFacts": ["lodge_wrona_o"],
           "name": "Directory printout",
           "takeable": true,
           "readable": true,
@@ -4356,7 +4317,7 @@
             "y": 5.2
           },
           "observations": "A handbag beside the armchair.",
-          "routeFacts": ["lodge_quayle_b", "lodge_quayle_have_3"],
+          "routeFacts": ["lodge_quayle_have_3"],
           "routeKeepsText": true,
           "sprite": "bag5",
           "affordance": { "useFrom": { "dx": 1, "dy": 0 } },
@@ -4407,7 +4368,6 @@
             "y": 7.25
           },
           "observations": "A canvas tote beside the desk.",
-          "routeFacts": ["lodge_hargreaves_b"],
           "sprite": "bag11",
           "affordance": { "useFrom": { "dx": 1, "dy": 0 } },
           "locked": true,
@@ -4475,7 +4435,6 @@
             "y": 6.44
           },
           "observations": "A phone on charge on her desk.",
-          "routeFacts": ["lodge_hargreaves_m", "lodge_hargreaves_w", "lodge_hargreaves_o"],
           "sprite": "phone3",
           "locked": true,
           "lockType": "pin",
@@ -4818,7 +4777,6 @@
             {
               "type": "ops_log_terminal", "id": "lodge_forum_mail_log", "name": "Forum mailer log", "takeable": false,
               "observations": "The forum's mailer, which hands the list mail to the lodge's relay. It keeps the relay's click log.",
-              "routeFacts": [ "lodge_oduya_m" ],
               "minigameData": {
                 "logSource": "oduya_mail_relay",
                 "anomaly": { "rowId": "s1" },
@@ -4850,7 +4808,7 @@
             {
               "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "takeable": false,
               "observations": "The door controller's reader log.",
-              "_comment": "Payoff audit: the same log as the office panel (lodge_door_log), reached over the network. Same row, same done-global, so whichever is flagged first lands menon_w and oduya_w once (t_lodge_02/03 are once) and the other shows it flagged.",
+              "_comment": "The same door log as the office panel and the vestry reader (logSource lodge_door_log), reached over the network: one pick a game, whichever terminal is used.",
               "minigameData": { "logSource": "lodge_door_log" }
             }
           ]
@@ -5174,7 +5132,6 @@
           "position": "as-type:coat_stand",
           "locked": false,
           "observations": "Members' coats on numbered hooks. Some of them have something in the pockets.",
-          "routeFacts": ["lodge_quayle_b", "lodge_oduya_b", "lodge_hargreaves_b"],
           "contents": [
             { "type": "notes", "id": "lodge_coat_quayle", "noticeStyle": "panel", "noObservations": true, "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook." },
             { "type": "notes", "id": "lodge_coat_oduya", "noticeStyle": "panel", "noObservations": true, "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook." },
@@ -5285,7 +5242,7 @@
           "name": "Vestry reader log",
           "takeable": false,
           "position": "as-type:pc",
-          "observations": "The vestry reader's log panel. It logs which prints opened the vestry door, and when.",
+          "observations": "The vestry reader's log panel. It shows the lodge door log: which card opened which door, and when.",
           "sprite": "lodge_log_terminal1",
           "minigameData": { "logSource": "lodge_door_log" }
         },
@@ -7333,7 +7290,8 @@ CREDITS
             "row": { "at": "Fri {time}", "event": "badge_swipe", "as": "{suspect}", "result": "ok", "note": "{words}" },
             "rowVars": { "ded_l_quayle": { "time": "21:09" }, "ded_l_menon": { "time": "21:10" }, "ded_l_oduya": { "time": "21:11" },
                          "ded_l_wrona": { "time": "21:12" }, "ded_l_hargreaves": { "time": "21:13" } },
-            "words": { "key_tide": "Sea steps door", "loc_below": "Vestry door", "loc_high": "Terrace door", "loc_hall": "Hall door", "loc_quarters": "Library door" } }
+            "words": { "key_tide": "Sea steps door", "loc_below": "Vestry door", "loc_high": "Terrace door", "loc_hall": "Hall door", "loc_quarters": "Library door" },
+            "notSeen": "No card used" }
         },
         "opening": { "cell": "tc_ded_l_menon_interests_0", "place": "The members' portal" },
         "breakIns": {
@@ -10574,7 +10532,9 @@ CREDITS
     {"id": "t_lodge_early_deep_b", "_why": "EH early fights B: on the first entry it is already standing at the far wall; grace and distance give the beat. Globals keep a reload from revealing it twice.", "on": "room_entered:lodge_cloakroom", "once": true, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.lodge_deep_b_seen && !globalVars.lodge_ko_deep_b", "actions": [{"type": "set_global", "key": "lodge_deep_b_seen", "value": true}, {"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_b"]}]},
     {"id": "t_lodge_deep_b_lore", "on": "global_variable_changed:lodge_ko_deep_b", "where": {"value": true}, "once": true, "actions": [{"type": "hint", "title": "", "message": "There's sea water all over the cloakroom floor."}]},
     {"id": "t_lodge_eddie_on_terrace", "_why": "Terrace Eddie shows from state (hiddenIf), whatever order his room registers in.", "on": "global_variable_changed:lodge_eddie_out", "where": {"value": true}, "once": true, "condition": "!globalVars.lodge_eddie_gone", "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": true}]},
-    {"id": "t_lodge_eddie_off_terrace", "on": "global_variable_changed:lodge_eddie_gone", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": false}]}<% end %>
+    {"id": "t_lodge_eddie_off_terrace", "on": "global_variable_changed:lodge_eddie_gone", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": false}]}<% end %>,
+    {"id": "t_lodge_vestry_log_opened", "_why": "A1: the vestry reader is unlocked, so a tap opens the door log. lodge_vestry_log_done and lodge_door_log_done keep meaning the log has been opened.", "on": "object_interacted", "where": {"objectId": "lodge_vestry_reader"}, "once": true, "actions": [{"type": "set_global", "key": "lodge_vestry_log_done", "value": true}, {"type": "set_global", "key": "lodge_door_log_done", "value": true}]},
+    {"id": "t_lodge_office_log_opened", "_why": "A1: the office panel opens on the badge it reads, so its unlock is the open. The door controller copy (lodge_doorctl_log) has no open event: see S4_REPORT engine obstacles.", "on": "item_unlocked", "where": {"itemId": "lodge_door_log"}, "once": true, "actions": [{"type": "set_global", "key": "lodge_door_log_done", "value": true}]}
   ],
   <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
       one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).

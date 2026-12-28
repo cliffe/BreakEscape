@@ -459,14 +459,8 @@
       "optional": false
     },
     {
-      "id": "log_door_controller",
-      "label": "Door controller<br/>badge_swipe",
-      "kind": "note",
-      "optional": false
-    },
-    {
-      "id": "log_vestry_reader",
-      "label": "Vestry reader<br/>badge_swipe",
+      "id": "log_lodge_door_log",
+      "label": "Door log<br/>badge_swipe",
       "kind": "note",
       "optional": false
     },
@@ -1264,7 +1258,7 @@
       "soft": false
     },
     {
-      "from": "log_door_controller",
+      "from": "log_lodge_door_log",
       "to": "reader_lodge_doorctl_log",
       "soft": true,
       "undirected": true
@@ -1275,7 +1269,7 @@
       "soft": false
     },
     {
-      "from": "log_door_controller",
+      "from": "log_lodge_door_log",
       "to": "reader_lodge_door_log",
       "soft": true,
       "undirected": true
@@ -1286,7 +1280,7 @@
       "soft": false
     },
     {
-      "from": "log_vestry_reader",
+      "from": "log_lodge_door_log",
       "to": "reader_lodge_vestry_reader",
       "soft": true,
       "undirected": true

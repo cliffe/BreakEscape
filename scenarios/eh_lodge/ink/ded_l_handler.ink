@@ -72,10 +72,10 @@ VAR lodge_rapport_quayle = false // Synced scenario global
 VAR lodge_rapport_hargreaves = false // Synced scenario global
 VAR handler_rapport_told = false
 VAR lodge_lesson_quiet = false // Synced scenario global: holds back a nudge for a lesson already read
-VAR se_intel_lodge_quayle_b = false // Synced scenario global
+VAR se_intel_tc_ded_l_quayle_belongings_1 = false // Synced scenario global
 VAR quayle_show_won = false // Synced scenario global
 VAR tc_open_ded_l_quayle = false // Synced scenario global, server-owned: this member will take questions about the others
-VAR se_intel_lodge_hargreaves_b = false // Synced scenario global
+VAR se_intel_tc_ded_l_hargreaves_belongings_1 = false // Synced scenario global
 VAR ded_l_quayle_show_refused = false // Synced scenario global
 VAR ded_l_quayle_cold = false // Synced scenario global
 VAR ded_l_hargreaves_show_refused = false // Synced scenario global
@@ -288,7 +288,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 { lodge_topic_mode:
     ~ return quayle_show_won or tc_open_ded_l_quayle
 }
-~ return se_intel_lodge_quayle_b
+~ return se_intel_tc_ded_l_quayle_belongings_1
 
 === lesson_directions ===
 // Where to get the first clue: said in the call, and again by the thread's late opt-in.
@@ -301,7 +301,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 - lodge_topic_mode:
     Pick a member and ask about the others. If they won't say, be friendly first.
     When you've found something, I'll text you.
-- not se_intel_lodge_quayle_b:
+- not se_intel_tc_ded_l_quayle_belongings_1:
     Find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
     If she won't show you, Mei Lin Hargreaves is in there too. Same again, with her folder.
     When you've found something, I'll text you.
@@ -684,7 +684,7 @@ Does it show the sign?
 { lodge_lesson_n:
 - 1:
     {
-    - not lodge_topic_mode and will_show(se_intel_lodge_hargreaves_b, ded_l_hargreaves_show_refused, ded_l_hargreaves_cold, pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_revealed):
+    - not lodge_topic_mode and will_show(se_intel_tc_ded_l_hargreaves_belongings_1, ded_l_hargreaves_show_refused, ded_l_hargreaves_cold, pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_revealed):
         Next, Mei Lin Hargreaves. Something friendly, then her folder.
     - will_show(quayle_shown(), ded_l_quayle_show_refused, ded_l_quayle_cold, pq_ded_l_quayle_wronged or pq_ded_l_quayle_beaten or pq_ded_l_quayle_revealed):
         Next, Professor Quayle. Something friendly, then her cuff pocket.
