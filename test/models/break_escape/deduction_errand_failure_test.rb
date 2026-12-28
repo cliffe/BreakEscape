@@ -3,14 +3,14 @@
 require 'test_helper'
 
 module BreakEscape
-  # The lodge, over every enumerated deal: fail any one errand (with every one-try burn spent as well)
-  # and each guest can still be circled or cleared. The routes, closing globals, rewards and locks are
-  # read from the scenario, so a change that leaves a cell with a single closable route fails here.
+  # The lodge, over many dealt nights: fail any one errand (with every one-try burn spent as well) and each
+  # guest can still be circled or cleared. A guest's clues come from the topic-clue cells; the routes,
+  # coats and bag notes, relics and locks are read from the scenario.
   #
-  # A closed errand takes away: its member's talk routes, every route or clue source closedBy one of
-  # its closedBy globals, anything its member holds, and the reward's unlock_object or unlock_door
-  # (that object or room must then open by its own lock). Every one-try attempt is spent too: every
-  # route's and clue source's closedBy, and every log with burnOnWrongFlag.
+  # A failed errand takes away its member: the favour that gives their second interests clue, and anything
+  # they hold. Every one-try attempt is spent too (CREDENTIALS closedBy). What is left of each guest is the
+  # cells with a reachable source that cannot lie, plus one break-in. The door log (one pick a game) and
+  # what other people say are not counted.
   #
   # Rooms are walked from startRoom through their connections. A key lock, on a room or a container,
   # opens with the lockpick unless pickable is false. A login lock opens with the password of someone it
@@ -19,9 +19,12 @@ module BreakEscape
   #
   # Messages name ids only: never a code, a password or who is guilty.
   class DeductionErrandFailureTest < ActiveSupport::TestCase
-    D = DeductionDealer
     R = DeductionRoutes
+    T = TopicClues
     DATE_FACT = 'lodge_hargreaves_date'
+    PORTAL_PC = 'lodge_portal_pc'
+    LOG = 'lodge_door_log'
+    SEEDS = (1..200).to_a.freeze
 
     # One way to learn a secret: everything in `needs` reachable, `npc` (if any) not failed, and none of
     # `closedBy` spent.
@@ -45,6 +48,8 @@ module BreakEscape
     LOCK_SOURCES = {
       'lodge_office' => [from('lodge_spare_card')],
       'lodge_vestry' => [from('lodge_sherry_glass', 'type:fingerprint_kit'), from('lodge_tea_mug', 'type:fingerprint_kit')],
+      'lodge_av_cupboard' => [from('lodge_note_store_code'), from('lodge_attack_laptop', 'lodge_raffle_printer')],
+      'lodge_robing_chest' => [from('lodge_note_chest_code'), from('lodge_front_desk_mail')],
       'lodge_sea_steps' => [],
       'lodge_undercroft' => [],
       'lodge_key_safe' => [from('lodge_phone')], # the desk line
@@ -205,10 +210,7 @@ module BreakEscape
     def self.deals
       @deals ||= begin
         scenario = JSON.parse(lodge)
-        model = D.model(scenario)
-        [model.range, model.proven].uniq.flat_map do |range|
-          D.each_deal(scenario, range: range, model: model).to_a
-        end
+        SEEDS.map { |seed| TopicClues.deal(scenario, seed: seed) }
       end
     end
 
@@ -254,72 +256,55 @@ module BreakEscape
 
     # ---------------------------------------------------------------- routes
 
-    # The placed things a trigger route depends on: the item it names, or whatever sets its global.
-    # Each comes with the account holders one of whose passwords it also needs (nil: none).
-    def trigger_sources(scenario, all, route, burned)
-      trigger = R.list(scenario['triggers']).find { |t| t['id'] == route['id'] }
-      return [] unless trigger
+    def topic_clues(scenario)
+      scenario.dig('social', 'deduction', 'topicClues')
+    end
 
-      item = trigger.dig('where', 'itemId') || trigger.dig('where', 'objectId')
-      return all.select { |p| p[:chain].last['id'] == item }.map { |p| [p, nil] } if item
+    def suspects(scenario)
+      scenario.dig('social', 'deduction', 'suspects')
+    end
 
-      global = trigger['on'].to_s[/\Aglobal_variable_changed:(.+)\z/, 1]
-      return [] unless global
-
-      all.filter_map do |p|
-        thing = p[:chain].last
-        next if burned && burnable?(thing)
-        next [p, nil] if R.writes_global?(thing, global) || flag_sets?(thing, global)
-
-        holders = account_holders(scenario, thing, global)
-        [p, holders] if holders.any?
+    # cell => its routes: the authored ones, and the coat or note the deal writes it on (objectTexts).
+    def cell_routes(scenario)
+      routes = scenario.dig('social', 'intelFacts').select { |id, _| id.start_with?('tc_') }
+                       .to_h { |id, fact| [id, R.list(fact.dig('deduction', 'routes'))] }
+      topic_clues(scenario)['objectTexts'].each do |object, entry|
+        routes[entry['cell']] += [{ 'via' => 'object', 'id' => object }] unless routes[entry['cell']].any? { |r| r['id'] == object }
       end
+      routes
     end
 
-    # A log terminal's flag: its flagActions set the global.
-    def flag_sets?(object, global)
-      found = false
-      R.each_own_hash(object) { |h| found ||= R.actions_set_global?(h['flagActions'], global) }
-      found
+    def reach_id?(walk, id)
+      walk.all.any? { |p| p[:chain].last['id'] == id && walk.reach?(p) }
     end
 
-    def burnable?(object)
-      found = false
-      R.each_own_hash(object) { |h| found ||= h['burnOnWrongFlag'] == true }
-      found
+    # Every relic the dealer may ask for can be got, so the errand can be finished whichever is dealt.
+    def unreachable_relics(scenario, walk)
+      topic_clues(scenario)['relics'].values.flat_map { |relic| relic['items'] }.reject { |id| reach_id?(walk, id) }
     end
 
-    # The people a login PC admits whose account profile holds a file that sets the global when read.
-    def account_holders(scenario, object, global)
-      admitted = Array(object.dig('access', 'people'))
-      (scenario['accountProfiles'] || {}).values.flat_map do |profile|
-        next [] unless R.list(profile['contents']).any? { |file| file.dig('onRead', 'setVariable', global) == true }
-
-        Array(profile.dig('for', 'people')) & admitted
-      end
+    def member_there?(scenario, walk, member)
+      room = R.npc_room(scenario, member)
+      member != walk.failed && !room.nil? && walk.room?(room)
     end
 
-    def route_open?(scenario, walk, route, burned: false)
+    def route_open?(scenario, walk, cell, route)
       return false unless (Array(route['closedBy']) & walk.closed).empty?
 
       case route['via']
-      when 'npc'
-        room = R.npc_room(scenario, route['id'])
-        route['id'] != walk.failed && !room.nil? && walk.room?(room)
-      when 'trigger'
-        trigger_sources(scenario, walk.all, route, burned).any? do |placement, holders|
-          walk.reach?(placement) && (holders.nil? || holders.any? { |person| walk.password?(person) })
-        end
+      when 'object' then reach_id?(walk, route['id'])
+      when 'ops'
+        walk.all.any? { |p| p[:chain].last.dig('minigameData', 'logSource') == route['id'] && walk.reach?(p) }
+      when 'osint' # a member's portal profile opens with their own name and password
+        reach_id?(walk, PORTAL_PC) && walk.password?(scenario.dig('social', 'intelFacts', cell, 'subject'))
+      when 'favour' then member_there?(scenario, walk, route['id']) && unreachable_relics(scenario, walk).empty?
       else false # a new kind of route has to be taught here before it counts
       end
     end
 
     # The one-try attempts: every global that closes a route or a clue source.
     def burn_globals(scenario)
-      routes = R.cell_ids(scenario).flat_map do |id|
-        R.list(scenario.dig('social', 'intelFacts', id, 'deduction', 'routes'))
-         .flat_map { |route| Array(route['closedBy']) }
-      end
+      routes = cell_routes(scenario).values.flatten(1).flat_map { |route| Array(route['closedBy']) }
       sources = (LOCK_SOURCES.values + CREDENTIALS.values).flatten.flat_map(&:closed_by)
       (routes + sources).uniq
     end
@@ -346,32 +331,58 @@ module BreakEscape
                                                granted: granted(scenario, failed))
     end
 
-    def revealed_after(scenario, failed)
-      walk = walk_after(scenario, failed)
-      D.model(scenario).cells.to_h do |member, by_slot|
-        open = by_slot.select do |_slot, cell|
-          R.list(scenario.dig('social', 'intelFacts', cell, 'deduction', 'routes'))
-           .any? { |route| route_open?(scenario, walk, route, burned: true) }
+    # The cells a player is sure to be able to get: not the one-pick door log, not hearsay.
+    def certain_cells(scenario, walk)
+      opening = topic_clues(scenario).dig('opening', 'cell')
+      cell_routes(scenario).filter_map do |cell, routes|
+        sure = routes.reject { |r| r['via'] == 'ops' && r['id'] == LOG }
+        cell if cell == opening || sure.any? { |route| route_open?(scenario, walk, cell, route) }
+      end
+    end
+
+    # The case as the evaluator needs it for a part-held board: the skeleton names every cell, so one not
+    # held reads as unknown, never as absent (which would count as "no").
+    def board(model)
+      skeleton = model.suspects.product(model.topics).flat_map do |member, topic|
+        (0...model.tiles[topic]).map { |i| [T.cell_id(member, topic, i), { 'suspect' => member, 'slot' => topic }] }
+      end
+      model.ded.merge('skeleton' => skeleton.to_h)
+    end
+
+    def settled?(model, deal, held, member)
+      facts = T.dealt_facts(model, deal['tiles']).select { |id, _| held.include?(id) }
+      status = DeductionEval.evaluate_all(facts.keys, board(model), facts)[member]['status']
+      [DeductionEval::GUILTY, DeductionEval::CLEAR].include?(status)
+    end
+
+    # The members some deal leaves neither circled nor cleared. Each has one break-in, spent on whichever
+    # topic serves best.
+    def stuck_members(scenario, walk)
+      model = T.model(scenario)
+      held = certain_cells(scenario, walk).to_set
+      suspects(scenario).reject do |member|
+        object = topic_clues(scenario).dig('breakIns', member, 'object')
+        picks = object && reach_id?(walk, object) ? T::TOPICS.filter_map { |t| T.tile_for_pick(scenario, held, member, t) } : []
+        picks = [nil] if picks.empty?
+        picks.any? do |pick|
+          with = pick ? held + [pick] : held
+          self.class.deals.all? { |deal| settled?(model, deal, with, member) }
         end
-        [member, open.keys]
       end
     end
 
     # One line per failed errand and guest left unsettled in any deal.
     def dead_ends(scenario, errands = quests(scenario).keys)
-      model = D.model(scenario)
       errands.flat_map do |errand|
-        revealed = revealed_after(scenario, errand)
-        stuck = {}
-        self.class.deals.each do |deal|
-          D.rows(model, deal, revealed).each do |member, row|
-            stuck[member] = true unless row[:circle] || row[:cleared]
-          end
-        end
-        stuck.keys.map do |member|
-          missing = model.cells[member].keys - revealed[member]
+        walk = walk_after(scenario, errand)
+        stuck = stuck_members(scenario, walk)
+        next [] if stuck.empty?
+
+        held = certain_cells(scenario, walk)
+        stuck.map do |member|
+          missing = cell_routes(scenario).keys.select { |c| c.start_with?("tc_#{member}_") } - held
           "errand #{errand} failed: #{member} cannot be circled or cleared in some deal " \
-            "(cells without a route: #{missing.map { |slot| model.cells[member][slot] }.join(', ')})"
+            "(cells without a sure route: #{missing.join(', ')})"
         end
       end
     end
@@ -410,6 +421,8 @@ module BreakEscape
       'lodge_key_safe' => [%w[lodge_key_safe_code text]],
       'lodge_till' => [%w[lodge_till lockedHint], %w[lodge_till observations]],
       'wrona_tablet' => [%w[lodge_item_58 text]],
+      'lodge_av_cupboard' => [%w[lodge_note_store_code text]],
+      'lodge_robing_chest' => [%w[lodge_note_chest_code text]],
       'lodge_av_laptop' => [%w[lodge_booking_sheet text], %w[lodge_item_19 text]],
       'lodge_siobhan_pc' => [%w[lodge_siobhan_postit text], %w[lodge_siobhan_note text]],
       'ded_l_secretary' => [%w[lodge_siobhan_postit text], %w[lodge_siobhan_note text]],
@@ -532,26 +545,43 @@ module BreakEscape
       end
     end
 
-    test 'every enumerated deal is covered' do
-      assert_operator self.class.deals.size, :>, 1000
+    test 'the deals checked roll every guilty set the range allows' do
+      range = lodge.dig('social', 'deduction', 'topicClues', 'cultists').values_at('min', 'max')
+      want = (range[0]..range[1]).sum { |k| suspects(lodge).combination(k).size }
+      assert_equal want, self.class.deals.map { |d| d['guilty'].sort }.uniq.size
+    end
+
+    test 'a board with a clue still unread can be unsettled, and one with nothing read is' do
+      model = T.model(lodge)
+      assert self.class.deals.none? { |deal| settled?(model, deal, Set.new, 'ded_l_menon') }, 'nothing read settles nobody'
     end
 
     test 'with nothing failed or burned away every cell has a source in the scenario' do
       scenario = lodge
       walk = Walk.new(scenario, placements(scenario), granted: granted(scenario, nil))
-      unsourced = D.model(scenario).cells.values.flat_map(&:values).flat_map do |cell|
-        R.list(scenario.dig('social', 'intelFacts', cell, 'deduction', 'routes')).reject do |route|
-          route_open?(scenario, walk, route)
-        end.map { |route| "#{cell}: route #{route['id']}" }
+      routes = cell_routes(scenario)
+      assert_equal suspects(scenario).size * topic_clues(scenario)['tiles'].values.sum, routes.size
+      unsourced = routes.flat_map do |cell, list|
+        next ["#{cell}: no route"] if list.empty?
+
+        list.reject { |route| route_open?(scenario, walk, cell, route) }.map { |route| "#{cell}: route #{route['id']}" }
       end
       assert unsourced.empty?, "routes with no reachable source: #{unsourced.join('; ')}"
     end
 
     test 'failing any one errand still lets every guest be circled or cleared in every deal' do
       scenario = lodge
-      assert quests(scenario).values.any? { |q| q['cells'].present? }, 'the lodge has errands that give cells'
+      assert_equal suspects(scenario), quests(scenario).select { |_, q| q['relic'] }.keys, 'every guest has a keepsake errand'
       found = dead_ends(scenario)
       assert found.empty?, found.join("\n")
+    end
+
+    test 'every keepsake can be reached, whichever errand fails' do
+      scenario = lodge
+      ([nil] + quests(scenario).keys).each do |errand|
+        missing = unreachable_relics(scenario, walk_after(scenario, errand))
+        assert missing.empty?, "errand #{errand || 'none'} failed: no way to #{missing.join(', ')}"
+      end
     end
 
     test 'errand rewards are only the kinds this test models' do
@@ -624,13 +654,8 @@ module BreakEscape
     # Guests settled in every deal, with each errand failed and with none, plus the vestry.
     def role_faults(label, scenario)
       found = dead_ends(scenario)
-      revealed = revealed_after(scenario, nil)
-      model = D.model(scenario)
-      self.class.deals.each do |deal|
-        stuck = D.rows(model, deal, revealed).reject { |_member, row| row[:circle] || row[:cleared] }.keys
-        found << "no errand failed: #{stuck.join(', ')} cannot be settled" if stuck.any?
-        break if stuck.any?
-      end
+      stuck = stuck_members(scenario, walk_after(scenario, nil))
+      found << "no errand failed: #{stuck.join(', ')} cannot be settled" if stuck.any?
       ([nil] + quests(scenario).keys).each do |errand|
         found << "errand #{errand || 'none'} failed: the vestry stays shut" unless walk_after(scenario, errand).room?('lodge_vestry')
       end
@@ -704,26 +729,22 @@ module BreakEscape
       assert_includes undeclared_locks(scenario), 'lodge_coat_rail'
     end
 
-    test 'a sealed flight case strands its cell only when the errand that opens it fails' do
-      scenario = lodge
-      R.find_object(scenario, 'lodge_menon_flightcase')['pickable'] = false
-      found = dead_ends(scenario, ['ded_l_menon'])
-      assert found.any? { |line| line.include?('lodge_menon_m') }, 'a sealed flight case should strand its cell'
-      other = dead_ends(scenario, ['ded_l_oduya'])
-      assert other.none? { |line| line.include?('lodge_menon_m') }, "another errand's failure keeps the reward"
+    test 'a guest two interests clues short is stranded, and only when their own errand fails' do
+      scenario = remove_items(lodge, ['lodge_attack_laptop']) # no raffle, so no portal password for this guest
+      found = dead_ends(scenario, ['ded_l_quayle'])
+      assert found.any? { |line| line.include?('tc_ded_l_quayle_interests_1') }, 'one break-in cannot cover both'
+      other = dead_ends(scenario, ['ded_l_menon'])
+      assert other.none? { |line| line.include?('tc_ded_l_quayle') }, 'with the favour kept, the break-in is enough'
     end
 
     test 'a lock that is not a key lock can be opened by a reward, and is lost with that errand' do
       scenario = lodge
-      scenario.dig('rooms', 'lodge_hall', 'objects').reject! { |o| o['id'] == 'lodge_menon_bag' }
-      scenario['rooms'].each_value { |room| room['objects']&.reject! { |o| o['id'] == 'lodge_booking_sheet' } }
-      quest = quests(scenario).fetch('ded_l_hargreaves')
-      quest['reward'] = R.list(quest['reward']) + [{ 'type' => 'unlock_object', 'objectId' => 'lodge_av_laptop' }]
+      R.find_object(scenario, 'lodge_menon_flightcase')['lockType'] = 'pin'
+      quest = quests(scenario).fetch('ded_l_barman')
+      quest['reward'] = R.list(quest['reward']) + [{ 'type' => 'unlock_object', 'objectId' => 'lodge_menon_flightcase' }]
 
-      other = dead_ends(scenario, ['ded_l_oduya'])
-      assert other.none? { |line| line.include?('lodge_menon_o') }, 'the reward should open the laptop'
-      found = dead_ends(scenario, ['ded_l_hargreaves'])
-      assert found.any? { |line| line.include?('lodge_menon_o') }, 'without the reward the laptop stays shut'
+      assert reach_id?(walk_after(scenario, 'ded_l_oduya'), 'lodge_menon_lid_pocket'), 'the reward should open the case'
+      refute reach_id?(walk_after(scenario, 'ded_l_barman'), 'lodge_menon_lid_pocket'), 'without the reward it stays shut'
     end
 
     test 'a room the reward unlocks stays open only if its own lock can be picked' do
@@ -739,11 +760,12 @@ module BreakEscape
     test 'a guest in a room with no way in cannot be talked to' do
       scenario = lodge
       room = R.npc_room(scenario, 'ded_l_hargreaves')
-      route = { 'via' => 'npc', 'id' => 'ded_l_hargreaves' }
-      assert route_open?(scenario, Walk.new(scenario, placements(scenario)), route)
+      cell = 'tc_ded_l_hargreaves_interests_1'
+      route = { 'via' => 'favour', 'id' => 'ded_l_hargreaves' }
+      assert route_open?(scenario, Walk.new(scenario, placements(scenario)), cell, route)
 
       scenario.dig('rooms', room).merge!('locked' => true, 'lockType' => 'key', 'pickable' => false)
-      refute route_open?(scenario, Walk.new(scenario, placements(scenario)), route)
+      refute route_open?(scenario, Walk.new(scenario, placements(scenario)), cell, route)
     end
   end
 end

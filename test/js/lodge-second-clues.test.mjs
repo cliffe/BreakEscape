@@ -1,5 +1,5 @@
 // What is left of the old second-clue slice under the topic clues: 25 cells, the gone clue kinds, the three profile
-// lines, the Hargreaves loan slip, the closing line and the word-out actions.
+// lines, the Hargreaves register and slip, the closing line and no word-out trigger.
 // Run with: bin/test-js test/js/lodge-second-clues.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +37,7 @@ test('the profile is three lines, each with a rule and its text in the scenario'
     }
 });
 
-test('routes: the register grants nothing; the loan slip in Hargreaves\'s tote is a second route on her bag cell', () => {
+test('routes: neither the register nor the loan slip in Hargreaves\'s tote grants a fact', () => {
     const find = (id) => { for (const rm of Object.values(sc.rooms)) for (const o of rm.objects || []) { if (o.id === id) return o; for (const c of o.contents || []) if (c.id === id) return { ...c, parent: o }; } return null; };
     const reg = find('lodge_item_37');
     assert.equal(reg.parent.id, 'lodge_library_drawer');
@@ -48,15 +48,13 @@ test('routes: the register grants nothing; the loan slip in Hargreaves\'s tote i
     assert.match(slip.text, /Hargreaves/);
     const grants = (item) => sc.triggers.filter((t) => t.where && t.where.itemId === item).flatMap((t) => t.actions.map((a) => a.fact)).sort();
     assert.deepEqual(grants('lodge_item_37'), []);
-    assert.deepEqual(grants('lodge_item_38'), ['lodge_hargreaves_b']);
+    assert.deepEqual(grants('lodge_item_38'), []);
 });
 
-test('the closing line is short and names no old mark; word out tampers with nothing', () => {
+test('the closing line is short and names no old mark; word out is gone', () => {
     const line = ded.debrief.closingLine;
     assert.ok(line.length <= 80, line);
     assert.doesNotMatch(line, /handle|degree|leaf|loan|tattoo|ring|flask|keys/i);
-    assert.match(line, /Two signs/);
-    // PQ 7e: word_out no longer tampers with facts; it is a hint and a doom source.
-    const out = sc.triggers.find((t) => t.id === 't_lodge_word_out');
-    assert.deepEqual(out.actions.map((a) => a.type), ['hint', 'doom_add']);
+    assert.match(line, /One whole line of the key/);
+    assert.equal(sc.triggers.find((t) => t.id === 't_lodge_word_out'), undefined);
 });

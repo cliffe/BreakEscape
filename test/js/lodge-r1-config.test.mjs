@@ -53,15 +53,14 @@ test('M2: the robes warning is on the 50 mark, 70 is the Dagon mark, Gwen\'s foo
 test('M3: hand-in lines promise only what the quest reward gives', () => {
     const q = sc.social.deduction.quests;
     const unlocked = (m) => (q[m].reward.find((a) => a.type === 'unlock_object') || {}).objectId;
-    assert.equal(unlocked('ded_l_hargreaves'), 'lodge_hargreaves_tote');
-    assert.equal(unlocked('ded_l_quayle'), undefined);
-    // Menon and Oduya are relic quests: their own gift is a key, handed over only once the relic is in.
+    // Menon, Oduya and Hargreaves are relic quests: their own gift is a key, handed over only once the relic is in.
     const all = (function walk(o, out) {
         if (o && typeof o === 'object') { out.push(o); Object.values(o).forEach((v) => walk(v, out)); }
         return out;
     })(sc.rooms, []);
     for (const [m, keyId, caseId, line] of [['menon', 'lodge_key_menon_case', 'lodge_menon_flightcase', /key to my flight case/],
-        ['oduya', 'lodge_key_oduya_briefcase', 'lodge_oduya_briefcase', /spare briefcase key/]]) {
+        ['oduya', 'lodge_key_oduya_briefcase', 'lodge_oduya_briefcase', /spare briefcase key/],
+        ['hargreaves', 'lodge_key_hargreaves_tote', 'lodge_hargreaves_tote', /Take my tote key/]]) {
         assert.equal(unlocked(`ded_l_${m}`), undefined, `${m}: the reward opens nothing itself`);
         assert.match(ink(m), line);
         assert.ok(ink(m).includes(`#give_item:key:${keyId}`), `${m} gives the key`);
@@ -72,13 +71,8 @@ test('M3: hand-in lines promise only what the quest reward gives', () => {
         const box = all.find((o) => o.id === caseId && o.contents);
         assert.ok(box.locked && key.opens_lock === box.requires && JSON.stringify(key.keyPins) === JSON.stringify(box.keyPins), `${m}: the key fits ${caseId}`);
     }
-    assert.match(ink('hargreaves'), /unlocked my tote/);
     for (const [m, re] of [['menon', /admin login/], ['hargreaves', /copier card|back rooms/], ['oduya', /standing discount|my card/], ['quayle', /laptop knows your face/]]) {
         assert.doesNotMatch(ink(m), re, m);
-    }
-    for (const m of ['ded_l_hargreaves']) {
-        const hint = q[m].reward.find((a) => a.type === 'hint');
-        assert.ok(hint && /unlocks|opens/.test(hint.message), m);
     }
 });
 

@@ -109,14 +109,6 @@ test('Kwame: lost property is not offered before the reward, is offered straight
     assert.ok(!quests.ded_l_steward.reward.some((a) => a.type === 'hint'), 'no toast repeating Gwen\'s hand-in line');
 });
 
-test('Oduya: the PIN-locked phone route pays more than the free coat (the audit payoff gap)', () => {
-    const phone = sc.triggers.find((t) => t.id === 't_lodge_14');
-    const coat = sc.triggers.find((t) => t.id === 't_lodge_coat_oduya');
-    const grants = (t) => t.actions.filter((a) => a.type === 'grant_fact').map((a) => a.fact);
-    assert.deepEqual(grants(coat), ['lodge_oduya_b']);
-    assert.ok(grants(phone).includes('lodge_oduya_b') && grants(phone).includes('lodge_oduya_trade'));
-});
-
 test('the hand-in lines say what each reward gives', () => {
     const kw = play('barman', 'kwame_hand_over', { pq_ded_l_barman_ready: true });
     assert.match(kw, /Lost property's yours/);

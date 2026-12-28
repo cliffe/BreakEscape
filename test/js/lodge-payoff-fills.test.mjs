@@ -1,5 +1,5 @@
 // MISTAKES_COST_INFO_PLAN slice H: the rule 1d payoff fills in eh_lodge (handbag summons, briefcase forum printout,
-// duffel receipt) and the member files on Siobhan's PC. Run with: bin/test-js test/js/lodge-payoff-fills.test.mjs
+// duffel receipt; the trigger fills are gone since the topic clues) and the member files on Siobhan's PC. Run with: bin/test-js test/js/lodge-payoff-fills.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,33 +18,6 @@ const trig = (id) => sc.triggers.find((t) => t.id === id);
 const objects = Object.fromEntries(Object.values(sc.rooms).flatMap((rm) => (rm.objects || []).map((o) => [o.id, o])));
 const item = (obj, id) => (objects[obj].contents || []).find((c) => c.id === id);
 
-// One payoff fill is left as a trigger (the Hargreaves loan slip). Quayle's zipped pouch is now read as her dealt
-// bag clue, and the other old fills (forum printout, website proof, bar receipt, mail routes) grant nothing.
-const FILLS = [
-    { t: 't_lodge_33', item: 'lodge_item_38', obj: 'lodge_hargreaves_tote', fact: 'lodge_hargreaves_b', room: 'lodge_library', text: /LOAN SLIP/ },
-];
-
-for (const f of FILLS) {
-    test(`${f.t}: ${f.item} in ${f.obj} grants ${f.fact}, once, with no fade${f.room ? ', and the cell lists the route' : ''}`, () => {
-        const it = item(f.obj, f.item);
-        assert.ok(it && it.takeable && it.readable, 'item is a takeable readable note in its container');
-        assert.match(it.text, f.text);
-        const t = trig(f.t);
-        assert.equal(t.on, 'item_picked_up:notes');
-        assert.equal(t.where.itemId, f.item);
-        assert.equal(t.once, true);
-        assert.equal(t.condition, undefined, 'no tamper fades the route');
-        assert.deepEqual(t.actions, [{ type: 'grant_fact', fact: f.fact }]);
-        if (f.room) {
-            const route = facts[f.fact].deduction.routes.find((x) => x.id === f.t);
-            assert.ok(route, 'route listed on the cell');
-            assert.equal(route.room, f.room);
-            assert.equal(route.closedBy, undefined);
-        }
-        assert.equal(objects[f.obj].locked, true, 'still behind a lock');
-    });
-}
-
 test('Quayle\'s zipped pouch is still in her locked handbag and is the find for her bag clue', () => {
     const it = item('lodge_quayle_handbag', 'lodge_item_20');
     assert.ok(it && it.takeable && it.readable);
@@ -54,11 +27,11 @@ test('Quayle\'s zipped pouch is still in her locked handbag and is the find for 
     for (const id of ['t_lodge_30', 't_lodge_31']) assert.equal(trig(id), undefined, id);
 });
 
-test('the retired fills grant nothing: no trigger on the forum printout, website proof or bar receipt, and the notice board gives no fact', () => {
-    for (const id of ['lodge_item_40', 'lodge_item_47', 'lodge_item_41']) {
+test('the retired fills grant nothing: no trigger on the loan slip, forum printout, website proof or bar receipt, and the notice board gives no fact', () => {
+    for (const id of ['lodge_item_38', 'lodge_item_40', 'lodge_item_47', 'lodge_item_41']) {
         assert.deepEqual(sc.triggers.filter((t) => t.where && t.where.itemId === id).map((t) => t.id), [], `${id} grants nothing`);
     }
-    for (const id of ['t_lodge_32', 't_lodge_34']) assert.equal(trig(id), undefined, id);
+    for (const id of ['t_lodge_32', 't_lodge_33', 't_lodge_34']) assert.equal(trig(id), undefined, id);
     const grants = (objects.lodge_notice_board.triggerOnInteract || []).filter((a) => a.type === 'grant_fact');
     assert.deepEqual(grants, [], 'the notice board gives no fact');
 });

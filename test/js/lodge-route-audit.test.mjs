@@ -1,27 +1,16 @@
-// Slice A of MISTAKES_COST_INFO_PLAN: the eh_lodge route audit.
-//
-// Runs in the node-tests CI job (no database): the scenario is rendered with plain ruby ERB, the evaluator is the JS
-// module social-deduction.js. Enumerates minimal settling sets per call, crosses tampers with talk closures, and checks
-// independence, parts, contradiction and payoff (test/js/helpers/lodge-route-audit.mjs). Every failure is recorded in
-// test/js/fixtures/lodge_route_audit/pending.json; the test fails on a failure that is not listed (a regression) and on
-// a listed failure that no longer happens or whose hand count changed in either direction (a later slice moved it:
-// run LODGE_AUDIT_UPDATE=1). Report: tmp/lodge-route-audit/report.md
-// (override with LODGE_AUDIT_REPORT). LODGE_AUDIT_UPDATE=1 rewrites pending.json and the committed baseline report.
+// The rules of the lodge route audit helper (test/js/helpers/lodge-route-audit.mjs), on small fixtures.
+// The audit of eh_lodge itself is gone: topic clues are dealt when a game starts, so the scenario's cells carry no clue
+// and every call settles on an empty set. The validator's TC and DL checks cover the dealt case.
 // Run with: bin/test-js test/js/lodge-route-audit.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import * as A from './helpers/lodge-route-audit.mjs';
-import { rubySync } from './helpers/ruby-preload.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, '../..');
-const js = join(root, 'public/break_escape/js');
-const fixtures = join(here, 'fixtures/lodge_route_audit');
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'lodge-route-audit-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js']) {
@@ -29,81 +18,6 @@ for (const rel of ['systems/social-deduction.js', 'systems/deduction-strings.js'
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
 const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')).href);
-
-// Plain ERB, no rails. The server renders through lib/break_escape/scenario_binding.rb; the lodge template uses only
-// Kernel.rand and locals today, so the structure is the same. If a later slice calls a binding helper this fails with a
-// message that says so.
-function render(file) {
-    const r = rubySync(['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
-        { input: readFileSync(file, 'utf8'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    if (r.error) assert.fail(`ruby is needed on PATH to render the lodge ERB (${r.error.message})`);
-    if (r.status !== 0 && /undefined (local variable or )?method [`'‘]?(\w+)/.test(r.stderr)) {
-        const name = /undefined (?:local variable or )?method [`'‘]?(\w+)/.exec(r.stderr)[1];
-        assert.fail(`the lodge ERB calls "${name}", a BreakEscape::ScenarioBinding helper this test's plain ERB render does not have. `
-            + `Render through lib/break_escape/scenario_binding.rb (see lodge-ask-about.test.mjs) or add the helper here.\n${r.stderr}`);
-    }
-    assert.equal(r.status, 0, r.stderr);
-    return JSON.parse(r.stdout);
-}
-
-const sc = render(join(root, 'scenarios/eh_lodge/scenario.json.erb'));
-const pendingFile = join(fixtures, 'pending.json');
-const pendingRaw = existsSync(pendingFile) ? JSON.parse(readFileSync(pendingFile, 'utf8')) : {};
-let pending = pendingRaw.pending || {};
-const result = A.runAudit(sc, D);
-const report = A.renderReport(result, pending);
-const reportPath = process.env.LODGE_AUDIT_REPORT || join(root, 'tmp/lodge-route-audit/report.md');
-mkdirSync(dirname(reportPath), { recursive: true });
-writeFileSync(reportPath, report);
-
-if (process.env.LODGE_AUDIT_UPDATE === '1') {
-    mkdirSync(fixtures, { recursive: true });
-    const next = {};
-    for (const k of A.failureKeys(result)) {
-        next[k] = { hands: result.failures[k].length };
-        if (pending[k] && pending[k].note) next[k].note = pending[k].note; // notes survive a rebaseline
-    }
-    writeFileSync(pendingFile, JSON.stringify({
-        _why: 'Expected audit failures on today\'s data (MISTAKES_COST_INFO_PLAN slice A). Key -> { hands: number of failing hands, note? }. Later slices (D, H, C, F) empty it; the test fails on a new failure, on an entry that no longer fails and on an entry whose hand count changed (run LODGE_AUDIT_UPDATE=1 to rebaseline once the change is intended).',
-        _notes: pendingRaw._notes, // free-text notes about entries that no longer show; kept across a rebaseline
-        pending: next,
-    }, null, 2) + '\n');
-    pending = next;
-    writeFileSync(join(fixtures, 'report.md'), A.renderReport(result, pending));
-}
-
-test('the audit finds the model it expects in eh_lodge', () => {
-    assert.equal(result.ix.ded.suspects.length, 5);
-    assert.ok(result.ix.cells.length >= 17);
-    for (const s of result.ix.ded.suspects) assert.ok(result.sets[s].sets.length > 0, `${s} has a settling set`);
-    // PQ slice 7: the deduction_tamper actions are gone, so no tamper has a global to set.
-    assert.equal(result.tampers.wrong_call.globals.length, 0);
-    assert.equal(result.tampers.word_out.globals.length, 0);
-    // MCI F3: Kwame's answers are hearsay now, so word_out leaves no talk route Cold.
-    assert.deepEqual(result.tampers.word_out.cold, []);
-    assert.deepEqual(result.tampers.both.cold, []);
-});
-
-test('MCI F3: Kwame has no talk route on any cell (only the slice-9 card trick on Menon B), so word_out and both hands have no route of his to close', () => {
-    for (const c of result.ix.cells) assert.ok(!c.routes.some((r) => r.via === 'npc' && r.id === 'ded_l_barman' && c.id !== 'lodge_menon_b'), `${c.id}: no Kwame route`);
-    const none = A.closures(result.ix).find((c) => c.id === 'none');
-    for (const [name, tamper] of Object.entries(result.tampers)) assert.equal(A.makeHand(name, tamper, none).cold.has('ded_l_barman'), false, name);
-});
-
-test('every failure is on the pending list, and every pending entry still fails', () => {
-    const d = A.comparePending(result.failures, pending);
-    const how = 'Fix the route data, or run LODGE_AUDIT_UPDATE=1 to rebaseline once the change is intended';
-    assert.deepEqual(d.fresh, [], `new audit failures. ${how}: ${d.fresh.join(', ')}`);
-    assert.deepEqual(d.grew, [], `a pending failure now appears in more hands (a regression). ${how}: ${d.grew.join(' | ')}`);
-    assert.deepEqual(d.shrank, [], `a pending failure now appears in fewer hands (a later slice improved it). Run LODGE_AUDIT_UPDATE=1 to update the baseline: ${d.shrank.join(' | ')}`);
-    assert.deepEqual(d.stale, [], `pending entries that now pass. Run LODGE_AUDIT_UPDATE=1 to drop them: ${d.stale.join(', ')}`);
-});
-
-test('the committed report.md is the report for the current data and pending list', () => {
-    const committed = join(fixtures, 'report.md');
-    assert.ok(existsSync(committed), 'run LODGE_AUDIT_UPDATE=1 to write the baseline report');
-    assert.equal(readFileSync(committed, 'utf8'), A.renderReport(result, pending), 'report.md is stale: run LODGE_AUDIT_UPDATE=1');
-});
 
 test('pending comparison: spread, shrink, new and stale are each reported', () => {
     const f = { a: ['h1', 'h2'], b: ['h1'], c: ['h1'] };
@@ -116,22 +30,6 @@ test('pending comparison: spread, shrink, new and stale are each reported', () =
     assert.deepEqual(d.stale, ['d']);
     const same = A.comparePending({ a: ['x', 'y'] }, { a: { hands: 2, note: 'n' } });
     assert.deepEqual(same, { fresh: [], stale: [], grew: [], shrank: [] });
-});
-
-test('expected failures on today\'s data are present, and the ones slices D and H cleared stay cleared', () => {
-    const keys = A.failureKeys(result);
-    // slice D (second clues) cleared Quayle's talk-only tattoo in the light hands, Oduya's Codex half and Oduya's call
-    assert.ok(!keys.some((k) => /^light:part:quayle:/.test(k)), 'no light-hand part failure for Quayle');
-    assert.ok(!keys.some((k) => /^moderate:part:oduya:/.test(k)), 'Oduya\'s Scribe parts keep two independent routes');
-    // slice H (rule 1d fills) cleared the degree summons part and the three payoff gaps
-    assert.ok(!keys.some((k) => /^moderate:part:quayle:tidemarked\/wave_tattoo\|tidemark_degree$/.test(k)), 'the handbag summons is a second degree route outside the office gate');
-    // PQ slice 7 retired routes; the payoff entries left on the pending list are rivals that grant what a sibling grants.
-    assert.ok(keys.every((k) => !k.startsWith('payoff:') || pending[k]), 'every payoff gap is a known, baselined one');
-});
-
-test('severe hand: every call keeps at least one settling set (never a soft lock)', () => {
-    const bad = A.failureKeys(result).filter((k) => k.startsWith('severe:'));
-    assert.deepEqual(bad, []);
 });
 
 // ---- Rules of the model, on a small fixture so a data change cannot hide a broken rule ----
