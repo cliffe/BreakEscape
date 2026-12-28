@@ -1,0 +1,99 @@
+{
+ "steps": [
+  {
+   "note": "the ringing brief gives the five cards and the three-line key, never the four columns; the call's lesson directions no longer name Hargreaves's folder"
+  },
+  {
+   "set": {
+    "call_answer_seconds": 3
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "picks": [
+    "Go on",
+    "How do I tell"
+   ]
+  },
+  {
+   "said": [
+    "five cards in your casebook",
+    "two belongings",
+    "may not be true",
+    "The key has three lines",
+    "One: a pendant of pale gold",
+    "A lifeboat medal rules it out",
+    "any three of the quay steps, drowned bells, drowned towns and a wave tattoo",
+    "Two: at the quay steps when the bell rang"
+   ],
+   "notSaid": [
+    "four columns",
+    "Two of these four signs",
+    "wear"
+   ]
+  },
+  {
+   "maxRun": 9
+  },
+  {
+   "talk": "handler",
+   "knot": "turn_call",
+   "picks": [
+    "What does that change",
+    "Talk me through"
+   ]
+  },
+  {
+   "said": [
+    "Find Professor Quayle in the library",
+    "try another member",
+    "I'll text you"
+   ],
+   "notSaid": [
+    "Mei Lin Hargreaves",
+    "her folder"
+   ]
+  },
+  {
+   "expect": {
+    "eh_briefing_done": true,
+    "lodge_lesson_on": true
+   }
+  },
+  {
+   "note": "late opt-in in the thread after Quayle has been won over: the directions name nobody"
+  },
+  {
+   "set": {
+    "lodge_lesson_on": false,
+    "lodge_lesson_off": true,
+    "quayle_show_won": true,
+    "pq_ded_l_hargreaves_beaten": true
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "start",
+   "reload": "page",
+   "picks": [
+    "Show me how the clues work"
+   ]
+  },
+  {
+   "said": [
+    "Pick a member and ask about the others"
+   ],
+   "notSaid": [
+    "Mei Lin Hargreaves",
+    "Find Professor Quayle"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_on": true,
+    "lodge_lesson_off": false
+   }
+  }
+ ]
+}

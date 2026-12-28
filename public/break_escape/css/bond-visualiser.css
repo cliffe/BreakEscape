@@ -611,6 +611,7 @@
   #bv-credits-overlay #bv-cr-label.bv-cr-label.bv-cr-scrolls {
     scrollbar-color: var(--bv-gold, #FFD700) #000;
   }
+  #bv-credits-overlay.bv-eldritch #bv-cr-label.bv-cr-label.bv-cr-scrolls { scrollbar-color: #5FA89E #030606; }
 }
 /* A card too tall for its gap drops to smaller type before it scrolls (bond-visualiser.js
    CREDIT_TIGHT_CLASSES). !important: the item's own size is an inline style (STYLE_MAP). */
@@ -773,3 +774,134 @@
   #bond-vis-overlay:has(.bv-exit-btn) .bv-controls .bv-mode-group { display: none; }
   #bond-vis-overlay .bv-footer { display: none; }
 }
+
+/* ── Eldritch Hacker credits (creditsTheme "eldritch") ──────────────────────
+   The credits roll over a night sea (js/music/eldritch-sea.js, put on screen by
+   eldritch-sea-view.js) in place of the visualiser: only the mission name, the
+   close or EXIT MISSION control, SKIP / PAUSE / REPLAY and the credits show over
+   it. No badges, status rows, logo, side panels, visualiser frame, footer ticker,
+   mode buttons, AUTO, track title, matrix rain, scanlines or vignette. Bone and
+   sea-teal on near-black plates with 2px borders; no radius, blur or gradient. */
+#bond-vis-overlay.bv-eldritch { background: #020405; color: #D9D3BF; cursor: default; }
+#bond-vis-overlay.bv-eldritch::before,
+#bond-vis-overlay.bv-eldritch::after { display: none; }
+#bond-vis-overlay .bv-sea {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+#bond-vis-overlay:not(.bv-eldritch) .bv-sea { display: none; }
+#bond-vis-overlay.bv-eldritch .bv-matrix,
+#bond-vis-overlay.bv-eldritch .bv-logo-sprite,
+#bond-vis-overlay.bv-eldritch .bv-title-block p,
+#bond-vis-overlay.bv-eldritch .bv-status-block,
+#bond-vis-overlay.bv-eldritch .bv-side-panel,
+#bond-vis-overlay.bv-eldritch .bv-vis-wrapper,
+#bond-vis-overlay.bv-eldritch .bv-footer,
+#bond-vis-overlay.bv-eldritch .bv-mode-group,
+#bond-vis-overlay.bv-eldritch #bv-auto-btn,
+#bond-vis-overlay.bv-eldritch .bv-track-info { display: none !important; }
+/* the badges' row has an inline display (!important beats it) */
+#bond-vis-overlay.bv-eldritch .bv-header > div[style] { display: none !important; }
+#bond-vis-overlay.bv-eldritch .bv-header,
+#bond-vis-overlay.bv-eldritch .bv-controls {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+#bond-vis-overlay.bv-eldritch .bv-controls { justify-content: flex-end; }
+/* the mission name: a small plate in the sky's corner */
+#bond-vis-overlay.bv-eldritch .bv-title-block h1 {
+  display: inline-block;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 16px;
+  line-height: 24px;
+  color: #E8E2CF;
+  background: #030606;
+  border: 2px solid #2F6F6A;
+  padding: 4px 8px;
+  text-shadow: none;
+  animation: none;
+  letter-spacing: 1px;
+}
+#bond-vis-overlay.bv-eldritch .bv-btn,
+#bond-vis-overlay.bv-eldritch .bv-btn.gold,
+#bond-vis-overlay.bv-eldritch .bv-close-btn {
+  background: #030606;
+  border: 2px solid #5FA89E;
+  color: #D9D3BF;
+  box-shadow: none;
+}
+#bond-vis-overlay.bv-eldritch .bv-btn:hover,
+#bond-vis-overlay.bv-eldritch .bv-btn.gold:hover,
+#bond-vis-overlay.bv-eldritch .bv-close-btn:hover,
+#bond-vis-overlay.bv-eldritch .bv-btn:focus-visible,
+#bond-vis-overlay.bv-eldritch .bv-close-btn:focus-visible {
+  background: #5FA89E;
+  color: #030606;
+  outline: 2px solid #E8E2CF;
+  outline-offset: 0;
+}
+#bond-vis-overlay.bv-eldritch .bv-skip-hint { color: #D9D3BF; background: #030606; }
+/* a tap elsewhere: the text stands out in bone (the rule above would hide the base nudge) */
+#bond-vis-overlay.bv-eldritch .bv-skip-hint.bv-skip-hint-nudge { color: #030606; background: #D9D3BF; }
+@media (prefers-reduced-motion: no-preference) {
+  #bond-vis-overlay.bv-eldritch .bv-skip-hint.bv-skip-hint-nudge { animation-name: bv-eldritch-skip-nudge; }
+}
+@keyframes bv-eldritch-skip-nudge {
+  0%   { color: #030606; background: #D9D3BF; }
+  60%  { color: #D9D3BF; background: #030606; }
+}
+/* Night Sea from the music HUD (no credits): the sea, the track's name and close */
+#bond-vis-overlay.bv-eldritch.bv-sea-only .bv-logo,
+#bond-vis-overlay.bv-eldritch.bv-sea-only #bv-skip-btn,
+#bond-vis-overlay.bv-eldritch.bv-sea-only #bv-pause-btn,
+#bond-vis-overlay.bv-eldritch.bv-sea-only #bv-replay-btn,
+#bond-vis-overlay.bv-eldritch.bv-sea-only #bv-skip-hint { display: none !important; }
+#bond-vis-overlay.bv-eldritch.bv-sea-only #bv-close-btn { margin-left: auto; }
+#bond-vis-overlay.bv-eldritch.bv-sea-only .bv-controls { justify-content: flex-start; }
+#bond-vis-overlay.bv-eldritch.bv-sea-only .bv-track-info {
+  display: block !important;
+  flex: 0 1 auto;
+  color: #D9D3BF;
+  background: #030606;
+  border: 2px solid #2F6F6A;
+  padding: 4px 8px;
+}
+#bond-vis-overlay.bv-eldritch.bv-sea-only .bv-track-info span { color: #D9D3BF; }
+#bond-vis-overlay.bv-eldritch.bv-sea-only .bv-track-info:empty { display: none !important; }
+/* The credits' plate: no side panels to keep clear, so it may take most of the width */
+#bv-credits-overlay.bv-eldritch #bv-cr-label.bv-cr-label {
+  background: #030606;
+  border: 2px solid #2F6F6A;
+  max-width: min(760px, calc(100% - 40px));
+  margin-top: 8px;
+}
+#bv-credits-overlay.bv-eldritch #bv-cr-more {
+  background: #030606;
+  border-color: #5FA89E;
+  color: #D9D3BF;
+}
+#bv-credits-overlay.bv-eldritch #bv-cr-label.bv-cr-label.bv-cr-scrolls::-webkit-scrollbar-track { background: #030606; border-color: #2F6F6A; }
+#bv-credits-overlay.bv-eldritch #bv-cr-label.bv-cr-label.bv-cr-scrolls::-webkit-scrollbar-thumb { background: #5FA89E; border-color: #2F6F6A; }
+/* Phones held sideways: the header and controls are one short row each; the sea fills the rest */
+@media (max-height: 500px) {
+  #bond-vis-overlay.bv-eldritch .bv-title-block h1 { font-size: 16px; line-height: 16px; padding: 2px 6px; }
+  #bv-credits-overlay.bv-eldritch #bv-cr-label.bv-cr-label { margin-top: 0; }
+}
+/* The sea's own buttons: 16px text, and 44px targets on every touch screen, tablets included */
+#bond-vis-overlay.bv-eldritch .bv-controls .bv-btn,
+#bond-vis-overlay.bv-eldritch .bv-close-btn { font-size: 16px; }
+@media (pointer: coarse), (hover: none) {
+  #bond-vis-overlay.bv-eldritch .bv-controls .bv-btn,
+  #bond-vis-overlay.bv-eldritch .bv-close-btn { min-height: 44px; min-width: 44px; }
+}
+/* Whole-pixel letter spacing only: these replace the em values the other themes use on small cards */
+#bv-credits-overlay.bv-eldritch #bv-cr-label.bv-cr-label.bv-cr-tight,
+#bv-credits-overlay.bv-eldritch #bv-cr-label.bv-cr-label.bv-cr-tighter { letter-spacing: 0 !important; }
+#bv-credits-overlay.bv-eldritch #bv-cr-label.bv-cr-label .bv-cr-card-line { letter-spacing: 1px; }
+/* ── end of the eldritch credits rules ── */

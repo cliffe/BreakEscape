@@ -332,7 +332,7 @@ test('inert: his click on the shut gate opens it for one holdMs, from either sid
             assert.equal(outcome, 'exit', room);
         }
         assert.equal(g.open, true);
-        assert.equal(g.exitHoldUntil, 1000 + 2500);
+        assert.equal(g.exitHoldUntil, 1000 + 6000);
         assert.deepEqual(events.map(e => e[0]), ['door_gate_exit_opened']);
         assert.equal(events[0][1].inert, true);
         // Open: a second click does nothing
@@ -342,7 +342,7 @@ test('inert: his click on the shut gate opens it for one holdMs, from either sid
         gates.update(2000);
         assert.equal(g.open, true);
         window.player = { x: room === 'hall' ? BX - 100 : BX + 100, y: Y };   // walked clear of the doorway
-        gates.update(1000 + 2500 + 3000);
+        gates.update(1000 + 6000 + 3000);
         assert.equal(g.open, false);
         const last = events.at(-1);
         assert.equal(last[0], 'door_gate_closed');

@@ -12,22 +12,25 @@
    "talk": "handler",
    "knot": "brief_call",
    "picks": [
-    "Who opened it"
+    "Who opened it",
+    "Go on"
    ]
   },
   {
    "said": [
     "same minute",
-    "Nobody's badge was used",
+    "The sensor only saw the door move",
     "The staff aren't involved. Leave them out of it",
-    "Two of these four signs and a member is in on it"
+    "five cards in your casebook"
    ],
    "notSaid": [
     "[choice] Talk me through",
     "Dagon",
     "accuse",
     "Took your sweet time",
-    "You called back"
+    "You called back",
+    "Nobody's badge",
+    "four signs"
    ]
   },
   {
@@ -86,6 +89,7 @@
    "knot": "brief_call",
    "reload": "wipe",
    "picks": [
+    "Go on",
     "Go on"
    ]
   },
@@ -135,8 +139,8 @@
     "eh_briefing_done": false,
     "lodge_lesson_on": false,
     "lodge_lesson_off": false,
-    "se_intel_lodge_quayle_b": true,
-    "lodge_turn_heard": false
+    "lodge_turn_heard": false,
+    "quayle_show_won": true
    }
   },
   {
@@ -144,6 +148,7 @@
    "knot": "brief_call",
    "reload": "wipe",
    "picks": [
+    0,
     0
    ]
   },
@@ -171,10 +176,11 @@
   },
   {
    "said": [
-    "find Mei Lin Hargreaves in the library"
+    "Pick a member and ask about the others"
    ],
    "notSaid": [
-    "Find Professor Quayle"
+    "Find Professor Quayle",
+    "Mei Lin Hargreaves"
    ]
   },
   {

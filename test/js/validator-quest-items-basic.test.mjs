@@ -3,13 +3,13 @@
 // Run with: node test/js/validator-quest-items-basic.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { current, makeValidate, root, skip } from './validator-quest-items-common.mjs';
+import { current, makeValidate, PROBE_ITEM, root, skip, withItemQuest } from './validator-quest-items-common.mjs';
 
 const validate = makeValidate('dl53_probe_basic');
 
 test('a quest item nothing provides raises DL53', { skip }, () => {
-    assert.ok(current.includes('"item": "lodge_q_tide"'));
-    const hits = validate(current.replace('"item": "lodge_q_tide"', '"item": "lodge_q_nowhere"'));
+    assert.deepEqual(validate(withItemQuest(current)), [], 'the concertina has a source');
+    const hits = validate(withItemQuest(current).replace(`"item": "${PROBE_ITEM}"`, '"item": "lodge_q_nowhere"'));
     assert.equal(hits.length, 1);
     assert.match(hits[0], /ded_l_wrona.*lodge_q_nowhere/);
 });

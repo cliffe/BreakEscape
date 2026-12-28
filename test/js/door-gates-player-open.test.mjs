@@ -1,5 +1,5 @@
 // Gate doors, player side: playerOpen (clone-as-entry) opens the gate for one holdMs
-// window regardless of playerMayPassIf, holds it through the undisguised-shut rule,
+// (at least PLAYER_OPEN_MIN_HOLD_MS) window regardless of playerMayPassIf, holds it through the undisguised-shut rule,
 // then lets that rule shut it; plus playerMayPassIf normalisation.
 // Run with: node test/js/door-gates-player-open.test.mjs
 import './helpers/phaser-alive-fs.mjs';
@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 globalThis.window = {};
-const { DoorGates, normaliseGate } = await import(dataUrl(readFileSync(join(js, 'systems/door-gates.js'), 'utf8')));
+const { DoorGates, normaliseGate, PLAYER_OPEN_MIN_HOLD_MS, DEFAULT_GATE_HOLD_MS } = await import(dataUrl(readFileSync(join(js, 'systems/door-gates.js'), 'utf8')));
 
 function setup(gate = { openFor: ['guard'], openRadius: 56, holdMs: 2500, playerMayPassIf: 'disguised' }) {
     const events = [];
@@ -64,7 +64,7 @@ test('once the window ends the undisguised-player rule shuts the gate', () => {
     const { gates, a, events } = setup();
     gates.playerOpen('vault', { now: 1000 });
     window.player = { x: 100, y: 150 };
-    gates.update(1000 + 2600);
+    gates.update(1000 + 6100);
     assert.equal(a.doorProperties.open, false);
     assert.ok(events.map(e => e[0]).includes('door_gate_closed'));
 });
@@ -124,7 +124,7 @@ test('openToPlayer: the clone window counts, and a gate with no playerMayPassIf 
     const g = gates.groupsFor('vault')[0];
     gates.playerOpen('vault', { now: 1000 });
     assert.equal(gates.openToPlayer(g, 2000), true, 'inside the clone window, undisguised');
-    assert.equal(gates.openToPlayer(g, 1000 + 2600), false, 'window over, undisguised');
+    assert.equal(gates.openToPlayer(g, 1000 + 6100), false, 'window over, undisguised');
     const plain = setup({ openFor: ['guard'], openRadius: 56, holdMs: 2500 });
     const pg = plain.gates.groupsFor('vault')[0];
     plain.gates.open(pg, 1000);
@@ -173,5 +173,60 @@ test('doors.js asks openToPlayer before the gate refusal toast and the door_gate
     const server = d.indexOf("serverResponse = await notifyServerUnlock(doorSprite, 'door', 'rfid');");
     assert.ok(server > 0 && server < granted, 'a presented clone is checked by the server before the gate opens');
     assert.match(d, /if \(playerHoldsRfidCredentialFor\(requires\)\) \{/);
-    assert.match(d, /const outcome = window\.doorGates\?\.clickOutcome\?\.\(gateGroup, \{\s*holdsCredential: false, connectedRoom: props\.connectedRoom, untilArrival: preLoaded\s*\}\) \|\| 'denied';/);
+    assert.match(d, /const outcome = window\.doorGates\?\.clickOutcome\?\.\(gateGroup, \{\s*holdsCredential: false, connectedRoom: props\.connectedRoom\s*\}\) \|\| 'denied';/);
+});
+
+// ---- a gate the player opened stays open at least PLAYER_OPEN_MIN_HOLD_MS --------------------------------
+// Opening no longer walks him through, so he needs time to tap the open gate.
+
+const PLAYER_OPENS = [
+    ['playerOpen (cloned badge)', (gates) => gates.playerOpen('vault', { now: 1000 })],
+    ['exitOpen (leaving)', (gates) => gates.exitOpen(gates.groupsFor('vault')[0], 1000)]
+];
+
+test('the player hold is 6 s, well over the default gate hold', () => {
+    assert.equal(PLAYER_OPEN_MIN_HOLD_MS, 6000);
+    assert.ok(PLAYER_OPEN_MIN_HOLD_MS > DEFAULT_GATE_HOLD_MS);
+});
+
+for (const [what, openIt] of PLAYER_OPENS) {
+    for (const [holdMs, held] of [[2500, 6000], [0, 6000], [9000, 9000]]) {
+        test(`${what}, holdMs ${holdMs}: open for ${held} ms, then shut`, () => {
+            const { gates, a } = setup({ openFor: ['guard'], openRadius: 56, holdMs });
+            openIt(gates);
+            window.player = { x: 100, y: 150 };                // beside the gate, not in the doorway
+            gates.update(1000 + held - 1);
+            assert.equal(a.doorProperties.open, true);
+            gates.update(1000 + held);
+            assert.equal(a.doorProperties.open, false);
+        });
+    }
+}
+
+test('a gate an NPC opened keeps holdMs exactly, with no player minimum', () => {
+    const { gates, a } = setup({ openFor: ['guard'], openRadius: 56, holdMs: 2500 });
+    const guard = window.npcManager.npcs.get('guard')._sprite;
+    Object.assign(guard, { x: 100, y: 130 });
+    gates.update(1000);                                        // opens for him; last seen near at 1000
+    assert.equal(a.doorProperties.open, true);
+    Object.assign(guard, { x: 400, y: 400 });
+    window.player = { x: 100, y: 300 };
+    gates.update(1000 + 2499);
+    assert.equal(a.doorProperties.open, true);
+    gates.update(1000 + 2500);
+    assert.equal(a.doorProperties.open, false);
+});
+
+test('the default hold is still 2.5 s, and a gate with no holdMs that an NPC opened shuts on that millisecond', () => {
+    assert.equal(DEFAULT_GATE_HOLD_MS, 2500);
+    const { gates, a } = setup({ openFor: ['guard'], openRadius: 56 });
+    const guard = window.npcManager.npcs.get('guard')._sprite;
+    Object.assign(guard, { x: 100, y: 130 });
+    gates.update(1000);
+    Object.assign(guard, { x: 400, y: 400 });
+    window.player = { x: 100, y: 300 };
+    gates.update(3499);
+    assert.equal(a.doorProperties.open, true);
+    gates.update(3500);
+    assert.equal(a.doorProperties.open, false);
 });

@@ -9,7 +9,7 @@ module BreakEscape
     def lodge_game(seed)
       data = JSON.parse(ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
       game = Game.new(scenario_data: data, player_state: {})
-      game.deal_deduction_case!(seed: seed)
+      assert game.deal_topic_clues!(seed: seed), "seed #{seed}: eh_lodge is dealt"
       game
     end
 

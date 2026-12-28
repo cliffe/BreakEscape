@@ -26,7 +26,7 @@
  * grammar (utils/global-condition.js, read through window.parseActionCondition). Absent,
  * or a condition that does not parse, means always live. While it does not hold the gate
  * is INERT: the player is never barred and never keeps it shut, from either side, and his
- * click on the shut gate opens it for one holdMs (the exitOpen path) with no credential and
+ * click on the shut gate opens it for one hold window (the exitOpen path) with no credential and
  * no look at the room's lock; `openFor` NPCs still open it as they near; the events are
  * today's, with `inert: true` added to the payload. See isInert().
  *
@@ -74,12 +74,13 @@
  *   into an open gate that bars him is answered the same way (the bump, doors.js),
  *   at most once every BUMP_INTERVAL_MS.
  * - Leaving: a player inside the secured room is never blocked by an open gate and
- *   never keeps it shut. His click on a shut gate opens it for one holdMs window
+ *   never keeps it shut. His click on a shut gate opens it for one player hold window
+ *   (holdMs, at least PLAYER_OPEN_MIN_HOLD_MS)
  *   (exitOpen, door_gate_exit_opened); on an open gate it does nothing (he walks out).
  *   Neither asks for a credential, refuses, or emits the player-open event.
  * - Clone-as-entry: a player outside who presents a credential satisfying the locked
  *   room's `requires` (doors.js checks it, reusing the rfid clone path) calls
- *   playerOpen(), which opens the gate for one holdMs window independent of
+ *   playerOpen(), which opens the gate for one player hold window independent of
  *   `playerMayPassIf` and emits door_gate_player_opened. Each gate learns its
  *   `requires` from the door's doorProperties at register time (see register()).
  *
@@ -113,6 +114,11 @@ import { isGone } from '../utils/phaser-alive.js';
 
 export const DEFAULT_GATE_RADIUS = 56;
 export const DEFAULT_GATE_HOLD_MS = 2500;
+// A gate the PLAYER opened (playerOpen, exitOpen) stays open at least this long, since opening it
+// no longer walks him through: time to tap it again. A gate's longer holdMs still applies; a
+// gate an NPC opened keeps holdMs.
+export const PLAYER_OPEN_MIN_HOLD_MS = 6000;
+const playerHoldMs = (g) => Math.max(g.cfg.holdMs, PLAYER_OPEN_MIN_HOLD_MS);
 // A gate opens for an openFor guard the moment he nears, UNLESS the player is
 // barred there (undisguised) or it was just force-shut: the anti-tailgate rule,
 // which has no guard override (staff don't badge through with a stranger at their
@@ -121,8 +127,6 @@ export const DEFAULT_GATE_HOLD_MS = 2500;
 // skips the leg and carries on with his route, so his patrol never stops and he
 // tries the door again on his next cycle. See NPC_NEEDS_SYSTEM.md 12.3.
 export const GUARD_TURN_BACK_MS = 5000;
-// An exit hold started by the click that loaded the far room waits this long for the player to arrive
-export const EXIT_ARRIVAL_MAX_MS = 15000;
 // While a gate is held shut, a guard who wants to cross counts as waiting from this far beyond
 // openRadius: the player's body can halt her short of the radius (live game 19884, 82 px out
 // against a radius of 56), where the turn-back clock never ran. The gate still opens only within
@@ -756,7 +760,7 @@ export class DoorGates {
 
     /**
      * Open the gate(s) leading to/from `roomId` for the PLAYER and hold them open for
-     * holdMs, independent of `playerMayPassIf`. doors.js calls this when the player
+     * holdMs (at least PLAYER_OPEN_MIN_HOLD_MS), independent of `playerMayPassIf`. doors.js calls this when the player
      * presents a credential that satisfies the gate's `requires` (clone-as-entry — the
      * alternative to tailgating). Reuses open()/holdMs/the grid rebuild. Emits
      * door_gate_player_opened (not door_gate_opened, so NPC-proximity mappings such as
@@ -773,7 +777,7 @@ export class DoorGates {
         for (const g of groups) {
             this._prune(g);
             if (!g.cfg) continue;
-            g.playerHoldUntil = now + Math.max(g.cfg.holdMs, 0);
+            g.playerHoldUntil = now + playerHoldMs(g);
             if (g.open) {
                 // Already open (an NPC is passing): the reader still releases for the clone,
                 // and the body is off for him on the click, not a tick later
@@ -805,19 +809,16 @@ export class DoorGates {
     }
 
     /**
-     * Open one gate for a player leaving the secured room, for one holdMs window
+     * Open one gate for a player leaving the secured room, for one holdMs window (at least
+     * PLAYER_OPEN_MIN_HOLD_MS)
      * (door_gate_exit_opened: not the clone's event, and not door_gate_opened, which
      * scenarios map to a guard at the door). Only the clicked gate, never every gate of
      * the room. update() holds it open until exitHoldUntil.
      */
-    exitOpen(g, now = Date.now(), { untilArrival = false } = {}) {
+    exitOpen(g, now = Date.now()) {
         if (!g?.cfg) return false;
         this._prune(g);
-        g.exitHoldUntil = now + Math.max(g.cfg.holdMs, 0);
-        // The click that loaded the far room (and so registered this gate) starts the hold
-        // while the player is still walking up: keep it open until he reaches the doorway,
-        // for at most EXIT_ARRIVAL_MAX_MS, then holdMs runs from his arrival
-        g.exitArrivalUntil = untilArrival ? now + EXIT_ARRIVAL_MAX_MS : 0;
+        g.exitHoldUntil = now + playerHoldMs(g);
         if (!g.open) this.open(g, now, 'door_gate_exit_opened');
         return true;
     }
@@ -839,7 +840,7 @@ export class DoorGates {
      * @param {object|null} g - the gate group clicked, when known
      * @param {{holdsCredential?: boolean, connectedRoom?: string, playerRoom?: string, now?: number}} click
      */
-    clickOutcome(g, { holdsCredential = false, connectedRoom = null, playerRoom = currentPlayerRoom(), now = Date.now(), untilArrival = false } = {}) {
+    clickOutcome(g, { holdsCredential = false, connectedRoom = null, playerRoom = currentPlayerRoom(), now = Date.now() } = {}) {
         // Outside its live window the gate is an ordinary door, from either side. From inside
         // the secured room the click opens it as the leaving click does (below). From outside
         // nothing is opened here: the room behind it may never have loaded, and the server may
@@ -847,7 +848,7 @@ export class DoorGates {
         if (g && g.cfg && this.isInert(g) && !(playerRoom && playerRoom === g.securedRoom)) return 'inert_enter';
         if (g && playerRoom && playerRoom === g.securedRoom) {
             if (g.open) return 'leave';
-            this.exitOpen(g, now, { untilArrival });
+            this.exitOpen(g, now);
             return 'exit';
         }
         if (holdsCredential && this.playerOpen(connectedRoom, { now })) return 'granted';
@@ -1397,13 +1398,6 @@ export class DoorGates {
                 else if (npcNear || barred || now < g.forcedUntil) this._holdGuards(g, now, barred || now < g.forcedUntil);
                 else this._guardWaitGap(g, now);
                 continue;
-            }
-            if (g.exitArrivalUntil) {                      // click that loaded the room: wait for him to arrive
-                if (this.playerInDoorway(g)) {
-                    g.exitArrivalUntil = 0;
-                    g.exitHoldUntil = Math.max(g.exitHoldUntil || 0, now + Math.max(g.cfg.holdMs, 0));
-                } else if (now < g.exitArrivalUntil) continue;
-                else g.exitArrivalUntil = 0;
             }
             if (this.playerHoldsDoorway(g)) continue;      // never shut on a player crossing
             if (now < (g.playerHoldUntil || 0)) continue;  // clone-as-entry: hold open through the window

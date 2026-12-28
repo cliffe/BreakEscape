@@ -247,6 +247,108 @@ def paint_dais(op, box, width=320):
                 op[x, y] = (*shade((r, g, b), 0.85 if y >= y1 - 3 else 1.06), a)
 
 
+# The forward post is outdoors (outdoor.openSides north, west, south in the scenario): room6's
+# indoor wall cap (grey|white|grey, the outer 12 px) goes on those sides. The rock face and the
+# fence run on to the north and west edges, a fence closes the south edge, and the ground beyond
+# the west fence is night gravel fading to dark, so outdoor.surround scenery can join on later.
+# The east cap (x 628+) stays beside the bunker: blast_tunnel stands next to rows 0-5 (y 0-192, its
+# own wall beside this one) and the portal's reveal and blast door end there too. Below that the
+# east side is open ground beyond the fence like the west, though the wall tiles (collision) stay.
+RIM = 12
+BUNKER_FOOT = 192
+BAYER4 = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+SIDE_GREY = ROCK_WALLS["side"]
+STEEL, POST, RAIL = (176, 182, 188), (120, 126, 134), (150, 156, 164)
+
+
+def rock_pixel(x, y):
+    """paint_rock's colour at (x, y)."""
+    h = hashxy(x // 3, y // 3)
+    c = (132, 118, 98)
+    if h % 3 == 0:
+        c = (146, 132, 110)
+    if h % 7 == 0:
+        c = (116, 104, 88)
+    if hashxy(x, y) % 53 == 0:
+        c = (112, 92, 68)
+    return c
+
+
+def outside_pixel(x, y, d):
+    """Gravel beyond the fence, darker than the yard; within 8 px of the art's edge (d = distance
+    to it) an ordered dither takes more of it down to the darkest shade."""
+    dark = d < 8 and BAYER4[y % 4][x % 4] >= d * 2
+    return shade(gravel_pixel(x, y), 0.34 if dark else 0.6)
+
+
+def mesh_at(x, y):
+    return (x + y) % 6 == 0 or (x - y) % 6 == 0
+
+
+def open_air_edges(img, width=640):
+    op = img.load()
+    h = img.height
+    east = width - RIM                     # the bunker's cap starts here
+    # north: the rock face up to the top edge, and rock and fence on out to the west edge
+    under_fence = [op[RIM, y] for y in range(56, 64)]
+    for y in range(0, 64):
+        for x in range(0, east):
+            if y >= RIM and x >= RIM:
+                continue
+            if y >= 56:
+                op[x, y] = under_fence[y - 56]
+                continue
+            c = rock_pixel(x, y)
+            if 30 <= y < 56:
+                if y == 30:
+                    c = RAIL
+                elif y == 31:
+                    c = POST
+                elif mesh_at(x, y):
+                    c = STEEL
+            op[x, y] = (*c, 255)
+    # the east cap's dark inner edge now runs up to the top edge beside the rock
+    for y in range(0, RIM):
+        for x in (east, east + 1):
+            op[x, y] = op[x, RIM]
+    # west: outside ground beyond the fence strip, and under its mesh
+    for y in range(64, h - RIM):
+        for x in range(0, 32):
+            if x < RIM or (x < 30 and op[x, y][:3] == SIDE_GREY):
+                c = outside_pixel(x, y, x)
+                if RIM <= x < 30 and y >= h - 14 and mesh_at(x, y):
+                    c = STEEL                  # the strip's mesh ran to y 306; on to the south fence
+                op[x, y] = (*c, 255)
+    # east fence strip below the portal reveal: the same ground under its mesh, and below the bunker's
+    # foot the cap gives way to ground fading to the edge (the cap's end gets its dark line)
+    for y in range(144, h - RIM):
+        for x in range(width - 32, width):
+            if x >= east and y < BUNKER_FOOT:
+                if y >= BUNKER_FOOT - 2:
+                    op[x, y] = op[east, BUNKER_FOOT - 4]
+                continue
+            if x >= east or op[x, y][:3] == SIDE_GREY:
+                c = outside_pixel(x, y, width - 1 - x if x >= east else 99)
+                if x < width - 12 and x >= width - 30 and y >= h - 14 and mesh_at(x, y):
+                    c = STEEL
+                op[x, y] = (*c, 255)
+    # south: a fence along the foot of the yard (rail, mesh, a post every 64 px) over outside ground
+    for y in range(h - RIM, h):
+        for x in range(0, width):
+            if y == h - RIM:
+                c = RAIL
+            elif y == h - RIM + 1:
+                c = POST
+            elif (x - 12) % 64 in (0, 1):
+                c = POST
+            elif mesh_at(x, y):
+                c = STEEL
+            else:
+                c = outside_pixel(x, y, h - 1 - y)
+            op[x, y] = (*c, 255)
+    return img
+
+
 # --- sheets ---------------------------------------------------------------------
 
 def forward_sheet():
@@ -275,7 +377,7 @@ def forward_sheet():
             if y >= 140:
                 c = (112, 108, 100)                    # its foot
             op[x, y] = (*c, 255)
-    return img
+    return open_air_edges(img)
 
 
 def tunnel_sheet():

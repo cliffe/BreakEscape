@@ -15,7 +15,7 @@ const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_esc
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 globalThis.window = {};
 console.log = () => {};
-const { DoorGates, normaliseGate, GUARD_TURN_BACK_MS } =
+const { DoorGates, normaliseGate, GUARD_TURN_BACK_MS, PLAYER_OPEN_MIN_HOLD_MS } =
     await import(dataUrl(readFileSync(join(js, 'systems/door-gates.js'), 'utf8')));
 
 // The gate is at (100, 100), lobby to the south, store to the north (the secured room).
@@ -255,9 +255,9 @@ function cloneBesideSara() {
 
 test('clone window ends on a careful gate with the player near: shuts on that tick', () => {
     const s = cloneBesideSara();
-    s.gates.update(100 + HOLD - 1);
+    s.gates.update(100 + PLAYER_OPEN_MIN_HOLD_MS - 1);
     assert.equal(s.g.open, true, 'held open through the window');
-    s.gates.update(100 + HOLD);
+    s.gates.update(100 + PLAYER_OPEN_MIN_HOLD_MS);
     assert.equal(s.g.open, false, 'shut at once when the window ends');
     assert.equal(s.g.bodyOff, false, 'and solid');
 });
@@ -265,15 +265,15 @@ test('clone window ends on a careful gate with the player near: shuts on that ti
 test('clone window ends with the player in the doorway: stays open, body off until he steps off', () => {
     const s = cloneBesideSara();
     stand(IN_DOORWAY);
-    s.gates.update(100 + HOLD);
-    assert.equal(s.gates.openToPlayer(s.g, 100 + HOLD), false, 'the window is over and the period is careful');
+    s.gates.update(100 + PLAYER_OPEN_MIN_HOLD_MS);
+    assert.equal(s.gates.openToPlayer(s.g, 100 + PLAYER_OPEN_MIN_HOLD_MS), false, 'the window is over and the period is careful');
     assert.equal(s.g.open, true, 'never shut on a player crossing');
     assert.equal(s.g.bodyOff, true, 'the body is not switched on under him');
-    s.gates.update(100 + HOLD + 500);
+    s.gates.update(100 + PLAYER_OPEN_MIN_HOLD_MS + 500);
     assert.equal(s.g.open, true);
     assert.equal(s.g.bodyOff, true);
     stand(NEAR);
-    s.gates.update(100 + HOLD + 600);
+    s.gates.update(100 + PLAYER_OPEN_MIN_HOLD_MS + 600);
     assert.equal(s.g.bodyOff, false, 'on once he has stepped back off');
     assert.equal(s.g.open, false, 'and shut on that tick');
 });
@@ -286,13 +286,13 @@ test('clone window ends with nobody in lastGuards: not careful, the gate lingers
     assert.deepEqual(lastGuards(s.g), [], 'nobody near at the click');
     s.behaviours.gary.currentPath = [{ x: 100, y: 200 }, { x: 100, y: 60 }];
     s.behaviours.gary.pathIndex = 1;
-    s.gates.update(100 + HOLD);
+    s.gates.update(100 + PLAYER_OPEN_MIN_HOLD_MS);
     assert.equal(s.g.open, true, 'not shut at once: the player is not barred');
     assert.equal(s.gates._playerBarred(s.g), false);
-    assert.equal(s.gates.openToPlayer(s.g, 100 + HOLD), true);
+    assert.equal(s.gates.openToPlayer(s.g, 100 + PLAYER_OPEN_MIN_HOLD_MS), true);
     assert.equal(s.g.bodyOff, true);
     s.behaviours.gary.currentPath = [];
-    s.gates.update(100 + HOLD + 100);
+    s.gates.update(100 + PLAYER_OPEN_MIN_HOLD_MS + 100);
     assert.equal(s.g.open, false, 'shuts by the usual rule once nothing holds it');
 });
 

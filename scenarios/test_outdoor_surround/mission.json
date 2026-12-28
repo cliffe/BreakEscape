@@ -1,0 +1,7 @@
+{
+  "display_name": "Outdoor Surround Test",
+  "description": "Technical test for outdoor.surround: painted scenery beyond an outdoor room's open sides, one fixed layer and two parallax layers, beside an ordinary walled room.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

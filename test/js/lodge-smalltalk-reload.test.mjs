@@ -45,7 +45,8 @@ for (const [npc, topics] of Object.entries(SCOPE)) {
             const option = lines.find((l) => /^[*+]/.test(l) && l.endsWith(`-> ${knot}`));
             assert.ok(option, 'hub option exists');
             // Cold/Burned also hides the topic (EH1 cold-talk), so the saved flag may be followed by the cold gate.
-            assert.ok(option.includes(`{not ${flag}}`) || option.includes(`{not ${flag} and `), 'option gate uses the saved flag');
+            // A topic-clue hub (Quayle, B1) puts `not <s>_done() and` first, so the flag may follow it.
+            assert.ok(/[{ ]not /.test(option) && (option.includes(`not ${flag}}`) || option.includes(`not ${flag} and `)), 'option gate uses the saved flag');
             assert.ok(!new RegExp(`\\b(not )?${knot}\\b[^\\]]*\\]`).test(option.split(']')[0]), 'no visit-count gate left in the option');
             // no condition anywhere reads the knot as a visit count
             for (const l of lines) if (/^\s*[+*{]|^\s*~/.test(l) && !l.includes(`-> ${knot}`)) assert.ok(!new RegExp(`[{ (]${knot}[ )}]`).test(l), `visit-count read of ${knot}: ${l}`);
@@ -59,9 +60,6 @@ for (const [npc, topics] of Object.entries(SCOPE)) {
             const body = t.split(`=== ${knot} ===`)[1].split(/\n=== /)[0];
             assert.ok(/se_influence\(5, "talk"\)/.test(body), `${knot} still pays`);
         }
-        // the trick options that needed the hook line read the saved flag, not the visit count
-        if (npc === 'hargreaves') assert.ok(/hargreaves_trick\n?/.test(t) && /lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and/.test(t));
-        if (npc === 'quayle') assert.ok(/lodge_quayle_book_seen and quayle_society_heard and/.test(t));
     });
     test(`${npc}: a reload route fixture exists`, () => {
         assert.ok(existsSync(join(routesDir, `smalltalk_reload_${npc}.json`)));
