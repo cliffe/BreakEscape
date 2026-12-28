@@ -1459,7 +1459,7 @@ export class PasswordMinigame extends MinigameScene {
 
     /** Which list this screen shows ('wifi' | 'signin' | 'password'), or null for no button. */
     capturedScreen() {
-        if (window.gameScenario?.capturedPasswords?.text !== true) return null;
+        if (window.breakEscapeConfig?.capturedPasswords?.text !== true) return null;
         if (this.signIn) return 'signin';
         if (this.join) return 'wifi';
         // A PC that only answers Submit with a line (submitText) checks nothing, so lists nothing;

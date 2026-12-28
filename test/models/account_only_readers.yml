@@ -60,6 +60,14 @@ app/models/break_escape/captured_passwords.rb#captured_passwords_text_possible?:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account
     holder and stays
+app/models/break_escape/captured_passwords.rb#captured_password_rows:
+  action: keep
+  why: lists logins the player holds; a captured login may belong to an account-only
+    account, which must still be listed and named
+app/models/break_escape/captured_passwords.rb#captured_username_owner:
+  action: keep
+  why: finds the account a captured username belongs to; an account-only account has
+    a login and can own it
 app/models/break_escape/captured_passwords.rb#hidden_capture_values:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account

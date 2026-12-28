@@ -302,6 +302,8 @@
       <% end %>
       <% if _awareness.present? %>awareness: <%= raw json_escape(_awareness.to_json) %>,<% end %>
       uiTheme: '<%= ui_theme %>',
+      // Which screens draw the Captured passwords button ({ text, pin }); null when this mission can never give a password
+      capturedPasswords: <%= raw json_escape(@captured_passwords.to_json) %>,
       // Set when a host game shell launched this mission (BreakEscape.configuration.shell_links)
       shellMenuUrl: <%= raw json_escape((@shell_links || {})[:menu_url].to_json) %>,
       shellReturnUrl: <%= raw json_escape((@shell_links || {})[:return_url].to_json) %>,

@@ -156,7 +156,7 @@ const settle = () => new Promise((r) => setTimeout(r, 30));
 let joins;
 async function openJoin(answer, { flag = false } = {}) {
     joins = [];
-    window.gameScenario = flag ? { capturedPasswords: { text: true, pin: false } } : undefined;
+    window.breakEscapeConfig = { gameId: 1, capturedPasswords: flag ? { text: true, pin: false } : null };
     globalThis.__wifiAnswer = typeof answer === 'function' ? answer : async () => answer;
     document.body.innerHTML = '<div id="mg"></div>';
     window.stateSync = undefined;

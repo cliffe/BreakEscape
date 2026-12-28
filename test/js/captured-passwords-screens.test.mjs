@@ -69,7 +69,7 @@ function build(kind, { flag = true, rows = [], start = true, params = {} } = {})
         return { secrets: {}, wifiKeys: [] };
     };
     document.body.innerHTML = '<div id="mg"></div>';
-    window.gameScenario = flag === null ? undefined : { capturedPasswords: { text: flag, pin: false } };
+    window.breakEscapeConfig = { gameId: 1, capturedPasswords: flag === null ? null : { text: flag, pin: false } };
     window.stateSync = undefined;
     window.ApiClient = undefined;
     window.MinigameFramework = { currentMinigame: null, endMinigame: (s, r) => ended.push([s, r]) };
@@ -156,7 +156,7 @@ test('monitor lock: the panel covers the monitor screen; a post-it-only PC has n
     button.click();
     assert.ok(q('.pc-monitor-screen > .captured-pw-panel'));
     document.body.innerHTML = '<div id="mg"></div>';
-    window.gameScenario = { capturedPasswords: { text: true } };
+    window.breakEscapeConfig = { gameId: 1, capturedPasswords: { text: true } };
     const mg = new PasswordMinigame(document.getElementById('mg'), { ...SCREENS.monitor(), submitText: 'Nothing happens.' });
     mg.init();
     assert.equal(q('.captured-pw-host'), null, 'submitText: nothing is checked, so nothing listed');

@@ -44,7 +44,7 @@ const key = (node, k) => node.dispatchEvent(new window.KeyboardEvent('keydown', 
 
 async function open({ flag = true, ...params } = {}) {
     document.body.innerHTML = '<div id="c"></div>';
-    window.gameScenario = flag ? { capturedPasswords: { pin: true, text: true } } : { capturedPasswords: { text: true } };
+    window.breakEscapeConfig = { gameId: 1, capturedPasswords: flag ? { pin: true, text: true } : { text: true } };
     sent.length = 0;
     asked.length = 0;
     const pin = new PinMinigame(document.getElementById('c'), {
@@ -169,7 +169,7 @@ test('a lockout closes the list and turns the button off', async () => {
 
 test('closing the pad before the module arrives leaves no button', async () => {
     document.body.innerHTML = '<div id="c"></div>';
-    window.gameScenario = { capturedPasswords: { pin: true } };
+    window.breakEscapeConfig = { gameId: 1, capturedPasswords: { pin: true } };
     const pin = new PinMinigame(document.getElementById('c'), { type: 'object', lockable: { scenarioData: { id: 'safe' } } });
     pin.init();
     pin.cleanup();

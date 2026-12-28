@@ -325,17 +325,66 @@ module BreakEscape
 
     # ---- a child of a closed gated container (Rule C), every caller and every exit ----
 
-    test 'validate_unlock has one caller in app and lib, and it passes the resolved target' do
+    test 'validate_unlock is called by the controller and the captured passwords probe only, with the resolved target' do
       callers = Dir[File.expand_path('../../../{app,lib}/**/*.rb', __dir__)].flat_map do |f|
         File.readlines(f).each_with_index.filter_map do |line, i|
           "#{File.basename(f)}:#{i + 1}" if line.match?(/\bvalidate_unlock\(/) && !line.match?(/def validate_unlock|#/)
         end
       end
       # the two lines of one call (a ternary), wherever the controller puts them
-      assert_equal %w[games_controller.rb games_controller.rb], callers.map { |c| c.split(':').first }
-      assert_equal 1, callers.map { |c| c.split(':').last.to_i }.each_cons(2).count { |a, b| b == a + 1 }
+      # captured_passwords.rb only works out the AVAILABLE badge with it; it opens nothing
+      assert_equal %w[captured_passwords.rb games_controller.rb games_controller.rb], callers.map { |c| c.split(':').first }.sort
+      lines = callers.filter_map { |c| c.split(':').last.to_i if c.start_with?('games_controller.rb:') }
+      assert_equal 1, lines.each_cons(2).count { |a, b| b == a + 1 }
+      assert_includes File.read(File.expand_path('../../../app/models/break_escape/captured_passwords.rb', __dir__)),
+                      'resolved ? validate_unlock(target_type, target, v, method, resolved: resolved) :'
       assert_includes File.read(File.expand_path('../../../app/controllers/break_escape/games_controller.rb', __dir__)),
                       'resolved: resolved)'
+    end
+
+    # The Captured passwords AVAILABLE badge is the other caller: it must not confirm a lock out of sight
+    def badge_scenario
+      code = '8264'
+      safe = lambda do |id, extra = {}|
+        { 'type' => 'safe', 'id' => id, 'name' => id, 'locked' => true, 'lockType' => 'pin', 'requires' => code,
+          'contents' => [] }.merge(extra)
+      end
+      room = ->(objects, extra = {}) { { 'type' => 'room_office', 'connections' => {}, 'objects' => objects }.merge(extra) }
+      card = { 'type' => 'notes', 'id' => 'card', 'name' => 'Card', 'readable' => true, 'takeable' => false,
+               'text' => "Code: #{code}" }
+      gated = safe.call('gated', 'secondStep' => { 'kind' => 'push', 'owner' => 'amy' },
+                                 'contents' => [safe.call('gated_child')])
+      { 'startRoom' => 'hall',
+        'rooms' => {
+          'hall' => room.call([card, safe.call('near', 'codeFoundIn' => ['card']), gated],
+                              'connections' => { 'north' => 'mid' }, 'npcs' => [{ 'id' => 'amy' }]),
+          'mid' => room.call([safe.call('mid_safe')], 'connections' => { 'south' => 'hall', 'north' => 'open_back' },
+                             'locked' => true, 'lockType' => 'pin', 'requires' => code),
+          'open_back' => room.call([safe.call('back_safe')], 'connections' => { 'south' => 'mid', 'north' => 'far' }),
+          'far' => room.call([], 'connections' => { 'south' => 'open_back' }, 'locked' => true, 'lockType' => 'pin',
+                                 'requires' => code)
+        } }
+    end
+
+    test 'the captured passwords badge never says available for a lock out of sight, and writes nothing' do
+      build_step_game(badge_scenario, 'wifiCardsSeen' => ['card'])
+      ask = lambda do |target, type|
+        get "/break_escape/games/#{@game.id}/captured_passwords",
+            params: { screen: 'pin', target: target, type: type, hints: 1 }
+        assert_response :success
+        response.parsed_body['available']
+      end
+      assert_equal true, ask.call('near', 'object')
+      assert_equal true, ask.call('mid', 'door'), 'a door seen from a reached room'
+      before = BreakEscape::Game.find(@game.id)
+      { 'gated_child' => 'object', 'mid_safe' => 'object', 'back_safe' => 'object', 'far' => 'door' }.each do |target, type|
+        assert_equal false, ask.call(target, type), target
+      end
+      after = BreakEscape::Game.find(@game.id)
+      assert_equal before.player_state, after.player_state
+      assert_equal before.updated_at, after.updated_at
+      assert_empty unlocked_objects
+      assert_equal ['hall'], game_state['unlockedRooms']
     end
 
     test 'a child of the closed PC is refused by id, by name and by every generated id, and no answer holds its contents' do

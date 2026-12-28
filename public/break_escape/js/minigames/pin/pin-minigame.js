@@ -264,7 +264,7 @@ export class PinMinigame extends MinigameScene {
 
         // The row for the Captured passwords button, held from the first draw so the keys don't move when it
         // arrives. A mission where no PIN can be found gets no row at all.
-        if (window.gameScenario?.capturedPasswords?.pin === true) {
+        if (window.breakEscapeConfig?.capturedPasswords?.pin === true) {
             this.capturedRowElement = document.createElement('div');
             this.capturedRowElement.className = 'pin-minigame-captured-row';
             interfaceContainer.appendChild(this.capturedRowElement);

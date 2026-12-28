@@ -27,10 +27,13 @@ module BreakEscape
     MAX_ROWS = 200
     PIN_PATTERN = /\A\d+\z/.freeze
 
-    # The bootstrap's capturedPasswords block ({ 'text' => bool, 'pin' => bool }), or nil when the
-    # mission can never give a password, so a mission that declares nothing gets no button and an
-    # unchanged bootstrap. Names no value. `pin` only for a PIN lock with codeFoundIn (BE0 call D1).
-    def captured_passwords_for_bootstrap
+    # The page config's capturedPasswords block ({ 'text' => bool, 'pin' => bool },
+    # games/show.html.erb), or nil when the mission can never give a password, so a mission that
+    # declares nothing gets no button. Not part of the scenario answer. Names no value. `pin` only
+    # for a PIN lock with codeFoundIn (BE0 call D1).
+    def captured_passwords_flags
+      return nil unless scenario_data.is_a?(Hash)
+
       pin = found_pin_codes_possible?
       text = pin || captured_passwords_text_possible?
       text || pin ? { 'text' => text, 'pin' => pin } : nil
@@ -273,6 +276,8 @@ module BreakEscape
       if target_type == 'door'
         room = room_data(target)
         return false unless room.is_a?(Hash) && room['locked'] && !room_unlocked?(target) && room['lockType'] == screen
+        # A door is seen from the room on one side of it (tighter than /unlock)
+        return false unless neighbour_room_ids(target).any? { |id| room_reached_durably?(id) }
 
         return captured_values_open?('door', target, screen, values, nil)
       end
@@ -286,12 +291,24 @@ module BreakEscape
       # does not ask this without a second step): the badge never confirms a lock out of sight
       scope = login_scope_of(target)
       return false if scope && !path_unlocked?(scope[:path])
+      return false if captured_lock_room_unreached?(target)
       if resolved && (behind_closed_step?(resolved[:path]) || !carried_step_reachable?(resolved[:object], resolved[:path]) ||
                       step_room_unreached?(resolved[:object], resolved[:path]))
         return false
       end
 
       captured_values_open?('object', target, screen, values, resolved)
+    end
+
+    # True when the lock is authored in a room the player has not reached, locked or not (tighter
+    # than object_room_unreached?, which lets through an unlocked room behind a locked one), and
+    # neither it nor a container above it has been carried out of there.
+    def captured_lock_room_unreached?(target)
+      info = login_scope_of(target)
+      return false unless info && info[:room_id].present?
+      return false if room_reached_durably?(info[:room_id])
+
+      (Array(info[:path]) + [info[:object]]).none? { |o| object_held_or_dropped_in_reach?(o) }
     end
 
     # validate_unlock per listed value, with its info lines quietened: a probe is not an attempt,

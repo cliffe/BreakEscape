@@ -7,7 +7,7 @@
  *   const captured = mountCapturedPasswordsButton(host, options);
  *
  *   Returns null, and draws nothing, when the mission's bootstrap flag says this kind of screen can
- *   never hold anything (window.gameScenario.capturedPasswords: { text, pin }). Every use of the
+ *   never hold anything (window.breakEscapeConfig.capturedPasswords: { text, pin }). Every use of the
  *   handle must allow for null. The button is appended to `host`, the row the screen reserves for it.
  *
  *   options:
@@ -72,8 +72,8 @@ export const FAILED_TEXT = 'Couldn\'t load your captured passwords. Close and tr
 let panelSerial = 0;
 
 /** Whether this mission can ever put something in the list on this kind of screen. */
-export function capturedPasswordsEnabled(screen, scenario = globalThis.window?.gameScenario) {
-    const flags = scenario?.capturedPasswords;
+export function capturedPasswordsEnabled(screen, config = globalThis.window?.breakEscapeConfig) {
+    const flags = config?.capturedPasswords;
     return (screen === 'pin' ? flags?.pin : flags?.text) === true;
 }
 

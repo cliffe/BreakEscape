@@ -268,6 +268,9 @@ module BreakEscape
 
       @shell_links = shell_links_for(@game)
 
+      # Captured passwords button: which screens draw it (page config, names no value)
+      @captured_passwords = @game.captured_passwords_flags
+
       # The resume screen's save list: this player's saves for this mission only, numbered by
       # creation order, with no player_state or scenario_data loaded (Game::SaveList). Hacktivity has
       # no resume screen, so there it is only the count (hasSiblings).
@@ -467,11 +470,6 @@ module BreakEscape
         # only then does the page ask GET /capture_secrets after a find to badge the capture log.
         wifi_keyed = @game.wifi_keyed_for_bootstrap
         filtered['wifiKeyed'] = wifi_keyed if wifi_keyed
-
-        # Captured passwords button (CapturedPasswords): which screens draw it, names no value.
-        # Only in a mission that can ever give a password, so others keep an unchanged bootstrap.
-        captured_passwords = @game.captured_passwords_for_bootstrap
-        filtered['capturedPasswords'] = captured_passwords if captured_passwords
 
         # Lifted fingerprints (best quality per owner) so the reader still has
         # them after a reload.

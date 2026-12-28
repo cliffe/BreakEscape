@@ -223,18 +223,31 @@ module BreakEscape
       refute_includes response.body, 'codeFoundIn'
     end
 
-    # ---- bootstrap flag --------------------------------------------------------------------
+    # ---- page config flag ------------------------------------------------------------------
 
-    test 'the bootstrap flag: absent for a bare scenario, pin only with a pin codeFoundIn' do
-      get scenario_game_url(build_game(reveal: false, wifi: false, codes: false)), as: :json
-      bare = response.parsed_body
+    def page_flags(game)
+      get scenario_game_url(game), as: :json
+      assert_response :success
+      refute response.parsed_body.key?('capturedPasswords'), 'the scenario answer is unchanged'
+      BreakEscape::PlayerPreference.find_or_create_by!(player: game.player) { |p| p.selected_sprite = 'female_hacker_hood' }
+                                   .update!(selected_sprite: 'female_hacker_hood')
+      get game_url(game)
+      assert_response :success
+      found = response.body.scan(/^\s*capturedPasswords: (.*),$/)
+      assert_equal 1, found.size
+      JSON.parse(found[0][0])
+    end
+
+    test 'the flags are in the page config and never in the scenario answer' do
       # The bare scenario still has an account with a capture route but revealSecret off, no
       # registry, no help desk, no Wi-Fi and no codes: nothing can ever be listed
-      refute bare.key?('capturedPasswords')
-      get scenario_game_url(build_game), as: :json
-      assert_equal({ 'text' => true, 'pin' => true }, response.parsed_body['capturedPasswords'])
-      get scenario_game_url(build_game(codes: false)), as: :json
-      assert_equal({ 'text' => true, 'pin' => false }, response.parsed_body['capturedPasswords'])
+      assert_nil page_flags(build_game(reveal: false, wifi: false, codes: false))
+      assert_equal({ 'text' => true, 'pin' => true }, page_flags(build_game))
+      assert_equal({ 'text' => true, 'pin' => false }, page_flags(build_game(codes: false)))
+    end
+
+    test 'the flags are nil for a game with no scenario data' do
+      assert_nil BreakEscape::Game.new(scenario_data: nil).captured_passwords_flags
     end
 
     # ---- a pure read -----------------------------------------------------------------------
@@ -519,6 +532,19 @@ module BreakEscape
         refute_includes values(game, screen: 'signin'), AVERY_PW, held.keys.first
         game.destroy!
       end
+    end
+
+    test 'a captured login of an account-only person is listed and names its owner' do
+      data = scenario
+      data['rooms']['office']['npcs'].first['eventMappings'] <<
+        { 'eventPattern' => 'global_variable_changed:backup_planted', 'onceOnly' => true,
+          'addCapture' => { 'targetId' => 'bk', 'kind' => 'credential', 'address' => 'svc.backup' } }
+      held = { 'seCaptures' => { 'bk' => { 'kind' => 'credential', 'address' => 'svc.backup', 'proven' => true } } }
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                          scenario_data: data, player_state: base_state.merge(held))
+      row = ask(game, screen: 'signin')['rows'].find { |r| r['value'] == BACKUP_PW }
+      assert row, 'listed'
+      assert_equal ['captured', 'Nightly jobs'], row.values_at('source', 'owner')
     end
 
     # ---- access ----------------------------------------------------------------------------

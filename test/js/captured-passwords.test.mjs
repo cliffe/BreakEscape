@@ -35,7 +35,7 @@ const key = (node, k, extra = {}) => {
 
 async function setup(options = {}, answer = { rows: ROWS }) {
     document.body.innerHTML = '<div id="frame"><div id="row"></div><input id="field"><button id="go">Submit</button></div>';
-    window.gameScenario = { capturedPasswords: { text: true, pin: true } };
+    window.breakEscapeConfig = { gameId: 1, capturedPasswords: { text: true, pin: true } };
     const asked = [];
     const state = { answer };
     const api = { async get(url) { asked.push(url); if (state.answer instanceof Error) throw state.answer; return state.answer; } };
@@ -57,7 +57,7 @@ const hasValue = (text) => ROWS.some((r) => text.includes(r.value));
 test('nothing is drawn or asked when the mission can never hold anything', async () => {
     document.body.innerHTML = '<div id="row"></div>';
     for (const flags of [undefined, {}, { text: false, pin: true }]) {
-        window.gameScenario = { capturedPasswords: flags };
+        window.breakEscapeConfig = { gameId: 1, capturedPasswords: flags };
         assert.equal(mountCapturedPasswordsButton(document.getElementById('row'), { screen: 'wifi', target: 'ap' }), null);
     }
     assert.equal(document.getElementById('row').children.length, 0);
@@ -210,7 +210,7 @@ test('an ignored pick returns to the button, and a disabled button will not open
 
 test('loading, empty and failed states; a list open while loading fills in', async () => {
     document.body.innerHTML = '<div id="row"></div>';
-    window.gameScenario = { capturedPasswords: { text: true } };
+    window.breakEscapeConfig = { gameId: 1, capturedPasswords: { text: true } };
     let answer;
     const slow = { get: () => new Promise((r) => { answer = r; }) };
     const handle = mountCapturedPasswordsButton(document.getElementById('row'), { screen: 'wifi', target: 'ap', deps: { ApiClient: slow, stateSync: null } });
