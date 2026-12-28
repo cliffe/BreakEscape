@@ -213,7 +213,8 @@ export function simulate(sc, opts = {}) {
     const lw = makeLodgeWorld(sc, { walkers, globals, roomsOpen });
     const sys = lw.start(seed);
     const ids = lw.world.npcIds().filter(id => sys.has(id));
-    const per = Object.fromEntries(ids.map(id => [id, { samples: 0, atPost: 0, jobsThisLeave: 0, chain: 0, jobs: 0 }]));
+    const per = Object.fromEntries(ids.map(id => [id, { samples: 0, atPost: 0, jobsThisLeave: 0, chain: 0, jobs: 0,
+        homeRoom: lw.world.npcPos(id)?.roomId, inHomeRoom: 0, rooms: new Set() }]));
     let lastLog = 0;
     const suspects = new Set(opts.suspects || []);
     const onHunger = new Set();
@@ -223,6 +224,9 @@ export function simulate(sc, opts = {}) {
             const st = s.getState(id);
             const w = (per[id].win || (per[id].win = []))[Math.floor(s.clockMs / 600000)] ||= { samples: 0, atPost: 0 };
             per[id].samples++; w.samples++;
+            const room = lw.world.npcPos(id)?.roomId;
+            if (room) per[id].rooms.add(room);
+            if (room && room === per[id].homeRoom) per[id].inHomeRoom++;
             if (st?.atPost && st.mode === 'idle') { per[id].atPost++; w.atPost++; }
         }
         const log = s.getLog();
@@ -265,6 +269,8 @@ export function simulate(sc, opts = {}) {
             minStayS: stays.length ? stays[0] : null,
             medianStayS: stays.length ? stays[Math.floor(stays.length / 2)] : null,
             longestChain: p.chain,
+            inHomeRoomPct: Math.round(100 * p.inHomeRoom / Math.max(1, p.samples)),
+            rooms: [...p.rooms].sort(),
             leaves
         };
     }
