@@ -313,14 +313,14 @@ Sister Doyle: If a doctor changes a dose tonight, it changes on my bit of paper 
 
 Sister Doyle: We're managing.
 
-+ [You shouldn't have to be doing this at all.]
+* [You shouldn't have to be doing this at all.]
     ~ influence += 2
     # influence_increased
     Sister Doyle: No. But there's a woman in bed two, so.
     ~ hub_quiet = true
     -> hub
 
-+ [Understood. Every hour I save you is a real hour.]
+* [Understood. Every hour I save you is a real hour.]
     ~ influence += 1
     # influence_increased
     Sister Doyle: It is. Go and save me some.
@@ -356,12 +356,12 @@ Sister Doyle: IT keep a safe in the emergency store, far end of this ward, east.
     Sister Doyle: It takes a PIN. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.
 }
 
-+ [I'll be as fast as I can.]
+* [I'll be as fast as I can.]
     Sister Doyle: Fast and right.
     ~ hub_quiet = true
     -> hub
 
-+ {showed_empathy} [Thank you, Sister.]
+* {showed_empathy} [Thank you, Sister.]
     ~ influence += 2
     # influence_increased
     Sister Doyle: Go on.

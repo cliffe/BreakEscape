@@ -1,6 +1,6 @@
 ---
 name: npc-dialog-review
-description: Dialogue-quality review of a Break Escape scenario's ink — compiles the ink, runs the validator for the dialogue-facing checks, then applies the writing judgement in README_ink_best_practices.md (attribution, hub structure, player-choice phrasing, and above all whether choices actually matter). Trigger when the user asks for a "dialogue review", "NPC review", "ink review", "conversation critique", or wants to check whether an NPC's choices feel flat / consequential before finalising. Complements scenario-design-review, which owns structure/solvability.
+description: Dialogue-quality review of a Break Escape scenario's ink — compiles the ink, runs the validator for the dialogue-facing checks, then applies the writing judgement in README_ink_best_practices.md (attribution, hub structure, player-choice phrasing, and above all whether choices actually matter). Trigger when the user asks for a "dialogue review", "NPC review", "ink review", "conversation critique", or wants to check whether an NPC's choices feel flat / consequential before finalising. Also runs one named check alone: "review the choices", "once-only choices", "* and +", "sticky choices" or "options that never go away" run only section 2c-ter. Complements scenario-design-review, which owns structure/solvability.
 ---
 
 # Break Escape NPC dialogue review skill
@@ -150,6 +150,33 @@ PY
 ```
 
 The signal that separates a real starved knot from the false positives is whether the knot is genuinely re-entered **within one session** — i.e. it is an NPC entry knot, or a hub, or something an "anything else? / one more thing…" option loops back to. That is what `loopcheck` measures directly.
+
+### 2c-ter. Once or sticky (`*` / `+`): can be run on its own
+
+**Rule (owner, 27 Dec 2026):** review all dialogue so that most choices disappear once selected, with a small number of sticky choices. `README_ink_best_practices.md` §Choice Types has the reasons.
+
+**Run alone** when only this check is asked for: do Step 1 (compile and validate), this section and 2c-bis, and nothing else. Change the marker (`*` or `+`) and, where a menu could empty, add one plain exit. Don't reword lines, move knots or fix other dialogue faults: list those in one line each at the end. An unchanged line keeps its recorded voice.
+
+1. **List the menus.** The validator's `sticky-topic` lint names blocks with more than two sticky choices besides the exit. The lint misses smaller ones, so read every menu, including phone and text threads.
+2. **Give each `+` choice a verdict:**
+
+   | The choice | Marker |
+   |---|---|
+   | a topic, question, joke, reaction or one-off favour | `*` |
+   | the way out of the menu (one, with no condition) | `+` |
+   | can fail, be refused or be put off, and is needed | `+`, or `+ {not done}` so it goes once it has worked |
+   | repeats something the player must be able to look up, and it is NOT in the notes | `+` |
+   | the same, and it IS in the notes | `*` |
+   | sets progress that might not have landed | `+ {not <the global>}` |
+   | hint or help menu | `+` for the way in; `*` for each hint, unless the hint changes with progress |
+   | "Go back", "Something else" inside a sub-menu | `+` |
+
+3. **A topic that opens a sub-menu** disappears only when nothing inside is left to ask. If the player can back out early, keep it `+` behind a condition on what is still unasked.
+4. **The same question in two places** (a first-meeting menu and the hub, or two moods) needs one shared condition, or it comes back after being answered.
+5. **Check nothing empties:** 2c-bis on every knot touched, with both harnesses, then `tools/run-ink-routes.sh`. Include a second visit with everything asked, a reload, and each mood or stage the character can be in.
+6. **Don't leave a conversation with only "Goodbye" and no reason to be there.** That is fine once everything is asked. If it happens on a first visit, a condition is wrong.
+
+Report a table: knot, choice, old marker, new marker, reason. Give the number of sticky choices before and after for each character.
 
 ### 2d. Choices that matter — the core check (`§Making Choices Matter`)
 
