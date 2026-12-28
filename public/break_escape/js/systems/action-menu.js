@@ -63,6 +63,12 @@ function isInventoryItem(sprite) {
     return typeof sprite.objectId === 'string' && sprite.objectId.startsWith('inventory_');
 }
 
+/** True when the player has this very object in the inventory (strip or bag). */
+function isCarried(sprite) {
+    if (typeof sprite.objectId === 'string' && sprite.objectId.startsWith('inventory_')) return true;
+    return !!(typeof window !== 'undefined' && window.inventory?.items?.includes(sprite));
+}
+
 /**
  * Build the list of actions this object offers right now. Returns
  * [{ label, detail?, onSelect }]. An empty or single-entry list means "no menu":
@@ -77,6 +83,8 @@ export function objectActions(sprite) {
     if (Array.isArray(data.actions)) {
         for (const a of data.actions) {
             if (!a || !a.label) continue;
+            // The default action is the take, and a carried item is already taken
+            if (a.default === true && isCarried(sprite)) continue;
             const list = Array.isArray(a.do) ? a.do : (Array.isArray(a.actions) ? a.actions : []);
             actions.push({
                 label: a.label,

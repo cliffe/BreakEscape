@@ -214,3 +214,19 @@ test('ca20 E2: an authored action with default: true runs the normal interaction
     list[1].onSelect();
     assert.deepEqual(globalThis.window._applied.list, [{ type: 'lock_screen', objectId: 'player_laptop' }]);
 });
+
+test('a carried item never offers its default (Take) action; the same item in the room does', () => {
+    const data = () => ({ type: 'pc', takeable: false, actions: [
+        { label: 'Wi-Fi', do: [{ type: 'open_wifi_panel' }] },
+        { label: 'Take', default: true }
+    ] });
+    const labels = (sprite) => objectActions(sprite).map(a => a.label);
+    const carried = { objectId: 'inventory_laptop', scenarioData: data() };
+    resetWindow({ inventory: { items: [carried] } });
+    assert.deepEqual(labels(carried), ['Wi-Fi']);
+    assert.equal(maybeShowObjectActionMenu(carried), false, 'one action left: no menu, the normal click runs');
+    assert.equal(shown, null);
+    assert.deepEqual(labels({ objectId: 'study_laptop', scenarioData: { ...data(), takeable: true } }), ['Wi-Fi', 'Take']);
+    // takeable: false alone is not carried: a fixed thing's default action stays
+    assert.deepEqual(labels({ objectId: 'study_desk', scenarioData: data() }), ['Wi-Fi', 'Take']);
+});
