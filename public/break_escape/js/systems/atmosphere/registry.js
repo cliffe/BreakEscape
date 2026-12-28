@@ -13,6 +13,11 @@
  * costs nothing in a scenario that answers false.
  *
  * An effect is { label, cheap, build(roomId, cfg, ctx) -> state, update(time, dt, rooms), destroy(roomId, state, ctx) }.
+ * It may also have light(state, api, ctx): lighting.js calls it through stampRoomLight(roomId, api) while it redraws a
+ * room's light map (about 30 Hz), once per effect with an instance in that room, so the effect can brighten the map
+ * (window daylight). `api` is one reused object from lighting.js: soft(x, y, radius, color,
+ * alpha) and image(key, x, y, scaleX, scaleY, color, alpha), world px, ADD. A room with no lighting system never
+ * calls it. hasRoomLight(roomId) says whether any such effect is live there (lighting skips the work when not).
  * `rooms` is a Map(roomId -> { state, ctx }) of the effect's live instances. ctx.track(sprite) and
  * ctx.trackTexture(key) hand objects to the registry, which destroys them with the instance and enforces the
  * 150-sprite room cap, so an effect needs a destroy function only for what it holds elsewhere. ctx.untrack(sprite)
@@ -224,6 +229,8 @@ export function createRegistry(options = {}) {
     const mateScratch = [];
     let building = null;                  // the ctx of the instance being built (counts toward the sprite cap)
     let effectList = [];                  // effects in registration order (no iterator per tick)
+    let lightList = [];                   // effects with a light() hook, for stampRoomLight
+    const lightFailed = new Set();        // `${effectId}:${roomId}` whose light() threw: skipped until rebuilt or a setting changes
     const cfgCache = new Map();           // effect id -> Map(room id -> config or null), for cfgFor's scenario
     let cfgFor = null;
     let frameArg = null;                  // this frame's visibleRooms argument, for the persistent getVisible below
@@ -269,8 +276,10 @@ export function createRegistry(options = {}) {
             build: typeof def.build === 'function' ? def.build : null,
             update: typeof def.update === 'function' ? def.update : null,
             destroy: typeof def.destroy === 'function' ? def.destroy : null,
+            light: typeof def.light === 'function' ? def.light : null,
         });
         effectList = [...effects.values()];
+        lightList = effectList.filter(e => e.light);
         dirty = true;
     }
 
@@ -351,6 +360,7 @@ export function createRegistry(options = {}) {
 
     function build(effect, roomId, cfg) {
         const ctx = makeCtx(effect, roomId, cfg);
+        lightFailed.delete(`${effect.id}:${roomId}`);
         let state;
         building = ctx;
         try {
@@ -390,6 +400,7 @@ export function createRegistry(options = {}) {
     function destroyAll() {
         for (const [effectId, byRoom] of [...instances]) for (const roomId of [...byRoom.keys()]) destroyInstance(effectId, roomId);
         failed.clear();
+        lightFailed.clear();
         lastVisible.clear();
         acc = 0;
     }
@@ -603,6 +614,7 @@ export function createRegistry(options = {}) {
 
     function applyChange() {
         dirty = true;
+        lightFailed.clear();
         const scenario = deps.getScenario();
         if (effectiveLevel() === 'off' || !scenarioOptsIn(scenario)) { stopListening(); destroyAll(); }
         else for (const [effectId, byRoom] of [...instances]) {
@@ -644,8 +656,26 @@ export function createRegistry(options = {}) {
         if (changed) applyChange();
     }
 
+    /** True when an effect with a light() hook has an instance in the room (lighting.js skips the hook when not). */
+    function hasRoomLight(roomId) {
+        for (let i = 0; i < lightList.length; i++) if (instances.get(lightList[i].id)?.has(roomId)) return true;
+        return false;
+    }
+
+    /** Called by lighting.js while it redraws a room's light map: each live effect there adds its light through `api`. */
+    function stampRoomLight(roomId, api) {
+        for (let i = 0; i < lightList.length; i++) {
+            const e = lightList[i];
+            const inst = instances.get(e.id)?.get(roomId);
+            if (!inst) continue;
+            const tag = `${e.id}:${roomId}`;
+            if (lightFailed.size && lightFailed.has(tag)) continue;
+            try { e.light(inst.state, api, inst.ctx); } catch (err) { lightFailed.add(tag); console.warn(`atmosphere: ${e.id} light threw`, err); }
+        }
+    }
+
     return {
-        registerEffect, registerTicker, listEffects, effectOn, effectConfig, effectiveLevel, offInCurrentRoom, setLevel, setOff, applySettings, clearAutoCap,
+        registerEffect, registerTicker, hasRoomLight, stampRoomLight, listEffects, effectOn, effectConfig, effectiveLevel, offInCurrentRoom, setLevel, setOff, applySettings, clearAutoCap,
         update, activeCount, spriteCount, visibleRoomIds, governor,
         /** Called after the level, the off list or the governor changes (Settings redraws its note). */
         onChange(fn) { deps.onChange = fn; },

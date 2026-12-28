@@ -164,14 +164,14 @@ test('keyboard: Enter asks first, Escape backs out, Open it opens one row; the r
         const opened = rows.find((r) => r.suspect === 'grace');
         assert.match(opened.text, /Time\s*Mon 22:25/);
         assert.match(opened.text, /Door\s*Slipway gate/);
-        assert.match(opened.text, /Found: Grace was down at the slipway\. Added to your casebook\.$/);
+        assert.match(opened.text, /Where Grace was: down at the slipway\. Added to your casebook\.$/);
         for (const r of rows.filter((x) => x.suspect !== 'grace')) {
             assert.equal(r.button, false, `${r.suspect}: nothing left to press`);
             if (r.suspect === 'dara') assert.equal(r.text, 'Dara Okafor Already known');
             else assert.match(r.text, /Sealed$/);
         }
         assert.equal(await page.textContent('[data-ops-log="pick-intro"]'), "You opened Grace's entry. The others stay sealed.");
-        assert.equal(await page.textContent('[data-ops-log="live"]'), 'Found: Grace was down at the slipway. Added to your casebook.');
+        assert.equal(await page.textContent('[data-ops-log="live"]'), 'Where Grace was: down at the slipway. Added to your casebook.');
         assert.equal(await page.evaluate(() => document.activeElement.closest('[data-suspect]')?.getAttribute('data-suspect')), 'grace', 'focus stays on the opened row');
         assert.deepEqual(await targetsOk(page), [], tag);
         await shot(page, `logpick-3-opened-${tag}`);

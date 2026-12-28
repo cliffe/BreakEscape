@@ -196,16 +196,16 @@ test('an account captured and then reset shows the reset password, not the dead 
     assert.equal(signins[0].use, entry.password);
     assert.ok(signins[0].kinds.includes('reset'));
     const tiles = mergeKeyboardTiles({ picker: 'accounts', tiles: [{ username: entry.account.username, displayName: 'Vera' }], keyring: [captured, entry] });
-    assert.equal(tiles[0].keyPassword, entry.password, 'the later reset wins on the tile');
+    assert.ok(!JSON.stringify(tiles).includes(entry.password), 'no password on the tile');
 });
 
-test('the sign-in tile carries the Reset tag and fills the new password', () => {
+test('the sign-in tile carries the Reset tag and no password', () => {
     const entry = reset();
     assert.equal(keyringTagKind(entry), 'reset');
     const tiles = mergeKeyboardTiles({ picker: 'accounts', tiles: [{ username: entry.account.username, displayName: 'Vera' }], keyring: [entry] });
     assert.equal(tiles.length, 1);
     assert.deepEqual(tiles[0].kinds, ['reset']);
-    assert.equal(tiles[0].keyPassword, entry.password);
+    assert.ok(!JSON.stringify(tiles).includes(entry.password));
     assert.deepEqual(tiles[0].found, []);
     assert.deepEqual(text.tileFullNames(tiles[0].kinds), ['Reset password']);
     assert.deepEqual(text.tileTagLabels(tiles[0].kinds), ['Reset']);

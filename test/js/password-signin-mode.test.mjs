@@ -424,7 +424,7 @@ test('K0: one merged row; the PC tiles and the captured sign-ins, each tagged; o
     assert.equal(messageText(), 'Choose an account.');
     tiles[0].click();
     assert.equal(mg.signInState.selected, 'lfox');
-    assert.equal(q('#password-field').value, 'Ledger-Lena-9', 'the captured tile fills its served password');
+    assert.equal(q('#password-field').value, '', 'the captured tile fills nothing (Captured passwords lists it)');
     assert.equal(visible(q('#signin-username-row')), false);
     assert.equal(JSON.stringify(mg.getTestState()).includes('Ledger-Lena-9'), false, 'the test state carries no password');
 });
@@ -560,7 +560,8 @@ test('R1 M1: a failed /login_accounts, in the exact shape paint() sends, keeps e
     assert.equal(mg.getTestState().signIn.remotePicker, null, 'no picker is assumed from a failure');
     assert.equal(visible(q('#signin-form')), false, 'the tiles come first, not an empty Other user form');
     q('.signin-tile[data-username="lfox"]').click();
-    assert.equal(q('#password-field').value, 'Ledger-Lena-9');
+    assert.equal(mg.signInState.selected, 'lfox');
+    assert.equal(q('#password-field').value, '');
 });
 
 test('R1 M1: with /login_accounts still pending at the cap, the captures are shown, not dropped', () => {
@@ -684,6 +685,8 @@ test('K0: a captured tile signs in with its own username and foothold; a refusal
     assert.equal(messageText(), "That account can't sign in on HB-FIN-02.", 'the remote not-permitted line names the host');
     nextResult = { ok: true, session: { username: 'lfox', displayName: 'Lena Fox' } };
     [...document.querySelectorAll('.signin-tile[data-username]')][0].click();  // lfox
+    assert.equal(q('#password-field').value, '', 'nothing filled');
+    q('#password-field').value = 'Ledger-Lena-9';   // the player's pick from Captured passwords
     await mg.submitPassword();
     assert.deepEqual(signIns[1], ['lena_pc', 'lfox', 'Ledger-Lena-9', { foothold: 'jack_comms_port' }]);
 });
@@ -1437,7 +1440,8 @@ test('R2 N2: a late answer that drops the chosen captured account returns to the
     const mg = openRemote();
     mg.setRemoteAccounts(CAP_PENDING());
     q('.signin-tile[data-username="lfox"]').click();
-    assert.equal(q('#password-field').value, 'Ledger-Lena-9');
+    q('#password-field').value = 'Ledger-Lena-9';   // the player's pick from Captured passwords
+    mg.gameData.password = 'Ledger-Lena-9';
     assert.match(q('#signin-selected').textContent, /lfox/);
     answerRemote(mg, { tiles: [{ username: 'ishaw', displayName: 'Ian Shaw' }], captured: CAP_PENDING().captured });
     assert.deepEqual(dataUsernames(), ['ishaw'], 'Lena is no longer listed');

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRegistry, TICK_MS } from '../../public/break_escape/js/systems/atmosphere/registry.js';
 import {
-    vignetteEffect, bandAt, strengthOf, colorOf, easeStrength, textureSize, sharedVignette,
+    vignetteEffect, bandAt, smoothAlphaAt, styleOf, strengthOf, colorOf, easeStrength, textureSize, sharedVignette,
     DEFAULT_STRENGTH, DEFAULT_COLOR, VIGNETTE_DEPTH, PIXEL,
 } from '../../public/break_escape/js/systems/atmosphere/vignette.js';
 import { LIGHT_DEPTH } from '../../public/break_escape/js/utils/constants.js';
@@ -183,4 +183,28 @@ test('reduced keeps the vignette (it is cheap); the player can switch it off alo
     assert.equal(reg.roomsOf('vignette').length, 0);
     assert.ok(log.images.every(i => i.destroyed));
     assert.equal(TICK_MS > 0, true);
+});
+
+test('style smooth: one continuous ramp (many alpha levels, no checkerboard), repainted when the room style changes', () => {
+    assert.equal(styleOf({ style: 'smooth' }), 'smooth');
+    assert.equal(styleOf({ style: 'odd' }), 'dither');
+    assert.equal(smoothAlphaAt(160, 120, 320, 240), 0);
+    assert.ok(smoothAlphaAt(0, 0, 320, 240) > 0.99);
+    const scenario = { atmosphere: { vignette: true }, rooms: { b: { lighting: { atmosphere: { vignette: { style: 'smooth' } } } } } };
+    const { reg, log, w } = world({ scenario });
+    tick(reg, 2);
+    const levels = (img) => new Set(Array.from({ length: img.width * img.height }, (_, i) => img.data[i * 4 + 3])).size;
+    assert.equal(levels(log.paints[0]), 4);   // dither: four alpha values only
+    goto(w, 'b');
+    tick(reg, 2);
+    assert.equal(log.paints.length, 2);
+    const p = log.paints[1];
+    assert.ok(levels(p) > 40);
+    // Neighbouring pixels on one row never differ by a dither jump
+    const row = 60;
+    let worst = 0;
+    for (let x = 1; x < p.width; x++) worst = Math.max(worst, Math.abs(p.data[(row * p.width + x) * 4 + 3] - p.data[(row * p.width + x - 1) * 4 + 3]));
+    assert.ok(worst < 12, `step ${worst}`);
+    tick(reg, 2);
+    assert.equal(log.paints.length, 2);   // no repaint while the style holds
 });

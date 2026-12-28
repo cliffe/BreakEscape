@@ -1,0 +1,342 @@
+{
+  "scenario_id": "test_room_effects",
+  "scenario_name": "Room Effects Test",
+  "scenario_brief": "Technical test for four room effects. Pale room (west of the staff room): daylight from a blind window on a pale wooden floor, partly over the rug and under a chair. Staff room (day): soft daylight under the three blinds and steam over the kettle, hot water boiler and coffee station. Night office: a dim room where the lit screen tints the face of the person at the desk and of anyone who walks past in front of it (sit on the chair facing the desk to see it on a seated player); click the desk lamp to switch it on or off (globalVars.lamp_on), globalVars.screen_off turns the screen off and globalVars.lights_on brings the room lights up. Cold lobby: people and you breathe out a faint puff now and then, also when you sit on the chair. Open Settings, Display, to switch the effects or the level. Lit floor shadows (style lit): in the pale room the lights come on as you walk in, with furniture under every tube (leave, wait 8 seconds and come back to see it again); the shadow office, west of the pale room, has one ceiling tube with a desk and a person under it and a second desk and person off to the side; in the night office the lamp stands on the left desk and the small desk on the right is out of its reach; in the cold lobby a floor lamp stands at the top right beside a bin. All doors are open.",
+  "endGoal": "Reach the cold lobby.",
+  "version": "1.0",
+  "startRoom": "staff_room",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "atmosphere": {
+    "windowLight": { "night": "globalVars.night === true" }
+  },
+
+  "player": {
+    "id": "player",
+    "displayName": "Agent 0x00",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {
+    "night": false,
+    "kettles_on": true,
+    "lamp_on": false,
+    "lamp_was_on": false,
+    "screen_off": false,
+    "lights_on": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Look at the room effects",
+      "description": "Walk from the staff room through the night office to the cold lobby.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_cold_lobby", "title": "Reach the cold lobby", "type": "enter_room", "targetRoom": "cold_lobby", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "staff_room": {
+      "type": "room_uni_staff",
+      "door_sign": "Staff room (day: window light and steam)",
+      "lighting": {
+        "mode": "on",
+        "atmosphere": {
+          "windowLight": { "strength": 0.45, "blinds": true },
+          "steam": { "when": "globalVars.kettles_on === true" }
+        }
+      },
+      "connections": { "east": "night_office", "west": "pale_room" },
+      "npcs": [],
+      "objects": []
+    },
+    "pale_room": {
+      "type": "room_m01_conference",
+      "door_sign": "Pale room (window light, lit shadows, motion lights)",
+      "lighting": {
+        "mode": "motion",
+        "offAfter": 8,
+        "atmosphere": {
+          "windowLight": { "blinds": true },
+          "dropShadows": { "style": "lit" }
+        }
+      },
+      "connections": { "east": "staff_room", "west": "shadow_office" },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "window",
+          "id": "pale_window",
+          "name": "Window",
+          "sprite": "window_blinds1",
+          "position": { "x": 7.375, "y": 0.5 },
+          "takeable": false,
+          "interactable": false,
+          "observations": "A window with the blinds half down."
+        },
+        {
+          "type": "table",
+          "id": "pale_desk_west",
+          "name": "Desk",
+          "sprite": "smalldesk2",
+          "position": { "x": 1.7, "y": 2.3 },
+          "observations": "A small desk under the north-west ceiling tube.",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "id": "pale_desk_east",
+          "name": "Desk",
+          "sprite": "smalldesk2",
+          "position": { "x": 7.5, "y": 2.3 },
+          "observations": "A small desk under the north-east ceiling tube.",
+          "tableItems": []
+        }
+      ]
+    },
+    "shadow_office": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Shadow office (one ceiling tube)",
+      "lighting": {
+        "mode": "on",
+        "atmosphere": { "dropShadows": { "style": "lit" } }
+      },
+      "connections": { "east": "pale_room" },
+      "npcs": [
+        {
+          "id": "under_panel_person",
+          "displayName": "Person Under The Light",
+          "npcType": "person",
+          "position": { "x": 1.6, "y": 3.7 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": { "facePlayer": false }
+        },
+        {
+          "id": "off_panel_person",
+          "displayName": "Person To One Side",
+          "npcType": "person",
+          "position": { "x": 1.7, "y": 5.4 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": { "facePlayer": false }
+        }
+      ],
+      "objects": [
+        {
+          "type": "table",
+          "id": "under_panel_desk",
+          "name": "Desk",
+          "sprite": "smalldesk2",
+          "position": { "x": 2.0, "y": 2.72 },
+          "observations": "A desk directly under the ceiling tube.",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "id": "off_panel_desk",
+          "name": "Desk",
+          "sprite": "smalldesk2",
+          "position": { "x": 3.0, "y": 4.2 },
+          "observations": "The same desk, well to one side of the ceiling tube.",
+          "tableItems": []
+        }
+      ]
+    },
+    "night_office": {
+      "type": "room_zds_office",
+      "door_sign": "Night office (screen light on faces)",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#4a5060",
+        "emitters": {
+          "office-misc-lamp4": [
+            { "condition": "globalVars.lamp_on === true", "intensity": 0.9 },
+            { "intensity": 0 }
+          ],
+          "pc8": [
+            { "condition": "globalVars.screen_off === true", "intensity": 0 }
+          ]
+        },
+        "variants": [
+          { "condition": "globalVars.lights_on === true", "ambient": "#c4cad8" }
+        ],
+        "atmosphere": {
+          "windowLight": { "night": true },
+          "screenLight": { "reach": 3 },
+          "dropShadows": { "style": "lit" }
+        }
+      },
+      "connections": { "west": "staff_room", "east": "cold_lobby" },
+      "npcs": [
+        {
+          "id": "desk_worker",
+          "displayName": "Night Analyst",
+          "npcType": "person",
+          "position": { "x": 1.8, "y": 3.3 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": { "facePlayer": false }
+        },
+        {
+          "id": "screen_passer",
+          "displayName": "Night Guard",
+          "npcType": "person",
+          "position": { "x": 3.5, "y": 6.8 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": {
+            "patrol": {
+              "enabled": true,
+              "speed": 60,
+              "pauseForPlayer": false,
+              "waypoints": [
+                { "x": 3.5, "y": 6.8, "dwellTime": 4000 },
+                { "x": 8, "y": 6.8, "dwellTime": 4000 },
+                { "x": 2, "y": 6.8, "dwellTime": 0 }
+              ],
+              "waypointMode": "sequential",
+              "loop": true
+            }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "hospital_chair_north",
+          "id": "screen_chair",
+          "name": "Chair",
+          "sprite": "hospital_chair_north",
+          "position": { "x": 2.0, "y": 5.72 },
+          "takeable": false,
+          "observations": "A chair facing the lit screen."
+        },
+        {
+          "type": "table",
+          "name": "Desk",
+          "observations": "The analyst's desk.",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Desk",
+          "observations": "A small desk with a lamp on it.",
+          "tableItems": [
+            {
+              "type": "office-misc-lamp4",
+              "id": "night_desk_lamp",
+              "name": "Desk lamp",
+              "x": 3,
+              "y": -9,
+              "takeable": false,
+              "observations": "A desk lamp. Click it to switch it on or off.",
+              "triggerOnInteract": [
+                { "type": "set_global", "key": "lamp_was_on", "value": false },
+                { "type": "set_global", "key": "lamp_was_on", "value": true, "condition": "globalVars.lamp_on === true" },
+                { "type": "set_global", "key": "lamp_on", "value": true, "condition": "!globalVars.lamp_was_on" },
+                { "type": "set_global", "key": "lamp_on", "value": false, "condition": "globalVars.lamp_was_on === true" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "cold_lobby": {
+      "type": "room_reception",
+      "door_sign": "Cold lobby (cold breath)",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#a8b4c8",
+        "atmosphere": { "coldBreath": true, "dropShadows": { "style": "lit" } }
+      },
+      "connections": { "west": "night_office" },
+      "npcs": [
+        {
+          "id": "cold_stander",
+          "displayName": "Shivering Visitor",
+          "npcType": "person",
+          "position": { "x": 3, "y": 5 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }
+        },
+        {
+          "id": "cold_walker",
+          "displayName": "Pacing Courier",
+          "npcType": "person",
+          "position": { "x": 6, "y": 4 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": {
+            "patrol": {
+              "enabled": true,
+              "speed": 70,
+              "pauseForPlayer": false,
+              "waypoints": [
+                { "x": 6, "y": 4, "dwellTime": 2500 },
+                { "x": 6, "y": 7, "dwellTime": 2500 },
+                { "x": 8, "y": 7, "dwellTime": 2500 }
+              ],
+              "waypointMode": "sequential",
+              "loop": true
+            }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "hospital_chair_south",
+          "id": "cold_chair",
+          "name": "Chair",
+          "sprite": "hospital_chair_south",
+          "position": { "x": 4.0, "y": 4.5 },
+          "takeable": false,
+          "observations": "A chair in the cold lobby."
+        },
+        {
+          "type": "lamp-stand1",
+          "id": "cold_floor_lamp",
+          "name": "Floor lamp",
+          "sprite": "lamp-stand1",
+          "position": { "x": 8.0, "y": 2.9 },
+          "takeable": false,
+          "observations": "A floor lamp."
+        },
+        {
+          "type": "bin8",
+          "id": "cold_bin",
+          "name": "Bin",
+          "sprite": "bin8",
+          "position": { "x": 8.6, "y": 4.3 },
+          "takeable": false,
+          "observations": "A bin beside the floor lamp."
+        }
+      ]
+    }
+  }
+}

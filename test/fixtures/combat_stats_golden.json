@@ -6328,6 +6328,14 @@
     "sofia"
    ]
   },
+  "test_captured_passwords": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "avery",
+    "backup"
+   ]
+  },
   "test_casebook": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -9535,6 +9543,18 @@
    "hostile": {},
    "defaultNpcs": [
     "caller"
+   ]
+  },
+  "test_room_effects": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "cold_stander",
+    "cold_walker",
+    "desk_worker",
+    "off_panel_person",
+    "screen_passer",
+    "under_panel_person"
    ]
   },
   "test_room_preload": {

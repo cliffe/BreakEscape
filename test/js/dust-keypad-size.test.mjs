@@ -35,6 +35,6 @@ test('dusting view: headings and tool icons are larger, whole scales', () => {
     assert.match(rule(dustCss, '.dusting-root'), /font-size: 24px/);
     assert.match(rule(dustCss, '.dusting-panel h3'), /font-size: 16px/);
     assert.match(game, /data-slot="\$\{slot\}" data-scale="2"/);
-    assert.match(game, /data-slot="tape-roll" data-scale="2"/);
-    assert.doesNotMatch(game, /data-scale="1"/);
+    assert.match(game, /data-slot="tape-roll" data-scale="1"/);   // one text line beside it: 1x keeps the Lift step on screen at 768
+    assert.equal(game.match(/data-scale="1"/g).length, 1);   // only the tape roll
 });
