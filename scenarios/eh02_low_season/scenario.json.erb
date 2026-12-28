@@ -323,17 +323,12 @@ v_facts = {}
 
 # Story marks (CLUE_PLAN_eh02 section 6): one fixed text per guest, the first string of each pair below. They
 # are plain facts, never cells and never in a profile; holding one opens that guest's "About ... you found" talk.
-v_p_text = {
-  'samira' => ["Samira's tour inbox: one email, from the hotel, offering fifteen free rooms. She said yes within the hour.",
-               "Samira's tour inbox: ordinary tour business. Bookings, menus, a driver's rota."],
-  'rhys' => ["Rhys's phone: every lock, door and fire exit in the hotel, and the guest register on the desk. Nothing of the ballroom.",
-             "Rhys's phone: venue shots. The ballroom, the stairs, the sea view."],
-  'grace' => ["Grace's lab account has no test results in it. All her notes are about who in the hotel drinks the bottled water.",
-              "Grace's lab account holds sample results and nothing else."],
-  'colin' => ["Under the tray of Colin's tackle box: old brass keys for the first-floor rooms, on a hotel ring.",
-              "Under the tray of Colin's tackle box: spare hooks, a reel and a flask."],
-  'lorna' => ["The delivery book: the water is signed for by Lorna. Cash, no order number.",
-              "The delivery book: every water delivery has a head office order number beside Lorna's signature."]
+v_p_line = {
+  'samira' => "Samira's tour inbox: an email from the hotel, offering fifteen free rooms. She said yes within the hour.",
+  'rhys' => "Rhys's phone: every lock, door and fire exit in the hotel, and the guest register on the desk.",
+  'grace' => "Grace's lab account: a few sample results, and pages of notes on who in the hotel drinks the bottled water.",
+  'colin' => "Under the tray of Colin's tackle box: old brass keys for the first-floor rooms, on a hotel ring.",
+  'lorna' => "The delivery book: the water is signed for by Lorna. Cash, no order number."
 }
 # Label only, no text (README "Topic clues"): the label is the toast, and nothing is filed as evidence.
 v_mark_label = { 'samira' => 'Ask Samira about the free rooms', 'rhys' => 'Ask Rhys about his photos',
@@ -344,7 +339,7 @@ v_g.each { |g| v_facts["v_mark_#{g}"] = { 'subject' => "v_#{g}", 'label' => v_ma
 v_mark_note = lambda do |g, name|
   { 'type' => 'notes', 'id' => "p_#{g}", 'name' => name, 'takeable' => true, 'readable' => true, 'addToNotes' => true,
     'revealsFacts' => ["v_mark_#{g}"],
-    'noticeStyle' => 'paper', 'text' => v_p_text[g][0], 'onRead' => { 'setVariable' => { "v_seen_#{g}_p" => true } } }
+    'noticeStyle' => 'paper', 'text' => v_p_line[g],'onRead' => { 'setVariable' => { "v_seen_#{g}_p" => true } } }
 end
 
 v_credit = {
@@ -353,7 +348,7 @@ v_credit = {
     'wronged' => 'Samira Haddad took her party home a day early. She has not booked this coast again.',
     'handed_cultist' => 'Samira Haddad thanked you, then walked her party down to the water.',
     'helped_innocent' => 'Samira Haddad got her coach through before the road flooded, every seat full.',
-    'standing' => 'Samira Haddad led her party onto the pier at high water. They did not come back up.',
+    'standing' => 'Samira Haddad led her party onto the pier at high water.',
     'untouched' => 'Samira Haddad slept through it and caught the morning coach.',
     'errand_open' => 'Samira Haddad went home without the keepsake she asked you about.'
   },
@@ -1301,7 +1296,7 @@ v_objs = {
         { "taskId": "v_reach_promenade", "title": "Go down the back stairs to the promenade", "type": "enter_room", "targetRoom": "promenade", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_take_debrief" } },
         { "taskId": "v_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false }
       ] },
-    { "aimId": "v_verdicts", "title": "Call each guest", "description": "Knock out the cultists. Leave the rest alone.", "status": "active", "order": 3, "scored": false,
+    { "aimId": "v_verdicts", "title": "Judge each guest", "description": "Knock out the cultists. Leave the rest alone.", "status": "active", "order": 3, "scored": false,
       "tasks": <%= JSON.generate(v_g.map { |g| { 'taskId' => "v_call_#{g}", 'title' => v_full[g], 'type' => 'manual', 'status' => 'active' } }) %> },
     { "aimId": "v_all_cultists", "title": "Stop every cultist", "description": "Every cultist knocked out, nobody else.", "status": "active", "order": 4,
       "tasks": [ { "taskId": "v_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },

@@ -164,6 +164,7 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
     { pq_v_colin_revealed:
         -> quest_speech ->
         Colin Thwaite: I'll be singing all the way. Father Dagon likes to hear them coming.
+        Narrator: It's too late to stop them now. They have what they came for.
     }
 - pq_v_colin_refused == "kept":
     Colin Thwaite: Suit yourself.
@@ -185,7 +186,7 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 - else: Colin Thwaite: Ta.
 }
 {
-- v_role_examiner: Colin Thwaite: Have this; it was plugged in behind the guest PC, and it's not mine. #give_item:keylogger:v_reward_logger_colin
+- v_role_examiner: Colin Thwaite: Have this. I found it plugged in downstairs, and it's not mine. #give_item:keylogger:v_reward_logger_colin
 - else: Colin Thwaite: Take these picks; I'm forever locking the keys in the van. #give_item:lockpick:v_reward_pick
 }
 ->->

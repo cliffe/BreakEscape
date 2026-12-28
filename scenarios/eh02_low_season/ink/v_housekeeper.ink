@@ -104,7 +104,7 @@ Housekeeper: Which one?
         Housekeeper: Eighteen's Mr Thwaite. Bait, and he folds his own towels.
     - else:
         ~ hk_18_heard = true
-        Housekeeper: Eighteen's Mr Thwaite. Same room for twenty years. Smells of bait, and he folds his own towels.
+        Housekeeper: Eighteen's Mr Thwaite. Smells of bait, and he folds his own towels.
     }
     -> hub
 + [The staff room. #kind:ask]

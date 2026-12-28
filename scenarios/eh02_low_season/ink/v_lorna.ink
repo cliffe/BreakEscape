@@ -62,7 +62,12 @@ VAR pq_v_colin_wronged = false
 { lorna_met or lorna_done(): -> hub }
 ~ lorna_met = true
 { pq_v_lorna_lost and not lorna_lost_seen: -> after_lost -> }
-Lorna Petrie: Evening. You're in twelve, off the landing. The door's open.
+{
+- pq_v_lorna_lost:
+    Lorna Petrie: You're in twelve, off the landing. The door's open.
+- else:
+    Lorna Petrie: Evening. You're in twelve, off the landing. The door's open.
+}
 Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeeper has the master key. #set_global:v_lorna_bolt_told:true
 ~ v_lorna_bolt_told = true
 + [Thanks. Quiet tonight? #kind:ask]
@@ -173,6 +178,7 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
     { pq_v_lorna_revealed:
         -> quest_speech ->
         Lorna Petrie: The town has owed the reef for years. Tonight this hotel pays.
+        Narrator: It's too late to stop them now. They have what they came for.
     }
 - pq_v_lorna_refused == "kept":
     Lorna Petrie: Fine, I'll wait.

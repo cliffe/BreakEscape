@@ -22,7 +22,7 @@ Background[assets/backgrounds/rooms/eh_lodge_foyer.png]
 Narrator[none]: I met you in the hotel lobby.
 Handler: You made it. Good. Nobody else wanted this one.
 Handler: Five people are staying or working here. At least one is a cultist, and tonight they mean to give the guests to the sea.
-Handler: Work out who it is. Tonight, you're the visitor.
+Handler: Work out who it is. Tonight you're a guest here, like them.
 // THE KEY: the three profile texts from the brief, said once, here only. The phone Handler sends the player to the
 // casebook instead of repeating them. If the profiles change, change these three lines.
 Handler: Anyone with a pale-gold pendant is a cultist.

@@ -68,9 +68,11 @@ VAR pq_v_lorna_wronged = false
 // After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
 {back == 0:
     {
+    - pq_v_samira_lost:
+        Samira Haddad: That's close enough. What do you want?
     - pq_v_samira_handed:
         Samira Haddad: Oh, hello! I still can't believe you found it.
-    - pq_v_samira_wants != "" and not pq_v_samira_lost:
+    - pq_v_samira_wants != "":
         Samira Haddad: Any luck finding it?
     - else:
         Samira Haddad: Oh, you're back, love.
@@ -119,7 +121,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
     -> quest_give
 * [{tc_mark_v_samira: About the free-rooms email|About something you found} #kind:show #needs:tc_mark_v_samira]
     -> mark_talk
-* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Did the hotel email you anything before you came? #kind:ask]
+* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could you check your email for tomorrow's coach times? #kind:ask]
     -> check_mail
 * [You run a tour? Here, this time of year? #kind:ask]
     -> job
@@ -145,7 +147,7 @@ Samira Haddad: Coach tours, mostly retired folk who like a sea view and a set lu
 // Kits: she signs in on the lounge guest PC, so the keylogger on its lead catches what she types.
 === check_mail ===
 ~ v_samira_mail_captured = true
-Samira Haddad: Let me look; no, only the coach firm moaning about fuel.
+Samira Haddad: Let me look; only the coach firm moaning about fuel.
 -> hub
 
 // The story mark (phishing). True whatever her role.
@@ -223,7 +225,8 @@ Samira Haddad: A coach passenger left this gadget behind; it logs typing, appare
 === found_out_lines ===
 ~ samira_found_done = true
 Samira Haddad: At two o'clock I knock on every door, and they follow me down to the water.
-Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fourteen.#delivery: calm, pleasant #exit_conversation
+Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fourteen.#delivery: calm, pleasant
+Narrator: It's too late to stop them now. They have what they came for. #exit_conversation
 -> END
 
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
@@ -257,7 +260,7 @@ Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but
 // ROUGH_EH02 11.5: her speech once she is put down as a cultist (lore plan 6.1).
 === caught_speech ===
 Samira Haddad: Fine. I brought a whole coachload here, and nobody at home will come looking for them.
-Samira Haddad: They've drunk the water at every meal since Tuesday.
+Samira Haddad: They've drunk the water at every meal since we got here.
 ->->
 
 // Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with (lore plan 6.1).

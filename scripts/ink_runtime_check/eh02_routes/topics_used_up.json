@@ -3,7 +3,7 @@
   {"note":"samira"},
   {"talk":"samira","picks":[]},
   {"set":{"v_samira_mail_bugged":true}},
-  {"talk":"samira","picks":["run a tour","email you anything"]},
+  {"talk":"samira","picks":["run a tour","check your email"]},
   {"choiceCount":4},
   {"offered":["Ask about","Anything I can find","About something you found","leave you to it"]},
   {"notOffered":["run a tour"]},

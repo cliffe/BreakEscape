@@ -65,9 +65,11 @@ VAR pq_v_lorna_wronged = false
 // After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
 {back == 0:
     {
+    - pq_v_rhys_lost:
+        Rhys Morgan: Keep back, mind. What's up?
     - pq_v_rhys_handed:
         Rhys Morgan: There you are; I still owe you one.
-    - pq_v_rhys_wants != "" and not pq_v_rhys_lost:
+    - pq_v_rhys_wants != "":
         Rhys Morgan: Any joy finding it?
     - else:
         Rhys Morgan: Back again; grab a chair, they're all free.
@@ -209,7 +211,8 @@ Rhys Morgan: This locker key was left in my room, and it's no use to me. #give_i
 === found_out_lines ===
 ~ rhys_found_done = true
 Rhys Morgan: Tonight they come up out of the water, and the fire doors will be open for them.
-Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact #exit_conversation
+Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact
+Narrator: It's too late to stop them now. They have what they came for. #exit_conversation
 -> END
 
 // Opened by his own npc_ko mapping, 5 s after he goes down (once the server has settled the fight).

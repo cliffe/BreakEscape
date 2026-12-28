@@ -69,9 +69,11 @@ VAR pq_v_lorna_wronged = false
 // After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
 {back == 0:
     {
+    - pq_v_grace_lost:
+        Grace Adeyemi: Stay where you are. What do you want?
     - pq_v_grace_handed:
         Grace Adeyemi: Hello; it's safely packed, thank you.
-    - pq_v_grace_wants != "" and not pq_v_grace_lost:
+    - pq_v_grace_wants != "":
         Grace Adeyemi: Any luck?
     - else:
         Grace Adeyemi: Can I help?
@@ -217,7 +219,8 @@ Grace Adeyemi: Not now; I'll take it in a little while.
 === found_out_lines ===
 ~ grace_found_done = true
 Grace Adeyemi: The samples are for show. I came to make sure everyone in this hotel drinks the water.
-Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind #exit_conversation
+Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind
+Narrator: It's too late to stop them now. They have what they came for. #exit_conversation
 -> END
 
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).

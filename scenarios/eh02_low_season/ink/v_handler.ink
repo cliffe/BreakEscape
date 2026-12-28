@@ -59,7 +59,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 + {v_on_promenade and not v_debrief_go and not hx_debrief_warned} [I'm ready for the debrief. #kind:say] -> debrief_warning
 + {v_on_promenade and not v_debrief_go and hx_debrief_warned} [Run the debrief. #kind:say] -> run_debrief
 // The evidence hints sit behind one choice, so the menu stays at six or fewer. Always offered before the last
-// bell: its "where do I start" and casebook choices never run out.
+// bell: its "where do I start" choice never runs out.
 + {not pq_last_bell and not pq_finale} [I'm stuck. #kind:ask] -> evidence
 + {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I find things for the guests? #kind:ask] -> favour_hint
 + {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
@@ -72,7 +72,7 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 // A stitch of hub, so a reopen goes back through the hub.
 = evidence
 What are you stuck on?
-+ [Who counts as a cultist again? #kind:ask] -> key_again
+* [Who counts as a cultist again? #kind:ask] -> key_again
 + [Where do I start? #kind:ask] -> start_hint
 + {hx_door_n < 2} [How do I find out where they were last night? #kind:ask] -> door_hint
 + {hx_carry_n < 2} [How do I see what they carry? #kind:ask] -> carry_hint
@@ -92,7 +92,7 @@ All right. Lights out. This is where the evening ends.
 
 // The key is spoken once, in the opening (v_handler_here.ink). Here he only says where it is written.
 === key_again ===
-It's in your casebook, and in the brief. I'm not reading it out twice.
+Open your casebook. The three rules are at the top.
 -> hub
 
 // Follows the player's progress: posts read (tc_openers), questions asked (tc_asked).
