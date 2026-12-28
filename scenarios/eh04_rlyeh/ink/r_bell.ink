@@ -179,7 +179,7 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
 === errand_done ===
 { pq_bell_helped:
     ~ bell_found_seen = true
-    Dr Marcus Bell: You'll steer by my ranges tonight, and she'll run into the shallows.
+    Dr Marcus Bell: That's all I was waiting for. I'm done calling depths for this ship.
     Dr Marcus Bell: Cthulhu wakes today. I mean to be standing on his steps when he does.
 - else:
     Dr Marcus Bell: Well, back to my soundings.

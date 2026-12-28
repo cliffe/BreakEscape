@@ -217,6 +217,6 @@ Hamid Karimi: I hope someone is watching the water.
 
 // His speech once he is put down as one of them (LORE_LINES_EH04 4.5).
 === caught_speech ===
-Hamid Karimi: Once the Door was open, I'd have shown a light from the bow and shown the ones from the sea where to climb aboard.
+Hamid Karimi: Once the Door was open, I'd have stood at the bow and shown the ones from the sea where to climb aboard.
 Hamid Karimi: I wanted to stand in the city when he wakes. You've kept me from that, nothing more.
 ->->
