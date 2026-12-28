@@ -30,7 +30,7 @@ export const SCENERY = Object.freeze({
         feetBelowPx: 36,      // the feet below the player's y when it has no body (80x80 sprite, body bottom at 76)
         easeMs: 400,
         // Short views (a phone held sideways): the bottom HUD is over a quarter of the view, so the HUD rule would push
-        // his eyes off the top. There the fight moves the item tray out of the centre column (cthulhu-fight-ui.js) and
+        // his eyes off the top. On a short window the fight moves the item tray out of the centre column (cthulhu-fight-ui.js) and
         // the player's feet may go down to shortFeetBottomPx from the bottom edge instead.
         shortViewH: 500,
         shortFeetBottomPx: 40,

@@ -8,9 +8,18 @@
  * #combat-buttons: the same offsets and zoom), and is never under 72 px on screen.
  */
 import { glimpseVisibleBand, glimpseOnScreen } from './glimpse.js';
-import { SCENERY } from './cthulhu-scenery.js';
 
-const SHORT_VIEW_H = SCENERY.framing.shortViewH;
+/**
+ * A short PAGE (a phone held sideways), by the window in CSS px: the tray, the bar, Full ahead and the call-out lay
+ * out by this. Not the game height: a large window draws a scaled canvas with a short game view (2560x1440 is 480).
+ * How he is framed in the picture stays on the game height (cthulhu-scenery.js isShortView).
+ */
+export const SHORT_PAGE_QUERY = '(orientation: landscape) and (max-height: 500px)';
+/** The top row of the HUD (and the phone button): the call-out at the top goes below whichever would cover it. */
+const TOP_ROW = ['.objectives-panel:not(.objectives-sheet)', '#toggle-buttons-container', '#hud-menu-button',
+    '#music-widget-btn-anchor', '#scenario-timer-display', '#doom-bar:not(.doom-bar--rail)', '.phone-access-button'];
+/** CSS px between the top row and the call-out. */
+export const CALLOUT_GAP_PX = 4;
 
 const STYLE_ID = 'cthulhu-fight-style';
 const CSS = `
@@ -21,7 +30,7 @@ const CSS = `
   background: #8c1220; background-clip: padding-box; box-shadow: inset 0 0 0 2px #e0483c; image-rendering: pixelated;
   font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 14px; padding: 0; text-align: center; text-shadow: 2px 2px 0 #2a0408;
   touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; zoom: var(--hud-zoom, 1); }
-@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+@media (min-width: 900px), ${SHORT_PAGE_QUERY} {
   #cthulhu-full-ahead { bottom: max(0px, calc((var(--combat-strip-height, 108px) - var(--fa-size)) / 2 + 8px)); }
 }
 [data-ui-theme] #cthulhu-full-ahead { --combat-strip-height: calc(108px + var(--tray-scrollbar, 0px)); }
@@ -33,7 +42,7 @@ const CSS = `
 body.has-doom-top #cthulhu-callout { top: calc(var(--doom-top-clear, 46px) + 4px); }
 #cthulhu-callout .speaker { color: #e8c86a; margin-right: 8px; }
 #cthulhu-rise-skip { position: fixed; inset: 0; z-index: 1150; background: transparent; }
-/* Short views (a phone held sideways), fight and ending on: the item tray moves out of the player's column. The
+/* Short pages (a phone held sideways), fight and ending on: the item tray moves out of the player's column. The
    portrait group grows (min-width measured in JS) so the slots start right of the player, and the strip ends short of
    Full ahead; a wider tray scrolls as it always does. inventory.js reads the group's width, so the pinned Notepad and
    the row band follow. No shade across the middle: the player walks there. */
@@ -140,10 +149,10 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
     };
 
     /**
-     * Short views: the call-out goes in the column right of the player (from the view's centre + TRAY_CLEAR_PX game px
+     * Short pages: the call-out goes in the column right of the player (from the view's centre + TRAY_CLEAR_PX game px
      * to 8 px from the right edge), just under the waterline and above the bottom HUD (or the screen's bottom while the
      * HUD is faded). Nothing of him is below the waterline, so it never covers his eyes at any height, nor the player
-     * or the wheel. Taller views: at the top, as before.
+     * or the wheel. Taller pages: at the top, below the HUD's top row where that would cover it.
      */
     const placeCallout = () => {
         if (!callout || callout.style.display === 'none') return;
@@ -152,6 +161,7 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         try { line = box ? view?.()?.screenLine?.() : null; } catch (e) { /* none */ }
         if (!box || !Number.isFinite(line)) {
             if (calloutAside) { calloutAside = false; for (const k of ['left', 'top', 'transform', 'maxWidth']) callout.style[k] = ''; }
+            clearTopRow();
             return;
         }
         const win = doc.defaultView;
@@ -167,6 +177,30 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         const want = Math.round(box.r.top + line * box.s + 8);
         const h = callout.getBoundingClientRect?.().height || 0;
         callout.style.top = `${Math.max(Math.round(box.r.top + 8), Math.min(want, Math.round(bottom - h)))}px`;
+    };
+
+    /** Moves the call-out at the top down, clear of the top row's elements as they are on the page now. */
+    const clearTopRow = () => {
+        callout.style.top = '';   // the stylesheet's place first
+        const win = doc.defaultView;
+        const own = win && callout.getBoundingClientRect?.();
+        if (!(own?.height > 0)) return;
+        const row = [];
+        for (const sel of TOP_ROW) {
+            const el = doc.querySelector(sel);
+            const r = el?.getBoundingClientRect();
+            if (!r || !(r.width > 0 && r.height > 0) || r.top > win.innerHeight / 2) continue;
+            const cs = win.getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+            if (r.left < own.right && r.right > own.left) row.push(r);
+        }
+        let top = own.top;
+        for (;;) {   // each pass moves it further down, so it ends
+            const hit = row.filter(r => r.top < top + own.height && r.bottom > top);
+            if (!hit.length) break;
+            top = Math.max(...hit.map(r => r.bottom)) + CALLOUT_GAP_PX;
+        }
+        if (top > own.top) callout.style.top = `${Math.ceil(top)}px`;
     };
 
     const hideCallout = () => {
@@ -210,8 +244,13 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         return { viewH, hudPx };
     };
 
-    /** A short view: the tray and the call-out make room for him (SCENERY.framing.shortViewH). */
-    const short = () => { if (!scene) return false; const h = viewMetrics(scene).viewH; return h > 0 && h < SHORT_VIEW_H; };
+    /** A short page: the tray and the call-out make room for him (SHORT_PAGE_QUERY). */
+    const short = () => {
+        const win = doc?.defaultView;
+        if (!scene || !win) return false;
+        try { if (win.matchMedia) return !!win.matchMedia(SHORT_PAGE_QUERY).matches; } catch (e) { /* by size */ }
+        return win.innerHeight <= 500 && win.innerWidth > win.innerHeight;
+    };
     /** The canvas on screen and CSS px per game px, or null. */
     const canvasBox = () => {
         try {
@@ -252,7 +291,7 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         const zoom = doc.documentElement?.style?.getPropertyValue('--hud-zoom') || '';
         return box ? `${r(box.r.left)},${r(box.r.width)},${r(box.s * 1000)}|${zoom}|${own}` : `none|${zoom}|${own}`;
     };
-    /** Moves the item tray out of the player's column while on (short views only); off puts it back. */
+    /** Moves the item tray out of the player's column while on (short pages only); off puts it back. */
     const trayAside = (want) => {
         if (!doc?.body) return;
         const on = !!want && short();
