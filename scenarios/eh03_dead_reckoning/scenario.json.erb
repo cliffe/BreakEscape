@@ -994,7 +994,23 @@ end
                   'condition' => "data.reason && data.reason.includes('wrong_') && globalVars.lap_joan_laptop_warned !== true", 'onceOnly' => true,
                   'setGlobal' => { 'lap_joan_laptop_warned' => true },
                   'sendTimedMessage' => { 'delay' => 500, 'message' => "That technique doesn't fit Joan's laptop. It doesn't lock anyone out, so try another card.",
-                                          'overMinigame' => true, 'urgent' => true } }.to_json %>
+                                          'overMinigame' => true, 'urgent' => true } }.to_json %>,
+<%# Off Course (CS16), appended last (check_mapping_index_drift). The bar's first appearance (doom_shown fires once and not on a
+    reload), then one text per mark (doom_threshold:<id>, once per crossing). The plan's "fighting it since the quay" line is
+    left out: the captain's ink never says it. The klaxon sounds only in the four forward rooms. %>
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 0, "message": "See the new bar? That's how far off course we are." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Questions, break-ins, gunshots and fights all push us further." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "If it fills, the rite starts early, ready or not." } },
+            { "eventPattern": "doom_threshold:haze", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Weather's turning. Go easy on the noise." } },
+            { "eventPattern": "doom_threshold:fog", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Fog's down on the open deck. Keep a lamp in view if you go out." } },
+            { "eventPattern": "doom_threshold:lost", "onceOnly": true,
+              "actions": [ { "type": "play_sound", "sound": "klaxon", "volume": 0.3, "times": 2, "gapMs": 900, "inRooms": ["bridge", "captain_cabin", "radio_room", "mess"] } ],
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "The captain says we're well off our line now. Keep the noise down, or the rite starts early." } },
+<%# The evening starts when the quay chat closes, by its last line or by the X (every close emits conversation_closed).
+    Until s_evening_started is true the Off Course bar stays hidden (doom.showWhen). Kept last in the list. %>
+            { "eventPattern": "conversation_closed:handler_quay", "onceOnly": true, "setGlobal": { "s_evening_started": true } }
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
