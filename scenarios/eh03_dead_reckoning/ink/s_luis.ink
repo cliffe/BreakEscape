@@ -1,19 +1,20 @@
 // Luis Ferreira: cook, in the mess. Warm, and thinks in meals.
 // Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
-// Quest: the ninth tray, covered, from the end of the galley counter (item ninth_tray; steps luis_p, luis_r).
+// Quest: a relic from the deal (pq_luis_wants, set by #quest_ask:luis). His thank-you is his pass card, for every role.
 // Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
 
-// Server and engine globals
-VAR pq_luis_taken = false
+// Relic quest: the clue id he asks for. The engine sets pq_luis_ready while the player holds it.
+VAR pq_luis_wants = ""
+VAR pq_luis_ready = false
 VAR pq_luis_handed = false
+
+// Server and engine globals
 VAR pq_luis_revealed = false
 VAR pq_luis_helped = false
 VAR pq_luis_lost = false
 VAR pq_finale = false
 VAR pq_luis_beaten = false
 VAR pq_luis_wronged = false
-VAR pq_luis_ready = false
-VAR pq_luis_early = false
 VAR pq_luis_refused = ""
 // Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
 VAR s_luis_fought = false
@@ -75,13 +76,6 @@ VAR luis_lost_seen = false
 ~ luis_met = true
 { luis_fought(): -> hub }
 Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
-{ pq_luis_early or pq_luis_ready:
-    Luis Ferreira: Ah, you've got the ninth tray. I was about to come looking for it. #set_global:pq_luis_taken:true
-    ~ pq_luis_taken = true
-    -> hub
-}
-Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from the end of the counter, covered. #set_global:pq_luis_taken:true
-~ pq_luis_taken = true
 -> hub
 
 === hub ===
@@ -94,7 +88,7 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 ~ back = 0
 { pq_luis_beaten and not luis_beaten_seen: -> after_beaten }
 { pq_luis_wronged and not luis_wronged_seen: -> after_wronged }
-{ pq_luis_helped and not luis_found_seen: -> errand_done }
+{ pq_luis_helped and not luis_found_seen: -> reveal -> }
 {
 - luis_done():
     {
@@ -116,11 +110,137 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 }
 -> topics
 
-// Short menu (LISTS_RULE): the errand slot first, then the job, then one choice each for the marks and the rumours.
+// Short menu (LISTS_RULE): the relic slot first (ask, then one hand-in per relic once held), then the job,
+// then one choice each for the marks and the rumours.
+// Hand-in: one tap. The engine's popup is the only warning; #quest:luis sits on the spoken look line.
+// The thanks and the tool are the same whatever his role; then the reveal, or his own small confession.
 = topics
-+ {not luis_done() and not luis_fought() and not pq_finale and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray. #kind:show] -> give
-+ {not luis_done() and not luis_fought() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray. #kind:show] -> early
-+ {not luis_done() and not luis_fought() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed? #kind:help] -> reminder
++ {not luis_done() and not luis_fought() and not pq_finale and pq_luis_wants == "" and not pq_luis_handed} [Anything I can find for you? #kind:help]
+    Luis Ferreira: Since you ask, my friend. #quest_ask:luis
+    {
+    - pq_luis_wants == "key_bells": Luis Ferreira: My friend, I would love the bell from a drowned chapel, if you find it.
+    - pq_luis_wants == "key_towns": Luis Ferreira: If you find the map of the drowned villages, please bring it to me.
+    - pq_luis_wants == "int_diving": Luis Ferreira: I would be so glad of the old brass diving helmet, my friend.
+    - pq_luis_wants == "int_finds": Luis Ferreira: Please, if you see the clay pot off the seabed, bring it to me.
+    - pq_luis_wants == "int_songs": Luis Ferreira: My friend, I would love the old concertina if it turns up.
+    - pq_luis_wants == "int_bottles": Luis Ferreira: If the ship in a bottle turns up, I would love to have it.
+    - pq_luis_wants == "int_lighthouses": Luis Ferreira: I would be grateful for the brass lamp from an old lighthouse, my friend.
+    - pq_luis_wants == "int_charts": Luis Ferreira: Please bring me the old chart of the approaches, if you find it.
+    - else: Luis Ferreira: Nothing comes to mind. Ask me again later.
+    }
+    -> topics
++ {pq_luis_ready && pq_luis_wants == "key_bells" && not luis_done() && not luis_fought() && not pq_finale} [Here's the bell from a drowned chapel. #kind:show]
+    Luis Ferreira: You found it, my friend? #quest:luis
+    {pq_luis_handed:
+        Luis Ferreira: The chapel bell, thank you, my friend!
+        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        {pq_luis_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
+    - else:
+        Luis Ferreira: No matter, my friend, it stays with you.
+    }
+    -> topics
++ {pq_luis_ready && pq_luis_wants == "key_towns" && not luis_done() && not luis_fought() && not pq_finale} [Here's the map of the drowned villages. #kind:show]
+    Luis Ferreira: You found it, my friend? #quest:luis
+    {pq_luis_handed:
+        Luis Ferreira: My friend, thank you for the village map.
+        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        {pq_luis_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
+    - else:
+        Luis Ferreira: No matter, my friend, it stays with you.
+    }
+    -> topics
++ {pq_luis_ready && pq_luis_wants == "int_diving" && not luis_done() && not luis_fought() && not pq_finale} [Here's the old brass diving helmet. #kind:show]
+    Luis Ferreira: You found it, my friend? #quest:luis
+    {pq_luis_handed:
+        Luis Ferreira: The diving helmet, thank you, my friend!
+        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        {pq_luis_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
+    - else:
+        Luis Ferreira: No matter, my friend, it stays with you.
+    }
+    -> topics
++ {pq_luis_ready && pq_luis_wants == "int_finds" && not luis_done() && not luis_fought() && not pq_finale} [Here's the clay pot off the seabed. #kind:show]
+    Luis Ferreira: You found it, my friend? #quest:luis
+    {pq_luis_handed:
+        Luis Ferreira: My friend, thank you for the seabed pot.
+        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        {pq_luis_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
+    - else:
+        Luis Ferreira: No matter, my friend, it stays with you.
+    }
+    -> topics
++ {pq_luis_ready && pq_luis_wants == "int_songs" && not luis_done() && not luis_fought() && not pq_finale} [Here's the old concertina. #kind:show]
+    Luis Ferreira: You found it, my friend? #quest:luis
+    {pq_luis_handed:
+        Luis Ferreira: The concertina, thank you, my friend!
+        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        {pq_luis_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
+    - else:
+        Luis Ferreira: No matter, my friend, it stays with you.
+    }
+    -> topics
++ {pq_luis_ready && pq_luis_wants == "int_bottles" && not luis_done() && not luis_fought() && not pq_finale} [Here's the ship in a bottle. #kind:show]
+    Luis Ferreira: You found it, my friend? #quest:luis
+    {pq_luis_handed:
+        Luis Ferreira: My friend, thank you for the ship in a bottle.
+        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        {pq_luis_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
+    - else:
+        Luis Ferreira: No matter, my friend, it stays with you.
+    }
+    -> topics
++ {pq_luis_ready && pq_luis_wants == "int_lighthouses" && not luis_done() && not luis_fought() && not pq_finale} [Here's the brass lamp from an old lighthouse. #kind:show]
+    Luis Ferreira: You found it, my friend? #quest:luis
+    {pq_luis_handed:
+        Luis Ferreira: The lighthouse lamp, thank you, my friend!
+        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        {pq_luis_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
+    - else:
+        Luis Ferreira: No matter, my friend, it stays with you.
+    }
+    -> topics
++ {pq_luis_ready && pq_luis_wants == "int_charts" && not luis_done() && not luis_fought() && not pq_finale} [Here's the old chart of the approaches. #kind:show]
+    Luis Ferreira: You found it, my friend? #quest:luis
+    {pq_luis_handed:
+        Luis Ferreira: My friend, thank you for the old chart.
+        Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
+        {pq_luis_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
+    - else:
+        Luis Ferreira: No matter, my friend, it stays with you.
+    }
+    -> topics
 * {not luis_done() and not luis_job_heard} [What's it like cooking at sea? #kind:ask] -> job
 + {not luis_done() and luis_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
 + {not luis_done() and luis_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
@@ -153,6 +273,19 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 * {luis_rumour_beatrix_open()} [What do you make of Beatrix? #kind:ask] -> rumour_beatrix
 * {luis_rumour_conor_open()} [What's Conor like? #kind:ask] -> rumour_conor
 + [That's all I wanted to ask. #kind:say] -> topics
+
+// The reveal after a hand-in that gives him away (a tunnel; no choices).
+= reveal
+~ luis_found_seen = true
+Luis Ferreira: The hold's mine again at night, and nobody counts my trays.
+Luis Ferreira: The ones who climb up out of the sea are hungry. I feed them, and I keep a door open for them.
+Luis Ferreira: Soon there'll be more of them aboard than of us.
+->->
+
+// Not one of them: his small confession after the hand-in (the credits' helped_innocent line follows it).
+= confess
+Luis Ferreira: There's a stowaway lad in the paint locker. Nobody goes hungry on my ship, so don't tell the captain.
+->->
 
 === job ===
 ~ luis_job_heard = true
@@ -221,53 +354,6 @@ Luis Ferreira: Conor eats standing up. It's bad for him.
 }
 -> hub.rumours
 
-=== reminder ===
-Luis Ferreira: The ninth tray. End of the counter, and keep it covered.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You keep hold of it for now. You haven't finished checking up on Luis.
--> hub
-
-=== give ===
-Narrator: You hold out the covered tray. #quest:luis
-{ pq_luis_refused == "kept":
-    Luis Ferreira: Fine. Come and find me in the galley if you change your mind.
-    -> hub.topics
-}
-{ pq_luis_refused == "accused":
-    ~ luis_lost_seen = true
-    Luis Ferreira: Not after that. I don't want anything from you.
-    -> hub.topics
-}
-{ pq_luis_refused != "":
-    -> refused
-}
-{ pq_luis_beaten:
-    -> after_beaten
-}
-{ pq_luis_helped:
-    -> errand_done
-}
-{ pq_luis_handed:
-    Luis Ferreira: Thank you. There's a stowaway lad in the paint locker. Nobody goes hungry on my ship, so don't tell the captain.
-    -> hub.topics
-}
--> refused
-
-=== errand_done ===
-~ luis_found_seen = true
-Luis Ferreira: Thank you. The hold's mine again at night, and nobody counts my trays.
-Luis Ferreira: The ones who climb up out of the sea are hungry. I feed them, and I keep a door open for them.
-Luis Ferreira: Soon there'll be more of them aboard than of us.
--> hub.topics
-
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
--> hub.topics
-
 === after_beaten ===
 ~ luis_beaten_seen = true
 -> caught_speech ->
@@ -322,7 +408,7 @@ Luis Ferreira: They've eaten well on this ship. They'll be strong when they come
 // Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
 === helped_bow ===
 ~ back = 0
-Luis Ferreira: Thanks for the tray. There's coffee in the mess for anyone still up.
+Luis Ferreira: Thank you again for finding that, my friend. There's coffee in the mess for anyone still up.
 + [Leave him. #kind:leave]
     #exit_conversation
     -> helped_bow

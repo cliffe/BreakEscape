@@ -142,7 +142,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         - else:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
         }
-        {pq_conor_revealed: -> reveal ->}
+        {pq_conor_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
     - else:
         Conor Devlin: Ah, hang on to it, no bother.
     }
@@ -156,7 +160,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         - else:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
         }
-        {pq_conor_revealed: -> reveal ->}
+        {pq_conor_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
     - else:
         Conor Devlin: Ah, hang on to it, no bother.
     }
@@ -170,7 +178,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         - else:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
         }
-        {pq_conor_revealed: -> reveal ->}
+        {pq_conor_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
     - else:
         Conor Devlin: Ah, hang on to it, no bother.
     }
@@ -184,7 +196,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         - else:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
         }
-        {pq_conor_revealed: -> reveal ->}
+        {pq_conor_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
     - else:
         Conor Devlin: Ah, hang on to it, no bother.
     }
@@ -198,7 +214,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         - else:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
         }
-        {pq_conor_revealed: -> reveal ->}
+        {pq_conor_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
     - else:
         Conor Devlin: Ah, hang on to it, no bother.
     }
@@ -212,7 +232,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         - else:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
         }
-        {pq_conor_revealed: -> reveal ->}
+        {pq_conor_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
     - else:
         Conor Devlin: Ah, hang on to it, no bother.
     }
@@ -226,7 +250,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         - else:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
         }
-        {pq_conor_revealed: -> reveal ->}
+        {pq_conor_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
     - else:
         Conor Devlin: Ah, hang on to it, no bother.
     }
@@ -240,7 +268,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         - else:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:fingerprint_kit:gift_prints
         }
-        {pq_conor_revealed: -> reveal ->}
+        {pq_conor_revealed:
+            -> reveal ->
+        - else:
+            -> confess ->
+        }
     - else:
         Conor Devlin: Ah, hang on to it, no bother.
     }
@@ -284,6 +316,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
 Conor Devlin: The crew Wi-Fi runs straight into the autopilot, and I was the only one who knew.
 Conor Devlin: We'll be over the spot on time, whatever the captain orders.
 Conor Devlin: Enjoy the free Wi-Fi.
+->->
+
+// Not one of them: his small confession after the hand-in (the credits' helped_innocent line follows it).
+= confess
+Conor Devlin: All right, the Wi-Fi's mine and the prices are a scandal. I'll halve them. That's the whole crime.
 ->->
 
 === job ===
