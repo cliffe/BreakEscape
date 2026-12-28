@@ -1211,15 +1211,6 @@
           "itemsHeld": [
             { "type": "technique_card", "id": "card_cover_story", "name": "Technique: Cover story", "technique_card": "cover_story", "sprite": "aes_hivis_hook1", "takeable": true, "observations": "A vest and a reason get you a long way. Ask who sent them, and ring to check." },
             {
-              "type": "notes",
-              "id": "lodge_hatch_printout", "noticeStyle": "paper",
-              "name": "Forum printout from Delphine's catalogues",
-              "takeable": true,
-              "readable": true,
-              "giveRequires": { "holding": "lodge_cloak_ticket" },
-              "text": "A page from the forum's book swap, printed out and tucked among Delphine Oduya's sale catalogues. Prices, mostly, and a short wanted list."
-            },
-            {
               "type": "keycard",
               "id": "lodge_spare_card_gwen",
               "name": "Spare staff card",
@@ -2812,15 +2803,6 @@
             },
             { "type": "technique_card", "id": "card_guessable", "name": "Technique: Guessable passwords", "technique_card": "guessable_passwords", "sprite": "technique_icon_password", "takeable": true, "observations": "People pick passwords from their own lives. Use words nobody could learn by chatting to you." },
             { "type": "technique_card", "id": "card_authority", "name": "Technique: Borrowed authority", "technique_card": "borrowed_authority", "sprite": "id_badge", "takeable": true, "observations": "\"The manager asked me to\" gets things done without question. Find out from them directly before you act." },
-            {
-              "type": "notes",
-              "id": "lodge_kwame_menon_card",
-              "name": "Kwame's card on Ravi Menon",
-              "takeable": true,
-              "readable": true,
-              "giveRequires": { "holding": "lodge_bar_tab_slip" },
-              "text": "R. Menon. Coffee, black. Pays on the night, tips in coins."
-            },
             {
               "type": "clipboard",
               "id": "lodge_lv_quayle_3",
@@ -6500,15 +6482,14 @@ CREDITS
     ],
     "characters": {
       "ded_l_barman": {
-        "_why": "L3 press beat (L2_R1 M2): each push costs 20; wary at the first, refuses at the second, reports at the third (T1). The kind word gives 20 back once",
+        "_why": "Card trick on Ravi: a failed push costs 20 (wary), a granted one 10; refuses at -40. The kind word gives 20 back once. No reports band: nothing could reach it once the press went",
         "influence": { "global": "ded_l_barman_influence", "min": -100, "max": 100, "start": 0 },
         "thresholds": [
           { "id": "wary", "at": -20, "effects": [ { "type": "setGlobal", "global": "ded_l_barman_wary", "value": true, "clearOnRearm": true } ] },
-          { "id": "refuses", "at": -40, "effects": [ { "type": "endConversation" } ] },
-          { "id": "reports", "at": -60, "effects": [ { "type": "setGlobal", "global": "ded_l_barman_reported", "value": true } ] }
+          { "id": "refuses", "at": -40, "effects": [ { "type": "endConversation" } ] }
         ],
         "channels": { "person": "ded_l_barman" },
-        "syncedVars": ["ded_l_barman_wary", "ded_l_barman_reported", "ded_l_barman_questions", "ded_l_barman_kind_given", "barman_trick_done", "barman_trick_won"]
+        "syncedVars": ["ded_l_barman_wary", "ded_l_barman_kind_given", "barman_trick_done", "barman_trick_won"]
       },
       "ded_l_quayle": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6574,7 +6555,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_steward_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_steward_influence", "ded_l_steward_cold", "ded_l_steward_burned", "ded_l_steward_recovered", "ded_l_steward_cascade_heard", "ded_l_steward_caught_n", "ded_l_steward_caught_at", "ded_l_steward_witness_refused", "ded_l_steward_wary", "steward_trick_done", "steward_trick_won", "lodge_gwen_push_due"]
+        "syncedVars": ["ded_l_steward_influence", "ded_l_steward_cold", "ded_l_steward_burned", "ded_l_steward_recovered", "ded_l_steward_cascade_heard", "ded_l_steward_caught_n", "ded_l_steward_caught_at", "ded_l_steward_wary", "steward_trick_done", "steward_trick_won", "lodge_gwen_push_due"]
       },
       "ded_l_secretary": {
         "_why": "Slice E (mistakes cost information): one influence number, four stages (plan 4.1); ink and route data arrive in F1-F3",
@@ -6585,7 +6566,7 @@ CREDITS
           { "id": "cold", "at": -40, "icon": "refuses", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_cold", "value": true, "clearOnRearm": true } ] },
           { "id": "burned", "at": -60, "icon": "hostile", "effects": [ { "type": "setGlobal", "global": "ded_l_secretary_burned", "value": true }, { "type": "cascade" } ] }
         ],
-        "syncedVars": ["ded_l_secretary_influence", "ded_l_secretary_cold", "ded_l_secretary_burned", "ded_l_secretary_recovered", "ded_l_secretary_cascade_heard", "ded_l_secretary_lure", "ded_l_secretary_caught_n", "ded_l_secretary_caught_at", "ded_l_secretary_menon_refused", "ded_l_secretary_oduya_refused", "ded_l_secretary_wary", "lodge_siobhan_clone_done", "lodge_siobhan_push_owed", "lodge_card_copier_held", "lodge_door_log_done", "siobhan_trick_done"]
+        "syncedVars": ["ded_l_secretary_influence", "ded_l_secretary_cold", "ded_l_secretary_burned", "ded_l_secretary_recovered", "ded_l_secretary_cascade_heard", "ded_l_secretary_lure", "ded_l_secretary_caught_n", "ded_l_secretary_caught_at", "ded_l_secretary_wary", "lodge_siobhan_clone_done", "lodge_siobhan_push_owed", "lodge_card_copier_held", "lodge_door_log_done", "siobhan_trick_done"]
       }
     },
     "intelFacts": {
@@ -7417,7 +7398,6 @@ CREDITS
           "lodge_portal_hargreaves": { "texts": {"key_bells": "Collecting stories of bells ringing under the sea, and tonight's was the best one yet.", "key_towns": "Can't stop reading about the villages the sea has taken, so sad and so fascinating.", "int_diving": "First wreck dive of the year, and a conger eel looked out of the hull at me.", "int_songs": "Learned two more of the old coast songs this week, and Biscuit hated every verse.", "int_finds": "Spent all day cataloguing pots raised from the seabed, and loved every minute of it.", "int_bottles": "Finished my ship in a bottle at last, and Biscuit only knocked it over once.", "int_lighthouses": "Out at dawn photographing the old lighthouse on the north point, worth the early start.", "int_charts": "My first old sea chart arrived in the post today, and it's going straight on the wall."} }
         }
       },
-      "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
       "nudge": false,
       "countTip": true,
       "witnesses": ["ded_l_barman"],
@@ -7972,7 +7952,7 @@ CREDITS
     { "room": "lodge_hall", "x": 5.0, "y": 4.5, "whenGlobal": "tide_sleeper_beast_up" }
   ] },
   "doom": {
-    "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
+    "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
     "description": "Knocking out the wrong person, and helping anyone who's in on it, bring the tide in. Helping the honest and beating the guilty push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the harder it goes for you down there.",
     "style": "tide",
@@ -8083,7 +8063,6 @@ CREDITS
         "repeat": 6,
         "reason": "A gunshot carries over the water"
       },
-      "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 },
       "seen_fight": { "amount": 3, "repeat": 3, "reason": "Someone saw you fight or shoot", "toast": false }
     },
     "witness": { "source": "seen_fight", "line": "Someone saw that. Word will get around." },
@@ -8560,7 +8539,6 @@ CREDITS
     "ded_l_steward_cascade_heard": false,
     "ded_l_steward_caught_n": 0,
     "ded_l_steward_caught_at": 0,
-    "ded_l_steward_witness_refused": false,
     "ded_l_secretary_influence": 0,
     "ded_l_secretary_latched": "",
     "ded_l_secretary_cold": false,
@@ -8570,8 +8548,6 @@ CREDITS
     "ded_l_secretary_lure": "",
     "ded_l_secretary_caught_n": 0,
     "ded_l_secretary_caught_at": 0,
-    "ded_l_secretary_menon_refused": false,
-    "ded_l_secretary_oduya_refused": false,
     <% ask_values.each do |k, v| %>
     "<%= k %>": <%= v %>,
     <% end %>
@@ -8585,7 +8561,6 @@ CREDITS
     "lodge_nar_thaw": false,
     "lodge_nar_catch": false,
     "lodge_nar_push_ok": false,
-    "lodge_nar_hs_heard": false,
     "lodge_nar_hs_struck": false,
     "ded_hs_struck": false,
     "lodge_snacks_out": false,
@@ -8613,8 +8588,6 @@ CREDITS
     "ded_l_barman_wary": false,
     "ded_l_barman_influence": 0,
     "ded_l_barman_latched": false,
-    "ded_l_barman_reported": false,
-    "ded_l_barman_questions": 0,
     "ded_l_barman_kind_given": false,
     "eh_briefing_done": false,
     "lodge_evening_started": false,
@@ -9964,22 +9937,6 @@ CREDITS
       ]
     },
     {
-      "id": "t_lodge_word_out",
-      "on": "global_variable_changed:ded_l_barman_reported",
-      "where": {
-        "value": true
-      },
-      "once": true,
-      "condition": "!globalVars.pq_finale",
-      "actions": [
-        { "type": "hint", "title": "Word is out", "message": "Word has got round that you are asking questions." },
-        {
-          "type": "doom_add",
-          "source": "word_out"
-        }
-      ]
-    },
-    {
       "id": "t_lodge_brief_answered",
       "on": "global_variable_changed:eh_briefing_done",
       "where": { "value": true },
@@ -10517,10 +10474,10 @@ CREDITS
       "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. Shut that gate before it remembers how to get up." } ]
     },
     { "id": "t_lodge_cloak_ticket_found", "on": "item_picked_up:checklist", "where": { "itemId": "lodge_cloak_ticket" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_cloak_ticket_found", "value": true } ] },
-    { "id": "t_lodge_hatch_ticket_back", "on": "item_picked_up:notes", "condition": "!globalVars.steward_trick_done", "where": { "itemId": "lodge_hatch_printout" }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_cloak_ticket" } ] },
+    { "id": "t_lodge_gwen_takes_ticket", "on": "global_variable_changed:steward_trick_won", "where": { "value": true }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_cloak_ticket" } ] },
     { "id": "t_lodge_gwen_keeps_ticket", "on": "global_variable_changed:steward_trick_done", "where": { "value": true }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_cloak_ticket" } ] },
     { "id": "t_lodge_bar_tab_slip_found", "on": "item_picked_up:checklist", "where": { "itemId": "lodge_bar_tab_slip" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_bar_tabs_read", "value": true } ] },
-    { "id": "t_lodge_kwame_slip_back", "on": "item_picked_up:notes", "condition": "!globalVars.barman_trick_done", "where": { "itemId": "lodge_kwame_menon_card" }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_bar_tab_slip" } ] },
+    { "id": "t_lodge_kwame_takes_slip", "on": "global_variable_changed:barman_trick_won", "where": { "value": true }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_bar_tab_slip" } ] },
     { "id": "t_lodge_kwame_keeps_slip", "on": "global_variable_changed:barman_trick_done", "where": { "value": true }, "once": true, "actions": [ { "type": "remove_item", "item": "lodge_bar_tab_slip" } ] },
     {
       "id": "t_lodge_kwame_warns_menon",
