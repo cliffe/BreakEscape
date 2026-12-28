@@ -1,9 +1,10 @@
 require 'test_helper'
 
 module BreakEscape
-  # R'lyeh's threat meter, "The Door" (METER_PLAN_eh04_V3 section 7, part 1: B1, B2, B3 and the rite strings of B6):
+  # R'lyeh's threat meter, "The Door" (METER_PLAN_eh04_V3 section 7: B1 to B7):
   # thresholds hold only set_global and open_rite, each s_door_* mark is declared and the lighting marks are read by
   # room variants in gaping, opening, ajar order, no mapping or ink sends a server-only source, and the bands fit.
+  # Part 2: each mark dips, only the top mark speaks, the stamp holds fights, and the closing card stays at five lines.
   # Drives the real eh04_rlyeh scenario. Failures print ids only, never mission text.
   class Eh04MeterTest < ActiveSupport::TestCase
     DIR = File.expand_path('../../../scenarios/eh04_rlyeh', __dir__)
@@ -35,6 +36,99 @@ module BreakEscape
 
     def topic_clues
       data.dig('social', 'deduction', 'topicClues') || flunk('no topicClues')
+    end
+
+    def mark_mappings(mark)
+      npcs.flat_map { |n| Array(n['eventMappings']).select { |m| m['eventPattern'] == "doom_threshold:#{mark}" }.map { |m| [n['id'], m] } }
+    end
+
+    def card_lines
+      entry = data.dig('music', 'events').find { |e| e['closingCard'] } || flunk('no closing card')
+      entry.dig('closingCard', 'lines')
+    end
+
+    # The card's condition grammar: || over && over `globalVars.name ===|!==|>= value`. Anything else fails the test.
+    def holds?(condition, globals)
+      return true if condition.nil?
+
+      condition.split('||').any? do |all|
+        all.split('&&').all? do |term|
+          name, op, raw = term.strip.match(/\AglobalVars\.(\w+) (===|!==|>=) ('\w+'|\d+|true|false)\z/)&.captures
+          flunk('a card condition this test cannot read') unless name
+          want = raw.start_with?("'") ? raw[1..-2] : JSON.parse(raw)
+          have = globals.fetch(name)
+          case op
+          when '===' then have == want
+          when '!==' then have != want
+          else have >= want
+          end
+        end
+      end
+    end
+
+    test 'the full Door global is read by the closing card' do
+      reads = card_lines.select { |l| l['condition'] == 'globalVars.s_door_full === true' }
+      assert_equal 1, reads.size
+    end
+
+    test 'the closing card never holds more than five lines' do
+      grades = data.dig('social', 'deduction', 'accusation', 'grades').to_h { |g| [g['id'], g['max']] }
+      grades['fed'] = 99 # past the altar's limit: no cap on the counts
+      assert_equal %w[best fed full middle], grades.keys.sort
+      grades.each do |grade, max|
+        [0, 1, 2, 3].product([0, 1, 2], [0, 1, 2, 3, 4, 5], [false, true]).each do |wronged, standing, altar, full|
+          # the three counts are the mistakes (capped), so their sum never passes the grade's limit
+          next if wronged + standing + altar > max
+
+          g = { 'rlyeh_grade' => grade, 'r_wronged_n' => wronged, 'r_standing_n' => standing, 'r_altar_n' => altar, 's_door_full' => full }
+          shown = card_lines.count { |l| holds?(l['condition'], g) }
+          assert_operator shown, :<=, 5, "grade #{grade} #{wronged}/#{standing}/#{altar} full=#{full}"
+        end
+      end
+    end
+
+    test 'each mark has its dip, delayed and unconditioned' do
+      levels = MARKS.to_h do |mark|
+        dips = mark_mappings(mark).map(&:last).select { |m| Array(m['actions']).any? { |a| a['type'] == 'lighting_dip' } }
+        assert_equal 1, dips.size, "#{mark} has one dip mapping"
+        assert_equal 600, dips.first['delayMs'], "#{mark} dip delay"
+        refute dips.first.key?('condition'), "#{mark} dip has no condition"
+        [mark, dips.first['actions'].find { |a| a['type'] == 'lighting_dip' }['level']]
+      end
+      assert levels['gaping'] < levels['opening'] && levels['opening'] < levels['ajar'], 'each mark dips deeper'
+      shakes = mark_mappings('gaping').flat_map { |_, m| Array(m['actions']) }.count { |a| a['type'] == 'screen_shake' }
+      assert_equal 1, shakes, 'the shake comes once, at gaping'
+    end
+
+    test 'no bark or text for a lower mark can play once a higher one is crossed' do
+      { 'ajar' => 'opening', 'opening' => 'gaping' }.each do |mark, above|
+        said = mark_mappings(mark).select { |_, m| m['bark'] || m['sendTimedMessage'] }
+        assert said.any?, "nothing is said at #{mark}"
+        said.each do |npc, m|
+          assert_includes m['condition'].to_s.split('&&').map(&:strip), "!globalVars.s_door_#{above}", "#{npc} at #{mark}"
+          refute m['condition'].include?('||'), "#{npc} at #{mark}"
+        end
+      end
+      npcs.each do |n|
+        Array(n['eventMappings']).select { |m| m['bark'] && m['eventPattern'].to_s.start_with?('doom_threshold:') }.each do |m|
+          assert m['barkInRoomOnly'] && m['onceOnly'], "a bark on #{n['id']} is in-room and once"
+        end
+      end
+    end
+
+    test 'the muster stamp holds fights and no row lifts the hold after it' do
+      sets = ->(list, value) { Array(list).any? { |a| a['type'] == 'set_global' && a['key'] == 'r_fight_hold' && a['value'] == value } }
+      stamp = data['triggers'].find { |t| t['id'] == 't_r_muster_done' }
+      assert_equal 'global_variable_changed:pq_finale', stamp['on']
+      assert sets.call(stamp['actions'], true), 't_r_muster_done sets the hold'
+      lifts = npcs.flat_map { |n| Array(n['eventMappings']) }.select { |m| m.dig('setGlobal', 'r_fight_hold') == false }
+      lifts += data['triggers'].select { |t| sets.call(t['actions'], false) }
+      assert_operator lifts.size, :>=, 4
+      lifts.each do |row|
+        row['condition'].to_s.split('||').each do |part|
+          assert_includes part.split('&&').map(&:strip), 'globalVars.pq_finale !== true', "a lift on #{row['eventPattern'] || row['id']}"
+        end
+      end
     end
 
     test 'thresholds sit where the plan puts them and hold only set_global and open_rite' do
