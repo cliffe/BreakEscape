@@ -6652,7 +6652,7 @@ export function createEngineWorld() {
                     // would open for the player for good on her first trip (E-Gate R1 M1).
                     const lockedRoom = p.locked !== false;
                     if (gate || lockedRoom) {
-                        if (!(gate && lockedRoom && this.npcMayUnlock(id, roomId) && this.gateSplits(gateCfg))) continue;
+                        if (!(gate && (lockedRoom || gateCfg?.ownRoom) && this.npcMayUnlock(id, roomId) && this.gateSplits(gateCfg))) continue;
                     }
                     const b = back[p.direction] || [0, 0];
                     const cell = pm.findNearestWalkableWorldCell(wx + b[0] * TILE, wy + b[1] * TILE, 1);
@@ -6717,6 +6717,7 @@ export function createEngineWorld() {
         // requires that string on every known-room gate (a cloner alone is an error there), and the
         // server makes the real split call; this only stops the client planning a trip it would refuse.
         gateSplits(cfg) {
+            if (cfg?.ownRoom === true) return true;   // own room: the guest goes offstage (npc-own-rooms.js), the room never loads
             return typeof cfg?.playerMayPassIf === 'string' && cfg.playerMayPassIf !== '';
         },
         // Does the NPC have scenario permission to unlock `roomId`? True when the record's
@@ -6739,6 +6740,8 @@ export function createEngineWorld() {
         // not yet encountered, so the server denies it) settles 'refused' with why 'open_refused',
         // which _advanceOpenRoom fails the job on.
         unlockRoomForNpc(door, id) {
+            const own = W().npcOwnRooms?.enterFor?.(door, id);
+            if (own) return own;
             const h = { state: 'pending', why: null, seqAtOpen: null, openedAt: null, npcId: id };
             const clock = () => W().npcNeedsSystem?.clockMs ?? 0;
             let timer = null;
