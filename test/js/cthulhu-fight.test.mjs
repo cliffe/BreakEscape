@@ -1342,6 +1342,13 @@ test('lost: under the rise picture the held player is stood at the wheel, once; 
     e.room(ROOM); e.run(LOST_REPLAY + 200);
     assert.deepEqual(e.calls.place, [], 'walked in from another room: never moved');
     assert.deepEqual(e.calls.emit, ['cthulhu_lost'], 'and the lost ram still plays');
+    // A tick before the page knows its room says nothing about where they are: a reload in the room still places them.
+    for (const none of [null, undefined, '']) {
+        const n = lostWorld({ globals: { v_lost_started: true, v_turned: true } });
+        n.room(none); n.fight.tick();
+        n.room(ROOM); n.fight.tick();
+        assert.equal(n.calls.place.length, 1, 'no room name yet: still a reload, stood at the wheel');
+    }
     // The normal fight never moves the player.
     const f = lostWorld({ noLost: true, globals: { v_turned: true } });
     f.fight.tick(); f.run(20000);

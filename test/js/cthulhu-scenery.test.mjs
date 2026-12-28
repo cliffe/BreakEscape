@@ -429,6 +429,16 @@ test('SEA13: the waterline foam is solid uneven streaks 1-2 rows deep on the lin
     assert.ok(covered / 40 >= 0.31, `the line marked at least as much as before (${(covered / 40).toFixed(2)} of it)`);
     assert.ok(hiPx / 40 <= 12, 'the highlight on a few px only');
     assert.ok(lens.size >= 8, 'uneven lengths');
+    // Nothing in the water yet (up 0): a dark, broken line, never the bright tones, with gaps of many sizes (no even row).
+    const [dim, body] = S.SEA_TONES.foam;
+    for (let p = 0; p < 40; p++) {
+        const out = []; let col = 0;
+        S.drawFoam({ fillStyle(c) { col = c; }, fillRect(x, y, w, h) { out.push([x, w, col]); } }, fL, fR, line, p * 320, { up: 0 });
+        assert.ok(out.length > 5 && out.every((r) => r[2] === dim || r[2] === body), 'dark tones only with nothing there');
+        const runs = out.filter((r, i) => !i || r[0] > out[i - 1][0] + out[i - 1][1]).map((r) => r[0]);
+        assert.ok(new Set(runs.slice(1).map((x, i) => x - runs[i])).size >= Math.min(6, runs.length / 2), 'uneven spacing');
+        assert.ok(out.filter((r) => r[2] === dim).reduce((n, r) => n + r[1], 0) < (fR - fL) * 0.45, 'sparse');
+    }
     // Same with time under reduced motion: it never moves.
     const draw = (t) => { const o = []; S.drawFoam({ fillStyle() {}, fillRect: (...a) => o.push(a.join()) }, fL, fR, line, t, { reduced: true }); return o.join(';'); };
     assert.equal(draw(0), draw(5000));

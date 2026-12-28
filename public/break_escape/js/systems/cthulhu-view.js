@@ -1051,7 +1051,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             }
         }
         // Broken foam along the water between the pillars, never more than 4 px tall (the low eyes sit 8 px above it).
-        if (visible) { const [fL, fR] = gate(cx); drawFoam(g, fL, fR, lineY, t, { reduced }); }
+        if (visible) { const [fL, fR] = gate(cx); drawFoam(g, fL, fR, lineY, t, { reduced, up: Math.min(1, r / 40) }); }
         if (runningUp && !reduced) {   // spray at the bow
             g.fillStyle(C.foam, 0.9);
             const bx = o.x + 256, by = o.y + 38;

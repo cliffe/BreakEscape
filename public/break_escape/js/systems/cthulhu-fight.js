@@ -792,8 +792,8 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const inRoom = env.room() === cfg.room;
         if (!inRoom) {
             // A page that starts in another room: whoever walks in later is never moved (only a page that starts in
-            // the room, a reload there, stands the player at the wheel).
-            lostPlaced = true;
+            // the room, a reload there, stands the player at the wheel). No room name yet is a page still loading, not another room.
+            if (env.room()) lostPlaced = true;
             pendingWheel = null;
             try { ui.hideCallout?.(); } catch (e) { /* none */ }   // no line lies over what opens next
             if (state !== S.IDLE && state !== S.DOWN) suspend();
