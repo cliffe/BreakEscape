@@ -32,6 +32,7 @@ require_relative 'validate_social'
 require_relative 'validate_npc_needs'
 require_relative 'validate_network'
 require_relative 'validate_capture_log'
+require_relative 'validate_found_codes'
 require_relative 'validate_laptop_apps'
 require_relative 'validate_tray_pins'
 require_relative 'validate_log_rows'
@@ -13837,6 +13838,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }
   run.call('check_capture_log') { check_capture_log(json_data) }
+  run.call('check_found_codes') { check_found_codes(json_data) }
   run.call('check_laptop_apps') { check_laptop_apps(json_data) }
   run.call('check_tray_pins') { check_tray_pins(json_data) }
   run.call('check_log_rows') { check_log_rows(json_data) }

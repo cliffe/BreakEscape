@@ -1,0 +1,157 @@
+{
+  "scenario": "test_captured_passwords",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "lock_pin_safe",
+      "label": "PIN safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_word_cabinet",
+      "label": "Password cabinet<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_shared_pc",
+      "label": "Shared PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_avery",
+      "label": "Avery Cole sign-in<br/>(a.cole)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Test Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_backup",
+      "label": "Nightly jobs sign-in<br/>(svc.backup)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "wifiap_test_ap",
+      "label": "Office access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_test_wifi",
+      "label": "Test Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifikey_test_wifi",
+      "label": "Wi-Fi key<br/>(Test-Office)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "clue_wifi_card",
+      "label": "Wi-Fi card",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "cred_backup_record",
+      "label": "Nightly jobs hash<br/>(svc.backup)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_backup_record_file",
+      "label": "Saved sign-in record",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "crackpw_backup",
+      "label": "Nightly jobs password",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "lock_pin_safe",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lock_word_cabinet",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lock_shared_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "signin_avery",
+      "soft": false
+    },
+    {
+      "from": "signin_avery",
+      "to": "lock_shared_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "signin_backup",
+      "soft": false
+    },
+    {
+      "from": "signin_backup",
+      "to": "lock_shared_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "wifiap_test_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_test_ap",
+      "to": "net_test_wifi",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "clue_wifi_card",
+      "soft": false
+    },
+    {
+      "from": "clue_wifi_card",
+      "to": "wifikey_test_wifi",
+      "soft": false
+    },
+    {
+      "from": "wifikey_test_wifi",
+      "to": "wifiap_test_ap",
+      "soft": false
+    },
+    {
+      "from": "cred_src_backup_record_file",
+      "to": "cred_backup_record",
+      "soft": false
+    },
+    {
+      "from": "cred_backup_record",
+      "to": "crackpw_backup",
+      "soft": false,
+      "label": "crack"
+    }
+  ]
+}

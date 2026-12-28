@@ -136,7 +136,7 @@ module BreakEscape
     # order under the game lock: the shotId repeat check, eligibility, the spend, the accusations (before the finale,
     # through open_deduction_accusation!), the noise (before the finale), the answer. It never settles, never reads the
     # truth or a cell, and answers `{ ok: true, rounds: n }` for every deal. Staff ids are never read.
-    SHOT_REFUSALS = %w[empty bad_target finale_calm busy].freeze
+    SHOT_REFUSALS = %w[empty bad_target finale_calm busy not_here].freeze
     SHOT_ID_PATTERN = /\A[A-Za-z0-9_-]{1,64}\z/.freeze
     SHOT_IDS_KEPT = 8
     SHOT_MEMBERS_MAX = 32
@@ -192,7 +192,10 @@ module BreakEscape
       done = deduction_shot_repeat(shot_id)
       return deduction_shot_repeat_answer(done) if done
 
+      # shot.accuses "target" (opt-in): the shot accuses its target only, and only one the player stands beside
+      target_only = shot['accuses'] == 'target'
       refusal = deduction_shot_refusal(shot, params['target'])
+      refusal ||= deduction_shot_target_refusal(params['target']) if target_only
       return shot_refusal(refusal) if refusal
 
       finale = deduction_finale?
@@ -201,7 +204,7 @@ module BreakEscape
       # T5 S3: a tide creature (the scenario's own `tideCreature` flag, never the request) is shot with no accusation;
       # the round and the noise still count.
       creature = find_npc_in_scenario(params['target'].to_s)&.dig('tideCreature') == true
-      deduction_shot_accuse!(params['target'].to_s, params['members']) unless finale || creature
+      deduction_shot_accuse!(params['target'].to_s, target_only ? [] : params['members']) unless finale || creature
       noise = shot['noiseSource']
       apply_doom_source!(noise, server: true) if !finale && noise.is_a?(String) && !noise.empty?
       rec = deduction_record!
@@ -244,6 +247,35 @@ module BreakEscape
       return nil if deduction_rite_figure_standing?(target)
 
       deduction_shot_fighter?(target) ? nil : 'bad_target'
+    end
+
+    # shot.accuses "target", after deduction_shot_refusal passed. Only a NEW accusation of a suspect is checked: a
+    # settled or revealed one refuses; an open one (still standing, so mid-fight, maybe through a door) is the
+    # finishing blow and skips the room. Finale shots, rite figures, fighters and the creature skip it all.
+    def deduction_shot_target_refusal(target)
+      return nil if deduction_finale? || !deduction_suspects.include?(target)
+
+      current = deduction_accusations[target]
+      return nil if current.is_a?(Hash) && current['state'] == 'open'
+      return 'bad_target' if (current.is_a?(Hash) && current['state'] == 'settled') || deduction_member_revealed?(target)
+
+      here = player_state['currentRoom']
+      here.is_a?(String) && !here.empty? && deduction_npc_server_room(target) == here ? nil : 'not_here'
+    end
+
+    # The room the server places an NPC in: its npcs_added room if the server moved it, else its scenario room; nil
+    # once it has left (hidden by the browser's synced visibility, or departed by the case record).
+    def deduction_npc_server_room(npc_id)
+      vis = player_state['npcVisibility'].is_a?(Hash) ? player_state['npcVisibility'] : {}
+      return nil if vis[npc_id] == false || deduction_quest_departed_npcs[npc_id] == false
+
+      states = player_state['room_states'].is_a?(Hash) ? player_state['room_states'] : {}
+      states.each do |rid, st|
+        return rid if st.is_a?(Hash) && Array(st['npcs_added']).any? { |n| n.is_a?(Hash) && n['id'] == npc_id }
+      end
+      return nil if states.values.any? { |st| st.is_a?(Hash) && Array(st['npcs_removed']).include?(npc_id) }
+
+      DeductionRoutes.npc_room(scenario_data, npc_id)
     end
 
     # A robed copy at the rite (accusation.riteMembers): a target only once the finale is stamped and only for a member

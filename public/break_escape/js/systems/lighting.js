@@ -928,7 +928,8 @@ const EMITTERS = [
   { re: /^checkin_kiosk/, color: 0x9fd4ff, radius: 44, intensity: 0.65, offsetY: -14, effect: 'screen' },
   { re: /^screens/, color: 0x9fd4ff, radius: 72, intensity: 0.45, offsetY: 16, effect: 'screen' },
   { re: /^projector_screen/, color: 0xe8f0ff, radius: 72, intensity: 0.5, offsetY: 24, effect: null },
-  { re: /(lamp)/, color: 0xffd9a0, radius: 80, intensity: 0.9, effect: null },
+  // lamp: shadows.js (style lit) counts these as steady lights while on (def.intensity > 0.05, the prop shown).
+  { re: /(lamp)/, color: 0xffd9a0, radius: 80, intensity: 0.9, effect: null, lamp: true },
   { re: /^(server|network_rack|comms_cabinet|pi_cluster|rack|storage_array|tape_library)/, color: 0x6dffb0, radius: 40, intensity: 0.45, effect: 'blink', leds: 1 },
   { re: /^batrack/, color: 0x7dffa8, radius: 30, intensity: 0.35, effect: null, leds: 0.5 },
   { re: /^(ups_cabinet)/, color: 0x8dff9a, radius: 30, intensity: 0.4, effect: 'screen', leds: 0.4 },
@@ -1408,6 +1409,34 @@ function playerWantsSteady() {
  */
 export function extraLightLevel(light, on, level) {
   return light?.switched ? level : on ? 1 : 0.6;
+}
+
+/**
+ * The reused object atmosphere effects draw light through (stampAtmosphereLight). World px; both ADD onto the
+ * light map, so they brighten what is under the map and never what sits above it (names, labels, the HUD).
+ *   soft(x, y, radius, color, alpha)                 the soft round pool texture, never dithered
+ *   image(key, x, y, scaleX, scaleY, color, alpha, frame)   a texture (or a frame of it) the effect made once, top-left at x, y; scale in world px per texel
+ */
+export function atmosphereLightApi() {
+  const add = Phaser.BlendModes.ADD;
+  const softOpts = { blendMode: add, tint: 0xffffff, alpha: 1, scale: 1, skipBatch: true };
+  const imgOpts = { blendMode: add, originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true };
+  const api = {
+    roomId: null, state: null, target: null, ox: 0, oy: 0,
+    soft(x, y, radius, color, alpha) {
+      if (!api.target || !(alpha > 0.004) || !(radius > 0)) return;
+      softOpts.tint = color; softOpts.alpha = Math.min(1, alpha);
+      softOpts.scale = (radius * RES) / (LIGHT_TEX_SIZE / 2);
+      api.target.stamp(LIGHT_TEX, null, (x - api.ox) * RES, (y - api.oy) * RES, softOpts);
+    },
+    image(key, x, y, scaleX, scaleY, color, alpha, frame = null) {
+      if (!api.target || !(alpha > 0.004)) return;
+      imgOpts.tint = color; imgOpts.alpha = Math.min(1, alpha);
+      imgOpts.scaleX = scaleX * RES; imgOpts.scaleY = scaleY * RES;
+      api.target.stamp(key, frame, (x - api.ox) * RES, (y - api.oy) * RES, imgOpts);
+    },
+  };
+  return api;
 }
 
 export class LightingSystem {
@@ -2887,6 +2916,8 @@ export class LightingSystem {
       // NPC glows are figure lights: after the face refill at every level (main's order), so a hologram by the
       // back wall keeps its glow on the face rows its body covers.
       this.stampNpcGlows(stamp, state);
+      // Atmosphere effects with a light hook (window daylight). Nothing when none is live.
+      this.stampAtmosphereLight(state, drawTarget, ox, oy);
     }
     // A shut shared door in a darker west room's wall comes down to that wall's level. Before the spill, so
     // the leak strip on the dark side still marks the door.
@@ -3113,6 +3144,19 @@ export class LightingSystem {
     if (!torch) return false;
     if (typeof torch !== 'object' || !torch.condition) return true;
     try { return !!evaluateGlobalCondition(torch.condition, window.gameState?.globalVariables || {}); } catch (err) { return false; }
+  }
+
+  /**
+   * Let atmosphere effects add light to this room's map (registry.stampRoomLight). Returns at once, drawing
+   * nothing, when no effect with a light hook is live in the room, so the map is unchanged without one.
+   */
+  stampAtmosphereLight(state, drawTarget, ox, oy) {
+    const atmo = window.atmosphere;
+    if (!atmo?.stampRoomLight || !atmo.hasRoomLight?.(state.roomId)) return;
+    const api = this.atmoLightApi || (this.atmoLightApi = atmosphereLightApi());
+    api.roomId = state.roomId; api.state = state; api.target = drawTarget; api.ox = ox; api.oy = oy;
+    atmo.stampRoomLight(state.roomId, api);
+    api.target = null;
   }
 
   /**

@@ -1911,6 +1911,73 @@ function barkOverMinigame(doc, win) {
   return Array.from(doc.querySelectorAll('#npc-bark-container .npc-bark--over-minigame')).some(b => !b._removing);
 }
 
+const KIT_GAP = 8;   // under the kit's print picture, and round its X
+
+/**
+ * The open fingerprint kit's root while a speech line marked overMinigame is up over it, else null.
+ * barkOverMinigame above is about phone texts only.
+ */
+function kitUnderSpeech(doc, speechEl) {
+  const cl = doc.body?.classList;
+  if (!speechEl || !cl?.contains('minigame-holds-barks') || cl.contains('minigame-covers-texts')) return null;
+  if (!speechEl.querySelector('.npc-bark--over-minigame')) return null;
+  const root = doc.querySelector('.minigame-container[data-minigame="dusting"] .dusting-root');
+  return shownRect(root) ? root : null;
+}
+
+/**
+ * Where that line goes on the fingerprint kit (its usual place lies over the kit's choices); returns its box.
+ * Wide screens: under the print picture, at the picture's width; a step with no room there puts it over the
+ * step row, right of the title's words. Small screens: over the step row, growing up over the title.
+ * Always left of the X, and nothing under either place can be pressed.
+ */
+function placeKitSpeech(speech, root, vw) {
+  const doc = root.ownerDocument;
+  const mg = root.closest('.minigame-container');
+  const rectOf = (sel) => shownRect(root.querySelector(sel));
+  const place = (left, width) => {
+    speech.style.position = 'fixed';
+    speech.style.bottom = 'auto';
+    setPx(speech, 'left', left);
+    setPx(speech, 'width', width);
+    speech.style.maxHeight = 'none';
+    return Math.ceil(speechContentOf(speech));
+  };
+  const at = (top, left, width, h) => {
+    setPx(speech, 'top', top);
+    setPx(speech, 'maxHeight', h);
+    speech.style.overflow = 'hidden';
+    speech.dataset.lane = 'message';
+    return { left, top, right: left + width, bottom: top + h };
+  };
+  const wide = vw > 760 && !root.classList.contains('dusting-short');
+  const stage = rectOf('.dusting-stage');
+  if (wide && stage) {
+    const picture = rectOf('.dusting-canvas') || stage;
+    const h = place(picture.left, picture.width);
+    // Free down to the first full-width row under the two columns, or the foot of the scrolling body
+    const below = Array.from(root.querySelectorAll('.dusting-main ~ *'), shownRect)
+      .filter(r => r && r.height > 2).map(r => r.top);
+    const limit = Math.min(rectOf('.dusting-body')?.bottom ?? Infinity, ...below);
+    const top = stage.bottom + KIT_GAP;
+    if (top + h <= limit) return at(top, picture.left, picture.width, h);
+  }
+  const frame = root.getBoundingClientRect();
+  const steps = rectOf('.dusting-steps') || frame;
+  const x = shownRect(mg?.querySelector('.minigame-close-button'));
+  const right = Math.min(frame.right, x ? x.left : frame.right) - KIT_GAP;
+  let left = frame.left + KIT_GAP;
+  // Wide screens have width to spare beside the title's words, so those stay readable too
+  const object = root.querySelector('.dusting-object');
+  if (wide && object) {
+    const words = doc.createRange();
+    words.selectNodeContents(object);
+    left = Math.max(left, words.getBoundingClientRect().right + KIT_GAP);
+  }
+  const h = place(left, right - left);
+  return at(Math.max(0, steps.bottom - h), left, right - left, h);
+}
+
 /**
  * An element's height (screen px) laid out at screen width `w`: a clone inside a hidden host
  * with the zoom `z` of the element's container, so the answer is in screen px as the boxes are.
@@ -2223,7 +2290,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     const banner = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
     // The countdown stays readable over an open panel wherever it sits (moved, or at its CSS home
     // when that already clears the panel, backlog 56): a toast that leaves the lane must not land on it.
-    const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, texts: mg.texts || [], xs: mg.xs,
+    const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, texts: mg.texts || [], xs: lanes.kitSpeech ? [...mg.xs, lanes.kitSpeech] : mg.xs,
       controls: mg.controls, canvases: mg.canvases, banner, timer: timerBox, listRows: phoneListIn(doc, win) } : null;
     const info = (t) => ({ el: t, type: t._toast?.type, shownAt: t._toast?.shownAt, arrivedAt: t._toast?.arrivedAt, duration: t._toast?.duration });
     const answers = pendingAnswers({ block: shownEls.map(info), pending: pendingEls.map(info), now: Date.now(), panelOpen: panelOpen && !dialog,
@@ -3138,7 +3205,11 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     caption.style.overflow = 'hidden';
     caption.dataset.lane = 'message';
   }
-  if (speech && bossShort) {
+  const kit = kitUnderSpeech(doc, speech);
+  const kitBox = kit ? placeKitSpeech(speech, kit, m.vw) : null;
+  if (kitBox) {
+    // placed
+  } else if (speech && bossShort) {
     // In the top lane under the toasts and texts: the room between the lanes stays clear for the fight
     const spot = bossShortSpeechSpot({ notifyTop: n.top, phoneOffset: nStack[2].offset, phoneH: phone ? heightOf(phone) : 0,
       dockTop: Number.isFinite(m.dockTop) ? m.dockTop : m.vh });
@@ -3171,6 +3242,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const boxH = Math.max(Math.min(contentOf(speechEl), mStack[1].maxHeight), speechH);
   const sTop = lanes.sideways && speechH > 0 ? Math.round(m.vh - g.bottom - mStack[1].offset - boxH) : null;
   lanes.speech = sTop === null ? null : { left: g.left, top: sTop, right: g.left + g.width, bottom: Math.round(sTop + speechH) };
+  // Over the fingerprint kit it is elsewhere, and the phone texts and toasts keep off it (placeNotifyBlock)
+  if (kitBox) lanes.speech = lanes.kitSpeech = kitBox;
   if (fight) {
     const col = lanes.notify.width;
     lanes.fight = { column: col, box: fightBox({ vw: m.vw, vh: m.vh, column: col }), speech: lanes.speech,
@@ -3184,7 +3257,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   if (speech && speech.classList.contains('speech-covered') !== !!block.coversSpeech) speech.classList.toggle('speech-covered', !!block.coversSpeech);
   // Only held sideways (and released on turning upright): desktop and portrait are as they were
   const sticky = !!toasts && Array.from(toasts.children).some(t => t._toast && !(t._toast.duration > 0));
-  const speechChanged = holdSpeechCards(speech, column ? (parseFloat(speech?.style.maxHeight) || 0) * (speech ? zoomOf(speech) : 1) : null,
+  const speechChanged = holdSpeechCards(speech, column && !kitBox ? (parseFloat(speech?.style.maxHeight) || 0) * (speech ? zoomOf(speech) : 1) : null,
     !!block.coversSpeech && !sticky);
   return { measured: m, lanes, block, speechChanged };
 }
@@ -3256,7 +3329,7 @@ export function startHudLanes(doc = document, win = window) {
     // The element is always in the page and is hidden by display:none, so it must be shown (R1 M1)
     const tEl = doc.querySelector(TIMER);
     const timerUp = !!tEl && !tEl.classList.contains('hidden') && !!shownRect(tEl) && panelOpenIn(doc, win);
-    const up = timerUp || ((!!doc.querySelector('#phone-ring-layer .incoming-call') || !!doc.querySelector('#notification-container .notification')
+    const up = timerUp || !!kitUnderSpeech(doc, doc.getElementById('npc-speech-container')) || ((!!doc.querySelector('#phone-ring-layer .incoming-call') || !!doc.querySelector('#notification-container .notification')
       || barkOverMinigame(doc, win))
       && (panelOpenIn(doc, win) || !!doc.querySelector('#phone-ring-layer .incoming-call')));
     const want = up ? [...doc.querySelectorAll('.minigame-container'),

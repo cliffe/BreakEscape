@@ -56,6 +56,30 @@ app/models/break_escape/cached_credentials.rb#note_borrow_cached!:
   why: looks one NPC up by an id the server holds (session, owner, authored workaround)
     or one the client named, which answers as an invented id for an account-only NPC
     (R1 probe P8)
+app/models/break_escape/captured_passwords.rb#captured_passwords_text_possible?:
+  action: keep
+  why: reads accounts or an authored record; an account-only account is an account
+    holder and stays
+app/models/break_escape/captured_passwords.rb#captured_password_rows:
+  action: keep
+  why: lists logins the player holds; a captured login may belong to an account-only
+    account, which must still be listed and named
+app/models/break_escape/captured_passwords.rb#captured_username_owner:
+  action: keep
+  why: finds the account a captured username belongs to; an account-only account has
+    a login and can own it
+app/models/break_escape/captured_passwords.rb#hidden_capture_values:
+  action: keep
+  why: reads accounts or an authored record; an account-only account is an account
+    holder and stays
+app/models/break_escape/captured_passwords.rb#superseded_password?:
+  action: keep
+  why: reads accounts or an authored record; an account-only account is an account
+    holder and stays
+app/models/break_escape/captured_passwords.rb#signin_password_available?:
+  action: keep
+  why: reads accounts or an authored record; an account-only account is an account
+    holder and stays
 app/models/break_escape/credential_keyring.rb#cracked_keyring_entries:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account

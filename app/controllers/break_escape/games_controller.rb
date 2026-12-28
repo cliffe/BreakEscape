@@ -36,7 +36,7 @@ module BreakEscape
       policy.worker_src  :self, :blob
     end
 
-    before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :found_mail, :osint_texts, :case_outcome, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
+    before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :captured_passwords, :found_mail, :osint_texts, :case_outcome, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
                                         :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                         :log_rows, :log_read, :log_row, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
@@ -267,6 +267,9 @@ module BreakEscape
       redirect_to role_page_game_path(@game) and return if @game.role_choice_needed?
 
       @shell_links = shell_links_for(@game)
+
+      # Captured passwords button: which screens draw it (page config, names no value)
+      @captured_passwords = @game.captured_passwords_flags
 
       # The resume screen's save list: this player's saves for this mission only, numbered by
       # creation order, with no player_state or scenario_data loaded (Game::SaveList). Hacktivity has
@@ -2720,6 +2723,40 @@ module BreakEscape
       # Found Wi-Fi keys (FoundWifiKeys): only in a scenario with a keyed Wi-Fi network. Never logged.
       body[:wifiKeys] = @game.found_wifi_keys_for_client(secrets: body[:secrets]) if @game.wifi_keys_possible?
       render json: body
+    end
+
+    # GET /games/:id/captured_passwords?screen=&target=&type=&foothold=&from=&relay=&pinLength=&hints=1&account=
+    # The Captured passwords list (Game#captured_passwords_for_client): every password the player
+    # holds that this kind of screen can take, and with hints=1 whether one opens `target`. A pure
+    # read: no write, no attempt, no game lock. Takes no password from the client; account is the
+    # username chosen on a sign-in screen, narrowing the hint to it. screen must be one
+    # of wifi, signin, password, pin (else 400); from is checked as GET /keyring checks it.
+    def captured_passwords
+      authorize @game if defined?(Pundit)
+
+      screen = params[:screen]
+      unless screen.is_a?(String) && BreakEscape::CapturedPasswords::SCREENS.include?(screen)
+        return render json: { error: 'Invalid screen' }, status: :bad_request
+      end
+      if from_param_given? && !(@game.credentials_declared? && @game.valid_from_param?(params[:from]))
+        return render json: { error: 'Invalid from' }, status: :bad_request
+      end
+
+      route =
+        if params[:relay].present? then { relay: true }
+        elsif from_param_given? then { from: params[:from] }
+        elsif params[:foothold].is_a?(String) && params[:foothold].present? then { foothold: params[:foothold] }
+        end
+      target = params[:target].is_a?(String) ? params[:target] : nil
+      type = params[:type].is_a?(String) ? params[:type] : nil
+      pin_length = params[:pinLength].to_s.match?(/\A\d{1,2}\z/) ? params[:pinLength].to_i : nil
+      hints = %w[1 true].include?(params[:hints].to_s)
+      account = params[:account].is_a?(String) ? params[:account] : nil
+
+      answer = @game.captured_passwords_for_client(screen: screen, target: target, type: type, route: route,
+                                                   hints: hints, pin_length: pin_length, account: account)
+      response.headers['Cache-Control'] = 'no-store'
+      render json: answer
     end
 
     # GET /games/:id/osint_texts?launcher=<object id> -- the dealt text of each topicClues.postTexts post the browser

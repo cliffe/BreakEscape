@@ -1,0 +1,58 @@
+{
+  "scenario": "test_room_effects",
+  "start_room": "staff_room",
+  "nodes": [
+    {
+      "id": "staff_room",
+      "label": "Staff room (day: window light and steam)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "night_office",
+      "label": "Night office (screen light on faces)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "pale_room",
+      "label": "Pale room (window light, lit shadows, motion lights)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "shadow_office",
+      "label": "Shadow office (one ceiling tube)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cold_lobby",
+      "label": "Cold lobby (cold breath)",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "staff_room",
+      "to": "night_office",
+      "soft": false
+    },
+    {
+      "from": "staff_room",
+      "to": "pale_room",
+      "soft": false
+    },
+    {
+      "from": "pale_room",
+      "to": "shadow_office",
+      "soft": false
+    },
+    {
+      "from": "night_office",
+      "to": "cold_lobby",
+      "soft": false
+    }
+  ]
+}

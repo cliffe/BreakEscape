@@ -134,6 +134,7 @@
 
 /* Pixel checkboxes: a square with a 2px border and a filled centre when on (no radius, no native chrome). */
 .game-menu-field input[type="checkbox"] {
+  flex: 0 0 auto;
   appearance: none;
   -webkit-appearance: none;
   width: 20px;
