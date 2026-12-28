@@ -408,7 +408,7 @@ Any cultist you haven't unmasked will be waiting down there. Go now?
 === early_bell ===
 // Nothing has opened the way yet: the handler asks the lodge for last bell early. pq_last_bell is set only here, after
 // the yes; its trigger (t_pq_last_bell) opens the rite, so rite_call is not bumped (the rite opens once).
-I'll ring the desk as the coastguard with a storm warning. They'll ring last bell. The cult will stay. A storm is their god calling. #exit_conversation #set_global:pq_last_bell:true
+I'll ring the desk as the coastguard with a storm warning. They'll ring last bell. The cult will stay. A storm is their god calling. #complete_task:lodge_ready_below #exit_conversation #set_global:pq_last_bell:true
 ~ pq_last_bell = true
 -> END
 

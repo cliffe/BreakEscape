@@ -263,7 +263,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 + {gwen_open_offered()} [Could you help me open something? #kind:ask] -> gwen_open
 + [Anything in lost property? #kind:ask] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you. #kind:help] -> gwen_hand_over
-+ [Where can I get something to eat? #kind:ask] -> gwen_food
+* [Where can I get something to eat? #kind:ask] -> gwen_food
 + {tide_lights_warned and not tide_lights_reset and not tide_lights_back and not tide_lights_saved and not ded_l_steward_burned} [Where's the fuse board? #kind:ask] -> gwen_fuse_board
 * {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break. #kind:help] -> gwen_keys
 + [I'll let you get on. #kind:leave] -> gwen_leave

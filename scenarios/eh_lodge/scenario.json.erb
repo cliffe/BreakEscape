@@ -486,12 +486,12 @@
             },
             {
               "eventPattern": "global_variable_changed:lodge_taught_vestry",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.lodge_vestry_tip_stale",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. Ask me how the kit works.",
-                "targetKnot": "tool_vestry", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
+                "targetKnot": "tool_vestry", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_vestry_tip_stale"
               }
             },
             {
@@ -1799,10 +1799,7 @@
             "x": 4.8,
             "y": 0.85
           },
-          "observations": "<%= tide_base.call('Undercroft,', 'A brass board with a swinging pointer. It reads: ') %>",
-          "observationVariants": [
-            <%= tide_variants.call('Undercroft,', 'A brass board with a swinging pointer. It reads: ') %>
-          ],
+          "observations": "A brass board with a swinging pointer.",
           "sprite": "lodge_tide_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
@@ -3274,6 +3271,7 @@
         {
           "type": "notes",
           "id": "lodge_sherry_glass", "noticeStyle": "panel",
+          "fingerprintSurface": "glass",
           "name": "Sherry glass",
           "takeable": false,
           "position": {
@@ -7316,7 +7314,7 @@ CREDITS
           "ded_l_hargreaves": ["lodge_ask_ded_l_hargreaves", "tc_ded_l_hargreaves_interests_1", "tc_ded_l_hargreaves_belongings_1"]
         },
         "askCap": { "perSpeaker": 3 },
-        "questConfirm": "vouch",
+        "questConfirm": { "heading": "<give>", "body": "You're vouching for <name>, and you can't undo the hand-over. If <name> is a cultist, you'll have cleared one, and things will get worse.", "confirm": "Hand it over", "cancel": "Keep it for now" },
         <%# C1b: the Eldritch scoring rule (README_scenario_design.md, Scoring and the early catch). Every finale grade that is not
             fed is a win today (clean, costly and grim all stop the rite), and the credits read a grim night with nobody stopped
             up top as a stopped rite, so lostIfNoneStopped stays off. stakes.solvedTask (lodge_case_solved) and its scoreLine
@@ -7975,6 +7973,7 @@ CREDITS
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
+    "strings": { "summedTitle": "{title}" },
     "description": "Knocking out the wrong person, and helping anyone who's in on it, bring the tide in. Helping the honest and beating the guilty push it back. It also creeps up on its own as time passes, 0.6 ft at most. The higher it is when you go below, the harder it goes for you down there.",
     "style": "tide",
     "icon": "wave",
@@ -8062,7 +8061,7 @@ CREDITS
         "_why": "C1b: topicClues.earlyCatch. Once per cultist proved by found clues before the accusation; repeat is cultists.max.",
         "amount": -4,
         "repeat": 2,
-        "reason": "You proved it before the fight. The rite is weaker for it"
+        "reason": "You had proof before the fight. The rite is weaker for it"
       },
       "beat_ded_l_hargreaves": {
         "amount": -12,
@@ -8731,6 +8730,7 @@ CREDITS
     "siobhan_trick_done": false,
     "lodge_forum_log_done": false,
     "lodge_vestry_log_done": false,
+    "lodge_vestry_tip_stale": false,
     "lodge_av_dock_set": false,
     "lodge_siobhan_dock_set": false,
     "acct_lodge_menon": false,
@@ -8951,8 +8951,8 @@ CREDITS
       "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "CASE CLOSED", "statusText": "CLOSED" }<% if cp_fed %>, "deferToMusic": true<% end %> },
       "tasks": [
         { "taskId": "lodge_go_down", "scored": false, "title": "Go down to the undercroft (the vestry stair, or the sea door if you know of it)", "type": "enter_room", "targetRoom": "lodge_undercroft", "status": "active" },
-        { "taskId": "lodge_find_gate", "scored": false, "title": "Find the tide gate", "type": "manual", "status": "active" },
-        { "taskId": "lodge_close_gate", "scored": false, "title": "Close the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "refuseWhenServerGlobal": "lodge_fed"<% end %> }<% if cp_fed %>,
+        { "taskId": "lodge_find_gate", "scored": false, "title": "Find the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "titleWhenGlobal": { "lodge_fed": "Find the tide gate: too late" }<% end %> },
+        { "taskId": "lodge_close_gate", "scored": false, "title": "Close the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "refuseWhenServerGlobal": "lodge_fed", "titleWhenGlobal": { "lodge_fed": "Close the tide gate: too late" }<% end %> }<% if cp_fed %>,
         <%# CULT_PENALTY §4 (E-A1): the LOST path. Hidden (locked) unless the rite was fed; completed by t_lodge_fed_lost, which the server allows only
             with the server-written lodge_fed; it skips the gate tasks so the aim concludes with gaps, and neither counts it nor credits the aim. %>
         { "taskId": "lodge_rite_lost", "title": "Too late: the rite was finished", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "failedWhenGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
@@ -10453,6 +10453,8 @@ CREDITS
       "_why": "c3r1 J2: the vestry had no entry flavour. Once-only, grants nothing.",
       "actions": [ { "type": "hint", "title": "The vestry", "message": "Candles, lit, in a locked room. Somebody's expecting company." } ]
     },
+    { "id": "t_lodge_vestry_tip_inside", "on": "room_entered:lodge_vestry", "once": true, "_why": "The Handler's vestry text is stale once the player has been inside, or the finale is on (skipIfGlobal reads one name).", "actions": [ { "type": "set_global", "key": "lodge_vestry_tip_stale", "value": true } ] },
+    { "id": "t_lodge_vestry_tip_finale", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_vestry_tip_stale", "value": true } ] },
     {
       "id": "t_lodge_not_by_sea",
       "on": "room_entered:lodge_vestry",
