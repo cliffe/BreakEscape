@@ -20,6 +20,10 @@ VAR pq_v_grace_wronged = false
 VAR pq_v_grace_lost = false
 VAR pq_v_grace_refused = ""
 
+// Kits: these roles start with a print kit, so her thank-you is a keylogger
+VAR v_role_examiner = false
+VAR v_role_private_eye = false
+
 // Her own story state
 VAR grace_met = false
 VAR grace_speech_done = false
@@ -190,7 +194,10 @@ Grace Adeyemi: Not now; I'll take it in a little while.
 - pq_v_grace_wants == "int_songs": Grace Adeyemi: The concertina; thank you very much.
 - else: Grace Adeyemi: Thank you.
 }
-Grace Adeyemi: Have this dusting kit; the lab sent two. It lifts prints off anything. #give_item:fingerprint_kit:v_reward_prints
+{
+- v_role_examiner or v_role_private_eye: Grace Adeyemi: Have this keylogger. Someone tried to use it on my laptop. #give_item:keylogger:v_reward_logger_grace
+- else: Grace Adeyemi: Have this dusting kit; the lab sent two. It lifts prints off anything. #give_item:fingerprint_kit:v_reward_prints
+}
 ->->
 
 === quest_revealed ===

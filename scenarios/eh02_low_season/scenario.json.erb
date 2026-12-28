@@ -167,8 +167,11 @@ v_roles = [
 # has set pq_v_<g>_handed (the relic hand-in). The revolver stays in lost property.
 v_gate = ->(g, item) { item.merge('giveRequires' => { 'serverGlobal' => "pq_v_#{g}_handed" }) }
 v_rewards = {
-  'colin' => [v_gate.call('colin', v_pick.merge('id' => 'v_reward_pick', 'onePerType' => true))],
-  'grace' => [v_gate.call('grace', v_prints.merge('id' => 'v_reward_prints', 'onePerType' => true))],
+  # A role that starts with the tool is given a keylogger instead (used up in play, so a second is worth having).
+  'colin' => [v_gate.call('colin', v_pick.merge('id' => 'v_reward_pick', 'onePerType' => true)),
+              v_gate.call('colin', v_logger.merge('id' => 'v_reward_logger_colin'))],
+  'grace' => [v_gate.call('grace', v_prints.merge('id' => 'v_reward_prints', 'onePerType' => true)),
+              v_gate.call('grace', v_logger.merge('id' => 'v_reward_logger_grace'))],
   'samira' => [v_gate.call('samira', v_logger.merge('id' => 'v_reward_logger'))],
   'lorna' => [v_gate.call('lorna', { 'type' => 'key', 'id' => 'v_reward_master_key', 'opens_lock' => 'master_key', 'name' => 'Copy of the master key',
                                      'takeable' => true, 'keyPins' => v_master_pins, 'observations' => 'A copy of the master key for the guest rooms and the staff room.' })],
@@ -646,7 +649,9 @@ v_case = {
     'closeRoute' => 'Go to bed in room 12 when you are ready, then go below from your phone. Anyone you have not knocked out is left alone.',
     'strings' => {
       'callWaiting' => "You can go to bed whenever you like. Any cultist you haven't caught by then stays free.",
-      'goBelowNote' => 'This ends the case.'
+      'goBelowNote' => 'This ends the case.',
+      'questInOrder' => '<name> is a cultist.',
+      'questNotInOrder' => "<name> isn't a cultist, and trusts you now."
     },
     'boardView' => 'icons',
     'nudge' => true,

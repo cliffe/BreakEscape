@@ -19,6 +19,9 @@ VAR pq_v_colin_wronged = false
 VAR pq_v_colin_lost = false
 VAR pq_v_colin_refused = ""
 
+// Kits: this role starts with picks, so his thank-you is a keylogger
+VAR v_role_examiner = false
+
 // Story state
 VAR colin_met = false
 VAR colin_beaten_seen = false
@@ -181,7 +184,10 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 - pq_v_colin_wants == "int_songs": Colin Thwaite: Concertina; right, I'm obliged.
 - else: Colin Thwaite: Ta.
 }
-Colin Thwaite: Take these picks; I'm forever locking the keys in the van. #give_item:lockpick:v_reward_pick
+{
+- v_role_examiner: Colin Thwaite: Have this; it was plugged in behind the guest PC, and it's not mine. #give_item:keylogger:v_reward_logger_colin
+- else: Colin Thwaite: Take these picks; I'm forever locking the keys in the van. #give_item:lockpick:v_reward_pick
+}
 ->->
 
 === refused ===
