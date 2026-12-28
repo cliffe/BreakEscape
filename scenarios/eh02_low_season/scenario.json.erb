@@ -41,8 +41,8 @@ v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
 # The storm in the public rooms: the lamps a little lower once the rain is on (35), lower again at the squall (55). Lit
 # rooms both times, far brighter than v_night, so doors, people and things to pick up stay easy to see. The first variant
 # whose condition holds wins, so v_night stays first. (Stock lit ambient is #c4cad8.)
-v_storm_dim = v_night + [{ 'condition' => 'globalVars.doom_threshold_squall === true', 'mode' => 'on', 'ambient' => '#9ea5b6' },
-                         { 'condition' => 'globalVars.doom_threshold_rain === true', 'mode' => 'on', 'ambient' => '#b0b7c6' }]
+v_storm_dim = v_night + [{ 'condition' => 'globalVars.doom_threshold_squall === true', 'mode' => 'on', 'ambient' => '#7c869b' },
+                         { 'condition' => 'globalVars.doom_threshold_rain === true', 'mode' => 'on', 'ambient' => '#9aa2b4' }]
 # A room with side doors: a lit storm lantern stands under each one and glows, lit room or dark. The glow follows the
 # lantern art (prefix), never a lantern's id: an id named here would mark the lantern "referenced" and keep it a tap
 # target, and a live lantern swallows taps meant for the door above it. The ids passed in are only a record.
