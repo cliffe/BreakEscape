@@ -30,7 +30,7 @@ export const SCENERY = Object.freeze({
         feetBelowPx: 36,      // the feet below the player's y when it has no body (80x80 sprite, body bottom at 76)
         easeMs: 400,
         // Short views (a phone held sideways): the bottom HUD is over a quarter of the view, so the HUD rule would push
-        // his eyes off the top. There the fight moves the item tray out of the centre column (cthulhu-fight-ui.js) and
+        // his eyes off the top. On a short window the fight moves the item tray out of the centre column (cthulhu-fight-ui.js) and
         // the player's feet may go down to shortFeetBottomPx from the bottom edge instead.
         shortViewH: 500,
         shortFeetBottomPx: 40,
@@ -364,7 +364,9 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = 
  * baseY: the waterline; s: whole-number scale (the rise). 2 px cells, no gradients.
  */
 export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pillar.width, height = SCENERY.pillar.height, seed = 0,
-    look = height, crownPx = SCENERY.ending.crownPx }) {
+    look = height, crownPx = SCENERY.ending.crownPx, fadeW = width }) {
+    // fadeW: the width the shading and the ruined crown are measured on; past it the stone stays in shadow (a pillar
+    // drawn wider than the gate's, out to the view's edge, looks the same near the gate).
     const C = SCENERY.stone, u = 2 * s;
     const faces = [C.faceDark, C.face, C.faceAlt];
     let y = baseY;
@@ -377,7 +379,7 @@ export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pill
         const top = height < look && fromTop < crownPx * s ? 0.3 * Math.max(0, fromTop) / (crownPx * s) : 1 - (baseY - y0) / (look * s);
         const jagIn = u * Math.floor(hash(row, seed + 1) * 3);
         const jagOut = u * Math.floor(hash(row, seed + 2) * (3 + 8 * (top < 0.3 ? 1 : 0)));
-        const cutTop = top < 0.15 ? even(width * s * hash(row, seed + 3) * 0.6) : 0;   // ruined crown
+        const cutTop = top < 0.15 ? even(Math.min(width, fadeW) * s * hash(row, seed + 3) * 0.6) : 0;   // ruined crown
         const wTot = width * s - jagOut - cutTop;
         if (wTot > 8 * s) {
             const xIn = side < 0 ? innerX + jagIn : innerX - jagIn;
@@ -388,10 +390,12 @@ export function drawPillar(g, { innerX, baseY, side, s = 1, width = SCENERY.pill
             while (bx < wTot - 4 * s) {
                 const bw = Math.min(wTot - bx, (26 + 2 * Math.floor(hash(row * 31 + n, seed) * 12)) * s);
                 const pick = hash(n, row + seed * 7);
-                const out = bx / wTot;                                   // 0 at the inner edge, 1 outside
+                const out = Math.min(1, bx / Math.min(wTot, fadeW * s)); // 0 at the inner edge, 1 outside
                 const xL = side < 0 ? xIn - bx - bw : xIn + bx;
                 const bwIn = bw - u;                                     // leave a joint
                 const xs = side < 0 ? xL + u : xL;
+                // Past fadeW: plain dark blocks (one rect each), cheap enough to redraw a frame while the gate closes.
+                if (bx >= fadeW * s) { g.fillStyle(C.shade, 1); g.fillRect(xs, y0 + u, bwIn, h - u); bx += bw; n++; continue; }
                 g.fillStyle(out > 0.7 ? C.shade : faces[Math.min(2, Math.floor(pick * 3 - out * 1.2 + 0.6))] ?? C.faceDark, 1);
                 g.fillRect(xs, y0 + u, bwIn, h - u);
                 g.fillStyle(out > 0.7 ? C.faceDark : C.top, 1); g.fillRect(xs, y0 + u, bwIn, u);          // lit top
