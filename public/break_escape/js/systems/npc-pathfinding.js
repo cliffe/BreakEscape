@@ -34,25 +34,28 @@ const PATROL_EDGE_OFFSET = 2; // Distance from room edge (2 tiles)
  *   BBBBBBBB   ← bottom row stays blocked (both tiles)
  *
  * The range is clamped to the grid (a full world grid always contains it). Returns the cell range.
+ *
+ * `shared` (an 11/16/21-wide room's shared wall column, utils/room-stacking.js): the door tile is
+ * the one wall column both rooms stand on, and the floor of each room starts at its edges, so the
+ * span is that one tile. Two tiles would put a blocked guard row on the far room's first floor
+ * tile (m04 ops|control: a desk beside that tile closed the way in, art1 fix, 27 Dec).
  */
-export function carveSideDoorCorridor(grid, bounds, worldX, worldY, direction) {
+export function sideDoorCorridorSpan(worldX, direction, shared = false) {
+    const halfTile = TILE_SIZE / 2;
+    if (shared) return { spanLeft: worldX - halfTile, spanWidth: TILE_SIZE };
+    // The adjacent room's tile is one TILE_SIZE away in the door direction: east, this tile is
+    // left of the wall and the adjacent one to the right; west, the other way round.
+    return direction === 'east'
+        ? { spanLeft: worldX - halfTile, spanWidth: TILE_SIZE * 2 }
+        : { spanLeft: worldX - halfTile - TILE_SIZE, spanWidth: TILE_SIZE * 2 };
+}
+
+export function carveSideDoorCorridor(grid, bounds, worldX, worldY, direction, shared = false) {
     const { minX, minY, cols, rows, step } = bounds;
 
     const halfTile = TILE_SIZE / 2;
     const top = worldY - halfTile;
-
-    // The adjacent room's tile is one TILE_SIZE away in the door direction.
-    // Extend the horizontal span to cover both tiles.
-    let spanLeft, spanWidth;
-    if (direction === 'east') {
-        // This tile is left of the wall; adjacent tile is to the right.
-        spanLeft  = worldX - halfTile;
-        spanWidth = TILE_SIZE * 2;
-    } else {
-        // west — this tile is right of the wall; adjacent tile is to the left.
-        spanLeft  = worldX - halfTile - TILE_SIZE;
-        spanWidth = TILE_SIZE * 2;
-    }
+    const { spanLeft, spanWidth } = sideDoorCorridorSpan(worldX, direction, shared);
 
     // Grid cell range covering both tiles (8 columns × 4 rows at 8 px step).
     const cx1 = Math.max(0,        Math.floor((spanLeft               - minX) / step));
@@ -487,7 +490,7 @@ export class NPCPathfindingManager {
 
         // Re-carve any east/west door corridors that were opened before this build.
         for (const corridor of this.openSideDoorCorridors) {
-            carveSideDoorCorridor(grid, bounds, corridor.worldX, corridor.worldY, corridor.direction);
+            carveSideDoorCorridor(grid, bounds, corridor.worldX, corridor.worldY, corridor.direction, !!corridor.shared);
         }
 
         // Re-apply south-edge corner blocks for any opened N/S doors.
@@ -998,8 +1001,7 @@ export class NPCPathfindingManager {
             // as carveSideDoorCorridor does (top and bottom rows stay blocked).
             const halfTile = TILE_SIZE / 2;
             const top = gate.y - halfTile;
-            const spanLeft = gate.direction === 'east' ? gate.x - halfTile : gate.x - halfTile - TILE_SIZE;
-            const spanWidth = TILE_SIZE * 2;
+            const { spanLeft, spanWidth } = sideDoorCorridorSpan(gate.x, gate.direction, !!gate.shared);
             const cx1 = Math.max(0, Math.floor((spanLeft - minX) / step));
             const cy1 = Math.max(0, Math.floor((top - minY) / step));
             const cx2 = Math.min(cols - 1, Math.floor((spanLeft + spanWidth - 1 - minX) / step));
@@ -1317,7 +1319,7 @@ export class NPCPathfindingManager {
         if (!this.openSideDoorCorridors.some(c => c.worldX === worldX && c.worldY === worldY)) {
             this.openSideDoorCorridors.push({ worldX, worldY, direction, ...(shared ? { shared: true } : {}) });
         }
-        this._carveSideDoorCorridor(worldX, worldY, direction);
+        this._carveSideDoorCorridor(worldX, worldY, direction, !!shared);
     }
 
     /** Internal: carve the corridor cells without storing (used by rebuild too).
@@ -1325,16 +1327,18 @@ export class NPCPathfindingManager {
      * Each side of the doorway has a 1×1 tile (32×32 px = 4×4 grid cells at 8 px
      * step). We span BOTH tiles (current room + adjacent room, one TILE_SIZE apart
      * in the door direction) and clear only the middle 2 rows, leaving the top and
-     * bottom rows blocked to prevent corner clipping.
+     * bottom rows blocked to prevent corner clipping. For a `shared` door (one wall
+     * column both rooms stand on) the span is that single tile: see
+     * sideDoorCorridorSpan.
      *
      *   BBBBBBBB   ← top row stays blocked  (both tiles)
      *   ........   ← cleared (walkable)
      *   ........   ← cleared (walkable)
      *   BBBBBBBB   ← bottom row stays blocked (both tiles)
      */
-    _carveSideDoorCorridor(worldX, worldY, direction) {
+    _carveSideDoorCorridor(worldX, worldY, direction, shared = false) {
         if (!this.worldGrid || !this.worldGridBounds) return;
-        const c = carveSideDoorCorridor(this.worldGrid, this.worldGridBounds, worldX, worldY, direction);
+        const c = carveSideDoorCorridor(this.worldGrid, this.worldGridBounds, worldX, worldY, direction, shared);
         this.worldPathfinder?.setGrid(this.worldGrid);
         console.log(`🚪 Side-door corridor carved at (${worldX.toFixed(0)},${worldY.toFixed(0)}) dir=${direction} — cells (${c.cx1},${c.cy1})→(${c.cx2},${c.cy2}), cleared rows ${c.cy1+1}–${c.cy2-1}`);
     }

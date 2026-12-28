@@ -205,18 +205,26 @@ All Break Escape NPC conversations **must** follow this standard structure:
 4. **Hub loops back to itself** - Use `-> hub` to return from topic knots
 5. **Player choices in brackets** - All `*` and `+` choices wrapped in `[...]` written as short dialogue
 
-### Choice Types: `+` (sticky) vs `*` (non-sticky)
+### Choice Types: `*` (once) by default, `+` (sticky) for a few
 
-**Critical distinction:**
+**The rule:** review all dialogue for its use of `*` and `+`, so that most choices disappear once selected and only a small number stay.
 
-- **`+` (sticky choice)**: Always available, appears every time the hub is reached
-  - **Use for**: Exit options, repeatable questions, ongoing topics
-  - **Example**: `+ [Leave conversation] #exit_conversation`
+- **Default to `*`.** A topic asked once goes once.
+- **A hub keeps one unconditional `+` exit, and normally at most two other `+` choices.** The `sticky-topic` lint reports a block with more than two sticky choices besides the exit.
 
-- **`*` (non-sticky choice)**: Appears only once per conversation session
-  - **Use for**: One-time narrative progression, initial questions
-  - **Important**: State is NOT saved between game loads - the `*` choice will appear again in the next conversation session
-  - **Example**: `* [Tell me about your background]`
+**`*` (once only)**
+- Use for: topics, questions, one-off moments
+- Example: `* [Tell me about your background]`
+- Used `*` choices stay used when the chat is reopened and after a reload (see [State Saving Strategy](#state-saving-strategy))
+
+**`+` (sticky)**
+- Use for: the exit, and things worth repeating (a hint, a code read again, a shop, a retryable request)
+- Example: `+ [Leave conversation] #exit_conversation`
+
+**Do not retire these:**
+- a choice that can fail or be refused and is needed to finish
+- a choice that repeats information the player must be able to look up again, unless it is in the notes
+- anything on the critical path whose effect might not have landed
 
 **At least one unconditional `+` choice must be present in *every knot that can be
 entered more than once*** — not just the knot literally named `hub`. If all of a
@@ -227,8 +235,10 @@ fails at runtime. See "The starved knot" under [Anti-Patterns](#anti-patterns-av
 
 A useful way to think about it: `*` does not mean "one-time question", it means
 "permanently retire this option" — including on the visit where it was the last option
-standing. Prefer `+` with a `{not asked_x}` guard, which retires the *content* while
-leaving the knot able to offer something.
+standing. The unconditional `+` exit is what makes `*` safe for the topics around it.
+
+Use the variable form, `+ {not asked_x}`, only when something else needs to know the
+topic was asked, or when two choices retire together.
 
 ### Player Choice Formatting
 
@@ -360,13 +370,14 @@ Maya Chen: Initial greeting here.
 **Key points:**
 - **Hub always repeats** - Every topic knot must `-> hub` to keep conversation flowing
 - **At least one `+` choice required** - Typically the exit option, ensures player can always leave
-- `*` choices (non-sticky) appear only once per conversation session, but reset when the game is reloaded
-- `+` choices (sticky) appear every time the hub is reached
+- `*` choices disappear once used, and stay gone after the chat is reopened or the game reloaded
+- A face-to-face goodbye diverts back to the hub, never to END or DONE, so the chat has choices to show next time
+- `+` choices appear every time the hub is reached
 - Hub always loops with `-> hub` after handling topics
 - Exit choice has `#exit_conversation` tag to close minigame
 - Exit choice still gets NPC response before closing
 
-**Important**: `*` choice state is NOT persisted between game loads. If a player exits the game and reloads, all `*` choices will be available again. This is simpler than tracking state with variables and is acceptable for most use cases.
+**Important**: end a goodbye in a hub that uses `*` with `#exit_conversation` and a divert back to the hub, never with `-> END` or `-> DONE`. See [State Saving Strategy](#state-saving-strategy).
 
 ---
 
@@ -776,114 +787,63 @@ Break Escape uses Ink's built-in features to manage menu options across multiple
 
 Before diving into patterns, understand the fundamental choice types:
 
-**`*` (non-sticky choice)**
-- Appears only ONCE per conversation session
-- After selected, it disappears from the menu
-- **State is NOT saved** - Choice will reappear after game reload
-- Use for: One-time narrative moments, initial questions
+**`*` (non-sticky choice), the default**
+- Appears only once, then disappears from the menu
+- Still gone when the chat is reopened and after a reload
+- Use for: topics and one-off moments
 
 **`+` (sticky choice)**
-- Appears EVERY time the hub is reached
-- Never disappears from the menu
-- Always available to select
-- Use for: Exit options, repeatable questions, ongoing topics
+- Appears every time the hub is reached
+- Use for: the exit, and the few things worth repeating
 
 **Critical**: Every hub MUST have at least one `+` choice (typically the exit option) to ensure players can always leave the conversation.
 
-### Pattern 1: Remove Option After First Visit (`once`)
+### Pattern 1: Remove a Choice After It Is Used
 
-Use `once { }` to show a choice only the first time:
+`*` does this on its own:
 
 ```ink
 === hub ===
-once {
-  * [Introduce yourself]
-      -> introduction
-}
-+ [Leave]
+* [Who are you?]
+    -> introduction
++ [Goodbye.]
     #exit_conversation
     -> hub
 ```
 
-**Result:**
-- 1st visit: "Introduce yourself" appears
-- 2nd+ visits: "Introduce yourself" is hidden
+### Pattern 2: Change the Choice on Repeat
 
-### Pattern 2: Change Menu Text on Repeat (`sticky`)
-
-Use `sticky { }` with conditionals to show different options:
+Offer the question once, then a sticky reminder. `asked_question` is needed because the second choice depends on it.
 
 ```ink
 VAR asked_question = false
 
 === hub ===
-sticky {
-  + {asked_question: [Remind me about that question]}
-      -> question_reminder
-  + {not asked_question: [Ask a question]}
-      -> question
-}
-+ [Leave]
+* [Where is the server room?]
+    -> question
++ {asked_question} [Where was the server room again?]
+    -> question_reminder
++ [Goodbye.]
     #exit_conversation
     -> hub
-
-=== question ===
-~ asked_question = true
-{npc_name}: Here's the answer...
--> hub
-
-=== question_reminder ===
-{npc_name}: As I said before...
--> hub
 ```
 
-**Result:**
-- 1st visit: "Ask a question"
-- 2nd+ visits: "Remind me about that question"
+### Pattern 3: Show Choices Based on Progress
 
-### Pattern 3: Show Different Content Based on Progress
-
-Use variable conditionals anywhere:
+Put the condition before the bracket. Use `{not x}` when something else sets `x`, or two choices retire together:
 
 ```ink
 VAR favour = 0
-VAR has_learned_x = false
+VAR door_open = false
 
 === hub ===
-+ {favour < 5: [Ask politely]}
-    ~ favour += 1
+* {favour < 5} [Could you open the door, please?]
     -> polite_ask
-+ {favour >= 5: [Ask as a friend]}
-    ~ favour += 2
+* {favour >= 5} [Open the door for a friend?]
     -> friend_ask
-+ [Leave]
-    #exit_conversation
-    -> hub
-```
-
-### Combining Patterns
-
-```ink
-VAR asked_quest = false
-VAR quest_complete = false
-
-=== hub ===
-// This option appears only once
-once {
-  * [You mentioned a quest?]
-      ~ asked_quest = true
-      -> quest_explanation
-}
-
-// These options change based on state
-sticky {
-  + {asked_quest and not quest_complete: [Any progress on that quest?]}
-      -> quest_progress
-  + {quest_complete: [Quest complete! Any rewards?]}
-      -> quest_rewards
-}
-
-+ [Leave]
++ {not door_open} [What would it take to get that door open?]
+    -> door_hint
++ [Goodbye.]
     #exit_conversation
     -> hub
 ```
@@ -927,14 +887,19 @@ The variable keeps incrementing across all conversations!
 
 ### Resumption Behavior
 
+Reopening a chat, or reloading the game, restores the full story state, including which `*` choices have been used. That holds after `-> DONE` too. But a face-to-face story that has run to END or DONE has no choices waiting: a person set to `restartOnRetalk: false` then shows only the end message. So every face-to-face goodbye takes `#exit_conversation` and diverts back to the hub.
+
+After a reload, a new version of the ink (or a phone story too large to save) also starts the story afresh. Anything that must never be offered twice needs a variable.
+
 1. **Mid-Conversation Resume** (has `storyState`)
    - Story picks up exactly where it left off
    - Full narrative context preserved
    
-2. **After Hard END** (only `variables`)
-   - Story restarts from `=== start ===`
-   - Variables are pre-loaded
-   - Conditionals can show different options based on prior interactions
+2. **After END or DONE**
+   - The story has nowhere to resume, so the chat restarts at a knot
+   - Variables are kept
+   - Used `*` choices stay used
+   - With `restartOnRetalk: false`, the person shows the end message and no choices
 
 ## Advanced Patterns
 
@@ -973,7 +938,7 @@ VAR quest_complete = false
   + [Is the quest done?]
     -> check_quest
 }
-* [Leave]
++ [Leave]
     #exit_conversation
     -> hub
 ```
@@ -1049,19 +1014,19 @@ falls off the end of the knot and raises `RUNTIME ERROR: ran out of content`. In
 m04 this exact shape accounted for the great majority of ~1,700 failing paths across
 seven knots.*
 
-*Better: make the repeatable options sticky and guarantee at least one always-available
-exit. A hub must never be able to run dry.*
+*Better: keep the once-only topics and add one always-available exit. A hub must never
+be able to run dry.*
 ```ink
 === chen_provides_access ===
 {not chen_provided_keycard:
     Robert Chen: Here's a Level 1 keycard.
+    ~ chen_provided_keycard = true
 }
 
-+ [Thanks. I'll start with the records]      // sticky
-    ~ chen_provided_keycard = true
+* [Thanks. I'll start with the records]
     -> end_professional
 
-+ {discussed_optigrid} [About those contractors...]
+* {discussed_optigrid} [About those contractors...]
     -> optigrid_details
 
 + [That's everything for now.]               // always available: the safety net
@@ -1070,9 +1035,9 @@ exit. A hub must never be able to run dry.*
 ```
 
 **The rule:** *any knot that can be entered more than once needs at least one `+`
-choice that is never conditional.* Gate content with `{...}` conditions on sticky
-choices rather than relying on `*` to retire it — `*` retires the option permanently,
-including on the visit where it was your only remaining option.
+choice that is never conditional.* Usually that is the exit. The other choices can be
+`*`, apart from the ones listed under "Do not retire" in
+[Choice Types](#recommended-npc-structure-required).
 
 **Where it bites hardest:** a knot named as an NPC's `currentKnot`, any `hub`, and any
 knot that a "one more thing…" / "anything else?" option loops back to. The engine
@@ -1098,7 +1063,7 @@ choice list never empties. See `scripts/ink_runtime_check/loopcheck.js`.
 + [Learn about X] -> learn_x
 + [Learn about X] -> learn_x  // This appears EVERY time!
 ```
-*Better: Use `once { }` or `sticky { }` with conditionals*
+*Better: use `*` for a topic asked once*
 
 ❌ **Forgetting to Mark Topics as Visited**
 ```ink
@@ -1112,14 +1077,14 @@ NPC: Passwords should be strong...
 ```
 *Problem: Player sees "Ask about passwords" every time*
 
-*Better: Track it with a variable*
+*Better: make it once-only*
 ```ink
-VAR asked_passwords = false
-
-=== ask_passwords ===
-~ asked_passwords = true
-{npc_name}: Passwords should be strong...
--> hub
+=== hub ===
+* [Ask about passwords]
+    -> ask_passwords
++ [That's all for now.]
+    #exit_conversation
+    -> hub
 ```
 
 ❌ **Mixing Exit and END — in a hub conversation**
@@ -1260,7 +1225,7 @@ Phone inks are the exception: the thread shows the history, and a phone resting 
 
 **9. Variables nobody sets** (validator). A `VAR` read in a condition, never assigned with `~`, and with no scenario global of the same name to sync in, is fixed at its default (m06 `recruitment_accepted`). A `#set_global` name missing from `globalVariables` is usually a typo.
 
-**10. A hub with too many choices** (`crowded-hub`, check). A knot whose choice block can offer more than ten choices at once (sticky, once-only and conditional all count) buries the topic that matters now; the m02 phone hub reached 20 buttons in a playtest. Order by relevance: topics that arrive later in the mission go first in the ink, so the newest, most relevant choices sit at the top (see m01's handler hub, `m01_phone_agent0x99.ink`, knot `support_hub`), and retire spent topics with a `not topic_given` guard. Fold related offers into one button with a choices-only follow-up knot (m02 `field_guides`). The rule skips a hub where nearly every conditional choice carries a `not` guard and the unconditional ones sit last, which is the m01 shape.
+**10. A hub with too many choices** (`crowded-hub`, check). A knot whose choice block can offer more than ten choices at once (sticky, once-only and conditional all count) buries the topic that matters now; the m02 phone hub reached 20 buttons in a playtest. Order by relevance: topics that arrive later in the mission go first in the ink, so the newest, most relevant choices sit at the top (see m01's handler hub, `m01_phone_agent0x99.ink`, knot `support_hub`), and retire spent topics with `*` (or a `not topic_given` guard where something else needs to know). Fold related offers into one button with a choices-only follow-up knot (m02 `field_guides`). The rule skips a hub where nearly every conditional choice carries a `not` guard and the unconditional ones sit last, which is the m01 shape.
 ```ink
 // m01 support_hub: late-mission topics first, each retired once used, fixed choices last
 + {entropy_reveal_read and (player_aborted_attack or player_launched_attack)} [Operation Shatter resolved — I'm ready for debrief]
@@ -1304,7 +1269,7 @@ window.npcConversationStateManager.getSavedNPCs()
 2. **Make a Choice**: Favour/flags should increment
 3. **Exit**: Should save all variables
 4. **Return**: Should have same favour, new options may appear
-5. **Hard END (if used)**: Should only save variables, restart fresh
+5. **END or DONE (if used)**: Variables and used `*` choices are kept and the chat restarts at a knot; check it still has a choice to offer
 
 ## Real-World Example: Security Expert NPC
 
@@ -1327,59 +1292,37 @@ VAR task_complete = false
 -> hub
 
 === hub ===
-// Introduction - appears only once
-once {
-  * [I'd like to learn about cybersecurity]
-      -> introduction
-}
+// Once only
+* [I'd like to learn about cybersecurity]
+    -> introduction
 
-// Password topic - changes on repeat
-sticky {
-  + {learned_passwords: [Tell me more about password security]}
-      -> passwords_advanced
-  + {not learned_passwords: [How do I create strong passwords?]}
-      -> learn_passwords
-}
+// Asked once, then a follow-up asked once
+* [How do I create strong passwords?]
+    -> learn_passwords
+* {learned_passwords} [Tell me more about password security]
+    -> passwords_advanced
 
-// Phishing topic - only shows after passwords are learned
-{learned_passwords:
-  sticky {
-    + {learned_phishing: [Any new phishing threats?]}
-        -> phishing_update
-    + {not learned_phishing: [What about phishing attacks?]}
-        -> learn_phishing
-  }
-}
+// Unlocked by earlier topics
+* {learned_passwords} [What about phishing attacks?]
+    -> learn_phishing
+* {learned_phishing} [Any new phishing threats?]
+    -> phishing_update
+* {learned_passwords and learned_phishing} [I've heard about multi-factor authentication...]
+    -> learn_mfa
+* {learned_mfa} [More about multi-factor authentication?]
+    -> mfa_advanced
 
-// MFA topic - conditional unlock
-{learned_passwords and learned_phishing:
-  sticky {
-    + {learned_mfa: [More about multi-factor authentication?]}
-        -> mfa_advanced
-    + {not learned_mfa: [I've heard about multi-factor authentication...]}
-        -> learn_mfa
-  }
-}
-
-// Tasks appear based on what they've learned
-{learned_passwords and learned_phishing and not task_given:
-  + [Do you have any tasks for me?]
-      ~ task_given = true
-      -> task_offer
-}
-
-{task_given and not task_complete:
-  + [I completed that task]
-      ~ task_complete = true
-      ~ favour += 5
-      -> task_complete_response
-}
-
-{favour >= 20:
-  + [You seem to trust me now...]
-      ~ favour += 2
-      -> friendship_response
-}
+// Tasks
+* {learned_passwords and learned_phishing} [Do you have any tasks for me?]
+    ~ task_given = true
+    -> task_offer
+* {task_given} [I completed that task]
+    ~ task_complete = true
+    ~ favour += 5
+    -> task_complete_response
+* {favour >= 8} [You seem to trust me now...]
+    ~ favour += 2
+    -> friendship_response
 
 + [Leave]
     #exit_conversation
@@ -1444,8 +1387,8 @@ sticky {
 ```
 
 **Key Features Demonstrated:**
-- ✅ `once { }` for one-time intro
-- ✅ `sticky { }` for "tell me more" options
+- ✅ `*` for topics asked once
+- ✅ One sticky `+` exit
 - ✅ Conditionals for unlocking content
 - ✅ Variable tracking (learned_X, favour)
 - ✅ Task progression system
@@ -1780,6 +1723,40 @@ You've shown you can navigate Linux systems effectively, use SSH for remote acce
 
 **Best Practice:** Convert lists to flowing sentences using commas and "and" for the final item. This creates natural, readable dialogue that players can skip through more easily.
 
+### Don't Repeat the Goodbye on the Next Visit
+
+If the hub prints nothing, reopening a chat shows the last line again, which is usually the goodbye. Let the hub open with a return line instead. It needs one variable and no engine setting:
+
+```ink
+VAR back = 0   // 1: left without a word. 2: open the next visit with a return line.
+
+=== hub ===
+{
+- back == 2:
+    ~ back = 0
+    Ines: {&You again. Good.|How did you get on?|Watch the step.}
+- back == 1:
+    ~ back = 2
+}
+* [Who sorts the post?]
+    Ines: I do, every morning at eight.
+    -> hub
++ [See you later.]
+    ~ back = 2
+    Ines: Mind the stairs. #exit_conversation
+    -> hub
++ [(Leave.)]
+    ~ back = 1
+    #exit_conversation
+    -> hub
+```
+
+- Put `#exit_conversation` on the goodbye's last spoken line, so the chat closes before the hub runs on.
+- A goodbye with words sets `back = 2`. A wordless one sets `back = 1`, because the hub runs once more as the chat closes.
+- Write at least three return lines per person, in their voice. Two get repetitive by the third or fourth visit.
+- The line must make sense after a gap. "Something else?" reads as if the player never left.
+- Anything in `start` before `-> hub` needs its own once-only guard, because a reload can run it again.
+
 ### Keep Exit Conversations Brief
 
 **Exit conversations should be 1-2 lines maximum** before the `#exit_conversation` tag. Players are trying to leave, so don't make them read through multiple paragraphs.
@@ -1834,8 +1811,8 @@ A: Yes! After showing choices, the hub is reached. Use `-> hub` to loop.
 **Q: What if I need to end a conversation for story reasons?**  
 A: Use a choice with dialogue that feels like an ending, then loop back to hub. Or use `#exit_conversation` to close the minigame while keeping state.
 
-**Q: What's the difference between `once` and `sticky`?**  
-A: `once` shows content only once then hides it. `sticky` shows different content based on conditions. Use `once` for introductions, use `sticky` to change menu text.
+**Q: What's the difference between `*` and `+`?**  
+A: A `*` choice disappears once used. A `+` choice stays. Default to `*`, and keep `+` for the exit and things worth repeating.
 
 **Q: Can I have unlimited options in a hub?**  
 A: Yes! But for good UX, keep it to 3-5 main options plus "Leave". Use conditionals to show/hide options based on player progress.

@@ -543,12 +543,12 @@
     display: none !important;
 }
 
-.choice-button:hover {
+.choice-button:hover:where(:not([data-greyed="true"])) {
     background: rgba(0, 0, 0, 0.2);
     transform: translateX(2px);
 }
 
-.choice-button:active {
+.choice-button:active:where(:not([data-greyed="true"])) {
     background: rgba(0, 0, 0, 0.3);
 }
 
@@ -1176,7 +1176,7 @@
     opacity: 0.6;
 }
 
-.phone-terminal-theme .choice-button:hover {
+.phone-terminal-theme .choice-button:hover:where(:not([data-greyed="true"])) {
     background: rgba(0, 255, 65, 0.08);
     transform: none;
     color: #fff;
@@ -2152,11 +2152,11 @@
     border: 2px solid var(--dm-accent);
 }
 
-.phone-social-theme .choice-button:hover {
+.phone-social-theme .choice-button:hover:where(:not([data-greyed="true"])) {
     background: color-mix(in srgb, var(--dm-accent) 14%, var(--dm-paper));
 }
 
-.phone-social-theme .choice-button:active {
+.phone-social-theme .choice-button:active:where(:not([data-greyed="true"])) {
     background: var(--dm-accent);
     color: var(--dm-on-accent);
 }
@@ -2778,12 +2778,12 @@
    row (the inset counts from inside the 2px border), so neighbours meet and never overlap: 36px rows
    sideways, about 39px on short upright phones. The terminal look's ::before and ::after draw its
    brackets and its rows are borderless lines, so there the row itself is 44px with no gap. Calls are
-   left alone. */
+   left alone, and so is a locked reply: its ::after draws its reason. */
 @media (max-height: 500px), (max-width: 600px) {
     @media (pointer: coarse) {
         .phone-messages-container:not(.phone-call-mode) .conversation-view .choices-container { gap: 8px; }
         .phone-messages-container:not(.phone-call-mode):not(.phone-terminal-theme) .conversation-view .choice-button { position: relative; }
-        .phone-messages-container:not(.phone-call-mode):not(.phone-terminal-theme) .conversation-view .choice-button::after { content: ''; position: absolute; inset: -6px 0; }
+        .phone-messages-container:not(.phone-call-mode):not(.phone-terminal-theme) .conversation-view .choice-button:where(:not([data-reason]))::after { content: ''; position: absolute; inset: -6px 0; }
         .phone-messages-container.phone-terminal-theme:not(.phone-call-mode) #conversation-view .choices-container:not(:empty) { gap: 0; }
         .phone-messages-container.phone-terminal-theme:not(.phone-call-mode) #conversation-view .choice-button { min-height: 44px; flex-shrink: 0; }
     }
@@ -2889,12 +2889,17 @@
 /* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
 .conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
-/* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), a click puts one
-   nudge line above the replies; a hidden one stays in the DOM so the number labels keep their place. */
+/* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), with its reason
+   on the button (VT323, smaller than the label; it wraps, never clipped); a hidden one stays in the DOM so the number labels keep their place. */
 .choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
-.choice-button[data-greyed="true"]:hover { transform: none; }
 .choice-button[data-reason] { opacity: 0.6; filter: grayscale(1); }
-.choice-button[data-reason]::after { content: attr(data-reason); display: block; font-size: 16px; line-height: 18px; }
+.choice-button[data-reason]::after { content: attr(data-reason); display: block; font-family: 'VT323', monospace; font-size: 16px; line-height: 16px; }
+/* a kind row is a flex row: the reason takes a row of its own under the icon and label */
+.choice-button.choice-kind-row[data-reason] { flex-wrap: wrap; row-gap: 2px; }
+.choice-button.choice-kind-row[data-reason]::after { content: attr(data-reason); flex: 1 0 100%; }
+.choice-button.choice-kind-row[data-reason] .choice-kind-text { flex-basis: 0; }
+/* the terminal look closes its bracket with the ::after the reason needs, so a plain locked row goes without brackets */
+.phone-terminal-theme .choice-button[data-reason]::before { content: none; }
 .choices-container .choice-nudge,
 .choices-container .ask-left {
     margin: 0 0 4px;

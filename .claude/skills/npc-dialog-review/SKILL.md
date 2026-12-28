@@ -100,6 +100,7 @@ Per `§Recommended NPC Structure`:
 
 - `=== start ===` and `=== hub ===` present; topic knots `-> hub`.
 - At least one **sticky (`+`) exit** choice tagged `#exit_conversation` always reachable in the hub.
+- Most choices disappear once used: default to `*`; a hub keeps one unconditional `+` exit and normally at most two other `+` choices (lint `sticky-topic`). Do not retire a needed choice that can fail, information not held in the notes, or a critical-path step that might not have landed (`README_ink_best_practices.md` §Choice Types).
 - Exit conversations are 1–2 lines (`§Keep Exit Conversations Brief`).
 - No hard `-> END` except deliberate scenario endpoints (debrief/briefing).
 
@@ -111,7 +112,7 @@ Check every `.ink` file:
 
 1. **Find re-enterable knots.** For each knot, count inbound diverts (`grep -c '\-> knot_name\b'`). Treat as re-enterable if inbound > 1, **or** it is named as an NPC's `currentKnot` in `scenario.json.erb`, **or** any "anything else? / one more thing…" option loops back to it. Entry knots are re-entered constantly — the engine re-navigates to the current knot each time a conversation re-opens (`phone-chat-minigame.js:478-482`).
 2. **Flag any such knot with no unconditional `+`.** Report as **Must-fix** with the knot name and its inbound count. All-`*` is the classic case; all-`+`-but-all-gated is the subtle one.
-3. **Recommend the fix:** make repeatable options sticky, guard the *content* with `{not asked_x}` rather than retiring the *option* with `*`, and add one always-available fallback (`+ [That's everything for now.]` → `#exit_conversation` → back to the hub).
+3. **Recommend the fix:** keep once-only topics as `*`, keep repeatable ones `+`, and add one always-available fallback (`+ [That's everything for now.]` → `#exit_conversation` → back to the hub).
 
 **Runtime is the authority here — do not try to settle this by reading.** Run both harnesses, using each NPC's declared `currentKnot` from `scenario.json.erb` as the entry knot:
 

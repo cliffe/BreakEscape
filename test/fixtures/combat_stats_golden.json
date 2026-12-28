@@ -7054,6 +7054,15 @@
     "glimpse_watcher"
    ]
   },
+  "test_greyed_choices": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "greyed_icons",
+    "greyed_phone",
+    "greyed_plain"
+   ]
+  },
   "test_gwen_pryce": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -9699,6 +9708,14 @@
    "hostile": {},
    "defaultNpcs": [
     "opener"
+   ]
+  },
+  "test_side_wall_shared": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "control_operator",
+    "ops_engineer"
    ]
   },
   "test_sight_grace": {
