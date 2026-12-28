@@ -252,6 +252,21 @@ class ValidateTopicCluesTest < ActiveSupport::TestCase
     end
   end
 
+  # The server counts a post only on somebody's phone feed (AccessWork.feeds?), never one on a website profile.
+  test 'TC9: a post on a phone feed counts as a source; the same post on a website profile does not open anything' do
+    post = { 'id' => 'post_plain', 'text' => 'A post.', 'fact' => PLAIN }
+    site = with_plain('openers')
+    ((site['social']['osint'] ||= {})['sites'] ||= []) << { 'id' => 'plain_site', 'profiles' => [{ 'id' => 'pp', 'person' => 'ash', 'posts' => [post] }] }
+    assert_equal 1, plain_errors(site).size
+    [post, post.merge('fact' => "se_intel_#{PLAIN}")].each do |fed|
+      feed = with_plain('openers')
+      ash(feed).merge!('needs' => { 'social_media' => { 'decayPerMin' => 1 } }, 'feed' => { 'posts' => [fed] })
+      assert_empty plain_errors(feed)
+      ash(feed)['needs'] = {}
+      assert_equal 1, plain_errors(feed).size, 'a feed with no need to post never posts'
+    end
+  end
+
   test 'TC9: a story mark in the owner case-pack post counts; someone else post or an opener does not' do
     site = lambda do |j, who|
       j['social']['osint'] = { 'sites' => [{ 'id' => 's', 'profiles' => [{ 'person' => who, 'blocks' => [{ 'fact' => PLAIN }] }] }] }

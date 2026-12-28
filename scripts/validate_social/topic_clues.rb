@@ -355,7 +355,7 @@ module ValidateSocial
     end
 
     # Whether a route the server itself runs or checks gives the plain fact: an NPC's own ink tag, a server-run action
-    # list, a flag reward, an item's revealsFacts (not one given by a timer or triggerOnInteract), a feed post.
+    # list, a flag reward, an item's revealsFacts (not one given by a timer or triggerOnInteract), a post on a phone feed.
     def self.server_grants?(d, fid)
       tag = /#\s*grant_fact\s*:\s*#{Regexp.escape(fid)}(?![A-Za-z0-9_])/
       return true if d.npcs.any? { |n| ValidateSocial::Deduction.story_source(d, n['storyPath']).match?(tag) }
@@ -374,7 +374,7 @@ module ValidateSocial
         else false
         end
       end
-      reveals.call(d.json) || feed_post?(d.json, fid)
+      reveals.call(d.json) || feed_post?(d.npcs, fid)
     end
 
     def self.grant_action?(node, fid)
@@ -389,9 +389,11 @@ module ValidateSocial
       Array(json.dig('social', 'osint', 'sites')).grep(Hash)
     end
 
-    def self.feed_post?(json, fid)
-      osint_sites(json).any? do |site|
-        Array(site['profiles']).grep(Hash).any? { |pr| Array(pr['posts']).grep(Hash).any? { |b| b['fact'] == fid } }
+    # A post on somebody's phone feed. A post on a website profile is not one: the server never counts it as earned.
+    def self.feed_post?(npcs, fid)
+      npcs.any? do |n|
+        BreakEscape::AccessWork.feeds?(n) &&
+          BreakEscape::AccessWork.feed_posts(n).any? { |p| p['fact'].is_a?(String) && p['fact'].delete_prefix('se_intel_') == fid }
       end
     end
 
