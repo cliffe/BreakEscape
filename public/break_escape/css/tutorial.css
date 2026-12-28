@@ -637,7 +637,7 @@
 
 /* Phone held sideways, in the room: the 640px strip covered the people in the middle. A narrow box at
    the left instead: the step, the line wrapped, the buttons beneath. Top as above (below the top bar and
-   tide bar); its foot stops 92px up, above the hearts and tray. A longer line than fits scrolls by itself,
+   tide bar); its foot stops 142px up, above the hearts and tray. A longer line than fits scrolls by itself,
    so the buttons stay on screen. A strip at the foot (data-place="bottom") keeps the wide form.
    Thin frame: the dialog frame (24px a side) left no room for five lines. */
 @media (max-height: 560px) and (orientation: landscape) {
@@ -646,8 +646,8 @@
         transform: none;
         animation: none;
         width: 230px;
-        max-height: calc((100vh - 92px) / var(--hud-zoom, 1) - 4px - var(--tutorial-top-clear, 0px));
-        max-height: calc((100dvh - 92px) / var(--hud-zoom, 1) - 4px - var(--tutorial-top-clear, 0px));
+        max-height: calc((100vh - 142px) / var(--hud-zoom, 1) - 4px - var(--tutorial-top-clear, 0px));
+        max-height: calc((100dvh - 142px) / var(--hud-zoom, 1) - 4px - var(--tutorial-top-clear, 0px));
         overflow: hidden;
         border-width: var(--ui-square-px, 2px);
         border-image-source: var(--ui-square-image, none);
@@ -691,6 +691,19 @@
     body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #hud-info-label.hud-caption-wide {
         left: 246px;
         max-width: calc(100vw / var(--hud-zoom, 1) - 262px) !important;
+    }
+}
+
+/* The shortest phones (667x375): 40px wider, so the longest line takes a row less and the buttons clear the hearts */
+@media (max-height: 380px) and (orientation: landscape) {
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel { width: 270px; }
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) :is(#notification-container, #npc-bark-container, #clue-popup-layer) {
+        left: 286px !important;
+        width: calc(100vw / var(--hud-zoom, 1) - 302px) !important;
+    }
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #hud-info-label.hud-caption-wide {
+        left: 286px;
+        max-width: calc(100vw / var(--hud-zoom, 1) - 302px) !important;
     }
 }
 
