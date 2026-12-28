@@ -19,6 +19,11 @@
 .capture-log-new-mark { align-self: flex-start; margin-left: 6px; padding: 0 6px; font-size: 16px;
     background: var(--ui-accent, #8fb3ff); color: #10141f; }
 .lpb-captures-row.capture-log-new .capture-log-new-mark { margin-left: 0; }
+/* One place for New in every card (finding 32): top right inside the card, over its padding,
+   so a session or finding row keeps its full width */
+.capture-log-open { position: relative; }
+.capture-log-new > .capture-log-open { padding-right: 56px; }
+.capture-log-open > .capture-log-new-mark { position: absolute; top: 6px; right: 6px; margin-left: 0; line-height: 22px; }
 .capture-log .lpb-captures-host, .capture-log .lpb-captures-note { font-size: 16px; }
 .capture-log-empty { margin: 0; padding: 16px 12px; border: 2px dashed var(--ui-line, #4c5b80); }
 /* K3d (credential keyring plan 8.7): Sign-ins and Captures rows. Kind tags filled, source tags
@@ -26,7 +31,7 @@
 .signin-row { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; min-width: 0;
     background: var(--ui-surface, #1c2438); border: 2px solid var(--ui-line, #4c5b80); overflow-wrap: anywhere; }
 .signin-row.capture-log-new { padding-right: 56px; }
-.signin-row .capture-log-new-mark { position: absolute; top: 6px; right: 6px; margin-left: 0; }
+.signin-row .capture-log-new-mark { position: absolute; top: 6px; right: 6px; margin-left: 0; line-height: 22px; }
 .signin-row-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .signin-row-tag { display: inline-block; padding: 0 6px; font-size: 16px; line-height: 22px; white-space: nowrap;
     border: 2px solid var(--ui-accent, #8fb3ff); border-radius: 0; }
@@ -57,3 +62,161 @@
         box-sizing: border-box;
     }
 }
+
+/* "More below" under the list while rows run past its foot (finding 31): the laptop home's
+   strip (container-minigame.css .desktop-more), a 2px top edge and a stepped arrow */
+.capture-log-frame > .capture-log-more {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 2px 8px;
+    background: #1d2a36;
+    border-top: 2px solid #2d3a44;
+    color: #9ee6ff;
+    font-size: 16px;
+    line-height: 18px;
+}
+.capture-log-frame > .capture-log-more[hidden] { display: none; }
+.capture-log-more-arrow {
+    width: 12px;
+    height: 6px;
+    background: #9ee6ff;
+    clip-path: polygon(0 0, 12px 0, 12px 2px, 10px 2px, 10px 4px, 8px 4px, 8px 6px,
+                       4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px);
+}
+
+/* Large screens (finding 37): the log's window drawn at a whole x2, so its 16px text reads as
+   32px instead of a small window in a 1920x1080 screen. zoom scales vw and vh too, hence /2. */
+@media (min-width: 1600px) and (min-height: 960px) {
+    .minigame-container.capture-log-minigame > [data-console-window] {
+        zoom: 2;
+        width: min(640px, calc(100vw / 2 - 16px));
+        max-height: min(440px, calc(100vh / 2 - 40px));
+    }
+    .minigame-container.capture-log-finding > .minigame-game-container {
+        zoom: 2;
+        max-width: min(640px, calc(100vw / 2 - 16px));
+        max-height: min(440px, calc(100vh / 2 - 16px));
+        min-width: min(320px, calc(100vw / 2 - 16px));
+    }
+}
+
+/* A finding opened from the log (finding 33, capture-log-minigame.js dressFinding): the log's
+   own look in place of the notepad window: the theme frame, "< Capture log" and the X in one
+   bar, 40px buttons, light text on the dark page. Copy, Select All and Add to Notepad stay. */
+.minigame-container.capture-log-finding .text-file-container {
+    border-style: solid;
+    border-width: var(--ui-frame-px, 18px);
+    border-image-source: var(--ui-frame-image);
+    border-image-slice: var(--ui-frame-slice, 9);
+    border-image-width: var(--ui-frame-px, 18px);
+    border-image-repeat: var(--ui-frame-repeat, stretch);
+    border-color: var(--ui-line, #4c5b80);
+    background-color: var(--ui-surface, #181e30);
+    background-clip: padding-box;
+    image-rendering: pixelated;
+    color: var(--ui-text, #eef1f8);
+    padding: 0;
+    clip-path: none;
+    box-shadow: none;
+}
+.minigame-container.capture-log-finding .text-file-container .text-file-window-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 4px;
+    background: var(--ui-surface-raised, #26304a);
+    border-bottom: 2px solid var(--ui-line, #4c5b80);
+}
+.minigame-container.capture-log-finding .text-file-container .window-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--ui-accent, #ffcc44);
+    text-align: left;
+}
+.minigame-container.capture-log-finding .text-file-window-header > div:empty { display: none; }
+.capture-log-back {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 40px;
+    padding: 4px 10px;
+    font: 16px/20px 'GNF', monospace;
+    color: var(--ui-text, #eef1f8);
+    background: var(--ui-surface, #1c2438);
+    border: 2px solid var(--ui-line, #4c5b80);
+    border-radius: 0;
+    cursor: pointer;
+}
+.capture-log-back:hover, .capture-log-back:focus-visible { border-color: var(--ui-accent, #8fb3ff); outline: none; }
+/* The reader's X, moved into the bar: in flow at its end. The frame's X placement writes an
+   inline top and right for a fixed X; in the bar they would only shift it out of place. */
+.minigame-container.capture-log-finding .text-file-window-header > .minigame-close-button {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+}
+/* The file's icon, name, TEXT and size repeat the bar's title */
+.minigame-container.capture-log-finding .text-file-container .file-header { display: none; }
+.minigame-container.capture-log-finding .text-file-container .file-content-area,
+.minigame-container.capture-log-finding .text-file-container .content-header {
+    background: transparent;
+    border: 0;
+}
+.minigame-container.capture-log-finding .text-file-container .content-header { padding: 6px 8px; min-height: 0; }
+.minigame-container.capture-log-finding .text-file-container .action-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 4px 12px;
+    font: 16px/20px 'GNF', monospace;
+    color: var(--ui-text, #eef1f8);
+    background: var(--ui-surface, #1c2438);
+    border: 2px solid var(--ui-line, #4c5b80);
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+}
+.minigame-container.capture-log-finding .text-file-container .action-btn:hover,
+.minigame-container.capture-log-finding .text-file-container .action-btn:focus-visible {
+    border-color: var(--ui-accent, #8fb3ff);
+    background: var(--ui-surface-raised, #26304a);
+    outline: none;
+}
+.minigame-container.capture-log-finding .text-file-container .action-btn::after { content: none; }
+.minigame-container.capture-log-finding .text-file-container .file-content {
+    margin: 0 8px 8px;
+    padding: 8px 10px;
+    background: #10141f;
+    border: 2px solid var(--ui-line, #4c5b80);
+}
+.minigame-container.capture-log-finding .text-file-container .file-text {
+    min-height: 0;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 20px;
+    color: var(--ui-text, #eef1f8);
+}
+.minigame-container.capture-log-finding .text-file-container .file-observations {
+    padding: 6px 10px;
+    background: var(--ui-surface-raised, #26304a);
+    border-top: 2px solid var(--ui-line, #4c5b80);
+    color: var(--ui-text, #eef1f8);
+}
+
+/* The empty log's next step sits under its box as a plain line */
+.capture-log-empty + .capture-log-empty { border: 0; padding-top: 0; }

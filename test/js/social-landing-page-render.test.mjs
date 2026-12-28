@@ -239,6 +239,14 @@ test('C-LP2: the empty preview shows a start hint before any choice', () => {
     assertDomSafe(root, 'empty');
 });
 
+test('before a domain is chosen the address says there is none yet', () => {
+    const { root } = renderLandingPage({ pageDef, choices: {}, mode: 'build', doc: freshDoc() });
+    assert.equal(root.querySelector('.lpb-address-text').textContent, 'No address yet');
+    assert.ok(root.classList.contains('is-empty'));
+    assert.ok(!root.classList.contains('is-blocked'));
+    assert.equal(root.querySelector('.lpb-not-secure'), null);
+});
+
 test('a blocked address injected straight into the renderer still draws the placeholder', () => {
     // guard fixture (a): the renderer refuses even a domain that is on the menu object,
     // because its host does not end .example

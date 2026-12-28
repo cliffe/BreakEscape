@@ -1013,7 +1013,7 @@ function placeHearts(doc) {
 // The headings of an open minigame the incoming-call banner keeps clear of (item 5d): the console
 // window's title bar, the framework header (hidden in a console, so not measured then), a
 // scene's own title line (the PIN pad's "Enter PIN: ...") and the close X beside them.
-const MINIGAME_TITLES = ['.console-titlebar', '.minigame-header', '[class*="minigame-title"]', '.minigame-close-button'];
+const MINIGAME_TITLES = ['.console-titlebar', '.minigame-header', '[class*="minigame-title"]', '.minigame-close-button', '.laptop-frame-name'];
 // What the player presses or reads inside an open minigame or console window (review R1 M1)
 const MINIGAME_CONTROLS = ['button', 'input', 'textarea', 'select', 'a[href]', '[role="button"]', '[onclick]',
   '[tabindex]:not([tabindex="-1"])', '.pin-minigame-display'];

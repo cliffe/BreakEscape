@@ -253,7 +253,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const routeInfo = typeof this.params.routeInfo === 'string' && this.params.routeInfo
             ? h('div', { class: 'ob-route-info', role: 'note', 'data-route-info': '', text: this.params.routeInfo }) : null;
         this.root = h('div', { class: 'ob-root', tabindex: '-1' },
-            h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, bannerHint, address, this.strip, this.main, this.live, hint);
+            h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, bannerHint,
+            h('div', { class: 'ob-nav' }, address, this.strip), this.main, this.live, hint);
         this.gameContainer.appendChild(this.root);
         if (routeInfo) this.params.routeInfoBind?.(this.gameContainer);
     }
@@ -978,7 +979,12 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
 
     /** Does this block wear the opt-in Pin label? Fact blocks always do; others only without pinFactsOnly. */
     _offersPin(block) {
-        return this.osint.pinHints === true && (this.osint.pinFactsOnly !== true || !!block.fact);
+        return (this.osint.pinHints === true || this._onLaptop()) && (this.osint.pinFactsOnly !== true || !!block.fact);
+    }
+
+    /** Opened from the attack laptop, where every post says what a press does. */
+    _onLaptop() {
+        return !!globalThis.document?.body?.classList?.contains('laptop-app-open');
     }
 
     _selectable(block, site) {
@@ -1000,7 +1006,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const pinnable = !held || (!!fact && !!this._answerSpec());
         const pin = this._offersPin(block) && pinnable
             ? h('span', { class: 'ob-pin' }, icon('pin'),
-                h('span', { class: 'ob-pin-word', text: this.osint.pinLabel || 'Pin' }))
+                h('span', { class: 'ob-pin-word', text: this.osint.pinLabel || (this.osint.pinHints === true || this._answerSpec() ? 'Pin' : 'Add to notes') }))
             : null;
         const btn = h('button', { type: 'button', class: `ob-block${held ? ' is-noted' : ''}`, 'data-id': id,
             'data-kind': block.kind || 'p', 'data-fact': fact, 'data-focus': `block:${id}`, 'aria-describedby': HINT_ID },

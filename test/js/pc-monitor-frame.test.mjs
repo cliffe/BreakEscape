@@ -2345,3 +2345,12 @@ test('BL1: the device CSS keeps the red remote-view rim, the chin art under the 
     assert.match(sec, /\[data-device="kiosk"\]:not\(\[data-narrow\]\) \.pc-monitor-led/);
     assert.doesNotMatch(sec, /margin-right/, 'the lights take no room measureChinRoom cannot see');
 });
+
+test('the laptop takes more of a large screen than a desk PC, up to its own cap', async () => {
+    const { PC_LAPTOP_SCREEN_MAX } = await imp('utils/pc-monitor.js');
+    const desk = pcMonitorMetrics(2560, 1440);
+    const lap = pcMonitorMetrics(2560, 1440, { laptop: true });
+    assert.equal(lap.screen.width, PC_LAPTOP_SCREEN_MAX.width);
+    assert.equal(lap.screen.height, PC_LAPTOP_SCREEN_MAX.height);
+    assert.ok(lap.screen.width > desk.screen.width);
+});

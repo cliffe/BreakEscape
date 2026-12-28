@@ -159,6 +159,9 @@ export function renderLandingPage(options = {}) {
     // Chrome: the address bar, with the padlock / "Not secure" indicator.
     const chrome = make('div', 'lpb-chrome');
     const padlockOn = choices.padlock === true;
+    // Nothing to show in the address bar yet: no "Not secure" and no "Blocked address" (those
+    // judge an address, and none is chosen)
+    const noAddress = blocked && mode === 'build' && !choices.domainId && !choices.check?.hostId;
 
     const padlock = make('div', 'lpb-padlock');
     if (padlockOn) {
@@ -166,7 +169,7 @@ export function renderLandingPage(options = {}) {
         img.src = PADLOCK_ICON;
         img.alt = 'Padlock: secure connection';
         padlock.appendChild(img);
-    } else {
+    } else if (!noAddress) {
         // "Not secure" badge. UI22's badge art is pending, so the badge is a text chip the
         // builder CSS styles; the words are always present (07 §8a: never a mark alone).
         padlock.appendChild(make('span', 'lpb-not-secure', 'Not secure'));
@@ -174,7 +177,9 @@ export function renderLandingPage(options = {}) {
     chrome.appendChild(asRegion(padlock, 'padlock'));
 
     const addressBar = make('div', 'lpb-address');
-    if (blocked) {
+    if (noAddress) {
+        addressBar.appendChild(readable(make('span', 'lpb-address-text', 'No address yet')));
+    } else if (blocked) {
         addressBar.appendChild(readable(make('span', 'lpb-address-text', 'Blocked address')));
     } else {
         addressBar.appendChild(readable(make('span', 'lpb-address-text', domain)));
@@ -193,7 +198,7 @@ export function renderLandingPage(options = {}) {
 
     // A blocked address draws the frame only, with no page body (07 N6b).
     if (blocked) {
-        root.classList.add('is-blocked');
+        root.classList.add(noAddress ? 'is-empty' : 'is-blocked');
         // C-LP2: before any choice the preview is otherwise an empty "Blocked address" box. Show a
         // start hint so the empty state reads as guidance, not an error. Only when nothing is chosen
         // yet; a deliberately blocked look-alike domain (a brand or domain is set) keeps the bare
