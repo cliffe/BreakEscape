@@ -49,7 +49,11 @@ module BreakEscape
         game = game_for(mutate: ->(_d, s) { s['doom']['start'] = start })
         rite(game)
         assert_response :ok
-        assert_equal start.positive? ? start : nil, response.parsed_body['start']
+        if start.positive?
+          assert_equal start, response.parsed_body['start']
+        else
+          assert_nil response.parsed_body['start']
+        end
       end
     end
 
