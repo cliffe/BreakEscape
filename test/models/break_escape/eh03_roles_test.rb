@@ -348,7 +348,9 @@ module BreakEscape
       %w[s_found_prints s_found_copier s_found_revolver s_found_logger].each do |id|
         assert_equal true, object(id)['onePerType'], id
       end
-      assert_match(/\AThis lock is too fine to pick\./, object('key_cabinet')['wardedMessage'])
+      warded = object('key_cabinet')['wardedMessage']
+      assert_match(/\AToo fine to pick\./, warded)
+      assert_match(/Kit/, warded, 'the warded line names who keeps the key')
     end
 
     test 'the old footlocker flag is neither declared nor read anywhere' do

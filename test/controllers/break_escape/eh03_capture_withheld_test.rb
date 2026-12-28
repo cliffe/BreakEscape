@@ -416,6 +416,10 @@ module BreakEscape
     test 'no break-in code or tablet text reaches the page, a room or a reload before it is earned' do
       all = secrets
       all.each { |field, v| assert v.length >= 4, "#{field} has no usable value" }
+      # SB3: the camera bag's year is on Beatrix's photo by her bunk (its codeFoundIn), so it shows in her cabin only.
+      bag = all.slice('beatrix_camera_bag code')
+      assert_equal ['beatrix_camera_bag code in /room/cabin_beatrix'], loaded_leaks(bag), 'the bag code shows outside her cabin'
+      all = all.except('beatrix_camera_bag code')
       assert_withheld(all, 'at the start')
 
       foothold = technique_session!('autopilot_pc', 'maintenance', 'maker_login')

@@ -316,10 +316,20 @@ module BreakEscape
 
     test 'things that never hold anything are a look, not an empty container' do
       objects = @sc['rooms'].values.flat_map { |room| Array(room['objects']) }.index_by { |o| o['id'] }
-      ids = %w[joan_drawer engine_clipboard] + %w[dev joan conor luis beatrix].map { |s| "footlocker_#{s}" }
-      ids.each do |id|
+      %w[joan_drawer engine_clipboard].each do |id|
         assert_equal ['notes', false], objects.fetch(id).values_at('type', 'takeable'), id
         refute objects.fetch(id).key?('contents'), id
+      end
+    end
+
+    # SB3: each footlocker holds the owner's note and their bunk drawer key, unlocked, so it is a container now.
+    test 'each footlocker is an unlocked container holding the bunk drawer key' do
+      @sc['rooms'].select { |id, _| id.start_with?('cabin_') }.each do |rid, room|
+        s = rid.delete_prefix('cabin_')
+        locker = Array(room['objects']).find { |o| o['id'] == "footlocker_#{s}" }
+        assert locker, rid
+        assert_equal false, locker['locked'], rid
+        assert_includes Array(locker['contents']).map { |c| c['id'] }, "drawer_key_#{s}", rid
       end
     end
 
