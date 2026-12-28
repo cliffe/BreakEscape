@@ -125,7 +125,7 @@ def door_centres(sc, P, D, rid, side):
                 c = oc + (P[other][0] - P[rid][0] if ns else P[other][1] - P[rid][1])
             elif ns:
                 if rid not in P: continue
-                d = cda.door(rid, side, P, D)
+                d = cda.door(rid, side, P, D, rooms)
                 c = d[0] - P[rid][0]
             else:
                 c = 80

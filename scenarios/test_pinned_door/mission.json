@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: a pinned door",
+  "description": "Engine test for doors[].tile: the north door of the start room is pinned to a tile in the middle of the wall, and the south door has no pin, for comparison. Read the note in each side room. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}

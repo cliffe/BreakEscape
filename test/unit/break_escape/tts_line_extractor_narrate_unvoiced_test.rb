@@ -153,5 +153,78 @@ module BreakEscape
         refute(mine.any?(&:cached))
       end
     end
+
+    # A voiced phone contact speaking inside an unvoiced person NPC's scene (eh_lodge's
+    # ded_l_manifest_fed, where the Handler cuts in): person-chat asks for the line in the
+    # contact's own voice, so the batch lists it and the endpoint accepts it, for that
+    # contact only. The contact's own text thread stays unvoiced.
+    CONTROL = { 'name' => 'Puck', 'style' => 'Wry.', 'language' => 'en-US' }.freeze
+    FED = "It's fed. Get out before the sea comes up."
+
+    def keeper
+      { 'id' => 'keeper', 'displayName' => 'Keeper', 'npcType' => 'person',
+        'storyPath' => DIR.join('scene.json').to_s }
+    end
+
+    def contact
+      { 'id' => 'line_contact', 'displayName' => 'Control', 'npcType' => 'phone', 'voice' => CONTROL,
+        'storyPath' => DIR.join('contact.json').to_s }
+    end
+
+    def scene_resolver(flag: true)
+      TtsLineResolver.new(scenario_name: 'narrate_scene_test',
+                          scenario_data: data(keeper, contact, handler, flag: flag))
+    end
+
+    test "a phone contact's line in an unvoiced host's scene is listed in the contact's voice" do
+      e = entries(keeper, contact, handler).select { |x| x.npc_id == 'line_contact' }
+      assert_equal [FED, 'Go now.', 'Not the front door.'].sort, e.map(&:text).sort
+      assert_equal [CONTROL], e.map(&:voice).uniq
+      assert_equal 'low and fast', e.find { |x| x.text == 'Not the front door.' }.delivery
+    end
+
+    test "endpoint: a phone contact's line in an unvoiced host's scene is accepted for that contact" do
+      r = scene_resolver.resolve('line_contact', contact, FED)
+      assert_equal FED, r.line
+      assert_equal 'Go now.', scene_resolver.resolve('line_contact', contact, 'Go now.').line
+      assert_equal 'Not the front door.', scene_resolver.resolve('line_contact', contact, 'Not the front door.').line
+    end
+
+    test "endpoint: text that is in no story is refused for the contact" do
+      r = scene_resolver.resolve('line_contact', contact, 'Get out before the tide turns.')
+      assert_nil r.line
+      assert_equal :forbidden, r.status
+    end
+
+    test "endpoint: another speaker's line asked for as the contact, and the contact's line as the host, are refused" do
+      ['It is done, then.', 'Check the cellar.', 'The water reached the top step.'].each do |text|
+        r = scene_resolver.resolve('line_contact', contact, text)
+        assert_nil r.line, text
+        assert_equal :forbidden, r.status
+      end
+      r = scene_resolver.resolve('keeper', keeper, FED)
+      assert_nil r.line
+      assert_equal :forbidden, r.status
+    end
+
+    test "endpoint: the contact's own text-thread line stays refused" do
+      r = scene_resolver.resolve('line_contact', contact, 'Your move, when you are ready.')
+      assert_nil r.line
+      assert_equal :forbidden, r.status
+      refute_includes entries(keeper, contact, handler).map(&:text), 'Your move, when you are ready.'
+    end
+
+    test 'nothing wider: the host, the player and a voiced person co-speaker gain no line from the scene' do
+      e = entries(keeper, contact, handler)
+      refute_includes e.map(&:text), 'It is done, then.'
+      refute_includes e.map(&:text), 'Check the cellar.'
+      refute(e.any? { |x| x.npc_id == 'keeper' })
+      assert_nil scene_resolver.resolve('handler', handler, 'Check the cellar.').line
+    end
+
+    test 'without the flag the scene gives nothing and the contact line is refused' do
+      assert_empty entries(keeper, contact, flag: false)
+      assert_nil scene_resolver(flag: false).resolve('line_contact', contact, FED).line
+    end
   end
 end
