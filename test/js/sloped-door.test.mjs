@@ -4,7 +4,7 @@
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -177,6 +177,8 @@ function fakeScene() {
         setOrigin(x, y) { this.origin = [x, y]; return this; }, setDepth(d) { this.depth = d; return this; },
         setAlpha(a) { this.alpha = a; return this; }, setVisible(v) { this.visible = v; return this; },
         setTint(c) { this.tint = c; return this; }, clearTint() { this.tint = undefined; return this; }, setTexture(k) { this.key = k; return this; }, setActive(v) { this.active = v; return this; }, play(k) { this.played = k; return this; }, once() {},
+        on(ev, fn) { ((this.listeners ||= {})[ev] ||= []).push(fn); return this; },
+        off(ev, fn) { if (this.listeners?.[ev]) this.listeners[ev] = this.listeners[ev].filter(f => f !== fn); return this; },
         destroy() { this.active = false; this.destroyed = true; }
     });
     const sprite = (x, y, key) => { const s = chain({ x, y, key, active: true, visible: true, alpha: 1, flipX: false, frame: 0, depth: 0, scene: {}, body: null }); made.push(s); return s; };
@@ -341,8 +343,8 @@ test('the cut image: origin from the constants, bounds door.y - ROWS_ABOVE to do
     assert.ok(scene.images.includes(parts.top), 'the strip is an image of the scene');
 });
 
-test('cutClearCols is empty and cutKeepCols is [[20,31]] on the six sloped styles; no other style has either; sd2 is never drawn flipped', () => {
-    const SLOPED = ['sd2', 'eh_lodge_sd2', 'eh_lodge_light_sd2', 'eh_lodge_stone_sd2', 'eh_lodge_iron_sd2', 'eh_lodge_plank_sd2'];
+test('cutClearCols is empty and cutKeepCols is [[20,31]] on the seven sloped styles; no other style has either; sd2 is never drawn flipped', () => {
+    const SLOPED = ['sd2', 'eh_lodge_sd2', 'eh_lodge_light_sd2', 'eh_lodge_stone_sd2', 'eh_lodge_iron_sd2', 'eh_lodge_plank_sd2', 'sd2_grey'];
     for (const name of SLOPED) {
         assert.deepEqual(ds.DOOR_STYLES[name].side.cutClearCols, [], name);
         assert.deepEqual(ds.DOOR_STYLES[name].side.cutKeepCols, [[20, 31]], name);
@@ -2003,4 +2005,285 @@ test('a failure at the lintel image (the fourth image throws) destroys the other
     assert.equal(doors.doorwayStyleParts.size, 0);
     assert.equal(w.scene.images.filter(i => !i.destroyed).length, 0);
     assert.deepEqual([...w.scene.canvases.keys()], []);
+});
+
+// ---- scenario key sideWallDoorway ----
+// Every canvas call and image of a doorway built, opened and shut. The fixture was written by this function from
+// 3b242adb50's doors.js and door-styles.js (before the key existed): WRITE_SIDE_DOOR_GOLDEN=1.
+const SIDE_GOLDEN = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/side-door-no-key.json');
+const stacking = await import(join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/utils/room-stacking.js'));
+// Layer depths and seams as core/rooms.js installs them: without them here the golden leans on earlier tests
+function withRoomFacts(run) {
+    const saved = [window.seamPairsForRoom, window.roomLayerDepthsFor];
+    window.seamPairsForRoom = (id) => stacking.seamPairsFor(id, window.rooms, window.roomDimensions);
+    window.roomLayerDepthsFor = (id) => stacking.roomLayerDepths(window.roomDimensions[id].widthTiles, window.rooms[id].position);
+    try { return run(); } finally { [window.seamPairsForRoom, window.roomLayerDepthsFor] = saved; }
+}
+const keyed = (value) => (value === undefined ? {} : { mutate: (sc) => { sc.sideWallDoorway = value; } });
+const snapImages = (w) => w.scene.images.map(i => [i.key, i.depth, i.origin ?? null, i.visible, i.alpha, !!i.destroyed]);
+function sideDoorRun(style, value) {
+    return withRoomFacts(() => {
+        const w = buildWorld(PAIR, ['a', 'b'], style, keyed(value));
+        const s = spy(w, () => TONES);
+        const log = [];
+        buildBoth();
+        log.push(['built', snapImages(w)]);
+        const door = sides('a')[0];
+        doors.markSlopedDoorwayOpen(door.x, door.y);
+        log.push(['open', snapImages(w)]);
+        doors.markSlopedDoorwayClosed(door.x, door.y);
+        log.push(['shut', snapImages(w)]);
+        return { w, s, door, log: JSON.parse(JSON.stringify({ log, ops: s.ops })) };
+    });
+}
+// The shut doorway with only one of its rooms loaded (never opened, or a reload), then the other, then open and shut.
+function sideDoorOneRoomRun(style, first, value) {
+    return withRoomFacts(() => {
+        const w = buildWorld(PAIR, [first], style, keyed(value));
+        const s = spy(w, () => TONES);
+        const log = [];
+        const snap = (step) => log.push([step, w.scene.images.map(i => [i.key, i.depth, i.origin ?? null, i.visible, i.alpha, !!i.destroyed])]);
+        doors.buildDoorStyleParts(first);
+        snap('one room, shut');
+        const other = first === 'a' ? 'b' : 'a';
+        w.add(other); doors.buildDoorStyleParts(other);
+        snap('both, shut');
+        const door = sides('a')[0];
+        doors.markSlopedDoorwayOpen(door.x, door.y);
+        snap('open');
+        doors.markSlopedDoorwayClosed(door.x, door.y);
+        snap('shut again');
+        return JSON.parse(JSON.stringify({ log, ops: s.ops }));
+    });
+}
+const oneRoomRuns = (style, value) => ['a', 'b'].map(first => sideDoorOneRoomRun(style, first, value));
+
+// Opened before either room built its parts
+function sideDoorEarlyOpenRun(style, value) {
+    return withRoomFacts(() => {
+        const w = buildWorld(PAIR, ['a', 'b'], style, keyed(value));
+        const s = spy(w, () => TONES);
+        const door = sides('a')[0];
+        const log = [];
+        doors.markSlopedDoorwayOpen(door.x, door.y);
+        log.push(['open, no parts', snapImages(w)]);
+        buildBoth();
+        log.push(['built open', snapImages(w)]);
+        doors.markSlopedDoorwayClosed(door.x, door.y);
+        log.push(['shut', snapImages(w)]);
+        return JSON.parse(JSON.stringify({ log, ops: s.ops }));
+    });
+}
+// Opened with one room loaded, then the other loads
+function sideDoorOneRoomOpenRun(style, first, value) {
+    return withRoomFacts(() => {
+        const w = buildWorld(PAIR, [first], style, keyed(value));
+        const s = spy(w, () => TONES);
+        const log = [];
+        doors.buildDoorStyleParts(first);
+        const door = sides(first)[0];
+        doors.markSlopedDoorwayOpen(door.x, door.y);
+        log.push(['one room, open', snapImages(w)]);
+        const other = first === 'a' ? 'b' : 'a';
+        w.add(other); doors.buildDoorStyleParts(other);
+        log.push(['both, open', snapImages(w)]);
+        doors.markSlopedDoorwayClosed(door.x, door.y);
+        log.push(['shut', snapImages(w)]);
+        return JSON.parse(JSON.stringify({ log, ops: s.ops }));
+    });
+}
+const goldenRuns = (style, value) => ({
+    [style]: sideDoorRun(style, value).log,
+    [`${style} one room`]: oneRoomRuns(style, value),
+    [`${style} open before build`]: sideDoorEarlyOpenRun(style, value),
+    [`${style} open one room`]: ['a', 'b'].map(first => sideDoorOneRoomOpenRun(style, first, value))
+});
+
+test('without sideWallDoorway a doorway draws call for call as before the key', () => {
+    if (process.env.WRITE_SIDE_DOOR_GOLDEN) {
+        writeFileSync(SIDE_GOLDEN, JSON.stringify({ ...goldenRuns('sd2'), ...goldenRuns('sd2_grey') }) + '\n');
+        return;
+    }
+    const golden = JSON.parse(readFileSync(SIDE_GOLDEN, 'utf8'));
+    for (const style of ['sd2', 'sd2_grey']) {
+        for (const value of [undefined, 'cut']) {
+            for (const [name, run] of Object.entries(goldenRuns(style, value))) assert.deepEqual(run, golden[name], `${name} ${value}`);
+        }
+    }
+});
+
+test('sideWallDoorway through: unbroken cap, no frame tops or lintel; black above the leaf only while open', () => {
+    const { s, door } = sideDoorRun('sd2_grey', 'through');
+    const [parts] = [...doors.doorwayStyleParts.values()];
+    const strip = s.ops.filter(o => o[0] === parts.topKey);
+    assert.equal(strip.filter(o => o[1] === 'fillRect').length, 0);
+    assert.ok(strip.some(o => o[1] === 'drawImage'));
+    assert.equal(strip.filter(o => o[1] === 'clearRect' && o[2] >= 20 && o[4] === 1).length, 0, 'no cap column is cleared');
+    assert.equal(parts.lintel, null);
+    const black = s.ops.filter(o => o[0] === parts.voidKey && o[1] === 'fillRect');
+    assert.ok(black.length > 0 && black.every(o => o[2] === '#000'));
+    const depths = ds.slopedDoorDepths(door.y);
+    assert.ok(parts.voidImg.depth > depths.leaf && parts.voidImg.depth < depths.lintel);
+    assert.deepEqual(parts.voidImg.origin, [0.5, 0.75]);
+    assert.equal(parts.voidImg.visible, false, 'shut again');
+    doors.markSlopedDoorwayOpen(door.x, door.y);
+    assert.equal(parts.voidImg.visible, true);
+    assert.equal(parts.voidImg.alpha, 1);
+    const img = parts.voidImg, key = parts.voidKey;
+    doors.disposeSlopedState();
+    assert.equal(img.destroyed, true);
+    assert.ok(s.removed.includes(key));
+});
+
+test('sideWallDoorway through: a doorway opened before its parts exist gets the black when they are built', () => {
+    buildWorld(PAIR, ['a', 'b'], 'sd2', { mutate: (sc) => { sc.sideWallDoorway = 'through'; } });
+    const door = sides('a')[0];
+    doors.markSlopedDoorwayOpen(door.x, door.y);
+    buildBoth();
+    const [parts] = [...doors.doorwayStyleParts.values()];
+    assert.equal(parts.voidImg.visible, true);
+});
+
+test('sideWallDoorway through: the cap covers the shut leaf with only one room loaded, from either side, and stays', () => {
+    for (const first of ['a', 'b']) {
+        const { log } = sideDoorOneRoomRun('sd2_grey', first, 'through');
+        const [parts] = [...doors.doorwayStyleParts.values()];
+        const depth = ds.slopedDoorDepths(sides('a')[0].y);
+        assert.ok(parts.top.depth > depth.leaf && parts.top.depth > depth.square, 'the strip draws over the leaf and square');
+        for (const [step, images] of log) {
+            const top = images.find(i => i[0] === parts.topKey);
+            assert.deepEqual([top[3], top[4]], [true, 1], `${first} first, ${step}`);
+        }
+        // the cut still waits for both rooms
+        assert.equal(log[0][1].find(i => i[0] === parts.cutKey)[3], false);
+        delete window.rooms.a; doors.hideSlopedCutsForDiscarded('a');
+        assert.equal(parts.top.visible, true, 'one room left');
+        delete window.rooms.b; doors.hideSlopedCutsForDiscarded('b');
+        assert.equal(parts.top.visible, false, 'neither room');
+    }
+});
+
+// ---- "through": the black while the leaf swings ----
+// Also drops the gates the tests above left behind, before the door sprites are made
+const through = { mutate: (sc) => { delete window.doorGates; sc.sideWallDoorway = 'through'; } };
+const emit = (s, ev) => { for (const fn of [...(s.listeners?.[ev] || [])]) fn(); };
+const listening = (s) => Object.values(s.listeners || {}).flat().length;
+function voidState() {
+    const [p] = [...doors.doorwayStyleParts.values()];
+    const img = p.voidImg, leaf = ds.slopedDoorDepths(p.square.y).leaf;
+    if (!img || !img.visible || !img.alpha) return 'none';
+    return img.depth < leaf ? 'behind' : 'front';
+}
+function throughOpen() {
+    const w = buildWorld(PAIR, ['a', 'b'], 'sd2', through);
+    buildBoth();
+    openSides('a');
+    return { ...w, leaf: animatedLeaves()[0] };
+}
+
+test('through: the black lies behind the leaf while it opens, in front once it is open', () => {
+    const { leaf } = throughOpen();
+    assert.equal(leaf.played, 'door_sd2_open');
+    assert.equal(voidState(), 'behind');
+    buildBoth();
+    assert.equal(voidState(), 'behind', 'a room repaint mid-swing leaves it behind');
+    emit(leaf, 'animationcomplete');
+    assert.equal(voidState(), 'front');
+    assert.equal(listening(leaf), 0);
+});
+
+test('through: a doorway opened before its parts are built, mid-swing, gets the black behind the leaf', () => {
+    buildWorld(PAIR, ['a', 'b'], 'sd2', through);
+    openSides('a');
+    buildBoth();
+    assert.equal(voidState(), 'behind');
+    emit(animatedLeaves()[0], 'animationcomplete');
+    assert.equal(voidState(), 'front');
+});
+
+test('through: a leaf destroyed mid-swing takes the black with it; a later room load repaints the open doorway', () => {
+    const { leaf } = throughOpen();
+    emit(leaf, 'destroy');
+    assert.equal(voidState(), 'none');
+    assert.equal(listening(leaf), 0);
+    buildBoth();
+    assert.equal(voidState(), 'front');
+});
+
+test('through: the game shut mid-swing leaves no black and no listener', () => {
+    const { leaf } = throughOpen();
+    const [p] = [...doors.doorwayStyleParts.values()];
+    const img = p.voidImg;
+    assert.ok(listening(leaf) > 0);
+    doors.disposeSlopedState();
+    assert.equal(img.destroyed, true);
+    assert.equal(listening(leaf), 0);
+});
+
+test('through: a door restored open (propped, after a reload) stands open with the black at once, no swing', () => {
+    const w = buildWorld(PAIR, ['a', 'b'], 'sd2', through);
+    buildBoth();
+    sides('a')[0].proppedOpening = true;
+    openSides('a', null, { passedByHook: true });
+    const leaf = animatedLeaves()[0];
+    assert.equal(leaf.played, undefined);
+    assert.equal(leaf.frame, ds.DOOR_STYLES.sd2.side.openFrame);
+    assert.equal(voidState(), 'front');
+    assert.ok(w);
+});
+
+test('without the key a restored door still swings and nothing listens on the leaf', () => {
+    delete window.doorGates;
+    buildWorld(PAIR, ['a', 'b']);
+    buildBoth();
+    sides('a')[0].proppedOpening = true;
+    openSides('a');
+    const leaf = animatedLeaves()[0];
+    assert.equal(leaf.played, 'door_sd2_open');
+    assert.equal(listening(leaf), 0);
+});
+
+// A sloped gate on the through key. The suppressed twin's sprite is not on screen, so only the drawn leaf counts
+function throughGate() {
+    const w = gateWorld(GATE);
+    window.gameScenario.sideWallDoorway = 'through';
+    buildBoth();
+    window.player = { x: w.spriteA.x + 400, y: w.spriteA.y + 400, body: null };
+    const [shown, twin] = w.spriteA.visualSuppressed ? [w.spriteB, w.spriteA] : [w.spriteA, w.spriteB];
+    return { ...w, shown, twin };
+}
+
+test('through gate: the black stays behind the leaf as it opens and as it shuts, then goes', () => {
+    const w = throughGate();
+    assert.equal(w.gates.open(w.g), true);
+    assert.equal(voidState(), 'behind');
+    emit(w.shown, 'animationcomplete');
+    assert.equal(voidState(), 'front');
+    assert.equal(w.gates.close(w.g), true);
+    assert.equal(voidState(), 'behind');
+    w.shown._done();
+    emit(w.shown, 'animationcomplete');
+    assert.equal(voidState(), 'none');
+    assert.equal(listening(w.shown) + listening(w.twin), 0);
+});
+
+test('through gate: an open interrupted by a close, and a close by an open, leave one swing and end clean', () => {
+    const w = throughGate();
+    // Phaser emits animationstop from inside play / playReverse when one is already running
+    for (const s of [w.shown, w.twin]) {
+        const { play, playReverse } = s;
+        let running = false;
+        s.play = (k) => { if (running) emit(s, 'animationstop'); running = true; return play(k); };
+        s.playReverse = (k) => { if (running) emit(s, 'animationstop'); running = true; return playReverse(k); };
+    }
+    w.gates.open(w.g);
+    w.gates.close(w.g);
+    assert.equal(voidState(), 'behind');
+    w.gates.open(w.g);
+    assert.equal(voidState(), 'behind');
+    assert.equal(listening(w.shown), 3);
+    w.gates.close(w.g);
+    emit(w.shown, 'animationcomplete');
+    assert.equal(voidState(), 'none');
+    assert.equal(listening(w.shown) + listening(w.twin), 0);
 });

@@ -1,8 +1,8 @@
 // Art sets (systems/art-sets.js): held room art, props and lazy door styles load only for scenarios that use them.
 // Checks the registry against the files on disk and the maps, the lazy door styles against the door catalogue, a fake
 // scene's load queue for the camp_i gallery (exactly camp_i's files) and for m01..m10 (m01 and m02 their own rooms'
-// sets, the rest nothing), the `when` trigger with atlas and spritesheet files, `requires`, preloadRoom's wait and the
-// failure log.
+// sets, m04 its angled-wall sheets, the rest nothing), the `when` trigger with atlas and spritesheet files, `requires`,
+// preloadRoom's wait and the failure log.
 // Run with: node test/js/art-sets.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -432,7 +432,27 @@ for (const [m, { sets, rooms, type }] of Object.entries(SWITCHED)) {
     });
 }
 
-for (const m of MISSIONS.filter((x) => !SWITCHED[x])) {
+test('m04_critical_failure: asks for its nine angled-wall sheets, by its room types, and nothing else', { skip }, () => {
+    const sc = rendered.m04_critical_failure;
+    const want = setFiles('m04_side_walls');
+    assert.equal(want.length, 9);
+    // the bootstrap carries room types, so a game saved before the sheets existed asks for them too
+    for (const view of [bootstrapOf(sc), sc]) {
+        assert.deepEqual(art.artSetsForScenario(view), ['m04_side_walls']);
+        assert.deepEqual(art.queueForScenario(fakeScene(), view).sort(), want);
+    }
+    // chosen scenario-wide, so a room build asks for nothing more
+    for (const [id, room] of Object.entries(sc.rooms)) assert.deepEqual(art.artSetsForRoom(room), [], id);
+    // each map draws its room layer from a sheet the set loads, under the tileset's name
+    for (const type of new Set(Object.values(sc.rooms).map((r) => r.type))) {
+        const map = JSON.parse(readFileSync(join(assets, 'rooms', `${type}.json`), 'utf8'));
+        const sheet = map.tilesets.find((t) => t.name === `${type}_sw`);
+        assert.ok(sheet && want.includes(sheet.name), type);
+        assert.equal(sheet.image, `../tiles/rooms/${type}_sw.png`);
+    }
+});
+
+for (const m of MISSIONS.filter((x) => !SWITCHED[x] && x !== 'm04_critical_failure')) {
     test(`${m}: requests no held art (bootstrap, full scenario and each room)`, { skip }, async () => {
         const sc = rendered[m];
         assert.ok(sc?.rooms && Object.keys(sc.rooms).length, `${m} rendered no rooms`);

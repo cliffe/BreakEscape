@@ -1,0 +1,47 @@
+{
+  "scenario_brief": "Go through the side door between the operations office and the control room. The wall top runs unbroken over the doorway. A dropped memo lies against the wall.",
+  "startRoom": "ops_office",
+  "sideWallDoorway": "through",
+  "rooms": {
+    "ops_office": {
+      "type": "room_aes_ops",
+      "connections": { "east": "control_room" },
+      "npcs": [
+        {
+          "id": "ops_engineer",
+          "displayName": "Duty Engineer",
+          "npcType": "person",
+          "position": { "x": 6, "y": 4 },
+          "spriteSheet": "male_nerd"
+        }
+      ],
+      "objects": []
+    },
+    "control_room": {
+      "type": "room_aes_control",
+      "connections": { "west": "ops_office" },
+      "doorStyle": "sd2_grey",
+      "npcs": [
+        {
+          "id": "control_operator",
+          "displayName": "Control Operator",
+          "npcType": "person",
+          "position": { "x": 5, "y": 3 },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png"
+        }
+      ],
+      "objects": [
+        {
+          "id": "hidden_memo",
+          "type": "notes",
+          "name": "Dropped memo",
+          "takeable": true,
+          "position": { "x": 0, "y": 3 },
+          "observations": "A memo that slid down behind the wall.",
+          "text": "Night shift: the spare badge is back in the drawer."
+        }
+      ]
+    }
+  }
+}
