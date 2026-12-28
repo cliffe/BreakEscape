@@ -1,0 +1,10 @@
+{ "steps": [
+  {"note":"kits: a player who has not heard Lorna and is not the con artist gets no pretext that works"},
+  {"talk":"housekeeper","picks":["borrow your master key"]},
+  {"notOffered":["Lorna said","Lorna sent me","I'm in twelve"]},
+  {"note":"the con artist can bluff for the key"},
+  {"set":{"v_role_con_artist":true}},
+  {"talk":"housekeeper","picks":["Lorna sent me"]},
+  {"expect":{"hk_key_lent":true}},
+  {"tags":{"give_item:key:master_key":1}}
+] }

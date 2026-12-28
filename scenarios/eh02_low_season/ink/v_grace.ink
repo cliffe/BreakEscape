@@ -11,6 +11,7 @@ VAR pq_v_grace_revealed = false
 VAR pq_v_grace_seen = false
 VAR pq_v_grace_beaten = false
 VAR pq_v_grace_wronged = false
+VAR pq_v_grace_lost = false
 VAR pq_v_grace_refused = ""
 
 // Hearsay stances: set by GET /ink once she is met, from each card's saysGlobal (never a scenario global)
@@ -27,8 +28,11 @@ VAR grace_night_heard = false
 VAR grace_speech_done = false
 VAR grace_caught_done = false
 VAR grace_found_done = false
+VAR grace_lost_seen = false
 // Set while the hand-over warning is on screen, so a reopen shows it again
 VAR grace_confirm_open = false
+// Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
+VAR back = 0
 
 // The other four, for her one line after anyone is knocked out (v_grace_saw_ko) and to drop rumours about anyone down
 VAR v_grace_saw_ko = false
@@ -44,17 +48,27 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
+=== function rumour_colin_open() ===
+~ return hearsay_dealt and not se_intel_hs_colin_p and not pq_v_colin_beaten and not pq_v_colin_wronged
+
+=== function rumour_lorna_open() ===
+~ return hearsay_dealt and not se_intel_hs_lorna_r and not pq_v_lorna_beaten and not pq_v_lorna_wronged
+
 === start ===
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
+{pq_v_grace_lost and not grace_lost_seen: -> hub}
 {not grace_met: -> first_meeting}
-{pq_v_grace_handed:
-    Grace Adeyemi: Hello. The bottle's packed for the lab. Thank you again.
-- else:
-    {pq_v_grace_taken:
-        Grace Adeyemi: Any luck in the kitchen?
+// After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
+{back == 0:
+    {pq_v_grace_handed:
+        Grace Adeyemi: Hello. The bottle's packed for the lab. Thank you again.
     - else:
-        Grace Adeyemi: Yes?
+        {pq_v_grace_taken and not pq_v_grace_lost:
+            Grace Adeyemi: Any luck in the kitchen?
+        - else:
+            Grace Adeyemi: Can I help?
+        }
     }
 }
 -> hub
@@ -69,32 +83,76 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 === hub ===
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
+{pq_v_grace_lost and not grace_lost_seen: -> after_lost}
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
-+ {not grace_job_heard} [What are you working on?]
-    -> job
-+ {grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles.]
-    -> quest_offer
-+ {pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need?]
-    -> quest_reminder
-+ {pq_v_grace_early and not pq_v_grace_ready and not pq_v_grace_handed} [I've got a sealed bottle for you.]
+// Return line after a goodbye. Plain once she has beaten the player.
+{
+- back == 2:
+    ~ back = 0
+    {pq_v_grace_lost:
+        Grace Adeyemi: Stay where you are. What do you want?
+    - else:
+        {pq_v_grace_taken and not pq_v_grace_handed:
+            Grace Adeyemi: Any luck with that bottle?
+        - else:
+            Grace Adeyemi: {&Oh, hello again.|Did you need me?|Go ahead.}
+        }
+    }
+- back == 1:
+    ~ back = 2
+}
+-> topics
+
+// The errand first (a found bottle goes at the top), then her topics, the two rumours behind one choice, the exit.
+= topics
++ {not pq_v_grace_lost and pq_v_grace_early and not pq_v_grace_ready and not pq_v_grace_handed} [I've got a sealed bottle for you. #kind:show]
     -> quest_early
-+ {pq_v_grace_ready and not pq_v_grace_handed} [Here's your sealed bottle.]
++ {not pq_v_grace_lost and pq_v_grace_ready and not pq_v_grace_handed} [Here's your sealed bottle. #kind:show]
     -> quest_confirm
-+ {hearsay_dealt and not se_intel_hs_colin_p and not pq_v_colin_beaten and not pq_v_colin_wronged} [What do you make of Colin?]
-    -> rumour_colin
-+ {hearsay_dealt and not se_intel_hs_lorna_r and not pq_v_lorna_beaten and not pq_v_lorna_wronged} [Do you get on with Lorna?]
-    -> rumour_lorna
-+ {not grace_night_heard} [What did you get up to last night?]
++ {not pq_v_grace_lost and grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles. #kind:help]
+    -> quest_offer
++ {not pq_v_grace_lost and pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need? #kind:help]
+    -> quest_reminder
+* {not grace_job_heard} [What are you working on? #kind:ask]
+    -> job
+* {not grace_night_heard} [What did you get up to last night? #kind:ask]
     -> last_night
-+ [I'll let you get on.]
++ {rumour_colin_open() or rumour_lorna_open()} [Ask about the other guests. #kind:ask]
+    -> guests
++ [I'll let you get on. #kind:leave]
+    ~ back = 2
     #exit_conversation
     Grace Adeyemi: All right.
     -> hub
 
+// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
+= guests
+* {rumour_colin_open()} [What do you make of Colin? #kind:ask]
+    -> rumour_colin
+* {rumour_lorna_open()} [Do you get on with Lorna? #kind:ask]
+    -> rumour_lorna
++ [Never mind. #kind:say]
+    -> topics
+
+// Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
+=== after_lost ===
+~ back = 0
+~ grace_met = true
+~ grace_lost_seen = true
+Grace Adeyemi: I'd rather you didn't try that again.
+{pq_v_grace_taken and not pq_v_grace_handed:
+    Grace Adeyemi: And I'll find my own bottle, thank you.
+}
+-> hub
+
 === job ===
 ~ grace_job_heard = true
 Grace Adeyemi: Water samples. Taps, streams, and the bottled water the shops sell along this coast.
-Grace Adeyemi: This hotel doesn't use the town supply. It has its own delivered, in crates. I'd like one unopened bottle, and the kitchen is staff only. #delivery: precise
+{pq_v_grace_lost:
+    Grace Adeyemi: This hotel doesn't use the town supply. It has its own delivered, in crates. #delivery: precise
+- else:
+    Grace Adeyemi: This hotel doesn't use the town supply. It has its own delivered, in crates. I'd like one unopened bottle, and the kitchen is staff only. #delivery: precise
+}
 -> hub
 
 === last_night ===
@@ -115,6 +173,7 @@ Grace Adeyemi: One sealed bottle of the delivered water, from the crates in the 
 -> hub
 
 === quest_early ===
+~ back = 2
 #exit_conversation
 Narrator: You decide to hold on to it until you've looked at Grace's laptop and her room.
 -> hub
@@ -126,11 +185,11 @@ Narrator: You decide to hold on to it until you've looked at Grace's laptop and 
     ~ grace_confirm_open = true
     Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
 }
-+ [I'll keep it a little longer.]
++ [I'll keep it a little longer. #kind:say]
     ~ grace_confirm_open = false
     Grace Adeyemi: It won't go off. I can wait.
     -> hub
-+ [It's yours.]
++ [It's yours. #kind:show]
     ~ grace_confirm_open = false
     -> quest_give
 
@@ -169,6 +228,14 @@ Grace Adeyemi: The samples are for show. I came to make sure everyone in this ho
 Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind #exit_conversation
 -> END
 
+// Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
+// A fight that settles later than that finds neither global set: one plain line that says nothing of guilt, and the chat closes.
+=== ko_scene ===
+~ back = 0
+{pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
+Narrator: Grace is out cold. #exit_conversation
+-> END
+
 === after_fight ===
 {pq_v_grace_beaten:
     {not grace_caught_done:
@@ -204,6 +271,7 @@ Grace Adeyemi: Well enough. I asked her about the kitchen yesterday.
 
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===
+~ back = 0
 Grace Adeyemi: You knocked someone out tonight, and now you want a chat. Be quick, please.
 ~ v_grace_saw_ko = true
 -> hub

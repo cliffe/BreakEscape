@@ -1,0 +1,7 @@
+{ "steps": [
+  {"note": "handler: no menu longer than six. Before and after the last bell are explored apart: every hint count makes a new state, so both together pass the state cap"},
+  {"explore": {"talk": "handler", "events": [{"pq_v_colin_taken": true}, {"pq_v_colin_taken": true, "pq_v_colin_ready": true}], "maxChoices": 6}},
+  {"note": "from the finale on. The last bell alone is not explored: Go below counts rite_call up without end (handler_hints_after_last_bell covers that menu)"},
+  {"set": {"pq_last_bell": true, "pq_finale": true}},
+  {"explore": {"talk": "handler", "events": [{"v_on_promenade": true}], "maxChoices": 6}}
+] }
