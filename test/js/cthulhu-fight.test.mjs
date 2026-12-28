@@ -4,6 +4,7 @@
 // Run: node test/js/cthulhu-fight.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     FIGHT_DEFAULTS, LOST_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
     underShadow, slamOutcome, recoilLookUp, lampHelps, sideOf, isCovered,
@@ -1320,4 +1321,26 @@ test('LR6: closing partway through the lost ram drops the held walk once; after 
     assert.equal(done.fight.state(), S.LOST_DONE);
     done.fight.destroy();
     assert.equal(done.calls.cancel.length, 1, 'only the one at the end of the hold');
+});
+
+test('test_cthulhu_fight can be played both ways, and the fight is set up as before', () => {
+    const file = new URL('../../scenarios/test_cthulhu_fight/scenario.json.erb', import.meta.url);
+    const sc = JSON.parse(readFileSync(file, 'utf8'));
+    const { lost, ...fight } = sc.cthulhuFight;
+    assert.deepEqual(Object.keys(fight).sort(), ['callouts', 'endEvent', 'labels', 'postLamps', 'room', 'wheelEvent']);
+    assert.deepEqual([fight.room, fight.wheelEvent, fight.endEvent], ['run_deck', 'cthulhu_wheel', 'cthulhu_down']);
+    const cfg = resolveFightConfig(sc.cthulhuFight);
+    assert.ok(cfg.lost, 'the lost ram is on');
+
+    const objects = Object.fromEntries(sc.rooms.run_deck.objects.map((o) => [o.id, o]));
+    assert.deepEqual(objects.start_fight.triggerOnInteract, [{ type: 'set_global', key: 'v_turned', value: true, syncSoon: true }]);
+    assert.deepEqual(objects.start_lost.triggerOnInteract, [{ type: 'emit_event', event_name: cfg.lost.startEvent }]);
+
+    for (const [end, global] of [[cfg.endEvent, cfg.globals.down], [cfg.lost.endEvent, cfg.lost.doneGlobal]]) {
+        assert.equal(sc.globalVariables[global], false, global);
+        const cards = sc.music.events.filter((e) => e.closingCard && e.condition.includes(global));
+        assert.deepEqual(cards.map((e) => e.trigger), [end, 'game_loaded']);
+        assert.deepEqual(cards[0].closingCard, cards[1].closingCard);
+        assert.ok(cards[1].condition.includes('!window.breakEscapeConfig?.missionConcludedAt'), 'a concluded load shows it once');
+    }
 });
