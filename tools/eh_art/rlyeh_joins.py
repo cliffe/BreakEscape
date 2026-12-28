@@ -316,9 +316,35 @@ def deck_break():
     return {RUN: run}
 
 
+def thick_bulkhead():
+    """The bridge and the cabin stand back to back: their two frames and the dark line between become one bulkhead."""
+    rng = random.Random(707)
+    bridge, cabin = sheet(BRIDGE), sheet(CABIN)
+    w, h = bridge.size
+    wide, depth = 24, 12                                        # 12 px of frame from each room
+    plate = Image.new('RGBA', (wide, h), (108, 116, 110, 255))
+    d = ImageDraw.Draw(plate)
+    for x, colour in ((0, (62, 68, 66)), (1, (132, 140, 134)), (wide - 2, (86, 94, 90)), (wide - 1, (62, 68, 66))):
+        d.line([(x, 0), (x, h - 1)], fill=colour + (255,))
+    for y in range(32, h - depth, 64):                          # plates lapped across the whole width
+        d.line([(2, y), (wide - 3, y)], fill=(72, 80, 76, 255))
+        d.line([(2, y + 1), (wide - 3, y + 1)], fill=(130, 138, 132, 255))
+        for x in (5, 11, 17):
+            d.rectangle([x, y + 4, x + 1, y + 5], fill=(138, 146, 140, 255))
+            d.rectangle([x, y - 5, x + 1, y - 4], fill=(138, 146, 140, 255))
+    for _ in range(26):                                         # rust runs
+        x, y = rng.randrange(3, wide - 3), rng.randrange(2, h - 10)
+        d.line([(x, y), (x, y + rng.randint(1, 4))], fill=(110, 76, 58, 255))
+    for y in (0, h - depth):                                    # the deckheads run straight across the top and foot
+        plate.paste(bridge.crop((w - 44, y, w - 20, y + depth)), (0, y))
+    bridge.paste(plate.crop((0, 0, depth, h)), (w - depth, 0))
+    cabin.paste(plate.crop((depth, 0, wide, h)), (0, 0))
+    return {BRIDGE: bridge, CABIN: cabin}
+
+
 # (name, function); a later join paints on top of what earlier ones left
 JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls,
-         'deck_break': deck_break}
+         'deck_break': deck_break, 'thick_bulkhead': thick_bulkhead}
 
 
 # The doorless doorways (eh_gap*) are opaque crops of the owner room's sheet, drawn over it: cut them again from the
