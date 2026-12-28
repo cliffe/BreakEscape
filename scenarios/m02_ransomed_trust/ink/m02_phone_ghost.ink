@@ -157,10 +157,10 @@ She was on that machine last night as well. And the night before. Nobody sent fo
 
 I switched off the screen that let this hospital pretend it was watching her.
 
-+ [You've worked out how many of them die. Haven't you.]
+* [You've worked out how many of them die. Haven't you.]
     -> ghost_confirms_calculations
 
-+ [That's a very long way of saying you're using her.]
+* [That's a very long way of saying you're using her.]
     -> ghost_philosophy
 
 + [I've heard enough of this.]
@@ -181,11 +181,11 @@ None of them worked out what THAT would cost in people.
 
 I showed my working. They didn't.
 
-+ [Showing your working doesn't make it not murder.]
+* [Showing your working doesn't make it not murder.]
     No. It's murder with the board's own paperwork attached, and that's what the other boards will read.
     -> ghost_philosophy
 
-+ [What do you actually want?]
+* [What do you actually want?]
     -> ransom_demand
 
 === ghost_justification ===
@@ -204,11 +204,11 @@ I surveyed two hundred and fourteen hospitals. A hundred and forty-seven are car
 
 After tonight every one of them knows what arguing with me costs.
 
-+ [Nobody elected you to decide which wards find out the hard way.]
+* [Nobody elected you to decide which wards find out the hard way.]
     Nobody elected the board either. They were appointed, and they decided, and the ward found out the hard way regardless.
     -> ransom_demand
 
-+ [You've decided all this on your own. Nobody asked you.]
+* [You've decided all this on your own. Nobody asked you.]
     That's the first thing you've said that was beneath you. #delivery: cooler now
     Go and read what I've left on that server. Then say it again, if you still want to.
     -> ransom_demand
@@ -240,10 +240,10 @@ They'll find it down the back of a sofa, and still tell the inquiry it was an im
 
 Either way this one is public. Every other hospital on my list reads about it, and pays the day my note arrives.
 
-+ [We don't fund people like you. I'll get the keys myself.]
+* [We don't fund people like you. I'll get the keys myself.]
     -> ghost_warns_consequences
 
-+ [You've left a payment trail. We'll follow it home.]
+* [You've left a payment trail. We'll follow it home.]
     -> ghost_laughs_at_threat
 
 + [I've heard enough of this.]
@@ -309,11 +309,11 @@ Still at it. Good -- I'd have thought less of you if you'd gone home.
 + {not ransom_decision_made and not ransom_demand} [What do you actually want?]
     -> ransom_demand
 
-+ [You want me talking to you. It slows me down.]
+* [You want me talking to you. It slows me down.]
     It does, rather. Although you're the one who keeps picking the phone up.
     -> end_contact
 
-+ [You'll be in a cell before your plans get revised.]
+* [You'll be in a cell before your plans get revised.]
     Very possibly. They'll have paid long before.
     -> end_contact
 
@@ -339,16 +339,16 @@ You've found the case behind the rack.
 
 I'd assumed that would go in a skip with everything else they never inventory.
 
-+ [Your contact left it. They never got to use it.]
+* [Your contact left it. They never got to use it.]
     So they didn't.
     That's the first thing you've told me tonight that I didn't already know. #delivery: something shifts
     -> cracker_out
 
-+ [It's a nice piece of kit. I'll be keeping it.]
+* [It's a nice piece of kit. I'll be keeping it.]
     Keep it. It was never meant for you.
     -> cracker_out
 
-+ [You sent someone into a hospital to empty a safe.]
+* [You sent someone into a hospital to empty a safe.]
     I sent someone to make sure the board had no way out but paying me.
     -> cracker_out
 
@@ -538,11 +538,11 @@ Tonight it has watched you. Every terminal, every room.
 
 Gary Whitlock. Dr. Kim. The ward nurse with the paper charts.
 
-+ [What do you want from me?]
+* [What do you want from me?]
     Nothing. You're not who this is addressed to.
     -> act1_end
 
-+ [Get off this network. This is a hospital.]
+* [Get off this network. This is a hospital.]
     {patient_bed2_deceased:
         It is. Six beds in the first bay. Mrs Hargreaves in bed two died tonight. Paper charts on the ends of all of them.
     - else:
@@ -576,12 +576,12 @@ Four seconds. Your handler didn't notice.
 
 We can do that for four minutes. Four hours.
 
-+ [Was that meant to frighten me?]
+* [Was that meant to frighten me?]
     No. If I'd wanted you frightened I'd have done it an hour ago, when it would have cost you something.
     I wanted you accurate about where you're standing.
     -> act2_reveal
 
-+ [What is it you actually want out of this?]
+* [What is it you actually want out of this?]
     Every other hospital on my list watching this one, and paying the day my note arrives.
     The hundred and fifty thousand pays for the next one. It isn't the point of this one.
     -> act2_reveal

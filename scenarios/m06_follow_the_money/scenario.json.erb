@@ -992,12 +992,26 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     room's base emitters keyed on their own cause (console strikes, assets_seized).
     No room variants (a phone call to the FCA changes no lights). && only, no ||. %>
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
+<%# Atmosphere (be0/m06-atmosphere): soft shadows only. skip holds texture-name prefixes
+    for desks, counters, tables and carts on legs, and the wire racks against the lab's
+    east wall, where an oval would float under the art (schema max 16). The server room, lobby and
+    lab need one more prefix each, so their lighting.atmosphere holds the room's own full list
+    (it replaces this one there). %>
+  "atmosphere": {
+    "dropShadows": {
+      "alpha": 0.3,
+      "skip": ["zds_", "smalldesk", "desk", "glass_coffee_table", "hce_reception_desk", "aes_security_desk",
+               "hce_console_table", "hce_bench", "kvm","hce_trading_station", "bar_cart", "book-trolley",
+               "coffee_station", "it_workbench", "hce_mining_rig", "hce_node_shelf"]
+    }
+  },
   "rooms": {
     "reception_lobby": {
       "type": "room_hce_lobby",
       "chatBackground": "assets/backgrounds/rooms/m06_reception_lobby_blended.png",
       "lighting": {
         "ambient": "#c4b8a6",
+        "atmosphere": { "dropShadows": { "skip": ["glass_coffee_table", "hce_reception_desk", "fire_extinguisher"] } },
         "emitters": {
           "hce_sconce": [{ "color": "#ffc070", "radius": 34, "intensity": 0.8, "above": true }],
           "hce_logo_sign": [{ "color": "#ffb040", "radius": 40, "intensity": 0.45, "offsetY": 4, "above": true }],
@@ -2224,10 +2238,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         "emitters": {
           "screens": [
             { "condition": "globalVars.assets_seized === true", "color": "#ff7058", "radius": 80, "intensity": 0.6, "effect": "screen", "offsetY": 24, "floorTint": 0.5, "above": true },
+            { "condition": "globalVars.monitoring_enabled === true", "color": "#ffb040", "radius": 80, "intensity": 0.6, "effect": "screen", "offsetY": 24, "floorTint": 0.45, "above": true },
             { "color": "#8fd8ff", "radius": 80, "intensity": 0.35, "effect": "screen", "offsetY": 24, "floorTint": 0.3, "above": true }
           ],
           "hce_ticker": [
             { "condition": "globalVars.assets_seized === true", "color": "#ff4a3a", "radius": 24, "intensity": 0.9, "offsetY": 6, "above": true },
+            <%# The watch: the payout runs under SAFETYNET's eye. Amber, not green: money still reaches the cells. %>
+            { "condition": "globalVars.monitoring_enabled === true", "color": "#ffb040", "radius": 24, "intensity": 0.9, "effect": "pulse", "offsetY": 6, "above": true },
             { "intensity": 0 }
           ],
           "hce_world_clocks": [{ "color": "#ffd8a0", "radius": 30, "intensity": 0.3, "above": true }],
@@ -2616,6 +2633,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         "mode": "motion",
         "ambient": "#a8c2ce",
         "darkAmbient": "#0a0f1c",
+        "atmosphere": { "dropShadows": { "skip": ["zds_", "kvm", "servers"] } },
         "emitters": {
           "server": [{ "color": "#5cd8ff" }],
           "servers": [{ "color": "#5cd8ff", "floorTint": 0.25 }],
@@ -2899,12 +2917,17 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
       "chatBackground": "assets/backgrounds/rooms/m06_blockchain_lab_blended.png",
       "lighting": {
         "ambient": "#b0b8c6",
+        "atmosphere": { "dropShadows": { "skip": ["zds_", "it_workbench", "hce_mining_rig", "hce_node_shelf", "fire_extinguisher"] } },
         "emitters": {
           "hce_mining_rig2": [{ "color": "#5cff8a", "radius": 48, "intensity": 0.55, "effect": "breathe", "above": true, "leds": 0.7 }],
           "hce_mining_rig1": [{ "color": "#c070ff", "radius": 48, "intensity": 0.7, "effect": "breathe", "above": true, "leds": 0.7 }],
           "hce_node_shelf": [{ "color": "#5ce1ff", "radius": 30, "intensity": 0.25, "effect": "breathe", "above": true, "leds": 0.5 }],
           "hce_chart_screen": [{ "color": "#8fd8ff", "radius": 34, "intensity": 0.45, "effect": "screen" }],
-          "threat_map": [{ "color": "#7fb4ff", "radius": 34, "intensity": 0.4, "effect": "screen" }]
+          <%# Atmosphere: once Priya's trace is in the player's hands the network map lights warm. %>
+          "threat_map": [
+            { "condition": "globalVars.found_blockchain_evidence === true", "color": "#ffd27a", "radius": 46, "intensity": 0.85, "floorTint": 0.3, "above": true },
+            { "color": "#7fb4ff", "radius": 34, "intensity": 0.4, "effect": "screen" }
+          ]
         }
       },
       "door_sign": "Blockchain Analysis",

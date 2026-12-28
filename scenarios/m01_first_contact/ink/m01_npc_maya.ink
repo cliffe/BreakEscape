@@ -398,7 +398,7 @@ Maya Chen: If you want her side of it, try the briefcase in her office.
 }
 Maya Chen: Derek notices who goes where, so don't hang around.
 
-+ {not maya_launch_told and not launch_timed_out and not m01_derek_code_in} [How long have we got?]
+* {not maya_launch_told and not launch_timed_out and not m01_derek_code_in} [How long have we got?]
     Maya Chen: Operation Shatter launches Sunday. We don't have much time.
     -> hub
 + [I'll get started]

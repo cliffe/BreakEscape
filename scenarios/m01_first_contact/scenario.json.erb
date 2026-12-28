@@ -104,9 +104,26 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
       },
       {
         "trigger": "all_hostiles_ko",
+        "condition": "!(globalVars.m01_derek_code_in === true && !globalVars.ready_for_debrief)",
         "playlist": "noir",
         "fade": true,
-        "_comment": "All hostile NPCs KO'd — back to noir"
+        "_comment": "All hostile NPCs KO'd — back to noir, unless the launch countdown is still running"
+      },
+      {
+        "trigger": "global_variable_changed:m01_derek_code_in",
+        "condition": "value === true && !globalVars.ready_for_debrief",
+        "playlist": "threat",
+        "fade": true,
+        "restoreOnReload": true,
+        "_comment": "Atmosphere: Derek's code is in and the launch countdown starts"
+      },
+      {
+        "trigger": "global_variable_changed:player_aborted_attack",
+        "condition": "value === true",
+        "playlist": "noir",
+        "fade": true,
+        "restoreOnReload": true,
+        "_comment": "Atmosphere: the player aborts Shatter, the threat music eases off"
       },
       {
         "trigger": "global_variable_changed:start_debrief_cutscene",
@@ -541,7 +558,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
   "startRoom": "reception_area",
 
   "roomTone": true,
-  "roomToneTypes": { "room_m01_reception_art": "quiet_office", "room_m01_office": "it", "room_m01_conference": "meeting", "room_m01_break_art": "quiet_office" },
+  "roomToneTypes": { "room_m01_reception_art": "quiet_office", "room_m01_office": "it", "room_m01_conference": "meeting", "room_m01_break_art": "quiet_office", "room_m01_maya_art": "quiet_office" },
 
   "startItemsInInventory": [
     {
@@ -566,6 +583,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
   },
 
   "lighting": { "enabled": true, "defaultMode": "on", "darkAmbient": "#5a6378" },
+  "atmosphere": { "dropShadows": { "alpha": 0.3, "skip": ["m01_desk", "m01_exec_desk"] } },
   "rooms": {
     "reception_area": {
       "type": "room_m01_reception_art",
@@ -1805,7 +1823,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "storage_closet": {
       "type": "room_m01_stores_art",
       "chatBackground": "assets/backgrounds/rooms/m01_storage_closet_blended.png",
-      "lighting": { "mode": "motion", "darkAmbient": "#1c2234" },
+      "lighting": { "mode": "motion", "darkAmbient": "#1c2234", "atmosphere": { "dust": { "count": 8 } } },
       "locked": false,
       "door_sign": "Storage",
       "connections": {
@@ -2847,8 +2865,13 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
       "lighting": {
         "mode": "motion", "darkAmbient": "#0a0f1c", "ambient": "#a0b0c0",
         "emitters": {
-          "server": { "radius": 56, "intensity": 0.7, "floorTint": 0.6 }
-        }
+          "server": [
+            { "condition": "globalVars.player_launched_attack === true", "color": "#ff3a3a", "radius": 64, "intensity": 0.95, "floorTint": 0.85, "effect": "breathe" },
+            { "condition": "globalVars.player_aborted_attack === true", "color": "#5cff7a", "radius": 72, "intensity": 1.0, "floorTint": 1.0, "effect": null },
+            { "radius": 56, "intensity": 0.7, "floorTint": 0.6 }
+          ]
+        },
+        "atmosphere": { "roomGrade": { "saturation": -0.15, "contrast": 0.08 }, "vignette": { "strength": 0.2 } }
       },
       "locked": true,
       "lockType": "rfid",
