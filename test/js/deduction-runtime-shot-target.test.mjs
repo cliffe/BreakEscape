@@ -580,3 +580,22 @@ test('away on reload: one who never returns holds nothing up; the tide screen st
     assert.deepEqual(t.turned, []);
     t.rt.uninstall();
 });
+
+test('tide full by the meter (CF5, minor 6): the reload turns nobody, as with the named mark', async () => {
+    const t = riteSetup({ fighting: ['ded_t', 'ded_m'], globals: { doom_level: 100 } });
+    window.gameScenario.doom = { max: 100 };
+    await t.load();
+    await settle(20);
+    assert.deepEqual(t.turned, []);
+    assert.deepEqual(t.attacked, []);
+    t.rt.uninstall();
+});
+
+test('tide below the meter max: the reload turn is as before', async () => {
+    const t = riteSetup({ fighting: ['ded_t'], globals: { doom_level: 99 } });
+    window.gameScenario.doom = { max: 100 };
+    await t.load();
+    await settle(20);
+    assert.deepEqual(t.turned, ['ded_t']);
+    t.rt.uninstall();
+});

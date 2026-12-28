@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { riteTriggerNow, RITE_AUTO_ORDER, deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName } from './deduction-strings.js';
+import { riteTriggerNow, riteTideFull, RITE_AUTO_ORDER, deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -1561,7 +1561,7 @@ export function installDeductionRuntime({
             // a member calmed at the fight ceiling stays calm.
             // A member away (hidden, gone, talk closed by a scene, out of their own room) stays calm until back (turnWhenBack)
             // A KO Respawn's load turns nobody: the fight was just lost, and its lost settle may not have reached the server
-            else if (window.loadIsRespawn !== true && readG('doom_threshold_rite') !== true && !isLocked(s)) { if (memberAway(s)) awayTurns.add(s); else loadTurn(s); }
+            else if (window.loadIsRespawn !== true && !tideStands() && !isLocked(s)) { if (memberAway(s)) awayTurns.add(s); else loadTurn(s); }
         }
     }
     /**
@@ -1583,13 +1583,15 @@ export function installDeductionRuntime({
         if (sprite && (sprite.visible === false || ('scene' in sprite && !sprite.scene))) return true;
         return !!(b?.homeRoomId && b?.roomId && b.homeRoomId !== b.roomId);
     }
+    // The tide stands: the rite's named mark, or the meter full (riteTideFull, the server's deduction_tide_full?)
+    const tideStands = () => riteTideFull(globals(), (window.gameScenario || scenario)?.doom?.max ?? null);
     // Reload turns put off while the member was away. Each stays open as an accusation whatever happens here: one who
     // never comes back stays calm with it open, as before the reload turn existed.
     const awayTurns = new Set();
     function turnWhenBack() {
         for (const s of [...awayTurns]) {
             if (!installed || kase.finale === true || !openAccusations.has(s) || isLocked(s) || koNow(s) || hostileNow(s)
-                || readG('doom_threshold_rite') === true) { awayTurns.delete(s); continue; }
+                || tideStands()) { awayTurns.delete(s); continue; }
             if (riteUp() || memberAway(s)) continue;
             awayTurns.delete(s);
             loadTurn(s);
