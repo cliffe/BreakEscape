@@ -151,6 +151,28 @@ module BreakEscape
       end
     end
 
+    # LC8: a cultist caught with no proof while innocents were knocked out too. The debrief promises "what happened to
+    # each of them", so every guest gets a line, the caught cultist's own "beaten" line among them.
+    test 'the debrief has a line for each of the five, the caught cultist too' do
+      seeds.product([true, false]).each do |seed, searched|
+        game = create_game(seed)
+        caught = cultists(game).first
+        ([caught] + (suspects(game) - cultists(game))).each do |s|
+          next catch_suspect(game, s) if searched
+
+          # Knocked out and left unsearched: go below settles them.
+          assert_equal true, game.do_deduction_accuse!('suspect' => s)[:body][:ok], 'the accusation opens'
+          game.test_down << s
+        end
+        go_to_bed(game)
+        credits = game.send(:deduction_served_credits)
+        assert_equal suspects(game).sort, credits.map { |c| c['npc'] }.sort, "seed #{seed}: one line per guest"
+        line = credits.find { |c| c['npc'] == caught }
+        beaten = @sc.dig('social', 'deduction', 'accusation', 'credits', caught, 'beaten')
+        assert_equal beaten, line && line['line'], "seed #{seed}: the caught cultist's line is the beaten one"
+      end
+    end
+
     def snapshot(game)
       state = game.reload.player_state
       {
