@@ -162,7 +162,8 @@ export async function loadCaptureSecrets(deps = {}) {
  * The found Wi-Fi keys: GET /capture_secrets after the state sync is confirmed, its `wifiKeys`
  * cleaned and held (captures.js knownWifiKeys). Resolves to the list ([] when the answer has
  * none: a scenario with no keyed network, or none found yet), or null on any failure. `deps` as
- * loadCaptureSecrets. The keys are never logged.
+ * loadCaptureSecrets; `deps.onKeyless` is called when the answer has no `wifiKeys` at all (no
+ * keyed network). The keys are never logged.
  */
 export async function loadWifiKeys(deps = {}) {
     const stateSync = deps.stateSync !== undefined ? deps.stateSync
@@ -173,6 +174,7 @@ export async function loadWifiKeys(deps = {}) {
         if (!api) ({ ApiClient: api } = await import('../../api-client.js'));
         const resp = await api.get('/capture_secrets');
         if (!resp || typeof resp !== 'object') return null;
+        if (!('wifiKeys' in resp)) deps.onKeyless?.();
         return rememberWifiKeys(Array.isArray(resp.wifiKeys) ? resp.wifiKeys : []);
     } catch (err) {
         console.warn('[captures] could not load the found Wi-Fi keys', err?.message || err);

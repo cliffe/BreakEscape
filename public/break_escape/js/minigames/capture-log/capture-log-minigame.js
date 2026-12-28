@@ -182,26 +182,21 @@ function onInventoryChanged() {
 export const WIFI_KEYS_WAIT = { ms: 1000 };
 let wifiTimer = null;
 
-/**
- * The bootstrap's wifiKeyed block ({ toldWhen: [global names] }), present only in a game with a
- * Wi-Fi network that has a key; null otherwise, and then nothing here asks the server.
- */
-function wifiKeyed() {
-    const w = win().gameScenario?.wifiKeyed;
-    return w && typeof w === 'object' ? w : null;
-}
+/** The gameScenario whose answer had no wifiKeys (no keyed network): it is not asked again. */
+let keylessGame = null;
 
 /**
  * Ask for the found Wi-Fi keys a moment after a find, so the tray badge counts a new password
- * without the log or a Join screen being opened. Only in a game with a keyed network, with
- * network links, while a capture log is held. One request per burst: finds while one is waiting
+ * without the log or a Join screen being opened. Only with network links, while a capture log is
+ * held, and no more once an answer shows the game has no keyed network. One request per burst: finds while one is waiting
  * ride on it (the ask waits for the pending sync, so they reach the server first).
  */
 export function scheduleWifiKeys() {
-    if (wifiTimer || !wifiKeyed() || !win().networkLinks || !items().some((it) => isHolder(it))) return false;
+    const game = win().gameScenario;
+    if (wifiTimer || (game && keylessGame === game) || !win().networkLinks || !items().some((it) => isHolder(it))) return false;
     wifiTimer = setTimeout(async () => {
         wifiTimer = null;
-        const list = await loadWifiKeys();
+        const list = await loadWifiKeys({ onKeyless: () => { keylessGame = game; } });
         if (!list) return;
         refreshInventoryTray();
         openScene?.redraw();
@@ -213,7 +208,8 @@ export function scheduleWifiKeys() {
 function onWifiFindMaybe() { scheduleWifiKeys(); }
 function onGlobalChanged(_data, type) {
     const name = typeof type === 'string' ? type.slice('global_variable_changed:'.length) : '';
-    const told = wifiKeyed()?.toldWhen;
+    // The bootstrap leaves wifiKeyed out when no network names a toldWhen global
+    const told = win().gameScenario?.wifiKeyed?.toldWhen;
     if (Array.isArray(told) && told.includes(name)) scheduleWifiKeys();
 }
 
@@ -229,7 +225,7 @@ export function ensureListening() {
     // Found Wi-Fi keys: a note, a pickup (the start items' load raises it too), a fixed card
     // read, a toldWhen global, and once now, so a key found before a reload badges too. Never
     // inventory_changed: the tray refresh after an answer raises it, which would ask again. Each
-    // handler asks nothing in a game with no keyed network.
+    // handler asks nothing once the game is known to have no keyed network.
     for (const name of ['note_added', 'note_saved', 'item_picked_up:*', 'wifi_card_seen']) d.on(name, onWifiFindMaybe);
     d.on('global_variable_changed:*', onGlobalChanged);
     scheduleWifiKeys();

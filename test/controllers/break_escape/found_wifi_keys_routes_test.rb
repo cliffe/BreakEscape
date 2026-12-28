@@ -77,9 +77,9 @@ module BreakEscape
       refute body.key?('wifiKeys')
     end
 
-    test 'the bootstrap marks a keyed game (wifiKeyed) and leaves a game with no keyed Wi-Fi as it was' do
+    test 'the bootstrap has no wifiKeyed block without a toldWhen global, keyed Wi-Fi or not' do
       get scenario_game_url(build_game), as: :json
-      assert_equal({ 'toldWhen' => [] }, response.parsed_body['wifiKeyed'])
+      refute response.parsed_body.key?('wifiKeyed')
       get scenario_game_url(build_game(wifi: false)), as: :json
       refute response.parsed_body.key?('wifiKeyed')
     end

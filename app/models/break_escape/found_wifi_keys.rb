@@ -63,9 +63,9 @@ module BreakEscape
       wifi_psks.any?
     end
 
-    # The bootstrap's wifiKeyed block, only in a scenario with a keyed network (else nil): the
-    # toldWhen global names, so the page knows which global changes may list a key. Names only;
-    # the globals themselves already ship. The page asks GET /capture_secrets only when it is set.
+    # The bootstrap's wifiKeyed block, only where a keyed network names a toldWhen global (else
+    # nil, and the page reads that as none): the names, so the page knows which global changes may
+    # list a key. Names only; the globals themselves already ship.
     def wifi_keyed_for_bootstrap
       return nil unless wifi_keys_possible?
 
@@ -73,7 +73,7 @@ module BreakEscape
         name = NetworkModel.wifi_of(scenario_data, net_id)&.dig('toldWhen')
         name if name.is_a?(String) && !name.empty?
       end
-      { 'toldWhen' => told.uniq }
+      told.empty? ? nil : { 'toldWhen' => told.uniq }
     end
 
     # [{ id:, secret:, where:, network?:, harvested?: }], one per distinct key found, in the order

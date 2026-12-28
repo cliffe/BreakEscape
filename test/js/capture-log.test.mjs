@@ -982,7 +982,7 @@ async function wifiGame({ keyed = true } = {}) {
     api.get = async (path) => {
         if (path !== '/capture_secrets') return { secrets: {} };
         api.wifiCalls++;
-        return { secrets: {}, wifiKeys };
+        return keyed ? { secrets: {}, wifiKeys } : { secrets: {} };
     };
     // A request still on its way from an earlier test's device lands now, not in the count
     await settle(50);
@@ -1033,14 +1033,23 @@ test('M1: a toldWhen global asks again; any other global does not', async () => 
     assert.equal(api.wifiCalls, atLoad + 1);
 });
 
-test('M1: a game with no keyed network asks nothing, whatever is found', async () => {
+test('M1: a game with no keyed network is asked once, then not again, whatever is found', async () => {
     await wifiGame({ keyed: false });
     window.eventDispatcher.emit('note_added', {});
     window.eventDispatcher.emit('wifi_card_seen', { id: 'x' });
     window.eventDispatcher.emit('global_variable_changed:told_key', {});
     await settle(30);
-    assert.equal(api.wifiCalls, 0);
+    assert.equal(api.wifiCalls, 1, 'the ask after load, whose answer had no wifiKeys');
     assert.equal(badge(), null);
+});
+
+test('a keyed game whose bootstrap has no wifiKeyed block still asks on a find', async () => {
+    const g = await wifiGame();
+    delete window.gameScenario.wifiKeyed;
+    g.find([WK]);
+    window.eventDispatcher.emit('note_added', {});
+    await until(() => badge() === '1');
+    assert.equal(badge(), '1');
 });
 
 test('review d: a filed session row in the log drops "Open it from the capture log."', () => {
