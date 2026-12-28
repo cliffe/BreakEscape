@@ -445,3 +445,73 @@ test('fault B: a reload while the accusation is held brings back the fight or th
         t.rt.uninstall();
     }
 });
+
+// (CF5, MAJOR 1) A reload while an accused member is away: hidden (walked out, fled), talk closed by a scene, or out of
+// their own room. The reload turn waits until they are back; one who never comes back keeps the accusation, calm.
+function awayWorld({ hidden = [], closed = false, rooms = {} } = {}) {
+    const w = { hidden: new Set(hidden), closed, rooms: { ...rooms } };
+    globalThis.window.npcManager = { getNPC: () => null, isHiddenByMapping: (id) => w.hidden.has(id) };
+    globalThis.window.talkClosed = { talkClosedByScene: () => w.closed };
+    globalThis.window.npcBehaviorManager = { getBehavior: (id) => (w.rooms[id] ? { homeRoomId: 'hall', roomId: w.rooms[id] } : null) };
+    return w;
+}
+
+test('away on reload: a hidden accused member stays calm, and is turned once walked back in', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    const w = awayWorld({ hidden: ['ded_t'] });
+    await t.load();
+    await settle(20);
+    assert.deepEqual(t.turned, [], 'hiding: calm');
+    window.eventDispatcher.emit('room_entered', { roomId: 'snug' });
+    assert.deepEqual(t.turned, [], 'still hidden: still calm');
+    w.hidden.delete('ded_t');
+    window.eventDispatcher.emit('npc_arrived:ded_t', { npcId: 'ded_t' });
+    assert.deepEqual(t.turned, ['ded_t'], 'back: the fight goes on');
+    window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
+    assert.deepEqual(t.turned, ['ded_t'], 'once');
+    t.rt.uninstall();
+});
+
+test('away on reload: talk closed by a scene holds the turn until the global that opens it', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    const w = awayWorld({ closed: true });
+    await t.load();
+    await settle(20);
+    assert.deepEqual(t.turned, []);
+    w.closed = false;
+    window.eventDispatcher.emit('global_variable_changed:tide_deep_clear', { name: 'tide_deep_clear', value: true });
+    assert.deepEqual(t.turned, ['ded_t']);
+    t.rt.uninstall();
+});
+
+test('away on reload: out of their own room holds the turn until they are home', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    const w = awayWorld({ rooms: { ded_t: 'cellar' } });
+    await t.load();
+    await settle(20);
+    assert.deepEqual(t.turned, []);
+    w.rooms.ded_t = 'hall';
+    window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
+    assert.deepEqual(t.turned, ['ded_t']);
+    t.rt.uninstall();
+});
+
+test('away on reload: one who never comes back keeps the accusation open and stays calm', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    awayWorld({ hidden: ['ded_t'] });
+    await t.load();
+    await settle(20);
+    window.eventDispatcher.emit('room_entered', { roomId: 'snug' });
+    assert.deepEqual(t.turned, []);
+    assert.deepEqual(await opened(t), ['ded_t'], 'the accusation is not lost');
+    t.rt.uninstall();
+});
+
+test('away on reload: a member not away is turned at once, as before', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    awayWorld();
+    await t.load();
+    await settle(20);
+    assert.deepEqual(t.turned, ['ded_t']);
+    t.rt.uninstall();
+});

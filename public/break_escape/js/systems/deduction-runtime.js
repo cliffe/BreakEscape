@@ -1559,7 +1559,35 @@ export function installDeductionRuntime({
             // Standing and calm with the accusation open: a shot answered behind a rite screen that the reload took away,
             // so the player plays on as after its X (releaseHeldShots). With the tide standing the screen comes back and
             // a member calmed at the fight ceiling stays calm.
-            else if (readG('doom_threshold_rite') !== true && !isLocked(s)) turnOnPlayer(s);
+            // A member away (hidden, gone, talk closed by a scene, out of their own room) stays calm until back (turnWhenBack)
+            else if (readG('doom_threshold_rite') !== true && !isLocked(s)) { if (memberAway(s)) awayTurns.add(s); else turnOnPlayer(s); }
+        }
+    }
+    /**
+     * Away from the fight, as the engine shows it for anyone: hidden by a mapping or not visible (walked out, fled from
+     * something loose), talk closed by a scene (talk-closed.js), or standing in a room other than their own. No record
+     * (room not loaded) is not away. Twin of apply-actions.js quest_reveal memberAway, plus the scene and the room.
+     */
+    function memberAway(s) {
+        try { if (window.talkClosed?.talkClosedByScene?.() === true) return true; } catch (e) { /* not closed */ }
+        const nm = window.npcManager;
+        const npc = nm?.getNPC?.(s);
+        if (nm?.isHiddenByMapping?.(s) === true || npc?.isVisible === false) return true;
+        const b = window.npcBehaviorManager?.getBehavior?.(s);
+        const sprite = b?.sprite || npc?._sprite || npc?.sprite;
+        if (sprite && (sprite.visible === false || ('scene' in sprite && !sprite.scene))) return true;
+        return !!(b?.homeRoomId && b?.roomId && b.homeRoomId !== b.roomId);
+    }
+    // Reload turns put off while the member was away. Each stays open as an accusation whatever happens here: one who
+    // never comes back stays calm with it open, as before the reload turn existed.
+    const awayTurns = new Set();
+    function turnWhenBack() {
+        for (const s of [...awayTurns]) {
+            if (!installed || kase.finale === true || !openAccusations.has(s) || isLocked(s) || koNow(s) || hostileNow(s)
+                || readG('doom_threshold_rite') === true) { awayTurns.delete(s); continue; }
+            if (riteUp() || memberAway(s)) continue;
+            awayTurns.delete(s);
+            turnOnPlayer(s);
         }
     }
     // ---- searching the body (accusation.searchBody): the search is the settle ---------------------------
@@ -2359,6 +2387,10 @@ export function installDeductionRuntime({
     });
     for (const s of suspects) on(`npc_attacked:${s}`, (data) => { promoteWalkOut(s); onFirstPunch(s, data); });
     on('game_loaded', () => { if (!installed) return; checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
+    // A member back from being away (walked in, the scene that closed talk over, the player came to them): the reload turn
+    on('room_entered', () => { if (awayTurns.size) turnWhenBack(); });
+    on('npc_arrived:*', () => { if (awayTurns.size) turnWhenBack(); });
+    on('global_variable_changed:*', () => { if (awayTurns.size) turnWhenBack(); });
     on('room_entered', (data) => {
         if (!installed) return;
         reconcileKOs();
@@ -2721,6 +2753,7 @@ export function installDeductionRuntime({
                     const tail = afterRiteClose; afterRiteClose = null;
                     if (tail) tail();
                     releaseHeldShots(); // a shot held behind the screen: dropped below, a fight on the X
+                    turnWhenBack();
                 }
             });
         } catch (e) {
