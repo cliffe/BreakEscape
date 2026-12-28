@@ -37,7 +37,7 @@ Text me if you get stuck. You'll get a nudge first, then the method if you ask a
 -> hub
 
 === hub ===
-+ {pq_last_bell and not pq_finale} [The log's signed. #kind:say] -> go_below_now
++ {pq_last_bell and not pq_finale} [The log's signed. Show me GO FORWARD. #kind:say] -> go_below_now
 // The help stops once the log is signed (pq_last_bell), not only once the player has gone forward (pq_finale).
 + {not s_briefing_done and not pq_last_bell and not pq_finale and not hx_key_told} [What am I looking for? #kind:ask] -> key_again
 + {s_on_foredeck and not s_debrief_go and not hx_debrief_warned} [I'm ready for the debrief. #kind:say] -> debrief_warning
@@ -56,7 +56,7 @@ Text me if you get stuck. You'll get a nudge first, then the method if you ask a
     -> hub
 
 === go_below_now ===
-Good. Go out on the foredeck and tell me what you see.
+Here it is. Press GO FORWARD, then get out on the foredeck.
 #exit_conversation
 ~ rite_call += 1
 -> hub

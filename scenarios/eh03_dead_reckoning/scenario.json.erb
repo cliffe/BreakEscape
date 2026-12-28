@@ -588,7 +588,7 @@ v_case = {
       'callWaiting' => "You can sign the log whenever you like. Any cultist you haven't caught by then stays free.",
       'questInOrder' => '<name> is a cultist.',
       'questNotInOrder' => "<name> isn't a cultist, and trusts you now.",
-      'callOpen' => "The way to the foredeck is open. Go forward when you're ready.",
+      'callOpen' => "You can go forward now. Press GO FORWARD when you're ready.",
       # Off Course: the defaults build a sentence from the label, which reads badly here.
       'askCostLine' => 'Each question pushes us a little further off course.',
       'stayedNoProof' => 'You had no proof on <name>, so we stay off course.',
@@ -1200,7 +1200,7 @@ end
       "lighting": {"mode": "on", "ambient": "#8a92b4", "darkAmbient": "#58618a", "panels": false, "lights": [{"x": 2.1, "y": 3.6, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 17.4, "y": 2.4, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 7.7, "y": 15.9, "color": "#ffb45c", "radius": 90, "intensity": 0.7}, {"x": 10, "y": 9, "color": "#a8c0ff", "radius": 260, "intensity": 0.22}], "glow": [{"x": 1.53, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 2.62, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 17.0, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 18.06, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 7.75, "y": 15.9, "color": "#ffb45c", "radius": 14, "intensity": 0.7, "effect": "fire"}], "fog": {"color": "#9ab0cc", "alpha": 0.26, "speed": 9, "direction": 165, "rects": [[0, 0, 20, 2], [19, 0, 1, 18], [0, 17, 20, 1]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[1, 0, 19, 1], [19.3, 2, 0.7, 15], [0, 17.3, 20, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 1, "y": 0, "w": 19, "h": 1, "tint": "#4a5668"}, {"x": 19.2, "y": 2, "w": 0.8, "h": 15, "tint": "#4a5668"}, {"x": 0, "y": 17.2, "w": 20, "h": 0.8, "tint": "#4a5668"}]}}},
       "locked": true, "lockType": "story",
       "npcUnlockRequires": { "serverGlobal": { "name": "pq_finale", "equals": true } },
-      "lockedHint": "The foredeck door stays shut until the log is signed and your handler knows.",
+      "lockedHint": "Shut. Sign the log, then press GO FORWARD. Closed that screen? Message your handler.",
       "connections": { "west": "open_deck" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
@@ -1379,7 +1379,7 @@ end
         { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_find_changer", "title": "Before you sign: stop anyone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
-        { "taskId": "s_go_below", "title": "Tell your handler the log is signed (your phone)", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your handler)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},

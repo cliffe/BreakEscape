@@ -304,6 +304,16 @@ module BreakEscape
       assert_includes Array(game.reload.player_state['unlockedRooms']), 'foredeck'
     end
 
+    test 'after signing, the door, the task and the handler all name the go-forward step' do
+      button = @sc.dig('doom', 'riteStrings', 'go')
+      hint = @sc['rooms']['foredeck']['lockedHint']
+      task = @sc['objectives'].flat_map { |aim| aim['tasks'] }.find { |t| t['taskId'] == 's_go_below' }
+      [hint, task['title']].each { |text| assert_includes text, button }
+      assert_match(/handler/, hint)
+      assert_match(/handler/, task['title'])
+      assert_includes File.read(File.join(DIR, 'ink', 's_handler.json')), "Show me #{button}."
+    end
+
     test 'every person gets a closing line, knocked out and unsearched too' do
       seeds.product([true, false]).each do |seed, searched|
         game = create_game(seed)
