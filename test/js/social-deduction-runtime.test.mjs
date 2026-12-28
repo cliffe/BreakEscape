@@ -243,13 +243,17 @@ test('install: a second install uninstalls the first; one pair of announcement n
     // U1's game_loaded and mission_concluded, then P10-U2's: npc_ko, npc_attacked:<s> per suspect (2),
     // game_loaded, room_entered, item_picked_up:*, intel_collected, minigame_ended, then EP1's
     // npc_hostile_state_changed (the deferred walk-out), then PQ S7a's global_variable_changed:pq_finale
-    // (closes the rite on the stamp; tracked, so uninstall removes it)
-    assert.equal(ons - offs, 12, 'one live set of listeners');
+    // (closes the rite on the stamp; tracked, so uninstall removes it), then the three that turn an accused member who
+    // was away when it was due: room_entered, npc_arrived:*, global_variable_changed:*
+    assert.equal(ons - offs, 15, 'one live set of listeners');
     assert.equal(window.winEvents['break-escape:sync-ok'].length, 1);
     assert.equal(window.winEvents.online.length, 1);
     // BF-E2: the strings are published for apply-actions' re-click line, and go with the runtime
     assert.equal(window.deductionStrings.clueAlreadyHeld, 'Noted: already in your case file.');
     rt2.uninstall();
+    const live = new Map();
+    for (const [op, ev] of a.dispatcher.calls) if (op === 'on' || op === 'off') live.set(ev, (live.get(ev) || 0) + (op === 'on' ? 1 : -1));
+    assert.deepEqual([...live].filter(([, n]) => n !== 0), [], 'uninstall takes off every listener, by name');
     assert.equal(doc.children.length, 0);
     assert.equal(window.deductionRuntime, undefined);
     assert.equal(window.deductionStrings, undefined);
