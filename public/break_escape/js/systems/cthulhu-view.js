@@ -326,11 +326,15 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         return { viewW: c?.worldView?.width || (c?.width ?? 844) / zoom, viewH: c?.worldView?.height || (c?.height ?? 390) / zoom };
     };
     /** One half of the gate, drawn at rest height with its inner edge at `inner`: pillar and lintel stub. */
-    const drawHalf = (h, inner, reach, cx, lineY, short = 0) => {
+    const drawHalf = (h, inner, reach, cx, lineY, short = 0, edges = null) => {
         const [gL, gR] = gate(cx), left = h.side < 0;
         h.inner = inner; h.reach = reach; h.short = short;
         h.g.clear();
-        drawPillar(h.g, { innerX: inner, baseY: lineY, side: h.side, width: SCENERY.pillar.width + (left ? inner - gL : gR - inner), seed: left ? 0 : 17,
+        // The stone runs on to the view's edge (+96: a half may wait two frames of the gate closing before a redraw),
+        // shaded on the gate's own width, so it goes into the dark instead of stopping at a hard edge.
+        const fadeW = SCENERY.pillar.width + (left ? inner - gL : gR - inner);
+        const width = edges ? Math.max(fadeW, (left ? inner - edges.L : edges.R - inner) + 96) : fadeW;
+        drawPillar(h.g, { innerX: inner, baseY: lineY, side: h.side, width, fadeW, seed: left ? 0 : 17,
             ...(short ? { height: short, look: SCENERY.pillar.height } : {}) });
         drawLintel(h.g, { innerX: inner, baseY: lineY, side: h.side, seed: left ? 3 : 29, reachMax: reach });
     };
@@ -368,7 +372,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             lightExt({ rects: [{ x: edges.L, y: lineY, w: edges.R - edges.L, h: edges.B - lineY }], open: ['south', 'east', 'west'] });
         }
         if (gone) return;
-        const sk = `${cx},${lineY}`;
+        const sk = `${cx},${lineY},${edges.L},${edges.R}`;
         if (sk !== stoneKey) {
             stoneKey = sk;
             for (const h of stone) h.inner = null;
@@ -382,7 +386,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             // The short pillar shows the same rows on screen, so it may wait a frame, but not once the gate sinks.
             const must = h.inner === null || Math.abs(inner - h.inner) > 96 || (sink > 0 && h.short !== short);   // 96: past two frames of closing, even at 20 fps
             if ((h.inner !== inner || h.reach !== reach || h.short !== short) && (must || !spent)) {
-                drawHalf(h, inner, reach, cx, lineY, short);
+                drawHalf(h, inner, reach, cx, lineY, short, edges);
                 if (!must) { spent = true; turn = 1 - i; }
             }
             h.g.setPosition(inner - h.inner, sink);
