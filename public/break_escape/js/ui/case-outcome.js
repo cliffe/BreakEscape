@@ -193,7 +193,11 @@ export async function mount(overlay, before, deps = {}) {
     if (data) place(overlay, before, data);
 }
 
-let early = null;   // the credits' own request: resolves to the answer, or null
+// The credits' own request, kept with its game's id: resolves to the answer, or null
+let early = null;
+let earlyGame;
+const gameId = () => window.breakEscapeConfig?.gameId;
+const earlyRequest = () => (earlyGame === gameId() ? early : null);
 
 /**
  * The credits of a concluded mission have been built: ask for the list now, without holding them.
@@ -202,7 +206,10 @@ let early = null;   // the credits' own request: resolves to the answer, or null
  */
 export function askEarly(lines, deps = {}) {
     if (!wanted()) return;
-    early ||= fetchOutcome(deps);
+    if (!earlyRequest()) {
+        early = fetchOutcome(deps);
+        earlyGame = gameId();
+    }
     early.then((data) => { if (data) for (const line of lines || []) if (line?.counts) line.omit = true; });
 }
 
@@ -216,7 +223,8 @@ export async function leaveAfterCredits({ showScore = true, leave, deps = {} }) 
     if (leaving) return;
     leaving = true;
     try {
-        const data = (await early) || await fetchOutcome(deps);
+        const asked = earlyRequest();   // its answer stands, even none: asking again only holds EXIT
+        const data = asked ? await asked : await fetchOutcome(deps);
         if (!data || !window.showOutcomeScreen?.(HEADING, (overlay, before) => place(overlay, before, data, { heading: false, showScore }))) leave();
     } finally {
         leaving = false;

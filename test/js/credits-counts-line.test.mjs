@@ -184,6 +184,43 @@ test('a skip after the rows lands on the score', async () => {
     assert.equal(p.label().style.opacity, '1');
 });
 
+test('rows during the score hold, then SKIP: lands on the score', async () => {
+    const p = await page();
+    p.reload();
+    await p.until(SCORE);
+    await p.answer(ROWS);
+    document.getElementById('bv-skip-btn').click();
+    assert.equal(p.label().textContent.trim(), SCORE);
+    assert.equal(p.label().style.opacity, '1');
+    await p.finish();
+    assert.deepEqual(p.shown.filter((t) => t === LINE), []);
+});
+
+test('SKIP in the fade before a last counts line, after the rows: the score comes back in full', async () => {
+    const p = await page();
+    p.reload();
+    await p.until(SCORE);
+    await p.step();   // the fade before the counts line
+    await p.answer(ROWS);
+    assert.equal(p.label().style.opacity, '0');
+    document.getElementById('bv-skip-btn').click();
+    assert.equal(p.label().textContent.trim(), SCORE);
+    assert.equal(p.label().style.opacity, '1');
+});
+
+test('REPLAY after the rows came has no counts line', async () => {
+    const p = await page();
+    p.reload();
+    await p.until(LINE);   // shown the first time, before the answer
+    await p.answer(ROWS);
+    await p.finish();
+    p.shown.length = 0;
+    document.getElementById('bv-replay-btn').click();
+    await p.finish();
+    assert.equal(p.label().textContent.trim(), SCORE);
+    assert.ok(!p.shown.includes(LINE), p.shown.join(' | '));
+});
+
 test('not a topic case: no request, and the credits are as before', async () => {
     const p = await page({ topic: false });
     p.reload();
@@ -230,14 +267,29 @@ test('EXIT MISSION reuses a kept answer, and waits for one still on its way', as
     }
 });
 
-test('EXIT MISSION asks again after a failed early request', async () => {
+test('EXIT MISSION takes a failed early answer as it is, and leaves at once', async () => {
     const p = await page();
     p.reload();
     await p.answer(EMPTY);
     await p.answer(EMPTY);
     const e = await exit(p);
-    assert.equal(p.calls.length, 3);
-    await p.answer(ROWS);
     await e.done;
-    assert.equal(e.left(), 0);
+    assert.equal(p.calls.length, 2);
+    assert.equal(e.left(), 1);
+});
+
+test('a second game in the same page asks for its own rows', async () => {
+    for (const viaCredits of [true, false]) {
+        const p = await page();
+        p.reload();
+        await p.answer(ROWS);
+        p.win.breakEscapeConfig.gameId = 8;
+        if (viaCredits) p.win.caseOutcome.askEarly([]);
+        const e = await exit(p);
+        assert.equal(p.calls.length, 2);
+        await p.answer(EMPTY);
+        await p.answer(EMPTY);
+        await e.done;
+        assert.equal(e.left(), 1, 'the first game\'s rows are not shown');
+    }
 });
