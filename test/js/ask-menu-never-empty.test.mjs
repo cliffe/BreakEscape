@@ -223,7 +223,36 @@ test('person chat: after an answer the menu stays on that person while they have
     assert.deepEqual(visible(chat).map(label), ['Yourself', 'Ben Gilman', 'Cora Waite', 'Back']);
 });
 
-test('greyed: no opener, the needs tag, its nudge replaces rather than stacks; then the global opens it', async () => {
+// the two minigames' real handleChoice, run on the harness chat
+const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-minigame.js');
+const { PhoneChatMinigame } = await imp('minigames/phone-chat/phone-chat-minigame.js');
+const press = {
+    'person chat': (chat, i) => PersonChatMinigame.prototype.handleChoice.call(
+        { ui: chat.ui, conversation: {}, lastResult: { choices: chat.hubChoices }, _askMenu: chat.ask }, i),
+    'phone chat': (chat, i) => PhoneChatMinigame.prototype.handleChoice.call(
+        { ui: chat.ui, conversation: {}, isConversationActive: true, _askMenu: chat.ask, _beginBatch: () => ({}), _pace: async () => {} }, i)
+};
+
+for (const [kind, make, speaker] of [['person chat', personChat, 's1'], ['phone chat', phoneChat, 's2_phone']]) {
+    test(`${kind}: pressing a greyed #needs: choice leaves the choices box as it was`, async () => {
+        setScenario();
+        stubAsk([]);
+        const chat = make(speaker);
+        const box = chat.ui.elements.choicesContainer;
+        const before = Array.from(box.children);
+        const html = box.innerHTML;
+        const needs = buttonsOf(chat)[2];
+        assert.equal(needs.dataset.reason, 'Not yet. Find what this needs first.');
+        await press[kind](chat, 2);
+        await press[kind](chat, 2);
+        assert.equal(box.children.length, before.length);
+        assert.ok(before.every((el, i) => box.children[i] === el), 'same elements, same order');
+        assert.equal(box.innerHTML, html);
+        assert.equal(chat.lines.length, 0);
+    });
+}
+
+test('greyed: no opener and the needs tag show their reasons on the buttons; then the global opens it', async () => {
     setScenario({ openers: { s1: false, s2: true, s3: true } });
     stubAsk([]);
     const chat = personChat('s1');
@@ -234,9 +263,9 @@ test('greyed: no opener, the needs tag, its nudge replaces rather than stacks; t
     assert.equal(b[0].dataset.reason, 'Find out something about Ada Marsh first.', 'shown on the button, untapped');
     await click(chat, 0);
     assert.equal(nudgeText(chat), '', 'a tap adds no line, so no other choice moves');
+    assert.equal(b[2].dataset.reason, 'Not yet. Find what this needs first.', 'shown on the button, untapped');
     await click(chat, 2);
-    assert.equal(nudgeText(chat), 'Not yet. Find what this needs first.');
-    assert.equal(chat.ui.elements.choicesContainer.querySelectorAll('p.choice-nudge').length, 1);
+    assert.equal(nudgeText(chat), '', 'no nudge line for a #needs: choice either');
     assert.equal(chat.ask.active, false);
     assert.equal(chat.inkSteps, 0);
     window.gameState.globalVariables.tc_mark_s1 = true;

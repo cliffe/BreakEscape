@@ -1,13 +1,15 @@
 // Side-door wall cut on the real rooms (collision.js sideDoorCutAt). Before the fix, opening an east or
 // west door cut the connected room's wall as if every room were 320 px wide. Six rooms in m02, m04, m09
 // and m10 are wider than that; their wall-collision bars (two 32x8 boxes) sat on the real door column and
-// kept the doorway blocked once the door opened. This pins:
-//   (a) the six cuts land on the real door column and row, and the two bars at that column go;
+// kept the doorway blocked once the door opened. m04's side walls then widened operations_office and
+// plant_room by one column too (shared with the east neighbour), and battery_hall_1 from 20 to 21. This pins:
+//   (a) the eight cuts land on the real door column and row, and the two bars at that column go;
 //   (b) every other east/west door in m02, m04, m09 and m10 keeps the old cut position, and opening it
 //       changes no wall-collision box besides that cut's own.
 // Real stack: the real rooms.js calculateRoomPositions, doors.js and collision.js over a stub Phaser, the
 // real Tiled maps and the scenarios rendered by the validator's ERB binding (ruby, no Rails, no database).
-// Expected numbers come from tmp/handover/eh-art/work/S0/after.json (S0 capture.mjs before/after diff).
+// Expected numbers come from tmp/handover/eh-art/work/S0/after.json (S0 capture.mjs before/after diff); the
+// three m04 west-room rows are the shared column, one tile east of the pre-side-wall door (SIDE_WALLS.md).
 // Run with: node test/js/side-door-cut-real-rooms.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,10 +31,12 @@ const SCENARIOS = {
 // wall-collision boxes: pre-fix the pair sat at oldX on the open floor, now it sits at cutX (+1 each).
 // The pre-fix state cannot be replayed here (the old width-320 maths is gone), so the test pins the fixed
 // result: no bar at oldX, one more at cutX, and the old-formula position differs from the real one.
-const SIX = [
+const WIDE = [
     { m: 'm02', from: 'emergency_equipment_storage', dir: 'west', room: 'hospital_ward', cutX: 784, cutY: -176, oldX: 464 },
     { m: 'm02', from: 'ward_approach', dir: 'west', room: 'ward_vestibule', cutX: 464, cutY: 80, oldX: 624 },
-    { m: 'm04', from: 'battery_hall_2', dir: 'west', room: 'battery_hall_1', cutX: 1264, cutY: 336, oldX: 944 },
+    { m: 'm04', from: 'battery_hall_2', dir: 'west', room: 'battery_hall_1', cutX: 1296, cutY: 336, oldX: 944 },
+    { m: 'm04', from: 'scada_control_room', dir: 'west', room: 'operations_office', cutX: 336, cutY: 336, oldX: 304 },
+    { m: 'm04', from: 'loading_dock', dir: 'west', room: 'plant_room', cutX: 1616, cutY: 592, oldX: 1584 },
     { m: 'm09', from: 'server_closet', dir: 'west', room: 'open_stacks', cutX: 624, cutY: -176, oldX: 304 },
     { m: 'm10', from: 'blast_tunnel', dir: 'west', room: 'forward_post', cutX: 624, cutY: 80, oldX: 304 },
     { m: 'm10', from: 'gallery', dir: 'west', room: 'server_hall', cutX: 2224, cutY: 336, oldX: 1904 },
@@ -146,7 +150,7 @@ test('the four missions place the expected number of east/west doors', { skip },
     assert.deepEqual(n, EXPECTED_DOOR_COUNTS);
 });
 
-for (const six of SIX) {
+for (const six of WIDE) {
     test(`${six.m} ${six.from} > ${six.room}: the cut is on the real door column and row`, { skip }, () => {
         const e = setup(six.m);
         const sd = e.sideDoors.find(d => key(d) === `${six.from}>${six.dir}>${six.room}`);
@@ -175,16 +179,16 @@ for (const six of SIX) {
 }
 
 test('every other east/west door in m02, m04, m09 and m10 keeps the old cut position', { skip }, () => {
-    const six = new Set(SIX.map(s => `${s.m}:${s.from}>${s.dir}>${s.room}`));
+    const wide = new Set(WIDE.map(s => `${s.m}:${s.from}>${s.dir}>${s.room}`));
     let checked = 0;
     for (const m of Object.keys(SCENARIOS)) {
         const e = setup(m);
         for (const sd of e.sideDoors) {
-            if (six.has(`${m}:${key(sd)}`)) continue;
+            if (wide.has(`${m}:${key(sd)}`)) continue;
             const cut = e.cutOf(sd);
             assert.deepEqual(cut, e.oldCut(sd), `${m} ${key(sd)} cut unchanged`);
             checked++;
         }
     }
-    assert.equal(checked, EXPECTED_DOOR_COUNTS.m02 + EXPECTED_DOOR_COUNTS.m04 + EXPECTED_DOOR_COUNTS.m09 + EXPECTED_DOOR_COUNTS.m10 - SIX.length);
+    assert.equal(checked, EXPECTED_DOOR_COUNTS.m02 + EXPECTED_DOOR_COUNTS.m04 + EXPECTED_DOOR_COUNTS.m09 + EXPECTED_DOOR_COUNTS.m10 - WIDE.length);
 });
