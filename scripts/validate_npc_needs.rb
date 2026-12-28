@@ -64,9 +64,72 @@ module ValidateNpcNeeds
     check_print_habits(json, npcs, objs, issues)
     check_visit_commands(json, npcs, objs, issues)
     check_magnets(json, npcs, objs, issues)
+    check_breakable(json, npcs, objs, issues)
     check_phones(json, npcs, objs, issues)
     check_room_tone(json, objs, issues)
     issues
+  end
+
+  # Break and mend (NPC_NEEDS_SYSTEM 5.13): affordance.breakable. The object has an id, the engine's
+  # <id>_spoiled global is declared false, there is a spoil label, menders are NPCs the needs loop
+  # runs ("never" alone), seconds is 1 to 60 and each needsItem is some item in the mission.
+  def self.check_breakable(json, npcs, objs, issues)
+    globals = json['globalVariables'].is_a?(Hash) ? json['globalVariables'] : {}
+    by_id = npcs.to_h { |room_id, n| [n['id'], [room_id, n]] }
+    items = objs.flat_map { |o| [o.id, o.data['type']] }.compact.uniq
+    objs.each do |o|
+      aff = o.data['affordance']
+      next unless aff.is_a?(Hash) && aff.key?('breakable')
+
+      b = aff['breakable']
+      where = "breakable object '#{o.id || o.data['name'] || o.data['type']}'"
+      unless b.is_a?(Hash)
+        issues << "❌ ERROR: #{where} affordance.breakable must be an object ({ spoil, triedLine, mend })."
+        next
+      end
+      if o.id.to_s.empty?
+        issues << "❌ ERROR: #{where} has no id; its <id>_spoiled global is keyed on it."
+      elsif globals["#{o.id}_spoiled"] != false
+        issues << "❌ ERROR: #{where} needs '#{o.id}_spoiled' declared false in globalVariables."
+      end
+      spoil = b['spoil'].is_a?(Hash) ? b['spoil'] : {}
+      mend = b['mend'].is_a?(Hash) ? b['mend'] : {}
+      issues << "❌ ERROR: #{where} has no spoil.label; the player is offered no way to spoil it." if spoil['label'].to_s.strip.empty?
+      { 'spoil' => spoil, 'mend' => mend }.each do |part, h|
+        want = h['needsItem']
+        next if want.nil? || items.include?(want)
+
+        issues << "❌ ERROR: #{where} #{part}.needsItem '#{want}' matches no item id or type in this scenario."
+      end
+      if mend.key?('seconds') && !(mend['seconds'].is_a?(Numeric) && mend['seconds'].between?(1, 60))
+        issues << "❌ ERROR: #{where} mend.seconds must be a number from 1 to 60."
+      end
+      check_menders(json, where, o, mend, by_id, objs, issues)
+    end
+  end
+
+  def self.check_menders(json, where, obj, mend, by_id, objs, issues)
+    who = list(mend['by'])
+    if who.include?('never') && who.length > 1
+      issues << "❌ ERROR: #{where} mend.by 'never' cannot be mixed with other menders."
+    end
+    if who.include?('player') && mend['label'].to_s.strip.empty?
+      issues << "⚠️ WARNING: #{where} mend.by includes 'player' but has no mend.label; the player is offered no way to mend it."
+    end
+    (who - %w[player never]).each do |id|
+      npc_room, npc = by_id[id]
+      if npc.nil?
+        issues << "❌ ERROR: #{where} mend.by names unknown NPC '#{id}'."
+      elsif npc['npcType'] == 'phone' || !(npc['needs'].is_a?(Hash) || npc['interests'].is_a?(Hash))
+        issues << "❌ ERROR: #{where} mend.by '#{id}' is not a room NPC with needs or interests, so is never sent."
+      else
+        home = npc['needsHome']
+        home_obj = objs.find { |x| x.id == home }
+        home_room = (home.is_a?(Hash) ? home['room'] : home_obj&.room) || npc_room
+        rule = leash_rule(json, npc, obj.room, home_room)
+        issues << "⚠️ WARNING: #{where} mend.by '#{id}': room '#{obj.room}' is #{rule} for this NPC, so they are never sent there." if rule
+      end
+    end
   end
 
   # ── room tone (slice 20, OFFICE_LIFE_PLAN 12.6) ─────────────────────────────
