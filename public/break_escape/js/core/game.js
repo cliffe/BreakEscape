@@ -54,6 +54,7 @@ import { installFriendfacePhones } from '../systems/friendface-phone.js'; // q35
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { installSocialFeed } from '../systems/social-feed.js'; // Access slice 9.2 C (8.3): revealed posts in place before the browser can open
 import { getTutorialManager, openingScreenUp } from '../systems/tutorial-manager.js';
+import tutorialCasebook from '../systems/tutorial-casebook.js';  // the scenario's casebook steps (sets window.tutorialCasebook)
 import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, DOOR_INTERACTION_RANGE, INTERACTION_RANGE, ARRIVAL_THRESHOLD } from '../utils/constants.js';
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
@@ -3457,9 +3458,30 @@ async function checkAndShowTutorial() {
     if (!shouldShowTutorialPrompt(window.breakEscapeConfig, window.gameScenario)) return;
 
     const tutorialManager = getTutorialManager();
+    const isBlocked = (capped) => openingScreenUp(window, { ignoreFlags: capped });
 
+    // The scenario's casebook steps (tutorial.casebook; null without one). Their tracker watches
+    // from now, so an opening chat that ends on the casebook and its key has done those two steps.
+    const casebookCfg = tutorialCasebook.casebookConfig(window.gameScenario);
+    if (casebookCfg) tutorialCasebook.startTracker(window, casebookCfg);
+    const basicsSettled = tutorialManager.hasCompletedTutorial() || tutorialManager.hasDeclinedTutorial();
+    const plan = tutorialCasebook.planRun(window, casebookCfg, basicsSettled);
+
+    if (plan === 'resume') {
+        // Under way when the page went: carry on with no prompt, once the opening screens are clear
+        await tutorialManager.waitUntilClear(isBlocked);
+        if (!tutorialManager.active) tutorialManager.start(() => {}, { casebookOnly: basicsSettled });
+        return;
+    }
+    if (plan === 'prompt') {
+        // The basics are settled (perhaps in another game): ask about the casebook steps alone, once a game
+        const wantsCasebook = await tutorialManager.showTutorialPrompt({ delayMs: 1000, isBlocked, words: casebookCfg.prompt });
+        if (wantsCasebook) tutorialManager.start(() => {}, { casebookOnly: true });
+        else tutorialCasebook.markDeclined(window);
+        return;
+    }
     // Don't show tutorial if already completed or declined
-    if (tutorialManager.hasCompletedTutorial() || tutorialManager.hasDeclinedTutorial()) {
+    if (plan === 'none' || basicsSettled) {
         return;
     }
 
@@ -3468,6 +3490,8 @@ async function checkAndShowTutorial() {
     // prompt counts as open from now, so sight challenges hold through the wait too
     // (npc-sight-challenge.js).
     const wantsTutorial = await tutorialManager.showTutorialPrompt({ delayMs: 1000, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }) });
+    // "No" to the whole tutorial is "no" to the casebook steps as well
+    if (!wantsTutorial && casebookCfg) tutorialCasebook.markDeclined(window);
 
     if (wantsTutorial) {
         // Start the tutorial
