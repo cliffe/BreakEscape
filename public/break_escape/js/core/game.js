@@ -2664,6 +2664,7 @@ export async function create() {
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
     window.npcAreaAttacks = new NPCAreaAttacks(defaultAreaDeps(this));
     window.npcAreaAttacks.watch(window.eventDispatcher, (id) => window.npcBehaviorManager?.getBehavior?.(id)?.sprite || null);
+    watchBodyWalks(window.eventDispatcher);
 
     // Initialize UI systems
     window.healthUI = new HealthUI();
@@ -2872,6 +2873,7 @@ export async function create() {
         pendingNpcTalk.clear();  // ...and a far tap on a person
         pendingPunchReach.clear();  // ...and a far tap on a boss
         pendingDoorUse.clear();  // ...and a far tap on a door
+        pendingBodyLine.clear();  // ...and the line owed for a far tap on a body
         window.seating?.cancelPendingSit?.();   // ...and a far tap on a seat (an in-reach cup tap left it armed: m01 touch)
         window.doorWalkDropOnward?.();   // ...and the onward part of a tap past a shut door (door-walk-in.js)
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
@@ -3314,8 +3316,20 @@ export async function create() {
             return;
         }
 
+        // A tap on an unsearched body from out of reach is a far tap on its "Search <name>" spot (body-search.js):
+        // walked to, then searched, with no line of its own
+        const downed = downedUnderTap(npcOnFigure);
+        const searchSpot = downed && window.bodySearch?.spot?.(downed.npcId);
+        if (searchSpot) {
+            if (!walkToObjectThenUse(searchSpot, { tap: { x: worldX, y: worldY } })) tapWalkStoppedShort(searchSpot);
+            return;
+        }
+
         // A downed body with a scenario koLine (a tide creature) says it when tapped; the walk below still happens
         window.sayDownedLine?.(window.rooms?.[window.currentPlayerRoom]?.npcSprites, (n) => !isGone(n) && npcOnFigure(n));
+        // Anyone else knocked out gets "Out cold." (combat-input.js): now if in talk reach, else when the walk gets there
+        if (downed && tappedInRange(downed)) window.sayOutCold?.(downed);
+        else if (downed) pendingBodyLine.arm(downed, Date.now());
 
         // No interactable objects found or player out of range - allow movement.
         // Begin hold-to-walk tracking: if the button stays held, the player will
@@ -3543,6 +3557,7 @@ export function update(time, delta) {
     // A far tap on an object: used once the walk there ends in reach
     pendingTapUse.update(Date.now());
     pendingHandoverWalk.update(Date.now());
+    pendingBodyLine.update(Date.now());   // a far tap on a knocked-out person
     // A far tap on a person: she is talked to once the walk there ends in reach
     pendingNpcTalk.update(Date.now());
     // A far tap on a boss: faced once the walk ends where a punch lands
@@ -3845,6 +3860,11 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
     return candidates;
 }
 
+// The knocked-out person whose figure the tap is on, if any
+function downedUnderTap(onFigure) {
+    return allNpcSprites().find(s => s.visible !== false && window.npcHostileSystem?.isNPCKO?.(s.npcId) && onFigure(s)) || null;
+}
+
 // Every NPC sprite in every loaded room (the walking-away tracker's samples)
 function allNpcSprites() {
     const out = [];
@@ -4020,6 +4040,18 @@ const pendingTapUse = createPendingTapUse({
 });
 // The overlap hand-over's walk to one object (overlapStoppedShort): nothing is used on arrival, but a walk
 // that ends out of reach says so (it was silent: the m09 rubber stamp under the hatch counter)
+// A far tap on a searched (or never searchable) knocked-out person: their line waits for the walk to end in reach
+const pendingBodyLine = createPendingTapUse({
+    inReach: (body) => tappedInRange(body),
+    isMoving: () => playerIsMoving,
+    use: (body) => window.sayOutCold?.(body),
+    onBlocked: () => tapWalkBlocked(),
+    onStoppedShort: (body) => bodyWalkStoppedShort(body),
+    alive: (body) => !!body && !isGone(body) && body.active !== false && body.visible !== false,
+    feet: () => window.player ? playerFeet(window.player) : null,
+    busy: () => tapWalkBusy()
+});
+
 const pendingHandoverWalk = createPendingTapUse({
     inReach: (obj) => isObjectInInteractionRange(obj),
     isMoving: () => playerIsMoving,
@@ -4399,7 +4431,7 @@ if (typeof window !== 'undefined') {
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     window.__pendingHandoverWalk = () => pendingHandoverWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); pendingBodyLine.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
@@ -4566,6 +4598,28 @@ function npcWalkStoppedShort(npc) {
         }
     }
     window.gameAlert?.(`Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
+}
+
+// A walk to a knocked-out person that ended out of reach: the line a walk to them standing would get
+function bodyWalkStoppedShort(body) {
+    const name = window.npcManager?.getNPC?.(body.npcId)?.displayName || 'them';
+    window.gameAlert?.(npcBesidePlayer(body) ? "Someone's in the way." : `Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
+}
+
+// A walk to a knocked-out person is called off (its search, line and "Can't reach" message; the player walks on)
+// when a fight starts, so no search posts mid-fight, or when the player leaves the room the body lies in (its
+// search then posts itself, body-search.js). A tap in reach, and a far tap on anything else, are left alone.
+function watchBodyWalks(bus) {
+    const drop = (roomId = null) => {
+        const here = (target) => roomId === null || target?.roomId === roomId
+            || !!window.rooms?.[roomId]?.npcSprites?.includes(target);
+        const search = pendingTapUse.get()?.obj;
+        if (search?.scenarioData?.type === 'body_search' && here(search)) pendingTapUse.clear();
+        const body = pendingBodyLine.get()?.obj;
+        if (body && here(body)) pendingBodyLine.clear();
+    };
+    bus?.on?.('npc_hostile_state_changed', (d) => { if (d?.isHostile === true) drop(); });
+    bus?.on?.('room_exited', (d) => { if (d?.roomId) drop(d.roomId); });
 }
 
 // Something else took over on the way: a minigame, the pick-one menu or a confirm dialog;

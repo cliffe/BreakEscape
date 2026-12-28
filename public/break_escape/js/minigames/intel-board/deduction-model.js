@@ -1032,12 +1032,12 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         const who1 = (who && who.name) || titled || s;
         const relicItem = !relicPlain ? '' : (request && typeof request.item === 'string' && request.item.trim() ? request.item.trim().slice(0, 80)
             : (() => { const c = ded.clues && ded.clues[g[`pq_${s}_wants`]]; return c && typeof c.label === 'string' ? c.label.trim() : ''; })());
-        const relicLine = !relicPlain || shut ? null : handed ? fillString(relicItem ? Q.relicGiven : Q.relicGivenNone, { item: relicItem, name: who1 }) : state === 'ready'
+        // a knock-out settles an errand not handed in: there is nothing left to do, so no ticks, step names or reminders
+        const settled = !handed && (stamps.includes('beaten') || stamps.includes('wronged'));
+        const relicLine = !relicPlain || shut ? null : settled ? fillString(Q.relicOff, { name: who1 }) : handed ? fillString(relicItem ? Q.relicGiven : Q.relicGivenNone, { item: relicItem, name: who1 }) : state === 'ready'
             ? fillString(relicItem ? Q.relicHeld : Q.relicHeldNone, { item: relicItem, name: who1 })
             : fillString(relicItem ? Q.relicFind : Q.relicFindNone, { item: relicItem, name: who1 });
         const stampWord = { circle: Q.stampCircle, helped: Q.stampHelped, beaten: Q.stampBeaten, wronged: Q.stampWronged };
-        // a knock-out settles an errand not handed in: there is nothing left to do, so no ticks, step names or reminders
-        const settled = !handed && (stamps.includes('beaten') || stamps.includes('wronged'));
         // a topicClues case, handed in: the card shows only the outcome, and says whether they are in the Order, which the
         // hand-in has shown (pq_<s>_revealed, the stamp, the trust count). Nothing of it before the hand-in.
         const noun = isObj(ded.verdictNoun) && typeof ded.verdictNoun.guilty === 'string' ? ded.verdictNoun.guilty.trim() : '';
