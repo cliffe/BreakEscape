@@ -447,7 +447,8 @@ module BreakEscape
     test 'the pin screen lists digits only' do
       game = build_game(player_state: { 'wifiCardsSeen' => %w[pin_card wifi_card], 'crackedAccounts' => ['avery'] })
       assert_equal [PIN], values(game, screen: 'pin')
-      assert_equal [AVERY_PW, PSK, PIN].sort, values(game, screen: 'signin').sort
+      # The safe's code is a lock's, not a password: a sign-in leaves it out (CP1)
+      assert_equal [AVERY_PW, PSK].sort, values(game, screen: 'signin').sort
     end
 
     # ---- registry passwords (M1) -----------------------------------------------------------
@@ -563,6 +564,228 @@ module BreakEscape
         ApplicationController.send(:remove_method, :current_user)
         BreakEscape.configuration.standalone_mode = was_standalone
       end
+    end
+
+    # ---- CP1: a sign-in note, and lock codes left out at a sign-in -------------------------
+
+    AVERY_ISSUED = 'Test-Avery-Issued-4'.freeze
+
+    # The shared PC names a fixed card stating Avery's password. `twin` adds a password lock whose
+    # code is Avery's password too, named by its own card, before (:before) or after (:after) the PC.
+    def signin_note_scenario(twin: nil, **opts)
+      data = scenario(**opts)
+      objects = data['rooms']['office']['objects']
+      objects << card('avery_card', 'Sticky note', "Avery's sign-in: #{AVERY_PW}")
+      objects.find { |o| o['id'] == 'shared_pc' }['codeFoundIn'] = ['avery_card']
+      data['rooms']['office']['npcs'].first['creds']['resetPassword'] = AVERY_ISSUED
+      if twin
+        lock = pin_lock('twin_cabinet', AVERY_PW, 'lockType' => 'password', 'codeFoundIn' => ['twin_card'])
+        objects << card('twin_card', 'Cabinet label', "Cabinet: #{AVERY_PW}")
+        twin == :before ? objects.insert(objects.index { |o| o['id'] == 'shared_pc' }, lock) : objects << lock
+      end
+      data
+    end
+
+    def signin_note_game(player_state: {}, **opts)
+      Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                   scenario_data: signin_note_scenario(**opts), player_state: base_state.merge(player_state))
+    end
+
+    def see_cards(game, *ids)
+      put sync_state_game_url(game), params: { wifiCardsSeen: ids.to_h { |id| [id, true] } }, as: :json
+      assert_response :success
+    end
+
+    test 'CP1: a sign-in note lists the password at a sign-in once that note is read, not before' do
+      game = signin_note_game
+      refute_includes values(game, screen: 'signin'), AVERY_PW
+      assert_equal false, available_answer(game, screen: 'signin', target: 'shared_pc')['available']
+      see_cards(game, 'avery_card')
+      assert_equal ['avery_card'], game.reload.player_state['wifiCardsSeen'], 'the sync keeps the named card'
+      row = ask(game, screen: 'signin')['rows'].find { |r| r['value'] == AVERY_PW }
+      assert row, 'listed after reading'
+      assert_equal({ 'source' => 'found', 'where' => 'Sticky note' }, row.slice('source', 'where'))
+      assert_equal true, available_answer(game, screen: 'signin', target: 'shared_pc')['available']
+    end
+
+    test 'CP1: another note holding the password lists nothing; only the named one does' do
+      data = signin_note_scenario
+      data['rooms']['office']['objects'] << card('other_card', 'Other note', "Avery's sign-in: #{AVERY_PW}")
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                          scenario_data: data, player_state: base_state)
+      see_cards(game, 'other_card')
+      refute_includes values(game, screen: 'signin'), AVERY_PW
+    end
+
+    test 'CP1: once a desk resets the password, the note lists neither the old nor the new one' do
+      game = signin_note_game(player_state: { 'wifiCardsSeen' => ['avery_card'] })
+      assert_includes values(game, screen: 'signin'), AVERY_PW, 'listed before the reset'
+      game.update!(player_state: game.player_state.merge('accountResets' => { 'avery' => { 'password' => true } }))
+      # The desk's own row gives the issued password (source reset); the note gives nothing
+      %w[signin password].each do |screen|
+        rows = ask(game, screen: screen)['rows']
+        refute_includes rows.map { |r| r['value'] }, AVERY_PW, screen
+        assert_equal [], rows.select { |r| r['source'] == 'found' || r['where'] == 'Sticky note' }.map { |r| r['value'] } &
+                         [AVERY_PW, AVERY_ISSUED], screen
+      end
+      # The desk's row would hide a note row with the same value, so ask the note reader itself
+      assert_equal [], Game.find(game.id).found_codes_for_client.map { |c| c[:value] } & [AVERY_PW, AVERY_ISSUED]
+      # Only the desk's row fits now; the note adds nothing a sign-in can use
+      assert_equal true, available_answer(game, screen: 'signin', target: 'shared_pc')['available']
+    end
+
+    test 'CP1: a safe, cabinet or door code is not offered at a sign-in; the PIN pad, door and password lock still offer it' do
+      data = scenario
+      data['rooms']['pin_room']['codeFoundIn'] = ['pin_card']
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                          scenario_data: data,
+                          player_state: base_state.merge('wifiCardsSeen' => ['pin_card'],
+                                                         'inventory' => [{ 'id' => 'cabinet_slip', 'type' => 'notes',
+                                                                           'name' => 'Cabinet slip' }]))
+      assert_equal [], values(game, screen: 'signin') & [PIN, WORD]
+      assert_includes values(game, screen: 'pin'), PIN
+      assert_includes values(game, screen: 'password'), WORD
+      assert_includes values(game, screen: 'password'), PIN
+      assert_equal true, available_answer(game, screen: 'pin', target: 'pin_safe', type: 'object')['available']
+      assert_equal true, available_answer(game, screen: 'pin', target: 'pin_room', type: 'door')['available']
+      assert_equal true, available_answer(game, screen: 'password', target: 'word_cabinet', type: 'object')['available']
+    end
+
+    test 'CP1: a lock code that is also a held password stays at a sign-in, whichever source comes first' do
+      data = scenario
+      data['rooms']['office']['npcs'].last['creds']['password'] = WORD
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                          scenario_data: data,
+                          player_state: base_state.merge('crackedAccounts' => ['backup'],
+                                                         'inventory' => [{ 'id' => 'cabinet_slip', 'type' => 'notes',
+                                                                           'name' => 'Cabinet slip' }]))
+      assert_includes values(game, screen: 'signin'), WORD, 'cracked and a lock code'
+      assert_equal true, available_answer(game, screen: 'signin', target: 'shared_pc', account: 'svc.backup')['available']
+
+      %i[before after].each do |order|
+        game = signin_note_game(twin: order)
+        see_cards(game, 'twin_card')
+        refute_includes values(game, screen: 'signin'), AVERY_PW, "#{order}: the lock's card alone"
+        assert_includes values(game, screen: 'password'), AVERY_PW, "#{order}: the lock still offers it"
+        see_cards(game, 'avery_card')
+        assert_equal 1, ask(game, screen: 'signin')['rows'].count { |r| r['value'] == AVERY_PW }, "#{order}: both cards"
+        assert_equal true, available_answer(game, screen: 'signin', target: 'shared_pc')['available'], order.to_s
+      end
+    end
+
+    test 'CP1: a sign-in answer is the same whether or not a lock code the player has read exists' do
+      game = build_game(player_state: { 'crackedAccounts' => ['avery'] })
+      queries = [{ screen: 'signin' }, { screen: 'signin', target: 'shared_pc', hints: 1 },
+                 { screen: 'signin', target: 'shared_pc', hints: 1, account: 'svc.backup' },
+                 { screen: 'signin', target: 'no_pc', hints: 1 }]
+      before = queries.map { |q| ask(game, **q) }
+      see_cards(game, 'pin_card')
+      game.update!(player_state: game.reload.player_state.merge('inventory' => [{ 'id' => 'cabinet_slip', 'type' => 'notes',
+                                                                                   'name' => 'Cabinet slip' }]))
+      assert_includes values(game, screen: 'pin'), PIN, 'the card was read'
+      queries.zip(before).each { |q, was| assert_equal was, ask(game, **q), q.inspect }
+    end
+
+    test 'CP1: codeFoundIn on a sign-in PC is never served, at any depth' do
+      data = signin_note_scenario
+      data['rooms']['office']['objects'] << { 'id' => 'open_bin', 'type' => 'bin', 'name' => 'Bin', 'contents' => [
+        { 'id' => 'bin_pc', 'type' => 'pc', 'name' => 'Old laptop', 'locked' => true, 'lockType' => 'login',
+          'access' => { 'people' => ['avery'] }, 'codeFoundIn' => ['avery_card'] }
+      ] }
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                          scenario_data: data, player_state: base_state.merge('wifiCardsSeen' => ['avery_card'],
+                                                                              'unlockedObjects' => ['open_bin']))
+      [scenario_game_url(game), room_game_url(game, room_id: 'office'),
+       "/break_escape/games/#{game.id}/container/open_bin"].each do |url|
+        get url, as: :json
+        assert_response :success
+        refute_includes response.body, 'codeFoundIn', url
+      end
+      get "/break_escape/games/#{game.id}/login_accounts", params: { pc_id: 'shared_pc' }, as: :json
+      refute_includes response.body, 'codeFoundIn'
+      refute_includes response.body, 'avery_card'
+    end
+
+    test 'CP1: a mission whose only source is a sign-in note gets the text button and no PIN button' do
+      bare = { reveal: false, wifi: false, codes: false }
+      assert_nil page_flags(build_game(**bare))
+      assert_equal({ 'text' => true, 'pin' => false }, page_flags(signin_note_game(**bare)))
+    end
+
+    # A shared PC that names `source`, which sits in `room`
+    def named_source_game(source, room: 'office', player_state: {}, code_found_in: nil)
+      data = scenario
+      data['rooms'][room]['objects'] << source
+      data['rooms']['office']['objects'].find { |o| o['id'] == 'shared_pc' }['codeFoundIn'] = code_found_in || [source['id']]
+      data['rooms']['office']['npcs'].first['creds']['resetPassword'] = AVERY_ISSUED
+      Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                   scenario_data: data, player_state: base_state.merge(player_state))
+    end
+
+    def signin_slip
+      card('avery_slip', 'Sign-in slip', "Avery's sign-in: #{AVERY_PW}").except('addToNotes').merge('takeable' => true)
+    end
+
+    # Booleans, so that a failure prints no value
+    def signin_listed?(game, value = AVERY_PW)
+      values(game, screen: 'signin').include?(value)
+    end
+
+    def sync_note(game, text)
+      put sync_state_game_url(game), params: { notes: [note('n1', text)] }, as: :json
+      assert_response :success
+    end
+
+    test 'CP1: a synced note quoting the named sign-in slip lists the password' do
+      game = named_source_game(signin_slip)
+      assert !signin_listed?(game), 'listed before any note'
+      sync_note(game, signin_slip['text'])
+      assert signin_listed?(game), 'not listed from the quoting note'
+    end
+
+    test 'CP1: a made-up note for a source in an unserved room lists nothing' do
+      game = named_source_game(signin_slip, room: 'vault')
+      sync_note(game, signin_slip['text'])
+      assert !signin_listed?(game), 'listed from an unserved room'
+    end
+
+    test 'CP1: a note copying an unnamed card lists nothing' do
+      game = named_source_game(signin_slip)
+      text = "Spare copy: #{AVERY_PW}"
+      game.scenario_data['rooms']['office']['objects'] << card('copy_card', 'Copy', text)
+      game.save!
+      sync_note(game, text)
+      assert !signin_listed?(game), 'listed from a copy of an unnamed card'
+    end
+
+    test 'CP1: a sign-in codeFoundIn of the wrong shape or naming no object neither crashes nor lists' do
+      source = card('avery_card', 'Sticky note', "Avery's sign-in: #{AVERY_PW}")
+      ['no_such_card', { 'avery_card' => true }, 7, ['no_such_card'], [7]].each do |shape|
+        game = named_source_game(source, code_found_in: shape, player_state: { 'wifiCardsSeen' => ['avery_card'] })
+        see_cards(game, 'avery_card')
+        assert !signin_listed?(game), "listed for #{shape.inspect}"
+      end
+    end
+
+    test 'CP1: a sign-in PC admitting no account with a password lists nothing' do
+      source = card('avery_card', 'Sticky note', "Avery's sign-in: #{AVERY_PW}")
+      game = named_source_game(source, player_state: { 'wifiCardsSeen' => ['avery_card'] })
+      game.scenario_data['rooms']['office']['objects'].find { |o| o['id'] == 'shared_pc' }['access'] =
+        { 'people' => ['nobody'] }
+      game.save!
+      assert !signin_listed?(game), 'listed with no admitted account'
+      assert Game.find(game.id).found_codes_for_client.empty?, 'the note reader gave a row'
+    end
+
+    test 'CP1: a note stating the issued password lists it only after the desk reset' do
+      source = card('issued_card', 'Desk reply', "Your new password: #{AVERY_ISSUED}")
+      game = named_source_game(source)
+      see_cards(game, 'issued_card')
+      assert !signin_listed?(game, AVERY_ISSUED), 'listed before the reset'
+      game.update!(player_state: game.reload.player_state.merge('accountResets' => { 'avery' => { 'password' => true } }))
+      # The desk's own row has the same value, so ask the note reader itself
+      rows = Game.find(game.id).found_codes_for_client
+      assert rows.any? { |r| r[:value] == AVERY_ISSUED && r[:where] == 'Desk reply' }, 'the note does not list it'
     end
 
     # ---- the real test scenario's decoy ---------------------------------------------------

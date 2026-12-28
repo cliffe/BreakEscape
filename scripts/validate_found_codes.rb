@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 # codeFoundIn (captured passwords button): a PIN or password lock names the readable objects that
-# state its code outright, so the server can list the code once the player has read one. One entry
+# state its code outright, so the server can list the code once the player has read one. A sign-in
+# PC (lockType login) may name them too: each must state, word for word, the password of an account
+# the PC admits (authored, or the one a help desk issues). One entry
 # point, check_found_codes, called by scripts/validate_scenario.rb beside check_capture_log.
 # The objects and text fields read here are the ones the server reads for found Wi-Fi keys
 # (app/models/break_escape/found_wifi_keys.rb): rooms' objects and their contents, what people
@@ -9,6 +11,7 @@
 # Messages never quote a code.
 require 'json'
 require_relative '../lib/break_escape/access_identities'
+require_relative '../lib/break_escape/credential_model'
 
 FOUND_CODE_LOCK_TYPES = %w[pin password].freeze
 FOUND_CODE_TEXT_FIELDS = %w[text observations postitNote].freeze
@@ -72,6 +75,34 @@ def found_code_lines(entry, code)
   found_code_texts(entry[:obj], fields).split("\n").map(&:strip).select { |l| l.include?(code) && l != code }
 end
 
+# The checks on a named source that states one of `codes` (a lock's code, or the passwords a sign-in
+# admits): pushes copies of its lines onto `repeated`, and warns when it can never help.
+def check_found_code_sources(objects, lock, at, door_of, ids, id, stating, codes, noun, warn, repeated)
+  # A note proves nothing for a line that an unnamed text shares. Only a source read through
+  # notes can lose by it: not a start item, an NPC's item or a card read in place.
+  stating.reject { |s| s[:carried] || s[:held] || found_code_in_view?(s[:obj]) }.each do |s|
+    lines = codes.flat_map { |code| found_code_lines(s, code) }
+    objects.each do |other|
+      next if ids.include?(other[:id])
+
+      text = found_code_texts(other[:obj])
+      repeated << [other[:id] || other[:path], id] if lines.any? { |l| text.include?(l) }
+    end
+  end
+  behind = stating.all? do |s|
+    s[:containers].any? { |c| c.equal?(lock) } || (door_of && !s[:held] && s[:room] == door_of)
+  end
+  warn.call("#{at}: '#{id}' is behind the lock it gives the #{noun} to.") if behind
+  unseen = stating.all? do |s|
+    !s[:carried] && !s[:held] && found_code_in_view?(s[:obj]) &&
+      codes.none? { |code| found_code_texts(s[:obj], %w[text]).include?(code) }
+  end
+  return unless unseen
+
+  warn.call("#{at}: '#{id}' is read in place and states the #{noun} only in observations or postitNote, " \
+            "so the #{noun} is never listed. Put it in text.")
+end
+
 def check_found_codes(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
@@ -102,8 +133,13 @@ def check_found_codes(json_data)
     lock = entry[:lock]
     at = lock['id'].is_a?(String) && !entry[:door_of] ? "#{entry[:path]} ('#{lock['id']}')" : entry[:path]
     type = lock['lockType']
-    unless FOUND_CODE_LOCK_TYPES.include?(type)
-      err.call("#{at} has codeFoundIn but its lockType is not pin or password.")
+    login = !entry[:door_of] && BreakEscape::AccessIdentities.login_pc?(lock)
+    unless login || FOUND_CODE_LOCK_TYPES.include?(type)
+      err.call("#{at} has codeFoundIn but its lockType is not pin or password, and it is no sign-in PC (login).")
+      next
+    end
+    if login
+      check_login_found_codes(json_data, lock, at, by_id, objects, err, warn, repeated)
       next
     end
     code = lock['requires']
@@ -134,28 +170,7 @@ def check_found_codes(json_data)
          stating.none? { |s| found_code_texts(s[:obj]).match?(/(?<!\d)#{code}(?!\d)/) }
         warn.call("#{at}: '#{id}' states the PIN only as part of a longer number.")
       end
-      # A note proves nothing for a line that an unnamed text shares. Only a source read through
-      # notes can lose by it: not a start item, an NPC's item or a card read in place.
-      stating.reject { |s| s[:carried] || s[:held] || found_code_in_view?(s[:obj]) }.each do |s|
-        lines = found_code_lines(s, code)
-        objects.each do |other|
-          next if ids.include?(other[:id])
-
-          text = found_code_texts(other[:obj])
-          repeated << [other[:id] || other[:path], id] if lines.any? { |l| text.include?(l) }
-        end
-      end
-      behind = stating.all? do |s|
-        s[:containers].any? { |c| c.equal?(lock) } || (entry[:door_of] && !s[:held] && s[:room] == entry[:door_of])
-      end
-      warn.call("#{at}: '#{id}' is behind the lock it gives the code to.") if behind
-      unseen = stating.all? do |s|
-        !s[:carried] && !s[:held] && found_code_in_view?(s[:obj]) && !found_code_texts(s[:obj], %w[text]).include?(code)
-      end
-      if unseen
-        warn.call("#{at}: '#{id}' is read in place and states the code only in observations or postitNote, " \
-                  'so the code is never listed. Put it in text.')
-      end
+      check_found_code_sources(objects, lock, at, entry[:door_of], ids, id, stating, [code], 'code', warn, repeated)
     end
   end
   repeated.uniq.each do |other, source|
@@ -163,4 +178,64 @@ def check_found_codes(json_data)
               "a note with that line will not list the code, only taking or holding '#{source}' will.")
   end
   issues
+end
+
+# The passwords a sign-in PC's note may state: authored and desk-issued, of every account the PC
+# admits (BreakEscape::CredentialModel.pc_admits_account?, as the server reads it).
+def found_code_login_passwords(json_data, pc)
+  BreakEscape::CredentialModel.room_npcs(json_data).flat_map do |npc|
+    next [] unless BreakEscape::AccessIdentities.account?(npc) && BreakEscape::CredentialModel.pc_admits_account?(pc, npc)
+
+    %w[password resetPassword].filter_map do |k|
+      v = npc['creds'][k]
+      v if v.is_a?(String) && !v.strip.empty?
+    end
+  end.uniq
+end
+
+# The passwords that sit in `text` but that it never states as a whole word: between whitespace or
+# the text's edges, with at most punctuation around. A stated password is blanked out, longest first,
+# so a shorter one inside it is not counted as stated.
+def found_code_buried_passwords(text, passwords)
+  rest = text.dup
+  unstated = passwords.sort_by { |pw| -pw.length }.reject do |pw|
+    rest.gsub!(/(\A|\s)(\p{P}*)#{Regexp.escape(pw)}(?=\p{P}*(?:\s|\z))/, '\1\2 ')
+  end
+  unstated.select { |pw| text.include?(pw) }
+end
+
+# codeFoundIn on a sign-in PC: a list of object ids, each stating an admitted account's password.
+# The server matches by substring, so a named note must not hold another admitted password inside
+# a longer word: it would be listed too.
+def check_login_found_codes(json_data, pc, at, by_id, objects, err, warn, repeated)
+  ids = pc['codeFoundIn']
+  unless ids.is_a?(Array) && !ids.empty? && ids.all? { |id| id.is_a?(String) && !id.empty? }
+    err.call("#{at}: codeFoundIn must be a non-empty list of object ids.")
+    return
+  end
+  passwords = found_code_login_passwords(json_data, pc)
+  if passwords.empty?
+    err.call("#{at} has codeFoundIn but no account it admits has a password.")
+    return
+  end
+
+  ids.each do |id|
+    sources = by_id[id]
+    unless sources
+      err.call("#{at}: codeFoundIn names '#{id}', which is no object in a room, a container, " \
+               'a person\'s itemsHeld or the start items.')
+      next
+    end
+    stating = sources.select { |s| passwords.any? { |pw| found_code_texts(s[:obj]).include?(pw) } }
+    if stating.empty?
+      err.call("#{at}: codeFoundIn names '#{id}', whose text, observations and postitNote do not state the " \
+               'password of an account this sign-in admits.')
+      next
+    end
+    if sources.any? { |s| found_code_buried_passwords(found_code_texts(s[:obj]), passwords).any? }
+      err.call("#{at}: codeFoundIn names '#{id}', whose text holds the password of an account this sign-in " \
+               'admits inside a longer word, so reading it would list a password it does not state.')
+    end
+    check_found_code_sources(objects, pc, at, nil, ids, id, stating, passwords, 'password', warn, repeated)
+  end
 end

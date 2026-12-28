@@ -179,6 +179,7 @@ A lock may carry `requires`, `access`, or both. The validator rejects an rfid lo
 | `postitNote` | object | authored sticky note; wins over a derived one (schema 5314) | none |
 | `showPostit` | object | `false` suppresses the derived note (`game.rb:3407`) | true |
 | `owner` | object | the NPC who owns the PC (schema 5510) | none |
+| `codeFoundIn` | object | Captured passwords button: a list of object ids, e.g. `["desk_jotter"]`. Each names a note that states, word for word, the password of an account this PC admits. Once the player has read that very note it lists the password the note states at sign-in screens, and only while the account signs in with that password now (a note with the old password stops at a desk reset; a note with the issued one starts then). Server only, stripped at every depth (`found_codes.rb`, validator `validate_found_codes.rb`). A PIN or password lock's own `codeFoundIn` code is never offered at a sign-in, unless the player also holds it as a password from another source. | none |
 | `habits.writesDown` | npc | `true`: owner's "username / password" is on a note at their PC; also set by a done `writes_down` workaround (`game.rb:3392`) | false |
 
 Tile contents: `username`, `displayName`, `portrait`, `avatar` only (`game.rb:3853`).

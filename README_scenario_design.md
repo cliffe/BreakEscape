@@ -2983,6 +2983,8 @@ Dynamic music based on in-game events. The music also drops while a voiced line 
 | `all_hostiles_ko` | Fires when all hostile NPCs are knocked out |
 | `global_variable_changed:var_name` | Fires when a global variable changes |
 
+A reload replays only `game_loaded` cues; add `"restoreOnReload": true` to a `global_variable_changed` cue with a plain playlist to have it replayed while its global is set and its condition holds (the last such entry in the list wins, so put a mood's ending after its start).
+
 For silence, switch to the `silence` playlist (`{ "trigger": "...", "playlist": "silence", "fade": true }`): one silent 10-second track (`assets/music/Silence/Silence.mp3`) that loops, so the score fades out and stays out until a later event switches to another playlist. It shows as "Silence" in the music widget.
 
 The music widget's panel also offers two full-screen views of whatever is playing: **Visualiser** (the mission's theme, or the default one in an `eldritch` mission) and **Night Sea** (the sea with the track name and a close button).
@@ -3059,6 +3061,17 @@ client_list_message = "The IT room PIN is: 2468"
 ```
 
 ---
+
+## Atmosphere, Shared Side Walls and Room Sound (pointer)
+
+These keys are documented in `.claude/skills/mission-atmosphere/references/features.md` (with ranges, defaults and traps) and in the engine file headers named there; the `mission-atmosphere` skill says when to use them:
+
+- `atmosphere` (top level, or a room's `lighting.atmosphere`): `dropShadows`, `vignette`, `ditherFalloff`, `fogParallax`, `dust`, `waterLap`, `rain`, `lightning`, `windowRain`, `roomGrade` (`systems/atmosphere/registry.js`). Rain and lightning work only in outdoor rooms; the vignette needs lighting on.
+- `dropShadows.skip`: a list of texture key prefixes whose props get no shadow, e.g. `["reception_table", "smalldesk"]` for a curved desk or a table on legs where the oval floats below the art.
+- `colorGrade` (top level, `systems/color-grade.js`) and `propAnimations` (`systems/prop-animations.js`).
+- Brownout: the `lighting_dip` action or ink tag `#lighting_dip[:level]` (`systems/lighting.js` header).
+- Shared side walls: a sheet one tile over a multiple of 5 wide shares its last column with the east room; sloped `sd2`/`sd2_grey` side doors need it; top-level `"sideWallDoorway": "through"` runs the wall top over the doorway, and the validator errors on objects under the shared column. `wallTop` sets the wall-top material (`systems/wall-tops.js`).
+- `roomTone` and `roomToneTypes` (top level, `systems/office-room-tone.js`, `js/data/room-tones.json`).
 
 ## Outdoor Rooms (Open Sides)
 
