@@ -1910,10 +1910,7 @@
               "lodge_sign_in"
             ],
             "useSeconds": 6,
-            "useFrom": {
-              "dx": 0,
-              "dy": -0.4
-            }
+            "useFrom": { "dx": 0.9, "dy": 0 }
           }
         },
         {
@@ -1967,10 +1964,7 @@
               "lodge_av_kit"
             ],
             "useSeconds": 22,
-            "useFrom": {
-              "dx": 0,
-              "dy": -0.5
-            }
+            "useFrom": { "dx": 0, "dy": 1.15 }
           }
         },
         {
@@ -2024,7 +2018,7 @@
           "position": { "x": 7.75, "y": 4.15625, "elevation": 14 },
           "observations": "A kettle for tea.",
           "sprite": "kettle1",
-          "affordance": {
+          "affordance": { "pose": "drink",
             "satisfies": ["tea"],
             "restores": 60,
             "useSeconds": 30,
@@ -2045,7 +2039,7 @@
             "restores": 50,
             "useSeconds": 35,
             "capacity": 1,
-            "useFrom": { "dx": -0.3, "dy": 1.3 }
+            "useFrom": { "dx": -0.25, "dy": 1.2 }
           }
         },
         {
@@ -2594,7 +2588,7 @@
           "position": { "x": 7.7, "y": 4.95, "elevation": 20 },
           "observations": "A steel urn of hot water on the sideboard, with tea and coffee beside it.",
           "sprite": "hot_water_boiler1",
-          "affordance": {
+          "affordance": { "pose": "drink", "chatter": "coffee",
             "satisfies": ["tea", "caffeine", "thirst"],
             "restores": 60,
             "useSeconds": 35,
@@ -3427,7 +3421,7 @@
           },
           "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
-          "affordance": {
+          "affordance": { "pose": "drink",
             "satisfies": [
               "tea",
               "caffeine"
@@ -3957,7 +3951,7 @@
           },
           "observations": "The smokers' bench, facing the harbour.",
           "sprite": "lodge_gb_bench1",
-          "affordance": {
+          "affordance": { "seat": "stay", "capacity": 2, "chatter": "cooler",
             "satisfies": [
               "fresh_air"
             ],
@@ -4598,10 +4592,7 @@
             ],
             "restores": 60,
             "useSeconds": 30,
-            "useFrom": {
-              "dx": 0,
-              "dy": -1.5
-            }
+            "useFrom": { "dx": 1.3, "dy": 1.4 }
           }
         },
         {
@@ -5113,7 +5104,7 @@
           },
           "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
-          "affordance": {
+          "affordance": { "pose": "drink",
             "satisfies": [
               "tea",
               "caffeine"
