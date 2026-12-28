@@ -148,15 +148,15 @@ export function resolveFightConfig(raw) {
     };
 }
 
-/** The lost block over LOST_DEFAULTS, or null (absent, or naming one of the fight's own events or globals). */
+/** The lost block over LOST_DEFAULTS, or null (absent, naming one of the fight's own events or globals, or one global for both started and done). */
 function resolveLost(raw, fightNames) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const D = LOST_DEFAULTS;
     const s = (k) => (typeof raw[k] === 'string' && raw[k] ? raw[k] : D[k]);
     const L = { startEvent: s('startEvent'), endEvent: s('endEvent'), startedGlobal: s('startedGlobal'), doneGlobal: s('doneGlobal'),
         ms: { standing: Math.max(0, num(obj(raw.ms).standing, D.ms.standing)) }, callouts: { ...obj(raw.callouts) } };
-    if ([L.startEvent, L.endEvent, L.startedGlobal, L.doneGlobal].some((n) => fightNames.includes(n))) {
-        console.warn('[cthulhu-fight] lost names one of the fight\'s own events or globals; the lost ram is off');
+    if (L.startedGlobal === L.doneGlobal || [L.startEvent, L.endEvent, L.startedGlobal, L.doneGlobal].some((n) => fightNames.includes(n))) {
+        console.warn('[cthulhu-fight] lost reuses one of the fight\'s own events or globals, or one global for started and done; the lost ram is off');
         return null;
     }
     return L;

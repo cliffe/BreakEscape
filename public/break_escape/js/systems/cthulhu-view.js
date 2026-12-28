@@ -909,7 +909,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         }
     };
 
-    const onUpdate = () => draw();
+    const onUpdate = () => { try { draw(); } catch (e) { console.warn('[cthulhu-view] draw failed:', e); } };
     scene.events?.on?.('update', onUpdate);
 
     const closeRise = () => { if (riseLayer) { riseLayer.destroy(true); riseLayer = null; } };

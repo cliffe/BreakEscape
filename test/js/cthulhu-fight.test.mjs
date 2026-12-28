@@ -1007,6 +1007,7 @@ test('lost: config defaults, overrides, and names that clash with the fight turn
     assert.equal(resolveFightConfig({ room: 'r', lost: { endEvent: 'cthulhu_down' } }).lost, null, 'never the winning end event');
     assert.equal(resolveFightConfig({ room: 'r', lost: { doneGlobal: 'v_cthulhu_down' } }).lost, null, 'never the down global');
     assert.equal(resolveFightConfig({ room: 'r', globals: { rams: 'x' }, lost: { startedGlobal: 'x' } }).lost, null);
+    assert.equal(resolveFightConfig({ room: 'r', lost: { startedGlobal: 'x', doneGlobal: 'x' } }).lost, null, 'started and done must differ');
     assert.equal(resolveFightConfig({ room: 'r', lost: 'yes' }).lost, null);
 });
 
