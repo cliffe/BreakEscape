@@ -1588,11 +1588,19 @@ export function installDeductionRuntime({
     // Reload turns put off while the member was away. Each stays open as an accusation whatever happens here: one who
     // never comes back stays calm with it open, as before the reload turn existed.
     const awayTurns = new Set();
+    let turnWaiting = false;
+    /** Back, but the player is in a chat or a minigame, or busy: turnWhenBack runs again once they are free. */
+    function turnWhenFree() {
+        if (turnWaiting) return;
+        turnWaiting = true;
+        idleWait().then((why) => { turnWaiting = false; if (why === 'idle') turnWhenBack(); });
+    }
     function turnWhenBack() {
         for (const s of [...awayTurns]) {
             if (!installed || kase.finale === true || !openAccusations.has(s) || isLocked(s) || koNow(s) || hostileNow(s)
                 || tideStands()) { awayTurns.delete(s); continue; }
             if (riteUp() || memberAway(s)) continue;
+            if (busy()) { turnWhenFree(); continue; } // nobody starts hitting mid-chat
             awayTurns.delete(s);
             loadTurn(s);
         }

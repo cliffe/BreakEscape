@@ -612,6 +612,31 @@ test('away on reload: one who never returns holds nothing up; the tide screen st
     t.rt.uninstall();
 });
 
+// CF6: the turn for a member who is back waits while the player is in a chat or another minigame, or is busy
+for (const [name, start, stop] of [
+    ['a minigame open', () => { window.MinigameFramework = { currentMinigame: { mode: 'chat' } }; }, () => { window.MinigameFramework.currentMinigame = null; }],
+    ['the player knocked out', () => { window.playerIsKnockedOut = () => true; }, () => { window.playerIsKnockedOut = () => false; }]
+]) {
+    test(`away on reload: back with ${name}, the turn waits until the player is free and is not lost`, async () => {
+        const t = riteSetup({ fighting: ['ded_t'] });
+        const w = awayWorld({ hidden: ['ded_t'] });
+        await t.load();
+        await settle(20);
+        start();
+        w.hidden.delete('ded_t');
+        for (let i = 0; i < 3; i++) window.eventDispatcher.emit('global_variable_changed:in_chat', { name: 'in_chat', value: i });
+        await new Promise((r) => setTimeout(r, 80)); // well past idleMs
+        assert.deepEqual(t.turned, [], 'not while busy');
+        assert.deepEqual(warned(t), []);
+        stop();
+        await until(() => t.turned.length > 0, 'the turn once free'); // no event: the wait itself retries
+        await new Promise((r) => setTimeout(r, 60));
+        assert.deepEqual(t.turned, ['ded_t'], 'once');
+        assert.deepEqual(t.attacked, []);
+        t.rt.uninstall();
+    });
+}
+
 test('tide full by the meter (CF5, minor 6): the reload turns nobody, as with the named mark', async () => {
     const t = riteSetup({ fighting: ['ded_t', 'ded_m'], globals: { doom_level: 100 } });
     window.gameScenario.doom = { max: 100 };
