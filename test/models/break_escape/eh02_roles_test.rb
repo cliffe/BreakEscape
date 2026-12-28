@@ -218,7 +218,8 @@ module BreakEscape
         assert data['globalVariables'].key?(g), g
       end
       assert data['globalVariables'].key?('v_lorna_bolt_told')
-      key_ask = hk[/=== key_ask ===\n(.*?)\n=== /m, 1]
+      # key_ask is a stitch of hub, so a reopened chat comes back through hub.
+      key_ask = hk[/^= key_ask\n(.*?)\n=== /m, 1]
       assert_ink(/^\+ \{not v_lorna_bolt_told and lorna_gone\(\)\} \[[^\]]+\]\n\s+-> key_lend/, key_ask)
       assert_ink(/^\+ \{v_lorna_bolt_told\} \[[^\]]+\]\n\s+-> key_lend/, key_ask)
       assert_ink(/^\+ \{v_role_con_artist and not v_lorna_bolt_told and not lorna_gone\(\)\}/, key_ask)
