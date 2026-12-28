@@ -65,8 +65,10 @@ module BreakEscape
     end
 
     # Everybody has asked and `who` has been handed their relic. With `again`, the relic is then taken a second time.
-    def handed_in(seed, who, again:)
+    # With `bell`, the last bell has already rung before anybody asks.
+    def handed_in(seed, who, again:, bell: false)
       game = game_for(seed)
+      game.player_state['globalVariables'].merge!('pq_last_bell' => true) if bell
       suspects = game.send(:deduction_suspects)
       suspects.each do |s|
         game.player_state['currentRoom'] = game.scenario_data['rooms'].find { |_, r| Array(r['npcs']).any? { |n| n['id'] == s } }.first
@@ -137,6 +139,15 @@ module BreakEscape
         end
       end
       assert_equal [false, true], roles.uniq.sort_by(&:to_s), 'both kinds of member were tried'
+    end
+
+    # Errands stop when the player goes below, not at the bell (BE0 ruling, 28 Dec)
+    test 'an errand asked for, finished and handed in after the last bell counts the same as before it' do
+      game_for(1).send(:deduction_suspects).each do |who|
+        after, = handed_in(1, who, again: false, bell: true)
+        before, = handed_in(1, who, again: false)
+        assert_equal ['/globalVariables/pq_last_bell'], timeless(diff_keys(without_bag(before), without_bag(after))), who
+      end
     end
   end
 end
