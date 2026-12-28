@@ -205,7 +205,7 @@ Lorna Petrie: Since you ask. #quest_ask:v_lorna
 // Where the thing she asked for was last seen (the relics never move).
 === relic_where ===
 {
-- pq_v_lorna_wants == "key_bells" or pq_v_lorna_wants == "key_towns": Lorna Petrie: It's in the glass case here. I can't leave the desk.
+- pq_v_lorna_wants == "key_bells" or pq_v_lorna_wants == "key_towns": Lorna Petrie: It's in the glass case here, but I can't leave the desk.
 - pq_v_lorna_wants == "int_charts" or pq_v_lorna_wants == "int_finds": Lorna Petrie: It's in the bookcase in the lounge.
 - pq_v_lorna_wants == "int_lighthouses" or pq_v_lorna_wants == "int_diving": Lorna Petrie: It went in the old cupboard in the laundry.
 - pq_v_lorna_wants == "int_bottles" or pq_v_lorna_wants == "int_songs": Lorna Petrie: It's in the cabinet in my back office. It's locked, and I can't leave the desk.

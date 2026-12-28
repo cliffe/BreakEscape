@@ -24,8 +24,13 @@ module BreakEscape
   # note must be seen (:login_note); print powder never opens a code lock by itself, since a guess can lock it out
   # (:no_dust); innocents are checked under every closure, not only with nothing shut (:innocents_all). Pass a smaller
   # set to measure one alone. STRICTER adds :breakin_spent (every closure also runs with the break-ins spent early for
-  # no gain): eh02 is NOT held to it. A guest's belongings 1 has two routes, their own-space object and their break-in,
-  # so a shut door plus a wasted break-in leaves none (AX6: 227 of 240 deals; reported, not in the suite).
+  # no gain), so it means two losses at once: a break-in spent early AND something else shut. eh02 is NOT held to it.
+  # A guest's belongings 1 has two routes, their own-space object and their break-in, so a shut door plus a wasted
+  # break-in leaves none (AX6: 227 of 240 deals fail for the guilty and 240 of 240 for the innocents; reported, not in
+  # the suite). A break-in spent early with nothing else shut is covered by the suite: it is one of the closures.
+  #
+  # For the ship and R'lyeh: suspect ids must equal the suspects' NPC ids (a suspect's itemsHeld are found by NPC id),
+  # and a login lock with no codeFoundIn opens on a reachable Wi-Fi box alone.
   #
   # Failure lines name a seed, a closure number and kind, a suspect slot and a route count: never a name, clue, role,
   # code or cultist count.
@@ -132,6 +137,8 @@ module BreakEscape
           next unless rooms.include?(t['room'])
           next if t['parent'] && !open.include?(t['parent'])
           next if t['npc'] && closure.kind == 'help' && closure.id == t['npc']
+          # A suspect's own held thing is never looked at or opened either (a note, reader or clue they hold).
+          next if suspects.include?(t['npc'])
 
           seen << id
           next if closure.kind == 'box or device lock' && closure.id == id

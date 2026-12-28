@@ -982,7 +982,7 @@ v_objs = {
                   { 'type' => 'hint', 'condition' => 'globalVars.v_samira_mail_log_taken === true', 'title' => 'Keylogger',
                     'message' => 'You already have a copy of what it caught.' }
                 ] }, 6.4, 3.6),
-    v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left on in the lounge. It wants her password. Over the hotel Wi-Fi, your own laptop could try it too.",
+    v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left on in the lounge. It wants her password. Over the hotel Wi-Fi, your own laptop could have a go at it.",
                [v_mark_note.call('grace', "Grace's lab account")],
                v_target.call('grace', 'lounge-laptop-2', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Kelpwork Screen', 'version' => '4.2',
@@ -1246,7 +1246,7 @@ end
           "observations": "The housekeeper's trolley. The drawer is not locked.",
           "contents": [
             { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
-              "text": "Rooms to do today: 12 (new guest), 15 Haddad, 16 Morgan, 17 Adeyemi, 18 Thwaite.\nMaster key: ask me if you need a room." }<% v_trolley_notes.each do |n| %>,
+              "text": "Rooms to do today: 12 (new guest), 15 Haddad, 16 Morgan, 17 Adeyemi, 18 Thwaite.\nMaster key: ask me if you need to get into a room." }<% v_trolley_notes.each do |n| %>,
             <%= n.to_json %><% end %>
           ] },
         <%# Laptop slice: the open hotel Wi-Fi, on the back wall between the notice board and the right-hand door. %>
@@ -1352,7 +1352,9 @@ end
   },
 
   <%# The casebook steps before the controls tutorial (README "tutorial.casebook"). Any guest's case-pack post finishes the clue step. %>
-  "tutorial": { "casebook": { "clueFacts": <%= v_g.map { |g| "tc_v_#{g}_interests_0" }.to_json %> } },
+  "tutorial": { "casebook": { "clueFacts": <%= v_g.map { |g| "tc_v_#{g}_interests_0" }.to_json %>,
+    "steps": { "osint": { "title": "Case pack", "text": "The case pack has a page on each guest. The Pages list moves between them.",
+                          "objective": "Click Case pack on the laptop.", "objectiveTouch": "Tap Case pack on the laptop." } } } },
 
   "creditsTheme": "eldritch",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",

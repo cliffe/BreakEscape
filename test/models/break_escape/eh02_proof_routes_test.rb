@@ -7,8 +7,9 @@ module BreakEscape
   # AX1: in every deal, every cultist can be proved from clues the player finds, with any one way in shut, and with the
   # door-log pick spent on someone else. The mission-independent part is test/support/break_escape/proof_routes.rb.
   # AX6: the model plays a careful, unlucky player (ProofRoutes::STRICT): no gifts from suspects, a login needs its
-  # note, print powder opens nothing alone, innocents under every closure. Not held to: a wasted early break-in on
-  # top of a closure (ProofRoutes::STRICTER, 227 of 240 deals fail; see the header there).
+  # note, print powder opens nothing alone, innocents under every closure. Not held to: two losses at once, a break-in
+  # spent early AND something else shut (ProofRoutes::STRICTER: 227 of 240 deals fail for the guilty, 240 of 240 for
+  # the innocents; see the header there). A break-in spent early with nothing else shut is covered by these tests.
   # Failures print seeds, closure numbers, suspect slots and route counts only.
   class Eh02ProofRoutesTest < ActiveSupport::TestCase
     MISSION = 'eh02_low_season'
@@ -25,6 +26,13 @@ module BreakEscape
     def failing(scenario)
       worlds = ProofRoutes.worlds(scenario)
       deals(scenario).to_h { |d| [d['seed'], ProofRoutes.deal_failures(scenario, d, worlds)] }.reject { |_, v| v.empty? }
+    end
+
+    test 'every suspect id is an NPC id, so their held items are known' do
+      npcs = data['rooms'].values.flat_map { |r| Array(r['npcs']).map { |n| n['id'] } }
+      suspects = Array(data.dig('social', 'deduction', 'suspects'))
+      assert_not_empty suspects
+      assert_empty suspects - npcs, 'a suspect id is not an NPC id'
     end
 
     test 'the seeds cover every cultist count and every rule' do

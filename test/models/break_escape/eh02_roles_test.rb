@@ -342,12 +342,12 @@ module BreakEscape
     end
 
     test 'the PIN pads a hint points at say where to look, never the code' do
-      # Room numbers are fine ("Rhys is in 16"); a run of three or more digits, or the pad's own code, is not.
+      # The two known room numbers are fine ("Rhys is in 16"); with those taken out, no digit at all may remain.
       # Failure messages name the object only, never the hint or the code.
       %w[rhys_phone grace_chest].each do |id|
         hint = object(id)['lockedHint']
         assert hint.is_a?(String) && !hint.empty?, id
-        assert hint !~ /\d{3,}/, id
+        assert hint.gsub(/\b1[67]\b/, '') !~ /\d/, id
         assert !hint.include?(object(id)['requires'].to_s), id
       end
     end
