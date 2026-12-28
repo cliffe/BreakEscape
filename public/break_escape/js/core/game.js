@@ -2663,6 +2663,7 @@ export async function create() {
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
     window.npcAreaAttacks = new NPCAreaAttacks(defaultAreaDeps(this));
     window.npcAreaAttacks.watch(window.eventDispatcher, (id) => window.npcBehaviorManager?.getBehavior?.(id)?.sprite || null);
+    watchBodyWalks(window.eventDispatcher);
 
     // Initialize UI systems
     window.healthUI = new HealthUI();
@@ -4600,6 +4601,22 @@ function npcWalkStoppedShort(npc) {
 function bodyWalkStoppedShort(body) {
     const name = window.npcManager?.getNPC?.(body.npcId)?.displayName || 'them';
     window.gameAlert?.(npcBesidePlayer(body) ? "Someone's in the way." : `Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
+}
+
+// A walk to a knocked-out person is called off (its search, line and "Can't reach" message; the player walks on)
+// when a fight starts, so no search posts mid-fight, or when the player leaves the room the body lies in (its
+// search then posts itself, body-search.js). A tap in reach, and a far tap on anything else, are left alone.
+function watchBodyWalks(bus) {
+    const drop = (roomId = null) => {
+        const here = (target) => roomId === null || target?.roomId === roomId
+            || !!window.rooms?.[roomId]?.npcSprites?.includes(target);
+        const search = pendingTapUse.get()?.obj;
+        if (search?.scenarioData?.type === 'body_search' && here(search)) pendingTapUse.clear();
+        const body = pendingBodyLine.get()?.obj;
+        if (body && here(body)) pendingBodyLine.clear();
+    };
+    bus?.on?.('npc_hostile_state_changed', (d) => { if (d?.isHostile === true) drop(); });
+    bus?.on?.('room_exited', (d) => { if (d?.roomId) drop(d.roomId); });
 }
 
 // Something else took over on the way: a minigame, the pick-one menu or a confirm dialog;
