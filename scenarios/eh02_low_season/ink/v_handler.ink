@@ -32,11 +32,7 @@ VAR tc_openers = 0
 VAR tc_breakins = 0
 VAR tc_asked = 0
 
-// Report in (rule 12): the server writes pq_all_revealed only when every cultist is already public; the client sets
-// pq_report_failed on a failed call. case_call_open: the runtime sets it once the final call is open.
-VAR pq_all_revealed = false
-VAR pq_report_failed = false
-VAR case_call_open = false
+// No #report_in here on purpose: its answer would tell the player for free whether any cultist is left. Bed ends the night.
 
 // He has said the debrief closes the case, so asking again goes straight to it.
 VAR hx_debrief_warned = false
@@ -57,8 +53,6 @@ Message me if you get stuck. I'll give you a pointer, and only if you ask.
 + {not pq_last_bell and not pq_finale and hx_favour_n < 2} [Should I find things for the guests? #kind:ask] -> favour_hint
 + {not pq_last_bell and not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
 * {not pq_last_bell and not pq_finale} [What happens when I go to bed? #kind:ask] -> bed_hint
-// Report in (rule 12): offered while the case is open and the final call is not.
-+ {not pq_last_bell and not pq_finale and not case_call_open} [I want to report in. #kind:say] -> report_in
 + {pq_finale and not v_on_promenade} [Where do I go now? #kind:ask] -> night_hint
 + [(Close.) #kind:leave]
     #exit_conversation
@@ -145,16 +139,6 @@ It's in your casebook, and in the brief. I'm not reading it out twice.
 
 === bed_hint ===
 Room twelve. The evening ends when you lie down. After that you can't knock anyone out, so be sure you're done.
--> hub
-
-// #report_in sits at the end of a spoken line, so the next line reads the server's answer (rule 1).
-=== report_in ===
-Go on, then. I'm listening. #report_in:
-{
-- pq_report_failed: The line dropped. Try me again in a minute.
-- pq_all_revealed: That's every one of them unmasked. The last calls are yours now.
-- else: Not all of them are unmasked yet. Keep going, and report in again when they are.
-}
 -> hub
 
 === night_hint ===
