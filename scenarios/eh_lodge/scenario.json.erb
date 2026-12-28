@@ -1171,6 +1171,8 @@
           "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "lodge_porch_never",
                     "deniedText": "The porch door is bolted behind you for the night." } }
       ],
+<%# A2 relic places: the collection store's keypad code (on the raffle printer's job list) and the robing chest's code (Siobhan's mail in Gwen's inbox). Drawn per game. Moved up from the raffle printer so Gwen's itemsHeld can print them; no draw sits between, so the deal is unchanged. %>
+<% lodge_store_pin = rand(1000..9999).to_s; lodge_robe_pin = rand(1000..9999).to_s %>
       "npcs": [
         {
           "id": "ded_l_steward",
@@ -1233,6 +1235,31 @@
               "opens_lock": "lodge_cloak_lock",
               "takeable": true,
               "observations": "Gwen's keys on a ribbon. The brass one opens the cloak hatch."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_note_store_code", "noticeStyle": "paper",
+              "name": "Gwen's slip: collection store",
+              "takeable": true,
+              "readable": true,
+              "text": "Collection store: <%= lodge_store_pin %>\n\nIn Gwen's hand."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_note_chest_code", "noticeStyle": "paper",
+              "name": "Gwen's card: robing chest",
+              "takeable": true,
+              "readable": true,
+              "text": "Robing chest: <%= lodge_robe_pin %>\n\nIn Gwen's hand."
+            },
+            {
+              "type": "key",
+              "id": "lodge_key_lectern",
+              "name": "Lectern cupboard key",
+              "opens_lock": "lectern_laptop_lock",
+              "keyPins": [40, 55, 30, 45],
+              "takeable": true,
+              "observations": "A small brass key from Gwen's desk. It opens the cupboard under the lectern in the hall."
             },
             {
               "type": "checklist",
@@ -1804,8 +1831,6 @@
             }
           }
         },
-<%# A2 relic places: the collection store's keypad code (on the raffle printer's job list) and the robing chest's code (Siobhan's mail in Gwen's inbox). Drawn per game. %>
-<% lodge_store_pin = rand(1000..9999).to_s; lodge_robe_pin = rand(1000..9999).to_s %>
         {
           "type": "pc",
           "id": "lodge_raffle_printer",
