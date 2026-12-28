@@ -45,6 +45,8 @@
     "heard_call_supplier": false,
     "heard_call_take_message": false,
     "office_coffee_off": false,
+    "office_coffee_spoiled": false,
+    "microwave_spoiled": false,
     "outcast_pending": false,
     "office_copier_off": false,
     "kitchen_copier_off": false,
@@ -308,7 +310,13 @@
           "takeable": false,
           "observations": "The office coffee station. One person at a time; anyone else waits in line.",
           "_comment": "The coffee preset stands the NPC below the machine (useFrom 0,1) and queues two a row below; this one's own useFrom and queue win. Slice 10: the queue runs left along the bottom row (the row below is the wall; up and left put the line on the way back to the desks, where people walking home ran into it), and the coffee pool gives the user and the first in line something to say. Slice 18a: offWhen office_coffee_off (set by the wall socket): while it holds the machine is no source; anyone walking to it or queued for it turns back with a grumble_off line and goes to the kitchen (or parks while the kitchen is shut); anyone pouring finishes.",
-          "affordance": { "useFrom": { "dx": -1, "dy": 0 }, "queue": { "cells": [{ "dx": -1, "dy": 0 }, { "dx": -2, "dy": 0 }] }, "chatter": "coffee" },
+          "affordance": { "useFrom": { "dx": -1, "dy": 0 }, "queue": { "cells": [{ "dx": -1, "dy": 0 }, { "dx": -2, "dy": 0 }] }, "chatter": "coffee",
+            "breakable": {
+              "spoil": { "label": "Tip salt in the coffee", "result": "You tip salt into the coffee jar." },
+              "triedLine": "Ugh, this coffee is salty.",
+              "useLabel": "Look at it",
+              "mend": { "by": "sanjay", "seconds": 12, "afterSeconds": 20, "result": "There. Fresh pot." }
+            } },
           "offWhen": "office_coffee_off"
         },
         {
@@ -783,7 +791,23 @@
           "name": "Microwave",
           "position": { "x": 5, "y": 3 },
           "takeable": false,
-          "observations": "A microwave on the kitchen table."
+          "observations": "A microwave on the kitchen table.",
+          "affordance": {
+            "breakable": {
+              "spoil": { "label": "Pull out the fuse", "result": "You pull the fuse out of the plug." },
+              "triedLine": "The microwave's dead.",
+              "useLabel": "Look at it",
+              "mend": { "by": "player", "label": "Fit a new fuse", "result": "The microwave hums again.", "needsItem": "spare_fuse", "missingText": "You need a spare fuse." }
+            }
+          }
+        },
+        {
+          "type": "aes_toolbox1",
+          "id": "spare_fuse",
+          "name": "Spare Fuse",
+          "position": { "x": 6, "y": 3 },
+          "takeable": true,
+          "observations": "A small box with one spare fuse in it."
         },
         {
           "type": "coffee_station1",

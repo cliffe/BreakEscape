@@ -82,6 +82,7 @@ export function objectActions(sprite) {
     const data = (sprite && sprite.scenarioData) || null;
     if (!data) return [];
     const actions = [];
+    let hasNormal = false;   // some entry runs the object's normal interaction
 
     // Experimental author-declared actions.
     if (Array.isArray(data.actions)) {
@@ -89,6 +90,7 @@ export function objectActions(sprite) {
             if (!a || !a.label) continue;
             // The default action is the take, and a carried item is already taken
             if (a.default === true && isCarried(sprite)) continue;
+            if (a.default === true) hasNormal = true;
             const list = Array.isArray(a.do) ? a.do : (Array.isArray(a.actions) ? a.actions : []);
             actions.push({
                 label: a.label,
@@ -117,6 +119,7 @@ export function objectActions(sprite) {
                 }
             }
         });
+        hasNormal = true;
         actions.push({
             label: 'Take it',
             detail: 'Pick the card up and carry it. The owner will notice it gone.',
@@ -131,6 +134,7 @@ export function objectActions(sprite) {
     const dispenserKind = (typeof window !== 'undefined' && window.dispensers?.readableKind?.(sprite)) || null;
     if (dispenserKind) {
         const labels = window.dispensers.ACTION_LABELS || {};
+        hasNormal = true;
         actions.push({
             label: window.dispensers.READ_LABEL || 'Read it',
             onSelect: () => runDefaultInteraction(sprite)
@@ -145,9 +149,9 @@ export function objectActions(sprite) {
     // Break and mend: the spoil or mend entry, plus the object's normal interaction beside it
     const breakEntry = breakableAction(sprite, data);
     if (breakEntry) {
-        if (!actions.length && !(Array.isArray(data.actions) && data.actions.some(a => a?.label && a.default === true))) {
+        if (!hasNormal) {
             const b = breakEntry.breakable;
-            actions.push({ label: (typeof b.useLabel === 'string' && b.useLabel) || data.name || 'Use it', onSelect: () => runDefaultInteraction(sprite) });
+            actions.unshift({ label: (typeof b.useLabel === 'string' && b.useLabel) || data.name || 'Use it', onSelect: () => runDefaultInteraction(sprite) });
         }
         actions.push(breakEntry.entry);
     }
@@ -189,11 +193,12 @@ function itemName(want) {
 /**
  * The spoil entry (object working) or the player's mend entry (spoiled, mend.by includes
  * "player"), as { breakable, entry }, or null. Needs the needs system (window.npcNeedsSystem),
- * which owns the <id>_spoiled global; an entry without a label is not offered.
+ * which owns the <id>_spoiled global; an entry without a label is not offered. A fixed object
+ * (takeable: false) is offered like any other; only one the player carries is not.
  */
 function breakableAction(sprite, data) {
     const sys = typeof window !== 'undefined' ? window.npcNeedsSystem : null;
-    if (!sys || typeof sys.spoilInfo !== 'function' || isInventoryItem(sprite)) return null;
+    if (!sys || typeof sys.spoilInfo !== 'function' || isCarried(sprite)) return null;
     const id = data.id || sprite.objectId;
     const info = sys.spoilInfo(id);
     if (!info) return null;

@@ -118,6 +118,7 @@ option only while a matching item is present (section 5.2).
 | `needsSpeed` | Walk speed for needs moves (px/s). Default `behavior.patrol.speed`, else 80 |
 | `needsRooms` | Room leash, allow list: the only rooms this NPC's needs use objects in or walk through. The home room is always allowed. Fixed per NPC (no global conditions) |
 | `needsAvoidRooms` | Room leash, deny list: rooms its needs never use or cross, even as a short cut; it goes round or waits. May not list the home room |
+| `needsMinHomeS` | 0 to 300, default off. After a job (any kind), no new need is picked until the NPC has reached home and stood there this many seconds of the needs clock; an urgent need waits too. Not held: a dropped-food lure, sent visits, mends, a borrowed PC, a mapping that sets a need to urgent, suspend and resume, interests and print errands. A turn-back's fallback to another source is part of the same trip |
 | `awayTiming` | `{minSeconds, warnLeadSeconds}`: a real leave lasts at least `minSeconds`; `npc_return_warning:<id>` fires `warnLeadSeconds` before the return (5.12) |
 
 **Room leash and private objects (slice 2a, built 2026-11-06).** Room field `needsPrivateTo: [npcIds]`
@@ -160,6 +161,7 @@ the corridor; unleashed, 32 of 86 samples on it, out and back through it) and
 | `accepts` (prov.) | array of tags | none | Carried items with these tags can be used here ("usable as") |
 | `onDeliver` | `"place"`, `"stow"` | `"place"` | What happens to a delivered reveal slot (3.6): set down here, or filed at once (a shredder, a filing cabinet). Plain items are always consumed |
 | `placeAt` | `{dx, dy}` tiles | halfway from the centre to the approach cell | Where a delivered slot is set down, from this object's centre |
+| `breakable` | object | none | The player can spoil this object (5.13) |
 | `placeSeconds` | 0–3600 | 60 | Needs-clock seconds a placed slot stays before it is filed (0: until a reload). On a producer: how long a cosmetic copy stays when no slot is free |
 
 An affordance carries **no content**.
@@ -1099,6 +1101,59 @@ Opt-in per NPC: `"awayTiming": { "minSeconds": 0-120, "warnLeadSeconds": 0-60 }`
 
 Demo and live proof: `scenarios/test_away_timing` (20 s leave, 5 s lead; lockpick minigame on the owner's cabinet). Tests: `test/js/eh-lodge-menon-warning-still-valid.test.mjs`.
 
+### 5.13 Break and mend (`affordance.breakable`)
+
+The player can spoil an object: salt in the coffee, a pulled plug. NPCs find out, grumble and go
+elsewhere, and someone may mend it. The block sits inside `affordance`, so it survives a preset.
+
+| Field | Meaning |
+|---|---|
+| `spoil.label` | Required. The player's menu entry |
+| `spoil.result`, `spoil.detail` | Line shown after it; line under the menu entry |
+| `spoil.needsItem`, `spoil.missingText` | Item (id or type) the player must carry; without it the entry is greyed with `missingText` |
+| `triedLine` | Said by an NPC that finds it spoiled; absent, the need's picture shows |
+| `useLabel` | Label of the object's own entry beside spoil or mend (else its `name`, else "Use it") |
+| `mend.by` | An NPC id, a list of ids (may include `"player"`), `"player"`, or `"never"` (alone; also the default) |
+| `mend.seconds` | 1 to 60: the mender's time at the object (default 20) |
+| `mend.afterSeconds` | 0 to 3600: delay before the mender is sent (default 30) |
+| `mend.label`, `detail`, `needsItem`, `missingText` | The player's mend entry, when `by` includes `"player"` |
+| `mend.result` | Shown after the player mends; said by an NPC mender on finishing, if the player can hear them |
+
+**State** is the global `<id>_spoiled`, declared `false` in `globalVariables`. A mapping may spoil or
+mend with `setGlobal` on it, and the state comes back after a reload. A reload is quiet: no event
+and no try. For an object in a room not loaded, the state stays in its global: the room's load picks
+it up (as quietly as a reload, so no `object_spoiled`) and the mender is sent from then.
+
+**While spoiled** the object is not picked, with one exception: if nobody was on the way when it was
+spoiled, the next NPC to pick walks there once and finds out. Walkers already on the way finish the
+walk and find out on arrival. Users stop at once (no restore, no `npc_used`; one in a chat stops
+when it ends) and queuers turn back;
+their reaction is that one try. Whoever finds it spoiled turns back with reason `spoiled` and takes
+the next source or parks. Mending wakes parked needs.
+
+**Menders.** After `afterSeconds`, the first mender in `by` who is registered and available is sent
+on a `mend` visit, showing a toolbox (`npc-upkeep.png`; override with `actionIcons.mend`), and
+writes the global back to `false`. A mender who is away, knocked out or gone leaves it spoiled; the
+engine retries every 60 s of needs clock. A mender who becomes unavailable (knocked out, hidden)
+drops the visit without that counting against them. A visit that fails (no route, room forbidden)
+passes to the next in `by`. Only when every listed mender has failed does the list wait 5 minutes;
+a single failure is also forgotten after 5 minutes. A mend by the player or a script cancels the mender's visit. A mender needs `needs` or
+`interests`, and their room rules (`needsRooms`, `needsAvoidRooms`, private rooms) still apply.
+There is no role form of `by`: NPC `role` is server-only, so list the ids.
+
+The server does not check these globals against the block; the client writes them like any other.
+
+```json
+{ "id": "office_coffee", "type": "coffee_station1",
+  "affordance": { "breakable": {
+    "spoil": { "label": "Tip salt into the coffee", "result": "You tip the salt in.", "needsItem": "salt_cellar" },
+    "triedLine": "Ugh, the coffee's salty.",
+    "mend": { "by": "facilities_dan", "seconds": 20, "afterSeconds": 30 } } } }
+```
+
+with `"office_coffee_spoiled": false` in `globalVariables`. Events: section 7. Tests:
+`test/js/npc-break-mend.test.mjs`, `test/unit/validate_needs_breakable_test.rb`.
+
 ## 6. General drop action (exists)
 
 - An inventory item with `"droppable": true` is dropped when clicked in the
@@ -1153,6 +1208,10 @@ events.
 | `npc_mutter:<npcId>` | `{npcId, topic, line, picture}` (a mutter was shown through `mutter()`: a workaround's start line, 5.9; heard or not) |
 | `npc_workaround_due:<npcId>` | `{npcId, run, level}`, plus `restored: true` for a hand-over from GET /scenario's `pending` (5.9) |
 | `npc_workaround:<npcId>` | `{npcId, index, do, phase}`; `phase` is `started`, `done`, `dropped` or `ended` (with `reason`: `refused` after a 403, `gave_up` after six tries) (`systems/npc-workarounds.js`) |
+| `object_spoiled:<objectId>` | `{objectId, by}`; `by` is `player` or `script` (5.13). Not repeated after a reload |
+| `object_spoil_tried:<objectId>` | `{objectId, npcId}` (an NPC found it spoiled) |
+| `object_mending:<objectId>` | `{objectId, npcId}` (a mender arrived) |
+| `object_mended:<objectId>` | `{objectId, by}`; `by` is an NPC id, `player` or `script` |
 | `door_propped:<roomId>` | `{roomId, npcId}` (a `prop_door` workaround is done and the room is open) |
 
 `npc_used` details:

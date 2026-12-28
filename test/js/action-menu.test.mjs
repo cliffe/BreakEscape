@@ -300,3 +300,13 @@ test('break: no needs system, no block, or no label: nothing changes', () => {
     resetWindow({ npcNeedsSystem: breakSys({ mend: { by: 'never' } }) });
     assert.deepEqual(objectActions(machine()), []);
 });
+
+test('break: one authored action of the object\'s own: the normal interaction is still offered', () => {
+    resetWindow({ npcNeedsSystem: breakSys(SALT) });
+    const m = machine();
+    m.scenarioData.actions = [{ label: 'Read the sticker', do: [] }];
+    const acts = objectActions(m);
+    assert.deepEqual(acts.map(a => a.label), ['Coffee machine', 'Read the sticker', 'Tip salt into the coffee']);
+    acts[0].onSelect();
+    assert.equal(globalThis.window._handled, m);
+});
