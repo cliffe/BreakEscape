@@ -53,6 +53,11 @@ module BreakEscape
       cfg.is_a?(Hash) && cfg['accusation'].is_a?(Hash) ? cfg['accusation'] : {}
     end
 
+    # accusation.reportIn false: the mission has no "Report in", so the call is refused and says nothing about whether anyone is left.
+    def deduction_report_in?
+      deduction_accusation_config['reportIn'] != false
+    end
+
     # accusation.searchBody: the KO waits for a search of the body before it settles.
     def deduction_search_body?
       deduction_accusation_config['searchBody'] == true
@@ -425,8 +430,9 @@ module BreakEscape
     # POST deduction/report_in (PQ S7a): the player's own opt-in. The answer is `{ ok: true }` and nothing else, in every
     # deal and at every moment; the one write (`pq_all_revealed`) happens only when every cultist is already public, and
     # the same work (a read, a save) runs either way, so neither the body nor the timing tells a deal apart.
+    # With accusation.reportIn false it refuses before it looks at anything, the same way at every moment.
     def do_deduction_report_in!(_params = {})
-      return deduction_no_case unless deduction_quests_case?
+      return deduction_no_case unless deduction_quests_case? && deduction_report_in?
 
       deduction_record!
       write_server_globals!('pq_all_revealed' => true) if deduction_all_cultists_revealed?
@@ -616,7 +622,7 @@ module BreakEscape
     # The first true finale trigger (plan 1.6), or nil. Triggers 1 to 4 and the optional fifth; the answer carries only
     # the name, and each is true only from the player's own public acts.
     def deduction_finale_trigger
-      return 'all_revealed' if global_true?('pq_all_revealed') && deduction_all_cultists_revealed?
+      return 'all_revealed' if deduction_report_in? && global_true?('pq_all_revealed') && deduction_all_cultists_revealed?
       return 'tide' if deduction_tide_full?
       return 'seal' if global_true?('pq_seal')
       return 'last_bell' if global_true?('pq_last_bell')
