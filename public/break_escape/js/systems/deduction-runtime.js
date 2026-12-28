@@ -1566,7 +1566,7 @@ export function installDeductionRuntime({
     }
     /**
      * Away from the fight, as the engine shows it for anyone: hidden by a mapping or not visible (walked out, fled from
-     * something loose), talk closed by a scene (talk-closed.js), or standing in a room other than their own. No record
+     * something loose; saved hidden from the moment a walk-out starts), walking out or in, talk closed by a scene (talk-closed.js), or standing in a room other than their own. No record
      * (room not loaded) is not away. Twin of apply-actions.js quest_reveal memberAway, plus the scene and the room.
      */
     function memberAway(s) {
@@ -1574,7 +1574,11 @@ export function installDeductionRuntime({
         const nm = window.npcManager;
         const npc = nm?.getNPC?.(s);
         if (nm?.isHiddenByMapping?.(s) === true || npc?.isVisible === false) return true;
-        const b = window.npcBehaviorManager?.getBehavior?.(s);
+        const bm = window.npcBehaviorManager;
+        // A walk under way, out or in (npc-walk.js): turned mid-walk-in, the walker stops where it stands and never
+        // sends npc_arrived, which a mission may need; the turn waits for the arrival instead
+        try { if (bm?.isWalkingOut?.(s) === true || bm?.walks?.has?.(s) === true) return true; } catch (e) { /* not walking */ }
+        const b = bm?.getBehavior?.(s);
         const sprite = b?.sprite || npc?._sprite || npc?.sprite;
         if (sprite && (sprite.visible === false || ('scene' in sprite && !sprite.scene))) return true;
         return !!(b?.homeRoomId && b?.roomId && b.homeRoomId !== b.roomId);
@@ -2400,7 +2404,8 @@ export function installDeductionRuntime({
     on('game_loaded', () => { if (!installed) return; checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
     // A member back from being away (walked in, the scene that closed talk over, the player came to them): the reload turn
     on('room_entered', () => { if (awayTurns.size) turnWhenBack(); });
-    on('npc_arrived:*', () => { if (awayTurns.size) turnWhenBack(); });
+    // npc_arrived is sent before the walk ends and before the mission's own mappings on it have run: the turn comes after
+    on('npc_arrived:*', () => { if (awayTurns.size) setTimeout(() => { if (installed) turnWhenBack(); }, 0); });
     on('global_variable_changed:*', () => { if (awayTurns.size) turnWhenBack(); });
     on('room_entered', (data) => {
         if (!installed) return;

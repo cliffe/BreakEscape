@@ -450,11 +450,15 @@ test('fault B: a reload while the accusation is held brings back the fight or th
 
 // (CF5, MAJOR 1) A reload while an accused member is away: hidden (walked out, fled), talk closed by a scene, or out of
 // their own room. The reload turn waits until they are back; one who never comes back keeps the accusation, calm.
-function awayWorld({ hidden = [], closed = false, rooms = {} } = {}) {
-    const w = { hidden: new Set(hidden), closed, rooms: { ...rooms } };
+function awayWorld({ hidden = [], closed = false, rooms = {}, walks = {} } = {}) {
+    const w = { hidden: new Set(hidden), closed, rooms: { ...rooms }, walks: new Map(Object.entries(walks)) };
     globalThis.window.npcManager = { getNPC: () => null, isHiddenByMapping: (id) => w.hidden.has(id) };
     globalThis.window.talkClosed = { talkClosedByScene: () => w.closed };
-    globalThis.window.npcBehaviorManager = { getBehavior: (id) => (w.rooms[id] ? { homeRoomId: 'hall', roomId: w.rooms[id] } : null) };
+    globalThis.window.npcBehaviorManager = {
+        walks: w.walks,
+        isWalkingOut: (id) => w.walks.get(id)?.dir === 'out',
+        getBehavior: (id) => (w.rooms[id] ? { homeRoomId: 'hall', roomId: w.rooms[id] } : null)
+    };
     return w;
 }
 
@@ -468,6 +472,7 @@ test('away on reload: a hidden accused member stays calm, and is turned once wal
     assert.deepEqual(t.turned, [], 'still hidden: still calm');
     w.hidden.delete('ded_t');
     window.eventDispatcher.emit('npc_arrived:ded_t', { npcId: 'ded_t' });
+    await settle();
     assert.deepEqual(t.turned, ['ded_t'], 'back: the fight goes on');
     assert.deepEqual(t.attacked, [], 'quietly, as any reload turn');
     window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
@@ -528,5 +533,50 @@ test('respawn load (CF5, minor 4): a fight just lost does not come back; the acc
     assert.deepEqual(t.turned, []);
     assert.deepEqual(t.attacked, []);
     assert.deepEqual(sorted(await opened(t)), ['ded_m', 'ded_t']);
+    t.rt.uninstall();
+});
+
+test('away on reload: a member walking out (live, not yet saved hidden) stays calm', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    const w = awayWorld({ walks: { ded_t: { dir: 'out' } } });
+    await t.load();
+    await settle(20);
+    assert.deepEqual(t.turned, []);
+    w.walks.delete('ded_t'); w.hidden.add('ded_t'); // out of sight, hidden
+    window.eventDispatcher.emit('room_entered', { roomId: 'snug' });
+    assert.deepEqual(t.turned, []);
+    t.rt.uninstall();
+});
+
+test('away on reload: walking back in, hostile only after npc_arrived (never mid-walk)', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    const w = awayWorld({ hidden: ['ded_t'] });
+    await t.load();
+    await settle(20);
+    // the walk-in starts: visible, walking
+    w.hidden.delete('ded_t'); w.walks.set('ded_t', { dir: 'in' });
+    window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
+    window.eventDispatcher.emit('global_variable_changed:anything', { name: 'anything', value: 1 });
+    assert.deepEqual(t.turned, [], 'not mid-walk');
+    // npc_arrived goes out while the walk is still listed; it ends straight after
+    window.eventDispatcher.emit('npc_arrived:ded_t', { npcId: 'ded_t' });
+    assert.deepEqual(t.turned, [], 'not inside the arrival event');
+    w.walks.delete('ded_t');
+    await settle();
+    assert.deepEqual(t.turned, ['ded_t']);
+    assert.deepEqual(t.attacked, []);
+    t.rt.uninstall();
+});
+
+test('away on reload: one who never returns holds nothing up; the tide screen still opens and nobody turns', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    awayWorld({ hidden: ['ded_t'] });
+    await t.load();
+    await settle(20);
+    const h = await t.rt.openRite({ trigger: 'tide' });
+    assert.ok(h && h.isOpen(), 'the rite is not held by the away member');
+    h.close();
+    await settle();
+    assert.deepEqual(t.turned, []);
     t.rt.uninstall();
 });
