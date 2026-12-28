@@ -21,12 +21,12 @@
   },
   {
    "facts": [
-    "lodge_quayle_b"
+    "lodge_ask_ded_l_quayle"
    ]
   },
   {
    "factWith": {
-    "lodge_quayle_b": {
+    "lodge_ask_ded_l_quayle": {
      "ded_l_quayle_influence": 0
     }
    }
