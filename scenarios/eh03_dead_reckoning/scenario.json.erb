@@ -1293,7 +1293,7 @@ end
           "lines": [
             { "text": "Morning at sea. The ship is back on her course, and the foredeck is empty.", "condition": "globalVars.ship_grade === 'best'" },
             { "text": "Morning at sea. The ship is still afloat. Something came up over the bow in the night, and it is still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
-            { "text": "Morning at sea. The ship is still afloat, and nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
+            { "text": "Morning at sea. The ship is still afloat. Two things came up over the bow in the night, and nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
             { "text": "Morning at sea. The ship has stopped over the spot. No bottom found.", "condition": "globalVars.ship_grade === 'fed'" },
             { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %>" },
             { "text": "You hurt one innocent person.", "condition": "globalVars.s_wronged_n === 1" },
