@@ -6328,6 +6328,14 @@
     "sofia"
    ]
   },
+  "test_captured_passwords": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "avery",
+    "backup"
+   ]
+  },
   "test_casebook": {
    "fightDifficulty": "story",
    "hostile": {},

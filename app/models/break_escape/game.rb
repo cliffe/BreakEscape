@@ -14,6 +14,8 @@ module BreakEscape
     include FoundMail # found-account mailboxes: withheld until the account is found
     include TopicPostServe # clue rules: osint posts showing a dealt clue, served by GET /osint_texts (no-op without postTexts)
     include FoundWifiKeys # found Wi-Fi keys: GET /capture_secrets wifiKeys, wifiCardsSeen merge
+    include FoundCodes # codeFoundIn: a lock's code, listed once its named source is found
+    include CapturedPasswords # GET /captured_passwords: the Captured passwords list and its hint
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
     include DeductionOrigins # clue rules 4.1: how and where each clue was first earned (written by the earn points)
     include TopicClueGlobals # clue rules 5.7: engine-set ink values of a topic-clue case (no-op without topicClues)
@@ -10276,9 +10278,11 @@ module BreakEscape
     # (public/break_escape/js/systems/consumables.js, hasScenarioRole).
     PUZZLE_GRAPH_CLIENT_KEYS = %w[puzzle_graph_role puzzle_graph_unlocks].freeze
 
+    # Also codeFoundIn (FoundCodes): it names the text that holds a lock's code, so it never ships.
     def self.strip_puzzle_graph_keys!(hash)
       hash.delete_if do |k, _|
-        k.is_a?(String) && k.start_with?('puzzle_graph_') && !PUZZLE_GRAPH_CLIENT_KEYS.include?(k)
+        k.is_a?(String) &&
+          ((k.start_with?('puzzle_graph_') && !PUZZLE_GRAPH_CLIENT_KEYS.include?(k)) || k == FoundCodes::CODE_FOUND_IN_KEY)
       end
     end
 
