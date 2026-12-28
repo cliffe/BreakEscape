@@ -2,6 +2,9 @@
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 // Quest: a relic from the deal (pq_dev_wants, set by #quest_ask:dev). His thank-you is a spare key, the same for every role.
 
+// Topic clues: story mark, written by the server
+VAR tc_mark_dev = false
+
 // Relic quest: the clue id he asks for. The engine sets pq_dev_ready while the player holds it.
 VAR pq_dev_wants = ""
 VAR pq_dev_ready = false
@@ -199,6 +202,7 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
         Dev Raman: Of course, hold on to it if you'd rather.
     }
     -> topics
+* {not dev_done()} [{tc_mark_dev: About your phone|About something you found} #kind:show #needs:tc_mark_dev] -> mark_talk
 * {not dev_done() and not dev_job_heard} [What does a second officer actually do? #kind:ask] -> job
 + [I'll leave you to it. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
@@ -215,6 +219,16 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
         Dev Raman: Mind the step on the way down.
     }
     -> hub
+
+// The story mark (guessable PIN). The same words whatever his role; two replies, each with its own answer.
+= mark_talk
+Dev Raman: The owners sent that handset. I set it up in a hurry and never went back to it.
++ [Anyone who knows you could guess it. #kind:say]
+    Dev Raman: Fair. Next time it's four numbers that mean nothing to anyone but me.
+    -> topics
++ [It's only a phone. #kind:say]
+    Dev Raman: It holds my email and the owners' sign-ins. Rather more than a phone, now you say it.
+    -> topics
 
 // The job answer: radar, log and chart only (no time of day, nothing about where he goes on the ship).
 === job ===
