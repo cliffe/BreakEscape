@@ -10,8 +10,8 @@
  *   mission string in `deduction.strings` that starts with `needs_` (or an engine key); plain text, capped
  *   at NEEDS_REASON_MAX. Generic: works in any scenario.
  *
- * A greyed button keeps its label and its click (aria-disabled, not disabled); a click shows one nudge
- * line saying where to look, never the answer. A hidden button stays in the DOM with `hidden`, so
+ * A greyed button keeps its label and its click (aria-disabled, not disabled). Its reason (where to look,
+ * never the answer) is drawn on the button from the start, so a click changes nothing. A hidden button stays in the DOM with `hidden`, so
  * dataset.index, number labels and number keys stay aligned (the phone chat's convention).
  *
  * A menu with neither tag renders exactly as before: callers check `choicesNeedGate` first.
@@ -141,16 +141,16 @@ export function refusalText(reason, ctx) {
 
 /**
  * The gate for one choice.
- * @returns {null | {askAbout: true} | {hidden: true} | {reason: string}}
+ * @returns {null | {askAbout: true} | {hidden: true} | {reason: string, inline: true}}
  *   null: no gate, render and run as today. askAbout: the engine's Ask about menu takes the click.
- *   hidden: render with `hidden`. reason: greyed, a click shows `reason` as the nudge.
+ *   hidden: render with `hidden`. reason: greyed; `inline` draws `reason` on the button.
  */
 export function gateOf(tags, ctx) {
     const S = ctx?.strings || deductionStrings();
     const needs = needsOf(tags);
     if (needs && ctx && ctx.globals?.[needs.global] !== true) {
         const own = needs.reasonKey && typeof S[needs.reasonKey] === 'string' && S[needs.reasonKey].trim() ? S[needs.reasonKey] : null;
-        return { reason: own || S.needsClue };
+        return { reason: own || S.needsClue, inline: true };
     }
     if (!hasAskAbout(tags)) return null;
     if (!ctx || !ctx.view || !ctx.speaker) return null;
@@ -250,8 +250,8 @@ export function applyGate(button, gate) {
         button.setAttribute('aria-disabled', 'true');
         button.setAttribute('aria-description', gate.reason);
         button.dataset.greyed = 'true';
-        // A locked "Ask about" draws its reason on the button from the start (CSS), so a tap adds no line
-        // that would move the other choices
+        // Draw the reason on the button from the start (CSS), so a tap adds no line that would move the
+        // other choices
         if (gate.inline) button.dataset.reason = gate.reason;
     }
 }

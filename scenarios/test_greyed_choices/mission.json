@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Greyed choices",
+  "description": "Layout check of greyed #needs: choices with reasons of several lengths, in face-to-face chat (with and without kind icons) and phone chat.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "greyed_choices",
+  "test_objective": "Greyed choices show their reason without moving the other choices, and one live choice opens one of them"
+}

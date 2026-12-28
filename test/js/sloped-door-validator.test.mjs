@@ -167,13 +167,13 @@ test('rule 4 is 140 px in the validator too: 139 apart warns, 140 does not', { s
 });
 
 // ---- Eldritch Hacker lodge styles (slice E1): the validator reads the sloped ids from the catalogue ----
-test('sloped_door_style_ids is read from the catalogue: sd2 and the five eh_lodge *_sd2 styles, not eh_lodge or default', { skip }, () => {
+test('sloped_door_style_ids is read from the catalogue: sd2, sd2_grey and the five eh_lodge *_sd2 styles, not eh_lodge or default', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       puts JSON.generate(sloped_door_style_ids)`;
     const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()).sort(), [
-        'eh_lodge_iron_sd2', 'eh_lodge_light_sd2', 'eh_lodge_plank_sd2', 'eh_lodge_sd2', 'eh_lodge_stone_sd2', 'sd2',
+        'eh_lodge_iron_sd2', 'eh_lodge_light_sd2', 'eh_lodge_plank_sd2', 'eh_lodge_sd2', 'eh_lodge_stone_sd2', 'sd2', 'sd2_grey',
     ]);
 });
 
@@ -223,4 +223,23 @@ test('plain sd2 is clean on a locked door and on an open one', { skip }, () => {
     assert.deepEqual(check(repo, pair()), []);
     const sc = pair(); sc.rooms.b.locked = true;
     assert.deepEqual(check(repo, sc), []);
+});
+
+test('sideWallDoorway through: an authored item on the shared wall column is an error naming it and the column', { skip }, () => {
+    const repo = fakeRepo({ w11: mapJson(11), w10: mapJson(10) });
+    const withItems = (extra, a, b) => {
+        const sc = pair(extra);
+        sc.rooms.a.objects = a; sc.rooms.b.objects = b;
+        return sc;
+    };
+    const items = (x, id) => [{ id, type: 'notes', position: { x, y: 4 } }];
+    const out = check(repo, withItems({ sideWallDoorway: 'through' }, items(10, 'west_memo'), items(0, 'east_memo')));
+    assert.equal(out.length, 2);
+    assert.match(out[0], /ERROR: object "west_memo" in a .*tile column x 10 of a/);
+    assert.match(out[1], /ERROR: object "east_memo" in b .*tile column x 0 of b/);
+    // one tile in from the column either side, a random spot, or no "through": nothing
+    assert.deepEqual(check(repo, withItems({ sideWallDoorway: 'through' }, items(9, 'w'), items(1, 'e'))), []);
+    assert.deepEqual(check(repo, withItems({ sideWallDoorway: 'through' }, [{ id: 'r', type: 'notes' }], [])), []);
+    assert.deepEqual(check(repo, withItems({}, items(10, 'w'), items(0, 'e'))), []);
+    assert.deepEqual(check(repo, withItems({ sideWallDoorway: 'cut' }, items(10, 'w'), items(0, 'e'))), []);
 });

@@ -44,27 +44,27 @@ test('no topicClues: ask_about has no gate, needs still gates', () => {
     assert.equal(ctx.view, null);
     assert.equal(G.gateOf(['ask_about'], ctx), null);
     assert.equal(G.gateOf(['kind:help'], ctx), null);
-    assert.deepEqual(G.gateOf(['needs:m'], ctx), { reason: 'Not yet. Find what this needs first.' });
+    assert.deepEqual(G.gateOf(['needs:m'], ctx), { reason: 'Not yet. Find what this needs first.', inline: true });
     assert.equal(G.gateOf(['needs:m'], G.gateContextFor('s1', win({ globals: { m: true } }))), null);
     assert.equal(G.gateContextFor('s1', {}), null);
 });
 
 test('needs_reason picks a strings key; an unknown key falls back to needsClue', () => {
     const ctx = G.gateContextFor('x', win());
-    assert.deepEqual(G.gateOf(['needs:m', 'needs_reason:askClosed'], ctx), { reason: 'The case is closed.' });
-    assert.deepEqual(G.gateOf(['needs:m', 'needs_reason:nope'], ctx), { reason: 'Not yet. Find what this needs first.' });
+    assert.deepEqual(G.gateOf(['needs:m', 'needs_reason:askClosed'], ctx), { reason: 'The case is closed.', inline: true });
+    assert.deepEqual(G.gateOf(['needs:m', 'needs_reason:nope'], ctx), { reason: 'Not yet. Find what this needs first.', inline: true });
 });
 
 test("needs_reason: a mission's own needs_ string reaches the greyed reply, as plain text, capped (review B M3)", () => {
     const long = 'Ask Eve about the club once you have seen its post. '.repeat(6);
     const ctx = G.gateContextFor('x', win({ strings: { needs_club: '  See <b>the club</b>\n post first.  ', needs_long: long, other_key: 'ignored' } }));
     // plain text: kept as written (the view sets textContent), white space folded
-    assert.deepEqual(G.gateOf(['needs:m', 'needs_reason:needs_club'], ctx), { reason: 'See <b>the club</b> post first.' });
+    assert.deepEqual(G.gateOf(['needs:m', 'needs_reason:needs_club'], ctx), { reason: 'See <b>the club</b> post first.', inline: true });
     const cut = G.gateOf(['needs:m', 'needs_reason:needs_long'], ctx).reason;
     assert.ok(cut.length <= 120, `capped: ${cut.length}`);
     assert.ok(cut.endsWith('…'));
     // a key that does not start with needs_ is still dropped, so it falls back
-    assert.deepEqual(G.gateOf(['needs:m', 'needs_reason:other_key'], ctx), { reason: 'Not yet. Find what this needs first.' });
+    assert.deepEqual(G.gateOf(['needs:m', 'needs_reason:other_key'], ctx), { reason: 'Not yet. Find what this needs first.', inline: true });
     // the nudge goes in as text, never markup
     const b = document.createElement('div');
     G.showNudge(b, G.gateOf(['needs:m', 'needs_reason:needs_club'], ctx).reason);
@@ -161,6 +161,18 @@ test('applyGate and showNudge', () => {
     assert.equal(box.querySelectorAll('p.choice-nudge').length, 0);
 });
 
+test('a #needs: gate is inline, with the default reason or its own key, and the button carries it', () => {
+    const ctx = G.gateContextFor('x', win({ strings: { needs_club: 'See the club post first.' } }));
+    for (const [tags, reason] of [[['needs:m'], 'Not yet. Find what this needs first.'], [['needs:m', 'needs_reason:needs_club'], 'See the club post first.']]) {
+        const gate = G.gateOf(tags, ctx);
+        assert.deepEqual(gate, { reason, inline: true });
+        const b = document.createElement('button');
+        G.applyGate(b, gate);
+        assert.equal(b.dataset.reason, reason);
+        assert.equal(b.getAttribute('aria-description'), reason);
+    }
+});
+
 test('a locked Ask about carries its reason on the button before any tap; a later gate clears it', () => {
     const b = { dataset: {}, hidden: false, setAttribute() {}, removeAttribute() {} };
     G.applyGate(b, { reason: 'Find out something first.', inline: true });
@@ -168,7 +180,7 @@ test('a locked Ask about carries its reason on the button before any tap; a late
     G.applyGate(b, { askAbout: true });
     assert.equal(b.dataset.reason, undefined);
     G.applyGate(b, { reason: 'Needs a clue.' });
-    assert.equal(b.dataset.reason, undefined, 'a needs gate keeps its tap-for-reason line');
+    assert.equal(b.dataset.reason, undefined, 'a gate not marked inline draws nothing on the button');
 });
 
 // ---- only talk held about the person: the greyed line says so ----------------------------------------------

@@ -149,7 +149,7 @@ test('createAnimations builds the three default animations with unchanged names 
     createAnimations(scene);
     // sd2 (S6a) adds its own after the three defaults; the lodge oak N/S door (E1) adds a pair. eh_lodge_sd2 shares both, so each is made once; eh_lodge_light (doors b) adds its own pair; eh_lodge_light_sd2 shares that pair and adds its light sloped swing. The stone, iron and plank doors add a pair each; their sloped twins reuse them and add a stone and an iron swing (plank_sd2 uses the stone-mapped leaf, so door_sd2_stone_open).
     assert.deepEqual(made.map(m => m.key), ['door_open', 'door_top', 'door_side_open', 'door_sd2_open', 'door_eh_lodge_open', 'door_eh_lodge_top', 'door_side_oak_open', 'door_eh_lodge_light_open', 'door_eh_lodge_light_top', 'door_sd2_light_open',
-        'door_eh_lodge_stone_open', 'door_eh_lodge_stone_top', 'door_eh_lodge_iron_open', 'door_eh_lodge_iron_top', 'door_eh_lodge_plank_open', 'door_eh_lodge_plank_top', 'door_sd2_stone_open', 'door_sd2_iron_open', 'door_eh_ship_open', 'door_eh_ship_top', 'door_eh_ship_side_open',
+        'door_eh_lodge_stone_open', 'door_eh_lodge_stone_top', 'door_eh_lodge_iron_open', 'door_eh_lodge_iron_top', 'door_eh_lodge_plank_open', 'door_eh_lodge_plank_top', 'door_sd2_stone_open', 'door_sd2_iron_open', 'door_sd2_grey_open', 'door_eh_ship_open', 'door_eh_ship_top', 'door_eh_ship_side_open',
         'door_eh_gap_open', 'door_eh_gap_top', 'door_eh_gap_side_open', 'door_eh_gap_basin_open', 'door_eh_gap_basin_top', 'door_eh_gap_deck_side_open', 'door_eh_gap_j_open', 'door_eh_gap_j_top']);
     assert.deepEqual(made[9], { key: 'door_sd2_light_open', frames: { gen: 'door_sd2_leaf_light', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[0], { key: 'door_open', frames: { gen: 'door_sheet', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
@@ -406,27 +406,27 @@ function fakeLoadScene(loaded = []) {
 test('queueDoorStyleLoads queues only the keys not yet loaded, with the 32x64 frame size, and a second call queues nothing', () => {
     const scene = fakeLoadScene();
     const first = queueDoorStyleLoads(scene);
-    assert.deepEqual(first.sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_stone', 'door_side_sheet_oak']);
-    assert.equal(scene.calls.length, 7);
+    assert.deepEqual(first.sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_grey', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_grey', 'door_sd2_square_stone', 'door_side_sheet_oak']);
+    assert.equal(scene.calls.length, 9);
     const sheet = scene.calls.find(c => c.key === 'door_eh_lodge_stone_ns');
     assert.deepEqual(sheet, { type: 'spritesheet', key: 'door_eh_lodge_stone_ns', url: 'tiles/door_eh_lodge_stone_ns.png', cfg: { frameWidth: 32, frameHeight: 64 } });
     assert.deepEqual(scene.calls.find(c => c.key === 'door_sd2_square_stone'), { type: 'image', key: 'door_sd2_square_stone', url: 'tiles/door_sd2_square_stone.png' });
     assert.deepEqual(queueDoorStyleLoads(scene), []);
-    assert.equal(scene.calls.length, 7, 'the second call queued nothing');
+    assert.equal(scene.calls.length, 9, 'the second call queued nothing');
 });
 
 test('real preload: older keys pending in the loader (not yet textures) are never queued again, only the catalogue keys are', () => {
     const older = ['door_sheet', 'door_side_sheet_32', 'door_sd2_leaf', 'door_sd2_square', 'door_sd2_leaf_light', 'door_sd2_square_light', 'door_eh_lodge_ns', 'door_eh_lodge_light_ns'];
     const scene = fakeLoadScene();
     scene.load.list = { entries: older.map(key => ({ key })) };
-    assert.deepEqual(queueDoorStyleLoads(scene).sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_stone', 'door_side_sheet_oak']);
+    assert.deepEqual(queueDoorStyleLoads(scene).sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_grey', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_grey', 'door_sd2_square_stone', 'door_side_sheet_oak']);
     assert.ok(!scene.calls.some(c => older.includes(c.key)), 'no older key was queued');
 });
 
 test('catalogueTextures leaves out the keys game.js loads itself (GAME_JS_DOOR_KEYS), even with nothing pending', () => {
     const keys = catalogueTextures().map(t => t.key);
     for (const k of GAME_JS_DOOR_KEYS) assert.ok(!keys.includes(k), `${k} is game.js's`);
-    assert.equal(keys.length, 7);
+    assert.equal(keys.length, 9);
 });
 
 test('queueDoorStyleLoads skips a key already waiting in the loader list, and does nothing for a scene without a loader', () => {
