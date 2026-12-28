@@ -135,6 +135,13 @@ test('measureMinigame collects titles, buttons, the PIN display and pointer-curs
   assert.deepEqual(m.frame, { left: 78, top: 20, right: 838, bottom: 390 });
 });
 
+test('the laptop frame\'s app name counts as a title, so the ringing banner keeps off it', () => {
+  const r = rig();
+  const mg = pinScene(r);
+  r.add('<span class="laptop-frame-name">Catches</span>', [400, 12, 520, 40], mg);
+  assert.ok(measureMinigame(r.doc, r.win).titles.some(t => t.left === 400 && t.top === 12 && t.right === 520));
+});
+
 test('applyLanes places a ringing banner clear of every measured control and records the spot', () => {
   const r = rig();
   pinScene(r);
