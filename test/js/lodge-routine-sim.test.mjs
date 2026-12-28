@@ -27,7 +27,7 @@ const NETMENDER_MEAN_GAP_MAX_S = 240;
 // Shortest stay at home between two trips, as measured on these seeds (5.75 s, Quayle, seed eh_lodge). A need can come
 // due on the walk home, and data alone cannot rule that out. Raise this to 30 when the engine's needsMinHomeS lands
 // (the scenario already sets 30 on the suspects, Gwen and Siobhan).
-const SHORTEST_STAY_FLOOR_S = 5;
+const SHORTEST_STAY_FLOOR_S = 30;
 
 const runs = SEEDS.map((seed) => ({ seed, r: simulate(sc, { seed, suspects: SUSPECTS }) }));
 
