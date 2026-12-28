@@ -417,9 +417,6 @@
           "show_scenario_brief": "never",
           "characterSprites": [],
           "savedCurrentRoom": "reception",
-          "wifiKeyed": {
-            "toldWhen": []
-          },
           "sessions": {},
           "signedInPcs": [],
           "sessionLockingSupported": false,
@@ -974,9 +971,6 @@
           "show_scenario_brief": "never",
           "characterSprites": [],
           "savedCurrentRoom": "reception",
-          "wifiKeyed": {
-            "toldWhen": []
-          },
           "sessions": {},
           "signedInPcs": [],
           "sessionLockingSupported": false,
