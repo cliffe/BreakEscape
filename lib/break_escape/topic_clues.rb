@@ -65,6 +65,16 @@ module BreakEscape
       !config(data).nil?
     end
 
+    # Every fact id the case lists in openers or storyMarks (cells and plain facts alike). [] without topicClues.
+    def listed_fact_ids(data)
+      tc = config(data)
+      return [] unless tc
+
+      ids = tc['openers'].is_a?(Hash) ? tc['openers'].values.flat_map { |l| l.is_a?(Array) ? l.grep(String) : [] } : []
+      ids += tc['storyMarks'].values.grep(String) if tc['storyMarks'].is_a?(Hash)
+      ids.reject(&:empty?).uniq
+    end
+
     # The stored deal, or nil (no topicClues, or not dealt yet: the endpoints answer not_dealt, plan A 6.3).
     def dealt(data)
       d = config(data)&.dig('dealt')

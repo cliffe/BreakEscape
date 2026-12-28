@@ -334,7 +334,8 @@ module BreakEscape
       # A constant flag, never an id, because an id names the deal: each game holds only its own deal's hearsay card.
       # It follows roleSets being declared, so it reads the same in every deal of a scenario. With it, #grant_fact on a
       # fact the browser does not hold is claimed from the talking NPC and the server decides (claim_hearsay_fact!).
-      view['hearsayClaims'] = true if config['roleSets'].is_a?(Hash)
+      # A topic case listing a plain fact as an opener or story mark sets it too (authored, so the same in every deal).
+      view['hearsayClaims'] = true if config['roleSets'].is_a?(Hash) || topic_talk_fact_ids.any?
       tc_view = topic_clues_public_view
       view['topicClues'] = tc_view if tc_view
       view
@@ -474,6 +475,7 @@ module BreakEscape
       fact = params['fact'].is_a?(String) && !params['fact'].empty? ? params['fact'] : nil
       refused = { status: :ok, body: { granted: false, facts: {} } }
       return claim_hearsay_fact!(fact, via, id, refused) if fact && dealt_hearsay_intel_ids.include?(fact)
+      return claim_topic_talk_fact!(fact, via, id, refused) if fact && topic_talk_fact_ids.include?(fact)
 
       ids = fact ? [fact] : route_claim_ids(via, id, params['n'])
       return refused if ids.empty?
@@ -507,6 +509,17 @@ module BreakEscape
       return refused unless held || hearsay_claim_ok?(fact, via, npc_id)
 
       save! if !held && stamp_earned_facts!([fact], origin: talk_origin(npc_id, how: 'heard')).any?
+      { status: :ok, body: { granted: true, facts: { fact => public_intel_entry(fact) } } }
+    end
+
+    # Clues by topic: a plain fact the case lists as an opener or story mark ("she trusts you"), told by the NPC whose own
+    # story grants it. Earned onto earnedFacts with a talk origin, never a cell; the answer has a hearsay claim's shape,
+    # and the refusal is the same as any other. A repeat replays. The tc_ globals it changes ride the answer.
+    def claim_topic_talk_fact!(fact, via, npc_id, refused)
+      held = Array(player_state['earnedFacts']).include?(fact)
+      return refused unless held || topic_talk_claim_ok?(fact, via, npc_id)
+
+      save! if !held && stamp_earned_facts!([fact], origin: talk_origin(npc_id)).any?
       { status: :ok, body: { granted: true, facts: { fact => public_intel_entry(fact) } } }
     end
 
@@ -1168,6 +1181,8 @@ module BreakEscape
             earn_cells!([action['fact']], fade_check: false, origin: { 'how' => 'story' })
             entry = deduction_cell_entries([action['fact']])[action['fact']]
             effect['entry'] = entry if entry
+          elsif (talk = server_grant_talk_facts!([action['fact']])).any?
+            effect['entry'] = talk[action['fact']]
           end
         when 'grant_facts'
           cells = BreakEscape::DeductionRoutes.fact_ids(action['facts']) & deduction_cell_ids
@@ -1175,6 +1190,8 @@ module BreakEscape
             earn_cells!(cells, fade_check: false, origin: { 'how' => 'story' })
             effect['entries'] = deduction_cell_entries(cells)
           end
+          talk = server_grant_talk_facts!(BreakEscape::DeductionRoutes.fact_ids(action['facts']))
+          effect['entries'] = (effect['entries'] || {}).merge(talk) if talk.any?
         end
         client << effect
       end
@@ -1183,6 +1200,17 @@ module BreakEscape
       entry = { 'token' => token, 'actions' => client }.merge(extra)
       (record.call['effects'] ||= []) << entry
       [entry.deep_dup]
+    end
+
+    # A server-run grant of a topic case's listed plain facts (openers, story marks): the scenario's own list is the
+    # route, so each is stamped with a story origin. { id => public entry } for the ids held after it; {} for any other id.
+    def server_grant_talk_facts!(ids)
+      listed = Array(ids).grep(String) & topic_talk_fact_ids
+      return {} if listed.empty?
+
+      stamp_earned_facts!(listed, origin: { 'how' => 'story' })
+      held = Array(player_state['earnedFacts'])
+      listed.select { |f| held.include?(f) }.to_h { |f| [f, public_intel_entry(f)] }
     end
 
     def deduction_ran?(token)
