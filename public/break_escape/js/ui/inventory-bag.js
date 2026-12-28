@@ -202,7 +202,7 @@ export function createInventoryBag(doc = document, win = window) {
     }
 
     let button = null;
-    let parked = false, returnTimer = null;   // the focus was put on the Bag button by a close
+    let returnTimer = null;
     function buildButton() {
         const b = doc.createElement('button');
         b.type = 'button';
@@ -230,14 +230,12 @@ export function createInventoryBag(doc = document, win = window) {
         dot.hidden = true;
         b.append(img, label, count, dot);
         b.addEventListener('mousedown', (e) => e.preventDefault());
-        b.addEventListener('click', (e) => { e.stopPropagation(); toggle({ keyboard: e.detail === 0 }); });
-        // A held key that closed the bag does not press the button. Space after a close is the
-        // player's jump key, not a press: it lets the button go, unless they had Tabbed to it
+        // Enter or Space on the button sends a click with no pointer (detail 0)
+        b.addEventListener('click', (e) => { e.stopPropagation(); toggle({ keyboard: e.detail === 0, onButton: e.detail === 0 }); });
+        // A held key that closed the bag does not press the button
         b.addEventListener('keydown', (e) => {
             if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
-            else if (e.key === ' ' && parked) { e.preventDefault(); b.blur(); }
         });
-        b.addEventListener('blur', () => { parked = false; });
         return b;
     }
 
@@ -254,9 +252,8 @@ export function createInventoryBag(doc = document, win = window) {
             if (node === anchor) { anchor = anchor.nextSibling; continue; }
             const active = doc.activeElement;
             const hadFocus = !!active && node.contains?.(active);
-            const wasParked = parked;
             c.insertBefore(node, anchor);
-            if (hadFocus) { active.focus?.({ preventScroll: true }); parked = wasParked; }
+            if (hadFocus) active.focus?.({ preventScroll: true });
         }
     }
 
@@ -862,13 +859,14 @@ export function createInventoryBag(doc = document, win = window) {
         win.gameAlert?.(SCANNER_OPEN_TEXT, 'warning', '', 3000);   // a warning is not held while a panel is open
     }
 
-    function openPanel({ keyboard = false } = {}) {
+    function openPanel({ keyboard = false, onButton = false } = {}) {
         if (open) return true;
         if (bagBusy(win)) { sayWhyNot(); return false; }
         win.closeInteractionMenu?.();   // an item's menu never sits on top of the bag
         build();
-        // Only a player who reached the Bag button by Tab gets focus back there: on it, Space presses it
-        fromButton = keyboard && !!button && doc.activeElement === button && !parked;
+        // Only a player who opened it with Enter or Space on the Bag button gets the focus back there
+        // (on it, Space presses it). Everyone else gets the keys back to the game
+        fromButton = onButton;
         clearInterval(returnTimer);
         open = true;
         message = '';
@@ -916,17 +914,17 @@ export function createInventoryBag(doc = document, win = window) {
         win.hudLanesRelayout?.();
     }
 
-    /** Give the Bag button the focus, so a keyboard player keeps their place. While something the
+    /** Give the Bag button the focus back to a player who opened the bag from it. While something the
      *  close or the action opened is up it waits; anything that takes the focus itself keeps it. */
     function returnFocus() {
         clearInterval(returnTimer);
+        if (!fromButton) return;
         const give = () => {
             if (open || stopped) return true;
             if (win.MinigameFramework?.currentMinigame || covered() || bagBusy(win)) return false;
             const at = doc.activeElement;
             if (button && (!at || at === doc.body || at === button)) {
                 button.focus?.({ preventScroll: true });
-                parked = !fromButton;
             }
             return true;
         };

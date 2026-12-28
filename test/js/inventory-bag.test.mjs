@@ -1011,3 +1011,24 @@ test('a second phone in the bag: a message after pick-up lights the Bag dot and 
     assert.equal(cellOf('Found phone').querySelector('.bag-cell-badge'), null);
     delete window.npcManager;
 });
+
+test('closing by B, Escape, X or the shade leaves no focus on the Bag button unless it was opened from it', async () => {
+    await fresh(['phone', 'shed']);
+    const closers = [() => key('b'), () => key('Escape'), () => panel().querySelector('.bag-x').click(),
+        () => document.getElementById('bag-panel-shade').click()];
+    for (const shut of closers) {
+        key('b', document.body);
+        assert.equal(bag.isOpen(), true);
+        shut();
+        assert.equal(document.activeElement, document.body);
+    }
+    // Enter or Space on the button: a click with no pointer
+    button().focus();
+    button().click();
+    key('Escape');
+    assert.equal(document.activeElement, button());
+    // B while the button has the focus is not "from the button"
+    key('b', button());
+    key('Escape');
+    assert.equal(document.activeElement, document.body);
+});
