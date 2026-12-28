@@ -21,14 +21,13 @@ const sc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf
 
 // One entry per priced request. p is the ink's own variable prefix, g the global prefix (ded_l_<g>_*).
 const REQ = [
-    { s: 'wrona', p: 'wrona', g: 'wrona', k: 'show', knot: 'wrona_show', price: 5, roll: 'lodge_push_wrona_show', refused: 'ded_l_wrona_show_refused', got: 'se_intel_lodge_wrona_have_1', fail: 'No. And please', ok: 'Fine. Since you are so keen' },
-    { s: 'wrona', p: 'wrona', g: 'wrona', k: 'gossip', knot: 'wrona_gossip', price: 10, roll: 'lodge_push_wrona_gossip', refused: 'ded_l_wrona_gossip_refused', got: 'se_intel_lodge_hs_wrona_quayle_own_name', fail: 'No. And please', ok: 'Fine. Since you are so keen' },
+    { s: 'wrona', p: 'wrona', g: 'wrona', k: 'show', knot: 'wrona_show', price: 5, roll: 'lodge_push_wrona_show', refused: 'ded_l_wrona_show_refused', got: 'wrona_tin_shown', fail: 'No. And please', ok: 'Fine. Since you are so keen' },
     { s: 'steward', p: 'gwen', g: 'steward', k: 'witness', knot: 'gwen_witness', price: 5, roll: 'lodge_push_steward_witness', refused: 'ded_l_steward_witness_refused', got: 'se_intel_lodge_hs_gwen_hargreaves_vestry', fail: 'No, love. I won', ok: 'Go on, then, love' },
     { s: 'secretary', p: 'siobhan', g: 'secretary', k: 'menon', knot: 'siobhan_menon', price: 5, roll: 'lodge_push_secretary_menon', refused: 'ded_l_secretary_menon_refused', got: 'se_intel_lodge_hs_siobhan_menon_deepone', fail: "No. That's the end", ok: 'All right. Just this once' },
     { s: 'secretary', p: 'siobhan', g: 'secretary', k: 'oduya', knot: 'siobhan_oduya', price: 5, roll: 'lodge_push_secretary_oduya', refused: 'ded_l_secretary_oduya_refused', got: 'se_intel_lodge_hs_siobhan_oduya_deepone', fail: "No. That's the end", ok: 'All right. Just this once' },
 ];
 const NPCS = [
-    { s: 'wrona', p: 'wrona', friend: 'Gwen', catch: /keep an eye on my bag/, toppic: ['Are those tattoos from your time at sea?', 'Did you get the "rite moved" email?'] },
+    { s: 'wrona', p: 'wrona', friend: 'Gwen', catch: /keep an eye on my bag/, toppic: ['Can I see your pipe tin?', 'Ask about...'] },
     { s: 'steward', p: 'gwen', friend: 'Siobhan', sources: { ded_l_wrona_burned: 'Tomasz', ded_l_secretary_burned: 'Siobhan' }, catch: null, toppic: ['Did anyone slip out during the lecture?'] },
     { s: 'secretary', p: 'siobhan', friend: 'Gwen', catch: /habit of turning up/, toppic: ['Who moderates the forum?', 'Does anyone share the forum login?'] },
 ];
@@ -111,7 +110,7 @@ test('priced thresholds: show +5, gossip +10, Gwen +5, each Siobhan topic +5; be
 
 test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): a tagged line per stance, a VAR to match, and the caveat every time', () => {
     const wanted = {
-        wrona: ['lodge_hs_wrona_quayle_own_name'], steward: ['lodge_hs_gwen_hargreaves_vestry'], secretary: ['lodge_hs_siobhan_menon_deepone', 'lodge_hs_siobhan_oduya_deepone'],
+        steward: ['lodge_hs_gwen_hargreaves_vestry'], secretary: ['lodge_hs_siobhan_menon_deepone', 'lodge_hs_siobhan_oduya_deepone'],
         barman: ['lodge_hs_kwame_quayle_vestry'], // PQ slice 7: the tattoo and deepone cards are gone; terrace is fixed (below)
     };
     // Fixed entries (d74679e7e9): one tagged line, the same in every deal
@@ -125,7 +124,7 @@ test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): a tagged line per st
         assert.deepEqual(tags.filter((id) => fx.includes(id)).sort(), [...fx].sort(), `${s}: fixed entries, one line each`);
         for (const id of [...ids, ...fx]) assert.ok(new RegExp(`^VAR se_intel_${id} = false`, 'm').test(t) && t.includes(`~ se_intel_${id} = true`), `${s} ${id}: VAR and set`);
     }
-    const r = REQ[2];
+    const r = REQ.find((x) => x.s === 'steward');
     const g = play('steward', 'gwen_witness', infl(r, 5));
     assert.ok(/Hearsay\. Noted, unconfirmed\./.test(g.text), 'caveat');
     assert.ok(/Hearsay\. Noted/.test(play('steward', 'gwen_witness', infl(r, 5, { lodge_nar_hs_heard: true })).text), 'caveat every time');
@@ -133,7 +132,7 @@ test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): a tagged line per st
 
 test('the lies are flat: no hedge on any hearsay line, no tell; the truths read straight too', () => {
     const lines = (s) => src(s).split(/\r?\n/).filter((l) => /#grant_fact:lodge_hs_/.test(l));
-    for (const s of ['wrona', 'steward', 'secretary', 'barman']) for (const l of lines(s)) {
+    for (const s of ['steward', 'secretary', 'barman']) for (const l of lines(s)) {
         assert.ok(!/\b(I think|probably|apparently|might|maybe|not sure|may be wrong|mistaken|lie|lying|untrue)\b/i.test(l), `${s}: ${l}`);
     }
 });
