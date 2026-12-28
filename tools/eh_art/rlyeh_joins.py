@@ -996,6 +996,39 @@ def steps_east():
     return {STEPS: Image.fromarray(a.round().clip(0, 255).astype('uint8'), 'RGBA')}
 
 
+SQUARE_TL = (30, 43, 56)      # the square's top-left corner west of the stair rail: x < 30, edge between rows 43 and 56
+
+
+def square_tl():
+    """West of the stair the square's sheet was a flat near-black block (x 0-29, rows 0-~47) with a straight top and
+    side against the sea (live check 25, A). It goes: the sea shows through down to a broken edge a little above the
+    coping, with a dark outer pixel on the stone and a waterline on the water (no loose stones: out in open water
+    they read as stray specks). The basin's
+    collision box (0,140,34,180) already covers all of it, so nothing changes where anyone can walk."""
+    import numpy as np
+    a = np.array(sheet(SQUARE)).astype(float)
+    rng = random.Random(2530)
+    dark = np.array((18, 26, 24), float)
+    wl = np.array((20, 31, 33), float)
+    w, lo, hi = SQUARE_TL
+    depth, d = [], hi - 4
+    while len(depth) < w:                                       # broken blocks 3-7 px wide, each its own height
+        d = max(lo, min(hi, d + rng.choice((-6, -4, -3, 3, 4, 6))))
+        depth += [d + rng.choice((0, 0, 1))] * rng.randint(3, 7)
+    depth = depth[:w]
+    for x, d in enumerate(depth):
+        if x >= w - 2:
+            d = min(d, depth[w - 3] - 1)                       # meet the rail a step higher, no notch against it
+        a[:d, x, :] = 0
+        a[d, x, :3] = a[d, x, :3] * 0.45 + dark * 0.55         # the edge's outer pixel
+        a[d - 1, x, :3], a[d - 1, x, 3] = wl, 140              # meets the still water
+    for x in range(w - 1):                                      # a south face where the edge steps down
+        if depth[x + 1] > depth[x] + 1:
+            for y in range(depth[x] + 1, depth[x + 1]):
+                a[y, x, :3] = a[y, x, :3] * 0.6 + dark * 0.4
+    return {SQUARE: Image.fromarray(a.round().clip(0, 255).astype('uint8'), 'RGBA')}
+
+
 def steps_sky():
     """The door steps sheet's pale green sky either side of the Door takes the grey-green of the sky round it: each
     pale pixel's light is kept, its colour moved onto the surround's sky ramp (painted through the render factor)."""
@@ -1277,7 +1310,7 @@ def way_aboard():
 JOINS = {'basin_square': basin_square,'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls,
          'deck_break': deck_break, 'thick_bulkhead': thick_bulkhead, 'basin_edges': basin_edges,
          'orme_hull': orme_hull, 'drowned_channel': drowned_channel, 'water_lift': water_lift,
-         'steps_sky': steps_sky, 'steps_east': steps_east, 'run_horizon': run_horizon,
+         'steps_sky': steps_sky, 'steps_east': steps_east, 'square_tl': square_tl, 'run_horizon': run_horizon,
          'open_cut': open_cut, 'way_aboard': way_aboard}
 
 
