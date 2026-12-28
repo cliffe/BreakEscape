@@ -117,7 +117,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
     -> relic_ask
 + {pq_v_samira_wants != "" and not pq_v_samira_handed and pq_v_samira_ready} [I found your {relic_name()}. #kind:show]
     -> quest_give
-+ [{tc_mark_v_samira: About the free-rooms email|About something you found} #kind:show #needs:tc_mark_v_samira]
+* [{tc_mark_v_samira: About the free-rooms email|About something you found} #kind:show #needs:tc_mark_v_samira]
     -> mark_talk
 * {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Did the hotel email you anything before you came? #kind:ask]
     -> check_mail

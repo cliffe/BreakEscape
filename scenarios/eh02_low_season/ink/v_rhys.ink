@@ -114,7 +114,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
     -> relic_ask
 + {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready} [I found your {relic_name()}. #kind:show]
     -> quest_give
-+ [{tc_mark_v_rhys: About the photos of the locks|About something you found} #kind:show #needs:tc_mark_v_rhys]
+* [{tc_mark_v_rhys: About the photos of the locks|About something you found} #kind:show #needs:tc_mark_v_rhys]
     -> mark_talk
 * [What are you taking pictures of, out here? #kind:ask]
     -> job

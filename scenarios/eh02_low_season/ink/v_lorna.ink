@@ -113,14 +113,14 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 -> topics
 
 = topics
-+ {pq_v_lorna_beaten and not lorna_beaten_seen} [It's over, Lorna. #kind:accuse] -> after_beaten
-+ {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
-+ {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
+* {pq_v_lorna_beaten and not lorna_beaten_seen} [It's over, Lorna. #kind:accuse] -> after_beaten
+* {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
+* {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
 // Ask about, the relic slot, the story mark, her one guest choice, the exit.
 + {not lorna_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {not lorna_done() and pq_v_lorna_wants == "" and not pq_v_lorna_handed} [Anything I can find for you? #kind:help] -> relic_ask
 + {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and pq_v_lorna_ready} [I found your {relic_name()}. #kind:show] -> give
-+ {not lorna_done()} [About the cash water deliveries #kind:show #needs:tc_mark_v_lorna] -> mark_talk
+* {not lorna_done()} [{tc_mark_v_lorna: About the cash water deliveries|About something you found} #kind:show #needs:tc_mark_v_lorna] -> mark_talk
 * {not lorna_done()} [Who brings the bottled water? #kind:ask] -> water
 + [I'll let you get on. #kind:leave]
     ~ back = 2
