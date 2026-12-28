@@ -20,10 +20,8 @@ const WALKERS = [...SUSPECTS, 'ded_l_netmender', 'ded_l_steward', 'ded_l_secreta
 // (person, need) with only one source until slice 2 adds its objects.
 const PENDING = [
     ['ded_l_netmender', 'work'],
-    ['ded_l_wrona', 'fresh_air'],
-    ['ded_l_wrona', 'thirst'],
-    ['ded_l_menon', 'print'],
-    ['ded_l_oduya', 'fresh_air']
+    // One source on purpose: Menon's use of the library copier is what leaves the printout (onUse revealOutput).
+    ['ded_l_menon', 'print']
 ];
 
 const npcs = {};

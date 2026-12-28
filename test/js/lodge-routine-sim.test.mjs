@@ -84,3 +84,48 @@ test('the Net-mender goes back to his nets about every three minutes', () => {
         assert.ok(p.trips >= 5 && p.meanGapS <= NETMENDER_MEAN_GAP_MAX_S, `${seed} Net-mender trips ${p.trips} gap ${p.meanGapS}`);
     }
 });
+
+// Slice 2A: the three shared PCs. Each sees two or more different suspects for social media in every seed's
+// 20 minutes, and every suspect signs in at one within 6 minutes of room wake (a phone use does not count).
+const SHARED_PCS = ['lodge_portal_pc', 'lodge_bar_pc', 'lodge_catalogue_pc'];
+const SIGN_IN_MAX_S = 360;
+const TICKS_PER_S = 4;   // the sim log's t counts quarter seconds
+
+test('each shared PC gets two or more regular users, and every suspect signs in within 6 minutes', () => {
+    for (const { seed, r } of runs) {
+        const uses = r.log.filter((e) => e.ev === 'job_start' && e.need === 'social_media' && SUSPECTS.includes(e.npc) && SHARED_PCS.includes(e.target));
+        for (const pc of SHARED_PCS) {
+            const users = new Set(uses.filter((e) => e.target === pc).map((e) => e.npc));
+            assert.ok(users.size >= 2, `${seed} ${pc}: ${users.size} user(s)`);
+        }
+        for (const id of SUSPECTS) {
+            const first = uses.find((e) => e.npc === id);
+            assert.ok(first && first.t / TICKS_PER_S <= SIGN_IN_MAX_S, `${seed} ${id} first PC use ${first ? first.t / TICKS_PER_S : 'none'} s`);
+        }
+    }
+});
+
+// The deal never touches anyone's routine: the needs data and the PCs' affordances are the same in renders under
+// other seeds (eh_lodge_routine_neutral_test.rb checks the server's own deal). No dealt value is printed.
+test('the suspects\' routine data and the shared PCs are the same in every render', async () => {
+    const { spawnSync } = await import('node:child_process');
+    const { readFileSync } = await import('node:fs');
+    const { plainRubyEnv } = await import('./helpers/plain-ruby-env.mjs');
+    const FIELDS = ['needs', 'needsRooms', 'needsKnownRooms', 'needsHome', 'needsMinHomeS', 'phone', 'socialUse', 'awayTiming', 'position', 'onUse'];
+    const pick = (data) => {
+        const out = {};
+        for (const room of Object.values(data.rooms)) {
+            for (const n of room.npcs || []) if (SUSPECTS.includes(n.id)) out[n.id] = JSON.stringify(FIELDS.map((f) => n[f]));
+            for (const o of room.objects || []) if (SHARED_PCS.includes(o.id)) out[o.id] = JSON.stringify([o.affordance, o.position]);
+        }
+        return out;
+    };
+    const base = pick(sc);
+    for (const seed of [2, 3, 5, 8]) {
+        const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', `srand(${seed}); puts ERB.new(STDIN.read).result(binding)`],
+            { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 64 * 1024 * 1024 });
+        assert.equal(r.status, 0, 'renders');
+        const other = pick(JSON.parse(r.stdout));
+        for (const id of Object.keys(base)) assert.ok(base[id] === other[id], `render ${seed}: ${id}'s routine data differs`);
+    }
+});
