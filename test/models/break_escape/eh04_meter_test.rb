@@ -76,13 +76,13 @@ module BreakEscape
       grades['fed'] = 99 # past the altar's limit: no cap on the counts
       assert_equal %w[best fed full middle], grades.keys.sort
       grades.each do |grade, max|
-        [0, 1, 2, 3].product([0, 1, 2], [0, 1, 2, 3, 4, 5], [false, true]).each do |wronged, standing, altar, full|
+        [0, 1, 2, 3].product([0, 1, 2], [0, 1, 2, 3, 4, 5], [false, true], [false, true]).each do |wronged, standing, altar, full, none|
           # the three counts are the mistakes (capped), so their sum never passes the grade's limit
           next if wronged + standing + altar > max
 
-          g = { 'rlyeh_grade' => grade, 'r_wronged_n' => wronged, 'r_standing_n' => standing, 'r_altar_n' => altar, 's_door_full' => full }
+          g = { 'rlyeh_grade' => grade, 'r_wronged_n' => wronged, 'r_standing_n' => standing, 'r_altar_n' => altar, 's_door_full' => full, 'r_none_stopped' => none }
           shown = card_lines.count { |l| holds?(l['condition'], g) }
-          assert_operator shown, :<=, 5, "grade #{grade} #{wronged}/#{standing}/#{altar} full=#{full}"
+          assert_operator shown, :<=, 5, "grade #{grade} #{wronged}/#{standing}/#{altar} full=#{full} none=#{none}"
         end
       end
     end
