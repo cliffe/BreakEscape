@@ -398,5 +398,11 @@ module BreakEscape
       assert_equal orders_before, game.log_rows_for_client('crew_orders')[:rows]
       assert door_logs.any? { |id| game.log_rows_for_client(id)[:rows].size > counts[id] }, 'no door log gained a row'
     end
+
+    # The page syncs only declared globals into a talk, so an undeclared one never reaches the ink.
+    test 'every suspect has the quest and clue-talk globals declared' do
+      missing = SUSPECTS.flat_map { |s| ["pq_#{s}_wants", "tc_open_#{s}", "tc_mark_#{s}"] } - data['globalVariables'].keys
+      assert_empty missing, "not declared: #{missing.join(', ')}"
+    end
   end
 end
