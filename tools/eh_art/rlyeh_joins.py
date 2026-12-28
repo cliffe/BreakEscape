@@ -22,6 +22,7 @@ BRIG = f'{ART}/eh04/rooms/room_eh04_brig.png'
 ENGINE = f'{ART}/eh04g/room_eh04g_engine.png'
 STEPS = f'{ART}/eh04e/rooms/room_eh04g_door_steps.png'
 SQUARE = f'{ART}/eh04j/room_eh04j_square.png'
+RUN = f'{ART}/eh04k/room_eh04k_run_deck.png'
 
 
 OVERLAP = 64    # a south room is drawn over the bottom 64 px of the room above, so that room shows down to here
@@ -296,8 +297,28 @@ def ship_walls():
     return out
 
 
+def deck_break():
+    """The run deck ends at a break in the deck: the yellow line closes across it, then a drain gutter and grating."""
+    run = sheet(RUN)
+    seam = run.height - OVERLAP
+    d = ImageDraw.Draw(run)
+    x0, x1 = 67, 445                                        # between the two side lines
+    d.rectangle([x0, seam - 17, x1, seam - 15], fill=run.getpixel((68, seam - 40)))
+    d.rectangle([66, seam - 9, 446, seam - 1], fill=(30, 35, 36, 255))       # gutter
+    for x in range(x0 + 2, x1 - 2, 6):
+        d.line([(x, seam - 7), (x, seam - 3)], fill=(92, 100, 98, 255))       # grating bars
+    d.line([(66, seam - 10), (446, seam - 10)], fill=(130, 138, 134, 255))    # lit edge of the deck plate
+    rng = random.Random(909)
+    for _ in range(9):                                      # rust where the gutter drains
+        x = rng.randrange(x0, x1 - 6)
+        d.line([(x, seam - 10), (x + rng.randrange(2, 6), seam - 10)], fill=(98, 62, 44, 255))
+        d.point((x + 1, seam - 11), fill=(98, 62, 44, 255))
+    return {RUN: run}
+
+
 # (name, function); a later join paints on top of what earlier ones left
-JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls}
+JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls,
+         'deck_break': deck_break}
 
 
 # The doorless doorways (eh_gap*) are opaque crops of the owner room's sheet, drawn over it: cut them again from the
