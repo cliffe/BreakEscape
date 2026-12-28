@@ -16,55 +16,55 @@
     },
     {
       "id": "door_room_15",
-      "label": "15<br/>Key lock",
+      "label": "15 (Samira Haddad)<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "room_15",
-      "label": "15",
+      "label": "15 (Samira Haddad)",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_room_16",
-      "label": "16<br/>Key lock",
+      "label": "16 (Rhys Morgan)<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "room_16",
-      "label": "16",
+      "label": "16 (Rhys Morgan)",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_room_17",
-      "label": "17<br/>Key lock",
+      "label": "17 (Grace Adeyemi)<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "room_17",
-      "label": "17",
+      "label": "17 (Grace Adeyemi)",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_room_18",
-      "label": "18<br/>Key lock",
+      "label": "18 (Colin Thwaite)<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "room_18",
-      "label": "18",
+      "label": "18 (Colin Thwaite)",
       "kind": "room",
       "optional": false
     },
     {
       "id": "door_promenade",
-      "label": "Promenade<br/>Password lock",
+      "label": "Promenade<br/>Lock",
       "kind": "lock",
       "optional": false
     },
@@ -165,15 +165,21 @@
       "optional": false
     },
     {
-      "id": "signin_v_samira",
-      "label": "Samira Haddad sign-in<br/>(samira)",
-      "kind": "key",
+      "id": "grant_samira_mail_log",
+      "label": "Keylogger capture<br/>(granted)",
+      "kind": "item",
       "optional": false
     },
     {
       "id": "lounge",
       "label": "Guest Lounge",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_v_samira",
+      "label": "Samira Haddad sign-in<br/>(samira)",
+      "kind": "key",
       "optional": false
     },
     {
@@ -460,6 +466,11 @@
       "from": "laundry",
       "to": "lock_lorna_locker",
       "soft": false
+    },
+    {
+      "from": "lounge",
+      "to": "grant_samira_mail_log",
+      "soft": true
     },
     {
       "from": "lounge",
