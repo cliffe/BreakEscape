@@ -1045,7 +1045,7 @@ v_objs = {
       "objects": <%= v_objs['back_office'].to_json %>
     },
     "lounge": {
-      "type": "room_uni_staff", "door_sign": "Guest Lounge", "lighting": <%= v_lit_doors.call('lantern_lounge_w', 'lantern_lounge_e') %>,
+      "type": "room_eh02_lounge", "door_sign": "Guest Lounge", "lighting": <%= v_lit_doors.call('lantern_lounge_w', 'lantern_lounge_e') %>,
       "connections": { "east": "lobby", "west": "kitchen" },
       "npcs": [
         <%= v_guest.call('samira', 'Samira Haddad', 'samira_haddad', 4, 4, v_rewards['samira']) %>,
