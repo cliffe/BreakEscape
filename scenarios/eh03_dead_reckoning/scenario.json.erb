@@ -9,8 +9,11 @@ v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
 v_word = -> { v_words.pop + v_digits.call(2) }
 v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
 
-# Ship login: engine_pc, autopilot_pc, mess_pc, satlink_terminal (5.1). Given by the captain, printed on both card sleeves.
+# Ship login: engine_pc and autopilot_pc only (clue slice 2). Given by the captain, printed on both card sleeves.
 v_ship_login    = v_word.call
+# Clue slice 2: the sat-link has its own word on the shared crew account, and the mess PC takes Beatrix's own sign-in.
+v_satlink_login = v_word.call
+v_beatrix_login = v_word.call
 # scanner_pc: the desk sticker and the captain's comms sheet.
 v_scanner_login = v_word.call
 # dev_phone PIN: his certificate date, day and month (DDMM), on the crew list in the key cabinet.
@@ -73,7 +76,7 @@ v_crew = lambda do |s, name, sprite, x, y|
       "behavior": #{v_fight} }
   J
 end
-v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_ship_login}"
+v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
 %>
 {
   "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is changing the course. Five people could be doing it, and at least one of them is a cultist who answers to something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold pendant. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. When you are done, sign off the night's log on the bridge.",
