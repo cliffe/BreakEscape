@@ -70,6 +70,7 @@ import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
 import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc, ownSeatPick, farSeatUnderTap } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { standerYieldsToBody } from '../systems/tap-pick.js';  // A tap on a body beside a standing person is the body's
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -3177,8 +3178,11 @@ export async function create() {
             // tap slop as the menu, so a small item need not be hit exactly.
             if (nearbyInteractables.length === 1) {
                 const one = nearbyInteractables[0];
-                (one.onTap || one.onSelect)();
-                return;
+                // Unless it is a person standing beside a body that was tapped: on to the body branch
+                if (!(one.kind === 'npc' && tapYieldsToBody(one.sprite, worldX, worldY, tapAlphaAt(this)))) {
+                    (one.onTap || one.onSelect)();
+                    return;
+                }
             }
         }
 
@@ -3191,7 +3195,7 @@ export async function create() {
         if (onlyHit) {
             npcAtPosition = onlyHit._isNPC ? onlyHit : null;
         } else {
-            npcAtPosition = npcsUnderTap.find(n => !passedOver(n)) ?? null;
+            npcAtPosition = npcsUnderTap.find(n => !passedOver(n) && !tapYieldsToBody(n, worldX, worldY, tapAlphaAt(this))) ?? null;
             if (npcAtPosition && objectUnderTap() && npcGivesWay(window.player, npcAtPosition, tapObjectIds)) {
                 npcAtPosition = null;
             }
@@ -3858,6 +3862,16 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
     });
 
     return candidates;
+}
+
+// Someone standing beside a body, not tapped on their own figure: the tap is the body's (tap-pick.js)
+function tapYieldsToBody(npc, x, y, alphaAt) {
+    return standerYieldsToBody(npc, {
+        bodyOnPixels: () => !!downedUnderTap(s => opaqueAt(s, x, y, alphaAt, { unreadable: false })),
+        npcOnFigure: (n) => opaqueNear(n, x, y, alphaAt),
+        hostile: (n) => !!(n.npcId && window.npcHostileSystem?.isNPCHostile?.(n.npcId)),
+        doorUnderTap: () => !!findDoorAtPosition(x, y)
+    });
 }
 
 // The knocked-out person whose figure the tap is on, if any
@@ -4844,8 +4858,9 @@ function openCoverArrivalMenu(cover, obj) {
         showTapMenu(nearbyInteractables, arrivalPointer(cover), { fight: roomHasActiveHostile(), scene: arrivalScene });
         return;
     }
-    if (nearbyInteractables.length === 1) {
-        nearbyInteractables[0].onSelect();
+    const only = nearbyInteractables.length === 1 ? nearbyInteractables[0] : null;
+    if (only && !(only.kind === 'npc' && tapYieldsToBody(only.sprite, tapX, tapY, alphaAt))) {
+        only.onSelect();
         return;
     }
     useObjectInReach(obj);
