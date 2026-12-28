@@ -1,0 +1,59 @@
+{
+  "scenario_brief": "Go through the side door between the operations office and the control room. The wall top runs unbroken over the doorway. A dropped memo lies on the control room floor. A mug beside you can be picked up and dropped.",
+  "startRoom": "ops_office",
+  "sideWallDoorway": "through",
+  "rooms": {
+    "ops_office": {
+      "type": "room_aes_ops",
+      "connections": { "east": "control_room" },
+      "npcs": [
+        {
+          "id": "ops_engineer",
+          "displayName": "Duty Engineer",
+          "npcType": "person",
+          "position": { "x": 6, "y": 4 },
+          "spriteSheet": "male_nerd"
+        }
+      ],
+      "objects": [
+        {
+          "id": "test_mug",
+          "type": "test_mug",
+          "name": "Test mug",
+          "sprite": "office-misc-cup2",
+          "takeable": true,
+          "droppable": true,
+          "position": { "x": 4, "y": 4 },
+          "observations": "A mug to pick up and drop again."
+        }
+      ]
+    },
+    "control_room": {
+      "type": "room_aes_control",
+      "connections": { "west": "ops_office" },
+      "doorStyle": "sd2_grey",
+      "npcs": [
+        {
+          "id": "control_operator",
+          "displayName": "Control Operator",
+          "npcType": "person",
+          "position": { "x": 5, "y": 3 },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png"
+        }
+      ],
+      "objects": [
+        {
+          "id": "dropped_memo",
+          "type": "notes",
+          "name": "Dropped memo",
+          "takeable": true,
+          "readable": true,
+          "position": { "x": 3, "y": 4 },
+          "observations": "A memo someone dropped on the floor.",
+          "text": "Night shift: the spare badge is back in the drawer."
+        }
+      ]
+    }
+  }
+}

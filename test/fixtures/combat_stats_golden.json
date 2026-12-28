@@ -8508,6 +8508,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_pinned_door": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_play_companion": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -9754,6 +9759,14 @@
    "hostile": {},
    "defaultNpcs": [
     "opener"
+   ]
+  },
+  "test_side_wall_shared": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "control_operator",
+    "ops_engineer"
    ]
   },
   "test_sight_grace": {
