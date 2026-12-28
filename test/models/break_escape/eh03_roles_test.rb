@@ -255,7 +255,8 @@ module BreakEscape
       assert_equal false, close['once']
       assert_includes close['condition'], 's_call_answered'
       assert_equal [{ 'type' => 'set_global', 'key' => 's_fight_hold', 'value' => false }], close['actions']
-      loads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' }
+      # The foredeck call's reload rings (CS19A) are game_loaded rows too; they open a call and never touch the hold.
+      loads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && !m.key?('conversationMode') }
       assert_equal 2, loads.size
       assert_equal [%w[s_call_answered], %w[s_briefing_done]],
                    loads.map { |m| m['condition'].scan(/s_call_answered|s_briefing_done/) }
