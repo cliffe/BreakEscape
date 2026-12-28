@@ -124,7 +124,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 ~ hx_calls_n += 1
 { hx_calls_n:
 - 1: What people tell you proves nothing, even about themselves. Count only what you've found, then check it against the casebook's three rules.
-- else: Punch only when one rule is met in full: the gold, the bells, or three signs. Leave the rest alone.
+- else: To accuse someone, punch them. You'll be asked first. Do it only when one rule is met in full: the gold, the bells, or three signs.
 }
 -> hub
 
