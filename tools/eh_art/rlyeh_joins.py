@@ -994,10 +994,21 @@ def run_horizon():
     x, cur = 0, 0
     while x < w:
         run = rng.randint(4, 16)
-        cur = min(12, max(-12, cur + rng.choice((-6, -4, -2, 0, 2, 4, 6))))
+        cur = min(6, max(-6, cur + rng.choice((-3, -2, -1, 0, 1, 2, 3))))
         jit[x:x + run] = cur
         x += run
-    wy = -256 + yy + jit[None, :]
+    # Live check 25 (bow.png): one column offset for all rows read as upright stripes (tower reflections) through the
+    # mist. Each band of 2-4 rows reads the runs from its own place along them, so the steps between runs never line
+    # up from row to row: short level wave marks.
+    shift = np.zeros(h, int)
+    y, s = 0, 0
+    while y < h:
+        band = rng.randint(2, 4)
+        s = rng.randrange(w)
+        shift[y:y + band] = s
+        y += band
+    jit2 = jit[(np.arange(w)[None, :] + shift[:, None]) % w]
+    wy = -256 + yy + jit2
     lift, sky_lv, m = rs.horizon(wy)
     lv = np.clip(lift * (1 - m) + sky_lv * m, 0, len(rs.SEA) - 1.001)
     lo = np.floor(lv).astype(int)
