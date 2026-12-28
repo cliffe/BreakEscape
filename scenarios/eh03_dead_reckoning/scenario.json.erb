@@ -221,6 +221,8 @@ v_gifts = {
     "rite_call": 0,
     "pq_finale": false,
     "s_on_foredeck": false,
+    "s_fore_seen": false,
+    "s_fore_called": false,
     "s_cap_forward": false,
     "s_beatrix_forward": false,
     "s_dev_forward": false,
@@ -1196,6 +1198,7 @@ v_sprite = { 'dev' => 'dev_raman', 'joan' => 'joan_kettering', 'conor' => 'conor
 v_b_gone = %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === true" }
 v_fore = [1, 2].map do |n|
   cond = "globalVars.ship_grade !== '' && globalVars.ship_grade !== 'best'" # best: nothing came up
+  cond += " && globalVars.ship_grade !== 'middle'" if n == 2 # middle: one thing came up, as the closing card says
   patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
                                      'waypoints' => [{ 'x' => 11.5, 'y' => 10.5, 'dwellTime' => 1500 }, { 'x' => 11.5, 'y' => 5.5, 'dwellTime' => 6000 }] } } : {}
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
@@ -1205,9 +1208,14 @@ v_fore = [1, 2].map do |n|
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:ship_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
-# pq_<s>_helped is a hand-in to a cultist only (deduction_quests.rb): those stand out at the bow with their won speech.
+# Every cultist still free stands out at the bow with their won speech (CS19A): ship_lost_ids is wronged + standing + altar
+# (deduction_accusation.rb), so in it and not wronged is a cultist nobody put down, a keepsake hand-in (pq_<s>_helped) included.
+# Beatrix keeps the hand-in gate here: beatrix_bow_twist shows a free Beatrix who was never handed anything.
+v_bow_cond = lambda do |s|
+  s == 'beatrix' ? 'globalVars.pq_beatrix_helped === true' : "globalVars.ship_lost_ids.includes('#{s}') && globalVars.pq_#{s}_wronged !== true"
+end
 v_fore += v_s.each_with_index.map do |s, i|
-  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 14.0, 5.0 + 1.5 * i, "globalVars.pq_#{s}_helped === true", "s_#{s}_forward")
+  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 14.0, 5.0 + 1.5 * i, v_bow_cond.call(s), "s_#{s}_forward")
        .merge('itemsHeld' => v_gifts[s]) # the shared ink names the gift; same id and gate as indoors
 end
 # A1: an innocent the player helped (handed in, never revealed) stands back by the door, away from the bow, with a thank-you.
@@ -1226,6 +1234,22 @@ v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.ca
 # One row per way Beatrix can be away from the bow (mapping conditions take && only).
 v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call("#{c} && globalVars.ship_grade !== 'best'") }
 v_fore << v_cap
+# CS19A: each cultist at the bow says one line as the player comes out, in crew order, so the player sees who is there.
+# Appended after the show row (index drift). applyOnShow: s_fore_seen is set only once a line has been seen, and it rings
+# the handler (handler mappings). onceOnly is saved, so a reload never plays a line twice.
+v_fore_lines = { 'dev' => "I steered her right over it, like I promised. It'll know who brought her.",
+                 'joan' => "I kept the engines turning for it all night. It'll be glad of me.",
+                 'conor' => "Nobody got a warning out on my radio. It'll remember that.",
+                 'luis' => "I kept the crew fed and quiet all night, the way it wanted.",
+                 'beatrix' => "There it is, dear. I said it would come up for us." }
+v_fore.each do |n|
+  s = n['id'][/\A(\w+?)_bow(?:_twist)?\z/, 1]
+  next unless v_fore_lines.key?(s)
+
+  n['eventMappings'] << { 'eventPattern' => 'room_entered:foredeck', 'condition' => n['eventMappings'][0]['condition'], 'onceOnly' => true,
+                          'barkDelay' => 1500 + 3000 * v_s.index(s), 'bark' => v_fore_lines[s], 'applyOnShow' => true,
+                          'setGlobal' => { 's_fore_seen' => true } }
+end
 %>
       "npcs": <%= JSON.pretty_generate(v_fore) %>,
       "objects": []

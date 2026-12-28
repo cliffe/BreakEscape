@@ -308,7 +308,7 @@ Dev Raman: Too late. I've laid her course to the spot, and she's holding it.
 Dev Raman: I wanted to be on the bridge when it wakes. Now I'll feel it from in here.
 ->->
 
-// For the foredeck at a loss, only if the player helped him (C4 places him). W1 first, W2 on a later talk.
+// For the foredeck at a loss, when he is a cultist still free (CS19A), keepsake or not (C4 places him). W1 first, W2 on a later talk.
 === won_speech ===
 ~ back = 0
 { dev_won_seen:
