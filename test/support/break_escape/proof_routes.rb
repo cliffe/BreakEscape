@@ -12,16 +12,17 @@ module BreakEscape
   #
   # Gates: rooms from the start room through connections; a room or object lock opens with a key item that names it
   # (opens_lock, key_id or id), a pick for a pickable key lock, a code lock with a reachable codeFoundIn note, a login
-  # lock with a reachable Wi-Fi box on its network (and its codeFoundIn note seen, when it names one). Keys and tools
+  # lock either at its keyboard (its codeFoundIn note seen) or from the player's laptop (a reachable Wi-Fi box on its
+  # network and a weakness on the machine). A login with neither never opens. Keys and tools
   # come from rooms, open containers and the itemsHeld of NPCs who are not suspects (an NPC's help). Player kits are
   # not counted: every role must manage.
   #
-  # Closures, one at a time: each locked door, each key item, each object lock, each NPC's help, each suspect's
+  # Closures, one at a time: each locked door, each key item, each object lock, each machine's weakness
+  # used up (two wrong techniques shut it, the keyboard still works), each NPC's help, each suspect's
   # break-in spent on the wrong topic, each reader. Every closure also runs with the location pick spent elsewhere.
   #
   # The model plays as a careful, unlucky player (AX6, STRICT): a suspect's itemsHeld come only through their errand,
-  # which may mean handing a relic to a cultist, so they never count (:suspect_gifts); a login lock's codeFoundIn
-  # note must be seen (:login_note); print powder never opens a code lock by itself, since a guess can lock it out
+  # which may mean handing a relic to a cultist, so they never count (:suspect_gifts); print powder never opens a code lock by itself, since a guess can lock it out
   # (:no_dust); innocents are checked under every closure, not only with nothing shut (:innocents_all). Pass a smaller
   # set to measure one alone. STRICTER adds :breakin_spent (every closure also runs with the break-ins spent early for
   # no gain), so it means two losses at once: a break-in spent early AND something else shut. eh02 is NOT held to it.
@@ -29,8 +30,7 @@ module BreakEscape
   # break-in leaves none (AX6: 227 of 240 deals fail for the guilty and 240 of 240 for the innocents; reported, not in
   # the suite). A break-in spent early with nothing else shut is covered by the suite: it is one of the closures.
   #
-  # For the ship and R'lyeh: suspect ids must equal the suspects' NPC ids (a suspect's itemsHeld are found by NPC id),
-  # and a login lock with no codeFoundIn opens on a reachable Wi-Fi box alone.
+  # For the ship and R'lyeh: suspect ids must equal the suspects' NPC ids (a suspect's itemsHeld are found by NPC id).
   #
   # Failure lines name a seed, a closure number and kind, a suspect slot and a route count: never a name, clue, role,
   # code or cultist count.
@@ -43,7 +43,7 @@ module BreakEscape
     NONE = Closure.new('none', nil)
     PICK_TOOLS = %w[lockpick].freeze
     DUST_TOOLS = %w[fingerprint_kit].freeze
-    STRICT = %i[suspect_gifts login_note no_dust innocents_all].freeze
+    STRICT = %i[suspect_gifts no_dust innocents_all].freeze
     STRICTER = (STRICT + %i[breakin_spent]).freeze
 
     module_function
@@ -92,6 +92,7 @@ module BreakEscape
         o = t['obj']
         list << Closure.new('key', o['id']) if o['type'] == 'key' && o['id']
         list << Closure.new('box or device lock', o['id']) if o['locked'] == true || o['lockType'] == 'login'
+        list << Closure.new('laptop trick used up', o['id']) if o['lockType'] == 'login' && weakness?(o)
       end
       data['rooms'].each_value do |room|
         Array(room['npcs']).each { |n| list << Closure.new('help', n['id']) if Array(n['itemsHeld']).any? }
@@ -119,7 +120,7 @@ module BreakEscape
         types = Set.new(held.map { |t| t['obj']['type'] })
         ctx = { keys: keys, pick: PICK_TOOLS.any? { |x| types.include?(x) },
                 dust: !strict.include?(:no_dust) && DUST_TOOLS.any? { |x| types.include?(x) },
-                login_note: strict.include?(:login_note),
+                shut_trick: (closure.id if closure.kind == 'laptop trick used up'),
                 seen: seen, aps: all.select { |t| seen.include?(t['obj']['id']) && t['obj']['wifiAp'] == true }
                                     .map { |t| t['obj']['network'] } }
         data['rooms'].each do |rid, room|
@@ -164,8 +165,17 @@ module BreakEscape
       when 'pin', 'password'
         Array(h['codeFoundIn']).any? { |n| ctx[:seen].include?(n) } || (h['dustable'] == true && ctx[:dust])
       when 'login'
-        ctx[:aps].include?(h['network']) &&
-          (!ctx[:login_note] || h['codeFoundIn'].nil? || Array(h['codeFoundIn']).any? { |n| ctx[:seen].include?(n) })
+        Array(h['codeFoundIn']).any? { |n| ctx[:seen].include?(n) } ||
+          (ctx[:aps].include?(h['network']) && weakness?(h) && ctx[:shut_trick] != h['id'])
+      else false
+      end
+    end
+
+    # Whether a machine has any weakness a laptop technique can use, wherever its services list it.
+    def weakness?(node)
+      case node
+      when Hash then Array(node['weaknesses']).any? || node.any? { |k, v| k != 'contents' && weakness?(v) }
+      when Array then node.any? { |v| weakness?(v) }
       else false
       end
     end
