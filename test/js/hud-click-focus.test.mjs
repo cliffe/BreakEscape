@@ -118,7 +118,7 @@ test('a left press on the objectives toggle does not take focus; the click still
 });
 
 test('other HUD roots are covered; a press on its child icon counts too', () => {
-    const roots = ['doom-bar', 'hud-menu-button', 'inventory-more'];
+    const roots = ['doom-bar', 'hud-menu-button', 'bag-panel', 'bag-toast'];
     for (const id of roots) {
         const el = document.createElement(id === 'hud-menu-button' ? 'div' : 'button');
         el.id = id;

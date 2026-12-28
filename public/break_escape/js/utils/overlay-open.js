@@ -69,3 +69,38 @@ export function openPhoneThread(win = (typeof window !== 'undefined' ? window : 
     }
     return { npcId: m.currentNPCId, keys };
 }
+
+// Dialogs and screens drawn as plain DOM that cover the game
+const OVER_GAME_SELECTOR = '[aria-modal="true"], .game-confirm-overlay, #game-menu-overlay.visible, '
+    + '#player-preferences-modal, .ending-check-overlay, .success-screen-overlay, .rite-overlay, '
+    + '.tutorial-prompt-overlay, #game-over-screen, #scenario-end-screen';
+
+function drawn(el, win) {
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+        if (n.hidden || n.style.display === 'none' || n.style.visibility === 'hidden') return false;
+        if (n.id === 'game-menu-overlay' && !n.classList.contains('visible')) return false;
+        const cs = win.getComputedStyle?.(n);
+        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+    }
+    return true;
+}
+
+/**
+ * True while anything is over the game, so the game's own shortcut keys must do nothing: a minigame
+ * (conversations, the briefing, locks, the map), a workstation popup, the game menu, a confirm or
+ * choice dialog, an item's menu, an end screen. `ignore` is the caller's own panel.
+ */
+export function somethingOverGame(win = (typeof window !== 'undefined' ? window : {}),
+    doc = (typeof document !== 'undefined' ? document : null), { ignore = null } = {}) {
+    if (fullScreenPanelOpen(win, doc)) return true;
+    if (win.missionBriefPending === true || win.riteScreenOpen === true || win.breakEscapeSessionOverlayShowing) return true;
+    if (win.gameMenu?.isOpen === true) return true;
+    try { if ((win.openModalCount?.() || 0) > 0) return true; } catch { /* none open */ }
+    try { if (win.gameConfirmOpen?.() === true) return true; } catch { /* closed */ }
+    try { if (win.isInteractionMenuOpen?.() === true) return true; } catch { /* closed */ }
+    for (const el of doc?.querySelectorAll?.(OVER_GAME_SELECTOR) || []) {
+        if (ignore && (el === ignore || ignore.contains(el))) continue;
+        if (drawn(el, win)) return true;
+    }
+    return false;
+}

@@ -5,8 +5,9 @@
  * under the HUD: the NPC's headshot, the clue's short title and "n/of clues from <NPC>" (the clues of that NPC the player
  * holds now, from the runtime's `clueCard`, over the public slot count). Under the count sits a row of 2px pips, one per
  * slot, filled up to the total. Several clues for one person that arrive while that person's card is still held merge
- * into it and fill its pips. After a short hold it shrinks and flies into the casebook button, which pulses; with no
- * casebook button it flies to the inventory. Under reduced motion it fades in place and the button still pulses.
+ * into it and fill its pips. After a short hold it shrinks and flies into the casebook's slot in the kit row, which
+ * pulses; with that slot not on screen it flies to the Bag button, else the inventory. Under reduced motion it fades in
+ * place and the target still pulses.
  * Several clues at once queue; each card waits for the one before. The queue holds while a minigame or chat is open
  * (the card starts on `minigame_ended`), and a card already held when a panel opens leaves at once. A notify lane too
  * short for the card (hud-lanes sets data-yielded) gets the clue's ordinary "Noted" toast instead. X sends the card away early.
@@ -23,7 +24,7 @@ export const FLIGHT_MS = 400;
 export const FADE_MS = 400;
 export const PULSE_MS = 240;
 export const STEP_PX = 2;
-const CASEBOOK_ID = 'hud-casebook-button';
+const BAG_BUTTON_ID = 'inventory-bag-button';
 const FALLBACK_ID = 'inventory-container';
 
 /** "1 clue from Ngozi Okoro", "3 clues from Ngozi Okoro"; with the public slot count: "2/4 clues from Ngozi Okoro". */
@@ -144,14 +145,34 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         return el;
     }
 
-    /** The visible casebook button, else the inventory container, else null. */
+    const hiddenEl = (t) => {
+        const cs = w.getComputedStyle ? w.getComputedStyle(t) : null;
+        return !!cs && (cs.display === 'none' || cs.visibility === 'hidden');
+    };
+
+    /** The held deduction casebook's tray slot, while it is on screen: not hidden, and not scrolled out of the strip. */
+    function casebookSlot() {
+        const el = (w.inventory?.items || []).find((it) => it?.scenarioData?.type === 'case-file'
+            && it.scenarioData.minigameData?.mode === 'deduction');
+        const slot = el?.parentElement;
+        if (!slot || !slot.isConnected || slot.classList.contains('tray-hidden') || hiddenEl(slot)) return null;
+        const r = slot.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) return null;
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (x < 0 || y < 0 || x > w.innerWidth || y > w.innerHeight) return null;
+        const strip = doc.getElementById(FALLBACK_ID);
+        const s = strip?.contains(slot) ? strip.getBoundingClientRect() : null;
+        return s && s.width > 0 && (x < s.left || x > s.right) ? null : slot;
+    }
+
+    /** The casebook's slot, else the Bag button, else the inventory container, else null. */
     function targetEl() {
-        for (const id of [CASEBOOK_ID, FALLBACK_ID]) {
+        const slot = casebookSlot();
+        if (slot) return slot;
+        for (const id of [BAG_BUTTON_ID, FALLBACK_ID]) {
             const t = doc.getElementById(id);
-            if (!t) continue;
-            const cs = w.getComputedStyle ? w.getComputedStyle(t) : null;
-            if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
-            return t;
+            if (t && !hiddenEl(t)) return t;
         }
         return null;
     }

@@ -328,6 +328,13 @@ export async function processGameActionTags(tags, ui, options = {}) {
         
         try {
             switch (action) {
+                // #heard:<id> -- a technique named in this line. The store ignores anything but a
+                // plain id, and the server only names ids its registry knows
+                case 'heard':
+                    window.heardTechniques?.add(param);
+                    result.success = !!param;
+                    break;
+
                 case 'unlock_door':
                     if (param) {
                         // unlockDoor is now async and calls server for validation

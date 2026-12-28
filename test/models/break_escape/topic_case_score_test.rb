@@ -637,6 +637,71 @@ module BreakEscape
       assert_nil aims(one).last['reason']
     end
 
+    # NG1: noneStoppedGrade changes the grade global only. The score, the won ending and rite_stopped read the grade the
+    # mistakes give.
+    def none_stopped_scenario(grade: 'grim', lost_if_none: false)
+      sc = scenario(cultists: 1)
+      acc = sc['social']['deduction']['accusation']
+      acc['grades'] = [{ 'id' => 'clean', 'max' => 0 }, { 'id' => 'rough', 'max' => 9 }, { 'id' => 'grim', 'max' => 10 }]
+      acc['noneStoppedGrade'] = grade if grade
+      acc['finaleGlobals'] = { 'tc_grade' => 'grade', 'tc_none' => 'none_stopped', 'tc_won' => 'rite_stopped' }
+      sc['social']['deduction']['topicClues']['score']['wonGrades'] = %w[clean rough]
+      sc['social']['deduction']['topicClues']['score']['lostIfNoneStopped'] = true if lost_if_none
+      sc['globalVariables'].merge!('tc_grade' => '', 'tc_none' => false, 'tc_won' => false)
+      sc
+    end
+
+    def none_stopped_run(sc, beat_one: false, flood: false)
+      Thread.current[:topic_case_score_render] = sc
+      game = create_game
+      beat(game, cultists(game).first) if beat_one
+      if flood
+        game.apply_doom_source!('flood', server: true)
+        assert_equal 'tide', game.do_deduction_go_below![:body][:trigger]
+      else
+        go_below(game)
+      end
+      finish(game)
+      [game.player_state['globalVariables'].slice('tc_grade', 'tc_none', 'tc_won'), score(game), game.send(:topic_case_won?)]
+    end
+
+    test 'noneStoppedGrade: nobody stopped changes the grade global and never the score or the won ending' do
+      [false, true].each do |lost_if_none|
+        with = none_stopped_run(none_stopped_scenario(lost_if_none: lost_if_none))
+        without = none_stopped_run(none_stopped_scenario(grade: nil, lost_if_none: lost_if_none))
+        assert_equal 'grim', with[0]['tc_grade']
+        assert_equal 'rough', without[0]['tc_grade']
+        assert_equal true, with[0]['tc_none']
+        assert_equal without[1..], with[1..], "lostIfNoneStopped #{lost_if_none}: the same score and ending"
+        assert_equal without[0]['tc_won'], with[0]['tc_won'], 'rite_stopped is unchanged'
+      end
+    end
+
+    test 'noneStoppedGrade: one stopped, nothing changes' do
+      with = none_stopped_run(none_stopped_scenario, beat_one: true)
+      without = none_stopped_run(none_stopped_scenario(grade: nil), beat_one: true)
+      assert_equal without, with
+      assert_equal({ 'tc_grade' => 'clean', 'tc_none' => false, 'tc_won' => true }, with[0])
+      assert_equal 100, with[1]
+    end
+
+    test 'noneStoppedGrade: a finale opened early by a full tide with nobody stopped takes it; the score stays' do
+      with = none_stopped_run(none_stopped_scenario, flood: true)
+      without = none_stopped_run(none_stopped_scenario(grade: nil), flood: true)
+      assert_equal 'grim', with[0]['tc_grade']
+      assert_equal true, with[0]['tc_none']
+      assert_equal without[1..], with[1..]
+    end
+
+    test 'noneStoppedGrade: nobody stopped with no mistakes still takes it' do
+      Thread.current[:topic_case_score_render] = none_stopped_scenario
+      game = create_game
+      assert_equal 'grim', game.send(:deduction_finale_grade, { 'fed' => false, 'mistakes' => 0 })
+      assert_equal 'fed', game.send(:deduction_finale_grade, { 'fed' => true, 'mistakes' => 0 })
+      Thread.current[:topic_case_score_render] = none_stopped_scenario(grade: nil)
+      assert_equal 'clean', create_game.send(:deduction_finale_grade, { 'fed' => false, 'mistakes' => 0 })
+    end
+
     test 'list: no score block, no list' do
       Thread.current[:topic_case_score_render] = scenario(score: false)
       game = create_game

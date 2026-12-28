@@ -18,7 +18,8 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
 const put = (rel, body) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), body); };
 const copy = (rel) => put(rel, readFileSync(join(src, rel), 'utf8'));
 ['minigames/container/laptop-notebook.js', 'minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
-    'utils/display-dashes.js', 'utils/escape-html.js', 'systems/laptop-badges.js', 'utils/scroll-cue.js'].forEach(copy);
+    'utils/display-dashes.js', 'utils/escape-html.js', 'systems/laptop-badges.js', 'utils/scroll-cue.js',
+    'minigames/network-view/ops-model.js'].forEach(copy);
 // What the picture helper imports, copied as found
 for (const rel of ['minigames/container/container-item-image.js']) {
     for (const m of readFileSync(join(src, rel), 'utf8').matchAll(/^import [^'"]*['"](\.[^'"]+)['"]/gm)) copy(join(dirname(rel), m[1]));
@@ -206,4 +207,113 @@ test('a new question raises the badge once, only with a laptop desktop held', as
 test('open() starts the scene', () => {
     assert.equal(nb.openNotebook(), true);
     assert.equal(MinigameFramework.started.type, 'laptop-notebook');
+});
+
+// Stage 3b: the branching Techniques page
+const row = (cls, extra = {}) => ({ name: cls, summary: `Does ${cls}.`, worksOn: { class: cls }, knackAt: 2, knack: false, machines: [], ...extra });
+const branches = (v) => v.all('.nb-branch-name');
+
+test('techniques branch by what they work on: machines by class, people apart', async () => {
+    const v = await open({ items: [card('a'), card('b'), card('c'), card('t')], techniques: {
+        a: row('weak_auth'), b: row('default_creds'), c: row('weak_auth'), t: row('talk') } });
+    assert.deepEqual(branches(v), ['On machines', 'With people']);
+    const machines = v.container.querySelector('.nb-branch-machines');
+    assert.deepEqual(Array.from(machines.querySelectorAll('.nb-class-name')).map((n) => n.textContent), ['Weak sign-in', 'Default login']);
+    assert.deepEqual(Array.from(machines.querySelectorAll('.nb-tech-name')).map((n) => n.textContent), ['weak_auth', 'weak_auth', 'default_creds']);
+    const people = v.container.querySelector('.nb-branch-people');
+    assert.deepEqual(Array.from(people.querySelectorAll('.nb-tech-name')).map((n) => n.textContent), ['talk']);
+    // What each does, said once: the card's line, never the branch's words again
+    assert.deepEqual(Array.from(people.querySelectorAll('.nb-tech-line')).map((n) => n.textContent), ['Does talk.']);
+    assert.equal(v.all('.nb-tree-note').length, 1);
+    assert.equal(v.all('.nb-tree-note')[0], nb.TREE_NOTE);
+});
+
+test('no empty branch: talk only, or machines only', async () => {
+    const talk = await open({ items: [card('t'), card('u')], techniques: { t: row('talk'), u: row('talk') } });
+    assert.deepEqual(branches(talk), ['With people']);
+    assert.equal(talk.container.querySelector('.nb-key'), null);
+    const mach = await open({ items: [card('a'), card('b')], techniques: { a: row('weak_auth'), b: row('unpatched') } });
+    assert.deepEqual(branches(mach), ['On machines']);
+    assert.ok(mach.container.querySelector('.nb-key'));
+});
+
+test('pips: one box per machine the knack needs, filled as worked; the star once the knack is had', async () => {
+    const v = await open({ items: [card('a'), card('b'), card('t')], techniques: {
+        a: row('weak_auth', { machines: [{ name: 'Secret box' }] }),
+        b: row('unpatched', { knack: true, machines: [{}, {}] }),
+        t: row('talk') } });
+    const [a, b] = Array.from(v.container.querySelectorAll('.nb-pips'));
+    assert.equal(a.querySelectorAll('.nb-pip').length, 2);
+    assert.equal(a.querySelectorAll('.nb-pip.on').length, 1);
+    assert.equal(a.querySelector('.nb-star'), null);
+    assert.equal(a.getAttribute('aria-label'), nb.progressText(row('weak_auth', { machines: [{}] })));
+    assert.equal(b.querySelectorAll('.nb-pip.on').length, 2);
+    assert.ok(b.querySelector('.nb-star'));
+    assert.equal(v.container.querySelector('.nb-branch-people .nb-pips'), null);
+    assert.ok(!v.container.textContent.includes('Secret box'));
+});
+
+test('one technique: a single branch with no fork and no lone class twig', async () => {
+    const v = await open({ items: [card('a')], techniques: { a: row('weak_auth') } });
+    const tree = v.container.querySelector('.nb-tree');
+    assert.ok(tree.classList.contains('nb-one-branch'));
+    assert.deepEqual(branches(v), ['On machines']);
+    assert.equal(v.container.querySelector('.nb-class-name'), null);
+    assert.deepEqual(v.all('.nb-tech-name'), ['weak_auth']);
+});
+
+test('tabs: Techniques first; Working it out only when a question is open', async () => {
+    const none = await open({ items: [card('a')], techniques: { a: row('weak_auth') } });
+    assert.equal(none.container.querySelector('.nb-tab'), null);
+    const v = await open({ items: [card('a')], techniques: { a: row('weak_auth') },
+        deductions: [{ id: 'q', prompt: 'p', options: [{ id: 'o', label: 'l' }] }] });
+    const tabs = Array.from(v.container.querySelectorAll('.nb-tab'));
+    assert.deepEqual(tabs.map((t) => t.textContent), ['Techniques', 'Working it out (1)']);
+    assert.equal(tabs[0].getAttribute('aria-selected'), 'true');
+    assert.equal(v.container.querySelector('.nb-work').hidden, true);
+    tabs[1].click();
+    assert.equal(v.container.querySelector('.nb-work').hidden, false);
+    assert.equal(v.container.querySelector('.nb-techniques').hidden, true);
+});
+
+test('opened from the HUD: Techniques page, no way back to the laptop armed', async () => {
+    window.pendingContainerReturn = null;
+    assert.equal(nb.openNotebook({ from: 'hud' }), true);
+    assert.equal(MinigameFramework.started.params.from, 'hud');
+    assert.equal(window.pendingContainerReturn, null);
+    assert.equal(nb.openNotebook(), true);
+    assert.equal(MinigameFramework.started.params.from, undefined);
+});
+
+test('heard-of techniques join their branch by name only, dim; the root and key count held cards', async () => {
+    const list = [{ key: 'h1', name: 'Heard one', worksOn: { class: 'talk' }, heard: true },
+        { key: 'h2', name: HOSTILE, worksOn: { class: 'weak_auth' }, heard: true }];
+    window.heardTechniques = { list: () => list };
+    const none = await open();
+    assert.deepEqual(none.all('.nb-empty'), []);
+    assert.deepEqual(none.all('.nb-root'), ['Techniques']);
+    assert.deepEqual(none.all('.nb-branch-name'), ['On machines', 'With people']);
+    assert.deepEqual(none.all('.nb-heard .nb-tech-line'), [nb.HEARD_TEXT, nb.HEARD_TEXT]);
+    assert.deepEqual(none.all('.nb-heard .nb-tech-name'), [HOSTILE, 'Heard one']);
+    assert.equal(none.container.querySelectorAll('img, .nb-pip, .nb-key').length, 0);
+    const some = await open({ items: [card('a')], techniques: { a: { name: 'Alpha', worksOn: { class: 'talk' } } } });
+    assert.deepEqual(some.all('.nb-root'), ['Your technique']);
+    assert.deepEqual(some.all('.nb-branch-people .nb-tech-name'), ['Alpha', 'Heard one']);
+    assert.equal(some.container.querySelectorAll('.nb-key').length, 0, 'a heard machine technique brings no key');
+    list.length = 0;
+    delete window.heardTechniques;
+});
+
+test('the key shows only what the page shows; dashed entries alone are headed "Techniques"', async () => {
+    const bare = await open({ items: [card('a')], techniques: { a: { name: 'a', worksOn: { class: 'weak_auth' } } } });
+    assert.equal(bare.container.querySelector('.nb-key'), null, 'no squares on the card, no key');
+    const part = await open({ items: [card('a')], techniques: { a: row('weak_auth') } });
+    assert.ok(part.container.querySelector('.nb-key .nb-pip'));
+    assert.ok(part.container.querySelector('.nb-key .nb-star'), 'the knack is explained before it is earned');
+    const had = await open({ items: [card('a')], techniques: { a: row('weak_auth', { knack: true }) } });
+    assert.ok(had.container.querySelector('.nb-key .nb-star'));
+    window.heardTechniques = { list: () => [{ key: 'h', name: 'Heard one', worksOn: { class: 'talk' }, heard: true }] };
+    const only = await open({ items: [] });
+    assert.deepEqual(only.all('.nb-root'), ['Techniques']);
+    delete window.heardTechniques;
 });

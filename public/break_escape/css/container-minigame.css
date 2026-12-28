@@ -1717,8 +1717,9 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
     color: #2b2418;
     background: none;
     border-style: solid;
-    border-width: 24px 24px 24px 60px;
-    border-image: url('../assets/mini-games/notepad.png') 12 12 12 30 fill / 24px 24px 24px 60px;
+    border-width: 24px 24px 32px 60px;
+    border-image: url('../assets/mini-games/notepad-slice.png') 12 12 16 30 fill / 24px 24px 32px 60px;
+    border-image-repeat: stretch round;
     image-rendering: pixelated;
     cursor: pointer;
 }
@@ -1788,8 +1789,8 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
         flex-basis: 280px;
         gap: 0;
         margin: 14px 16px 34px 0;
-        border-width: 12px 12px 12px 30px;
-        border-image-width: 12px 12px 12px 30px;
+        border-width: 12px 12px 16px 30px;
+        border-image-width: 12px 12px 16px 30px;
     }
     /* No room for the heading under the What's new strip; without the strip it stays */
     .desktop-background:has(> .laptop-news) .laptop-pad-title { display: none; }
@@ -1809,8 +1810,8 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
         flex: 0 0 auto;
         gap: 0;
         margin: auto 20px 40px 32px;
-        border-width: 12px 12px 12px 30px;
-        border-image-width: 12px 12px 12px 30px;
+        border-width: 12px 12px 16px 30px;
+        border-image-width: 12px 12px 16px 30px;
     }
     .laptop-pad-line { min-height: 32px; }
     .laptop-pad .laptop-pad-more { bottom: -38px; }

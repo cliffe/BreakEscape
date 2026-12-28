@@ -321,6 +321,13 @@ function laptopSlot(w) {
     return it ? (it.parentElement || it) : null;
 }
 
+/** The held deduction casebook's tray slot: the bag keeps it in the kit row (inventory-bag-model.js isCasebook). */
+function casebookSlot(w) {
+    const items = Array.isArray(w?.inventory?.items) ? w.inventory.items : [];
+    const it = items.find((el) => el?.scenarioData?.type === 'case-file' && el.scenarioData.minigameData?.mode === 'deduction');
+    return it ? (it.parentElement || it) : null;
+}
+
 function byQuery(w, sel) {
     const doc = w?.document || (typeof document !== 'undefined' ? document : null);
     return doc?.querySelector?.(sel) || null;
@@ -329,7 +336,8 @@ function byQuery(w, sel) {
 /** The element to highlight for a step now, or null. */
 export function targetFor(id, w = win()) {
     const o = openNow(w);
-    const casebookButton = () => (o.any ? null : byQuery(w, '#hud-casebook-button'));
+    // An older page's HUD button if one is there, else the casebook in the bag's kit row
+    const casebookButton = () => (o.any ? null : byQuery(w, '#hud-casebook-button') || casebookSlot(w));
     const laptopRoute = () => (o.laptop ? byQuery(w, '[data-laptop-app="osint-browser"]') : (o.any ? null : laptopSlot(w)));
     switch (id) {
         case 'open': return casebookButton();

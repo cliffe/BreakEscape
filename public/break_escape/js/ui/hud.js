@@ -439,20 +439,26 @@ export function createPlayerHUD(scene) {
     if (!window.__hudLanesDisabled && typeof window.MutationObserver === 'function') m.startHudLanes(document, window);
   }).catch(e => console.debug('[hud-lanes] not started:', e));
 
-  // The carried casebook's HUD button (and its "new" count). Dynamic, like hud-lanes, so no static import.
+  // The "new" count on the carried casebook's tray slot. Dynamic, like hud-lanes, so no static import.
   import('./casebook-button.js').then(m => {
     if (typeof document !== 'undefined' && !window.__casebookButtonDisabled) m.startCasebookButton(document, window);
   }).catch(e => console.debug('[casebook-button] not started:', e));
+
+  // The Techniques button: the held technique cards, from anywhere
+  import('./techniques-button.js').then(m => {
+    if (typeof document !== 'undefined' && !window.__techniquesButtonDisabled) m.startTechniquesButton(document, window);
+  }).catch(e => console.debug('[techniques-button] not started:', e));
 
   // A click on a HUD control leaves focus where it was, so Space still jumps (hud-pointer-focus.js)
   import('./hud-pointer-focus.js').then(m => {
     if (typeof document !== 'undefined') m.startHudPointerFocus(document);
   }).catch(e => console.debug('[hud-pointer-focus] not started:', e));
 
-  // The tray's "All items" panel, opened by the tray's "more" cue (tray-panel.js)
-  import('./tray-panel.js').then(m => {
-    if (typeof document !== 'undefined') m.startTrayPanel(document, window);
-  }).catch(e => console.debug('[tray-panel] not started:', e));
+
+  // The bag (inventory-bag.js): kit row, two pins, the Bag button and its panel, in every mission
+  import('./inventory-bag.js').then(m => {
+    if (typeof document !== 'undefined' && !window.__inventoryBagDisabled) m.startInventoryBag(document, window);
+  }).catch(e => console.debug('[inventory-bag] not started:', e));
 
   // The clue achievement popup (a deduction case with cluePopup: true). Dynamic, like the casebook button.
   import('./clue-popup.js').then(m => {
