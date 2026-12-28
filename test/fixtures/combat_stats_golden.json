@@ -6367,6 +6367,14 @@
     "usher"
    ]
   },
+  "test_chat_goodbye": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ines",
+    "sam"
+   ]
+  },
   "test_chat_skip_all": {
    "fightDifficulty": "story",
    "hostile": {},
