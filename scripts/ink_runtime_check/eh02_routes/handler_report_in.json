@@ -1,0 +1,18 @@
+{ "steps": [
+  {"note": "Report in (rule 12): offered while the case is open, the tag at the end of the Handler's line, the reply read after it"},
+  {"talk": "handler", "picks": ["report in"]},
+  {"tags": {"report_in:": 1}},
+  {"offered": ["report in"]},
+  {"note": "every cultist already public: the server writes pq_all_revealed, and he can be asked again"},
+  {"set": {"pq_all_revealed": true}},
+  {"talk": "handler", "picks": ["report in"]},
+  {"tags": {"report_in:": 2}},
+  {"note": "the final call is open: no more reporting in"},
+  {"set": {"case_call_open": true}},
+  {"talk": "handler"},
+  {"notOffered": ["report in"]},
+  {"note": "after the last bell it is gone too"},
+  {"set": {"case_call_open": false, "pq_last_bell": true}},
+  {"talk": "handler"},
+  {"notOffered": ["report in"]}
+] }
