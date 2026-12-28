@@ -230,25 +230,33 @@ module BreakEscape
       end
       walk.call(sc, '')
       assert_empty(hits.grep_v(allowed), 'location cells appear only as facts, object cells and onEarn keys')
-      # What a location find sets: the lesson notice, and two found-mail accounts (a mailbox, not a person's talk).
-      set = SUSPECTS.flat_map { |s| Array(sc.dig('social', 'deduction', 'onEarn', "tc_#{s}_location_0")) }.map { |a| a['key'] }.uniq
-      assert_empty set - %w[lodge_lesson_who lodge_lesson_what acct_lodge_menon acct_lodge_oduya]
-      %w[acct_lodge_menon acct_lodge_oduya].each do |g|
-        readers = []
-        walk2 = lambda do |o, path|
-          case o
-          when Hash then o.each { |k, v| walk2.call(v, "#{path}/#{k}") }
-          when Array then o.each_with_index { |v, i| walk2.call(v, "#{path}[#{i}]") }
-          when String then readers << path.gsub(/\[\d+\]/, '[]') if o == g
-          end
-        end
-        walk2.call(sc, '')
-        assert_operator readers.size, :>=, 2, "#{g}: set and read"
-        assert_empty(readers.reject { |r| r.match?(%r{\A/social/deduction/onEarn/tc_\w+\[\]/key\z}) || r.end_with?('/unlockedBy') },
-                     "#{g}: set by the find, read only as a mail account's unlock")
+      # What a location find sets: the lesson notice only, the same for every member.
+      SUSPECTS.each do |s|
+        set = Array(sc.dig('social', 'deduction', 'onEarn', "tc_#{s}_location_0")).map { |a| a['key'] }
+        assert_equal %w[lodge_lesson_what lodge_lesson_who], set.sort, s
       end
       inks.each do |name, ink|
         refute_match(/tc_held_\w*location|_location_0|acct_lodge_/, ink, "#{name}: reads no location")
+      end
+    end
+
+    # The objects from a room down to the one with this id, or nil.
+    def holder_chain(node, id)
+      case node
+      when Hash
+        return [node] if node['id'] == id
+
+        node.each_value do |v|
+          sub = holder_chain(v, id)
+          return node.key?('id') || node.key?('objects') ? [node, *sub] : sub if sub
+        end
+        nil
+      when Array
+        node.each do |v|
+          sub = holder_chain(v, id)
+          return sub if sub
+        end
+        nil
       end
     end
 
@@ -281,6 +289,31 @@ module BreakEscape
         assert find_object(breakin), "#{s}: a break-in object"
         refute_equal objs.first, breakin, "#{s}: two different routes"
         assert_equal cell, TopicClues.tile_for_pick(self.class.lodge_data, [], s, 'location'), "#{s}: the break-in reads Where"
+      end
+    end
+
+    test 'mailbox: reading the member\'s own note opens it, in every deal, with nothing asked of the location clue' do
+      { 'menon' => 'lodge_menon_messages', 'oduya' => 'lodge_oduya_draft' }.each do |who, note|
+        gate = "acct_lodge_#{who}"
+        SEEDS.each do |seed|
+          sc = self.class.deals[seed - 1] ? dealt_game(seed).scenario_data : next
+          chain = holder_chain(sc['rooms'], note)
+          assert chain, "#{note}: found"
+          assert_equal({ gate => true }, chain.last.dig('onRead', 'setVariable'), "#{note}: reading it opens the mailbox")
+          assert_equal true, chain.last['readable']
+          refute_match(/location/, chain[0..-2].map { |o| o.except('contents', 'objects', 'npcs', 'text') }.to_json, "#{note}: what holds it asks for no location")
+          break if seed >= 6
+        end
+        setters = []
+        walk = lambda do |o, path|
+          case o
+          when Hash then o.each { |k, v| k == gate && !path.end_with?('/globalVariables') ? setters << path : walk.call(v, "#{path}/#{k}") }
+          when Array then o.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+          when String then setters << path if o == gate && !path.end_with?('/unlockedBy')
+          end
+        end
+        walk.call(self.class.lodge_data, '')
+        assert_equal 1, setters.size, "#{gate}: only the note sets it"
       end
     end
 

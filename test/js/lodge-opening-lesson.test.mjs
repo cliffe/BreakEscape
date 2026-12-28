@@ -188,8 +188,7 @@ test('onEarn: every cell writes who (the casebook row name) and what (the column
         assert.deepEqual(list.filter((a) => a.key === 'lodge_lesson_what').map((a) => a.value), [SLOTS[slot]], cell);
         assert.ok(!list.some((a) => a.key === 'lodge_lesson_waiting'), cell);
     }
-    assert.ok(onEarn.tc_ded_l_menon_location_0.some((a) => a.key === 'acct_lodge_menon'), 'account grant kept');
-    assert.ok(onEarn.tc_ded_l_oduya_location_0.some((a) => a.key === 'acct_lodge_oduya'), 'account grant kept');
+    assert.ok(!Object.values(onEarn).flat().some((a) => /^acct_lodge_/.test(a.key)), 'no clue opens a mailbox: the note does');
     assert.doesNotMatch(ink, /~\s*lodge_lesson_(who|what)\s*=|set_global:lodge_lesson_(who|what)/, 'the ink never writes who/what');
     assert.ok(!('lodge_lesson_done' in sc.globalVariables) && !/lodge_lesson_done/.test(ink), 'the unread done flag is gone');
 });
