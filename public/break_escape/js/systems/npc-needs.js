@@ -2037,6 +2037,16 @@ export class NPCNeedsSystem {
         return [];
     }
 
+    /**
+     * Own rooms (gate.ownRoom): another guest's room, loaded because the player opened it, is never a
+     * candidate at all (no leashed note, no refusal that ends the search): a guest only considers the
+     * furniture of a room private to him.
+     */
+    _othersOwnRoom(s, o) {
+        if (!o?.roomId || typeof this.world.isOwnRoom !== 'function' || !this.world.isOwnRoom(o.roomId)) return false;
+        return this._roomForbidden(s, o.roomId);
+    }
+
     /** Room rules for any object; `private` only for a use (deliveries ignore it, OQ26). */
     _permitted(s, o, use) {
         if (this._roomForbidden(s, o.roomId)) return false;
@@ -2492,7 +2502,7 @@ export class NPCNeedsSystem {
         // hidden object (revealOnGlobal not true), nor a magnet this NPC does not know of or that is
         // gone or empty. quiet: a magnet look that found nothing notes nothing and parks nothing.
         const sat = objects.filter(o => o.affordance && asList(o.affordance.satisfies).includes(name) && o.id !== excludeId && !this._isOff(o)
-            && !this._hidden(o) && !this._magnetBarred(s, o) && !this._otherDesk(s, name, o));
+            && !this._hidden(o) && !this._magnetBarred(s, o) && !this._otherDesk(s, name, o) && !this._othersOwnRoom(s, o));
         const free = sat.filter(o => this._free(s, o));
         // Room leash and private objects, before the home preference (OFFICE_LIFE_PLAN 7.2)
         let opts = free.filter(o => this._permitted(s, o, true));
@@ -2722,7 +2732,9 @@ export class NPCNeedsSystem {
         const dead = need ? this._deadStation(s, need) : null;
         if (dead) return { reason: 'off', targetId: dead };
         const permitted = sat.filter(o => this._permitted(s, o, true));
-        if (sat.length && !permitted.length) return null;
+        // Only forbidden sources: no park, unless a known room lists the need (a refused source never
+        // ends the search: the trip to that room is still on, BRIEF_FIX3 item 2)
+        if (sat.length && !permitted.length) return need && s.knownRooms && Object.values(s.knownRooms).some(l => l.includes(need)) ? { reason: 'no_source' } : null;
         const sorted = [...permitted].sort((a, b) => {
             const da = Math.hypot(a.x - pos.x, a.y - pos.y), db = Math.hypot(b.x - pos.x, b.y - pos.y);
             return da - db || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -2909,6 +2921,9 @@ export class NPCNeedsSystem {
             const seq = typeof this.world.gridSeq === 'function' ? this.world.gridSeq() : Infinity;
             if (seq > h.seqAtOpen || this.clockMs - h.openedAt >= OPEN_ROOM_GRID_WAIT_MS) {
                 this._log(id, 'open_room_done', { room: roomId, need: job.need });
+                // The room was open already, so the trip changed nothing: if its source still cannot be
+                // used (a blocked use cell), do not walk to the same door again at once (the live loop)
+                if (h.why === 'already_open') s.cooldowns[`open_room:${roomId}`] = this.clockMs + FAIL_COOLDOWN_MS;
                 this._emit(`npc_visit_done:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data });
                 // only when this NPC opened the door: already_open and player_opened were someone else's doing
                 if (h.why === 'opened' && !h.announced && !h.repeat) { h.announced = true; this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why }); }
@@ -6600,6 +6615,7 @@ export function createEngineWorld() {
         roomIds: () => Object.keys(liveRooms()),
         // Room leash: a loaded room's needsPrivateTo (createRoom keeps it; the bootstrap scenario
         // strips room fields it does not list, so the scenario copy is only a fallback)
+        isOwnRoom(roomId) { return !!W().doorGates?.isOwnRoom?.(roomId); },
         roomPrivateTo(roomId) {
             const v = W().rooms?.[roomId]?.needsPrivateTo ?? W().gameScenario?.rooms?.[roomId]?.needsPrivateTo;
             return Array.isArray(v) ? v : null;
