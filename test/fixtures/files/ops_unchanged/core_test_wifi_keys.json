@@ -1,0 +1,1214 @@
+{
+  "name": "core_test_wifi_keys",
+  "clock": "2026-01-15T12:00:00Z",
+  "description": "Ops core plan section 10 part 1: test_wifi_keys through the network routes, captured before any ops-core edit.",
+  "scenario": {
+    "scenario_id": "test_wifi_keys",
+    "scenario_name": "Test: Found Wi-Fi passwords",
+    "scenario_brief": "TEST: found Wi-Fi passwords.\n\nTwo access points in reception ask for a Wi-Fi password. One password is on a note on the desk, one on a card on the wall. A second note holds the Wi-Fi password for the store room next door, and a sticker repeats the guest one. Each Wi-Fi password you find appears in the capture log and as a tile on the Join screen. Nothing to win.",
+    "endGoal": "Engine test. No win condition.",
+    "version": "1.0",
+    "show_scenario_brief": "never",
+    "disableAttacks": true,
+    "startRoom": "reception",
+    "startPosition": {
+      "x": 5,
+      "y": 6
+    },
+    "npcNeedsSeed": "test_wifi_keys",
+    "npcWindupMs": 0,
+    "networks": {
+      "wk_guest": {
+        "name": "Harbour guest Wi-Fi",
+        "wifi": {
+          "ssid": "Harbour Guest",
+          "psk": "Gull-Harbour-58"
+        }
+      },
+      "wk_staff": {
+        "name": "Harbour staff Wi-Fi",
+        "wifi": {
+          "ssid": "Harbour Staff",
+          "psk": "Anchor-Staff-31"
+        }
+      },
+      "wk_store": {
+        "name": "Store room Wi-Fi",
+        "wifi": {
+          "ssid": "Harbour Store",
+          "psk": "Tern-Store-93"
+        }
+      }
+    },
+    "policies": {
+      "managed": {
+        "remote": "allowed"
+      }
+    },
+    "globalVariables": {
+      "player_laptop_player_owned": false
+    },
+    "objectives": [
+      {
+        "aimId": "wifi_keys",
+        "title": "Find the Wi-Fi passwords and join",
+        "description": "Test only.",
+        "status": "active",
+        "order": 0,
+        "tasks": [
+          {
+            "taskId": "wk_join",
+            "title": "Get onto the Wi-Fi with a password you found",
+            "type": "unlock_object",
+            "targetObject": "wk_guest_ap",
+            "status": "active"
+          }
+        ]
+      }
+    ],
+    "startItemsInInventory": [
+      {
+        "type": "capture_log",
+        "id": "capture_log",
+        "name": "Capture log",
+        "sprite": "laptop1",
+        "takeable": true,
+        "holds": {
+          "captures": true,
+          "items": true
+        },
+        "observations": "Your engagement device: every credential, session and finding you record."
+      }
+    ],
+    "rooms": {
+      "reception": {
+        "type": "room_reception",
+        "door_sign": "Reception",
+        "connections": {
+          "north": "store"
+        },
+        "objects": [
+          {
+            "type": "pc",
+            "id": "wk_guest_ap",
+            "name": "Guest access point",
+            "sprite": "lw_guest_ap",
+            "position": {
+              "x": 2.5,
+              "y": 0.5
+            },
+            "takeable": false,
+            "wifiAp": true,
+            "network": "wk_guest",
+            "ssid": "Harbour Guest",
+            "wifiSignal": 4,
+            "observations": "The guest access point. It asks for a Wi-Fi password."
+          },
+          {
+            "type": "pc",
+            "id": "wk_staff_ap",
+            "name": "Staff access point",
+            "sprite": "lw_staff_ap",
+            "position": {
+              "x": 7.5,
+              "y": 0.5
+            },
+            "takeable": false,
+            "wifiAp": true,
+            "network": "wk_staff",
+            "ssid": "Harbour Staff",
+            "wifiSignal": 3,
+            "observations": "The staff access point. It asks for a Wi-Fi password."
+          },
+          {
+            "type": "notes1",
+            "id": "wk_guest_note",
+            "name": "Guest Wi-Fi note",
+            "position": {
+              "x": 3.5,
+              "y": 4.5
+            },
+            "takeable": true,
+            "readable": true,
+            "text": "Harbour Guest Wi-Fi\nWi-Fi password: Gull-Harbour-58\nPlease ask at the desk if it stops working.",
+            "observations": "A note left on the desk for visitors."
+          },
+          {
+            "type": "notes1",
+            "id": "wk_staff_card",
+            "name": "Staff Wi-Fi card",
+            "position": {
+              "x": 8.5,
+              "y": 1.5
+            },
+            "takeable": false,
+            "readable": true,
+            "readDisplay": "gameDisplay",
+            "addToNotes": false,
+            "text": "Staff only. Wi-Fi password: Anchor-Staff-31",
+            "observations": "A card pinned under the staff access point. It does not say which network."
+          },
+          {
+            "type": "notes1",
+            "id": "wk_store_note",
+            "name": "Store room note",
+            "position": {
+              "x": 6.5,
+              "y": 4.5
+            },
+            "takeable": true,
+            "readable": true,
+            "text": "Store room Wi-Fi is back on. Wi-Fi password: Tern-Store-93",
+            "observations": "A note about the store room, next door."
+          },
+          {
+            "type": "notes1",
+            "id": "wk_guest_sticker",
+            "name": "Desk sticker",
+            "position": {
+              "x": 2.5,
+              "y": 4.5
+            },
+            "takeable": true,
+            "readable": true,
+            "text": "Visitors, the Wi-Fi password is Gull-Harbour-58",
+            "observations": "A sticker peeling off the desk."
+          },
+          {
+            "type": "laptop",
+            "id": "player_laptop",
+            "name": "Your laptop",
+            "sprite": "laptop1",
+            "position": {
+              "x": 5,
+              "y": 4
+            },
+            "takeable": true,
+            "workstation": true,
+            "playerOwned": true,
+            "playerLeaveRadius": 2.5,
+            "actions": [
+              {
+                "label": "Wi-Fi",
+                "do": [
+                  {
+                    "type": "open_wifi_panel",
+                    "objectId": "player_laptop"
+                  }
+                ]
+              },
+              {
+                "label": "Take",
+                "default": true
+              }
+            ],
+            "observations": "Your laptop, open on the desk."
+          }
+        ]
+      },
+      "store": {
+        "type": "room_office",
+        "door_sign": "Store room",
+        "connections": {
+          "south": "reception"
+        },
+        "objects": [
+          {
+            "type": "pc",
+            "id": "wk_store_ap",
+            "name": "Store room access point",
+            "sprite": "lw_staff_ap",
+            "position": {
+              "x": 4.5,
+              "y": 0.5
+            },
+            "takeable": false,
+            "wifiAp": true,
+            "network": "wk_store",
+            "ssid": "Harbour Store",
+            "wifiSignal": 2,
+            "observations": "The store room's access point."
+          }
+        ]
+      }
+    }
+  },
+  "playerState": {
+    "currentRoom": "reception",
+    "unlockedRooms": [
+      "reception",
+      "store"
+    ],
+    "encounteredNPCs": [],
+    "inventory": [],
+    "droppedItems": []
+  },
+  "steps": [
+    {
+      "id": "bootstrap",
+      "method": "GET",
+      "path": "scenario"
+    },
+    {
+      "id": "room_reception",
+      "method": "GET",
+      "path": "room/reception"
+    },
+    {
+      "id": "room_store",
+      "method": "GET",
+      "path": "room/store"
+    },
+    {
+      "id": "network_plain",
+      "method": "GET",
+      "path": "network"
+    },
+    {
+      "id": "keyring_plain",
+      "method": "GET",
+      "path": "keyring"
+    },
+    {
+      "id": "join_wk_guest_ap",
+      "method": "POST",
+      "path": "network/join",
+      "params": {
+        "ap_id": "wk_guest_ap",
+        "key": "Gull-Harbour-58"
+      }
+    },
+    {
+      "id": "network_wifi_wk_guest",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "wifi_wk_guest"
+      }
+    },
+    {
+      "id": "keyring_wifi_wk_guest",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "wifi_wk_guest"
+      }
+    },
+    {
+      "id": "join_wk_staff_ap",
+      "method": "POST",
+      "path": "network/join",
+      "params": {
+        "ap_id": "wk_staff_ap",
+        "key": "Anchor-Staff-31"
+      }
+    },
+    {
+      "id": "network_wifi_wk_staff",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "wifi_wk_staff"
+      }
+    },
+    {
+      "id": "keyring_wifi_wk_staff",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "wifi_wk_staff"
+      }
+    },
+    {
+      "id": "join_wk_store_ap",
+      "method": "POST",
+      "path": "network/join",
+      "params": {
+        "ap_id": "wk_store_ap",
+        "key": "Tern-Store-93"
+      }
+    },
+    {
+      "id": "network_wifi_wk_store",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "wifi_wk_store"
+      }
+    },
+    {
+      "id": "keyring_wifi_wk_store",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "wifi_wk_store"
+      }
+    },
+    {
+      "id": "bootstrap_after",
+      "method": "GET",
+      "path": "scenario"
+    }
+  ],
+  "expected": {
+    "answers": [
+      {
+        "id": "bootstrap",
+        "status": 200,
+        "body": {
+          "rooms": {
+            "store": {
+              "type": "room_office",
+              "connections": {
+                "south": "reception"
+              },
+              "door_sign": "Store room",
+              "locked": false
+            },
+            "reception": {
+              "type": "room_reception",
+              "connections": {
+                "north": "store"
+              },
+              "door_sign": "Reception",
+              "locked": false
+            }
+          },
+          "endGoal": "Engine test. No win condition.",
+          "version": "1.0",
+          "policies": {
+            "managed": {
+              "remote": "allowed"
+            }
+          },
+          "startRoom": "reception",
+          "objectives": [
+            {
+              "aimId": "wifi_keys",
+              "order": 0,
+              "tasks": [
+                {
+                  "type": "unlock_object",
+                  "title": "Get onto the Wi-Fi with a password you found",
+                  "status": "active",
+                  "taskId": "wk_join",
+                  "targetObject": "wk_guest_ap"
+                }
+              ],
+              "title": "Find the Wi-Fi passwords and join",
+              "status": "active",
+              "description": "Test only."
+            }
+          ],
+          "npcWindupMs": 0,
+          "scenario_id": "test_wifi_keys",
+          "npcNeedsSeed": "test_wifi_keys",
+          "formatVersion": 3,
+          "scenario_name": "Test: Found Wi-Fi passwords",
+          "startPosition": {
+            "x": 5,
+            "y": 6
+          },
+          "disableAttacks": true,
+          "scenario_brief": "TEST: found Wi-Fi passwords.\n\nTwo access points in reception ask for a Wi-Fi password. One password is on a note on the desk, one on a card on the wall. A second note holds the Wi-Fi password for the store room next door, and a sticker repeats the guest one. Each Wi-Fi password you find appears in the capture log and as a tile on the Join screen. Nothing to win.",
+          "globalVariables": {
+            "player_laptop_player_owned": false
+          },
+          "show_scenario_brief": "never",
+          "characterSprites": [],
+          "savedCurrentRoom": "reception",
+          "wifiKeyed": {
+            "toldWhen": []
+          },
+          "sessions": {},
+          "signedInPcs": [],
+          "sessionLockingSupported": false,
+          "credentialsDeclared": false,
+          "footholds": [],
+          "gainedFootholds": [],
+          "npcFrustration": {},
+          "feedPosts": {},
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "id": "capture_log",
+              "name": "Capture log",
+              "type": "capture_log",
+              "holds": {
+                "items": true,
+                "captures": true
+              },
+              "sprite": "laptop1",
+              "takeable": true,
+              "observations": "Your engagement device: every credential, session and finding you record."
+            }
+          ]
+        }
+      },
+      {
+        "id": "room_reception",
+        "status": 200,
+        "body": {
+          "room_id": "reception",
+          "room": {
+            "type": "room_reception",
+            "objects": [
+              {
+                "id": "wk_guest_ap",
+                "name": "Guest access point",
+                "ssid": "Harbour Guest",
+                "type": "pc",
+                "sprite": "lw_guest_ap",
+                "wifiAp": true,
+                "position": {
+                  "x": 2.5,
+                  "y": 0.5
+                },
+                "takeable": false,
+                "wifiSignal": 4,
+                "observations": "The guest access point. It asks for a Wi-Fi password.",
+                "referenced": true
+              },
+              {
+                "id": "wk_staff_ap",
+                "name": "Staff access point",
+                "ssid": "Harbour Staff",
+                "type": "pc",
+                "sprite": "lw_staff_ap",
+                "wifiAp": true,
+                "position": {
+                  "x": 7.5,
+                  "y": 0.5
+                },
+                "takeable": false,
+                "wifiSignal": 3,
+                "observations": "The staff access point. It asks for a Wi-Fi password."
+              },
+              {
+                "id": "wk_guest_note",
+                "name": "Guest Wi-Fi note",
+                "text": "Harbour Guest Wi-Fi\nWi-Fi password: Gull-Harbour-58\nPlease ask at the desk if it stops working.",
+                "type": "notes1",
+                "position": {
+                  "x": 3.5,
+                  "y": 4.5
+                },
+                "readable": true,
+                "takeable": true,
+                "observations": "A note left on the desk for visitors."
+              },
+              {
+                "id": "wk_staff_card",
+                "name": "Staff Wi-Fi card",
+                "text": "Staff only. Wi-Fi password: Anchor-Staff-31",
+                "type": "notes1",
+                "position": {
+                  "x": 8.5,
+                  "y": 1.5
+                },
+                "readable": true,
+                "takeable": false,
+                "addToNotes": false,
+                "readDisplay": "gameDisplay",
+                "observations": "A card pinned under the staff access point. It does not say which network."
+              },
+              {
+                "id": "wk_store_note",
+                "name": "Store room note",
+                "text": "Store room Wi-Fi is back on. Wi-Fi password: Tern-Store-93",
+                "type": "notes1",
+                "position": {
+                  "x": 6.5,
+                  "y": 4.5
+                },
+                "readable": true,
+                "takeable": true,
+                "observations": "A note about the store room, next door."
+              },
+              {
+                "id": "wk_guest_sticker",
+                "name": "Desk sticker",
+                "text": "Visitors, the Wi-Fi password is Gull-Harbour-58",
+                "type": "notes1",
+                "position": {
+                  "x": 2.5,
+                  "y": 4.5
+                },
+                "readable": true,
+                "takeable": true,
+                "observations": "A sticker peeling off the desk."
+              },
+              {
+                "id": "player_laptop",
+                "name": "Your laptop",
+                "type": "laptop",
+                "sprite": "laptop1",
+                "actions": [
+                  {
+                    "do": [
+                      {
+                        "type": "open_wifi_panel",
+                        "objectId": "player_laptop"
+                      }
+                    ],
+                    "label": "Wi-Fi"
+                  },
+                  {
+                    "label": "Take",
+                    "default": true
+                  }
+                ],
+                "position": {
+                  "x": 5,
+                  "y": 4
+                },
+                "takeable": true,
+                "playerOwned": true,
+                "workstation": true,
+                "observations": "Your laptop, open on the desk.",
+                "playerLeaveRadius": 2.5,
+                "referenced": true
+              }
+            ],
+            "door_sign": "Reception",
+            "connections": {
+              "north": "store"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_store",
+        "status": 200,
+        "body": {
+          "room_id": "store",
+          "room": {
+            "type": "room_office",
+            "objects": [
+              {
+                "id": "wk_store_ap",
+                "name": "Store room access point",
+                "ssid": "Harbour Store",
+                "type": "pc",
+                "sprite": "lw_staff_ap",
+                "wifiAp": true,
+                "position": {
+                  "x": 4.5,
+                  "y": 0.5
+                },
+                "takeable": false,
+                "wifiSignal": 2,
+                "observations": "The store room's access point."
+              }
+            ],
+            "door_sign": "Store room",
+            "connections": {
+              "south": "reception"
+            }
+          }
+        }
+      },
+      {
+        "id": "network_plain",
+        "status": 200,
+        "body": {
+          "footholds": []
+        }
+      },
+      {
+        "id": "keyring_plain",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "join_wk_guest_ap",
+        "status": 200,
+        "body": {
+          "success": true,
+          "foothold": {
+            "id": "wifi_wk_guest",
+            "via": "wifi",
+            "name": "Wi-Fi: Harbour guest Wi-Fi",
+            "itemId": "netlink_wifi_wk_guest",
+            "sourceId": "wk_guest_ap",
+            "network": {
+              "id": "wk_guest",
+              "name": "Harbour guest Wi-Fi"
+            }
+          },
+          "first": true,
+          "inventory": [
+            {
+              "id": "capture_log",
+              "name": "Capture log",
+              "type": "capture_log",
+              "holds": {
+                "items": true,
+                "captures": true
+              },
+              "sprite": "laptop1",
+              "takeable": true,
+              "observations": "Your engagement device: every credential, session and finding you record."
+            },
+            {
+              "id": "netlink_wifi_wk_guest",
+              "type": "network_link",
+              "name": "Wi-Fi: Harbour guest Wi-Fi",
+              "takeable": false,
+              "footholdId": "wifi_wk_guest",
+              "sourceId": "wk_guest_ap",
+              "observations": "Your Wi-Fi link to Harbour guest Wi-Fi. Open it to see what it reaches.",
+              "sprite": "lw_guest_ap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "network_wifi_wk_guest",
+        "status": 200,
+        "body": {
+          "footholds": [
+            {
+              "id": "wifi_wk_guest",
+              "via": "wifi",
+              "name": "Wi-Fi: Harbour guest Wi-Fi",
+              "itemId": "netlink_wifi_wk_guest",
+              "sourceId": "wk_guest_ap",
+              "network": {
+                "id": "wk_guest",
+                "name": "Harbour guest Wi-Fi"
+              },
+              "source": {
+                "name": "Guest access point",
+                "room": "Reception"
+              },
+              "hosts": [],
+              "networks": [
+                {
+                  "id": "wk_guest",
+                  "name": "Harbour guest Wi-Fi",
+                  "via": null,
+                  "hosts": [],
+                  "route": "up"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "keyring_wifi_wk_guest",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "join_wk_staff_ap",
+        "status": 200,
+        "body": {
+          "success": true,
+          "foothold": {
+            "id": "wifi_wk_staff",
+            "via": "wifi",
+            "name": "Wi-Fi: Harbour staff Wi-Fi",
+            "itemId": "netlink_wifi_wk_staff",
+            "sourceId": "wk_staff_ap",
+            "network": {
+              "id": "wk_staff",
+              "name": "Harbour staff Wi-Fi"
+            }
+          },
+          "first": true,
+          "inventory": [
+            {
+              "id": "capture_log",
+              "name": "Capture log",
+              "type": "capture_log",
+              "holds": {
+                "items": true,
+                "captures": true
+              },
+              "sprite": "laptop1",
+              "takeable": true,
+              "observations": "Your engagement device: every credential, session and finding you record."
+            },
+            {
+              "id": "netlink_wifi_wk_guest",
+              "name": "Wi-Fi: Harbour guest Wi-Fi",
+              "type": "network_link",
+              "sprite": "lw_guest_ap",
+              "sourceId": "wk_guest_ap",
+              "takeable": false,
+              "footholdId": "wifi_wk_guest",
+              "observations": "Your Wi-Fi link to Harbour guest Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "netlink_wifi_wk_staff",
+              "type": "network_link",
+              "name": "Wi-Fi: Harbour staff Wi-Fi",
+              "takeable": false,
+              "footholdId": "wifi_wk_staff",
+              "sourceId": "wk_staff_ap",
+              "observations": "Your Wi-Fi link to Harbour staff Wi-Fi. Open it to see what it reaches.",
+              "sprite": "lw_staff_ap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "network_wifi_wk_staff",
+        "status": 200,
+        "body": {
+          "footholds": [
+            {
+              "id": "wifi_wk_staff",
+              "via": "wifi",
+              "name": "Wi-Fi: Harbour staff Wi-Fi",
+              "itemId": "netlink_wifi_wk_staff",
+              "sourceId": "wk_staff_ap",
+              "network": {
+                "id": "wk_staff",
+                "name": "Harbour staff Wi-Fi"
+              },
+              "source": {
+                "name": "Staff access point",
+                "room": "Reception"
+              },
+              "hosts": [],
+              "networks": [
+                {
+                  "id": "wk_staff",
+                  "name": "Harbour staff Wi-Fi",
+                  "via": null,
+                  "hosts": [],
+                  "route": "up"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "keyring_wifi_wk_staff",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "join_wk_store_ap",
+        "status": 200,
+        "body": {
+          "success": true,
+          "foothold": {
+            "id": "wifi_wk_store",
+            "via": "wifi",
+            "name": "Wi-Fi: Store room Wi-Fi",
+            "itemId": "netlink_wifi_wk_store",
+            "sourceId": "wk_store_ap",
+            "network": {
+              "id": "wk_store",
+              "name": "Store room Wi-Fi"
+            }
+          },
+          "first": true,
+          "inventory": [
+            {
+              "id": "capture_log",
+              "name": "Capture log",
+              "type": "capture_log",
+              "holds": {
+                "items": true,
+                "captures": true
+              },
+              "sprite": "laptop1",
+              "takeable": true,
+              "observations": "Your engagement device: every credential, session and finding you record."
+            },
+            {
+              "id": "netlink_wifi_wk_guest",
+              "name": "Wi-Fi: Harbour guest Wi-Fi",
+              "type": "network_link",
+              "sprite": "lw_guest_ap",
+              "sourceId": "wk_guest_ap",
+              "takeable": false,
+              "footholdId": "wifi_wk_guest",
+              "observations": "Your Wi-Fi link to Harbour guest Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "netlink_wifi_wk_staff",
+              "name": "Wi-Fi: Harbour staff Wi-Fi",
+              "type": "network_link",
+              "sprite": "lw_staff_ap",
+              "sourceId": "wk_staff_ap",
+              "takeable": false,
+              "footholdId": "wifi_wk_staff",
+              "observations": "Your Wi-Fi link to Harbour staff Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "netlink_wifi_wk_store",
+              "type": "network_link",
+              "name": "Wi-Fi: Store room Wi-Fi",
+              "takeable": false,
+              "footholdId": "wifi_wk_store",
+              "sourceId": "wk_store_ap",
+              "observations": "Your Wi-Fi link to Store room Wi-Fi. Open it to see what it reaches.",
+              "sprite": "lw_staff_ap"
+            }
+          ]
+        }
+      },
+      {
+        "id": "network_wifi_wk_store",
+        "status": 200,
+        "body": {
+          "footholds": [
+            {
+              "id": "wifi_wk_store",
+              "via": "wifi",
+              "name": "Wi-Fi: Store room Wi-Fi",
+              "itemId": "netlink_wifi_wk_store",
+              "sourceId": "wk_store_ap",
+              "network": {
+                "id": "wk_store",
+                "name": "Store room Wi-Fi"
+              },
+              "source": {
+                "name": "Store room access point",
+                "room": "Store room"
+              },
+              "hosts": [],
+              "networks": [
+                {
+                  "id": "wk_store",
+                  "name": "Store room Wi-Fi",
+                  "via": null,
+                  "hosts": [],
+                  "route": "up"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "keyring_wifi_wk_store",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "bootstrap_after",
+        "status": 200,
+        "body": {
+          "rooms": {
+            "store": {
+              "type": "room_office",
+              "connections": {
+                "south": "reception"
+              },
+              "door_sign": "Store room",
+              "locked": false
+            },
+            "reception": {
+              "type": "room_reception",
+              "connections": {
+                "north": "store"
+              },
+              "door_sign": "Reception",
+              "locked": false
+            }
+          },
+          "endGoal": "Engine test. No win condition.",
+          "version": "1.0",
+          "policies": {
+            "managed": {
+              "remote": "allowed"
+            }
+          },
+          "startRoom": "reception",
+          "objectives": [
+            {
+              "aimId": "wifi_keys",
+              "order": 0,
+              "tasks": [
+                {
+                  "type": "unlock_object",
+                  "title": "Get onto the Wi-Fi with a password you found",
+                  "status": "active",
+                  "taskId": "wk_join",
+                  "targetObject": "wk_guest_ap"
+                }
+              ],
+              "title": "Find the Wi-Fi passwords and join",
+              "status": "active",
+              "description": "Test only."
+            }
+          ],
+          "npcWindupMs": 0,
+          "scenario_id": "test_wifi_keys",
+          "npcNeedsSeed": "test_wifi_keys",
+          "formatVersion": 3,
+          "scenario_name": "Test: Found Wi-Fi passwords",
+          "startPosition": {
+            "x": 5,
+            "y": 6
+          },
+          "disableAttacks": true,
+          "scenario_brief": "TEST: found Wi-Fi passwords.\n\nTwo access points in reception ask for a Wi-Fi password. One password is on a note on the desk, one on a card on the wall. A second note holds the Wi-Fi password for the store room next door, and a sticker repeats the guest one. Each Wi-Fi password you find appears in the capture log and as a tile on the Join screen. Nothing to win.",
+          "globalVariables": {
+            "player_laptop_player_owned": false
+          },
+          "show_scenario_brief": "never",
+          "characterSprites": [],
+          "savedCurrentRoom": "reception",
+          "wifiKeyed": {
+            "toldWhen": []
+          },
+          "sessions": {},
+          "signedInPcs": [],
+          "sessionLockingSupported": false,
+          "credentialsDeclared": false,
+          "footholds": [
+            {
+              "id": "wifi_wk_guest",
+              "via": "wifi",
+              "name": "Wi-Fi: Harbour guest Wi-Fi",
+              "itemId": "netlink_wifi_wk_guest",
+              "sourceId": "wk_guest_ap",
+              "network": {
+                "id": "wk_guest",
+                "name": "Harbour guest Wi-Fi"
+              },
+              "sprite": "lw_guest_ap",
+              "observations": "Your Wi-Fi link to Harbour guest Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "wifi_wk_staff",
+              "via": "wifi",
+              "name": "Wi-Fi: Harbour staff Wi-Fi",
+              "itemId": "netlink_wifi_wk_staff",
+              "sourceId": "wk_staff_ap",
+              "network": {
+                "id": "wk_staff",
+                "name": "Harbour staff Wi-Fi"
+              },
+              "sprite": "lw_staff_ap",
+              "observations": "Your Wi-Fi link to Harbour staff Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "wifi_wk_store",
+              "via": "wifi",
+              "name": "Wi-Fi: Store room Wi-Fi",
+              "itemId": "netlink_wifi_wk_store",
+              "sourceId": "wk_store_ap",
+              "network": {
+                "id": "wk_store",
+                "name": "Store room Wi-Fi"
+              },
+              "sprite": "lw_staff_ap",
+              "observations": "Your Wi-Fi link to Store room Wi-Fi. Open it to see what it reaches."
+            }
+          ],
+          "gainedFootholds": [
+            "wk_guest_ap",
+            "wk_staff_ap",
+            "wk_store_ap"
+          ],
+          "npcFrustration": {},
+          "feedPosts": {},
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "id": "capture_log",
+              "name": "Capture log",
+              "type": "capture_log",
+              "holds": {
+                "items": true,
+                "captures": true
+              },
+              "sprite": "laptop1",
+              "takeable": true,
+              "observations": "Your engagement device: every credential, session and finding you record."
+            },
+            {
+              "id": "netlink_wifi_wk_guest",
+              "name": "Wi-Fi: Harbour guest Wi-Fi",
+              "type": "network_link",
+              "sprite": "lw_guest_ap",
+              "sourceId": "wk_guest_ap",
+              "takeable": false,
+              "footholdId": "wifi_wk_guest",
+              "observations": "Your Wi-Fi link to Harbour guest Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "netlink_wifi_wk_staff",
+              "name": "Wi-Fi: Harbour staff Wi-Fi",
+              "type": "network_link",
+              "sprite": "lw_staff_ap",
+              "sourceId": "wk_staff_ap",
+              "takeable": false,
+              "footholdId": "wifi_wk_staff",
+              "observations": "Your Wi-Fi link to Harbour staff Wi-Fi. Open it to see what it reaches."
+            },
+            {
+              "id": "netlink_wifi_wk_store",
+              "name": "Wi-Fi: Store room Wi-Fi",
+              "type": "network_link",
+              "sprite": "lw_staff_ap",
+              "sourceId": "wk_store_ap",
+              "takeable": false,
+              "footholdId": "wifi_wk_store",
+              "observations": "Your Wi-Fi link to Store room Wi-Fi. Open it to see what it reaches."
+            }
+          ]
+        }
+      }
+    ],
+    "state": {
+      "notes": [],
+      "health": 100,
+      "opsUsed": [],
+      "cachedAt": [],
+      "sessions": {},
+      "crackRuns": {},
+      "footholds": {
+        "wifi_wk_guest": {
+          "seq": 1,
+          "via": "wifi",
+          "name": "Wi-Fi: Harbour guest Wi-Fi",
+          "source": "wk_guest_ap",
+          "sprite": "lw_guest_ap",
+          "network": "wk_guest"
+        },
+        "wifi_wk_staff": {
+          "seq": 2,
+          "via": "wifi",
+          "name": "Wi-Fi: Harbour staff Wi-Fi",
+          "source": "wk_staff_ap",
+          "sprite": "lw_staff_ap",
+          "network": "wk_staff"
+        },
+        "wifi_wk_store": {
+          "seq": 3,
+          "via": "wifi",
+          "name": "Wi-Fi: Store room Wi-Fi",
+          "source": "wk_store_ap",
+          "sprite": "lw_staff_ap",
+          "network": "wk_store"
+        }
+      },
+      "inventory": [
+        {
+          "id": "capture_log",
+          "name": "Capture log",
+          "type": "capture_log",
+          "holds": {
+            "items": true,
+            "captures": true
+          },
+          "sprite": "laptop1",
+          "takeable": true,
+          "observations": "Your engagement device: every credential, session and finding you record."
+        },
+        {
+          "id": "netlink_wifi_wk_guest",
+          "name": "Wi-Fi: Harbour guest Wi-Fi",
+          "type": "network_link",
+          "sprite": "lw_guest_ap",
+          "sourceId": "wk_guest_ap",
+          "takeable": false,
+          "footholdId": "wifi_wk_guest",
+          "observations": "Your Wi-Fi link to Harbour guest Wi-Fi. Open it to see what it reaches."
+        },
+        {
+          "id": "netlink_wifi_wk_staff",
+          "name": "Wi-Fi: Harbour staff Wi-Fi",
+          "type": "network_link",
+          "sprite": "lw_staff_ap",
+          "sourceId": "wk_staff_ap",
+          "takeable": false,
+          "footholdId": "wifi_wk_staff",
+          "observations": "Your Wi-Fi link to Harbour staff Wi-Fi. Open it to see what it reaches."
+        },
+        {
+          "id": "netlink_wifi_wk_store",
+          "name": "Wi-Fi: Store room Wi-Fi",
+          "type": "network_link",
+          "sprite": "lw_staff_ap",
+          "sourceId": "wk_store_ap",
+          "takeable": false,
+          "footholdId": "wifi_wk_store",
+          "observations": "Your Wi-Fi link to Store room Wi-Fi. Open it to see what it reaches."
+        }
+      ],
+      "lockSteps": {},
+      "pinDusted": {},
+      "mfaPending": {},
+      "mfaPrompts": {},
+      "copiedItems": [],
+      "currentRoom": "reception",
+      "earnedFacts": [],
+      "mfaAccounts": {},
+      "opsFindings": {},
+      "room_states": {},
+      "signedInPcs": [],
+      "crackStarted": {},
+      "droppedItems": [],
+      "feedRevealed": {},
+      "plantedItems": [],
+      "sePhishSends": {},
+      "serverClones": {},
+      "sharedLogins": [],
+      "guestSessions": {},
+      "keyringGained": {},
+      "loginFailures": {},
+      "loginLockouts": [],
+      "npcStepGrants": {},
+      "opsDiscovered": {},
+      "unlockedRooms": [
+        "reception",
+        "store"
+      ],
+      "feedReadLegacy": [],
+      "npcFrustration": {},
+      "pending_events": [],
+      "seLandingPages": {},
+      "crackedAccounts": [],
+      "credentialClock": {},
+      "encounteredNPCs": [],
+      "gainedFootholds": [
+        "wk_guest_ap",
+        "wk_staff_ap",
+        "wk_store_ap"
+      ],
+      "globalVariables": {},
+      "guestSessionsAt": {},
+      "npc_given_items": {},
+      "submitted_flags": [],
+      "unlockedObjects": [],
+      "wearableGlobals": [],
+      "biometricSamples": [],
+      "biometricUnlocks": [],
+      "bluetoothDevices": [],
+      "endedCredentials": [],
+      "harvestedAccounts": [],
+      "serverCompletedOnly": [],
+      "serverCreditGlobals": [],
+      "credentialEndGlobals": {},
+      "flag_rewards_claimed": []
+    }
+  }
+}
