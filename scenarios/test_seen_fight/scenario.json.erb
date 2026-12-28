@@ -1,0 +1,150 @@
+<%
+  # Seen fight demo (Eldritch Hacker): a bystander who really sees a fight raises the threat level, three times
+  # at most (systems/fight-witness.js, doom.witness). Not part of the campaign.
+  # The yard (clerk, yard brawler) has a door north to the shed (shed brawler). The door is a gate that is never
+  # live (sf_gate_live stays false), so a tap opens it from either side and it stays open (holdMs) until the
+  # door button in the shed shuts it. Ordinary doors cannot be shut once opened.
+  # No case here, so a gun shot and the refusal after the finale are covered by unit and route tests only.
+%>
+{
+  "scenario_id": "test_seen_fight",
+  "scenario_name": "Test: Seen fight",
+  "scenario_brief": "SEEN FIGHT TEST\n\nA probe, not a mission. Fight where people can and cannot see you and watch the threat level. Read the test card in the yard.",
+  "endGoal": "Demo only: start fights and watch the threat level.",
+  "startRoom": "sf_yard",
+  "startPosition": { "x": 4, "y": 7 },
+  "player": { "id": "player", "displayName": "Agent", "spriteSheet": "female_hacker_hood_v2" },
+  "globalVariables": {
+    "doom_level": 0,
+    "sf_gate_live": false,
+    "sf_card_read": false
+  },
+  "doom": {
+    "label": "Threat",
+    "description": "Goes up when someone sees you fight.",
+    "style": "exposure",
+    "max": 30,
+    "start": 0,
+    "sources": {
+      "seen_fight": { "amount": 3, "repeat": 3, "reason": "Someone saw you fight or shoot", "toast": false }
+    },
+    "witness": { "source": "seen_fight", "line": "Someone saw that. Word will get around." }
+  },
+  "triggers": [
+    {
+      "id": "t_sf_card_read",
+      "on": "global_variable_changed:sf_card_read",
+      "where": { "value": true },
+      "actions": [
+        { "type": "complete_task", "taskId": "sf_task_card" }
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "aimId": "sf_aim",
+      "title": "Try a fight",
+      "description": "Demo only.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "sf_task_card", "title": "Read the test card", "type": "manual", "status": "active" }
+      ]
+    }
+  ],
+  "rooms": {
+    "sf_yard": {
+      "type": "room_closet",
+      "door_sign": "Yard",
+      "connections": { "north": "sf_shed" },
+      "doors": [
+        {
+          "connectedRoom": "sf_shed",
+          "direction": "north",
+          "gate": { "activeIf": "globalVars.sf_gate_live", "holdMs": 600000 }
+        }
+      ],
+      "locked": false,
+      "npcs": [
+        {
+          "id": "sf_clerk",
+          "displayName": "Clerk",
+          "npcType": "person",
+          "position": { "x": 1.5, "y": 6 },
+          "spriteSheet": "abena_asante",
+          "spriteTalk": "assets/characters/abena_asante_talk.png",
+          "spriteVisemes": "assets/characters/abena_asante_visemes.png",
+          "storyPath": "scenarios/test_seen_fight/ink/sf_clerk.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "sf_shut_door", "closeDoor": "sf_shed", "cooldown": 0 }
+          ]
+        },
+        {
+          "id": "sf_yard_brawler",
+          "displayName": "Yard brawler",
+          "npcType": "person",
+          "position": { "x": 7, "y": 5 },
+          "spriteSheet": "male_telecom_v2",
+          "spriteTalk": "assets/characters/male_telecom_talk.png",
+          "spriteVisemes": "assets/characters/male_telecom_visemes.png",
+          "storyPath": "scenarios/test_seen_fight/ink/sf_yard_brawler.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "maxHP": 200, "attackDamage": 3 }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sf_test_card",
+          "name": "Test card",
+          "position": { "x": 7, "y": 7 },
+          "takeable": false,
+          "readable": true,
+          "observations": "How to run this test.",
+          "text": "SEEN FIGHT TEST\n\nHit the yard brawler in front of the clerk. The threat level goes up by 3 and a line shows. Hitting on in the same fight adds nothing.\n\nThe shed is through the north door. Tap the door to open it. The door button in the shed shuts it. A fight in the shed with the door shut is not seen. With the door open, fight just inside it, in line with the clerk, and it is seen.\n\nLeave a fight for more than 10 seconds and the next one is new. The threat level goes up three times at most.",
+          "onRead": { "setVariable": { "sf_card_read": true } }
+        }
+      ]
+    },
+    "sf_shed": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Shed",
+      "connections": { "south": "sf_yard" },
+      "locked": false,
+      "npcs": [
+        {
+          "id": "sf_shed_brawler",
+          "displayName": "Shed brawler",
+          "npcType": "person",
+          "position": { "x": 1.5, "y": 2 },
+          "spriteSheet": "operative_relay",
+          "spriteVisemes": "assets/characters/operative_relay_visemes.png",
+          "storyPath": "scenarios/test_seen_fight/ink/sf_shed_brawler.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "maxHP": 60, "attackDamage": 3 }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "sf_door_button",
+          "name": "Door button",
+          "sprite": "pnw_switch_cabinet1",
+          "position": { "x": 3, "y": 2 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Shuts the shed door.",
+          "triggerOnInteract": [
+            { "type": "emit_event", "event_name": "sf_shut_door" }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -15,6 +15,7 @@
  * sound come only after ok. The rounds are the server's: the saved `shot.roundsGlobal`, never a browser count.
  */
 import { crossesAvoidRect } from './path-avoid.js';
+import { watchers } from './fight-witness.js';
 
 export const ROUNDS = 6;
 export const FIRE_POSE_MS = 400;
@@ -462,20 +463,10 @@ export function installPlayerGun(scene, deps = {}) {
     };
     /** Staff (an influence character who is no case member) standing in the room with a clear line to the player. */
     function staffWatching() {
-        const from = playerFrom();
-        const sight = w.npcSightOcclusion;
-        const out = [];
-        for (const n of roomSprites()) {
-            const id = n?.npcId;
-            if (!id || out.includes(id) || is.member(n) || is.ko(n) || npcRoom(n) !== w.currentPlayerRoom) continue;
-            let social = false;
-            try { social = w.socialInfluence?.isSocialCharacter?.(id) === true; } catch (e) { social = false; }
-            if (!social) continue;
-            const feet = feetOf(n);
-            if (from && feet && typeof sight?.isClearBetween === 'function' && !sight.isClearBetween(feet, from)) continue;
-            out.push(id);
-        }
-        return out;
+        return watchers(roomSprites(), {
+            from: playerFrom(), sight: w.npcSightOcclusion, feet: feetOf,
+            exclude: (n) => is.member(n) || is.ko(n) || npcRoom(n) !== w.currentPlayerRoom || !is.staff(n)
+        });
     }
     /**
      * Staff who saw an accepted shot cool one step (T4 4.4): once per staff member per shot, never past cold
@@ -565,6 +556,8 @@ export function installPlayerGun(scene, deps = {}) {
             onLost: () => say(MSG.lost),
             onHit: () => {
                 lastShotAt = now();
+                // Seen fight (fight-witness.js): only when the scenario opts in; it skips the finale and tide creatures
+                try { w.fightWitness?.shot?.(npc); } catch (e) { /* the shot stands */ }
                 try { w.playerPoses?.fire?.(FIRE_POSE_MS); } catch (e) { /* cosmetic */ }
                 flash(npc);
                 playSound('revolver_shot');
