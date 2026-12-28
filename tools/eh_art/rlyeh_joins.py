@@ -313,7 +313,7 @@ def basin_edges():
     for y in range(3):
         for x in range(98, basin.width):
             basin.putpixel((x, y), basin.getpixel((x, y + 4)))
-    for y in range(12):                                     # the game darkens a room's top 12 rows: lift the mud to meet it
+    for y in range(1, 13):                                  # the game darkens rows 1 to 12 of a room: lift the mud to meet it
         for x in range(98, basin.width):
             r, g, b, a = basin.getpixel((x, y))
             if abs(r - g) <= 6 and 0 <= g - b <= 8 and 60 < g < 100:
