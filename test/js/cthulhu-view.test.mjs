@@ -1099,3 +1099,17 @@ test('city layer: its 184 rows join the room\'s lit area; not loaded, none is ma
     assert.deepEqual(shape(withCity).filter(([, k]) => k !== 'eh04k_run_deck_city'), shape(nocity), 'loaded: only the city is added');
     for (const x of [w, none, nocity, withCity]) x.v.destroy();
 });
+
+test('run deck art set: loads the hull sheet and the city beside the room picture, each a file that is there at the size the view expects', async () => {
+    const { ART_SETS } = await import('../../public/break_escape/js/systems/art-sets.js');
+    const { readFileSync } = await import('node:fs');
+    const { SCENERY } = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    const files = ART_SETS.eh04k_run_deck.files;
+    const size = (url) => { const b = readFileSync(new URL(`../../public/break_escape/assets/${url}`, import.meta.url)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+    const want = { eh04k_run_deck_hull: [512, 320], eh04k_run_deck_city: [SCENERY.city.w, SCENERY.city.h] };
+    for (const [key, wh] of Object.entries(want)) {
+        const f = files.find((x) => x.key === key);
+        assert.ok(f && f.kind === 'image', `${key} is loaded`);
+        assert.deepEqual(size(f.url), wh, `${key}: ${f.url}`);
+    }
+});
