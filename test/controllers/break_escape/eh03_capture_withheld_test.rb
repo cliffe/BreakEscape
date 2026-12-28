@@ -168,6 +168,32 @@ module BreakEscape
       end
     end
 
+    test "the bow copies hold the same gated gifts, and a gift taken indoors can't be taken again out there" do
+      GUESTS.each do |id|
+        gifts = npc_entry(id).last['itemsHeld'].to_a
+        copies = ["#{id}_bow", "#{id}_bow_helped"]
+        copies << 'beatrix_bow_twist' if id == 'beatrix'
+        copies.each do |copy|
+          held = npc_entry(copy).last['itemsHeld'].to_a
+          assert_equal gifts.map { |i| [i['id'], i['giveRequires']] }, held.map { |i| [i['id'], i['giveRequires']] }, copy
+          stand_by(copy)
+          gifts.each { |item| refute_equal 200, claim(copy, item), "#{item['id']} from #{copy} before the hand-in" }
+        end
+
+        state = @game.reload.player_state.deep_dup
+        (state['globalVariables'] ||= {})["pq_#{id}_handed"] = true
+        @game.update!(player_state: state)
+        stand_by(id)
+        gifts.each { |item| assert_equal 200, claim(id, item), "#{item['id']} was refused after the hand-in" }
+        copies.each do |copy|
+          stand_by(copy)
+          gifts.each { |item| claim(copy, item) }
+        end
+        bag = @game.reload.player_state['inventory'].to_a.map { |i| i['id'] }
+        gifts.each { |item| assert_equal 1, bag.count(item['id']), "#{item['id']} is in the bag more than once" }
+      end
+    end
+
     test 'the key cabinet opens with the key Kit holds, with no quest done' do
       _, kit = npc_entry('kit')
       key = kit['itemsHeld'].find { |i| i['type'] == 'key' }
