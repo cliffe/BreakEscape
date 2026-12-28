@@ -82,6 +82,7 @@ How the engine tells the three kinds apart: a key of a map (a node whose `additi
    - Room connections using invalid directions (only `north`, `south`, `east`, `west`)
    - Missing or non-bidirectional room connections
    - `onRead.setVariable` / `onPickup.setVariable` referencing variables not in `globalVariables`
+   - **Server-written globals an ink reads but `globalVariables` does not list** (DL63): the page passes a global into ink only when `globalVariables` lists it (or it starts `global_`), so an unlisted `pq_<id>_wants`, `tc_open_<id>` or `tc_mark_<id>` stays at the ink's default. An error in a topic-clue case, a warning in other deduction cases
    - `globalVarOnKO` / `taskOnKO` cross-references on NPCs
    - **NPC knockout resilience** — required tasks whose only completion path is a KO-vulnerable conversation (a `#complete_task` ink tag on a person NPC) with no `taskOnKO` or `eventMapping` fallback
    - NPC `timedConversation` using `knot` instead of `targetKnot`
