@@ -890,9 +890,9 @@ v_objs = {
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
                 'observations' => "The ship's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 7.5, 1.25),
-    # CR6A break-ins (topicClues.breakIns). Ingrid's locker: bottom-left, against the south wall right of the mess door's
-    # lane (x 1-2), clear of the chart-table locker. Dust it for the keys; the PIN is year-shaped, so two orders are left.
-    v_box.call('safe', 'solheim_locker', "Ingrid's watch locker", 'eh_locker_closed', 2.05, 8.2,
+    # CR6A break-ins (topicClues.breakIns). Ingrid's locker: beside the camera recorder, below the west door's lane, with
+    # open floor under it. Keep its foot above y 8: the mess is drawn over anything lower. Dust it for the keys; the PIN is year-shaped, so two orders are left.
+    v_box.call('safe', 'solheim_locker', "Ingrid's watch locker", 'eh_locker_closed', 2.85, 3.35,
                "Ingrid's watch locker. It has a four-digit code lock.", [],
                v_pin.call(v_locker_pin).merge('dustable' => true, 'lockedHint' => 'A four-digit code. The kind people set to a year.')),
     # Jun's tablet: on the wall band under the left window, right of the clock. Reached only over the ship's Wi-Fi.
@@ -931,10 +931,10 @@ v_objs = {
                                  "The sent folder on Marcus's laptop.", 'r_bell_mark')],
                v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 20 },
     v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 },
-    # Takes the Tiled-placed drawer unit in the mess map (no position).
-    { 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false, 'locked' => false,
-      'observations' => 'A cupboard of odds and ends.',
-      'contents' => [v_relic.call('relic_concertina', 'Concertina', 'An old concertina. The bellows still hold air.')] },
+    # Takes the Tiled-placed drawer unit in the mess map, moved a few pixels down so the counter no longer covers its top.
+    v_at.call({ 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false, 'locked' => false,
+                'observations' => 'A cupboard of odds and ends.',
+                'contents' => [v_relic.call('relic_concertina', 'Concertina', 'An old concertina. The bellows still hold air.')] }, 4.25, 2.6875),
     # CR6A: Aaliyah's satchel, on the floor below the right-hand table's bottom bench, near her spot at the table's end.
     # No item supplies its key: picks only.
     v_box.call('safe', 'brooks_satchel', "Aaliyah's tool satchel", 'eh_satchel_closed', 12.05, 6.1,
@@ -962,7 +962,7 @@ v_objs = {
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],
                v_key_lock.call('captain_key', v_lifejacket_pins)),
-    v_box.call('safe', 'deck_display', 'Display box', 'hce_display_case1', 8.5, 1.6, 'A glass-topped display box.',
+    v_box.call('safe', 'deck_display', 'Display box', 'hce_display_case1', 2.4, 1.6,'A glass-topped display box.',
                [v_relic.call('relic_helmet', 'Diving helmet', 'An old brass diving helmet, heavier than it looks.')]),
     # CR6A: Hamid's sea chest, beside his post, below the deck's door-to-door lane (y 2-3.5), between the winch and the
     # bollard and well east of the gangway door. No item supplies its key: picks only.
