@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 const inkjs = createRequire(import.meta.url)('../../public/break_escape/assets/vendor/ink.js');
 const root = new URL('../../', import.meta.url);
 const compiled = readFileSync(new URL('scenarios/eh_lodge/ink/ded_l_handler.json', root), 'utf8').replace(/^\uFEFF/, '');
-const ENTRIES = ['start', 'hub', 'ready_below', 'tool_bags', 'tool_devices', 'tool_raffle', 'tool_vestry', 'tool_office', 'circle_warned'];
+const ENTRIES = ['start', 'hub', 'tool_bags', 'tool_devices', 'tool_raffle', 'tool_vestry', 'tool_office', 'circle_warned'];
 const OLD = { eh_briefing_done: true, deduction_closed: false };
 
 function open(knot, globals) {
