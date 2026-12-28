@@ -1,6 +1,6 @@
 // Signature tricks slice 6 (eh_lodge): Oduya's buyer pretext ("I collect sea charts").
-// (a) ink gate, grant, failure and price lines; (b) the route, globals, roll and synced vars in the rendered template;
-// (c) the setup is reachable with no credential (guest terminal, guest account); (d) what her O cell renders per role;
+// (a) ink gate, grant, failure and price lines; (b) the granted fact, globals, roll and synced vars in the rendered template;
+// (c) the setup is reachable with no credential (guest terminal, guest account); (d) what her cells render;
 // (e) the route fixtures exist. The scenario is the rendered eh_lodge template (plain ruby ERB, no database).
 // Run with: bin/test-js test/js/lodge-signature-oduya.test.mjs
 import { test } from 'node:test';
@@ -49,14 +49,9 @@ test('(a) every ink line the slice adds is at most 30 words', () => {
     for (const l of lines) assert.ok(l.split(/\s+/).length <= 30, l);
 });
 
-test('(b) data: the talk route, the surviving trigger route, globals, roll and synced vars', () => {
-    const routes = J.social.intelFacts.lodge_oduya_o.deduction.routes;
-    const talk = routes.filter((x) => x.via === 'npc' && x.id === 'ded_l_oduya');
-    assert.equal(talk.length, 1);
-    assert.ok(talk[0].id === 'ded_l_oduya' && /^Talk: /.test(talk[0].place) && talk[0].room === 'lodge_bar');
-    assert.deepEqual(talk[0].closedBy, ['ded_l_oduya_cold', 'oduya_trick_done', 'pq_ded_l_oduya_revealed', 'pq_ded_l_oduya_wronged']);
-    assert.equal(routes.length, 3);
-    assert.ok(routes.some((x) => x.via === 'trigger' && x.id === 't_lodge_pq_oduya_o'), 'the quest route is untouched');
+test('(b) data: the trick earns questions, with its globals, roll and synced vars', () => {
+    assert.ok(J.social.intelFacts.lodge_ask_ded_l_oduya, 'the fact the trick grants exists');
+    assert.ok(!J.social.intelFacts.lodge_oduya_o, 'the old cell it used to grant is gone');
     for (const k of ['oduya_trick_done', 'oduya_trick_won']) assert.equal(J.globalVariables[k], false, k);
     assert.ok(J.globalVariables.lodge_push_oduya_trick >= 1 && J.globalVariables.lodge_push_oduya_trick <= 100);
     const sv = J.social.characters.ded_l_oduya.syncedVars;
@@ -78,9 +73,10 @@ test('(c) the setup needs no credential: the collectors mail is on the guest ter
     assert.ok(J.social.intelFacts.lodge_oduya_trade, 'the trade fact exists');
 });
 
-test('(d) her O cell never says "the name she trades under", so the grant uses the plain narrator line', () => {
-    const t = JSON.stringify(J.social.intelFacts.lodge_oduya_o);
-    assert.ok(!/trades under/i.test(t));
+test('(d) none of her cells says "the name she trades under", so the grant uses the plain narrator line', () => {
+    const cells = Object.entries(J.social.intelFacts).filter(([id]) => id.startsWith('tc_ded_l_oduya_'));
+    assert.equal(cells.length, 5);
+    assert.ok(!/trades under/i.test(JSON.stringify(cells)));
     assert.ok(/Narrator: She gives you her business card\./.test(ink('ded_l_oduya.ink')));
 });
 
@@ -96,5 +92,5 @@ test('(f) the influence cost: the failure knot takes 20, the granted push takes 
 });
 
 test('(e) the route fixtures named in the slice exist', () => {
-    for (const f of ['option_gated', 'option_needs_hook', 'option_online_fact', 'success', 'success_online', 'price_prompt', 'price_prompt_lure', 'lure_price_met', 'failure', 'failure_lure', 'push_granted', 'cold_closed', 'done_closed', 'option_gone_after_win', 'option_gone_after_cell']) assert.ok(existsSync(join(routesDir, `oduya_trick_${f}.json`)), f);
+    for (const f of ['option_needs_hook', 'price_prompt', 'price_prompt_lure', 'lure_price_met', 'failure', 'failure_lure', 'push_granted', 'cold_closed', 'done_closed', 'option_gone_after_win']) assert.ok(existsSync(join(routesDir, `oduya_trick_${f}.json`)), f);
 });

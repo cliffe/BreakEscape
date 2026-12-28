@@ -34,7 +34,7 @@ test('M1: the sea steps open on go-below only with Wrona\'s tool, and the lamp e
     assert.ok(wrona, 'the lamp exists in the scenario');
     const quest = sc.social.deduction.quests.ded_l_wrona;
     assert.ok(quest.reward.some((a) => a.type === 'set_global' && a.key === 'pq_ded_l_wrona_tool' && a.value === true));
-    assert.match(ink('wrona'), /When you go below, the sea door by the terrace will be open/);
+    assert.match(ink('wrona'), /When I go tonight, I will leave that door unlocked behind me/);
     assert.match(ink('wrona'), /#give_item:lamp:lodge_harbour_lamp/);
 });
 
@@ -53,17 +53,30 @@ test('M2: the robes warning is on the 50 mark, 70 is the Dagon mark, Gwen\'s foo
 test('M3: hand-in lines promise only what the quest reward gives', () => {
     const q = sc.social.deduction.quests;
     const unlocked = (m) => (q[m].reward.find((a) => a.type === 'unlock_object') || {}).objectId;
-    assert.equal(unlocked('ded_l_menon'), 'lodge_menon_flightcase');
-    assert.equal(unlocked('ded_l_oduya'), 'lodge_oduya_briefcase');
     assert.equal(unlocked('ded_l_hargreaves'), 'lodge_hargreaves_tote');
     assert.equal(unlocked('ded_l_quayle'), undefined);
-    assert.match(ink('menon'), /unlocked my flight case/);
-    assert.match(ink('oduya'), /briefcase is open/);
+    // Menon and Oduya are relic quests: their own gift is a key, handed over only once the relic is in.
+    const all = (function walk(o, out) {
+        if (o && typeof o === 'object') { out.push(o); Object.values(o).forEach((v) => walk(v, out)); }
+        return out;
+    })(sc.rooms, []);
+    for (const [m, keyId, caseId, line] of [['menon', 'lodge_key_menon_case', 'lodge_menon_flightcase', /key to my flight case/],
+        ['oduya', 'lodge_key_oduya_briefcase', 'lodge_oduya_briefcase', /spare briefcase key/]]) {
+        assert.equal(unlocked(`ded_l_${m}`), undefined, `${m}: the reward opens nothing itself`);
+        assert.match(ink(m), line);
+        assert.ok(ink(m).includes(`#give_item:key:${keyId}`), `${m} gives the key`);
+        const npc = all.find((o) => o.id === `ded_l_${m}` && o.itemsHeld);
+        const key = npc.itemsHeld.find((i) => (i.id || i.key_id) === keyId);
+        assert.ok(key, `${m} holds the key`);
+        assert.ok(JSON.stringify(key.giveRequires ?? npc.giveRequires).includes(`pq_ded_l_${m}_handed`), `${m}: only after the hand-in`);
+        const box = all.find((o) => o.id === caseId && o.contents);
+        assert.ok(box.locked && key.opens_lock === box.requires && JSON.stringify(key.keyPins) === JSON.stringify(box.keyPins), `${m}: the key fits ${caseId}`);
+    }
     assert.match(ink('hargreaves'), /unlocked my tote/);
     for (const [m, re] of [['menon', /admin login/], ['hargreaves', /copier card|back rooms/], ['oduya', /standing discount|my card/], ['quayle', /laptop knows your face/]]) {
         assert.doesNotMatch(ink(m), re, m);
     }
-    for (const m of ['ded_l_menon', 'ded_l_oduya', 'ded_l_hargreaves']) {
+    for (const m of ['ded_l_hargreaves']) {
         const hint = q[m].reward.find((a) => a.type === 'hint');
         assert.ok(hint && /unlocks|opens/.test(hint.message), m);
     }
