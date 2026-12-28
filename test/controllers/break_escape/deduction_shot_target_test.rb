@@ -122,6 +122,26 @@ module BreakEscape
       assert_equal [{}, 6, 0], [accusations(game), rounds(game), noise(game)]
     end
 
+    # topicClues.earlyCatch: a shot at somebody the player's found clues already prove opens a proved accusation, as a
+    # punch does; one at a member with no found cells carries no 'proved' key. With and without the setting.
+    { 'absent' => 'test_body_search', 'on' => 'test_shot_target' }.each do |setting, name|
+      test "#{setting}: a shot at a member already proved by found clues counts as proved" do
+        data = scenario(name)
+        facts = data.dig('social', 'intelFacts')
+        { 'pq_vale_w' => 'w_mark', 'pq_vale_o' => 'o_mark' }.each do |id, clue|
+          assert facts[id].is_a?(Hash), "#{name} has #{id}"
+          (facts[id]['deduction'] ||= {})['clue'] = clue
+        end
+        game = topic_case!(game_for(data: data), dealt: true, early_catch: true)
+        edit(game) { |ps| (ps['deduction'] ||= {})['earned'] = %w[pq_vale_w pq_vale_o] } # found, no told origin
+        assert_fired(shoot(game, VALE, members: [VALE, ROSS]), 5)
+        assert_fired(shoot(game, ROSS), 4) if setting == 'on'
+        assert_equal true, accusations(game).dig(VALE, 'proved'), "#{setting}: the proved member"
+        assert_equal 'open', accusations(game).dig(ROSS, 'state'), "#{setting}: the other member is accused"
+        assert_not accusations(game)[ROSS].key?('proved'), "#{setting}: no found cells, no proved key"
+      end
+    end
+
     # ---- the setting absent: the lodge's path, full results -------------------------------------------------------
 
     test 'absent: target plus named members, an ineligible one, staff and junk give exactly main\'s record' do
