@@ -137,7 +137,7 @@ module BreakEscape
       assert_equal true, object('chart_locker')['dustable']
     end
 
-    test 'each tool a role brings can also be found, one per type, and no suspect holds one' do
+    test 'each tool a role brings can also be found, one per type, and a suspect holds one only as a thank-you' do
       finds = { 'r_found_prints' => %w[fingerprint_kit incident_locker], 'r_found_copier' => %w[rfid_cloner captain_safe],
                 'r_found_revolver' => %w[revolver distress_locker], 'r_found_logger' => %w[keylogger spares_drawer] }
       found = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
@@ -149,8 +149,17 @@ module BreakEscape
                    placed.select { |item, _| item['type'] == 'revolver' }.map { |item, where| [item['id'], where] }
       assert_equal({ 'r_has_copier' => true }, object('r_found_copier').dig('onPickup', 'setVariable'))
       SUSPECTS.each do |id|
-        held = (npc(id)['itemsHeld'] || []).map { |i| i['type'] }
-        assert_empty held & TOOLS, id
+        held = npc(id)['itemsHeld'].to_a.select { |i| TOOLS.include?(i['type']) }
+        held.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], "#{id}: #{i['id']}") }
+      end
+    end
+
+    # Marcus, Jun and Hamid also hold an ungated note or key, so only one item has to be the thank-you.
+    test 'each of the five holds a thank-you refused until their own hand-in' do
+      SUSPECTS.each do |id|
+        gated = npc(id)['itemsHeld'].to_a.select { |i| i['giveRequires'] == { 'serverGlobal' => "pq_#{id}_handed" } }
+        assert_not_empty gated, id
+        assert_equal false, data['globalVariables']["pq_#{id}_handed"], id
       end
     end
 
