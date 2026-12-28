@@ -817,3 +817,15 @@ test('DB1: doom.riteStrings takes the six keys as strings within their limits, a
   assert.deepEqual(counts, [0, 1, 1, 1, 1, 1, 0], JSON.stringify(results.map((r) => only(r, 1))));
   assert.match(errs(results[2], 1)[0], /unknown key 'sentence'/);
 });
+
+test('DB1: doom.riteStrings refuses outer spaces and unknown <placeholders> in the tide line', { skip }, () => {
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([
+    { tide: '<level> <max> <readout> <reading>', go: `${'x'.repeat(23)}\u{1F30A}` },
+    { go: ' PUT TO SEA' }, { title: 'THE STORM ' }, { why: 'Why it broke\u00a0' },
+    { tide: 'Storm <levle>' }, { why: 'A <b>bold</b> word' },
+  ].map(withStrings));
+  assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1, 1, 1, 1, 0], JSON.stringify(results.map((r) => only(r, 1))));
+  assert.match(errs(results[1], 1)[0], /must not start or end with spaces/);
+  assert.match(errs(results[4], 1)[0], /<levle>/);
+});

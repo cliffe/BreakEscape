@@ -47,7 +47,7 @@ export const RITE_STRINGS = Object.freeze({
 /**
  * E1: a mission's own words for the screen (`doom.riteStrings`), each key at most this long (the schema's and the
  * validator's twins). `below` is the uncaught-cultists line (RITE_STRINGS.unmasked); `tide` may use <readout>, the bar's
- * own display (a band name, feet, a percentage), as well as <level> and <max>. Anything else, a non-string, an empty or an
+ * own display (a band name, feet, a percentage), as well as <level> and <max> (<reading> is <readout>). Anything else, a non-string, an empty or an
  * over-long value is ignored and today's words stay.
  */
 export const RITE_OWN_MAX = Object.freeze({ title: 40, tide: 60, why: 60, noCauses: 160, go: 24, below: 200 });
@@ -56,7 +56,8 @@ export function riteOwnStrings(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
     for (const [k, max] of Object.entries(RITE_OWN_MAX)) {
         const v = Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : undefined;
-        if (typeof v === 'string' && v.trim() && v.trim().length <= max) out[k] = v.trim();
+        // counted in characters (code points), as the validator and the schema count
+        if (typeof v === 'string' && v.trim() && Array.from(v.trim()).length <= max) out[k] = v.trim();
     }
     return out;
 }
@@ -107,7 +108,7 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         max,
         fillPercent: level === null ? 0 : Math.max(0, Math.min(100, Math.round((level / max) * 100))),
         tideLine: level === null ? ''
-            : own.tide ? fill(own.tide, { level, max, readout: readout(display, level, max) })
+            : own.tide ? fill(own.tide, { level, max, readout: readout(display, level, max), reading: readout(display, level, max) })
                 : feet ? fill(R.tideFeet, { reading: readout(display, level, max) })
                     : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',

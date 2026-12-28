@@ -65,3 +65,16 @@ test('the runtime hands the mission\'s doom.riteStrings to the view', () => {
   const src = readFileSync(new URL('../../public/break_escape/js/systems/deduction-runtime.js', import.meta.url), 'utf8');
   assert.match(src, /riteView\(\{[^\n]*strings: scenario\?\.doom\?\.riteStrings/);
 });
+
+test('<reading> fills like <readout> in a mission\'s tide line', () => {
+  const display = { format: 'unit', unit: 'ft' };
+  const v = make({ tide: '<reading> / <readout>' }, { display });
+  assert.ok(!v.tideLine.includes('<'), v.tideLine);
+  assert.equal(v.tideLine.split(' / ')[0], v.tideLine.split(' / ')[1]);
+});
+
+test('limits count characters as the validator and schema do, not UTF-16 units', () => {
+  const go = `${'x'.repeat(RITE_OWN_MAX.go - 1)}\u{1F30A}`; // at the limit, two units for the last character
+  assert.deepEqual(riteOwnStrings({ go }), { go });
+  assert.deepEqual(riteOwnStrings({ go: `${go}x` }), {});
+});
