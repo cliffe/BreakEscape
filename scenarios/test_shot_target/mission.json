@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: a shot accuses only its target",
+  "description": "Engine test for shot.accuses \"target\": three dealt members, two in the hall and one in the snug next door, and a revolver. A shot accuses only the person it is fired at, and only from their room. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}
