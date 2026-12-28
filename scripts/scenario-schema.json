@@ -9044,7 +9044,7 @@
           },
           "additionalProperties": false
         },
-        "officeType": { "type": "string", "enum": ["desk_pc", "coffee", "kettle", "cooler", "fridge", "microwave", "sofa", "copier", "shredder", "filing", "post_tray", "desk_phone"], "description": "With officePresets: the affordance preset this object takes, by role instead of by type (wins over type). filing, post_tray and desk_phone are reached only this way." },
+        "officeType": { "type": "string", "enum": ["desk_pc", "coffee", "kettle", "cooler", "fridge", "microwave", "sofa", "copier", "shredder", "filing", "post_tray", "desk_phone", "window", "fire", "stove", "sink", "washer", "bed"], "description": "With officePresets: the affordance preset this object takes, by role instead of by type (wins over type). filing, post_tray, desk_phone and the household presets (window: fresh_air, fire: warmth, stove: hunger, sink: thirst, washer: chores, bed: rest) are reached only this way." },
         "receptacle": {
           "type": "object",
           "description": "A place a held droppable item can be put ('Put in <label>' in the bag menu, systems/receptacle-drop.js) instead of dropped on the floor. The put emits item_dropped:<itemId> with data.into = this object's id.",

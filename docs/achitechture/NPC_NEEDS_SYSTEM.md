@@ -181,6 +181,12 @@ go through the one resolver (`window.officePresets.spriteAffordance`, cached on 
 lists each object that gained a preset (`ℹ️ Office preset: ...`), errors on an unknown
 `officeType`, and warns about an `officeType` with the switch off.
 
+**Household presets.** Six more presets, reached only by `officeType` (no `type` picks them up,
+so no existing object changes): `window` (look out; satisfies `fresh_air`), `fire` (`warmth`,
+capacity 2), `stove` (`hunger`, `eat_snack`), `sink` (`thirst`, `drink_gulp`), `washer`
+(`chores`) and `bed` (`rest`, 30 s, no approach cell). Each is overridable field by field, so a
+stove can satisfy a scenario's own `tea` need with `"affordance": { "satisfies": "tea" }`.
+
 ```json
 { "id": "tom_pc", "type": "pc", "affordance": { "private": true } }
 { "id": "office_coffee", "type": "coffee_station1", "affordance": { "useFrom": { "dx": -1, "dy": 0 } } }
