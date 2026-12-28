@@ -93,7 +93,10 @@
                 "note": "Recorded by the keylogger behind Rowan's desk as they signed back in.",
                 "secret": "Test-Rowan-Heron-4",
                 "proof": { "planted": "kit_logger", "on": "rowan_keyboard" }
-              }
+              },
+              "actions": [
+                { "type": "hint", "title": "Keylogger: password caught", "message": "Rowan has signed in. The password is in your capture log, and in Captured passwords on their PC." }
+              ]
             }
           ]
         }
@@ -133,6 +136,9 @@
           "interactable": true,
           "active": true,
           "observations": "The keyboard lead runs down behind Rowan's desk. A keylogger would clip in here.",
+          "observationVariants": [
+            { "condition": "globalVars.logger_planted", "value": "Your keylogger is clipped in behind Rowan's desk." }
+          ],
           "requiresItem": "kit_logger",
           "requiresItemHint": "You need the keylogger in hand.",
           "requiresItemHintVariants": [
@@ -140,7 +146,8 @@
           ],
           "consumesItem": true,
           "triggerOnInteract": [
-            { "type": "set_global", "key": "logger_planted", "value": true }
+            { "type": "set_global", "key": "logger_planted", "value": true },
+            { "type": "hint", "title": "Keylogger fitted", "message": "It will record what Rowan types next time they sign in." }
           ]
         }
       ]

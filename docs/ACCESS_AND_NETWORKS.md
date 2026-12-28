@@ -704,6 +704,7 @@ Client only:
 - Plant point: a room object with `id`, `requiresItem: <item id>`, `consumesItem: true`, `triggerOnInteract: [{ "type": "set_global", "key": "logger_planted", "value": true }]`; declare that global.
 - On the owner: `eventMappings` with `eventPattern: "workstation_owner_returned:<pc id>"`, `condition: "globalVars.logger_planted"`, `onceOnly: true`, `cooldown: 0`.
 - Its `addCapture`: `targetId`, `kind: "credential"`, `address`, `host`, `secret` (same as the PC's `requires`), `proof: { "planted": <item id>, "on": <plant point id> }`.
+- Tell the player, or both moments pass unseen: a `hint` action after the `set_global`, an `observationVariants` entry on the plant point for `globalVars.logger_planted`, and `"actions": [{ "type": "hint", ... }]` on the capture mapping. Never put the password in them.
 - Scenario: `social.captures.revealSecret: true`. A lock's password with no `proof` is never served.
 - The password then appears under Captured passwords on every password screen; the "available" hint and the lock itself are per PC.
 
