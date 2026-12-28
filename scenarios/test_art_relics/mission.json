@@ -1,0 +1,7 @@
+{
+  "display_name": "Art Relics Test",
+  "description": "Technical test: the eight sea relics and four containers placed on floor, tables, shelves and in the inventory tray.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
