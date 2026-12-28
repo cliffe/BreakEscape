@@ -1,6 +1,6 @@
 // Dr Marcus Bell: seabed surveyor, calling the sonar ranges from the mess. Polite, keen, a little fussy; talks in ranges and metres.
 // Same words whoever is dealt.
-// Quest: his survey ranges on a USB stick by the laptop (item bell_survey_stick; steps bell_p, bell_k).
+// Quest: a relic. The server picks which one (pq_bell_wants); the thanks and gift are the same whatever the role.
 // Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
 
 // Server and engine globals
@@ -15,6 +15,8 @@ VAR pq_bell_wronged = false
 VAR pq_bell_ready = false
 VAR pq_bell_early = false
 VAR pq_bell_refused = ""
+// Relic quest: the clue id they ask for (server). The engine sets pq_bell_ready while the player holds it.
+VAR pq_bell_wants = ""
 VAR se_intel_bell_e = false
 VAR se_intel_bell_c = false
 VAR se_intel_bell_p = false
@@ -32,11 +34,14 @@ VAR bell_wronged_seen = false
 VAR bell_found_seen = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR bell_lost_seen = false
-VAR bell_errand_heard = false
 VAR pq_finale = false
 
 === function bell_done() ===
 ~ return pq_bell_beaten or pq_bell_wronged or pq_bell_revealed
+
+// The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
+=== function relic_open() ===
+~ return not bell_done() and not pq_bell_lost and not pq_finale and not pq_bell_handed
 
 === start ===
 { bell_met or bell_done(): -> hub }
@@ -77,15 +82,19 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 }
 -> topics
 
-// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the laptop, the job, the
-// marks (a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// At most six on show: the relic slot (the ask, or the hand-over for the one relic wanted), the laptop, the job,
+// the marks (a short sub-menu), and the exit.
 // The laptop request is once-only (*): the password note goes into the inventory and the ask cannot fail.
 = topics
-+ {not pq_bell_taken and not pq_bell_lost and not bell_errand_heard} [Is there anything you need? #kind:help] -> errand
-+ {not pq_bell_taken and not pq_bell_lost and bell_errand_heard} [About your survey stick. #kind:help] -> errand
-+ {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_early and not pq_bell_handed and not pq_finale} [I've got your stick. #kind:show] -> early
-+ {not bell_done() and not pq_bell_lost and pq_bell_taken and pq_bell_ready and not pq_bell_handed and not pq_finale} [Here's your survey stick. #kind:show] -> give
-+ {not bell_done() and not pq_bell_lost and pq_bell_taken and not pq_bell_handed and not pq_bell_ready and not pq_bell_early} [What was it you wanted? #kind:help] -> reminder
++ {relic_open() and pq_bell_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
++ {pq_bell_ready and pq_bell_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
++ {pq_bell_ready and pq_bell_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
++ {pq_bell_ready and pq_bell_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
++ {pq_bell_ready and pq_bell_wants == "int_songs" and relic_open()} [Here's the old concertina. #kind:show] -> hand_in
++ {pq_bell_ready and pq_bell_wants == "int_finds" and relic_open()} [Here's the clay jar off the seabed. #kind:show] -> hand_in
++ {pq_bell_ready and pq_bell_wants == "int_bottles" and relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
++ {pq_bell_ready and pq_bell_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
++ {pq_bell_ready and pq_bell_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 * {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop? #kind:ask] -> password
 * {not bell_done() and not bell_job_heard} [What are you surveying? #kind:ask] -> job
 + {not bell_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
@@ -118,29 +127,6 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 
 === function bell_accused() ===
 ~ return bell_asked_e or bell_asked_c or bell_asked_p or bell_asked_k
-
-// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the stick.
-=== errand ===
-{ pq_bell_early or pq_bell_ready:
-    #set_global:pq_bell_taken:true
-    ~ pq_bell_taken = true
-    Dr Marcus Bell: Is that my survey stick? Those are my ranges. I'd like them back, please.
-    -> hub.topics
-}
-{ bell_errand_heard:
-    Dr Marcus Bell: The USB stick with my ranges. It's by the laptop.
-- else:
-    ~ bell_errand_heard = true
-    Dr Marcus Bell: The bridge wants a depth from me every half minute. If I stop, I lose the count.
-    Dr Marcus Bell: My ranges are on a USB stick by my laptop. Could you pass it to me?
-}
-+ [I'll bring it. #kind:help]
-    #set_global:pq_bell_taken:true
-    ~ pq_bell_taken = true
-    Dr Marcus Bell: Thank you. I'll keep counting.
-    -> hub.topics
-+ [Maybe later. #kind:say]
-    -> hub.topics
 
 === password ===
 #set_global:bell_pw_given:true
@@ -199,62 +185,57 @@ Dr Marcus Bell: Oh. You've been through my bag.
     Dr Marcus Bell: I hope you found my spare glasses. I've been looking for them.
     -> hub.topics
 
-=== reminder ===
-Dr Marcus Bell: The USB stick with my ranges. It's by the laptop.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You keep hold of it for now. You haven't finished checking up on Marcus.
+// Relic quest: what they ask for. The server picks it on #quest_ask and writes pq_bell_wants.
+=== ask_relic ===
+Dr Marcus Bell: Let me think. #quest_ask:bell
 {
-- not se_intel_bell_p and not se_intel_bell_k:
-    Narrator: Still to look at: Marcus's laptop in the mess, and Marcus's kit bag in the brig.
-- not se_intel_bell_p:
-    Narrator: Still to look at: Marcus's laptop in the mess.
-- else:
-    Narrator: Still to look at: Marcus's kit bag in the brig.
+- pq_bell_wants == "key_bells": Dr Marcus Bell: I'd dearly love the bell from a drowned chapel, if it turns up.
+- pq_bell_wants == "key_towns": Dr Marcus Bell: There's a print of a drowned town I'd very much like to have.
+- pq_bell_wants == "int_diving": Dr Marcus Bell: If you come across the old brass diving helmet, do bring it.
+- pq_bell_wants == "int_songs": Dr Marcus Bell: I'd give a great deal for the old concertina, honestly.
+- pq_bell_wants == "int_finds": Dr Marcus Bell: The clay jar off the seabed would make my week, if you found it.
+- pq_bell_wants == "int_bottles": Dr Marcus Bell: I'd be thrilled if you found me the ship in a bottle.
+- pq_bell_wants == "int_lighthouses": Dr Marcus Bell: Do look out for the little lighthouse model for me, won't you?
+- pq_bell_wants == "int_charts": Dr Marcus Bell: I'd love the old chart of these waters, if you can lay hands on it.
+- else: Dr Marcus Bell: Not just now.
 }
--> hub
-
-=== give ===
-Narrator: You hold out the survey stick. #quest:bell
-{ pq_bell_refused == "kept":
-    Dr Marcus Bell: Then I'll fetch it myself when I'm off watch.
-    -> hub.topics
-}
-{ pq_bell_refused == "finale":
-    Dr Marcus Bell: Too late for that now. The muster's been called.
-    -> hub.topics
-}
-{ pq_bell_refused == "accused":
-    Narrator: After that fight, Marcus won't take anything from you.
-    -> hub.topics
-}
-{ pq_bell_refused != "":
-    -> refused
-}
-{ pq_bell_beaten:
-    -> after_beaten
-}
-{ pq_bell_helped:
-    -> errand_done
-}
-{ pq_bell_handed:
-    Dr Marcus Bell: Thank you. The charterer emailed me their chart. Now I can check it against my own ranges.
-    -> hub.topics
-}
--> refused
-
-=== errand_done ===
-~ bell_found_seen = true
-Dr Marcus Bell: Thank you. The sonar's running on my ranges now.
-Dr Marcus Bell: Steer by them and she'll run into the shallows.
-Dr Marcus Bell: Cthulhu wakes today. I mean to be standing on his steps when he does.
 -> hub.topics
 
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
+// The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
+=== hand_in ===
+Dr Marcus Bell: Oh, let me have a look. #quest:bell
+{
+- pq_bell_refused == "finale":
+    Dr Marcus Bell: Too late for that now. The muster's been called.
+- pq_bell_refused == "accused":
+    Narrator: After that fight, Marcus won't take anything from you.
+- pq_bell_handed:
+    {
+    - pq_bell_wants == "key_bells": Dr Marcus Bell: The chapel bell, how marvellous, thank you!
+    - pq_bell_wants == "key_towns": Dr Marcus Bell: The drowned-town print, oh, that's wonderful, thank you.
+    - pq_bell_wants == "int_diving": Dr Marcus Bell: The diving helmet, oh, you are kind.
+    - pq_bell_wants == "int_songs": Dr Marcus Bell: Oh, the concertina, thank you so much.
+    - pq_bell_wants == "int_finds": Dr Marcus Bell: The clay jar, how splendid, thank you.
+    - pq_bell_wants == "int_bottles": Dr Marcus Bell: Oh, the ship in a bottle, thank you ever so much.
+    - pq_bell_wants == "int_lighthouses": Dr Marcus Bell: The lighthouse model, how lovely, thank you.
+    - pq_bell_wants == "int_charts": Dr Marcus Bell: The old chart, what a treasure, thank you.
+    }
+    Dr Marcus Bell: Do take my sample brush and powder. #give_item:fingerprint_kit:bell_prints
+    -> errand_done
+- else:
+    Dr Marcus Bell: Do hang on to it for me, just for now.
+}
+-> hub.topics
+
+// After the hand-in (from hand_in, or from hub on the next talk if helped and not yet played).
+=== errand_done ===
+{ pq_bell_helped:
+    ~ bell_found_seen = true
+    Dr Marcus Bell: You'll steer by my ranges tonight, and she'll run into the shallows.
+    Dr Marcus Bell: Cthulhu wakes today. I mean to be standing on his steps when he does.
+- else:
+    Dr Marcus Bell: Well, back to my soundings.
+}
 -> hub.topics
 
 === after_beaten ===
