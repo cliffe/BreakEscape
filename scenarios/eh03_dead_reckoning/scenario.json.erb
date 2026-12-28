@@ -1049,9 +1049,9 @@ v_fore << v_cap
             { "text": "You hurt three or more innocent people.", "condition": "globalVars.s_wronged_n >= 3" },
             { "text": "One cultist is still free aboard.", "condition": "globalVars.s_standing_n === 1" },
             { "text": "At least two cultists are still free aboard.", "condition": "globalVars.s_standing_n >= 2" },
-<%# One line per cultist whose errand the player did: pq_<s>_helped is that hand-in only (deduction_quests.rb). %>
+<%# One line per cultist the player brought a keepsake: pq_<s>_helped is that hand-in only (deduction_quests.rb). %>
 <% { 'dev' => 'He', 'joan' => 'She', 'conor' => 'He', 'luis' => 'He', 'beatrix' => 'She' }.each do |s, pron| %>
-            { "text": <%= "You did #{v_first[s]}'s errand. #{pron} was one of them.".to_json %>, "condition": "globalVars.pq_<%= s %>_helped === true" },
+            { "text": <%= "You got #{v_first[s]} the keepsake #{pron.downcase} was after. #{pron} was one of them.".to_json %>, "condition": "globalVars.pq_<%= s %>_helped === true" },
 <% end %>
             { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." }
           ]
