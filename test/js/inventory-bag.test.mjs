@@ -987,3 +987,27 @@ test('two coffees with no id pin and select apart', async () => {
     assert.equal(bag.pinKeys().length, 1);
     assert.equal(window.inventory.items.filter(el => bag.isPinned(el)).length, 1);
 });
+
+test('a second phone in the bag: a message after pick-up lights the Bag dot and counts on its cell', async () => {
+    const found = { type: 'phone', id: 'ble', name: 'Found phone', phoneId: 'ble_phone' };
+    await fresh(['phone', 'found'], { scenario: { found } });
+    assert.equal(hidden('ble'), true);
+    assert.equal(dot().hidden, true);
+    let unread = 1;
+    window.npcManager = { getTotalUnreadCount: () => unread };
+    bag.open();
+    inv.updatePhoneBadge('ble_phone');   // no inventory_changed: the badge alone
+    await settle();
+    assert.equal(dot().hidden, false);
+    assert.equal(cellOf('Found phone').querySelector('.bag-cell-badge').textContent, '1');
+    unread = 3;
+    inv.updatePhoneBadge('ble_phone');
+    await settle();
+    assert.equal(cellOf('Found phone').querySelector('.bag-cell-badge').textContent, '3');
+    unread = 0;
+    inv.updatePhoneBadge('ble_phone');
+    await settle();
+    assert.equal(dot().hidden, true);
+    assert.equal(cellOf('Found phone').querySelector('.bag-cell-badge'), null);
+    delete window.npcManager;
+});

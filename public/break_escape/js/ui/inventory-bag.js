@@ -276,6 +276,7 @@ export function createInventoryBag(doc = document, win = window) {
             if (slot.classList.contains(PINNED_CLASS) !== on) slot.classList.toggle(PINNED_CLASS, on);
         }
         if (!button) button = buildButton();
+        watchBadges();
         placeNodes(c, [...slots, button]);
         slots.forEach((s, i) => setOrder(s, ORDER_FIRST + i));
         // The strip's small group labels (shot b_1920x1080): KIT over the first kit place, PINNED over the
@@ -318,6 +319,24 @@ export function createInventoryBag(doc = document, win = window) {
         if (label.dataset.total !== `${n}`) label.dataset.total = `${n}`;   // CSS shows it where BAG <n> is left out
         const group = `BAG ${n}`;   // the strip's label over the button (CSS ::after)
         if (button.dataset.bagGroup !== group) button.dataset.bagGroup = group;
+    }
+
+    // Badges are drawn on the hidden slots by other code, at any time (a phone's unread count, a
+    // tray rule's): each change redraws the button's dot and the open bag's cells
+    let badgeWatch = null;
+    const isBadge = (n) => !!n?.matches?.('.tray-badge, .phone-badge');
+    function watchBadges() {
+        const c = container();
+        const Observer = win.MutationObserver || globalThis.MutationObserver;
+        if (badgeWatch || !c || !Observer) return;
+        badgeWatch = new Observer((records) => {
+            const touched = records.some(r => isBadge(r.target) || isBadge(r.target.parentElement)
+                || [...r.addedNodes, ...r.removedNodes].some(isBadge));
+            if (!touched || stopped) return;
+            updateButton();
+            if (open) render();
+        });
+        badgeWatch.observe(c, { childList: true, subtree: true, characterData: true });
     }
 
     // ---- the panel ----
@@ -1136,6 +1155,7 @@ export function createInventoryBag(doc = document, win = window) {
             clearInterval(returnTimer);
             pending = [];
             stopped = true;
+            badgeWatch?.disconnect();
             unregister?.();
             unregister = null;
             doc.removeEventListener('keydown', onGlobalKey);
