@@ -636,11 +636,12 @@
 }
 
 /* Phone held sideways, in the room: the 640px strip covered the people in the middle. A narrow box at
-   the left instead: the step, the line wrapped, the buttons beneath. Top as above (below the top bar and
+   the left instead: the step and buttons, the line wrapped beneath. Top as above (below the top bar and
    tide bar); its foot stops 142px up, above the hearts and tray. A longer line than fits scrolls by itself,
    so the buttons stay on screen. A strip at the foot (data-place="bottom") keeps the wide form.
-   Thin frame: the dialog frame (24px a side) left no room for five lines. */
-@media (max-height: 560px) and (orientation: landscape) {
+   Thin frame: the dialog frame (24px a side) left no room for five lines.
+   Under 341px high there is no room for a box: those phones keep the wide strip. */
+@media (min-height: 341px) and (max-height: 560px) and (orientation: landscape) {
     .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel {
         left: 8px;
         transform: none;
@@ -653,12 +654,11 @@
         border-image-source: var(--ui-square-image, none);
         border-image-slice: var(--ui-square-slice, 1);
         border-image-width: var(--ui-square-px, 2px);
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, auto) auto;
+        /* 1fr, not auto: only a 1fr row shrinks under max-height, so the line scrolls */
+        grid-template-rows: auto minmax(0, 1fr);
         grid-template-areas:
-            "prog  prog"
-            "short short"
-            "skip  next";
+            "prog  next  skip"
+            "short short short";
         row-gap: 4px;
     }
     .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) :is(.tutorial-short, .tutorial-ready) {
@@ -668,9 +668,6 @@
     }
     .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) :is(.tutorial-skip, .tutorial-next) {
         padding: 0 4px;
-    }
-    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-next {
-        justify-self: end;
     }
     /* "Skip" alone, so Continue fits beside it */
     .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-skip-rest { display: none; }
@@ -694,8 +691,8 @@
     }
 }
 
-/* The shortest phones (667x375): 40px wider, so the longest line takes a row less and the buttons clear the hearts */
-@media (max-height: 380px) and (orientation: landscape) {
+/* The shortest phones (667x375): 40px wider, so the longest line takes a row less */
+@media (min-height: 341px) and (max-height: 380px) and (orientation: landscape) {
     .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel { width: 270px; }
     body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) :is(#notification-container, #npc-bark-container, #clue-popup-layer) {
         left: 286px !important;

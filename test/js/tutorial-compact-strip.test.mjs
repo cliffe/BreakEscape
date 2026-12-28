@@ -149,7 +149,7 @@ test('CSS: the strip sits at an edge, never scrolls, and hides the long text', (
 });
 
 test('CSS: a sideways phone in the room has a narrow box at the left edge, toasts and caption right of it', () => {
-    const at = css.indexOf('@media (max-height: 560px) and (orientation: landscape)');
+    const at = css.indexOf('@media (min-height: 341px) and (max-height: 560px) and (orientation: landscape)');
     assert.ok(at >= 0);
     const block = css.slice(at, css.indexOf('/* Casebook steps', at));
     // never over a minigame, never the strip at the foot
@@ -157,7 +157,7 @@ test('CSS: a sideways phone in the room has a narrow box at the left edge, toast
     assert.ok(block.includes(`${scope} .tutorial-panel {`));
     assert.match(block, /left:\s*8px;\s*transform:\s*none;[^}]*width:\s*230px/);
     assert.match(block, /max-height:\s*calc\(\(100dvh - 142px\) \/ var\(--hud-zoom, 1\) - 4px - var\(--tutorial-top-clear, 0px\)\)/);
-    assert.match(block, /"prog {2}prog"\s*"short short"\s*"skip {2}next"/);
+    assert.match(block, /grid-template-rows:\s*auto minmax\(0, 1fr\);\s*grid-template-areas:\s*"prog {2}next {2}skip"\s*"short short short"/);
     // a long line scrolls inside the box, which keeps the buttons on screen
     assert.match(block, /:is\(\.tutorial-short, \.tutorial-ready\) \{[^}]*min-height:\s*0;\s*overflow-y:\s*auto/);
     // 8 + 230 + 8
