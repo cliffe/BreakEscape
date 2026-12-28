@@ -27,6 +27,11 @@ VAR lorna_cleared_seen = false
 VAR lorna_lost_seen = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
+// The storm (scenario globals): rain at 35, squall at 55. One line per mark, once per game (=== weather ===).
+VAR doom_threshold_rain = false
+VAR doom_threshold_squall = false
+VAR v_lorna_rain_said = false
+VAR v_lorna_squall_said = false
 
 // The other four, for her one line after anyone is knocked out (v_lorna_saw_ko)
 VAR v_lorna_saw_ko = false
@@ -62,6 +67,7 @@ VAR pq_v_colin_wronged = false
 { lorna_met or lorna_done(): -> hub }
 ~ lorna_met = true
 { pq_v_lorna_lost and not lorna_lost_seen: -> after_lost -> }
+-> weather ->
 {
 - pq_v_lorna_lost:
     Lorna Petrie: You're in twelve, off the landing. The door's open.
@@ -86,6 +92,7 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 { pq_v_lorna_beaten and not lorna_beaten_seen: -> after_beaten }
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
 { pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen: -> after_found_out }
+-> weather ->
 { pq_v_lorna_handed and not lorna_done() and not lorna_cleared_seen: -> after_cleared }
 { pq_v_lorna_lost and not lorna_lost_seen and not lorna_done(): -> after_lost -> }
 { not v_lorna_saw_ko and others_down() and not lorna_done(): -> saw_ko }
@@ -136,6 +143,21 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
         Lorna Petrie: Desk's here if you need it.
     }
     -> hub
+
+// The weather, ahead of whatever else she says. The same words whether or not she is one of them; nothing once she
+// has been fought, wronged or found out. At 55 the 35 line is dropped if it was never said.
+=== weather ===
+{
+- lorna_done() or pq_v_lorna_lost:
+- doom_threshold_squall and not v_lorna_squall_said:
+    ~ v_lorna_squall_said = true
+    ~ v_lorna_rain_said = true
+    Lorna Petrie: Wind's up now. Mind the front door, it slams.
+- doom_threshold_rain and not doom_threshold_squall and not v_lorna_rain_said:
+    ~ v_lorna_rain_said = true
+    Lorna Petrie: Hear that? Rain's come in.
+}
+->->
 
 // Her one line after the player accused her and lost the fight (a tunnel: at first meeting the room details follow).
 // The same whether she is one of them or not.

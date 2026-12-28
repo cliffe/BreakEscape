@@ -41,8 +41,8 @@ v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
 # The storm in the public rooms: the lamps a little lower once the rain is on (35), lower again at the squall (55). Lit
 # rooms both times, far brighter than v_night, so doors, people and things to pick up stay easy to see. The first variant
 # whose condition holds wins, so v_night stays first. (Stock lit ambient is #c4cad8.)
-v_storm_dim = v_night + [{ 'condition' => 'globalVars.doom_threshold_squall === true', 'mode' => 'on', 'ambient' => '#7c869b' },
-                         { 'condition' => 'globalVars.doom_threshold_rain === true', 'mode' => 'on', 'ambient' => '#9aa2b4' }]
+v_storm_dim = v_night + [{ 'condition' => 'globalVars.doom_threshold_squall === true', 'mode' => 'on', 'ambient' => '#4f576c' },
+                         { 'condition' => 'globalVars.doom_threshold_rain === true', 'mode' => 'on', 'ambient' => '#6f788c' }]
 # A room with side doors: a lit storm lantern stands under each one and glows, lit room or dark. The glow follows the
 # lantern art (prefix), never a lantern's id: an id named here would mark the lantern "referenced" and keep it a tap
 # target, and a live lantern swallows taps meant for the door above it. The ids passed in are only a record.
@@ -262,6 +262,8 @@ v_rewards = {
     "v_zadok_rain_said": false,
     "v_hk_rain_said": false,
     "v_hk_squall_said": false,
+    "v_lorna_rain_said": false,
+    "v_lorna_squall_said": false,
     "v_nar_lobby": false,
     "v_nar_landing": false,
     "v_nar_night": false,
@@ -673,7 +675,7 @@ v_case = {
       'callOpen' => "Go to bed in room 12 when you're ready to finish the night.",
       'questInOrder' => '<name> is a cultist.',
       'questNotInOrder' => "<name> isn't a cultist, and trusts you now.",
-      'askNoOpener' => "Find a clue about <name> yourself first."
+      'askNoOpener' => "Get a clue on <name>'s casebook page first."
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -1298,7 +1300,7 @@ v_objs = {
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "v_stay", "title": "A night at the hotel", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12, first landing)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_go_below" } },
+        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12, east of the lobby)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_go_below" } },
         { "taskId": "v_go_below", "title": "Go below (your handler's messages)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "v_night", "title": "Get out to the promenade", "description": "Something is at your door. Leave by the back stairs.", "status": "locked", "order": 2, "scored": false,
