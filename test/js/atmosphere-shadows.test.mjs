@@ -303,6 +303,19 @@ test('config: props false builds no prop shadows, alpha clamps to 0.6 and defaul
     assert.equal(s3.alpha, DEFAULT_ALPHA);
 });
 
+test('config: skip drops props whose texture key starts with a listed prefix, and only those', () => {
+    const desk = prop({ texture: { key: 'reception_table1' } });
+    assert.equal(propWantsShadow(desk, false, ['reception_table']), false);
+    assert.equal(propWantsShadow(prop({ texture: { key: 'smalldesk2' } }), false, ['reception_table', 'smalldesk']), false);
+    assert.equal(propWantsShadow(desk, false, ['table']), true);          // a prefix, not a substring
+    assert.equal(propWantsShadow(desk, false, ['', 7, null]), true);      // junk entries skip nothing
+    assert.equal(propWantsShadow(desk, false, 'reception_table'), true);  // not a list: ignored
+    const w1 = world({ objects: { a: desk, b: prop({ x: 200 }) } });
+    w1.reg.registerEffect('dropShadows', dropShadowsEffect);
+    const st = dropShadowsEffect.build('a', { skip: ['reception_table'] }, { scene: w1.scene, track: () => true, trackTexture: (k) => k });
+    assert.deepEqual(st.props.map(p => p.owner.texture.key), ['crate']);
+});
+
 test('styles: dither is the default; smooth alpha is a continuous soft oval as dark overall as the dither', () => {
     assert.equal(styleOf(undefined), 'dither');
     assert.equal(styleOf({ style: 'lit' }), 'lit');
