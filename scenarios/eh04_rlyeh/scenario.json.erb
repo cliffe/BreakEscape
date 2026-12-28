@@ -1541,7 +1541,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
                   { "type": "unlock_task", "taskId": "r_go_below" }, { "type": "complete_task", "taskId": "r_go_below" }] },
 <%# The alarm sounded (pq_last_bell): fights are held from here (r_fight_hold stays true), so knocking out and calling the
     muster are over even if the rite screen is closed with nothing stamped. The go-below task unlocks first, so the aim
-    stays open and the list says what is left: the handler's "Go below." reopens the rite.
+    stays open and the list says what is left: the handler's "[I'm done here. What now?]" reopens the rite.
+    A full Door (s_door_full) opens the rite itself with no X and sets neither pq_last_bell nor r_fight_hold.
     Trigger actions have no unlock_task (apply-actions.js ignores it), so the unlock is r_call_muster's onComplete, which the
     server also records, so it holds after a reload. %>
     { "id": "t_r_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": true,
