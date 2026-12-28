@@ -39,7 +39,7 @@ export const FLAGS = Object.freeze({
 });
 
 // objective: desktop; objectiveTouch: touch-first devices; objectiveCompact: the phone layout,
-// where the key is a sheet behind the Key bar. Each falls back to the one before it.
+// where the key is a sheet behind the Key bar; objectiveBook: the casebook drawn as a book off a phone, with a Key tab. Each falls back to the one before it.
 // objectiveCovered: the laptop or OSINT is open over the casebook button. textOpen, objectiveOpen:
 // the review step's words while the casebook is open with the clue in it.
 export const DEFAULT_WORDS = Object.freeze({
@@ -62,7 +62,8 @@ export const DEFAULT_WORDS = Object.freeze({
         title: 'The key',
         text: 'The key shows the signs that give a {culprit} away.',
         objective: 'Read the key, then close the casebook.',
-        objectiveCompact: 'Tap Key to read it, then close the casebook.'
+        objectiveCompact: 'Tap Key to read it, then close the casebook.',
+        objectiveBook: 'Open the Key tab to read it, then close the casebook.'
     },
     laptop: {
         title: 'Your laptop',
@@ -96,7 +97,7 @@ export const DEFAULT_WORDS = Object.freeze({
     matchNoVerdict: "That's one of the people you're after."
 });
 
-const WORD_KEYS = ['title', 'text', 'objective', 'objectiveTouch', 'objectiveCompact', 'objectiveCovered', 'textOpen', 'objectiveOpen'];
+const WORD_KEYS = ['title', 'text', 'objective', 'objectiveTouch', 'objectiveCompact', 'objectiveBook', 'objectiveCovered', 'textOpen', 'objectiveOpen'];
 const PROMPT_KEYS = ['title', 'text', 'yes', 'no'];
 
 const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -188,7 +189,7 @@ export function inTutorialScene(w = win()) {
 
 /**
  * Is the key on screen? The icon board's key is a section in the page on a wide board and a sheet
- * behind the Key bar on a phone (.ded-narrow). A casebook drawn without the icon board shows its
+ * behind the Key bar on a phone (.ded-narrow). The book (.ded-book) has it behind its Key tab at every size. A casebook drawn without the icon board shows its
  * profiles in the page, so being open is enough there.
  */
 export function keyVisible(w = win(), scenario = w?.gameScenario) {
@@ -197,9 +198,11 @@ export function keyVisible(w = win(), scenario = w?.gameScenario) {
     const doc = w?.document || (typeof document !== 'undefined' ? document : null);
     const board = doc?.querySelector?.('.ded-icons');
     if (!board) return false;   // not drawn yet: the next poll sees it
+    const shown = () => !!doc.querySelector('[data-control="key-sheet"][aria-expanded="true"]');
+    if (board.classList?.contains('ded-book')) return shown();
     // A phone (body.hud-compact) always has the sheet, even before the board has been sized
     if (!board.classList?.contains('ded-narrow') && !doc.body?.classList?.contains?.('hud-compact')) return true;
-    return !!doc.querySelector('[data-control="key-sheet"][aria-expanded="true"]');
+    return shown();
 }
 
 /** Called by the icon board as its key sheet opens: a sheet shut again before the next poll still counts. */
@@ -343,7 +346,7 @@ export function targetFor(id, w = win()) {
         case 'open': return casebookButton();
         // Once read, only closing the casebook is left: nothing in it to point at
         case 'key': if (!o.casebook) return casebookButton();
-            return flag(w, FLAGS.key) ? null : byQuery(w, '.ded-icons.ded-narrow [data-control="key-sheet"][aria-expanded="false"]');
+            return flag(w, FLAGS.key) ? null : byQuery(w, '.ded-icons:is(.ded-narrow, .ded-book) [data-control="key-sheet"][aria-expanded="false"]');
         case 'laptop': return o.any ? null : laptopSlot(w);
         case 'osint': return laptopRoute();
         case 'lookup': return o.osint ? null : laptopRoute();
@@ -388,7 +391,9 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
         const words = cfg.words[id];
         let objective = words.objective;
         if (tap && words.objectiveTouch) objective = words.objectiveTouch;
+        const ded = w?.gameScenario?.social?.deduction;
         if (compact && words.objectiveCompact) objective = words.objectiveCompact;
+        else if (words.objectiveBook && ded?.boardView === 'icons' && ded.casebook === 'book') objective = words.objectiveBook;
         // The words for what is on screen now: the laptop over the casebook button, or the casebook
         // open on the clue (review)
         const live = () => {

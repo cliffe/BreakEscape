@@ -1,7 +1,8 @@
 // The casebook as a book (mock-up A, tmp/handover/be0-casebook-look/NOTES.md): a case with `casebook: "book"` draws its
 // icon board as an open spread. Left page: one ledger row per suspect (face, name, a tile per clue in topic order, the
-// verdict) and the key below, with the copies of each key clue in play. Right page: the open person, the clue counts or
-// quests, switched by page-edge tabs. On a phone (or a short landscape screen) it folds to one page, and the tabs are
+// verdict). Right page: the open person, the key (with the copies of each key clue in play), the clue counts or quests,
+// switched by page-edge tabs. A clue on a person's page opens the key with the lines that use that clue marked (never who
+// fits), and one button there goes back to the same person. On a phone (or a short landscape screen) it folds to one page, and the tabs are
 // Everyone / Key / Quests; a row's name opens that person.
 //
 // Every clue in the ledger (tile, hearsay) shows its text and where the player got it on hover or keyboard focus; a
@@ -12,7 +13,7 @@
 // Kept from the icon board (deduction-icon-view.js), so tests, the tutorial and saved state still hold: the `.ded-icons`
 // wrapper (with `.ded-narrow` on a phone), `.ded-card` rows, `.ded-cell` tiles with data-state, no clue id or clue art in
 // a hidden tile, the verdict controls (markCell: mark-*, profile-*, reason-*), `.ded-outcome`, make-call / view-debrief,
-// and on a phone the Key tab as [data-control="key-sheet"] with aria-expanded = the key shown. View state (open person,
+// and the Key tab as [data-control="key-sheet"] with aria-expanded = the key shown. View state (open person,
 // page, pinned clue) lives only in the controller's icon state: nothing new is saved.
 // Scenario text is set with textContent everywhere (the shared h()). No "fits a key line" numerals or chip: that is the
 // player's job.
@@ -504,6 +505,48 @@ function keepPlus(el) {
     }
 }
 
+/** Does this case draw its key as lines of clue pictures (a quests case without topicClues has its rules as text)? */
+const drawsKeyLines = (ctx) => (!ctx.ib.quests || ctx.topic) && ctx.ib.keyLines.length > 0;
+
+/** The clue picture's own name in a key line's element, as addCopies reads it. */
+const keyIconOf = (b) => b.dataset.clueIcon || ((b.querySelector('.ded-glyph-img') || { getAttribute: () => '' }).getAttribute('src') || '').split('/').pop().replace(/\.png$/, '');
+
+/** Open the key from a clue on a person's page. Only the clue's own picture is matched to the lines: nothing about the person. */
+function openKeyFor(ctx, mark) {
+    const { bs, st } = ctx;
+    bs.keyMark = mark;
+    if (narrowNow()) st.keyOpen = true; else bs.page = 'key';
+    st.clueTip = null;
+    st.focusSel = '[data-control="key-back"]';
+    st.scrollMark = true;
+    globalThis.window?.tutorialCasebook?.noteKeyShown?.();
+    ctx.rerender();
+}
+
+/** Mark the lines that use the clue the player came from, and return the way back with what the marks mean. */
+function keyMarkEl(ctx, lines) {
+    const { bs, st, S } = ctx;
+    const m = bs.keyMark;
+    let n = 0;
+    for (const line of lines.children) {
+        const hits = [...line.querySelectorAll('.ded-book-keybtn')].filter((b) => keyIconOf(b) === m.icon);
+        if (!hits.length) continue;
+        n += 1;
+        line.classList.add('is-marked');
+        line.setAttribute('aria-current', 'true');
+        for (const b of hits) b.classList.add('is-marked');
+    }
+    const back = h('button', { type: 'button', class: 'ded-book-keybackbtn', 'data-control': 'key-back', text: fillString(S.bookKeyBack, { name: m.name }) });
+    back.addEventListener('click', () => {
+        bs.keyMark = null; bs.person = m.suspect; bs.page = 'person'; bs.phone = 'person';
+        st.keyOpen = false; st.clueTip = null;
+        st.focusSel = `[data-control="${m.control}"]`;
+        ctx.rerender();
+    });
+    return h('div', { class: 'ded-book-keyback' }, back,
+        h('p', { class: 'ded-line ded-book-keymark', text: fillString(n > 1 ? S.bookKeyOnLines : n ? S.bookKeyOnLine : S.bookKeyOnNone, { clue: m.label }) }));
+}
+
 function keyPage(ctx) {
     const { ib, S } = ctx;
     const copies = copiesOf(ib);
@@ -535,6 +578,7 @@ function keyPage(ctx) {
     }
     if (ib.quests && !topicCase) for (const t of ib.quests.keyLines) lines.appendChild(h('p', { class: 'ded-line ded-qkey-line', text: t }));
     sec.appendChild(lines);
+    if (ctx.bs.keyMark && drawsKeyLines(ctx)) sec.insertBefore(keyMarkEl(ctx, lines), sec.firstChild);
     return sec;
 }
 
@@ -612,13 +656,20 @@ function personPage(book, ctx, msgs) {
             const base = x.icon ? String(x.icon).split('/')[0] : null;
             const n = base && base in copies ? copies[base] : null;
             // no pop-up here: the row says it, so it is plain content and carries the backed or proved-false sentence itself
-            const words = h('div', { class: 'ded-book-cluewords' }, h('p', { class: 'ded-book-cluename', text: x.label || x.alt || '' }), how, ...(more || []).map(heardLine));
+            // the clue's name opens the key at the lines that use it; a tap anywhere on the row does the same
+            const name = x.label || x.alt || '';
+            const toKey = base && name && drawsKeyLines(ctx) ? h('button', { type: 'button', class: 'ded-book-tokey', 'data-control': `clue-key-${kind}${i}`, 'aria-label': fillString(S.bookToKey, { clue: name.replace(/\.$/, '') }), text: name }) : null;
+            const words = h('div', { class: 'ded-book-cluewords' }, toKey ? h('p', { class: 'ded-book-cluename' }, toKey) : h('p', { class: 'ded-book-cluename', text: name }), how, ...(more || []).map(heardLine));
             if (kind === 'h' && (x.state === 'inked' || x.state === 'struck') && x.by.length) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-proof', text: proofLine(x.state, x.sourceName, x.by, topicCase ? S : null) }));
             if (kind === 't' && x.entry.certain && toldSame[x.clue]) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-toldsame', text: fillString(S.bookToldSame, { source: joinNames(toldSame[x.clue]) }) }));
             if (kind === 't' && x.entry.certain && askedSame[x.clue] && !errand?.outcomeLine) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-asked', text: askedSame[x.clue] }));
             const row = h('div', { class: 'ded-book-cluebtn', 'data-suspect': s },
                 art, words,
                 n === null || !showCount(copies, n) || (!n && topicCase) ? null : topicCase ? peopleTag(n, S) : h('span', { class: 'ded-copies', 'data-copies': String(n), text: !n ? '-' : fillString(S.bookCopies, { n }) }));
+            if (toKey) {
+                row.classList.add('is-tokey');
+                row.addEventListener('click', () => openKeyFor(ctx, { icon: base, label: name.replace(/\.$/, ''), suspect: s, name: sx.name, control: toKey.dataset.control }));
+            }
             li.appendChild(row);
             list.appendChild(li);
         }
@@ -758,9 +809,13 @@ export function renderBookBoard(root, model, handlers, st) {
     if (!bs.person || !book.rows.some((r) => r.suspect === bs.person)) bs.person = book.rows.length ? book.rows[0].suspect : null;
     if (bs.page === 'quests' && !ib.quests) bs.page = 'person';
     const narrow = narrowNow();
+    // the key is a page on both layouts: a window crossing the fold keeps it open (an opening's openKey is for a phone only)
+    if (!narrow && st.keyOpen && !st.openKeyFirst) { st.keyOpen = false; bs.page = 'key'; }
+    if (narrow && bs.page === 'key') { st.keyOpen = true; bs.page = 'person'; }
+    if (!st.keyOpen && bs.page !== 'key') bs.keyMark = null;
     const ctx = { model, handlers, st, ib, S, bs, topic: isObj(handlers.social?.deduction?.topicClues), root, rerender, pop: popState(root) };
 
-    // which page shows: desktop has the ledger and key always (left) and one right page; a phone has one page
+    // which page shows: desktop has the ledger always (left) and one right page; a phone has one page
     const phonePage = st.keyOpen ? 'key' : bs.phone;
     const wrap = h('div', { class: `ded-icons ded-book${narrow ? ' ded-narrow' : ''}${isObj(handlers.social?.deduction?.topicClues) ? ' ded-topic' : ''}`, 'data-view': 'icons', 'data-page': narrow ? phonePage : bs.page });
     const left = h('section', { class: 'ded-book-page ded-book-left' });
@@ -787,28 +842,39 @@ export function renderBookBoard(root, model, handlers, st) {
         heads.append(h('span'), headTiles, h('span'));
         left.append(heads, ledger(book, ctx, msgs));
     }
-    if (!narrow) left.append(legendEl(S), keyPage(ctx));
+    if (!narrow) left.append(legendEl(S));
 
     const right = h('section', { class: 'ded-book-page ded-book-right' });
     if (narrow) {
         if (phonePage === 'key') right.append(keyPage(ctx), legendEl(S));
         else if (phonePage === 'quests' && ib.quests) right.appendChild(questsSection(ib.quests, handlers, st, rerender));
         else if (phonePage === 'person') right.appendChild(personPage(book, ctx, msgs));
-    } else if (bs.page === 'counts') right.appendChild(countsPage(ctx));
+    } else if (bs.page === 'key') right.appendChild(keyPage(ctx));
+    else if (bs.page === 'counts') right.appendChild(countsPage(ctx));
     else if (bs.page === 'quests' && ib.quests) right.appendChild(questsSection(ib.quests, handlers, st, rerender));
     else right.appendChild(personPage(book, ctx, msgs));
 
     const tabs = h('nav', { class: 'ded-book-tabs', 'aria-label': ib.keyHeading });
-    const go = (fn) => () => { fn(); st.clueTip = null; rerender(); };
+    const go = (fn) => () => { bs.keyMark = null; fn(); st.clueTip = null; rerender(); };
+    const keyShown = () => globalThis.window?.tutorialCasebook?.noteKeyShown?.();
     if (narrow) {
         tabs.appendChild(tabEl(S.bookTabAll, phonePage === 'all', { 'data-control': 'book-all' }, go(() => { st.keyOpen = false; bs.phone = 'all'; })));
-        tabs.appendChild(tabEl(S.bookTabKey, phonePage === 'key', { 'data-control': 'key-sheet', 'aria-expanded': String(!!st.keyOpen) }, go(() => { st.keyOpen = !st.keyOpen; })));
+        tabs.appendChild(tabEl(S.bookTabKey, phonePage === 'key', { 'data-control': 'key-sheet', 'aria-expanded': String(!!st.keyOpen) }, go(() => { st.keyOpen = !st.keyOpen; if (st.keyOpen) keyShown(); })));
         if (ib.quests) tabs.appendChild(tabEl(S.bookTabQuests, phonePage === 'quests', { 'data-control': 'book-quests' }, go(() => { st.keyOpen = false; bs.phone = 'quests'; })));
     } else {
         tabs.appendChild(tabEl(S.bookTabPerson, bs.page === 'person', { 'data-control': 'book-person' }, go(() => { bs.page = 'person'; })));
+        tabs.appendChild(tabEl(S.bookTabKey, bs.page === 'key', { 'data-control': 'key-sheet', 'aria-expanded': String(bs.page === 'key') }, go(() => { bs.page = 'key'; keyShown(); })));
         tabs.appendChild(tabEl(S.bookTabCounts, bs.page === 'counts', { 'data-control': 'book-counts' }, go(() => { bs.page = 'counts'; })));
         if (ib.quests) tabs.appendChild(tabEl(S.bookTabQuests, bs.page === 'quests', { 'data-control': 'book-quests' }, go(() => { bs.page = 'quests'; })));
     }
+    tabs.addEventListener('keydown', (e) => {
+        const all = [...tabs.children];
+        const j = all.indexOf(e.target);
+        const next = { ArrowDown: j + 1, ArrowRight: j + 1, ArrowUp: j - 1, ArrowLeft: j - 1, Home: 0, End: all.length - 1 }[e.key];
+        if (j < 0 || next === undefined) return;
+        e.preventDefault();
+        all[Math.max(0, Math.min(all.length - 1, next))].focus();
+    });
     const spread = h('div', { class: 'ded-book-spread' }, narrow ? null : left, narrow ? null : h('div', { class: 'ded-book-gutter', 'aria-hidden': 'true' }), narrow ? (phonePage === 'all' ? left : right) : right, tabs);
     wrap.appendChild(h('div', { class: 'ded-book-cover' }, spread));
     // the fold: "View the debrief" heads the page on show, clear of the X and the tabs (the footer can fall off a short screen)
@@ -838,6 +904,8 @@ export function renderBookBoard(root, model, handlers, st) {
     }
     if (st.refocus) { const el = root.querySelector(`[data-tip="${st.refocus}"]`); st.refocus = null; if (el) el.focus({ preventScroll: true }); }
     if (st.focusHead) { st.focusHead = false; const el = root.querySelector('[data-control="person-head"]'); if (el) el.focus({ preventScroll: true }); }
+    if (st.focusSel) { const el = root.querySelector(st.focusSel); st.focusSel = null; if (el) el.focus({ preventScroll: true }); }
+    if (st.scrollMark) { st.scrollMark = false; root.querySelector('.ded-book-keyline.is-marked')?.scrollIntoView?.({ block: 'nearest' }); }
     watch(root, st, rerender);
     st.rendered = true;
     return msgs;
