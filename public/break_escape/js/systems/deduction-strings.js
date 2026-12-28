@@ -57,6 +57,8 @@ export const OVERRIDABLE_KEYS = [
     'bookTabCounts', 'bookNotYet', 'bookNotYetHow', 'bookCluesOf', 'bookCopies', 'bookInk', 'bookPencil', 'bookKeyIntro', 'bookNoCopies',
     'bookCloseClue', 'bookNotYetAsk', 'bookMoreHeard', 'bookKeyGuilty', 'bookNotes',
     'bookTruthClear', 'bookSummaryNamed', 'bookSummaryWrong', 'bookSummaryClear',
+    // the book's outcome page in a person's words: a why line that says no, a clue they did not have, and the heading over hearsay
+    'bookWhyNo', 'bookWhyNoClue', 'bookHeadingTold',
     // the origin line of a clue (ENGINE_PLAN §4.4): how and where the player got it; <place> and <name> are scenario words
     'originIn', 'originPhone', 'originEmail'
 ];
@@ -147,6 +149,12 @@ const TABLE = {
     bookSummaryNamed: 'Named rightly: <right_guilty> of <guilty total>',
     bookSummaryWrong: 'Named, but no line of the key fits them: <wrong_guilty>',
     bookSummaryClear: 'Rightly left alone: <right_clear>',
+    // the why line on the book's outcome page when a key line does not fit (whyNo elsewhere); <clause> is one or more clauses joined by "; "
+    bookWhyNo: '<profile>: no. <clause>.',
+    // a clue they did not have, in that line (a clue's own notClause wins); <label> as it reads mid-sentence
+    bookWhyNoClue: 'Nothing links them to the <label>',
+    // the outcome card's heading over hearsay about the person ("What you held" lists only what the player saw)
+    bookHeadingTold: 'What you were told',
     markEveryone: 'Mark every suspect first. Still undecided: <names>.',
     // first punch
     firstPunch: 'Knocking out a suspect counts as accusing them.',

@@ -577,7 +577,7 @@ function renderLeaf(ctx, rctx, s, leaf, truthy) {
             const heldClue = box.revealed[0];
             return { text: clueClause(ctx, heldClue), labels: [ctx.clues[heldClue].label || ''] };
         }
-        return { text: fillString(S.whyNoClue, { label: def.label || '' }), labels: [] };
+        return { text: noClue(ctx, def), labels: [] };
     }
     if (k === 'markedAtLeast') return thresholdText(leaf.markedAtLeast, true, !truthy);
     if (k === 'not') {
@@ -585,12 +585,26 @@ function renderLeaf(ctx, rctx, s, leaf, truthy) {
         if (ik === 'has') {
             const c = leaf.not.has;
             // `notClause` (optional): how the clue reads negated, when "no <label>" would not
-            if (truthy) return { text: (ctx.clues[c] && ctx.clues[c].notClause) || fillString(S.whyNoClue, { label: ctx.clues[c].label || '' }), labels: [] };
+            if (truthy) return { text: (ctx.clues[c] && ctx.clues[c].notClause) || noClue(ctx, ctx.clues[c] || {}), labels: [] };
             return { text: clueClause(ctx, c), labels: [ctx.clues[c].label || ''] };
         }
         if (ik === 'markedAtLeast') return thresholdText(leaf.not.markedAtLeast, false, false);
     }
     return { text: '', labels: [] };
+}
+
+/** A clue the person did not have, in the why line. The book: the clue's notClause, else bookWhyNoClue ("Nothing links them
+ *  to the store-room key"); other boards keep whyNoClue ("no Store-room key"). */
+function noClue(ctx, def) {
+    if (!ctx.book) return fillString(ctx.S.whyNoClue, { label: def.label || '' });
+    return def.notClause || fillString(ctx.S.bookWhyNoClue, { label: inSentence(def.label || '') });
+}
+
+/** A label inside a sentence: "Store-room key" reads "store-room key"; a name ("Mercy Hall", "SAFETYNET") keeps its capitals. */
+function inSentence(label) {
+    const words = label.split(' ');
+    if (words.length < 2 || words.slice(1).some((w) => /^\p{Lu}/u.test(w)) || /^\p{Lu}{2}/u.test(words[0])) return label;
+    return label.charAt(0).toLowerCase() + label.slice(1);
 }
 
 function whyEntries(ctx, s, status, allHeld, rctx) {
@@ -600,7 +614,10 @@ function whyEntries(ctx, s, status, allHeld, rctx) {
         const clause = parts.map((p) => p.text).join('; ');
         const labels = [...new Set(parts.flatMap((p) => p.labels))];
         const profLabel = ctx.profileLabel[profileId] || '';
-        return { profileLabel: profLabel, met, clause, labels, line: fillString(met ? S.whyYes : S.whyNo, { profile: profLabel, clause }) };
+        // the book: "Refer: no. Nothing links them to the store-room key." (one sentence, its first letter a capital)
+        const bookNo = ctx.book && !met;
+        const said = bookNo ? clause.replace(/[.\s]+$/, '').replace(/^\p{Ll}/u, (ch) => ch.toUpperCase()) : clause;
+        return { profileLabel: profLabel, met, clause, labels, line: fillString(bookNo ? S.bookWhyNo : (met ? S.whyYes : S.whyNo), { profile: profLabel, clause: said }) };
     };
     if (status === D.STATUS.GUILTY) {
         const m = D.matchedClause(s, allHeld, ctx.ded, ctx.intel);
@@ -658,7 +675,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
     const rs = isObj(reveal.suspects) ? reveal.suspects : {};
     const clues = ded.clues || {};
     const profileLabel = Object.fromEntries((ded.profiles || []).map((p) => [p.id, p.label]));
-    const ctx = { ded, intel, S, people, info, globals: g, clues, slots: ded.slots || [], profileLabel };
+    const ctx = { ded, intel, S, people, info, globals: g, clues, slots: ded.slots || [], profileLabel, book: ded.casebook === 'book' };
 
     const cellList = D.cellsOf(ded, intel);
     const allHeld = cellList.map((c) => c.fact);
@@ -716,7 +733,11 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 
         const why = whyEntries(ctx, s, t.status, allHeld, rctx);
         const whyClause = why.map((w) => w.line).join(' ');
-        const held = cellList.filter((c) => c.suspect === s && heldNow.has(c.fact)).map((c) => labelOfFact(ctx, c.fact));
+        const heldCells = cellList.filter((c) => c.suspect === s && heldNow.has(c.fact));
+        // the book: hearsay is not something the player held, so it goes under "What you were told" (bookHeadingTold)
+        const isTold = (c) => ctx.book && !!factTold(intel[c.fact]);
+        const held = heldCells.filter((c) => !isTold(c)).map((c) => labelOfFact(ctx, c.fact));
+        const told = heldCells.filter(isTold).map((c) => labelOfFact(ctx, c.fact));
 
         const decided = rvS.decided === true;
         const early = verdictRaw !== null && verdictRaw.kind !== 'none' && rvS.decided === false;
@@ -789,7 +810,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             id: s, name, role: info[s].role,
             truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, heldProfiles, line: truthLine },
             verdict, mark, outcome, outcomeWord, outcomeGood: good, outcomeIcon: good ? 'mark-tick' : 'mark-cross', deduced,
-            held, heldNone: held.length ? null : fillString(S.heldNone, { name }), outOfReachLine, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
+            held, told, heldNone: held.length ? null : fillString(S.heldNone, { name }), outOfReachLine, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
             _decided: decided, _none: none
         };
     });
@@ -852,7 +873,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 
     return {
         heading: (isObj(ded.debrief) && ded.debrief.heading) || S.debriefHeading,
-        headings: { hearsay: S.hearsayHeading, held: S.headingHeld, why: S.headingWhy, note: S.headingNote, alreadyHeld: S.headingAlreadyHeld, settling: S.headingSettling, finish: S.finish, from: S.fromWord },
+        headings: { hearsay: S.hearsayHeading, held: S.headingHeld, told: S.bookHeadingTold, why: S.headingWhy, note: S.headingNote, alreadyHeld: S.headingAlreadyHeld, settling: S.headingSettling, finish: S.finish, from: S.fromWord },
         cards: cards.map(({ _decided, _none, ...card }) => card),
         favoursBackfired, destroyed, saved, lies,
         closingLine: typeof reveal.closingLine === 'string' && reveal.closingLine ? reveal.closingLine : null,

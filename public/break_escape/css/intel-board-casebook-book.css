@@ -51,7 +51,8 @@
 }
 
 /* ---- the book: leather 9-slice, salt stains ---- */
-:root .ded-root[data-casebook="book"] .ded-book { position: relative; display: flex; flex-direction: column; height: 100%; padding: 24px 24px 12px; gap: 6px; box-sizing: border-box; }
+/* one column that never wraps: the icon board's sideways-phone rule (flex-wrap: wrap) put the footer beside a tall page, off screen */
+:root .ded-root[data-casebook="book"] .ded-book { position: relative; display: flex; flex-direction: column; flex-wrap: nowrap; height: 100%; padding: 24px 24px 12px; gap: 6px; box-sizing: border-box; }
 :root .ded-root[data-casebook="book"] .ded-book-cover { position: relative; flex: 1 1 auto; min-height: 0; width: min(1560px, 100%); max-height: 1000px; margin: 0 auto; box-sizing: border-box;
     border: var(--bk-leather) solid transparent; border-image: url('../assets/ui/casebook_leather9.png') 16 fill / var(--bk-leather) repeat;
     padding: 0 58px 0 0; }
@@ -388,9 +389,10 @@
     :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-phead { grid-template-columns: auto minmax(0, 1fr); }
     :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-phead > .ded-book-marks { grid-column: 1 / -1; justify-self: stretch; }
     :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radios { width: 100%; }
-    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radio { flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 56px; padding: 2px; }
+    /* each button is as wide as its longest word ("Undecided" whole), the spare width shared out; never a word split */
+    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radio { flex: 1 0 auto; flex-direction: column; min-width: 0; min-height: 56px; padding: 2px 4px; }
     :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radio .ded-radio-icon { width: 32px; height: 32px; }
-    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radio-word { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-marks .ded-radio-word { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center; }
     /* a closed case: "View the debrief" heads the page on show, stays in view while it scrolls, clear of the X and the tabs */
     :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-act { position: sticky; top: 0; z-index: 4; display: flex; justify-content: flex-end; margin: 0 0 4px; pointer-events: none; }
     :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-act .ded-btn { pointer-events: auto; min-height: 40px; max-width: 100%; white-space: normal; box-sizing: border-box; }
@@ -398,4 +400,20 @@
     :root .ded-root[data-casebook="book"] .ded-book.ded-narrow .ded-book-clueart .ded-glyph-img { width: 48px; height: 48px; }
     :root .ded-root[data-casebook="book"] .ded-narrow .ded-strip .ded-leaves { gap: 4px; }
     :root .ded-root[data-casebook="book"] .ded-book-foot { font-size: 16px; }
+}
+
+/* a phone held upright: the ledger row is too narrow for a face, a name, the tiles and the verdict on one line, so the face
+   and name take the row's first line and the tiles and verdict the second (names were cut to one letter) */
+@media (max-width: 500px) {
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-row { grid-template-columns: minmax(0, 1fr) 64px; row-gap: 2px; }
+    :root .ded-root[data-casebook="book"] .ded-narrow .ded-book-row > .ded-book-who { grid-column: 1 / -1; min-height: 40px; }
+}
+
+/* the fold's outcome page: the leather as its frame, the cards on it, a column on the right kept for the X (as the tabs'
+   column in the book) so no line runs under it, and the page scrolls (the book's body does not: its pages do) */
+@media (max-width: 1000px), (max-height: 560px) {
+    :root .ded-root[data-casebook="book"] .ded-body:has(> .ded-debrief) { overflow-x: hidden; overflow-y: auto; box-sizing: border-box; height: 100%;
+        border: 16px solid transparent; border-image: url('../assets/ui/casebook_leather9.png') 16 fill / 16px repeat; padding: 4px 54px 4px 4px; }
+    :root .ded-root[data-casebook="book"] .ded-body > .ded-debrief,
+    :root .ded-root[data-casebook="book"] .ded-body > .ded-debrief-end { margin-left: 0; margin-right: 0; }
 }

@@ -590,6 +590,8 @@ export function renderDebrief(root, dm, handlers) {
         card.append(h('h4', { class: 'ded-h', text: H.held }), c.held.length || !c.heldNone
             ? h('ul', { class: 'ded-list ded-held' }, c.held.map((l) => h('li', { text: l })))
             : h('p', { class: 'ded-line ded-held ded-held-none', text: c.heldNone }));
+        // the book: hearsay about them, under its own heading
+        if (c.told && c.told.length) card.append(h('h4', { class: 'ded-h ded-told-heading', text: H.told }), h('ul', { class: 'ded-list ded-told' }, c.told.map((l) => h('li', { text: l }))));
         card.append(h('h4', { class: 'ded-h', text: H.why }), h('ul', { class: 'ded-list ded-why' }, c.why.map((w) => h('li', { class: `ded-why-line ${w.met ? 'ded-met' : 'ded-unmet'}`, text: w.line }))));
         if (c.alreadyHeld) {
             card.append(h('h4', { class: 'ded-h', text: H.alreadyHeld }), h('ul', { class: 'ded-list ded-already' }, c.alreadyHeld.labels.map((l) => h('li', { text: l }))));

@@ -203,7 +203,8 @@ test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; ever
     // 94: accuseConfirmNoErrand and tileQuietText came in on two branches that both wrote 93
     // 117: the casebook book's twenty (bookCertain ... bookNoCopies, bookCloseClue ... bookNotes) and the origin line's three (originIn, originPhone, originEmail)
     // 121: the book's outcome words (bookTruthClear, bookSummaryNamed, bookSummaryWrong, bookSummaryClear)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 121, 'a new overridable row updates this count');
+    // 124: the book's why line and missing clue in a person's words, and its heading over hearsay (bookWhyNo, bookWhyNoClue, bookHeadingTold)
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 124, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
@@ -515,6 +516,24 @@ test('why on every card: the matched clause for a guilty suspect, each failing c
     assert.equal(card(d, 'ded_b_okoro').truth.line, 'The evidence says: ENTROPY agent (matched the profile)');
     assert.equal(card(d, 'ded_b_morgan').truth.line, 'The evidence says: Not an agent (matched no profile)');
     assert.equal(card(d, 'ded_b_okoro').truth.profileLabel, 'Insider');
+});
+
+test('the book says a why line that does not fit as a person would; a clue\'s notClause wins; other boards unchanged', () => {
+    const run = (mutate) => debriefB({ verdicts: { ded_b_okoro: { value: 'guilty', kind: 'final' } },
+        outcomes: { ded_b_okoro: 'right_guilty', ded_b_lindqvist: 'right_clear', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' }, mutate });
+    const book = run((s) => { s.deduction.casebook = 'book'; });
+    assert.equal(card(book, 'ded_b_lindqvist').why[0].line, 'Insider: no. No personal device.', 'the fixture clue\'s own notClause, as one sentence');
+    // test_casebook_book: a clue they did not have, in words; then the same with the clue's own notClause; hearsay apart from held
+    const cb = JSON.parse(readFileSync(join(here, '../../scenarios/test_casebook_book/scenario.json.erb'), 'utf8')).social;
+    const g = Object.fromEntries(Object.keys(cb.intelFacts).map((f) => [`se_intel_${f}`, true]));
+    const cv = { verdicts: { ok_marlow: { kind: 'final', value: 'clear' }, ok_sethi: { kind: 'final', value: 'clear' } }, disclosed: true, closed: true };
+    const jude = card(M.buildDebriefModel(clone(cb), g, cv), 'ok_marlow');
+    assert.equal(jude.why[0].line, 'Refer: no. Nothing links them to the store-room key.');
+    const own = clone(cb); own.deduction.clues.clue_key.notClause = 'they never had the store-room key';
+    assert.equal(card(M.buildDebriefModel(own, g, cv), 'ok_marlow').why[0].line, 'Refer: no. They never had the store-room key.');
+    const ravi = card(M.buildDebriefModel(clone(cb), g, cv), 'ok_sethi');
+    assert.ok(ravi.told.length > 0 && ravi.told.every((l) => !ravi.held.includes(l)), `told apart from held: ${JSON.stringify(ravi)}`.slice(0, 300));
+    assert.equal(card(run(), 'ded_b_lindqvist').why[0].line, 'Insider: no, no personal device');
 });
 
 test('P10: the truth line names the profiles the player\'s own held set met; none held says so; an old save falls back to the full truth', () => {
