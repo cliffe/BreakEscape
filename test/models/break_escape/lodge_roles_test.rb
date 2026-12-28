@@ -53,6 +53,21 @@ module BreakEscape
       assert_equal 2, game.writable_cards_view.dig(:body, :blankHeld)
     end
 
+    test 'the card window is told the blank item name the scenario gives' do
+      game = new_game
+      id = game.writable_blank_id
+      rename = lambda do |node|
+        case node
+        when Hash
+          node['name'] = 'QR code scam' if node['id'] == id && node['type'] == 'blank_card'
+          node.each_value { |v| rename.call(v) }
+        when Array then node.each { |v| rename.call(v) }
+        end
+      end
+      rename.call(game.scenario_data)
+      assert_equal 'QR code scam', game.writable_cards_view.dig(:body, :blankName)
+    end
+
     test 'the laptop has its apps in order and holds catches' do
       laptop = held(new_game).find { |i| i['id'] == 'lodge_attack_laptop' }
       assert_equal true, laptop.dig('holds', 'captures')
