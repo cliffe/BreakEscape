@@ -438,6 +438,55 @@ v_tc = {
   }
 }
 
+# The laptop's web search: the ship's page, one page per crew member and a public forum (CLUE_PLAN_eh04_V3 3b).
+# The crew pages share one layout. The maker in the ship's photo caption is the camera recorder's (CR3B builds it).
+# The posts carry no author: the face and first name come from the staff row above them.
+v_bio = {
+  'solheim' => 'Officer of the watch. Keeps a careful log and a tidy bridge.',
+  'brooks' => "Ship's engineer. Happiest with her hands in an engine.",
+  'bell' => 'Marine scientist, aboard for the seabed survey.',
+  'ito' => 'Radio officer. Looks after the radios and the bridge kit.',
+  'karimi' => "Deckhand and lookout. Carved the Orme's figurehead."
+}
+v_staff = lambda do |id, person, name, role|
+  { 'id' => id, 'kind' => 'staff', 'person' => person, 'name' => name, 'role' => role }
+end
+v_sites = [
+  { 'id' => 'orme_ship', 'name' => 'The Orme', 'url' => 'theorme.example', 'type' => 'company-site',
+    'pages' => [
+      { 'id' => 'ship', 'title' => 'Our ship and crew', 'path' => '/', 'blocks' => [
+        { 'id' => 'ship_about', 'text' => 'News and crew of the ship Orme.' },
+        { 'id' => 'ship_photo', 'text' => 'Photo of the bridge. New camera recorder fitted this spring, a Keelson unit.' },
+        { 'id' => 'ship_crew', 'kind' => 'heading', 'text' => 'Crew' },
+        v_staff.call('ship_captain', 'captain', 'Abena Owusu', 'Captain'),
+        v_staff.call('ship_kit', 'kit', 'Kit Barlow', 'Bosun')
+      ] + v_s.map { |s| v_staff.call("ship_#{s}", s, v_full[s].delete_prefix('Dr '), v_role[s]) } }
+    ] },
+  { 'id' => 'orme_crew', 'name' => 'Orme crew pages', 'url' => 'crew.theorme.example', 'type' => 'company-site',
+    'pages' => v_s.map do |s|
+      { 'id' => s, 'title' => "#{v_first[s]}'s crew page", 'path' => "/#{v_first[s].downcase}", 'blocks' => [
+        v_staff.call("crew_#{s}", s, v_first[s], v_role[s]),
+        { 'id' => "bio_#{s}", 'text' => v_bio.fetch(s) },
+        # The shown words come from topicClues.postTexts; this text is never shown.
+        { 'id' => "post_#{s}", 'kind' => 'post', 'text' => 'Latest post.' }
+      ] }
+    end },
+  { 'id' => 'sailors_forum', 'name' => "Sailors' forum", 'url' => 'deckhands.example', 'type' => 'company-site',
+    'pages' => [
+      { 'id' => 'threads', 'title' => 'Latest threads', 'path' => '/latest', 'blocks' => [
+        { 'id' => 'thread_knot', 'kind' => 'heading', 'text' => 'Best knot for a wet line?' },
+        { 'id' => 'forum_knot', 'kind' => 'post', 'author' => 'kit',
+          'text' => 'A bowline for me. It holds, and you can still undo it after a soaking.' },
+        { 'id' => 'thread_rock', 'kind' => 'heading', 'text' => 'Anyone know this rock?' },
+        { 'id' => 'forum_position', 'kind' => 'post', 'author' => 'karimi',
+          'text' => 'We are aground in the Orme at about 47 9 S, 126 43 W. Green stone everywhere. Has anyone seen the like?' },
+        { 'id' => 'thread_weather', 'kind' => 'heading', 'text' => 'Weather repeats' },
+        { 'id' => 'forum_weather', 'kind' => 'post', 'author' => 'clerk',
+          'text' => 'Repeats go out after the main bulletin. Please stop ringing to ask.' }
+      ] }
+    ] }
+]
+
 v_case = {
   'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
@@ -445,6 +494,7 @@ v_case = {
                { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => "Skerry's bosun" },
                { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
   'intelFacts' => v_facts,
+  'osint' => { 'sites' => v_sites },
   'deduction' => {
     'title' => 'Who answers to the island?',
     'casebook' => 'book',
