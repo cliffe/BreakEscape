@@ -156,7 +156,12 @@ def check_atmosphere(json_data, scenario_id = nil)
   if vignette_without_lighting?(json_data)
     issues << '⚠️ WARNING: atmosphere vignette is set but the scenario has no lighting block (or lighting.enabled is false); the engine draws no vignette without the lighting system'
   end
-  issues + window_rain_issues(json_data)
+  %w[windowLight screenLight].each do |key|
+    next unless effect_without_lighting?(json_data, key)
+
+    issues << "⚠️ WARNING: atmosphere #{key} is set but the scenario has no lighting block (or lighting.enabled is false); it draws through the light map, so nothing shows"
+  end
+  issues + window_rain_issues(json_data) + window_light_issues(json_data) + steam_issues(json_data)
 end
 
 # The shapes a waterLap config draws, in room pixels, as [label, { x:, y:, w:, h: }] (as water-lap.js runsFor).
@@ -338,14 +343,167 @@ end
 # True when a vignette is switched on (top level, or in a room's lighting.atmosphere) and the scenario has no
 # usable top-level lighting block.
 def vignette_without_lighting?(json_data)
+  effect_without_lighting?(json_data, 'vignette')
+end
+
+# True when the effect is set somewhere but the scenario has no lighting block (or lighting.enabled is false).
+def effect_without_lighting?(json_data, key)
   lighting = json_data['lighting']
   return false if lighting && !(lighting.is_a?(Hash) && lighting['enabled'] == false)
 
   on = ->(v) { v == true || v.is_a?(Hash) }
-  return true if json_data['atmosphere'].is_a?(Hash) && on.call(json_data['atmosphere']['vignette'])
+  return true if json_data['atmosphere'].is_a?(Hash) && on.call(json_data['atmosphere'][key])
 
   rooms = json_data['rooms']
   return false unless rooms.is_a?(Hash)
 
-  rooms.values.any? { |r| r.is_a?(Hash) && r['lighting'].is_a?(Hash) && r['lighting']['atmosphere'].is_a?(Hash) && on.call(r['lighting']['atmosphere']['vignette']) }
+  rooms.values.any? { |r| r.is_a?(Hash) && r['lighting'].is_a?(Hash) && r['lighting']['atmosphere'].is_a?(Hash) && on.call(r['lighting']['atmosphere'][key]) }
+end
+
+WINDOW_WALL_REACH_PX = 80 # a window whose bottom is this close to the room top is on the back wall (window-light.js)
+ATMOSPHERE_OBJECTS_DIR = File.expand_path('../public/break_escape/assets/objects', __dir__)
+
+# True when the room's map, or a scenario object given a tile position, places a window on the back wall, by the
+# rule window-light.js findWindows uses: a texture name with "window" (not "rain") whose bottom is within
+# WINDOW_WALL_REACH_PX of the room's top. An object with no tile position takes a map slot (seen in the map) or a
+# floor spot. A room type with no map file answers true (the map check belongs to other validators).
+def room_has_window_sprite?(room, maps_dir = ROOM_MAPS_DIR)
+  window = ->(name) { name.match?(/window/i) && !name.match?(/rain/i) }
+  objects = room['objects'].is_a?(Array) ? room['objects'] : []
+  placed = objects.any? do |o|
+    next false unless o.is_a?(Hash) && o['position'].is_a?(Hash) && o['position']['y'].is_a?(Numeric)
+
+    name = [o['sprite'], o['type']].map(&:to_s).find { |k| window.call(k) }
+    name && (o['position']['y'] * WATER_TILE) + png_height(File.join(ATMOSPHERE_OBJECTS_DIR, "#{File.basename(name)}.png")) <= WINDOW_WALL_REACH_PX
+  end
+  return true if placed
+
+  path = File.join(maps_dir, "#{room['type']}.json")
+  return true unless room['type'].is_a?(String) && File.exist?(path)
+
+  map = JSON.parse(File.read(path))
+  heights = {}
+  (map['tilesets'] || []).each do |ts|
+    (ts['tiles'] || []).each do |tile|
+      heights[ts['firstgid'] + tile['id']] = tile['imageheight'] if window.call(File.basename(tile['image'].to_s, '.png'))
+    end
+  end
+  (map['layers'] || []).any? do |l|
+    (l['objects'] || []).any? do |o|
+      gid = o['gid'].to_i & 0x1fffffff
+      next false unless heights.key?(gid)
+
+      # Tiled gives a tile object's bottom edge; the game keeps its top and draws the image at its own height
+      o['y'].to_f - o['height'].to_f + (heights[gid] || o['height']).to_f <= WINDOW_WALL_REACH_PX
+    end
+  end
+rescue JSON::ParserError
+  true
+end
+
+# Height in px from a PNG's header; 0 when there is no file.
+def png_height(path)
+  File.exist?(path) ? File.binread(path, 4, 20).unpack1('N') : 0
+end
+
+# True when the room's map or a scenario object places a sprite whose texture name passes the block.
+# A room type with no map file answers true (the map check belongs to other validators).
+def room_places_sprite?(room, &match)
+  objects = room['objects'].is_a?(Array) ? room['objects'] : []
+  return true if objects.any? { |o| o.is_a?(Hash) && [o['sprite'], o['type']].any? { |k| match.call(k.to_s) } }
+
+  path = File.join(ROOM_MAPS_DIR, "#{room['type']}.json")
+  return true unless room['type'].is_a?(String) && File.exist?(path)
+
+  map = JSON.parse(File.read(path))
+  gids = Set.new
+  (map['tilesets'] || []).each do |ts|
+    (ts['tiles'] || []).each do |tile|
+      name = File.basename(tile['image'].to_s, '.png')
+      gids << (ts['firstgid'] + tile['id']) if match.call(name)
+    end
+  end
+  return false if gids.empty?
+
+  (map['layers'] || []).any? { |l| (l['objects'] || []).any? { |o| gids.include?(o['gid'].to_i & 0x1fffffff) } }
+rescue JSON::ParserError
+  true
+end
+
+# windowLight checks: a night value that is not a condition, and a room that has no window to light from.
+def window_light_issues(json_data)
+  issues = []
+  night_check = lambda do |cfg, where|
+    next unless cfg.is_a?(Hash) && cfg['night'].is_a?(String)
+
+    issues << "⚠️ WARNING: atmosphere windowLight night on #{where} (#{cfg['night'].inspect}) does not read globalVars, so it never changes; use true, or a condition such as \"globalVars.night === true\"" unless cfg['night'].include?('globalVars')
+  end
+  top = json_data['atmosphere'].is_a?(Hash) ? json_data['atmosphere']['windowLight'] : nil
+  night_check.call(top, 'the scenario')
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash)
+
+  top_on = top == true || top.is_a?(Hash)
+  rooms.each do |id, room|
+    next unless room.is_a?(Hash)
+
+    block = room.dig('lighting', 'atmosphere') if room['lighting'].is_a?(Hash)
+    next if block == false
+
+    own = block.is_a?(Hash) ? block['windowLight'] : nil
+    night_check.call(own, "room #{id}")
+    next unless own == true || own.is_a?(Hash)
+    next if [own, top].any? { |c| c.is_a?(Hash) && c['windows'].is_a?(Array) && !c['windows'].empty? }
+
+    issues << "⚠️ WARNING: atmosphere windowLight on room #{id}: its map places no back-wall window sprite and no windows spans are set, so nothing shows" unless room_has_window_sprite?(room)
+  end
+  issues << '⚠️ WARNING: atmosphere windowLight is on for the scenario but no room places a back-wall window sprite (and no windows spans are set), so nothing shows' if top_on && !(top.is_a?(Hash) && top['windows'].is_a?(Array) && !top['windows'].empty?) && rooms.values.none? { |r| r.is_a?(Hash) && room_has_window_sprite?(r) }
+  issues
+end
+
+# Texture-name fragments steam rises from by default (as steam.js DEFAULT_PROPS).
+STEAM_PROPS = %w[kettle coffee_station coffee_machine espresso hot_water_boiler urn].freeze
+
+# steam checks: when conditions that never change, and a room with nothing to steam from.
+def steam_issues(json_data)
+  issues = []
+  when_check = lambda do |cfg, where|
+    next unless cfg.is_a?(Hash)
+
+    conds = [cfg['when']] + (cfg['at'].is_a?(Array) ? cfg['at'].map { |a| a.is_a?(Hash) ? a['when'] : nil } : [])
+    conds.each do |c|
+      next unless c.is_a?(String) && !c.include?('globalVars')
+
+      issues << "⚠️ WARNING: atmosphere steam when on #{where} (#{c.inspect}) does not read globalVars, so it never changes; use a condition such as \"globalVars.boiler_on === true\""
+    end
+  end
+  top = json_data['atmosphere'].is_a?(Hash) ? json_data['atmosphere']['steam'] : nil
+  when_check.call(top, 'the scenario')
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash)
+
+  top_on = top == true || top.is_a?(Hash)
+  any_source = false
+  rooms.each do |id, room|
+    next unless room.is_a?(Hash)
+
+    block = room.dig('lighting', 'atmosphere') if room['lighting'].is_a?(Hash)
+    next if block == false
+
+    own = block.is_a?(Hash) ? block['steam'] : nil
+    when_check.call(own, "room #{id}")
+    own_on = own == true || own.is_a?(Hash)
+    next if own == false || !(top_on || own_on)
+
+    cfg = (top.is_a?(Hash) ? top : {}).merge(own.is_a?(Hash) ? own : {})   # as registry.js effectConfig
+    props = cfg['props'].is_a?(Array) ? cfg['props'].grep(String).map(&:downcase) : STEAM_PROPS
+    source = (cfg['at'].is_a?(Array) && !cfg['at'].empty?) ||
+             (!props.empty? && room_places_sprite?(room) { |name| props.any? { |p| name.downcase.include?(p) } })
+    any_source ||= source
+    next if source || !own_on
+
+    issues << "⚠️ WARNING: atmosphere steam on room #{id}: its map places no steaming prop (#{props.join(', ')}) and no at positions are set, so nothing shows"
+  end
+  issues << '⚠️ WARNING: atmosphere steam is on for the scenario but no room places a steaming prop (and no at positions are set), so nothing shows' if top_on && !any_source
+  issues
 end

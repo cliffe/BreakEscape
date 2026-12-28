@@ -391,7 +391,7 @@ test('F4: a pane that opens again keeps the account name from the first step', a
 });
 
 // A3 (S7-1): the real screen fills a cracked password and signs in with it
-test('a cracked password fills the field on choosing the tile, signs in with it, and clears on Other user', async () => {
+test('a cracked password is not filled on choosing the tile; picked in, it signs in, and Other user clears it', async () => {
     const row = OPS_CRACK.keyringCracked.entries.find((e) => e.source === 'cracked');
     const base = [{ username: row.account.username, displayName: row.account.displayName, targetId: row.account.npcId, portrait: null, avatar: null, kinds: [] }];
     const tiles = mergeKeyboardTiles({ picker: 'accounts', tiles: base, keyring: [row] });
@@ -404,15 +404,18 @@ test('a cracked password fills the field on choosing the tile, signs in with it,
         return { ok: true, session: log.held };
     };
     mg.selectSignInTile(0);
-    assert.equal(mg.passwordField.value, row.password);
-    assert.equal(mg.gameData.password, row.password);
+    assert.equal(mg.passwordField.value, '', 'nothing is filled for the player');
+    assert.equal(mg.gameData.password, '');
+    mg.passwordField.value = row.password;   // the player's pick from Captured passwords
+    mg.gameData.password = row.password;
     await mg._submitSignInOnce();
     assert.equal(posted.length, 1);
     assert.equal(posted[0].password, row.password);
     assert.deepEqual(log.taught, ['cracked'], 'the lesson shows once');
     const again = rig({ tiles: base, keyring: [row] });
     again.mg.selectSignInTile(0);
-    assert.equal(again.mg.passwordField.value, row.password);
+    assert.equal(again.mg.passwordField.value, '');
+    again.mg.passwordField.value = row.password;
     again.mg.selectSignInTile('other');
     assert.equal(again.mg.passwordField.value, '');
 });

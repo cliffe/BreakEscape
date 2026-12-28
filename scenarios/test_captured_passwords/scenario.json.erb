@@ -1,0 +1,222 @@
+{
+  "scenario_id": "test_captured_passwords",
+  "scenario_name": "Test: Captured passwords button",
+  "scenario_brief": "TEST: the Captured passwords button on the four password screens.\n\nOne office, all made-up values. A PIN safe whose code is on a desk card. A password cabinet whose code is on a slip, with a second note that repeats it and is not named as a source. A Wi-Fi access point whose key is on a wall card. A sign-in PC with one password you can capture (plant the keylogger on Avery's desk) and one you can crack (take the saved record, then crack it from the capture log).\n\nSigns on the walls say what each beat proves. Nothing to win.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "office",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "social": { "captures": { "revealSecret": true } },
+
+  "globalVariables": {
+    "logger_planted": false
+  },
+
+  "networks": {
+    "test_wifi": {
+      "name": "Test Wi-Fi",
+      "wifi": { "ssid": "Test-Office", "psk": "copper-lantern-19" }
+    }
+  },
+
+  "credentials": {
+    "backup_record": {
+      "kind": "hash",
+      "account": "backup",
+      "proof": { "held": "backup_record_file" },
+      "crack": { "password": "common" }
+    }
+  },
+
+  "objectives": [
+    {
+      "aimId": "captured_passwords",
+      "title": "Open everything",
+      "description": "Each lock takes something the Captured passwords list can hold.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "beat_safe", "title": "Open the PIN safe", "type": "unlock_object", "targetObject": "pin_safe", "status": "active" },
+        { "taskId": "beat_cabinet", "title": "Open the password cabinet", "type": "unlock_object", "targetObject": "word_cabinet", "status": "active" },
+        { "taskId": "beat_signin", "title": "Sign in on the shared PC", "type": "unlock_object", "targetObject": "shared_pc", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "capture_log",
+      "id": "capture_log",
+      "name": "Capture log",
+      "sprite": "laptop1",
+      "takeable": true,
+      "holds": { "captures": true, "items": true },
+      "observations": "Your engagement device: captures and hashes are filed here."
+    },
+    {
+      "type": "usb",
+      "id": "kit_logger",
+      "name": "Hardware keylogger",
+      "sprite": "icon_deviceA",
+      "takeable": true,
+      "observations": "An inline keylogger. Clip it behind Avery's desk."
+    }
+  ],
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Test Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "avery",
+          "displayName": "Avery Cole",
+          "npcType": "person",
+          "position": { "x": 6, "y": 5 },
+          "spriteSheet": "female_office_worker_v2", "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "creds": { "username": "a.cole", "password": "Test-Avery-Orchard-6" },
+          "captureProof": [ { "planted": "kit_logger", "on": "avery_desk" } ],
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:logger_planted",
+              "condition": "value === true",
+              "onceOnly": true,
+              "addCapture": { "targetId": "cole", "roleLabel": "Test office, accounts", "kind": "credential", "address": "a.cole", "host": "TEST-SHARED-01", "note": "Recorded by the keylogger planted on Avery's desk." }
+            }
+          ]
+        },
+        {
+          "id": "backup",
+          "displayName": "Nightly jobs",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "creds": { "username": "svc.backup", "password": "Test-Backup-Pebble-2" }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes", "id": "sign_safe", "name": "Sign: PIN safe", "position": { "x": 1, "y": 1 },
+          "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "Beat 1.",
+          "text": "BEAT 1: PIN\n\nThe safe's code is written on the desk card. Read the card, then use Captured passwords on the keypad. Picking the row types the code; ENTER is still yours."
+        },
+        {
+          "type": "notes", "id": "sign_cabinet", "name": "Sign: cabinet", "position": { "x": 4, "y": 1 },
+          "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "Beat 2.",
+          "text": "BEAT 2: PASSWORD\n\nTwo notes repeat the cabinet's password. Only the cabinet slip is named as its source. The old toolbox note alone should add no row."
+        },
+        {
+          "type": "notes", "id": "sign_wifi", "name": "Sign: Wi-Fi", "position": { "x": 7, "y": 1 },
+          "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "Beat 3.",
+          "text": "BEAT 3: WI-FI\n\nRead the Wi-Fi card, then join at the access point from the Captured passwords list."
+        },
+        {
+          "type": "notes", "id": "sign_signin", "name": "Sign: sign-in", "position": { "x": 2, "y": 8 },
+          "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "Beat 4.",
+          "text": "BEAT 4: SIGN IN\n\nCapture: plant the keylogger on Avery's desk. Crack: take the saved record and crack it from the capture log. Choosing an account on the shared PC fills nothing."
+        },
+        {
+          "type": "notes", "id": "pin_card", "name": "Desk card", "position": { "x": 2, "y": 3 },
+          "takeable": false, "interactable": true, "active": true, "readable": true,
+          "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "A card propped on a desk.",
+          "text": "Safe code: 8264"
+        },
+        {
+          "type": "safe", "id": "pin_safe", "name": "PIN safe", "position": { "x": 1, "y": 4 },
+          "takeable": false, "locked": true, "lockType": "pin", "requires": "8264",
+          "codeFoundIn": ["pin_card"],
+          "observations": "A small safe with a keypad.",
+          "contents": [
+            { "type": "text_file", "id": "safe_receipt", "name": "receipt.txt", "takeable": false, "readable": true,
+              "text": "SAFE CONTENTS (test)\n\nThe PIN pad worked." }
+          ]
+        },
+        {
+          "type": "notes", "id": "cabinet_slip", "name": "Cabinet slip", "position": { "x": 4, "y": 3 },
+          "takeable": true, "interactable": true, "active": true, "readable": true,
+          "observations": "A slip of paper.",
+          "text": "The cabinet password is Marlin-Quay-73"
+        },
+        {
+          "type": "notes", "id": "toolbox_note", "name": "Old toolbox note", "position": { "x": 8, "y": 3 },
+          "takeable": true, "interactable": true, "active": true, "readable": true,
+          "observations": "A crumpled note.",
+          "text": "Scrawled on the back of a parts list: Marlin-Quay-73"
+        },
+        {
+          "type": "safe", "id": "word_cabinet", "name": "Password cabinet", "position": { "x": 4, "y": 4 },
+          "takeable": false, "locked": true, "lockType": "password", "requires": "Marlin-Quay-73",
+          "codeFoundIn": ["cabinet_slip"],
+          "showKeyboard": true,
+          "observations": "A cabinet with a password panel.",
+          "contents": [
+            { "type": "text_file", "id": "cabinet_receipt", "name": "receipt.txt", "takeable": false, "readable": true,
+              "text": "CABINET CONTENTS (test)\n\nThe password panel worked." }
+          ]
+        },
+        {
+          "type": "notes", "id": "wifi_card", "name": "Wi-Fi card", "position": { "x": 8, "y": 8 },
+          "takeable": false, "interactable": true, "active": true, "readable": true,
+          "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "A card by the door.",
+          "text": "Wi-Fi: Test-Office\nKey: copper-lantern-19"
+        },
+        {
+          "type": "pc", "id": "test_ap", "name": "Office access point", "sprite": "lw_staff_ap", "position": { "x": 7, "y": 6 },
+          "takeable": false, "wifiAp": true, "network": "test_wifi",
+          "observations": "A wireless access point."
+        },
+        {
+          "type": "pc", "id": "avery_desk", "name": "Avery's desk", "position": { "x": 6, "y": 3 },
+          "takeable": false, "interactable": true, "active": true,
+          "observations": "Avery's desk. A keylogger would clip in behind the keyboard.",
+          "requiresItem": "kit_logger",
+          "requiresItemHint": "You need the keylogger in hand.",
+          "requiresItemHintVariants": [
+            { "condition": "globalVars.logger_planted", "value": "Your keylogger is clipped in behind this desk." }
+          ],
+          "consumesItem": true,
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "logger_planted", "value": true }
+          ]
+        },
+        {
+          "type": "pc", "id": "shared_pc", "name": "Shared PC", "position": { "x": 2, "y": 6 },
+          "takeable": false, "locked": true, "lockType": "login", "lockChance": 1,
+          "access": { "people": ["avery", "backup"] },
+          "loginPicker": "accounts",
+          "sharedTile": "backup",
+          "observations": "A shared PC. Avery and the service login can sign in.",
+          "contents": [
+            { "type": "text_file", "id": "shared_todo", "name": "todo.txt", "takeable": false, "readable": true,
+              "text": "SHARED PC (test)\n\nThe sign-in worked." }
+          ]
+        },
+        {
+          "type": "text_file", "id": "backup_record_file", "name": "Saved sign-in record", "position": { "x": 4, "y": 7 },
+          "takeable": true, "interactable": true, "active": true, "readable": true,
+          "credential": "backup_record",
+          "observations": "A saved record for a service login.",
+          "text": "SAVED RECORD (test)\n\nThe stored entry for the service login, scrambled. Your capture log can try it."
+        }
+      ]
+    }
+  }
+}
