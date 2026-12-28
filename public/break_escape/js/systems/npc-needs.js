@@ -1097,10 +1097,11 @@ export class NPCNeedsSystem {
                 const job = st.job;
                 if (!job || job.kind !== 'use' || job.targetId !== objectId) continue;
                 if (job.phase === 'using') {
-                    // Stops cleanly: no restore, no npc_used
+                    // Stops cleanly (no restore, no npc_used), shows the reaction and chooses again.
+                    // That reaction is this spoiling's one try
+                    e.tryOpen = false;
                     this._log(id, 'use_spoiled', { need: job.need, target: objectId });
-                    this._abortJob(st, 'spoiled', { cancel: true });
-                    this._goHome(st);
+                    this._triedSpoiled(st, b);
                 } else if (job.phase === 'queued') {
                     e.tryOpen = false;
                     this._triedSpoiled(st, b);

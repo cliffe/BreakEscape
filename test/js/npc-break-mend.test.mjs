@@ -1,6 +1,6 @@
 // Break and mend (BRIEF_ENGINE1 A, NPC_NEEDS_SYSTEM 5.13): affordance.breakable. State is the
 // engine-owned global <id>_spoiled. Spoiled: no new picks (except one try per spoiling), users stop
-// at once, queuers turn back, walkers finish the walk, find it spoiled, say triedLine (or show the
+// at once (their reaction is the one try), queuers turn back, walkers finish the walk, find it spoiled, say triedLine (or show the
 // need's picture) and choose again. A named mender is sent after afterSeconds and spends `seconds`
 // there; a mender who is unavailable leaves it spoiled and is retried. Without the block nothing changes.
 // Run with: bin/test-js test/js/npc-break-mend.test.mjs
@@ -15,7 +15,7 @@ const T = 32;
 const coffee = (initial = 90) => ({ caffeine: { decayPerMin: 1, urgentAt: 50, initial } });
 const BREAK = { triedLine: "Ugh, the coffee's ruined.", mend: { by: 'dan', seconds: 5, afterSeconds: 10 } };
 const officeMachine = (breakable = BREAK) => ({ id: 'office_coffee', x: 300, y: 100, affordance: { satisfies: 'caffeine', restores: 70, useSeconds: 10, ...(breakable ? { breakable } : {}) } });
-const kitchenMachine = () => ({ id: 'kitchen_coffee', x: 900, y: 100, affordance: { satisfies: 'caffeine', restores: 70, useSeconds: 10 } });
+const kitchenMachine = (capacity = 1) => ({ id: 'kitchen_coffee', x: 900, y: 100, affordance: { satisfies: 'caffeine', restores: 70, useSeconds: 10, capacity } });
 
 function office(npcs, { objects = [officeMachine(), kitchenMachine()], globals = {}, hears = () => ({ overheard: true, distance: 50 }), unavailable = new Set() } = {}) {
     const cfg = { npcs: {}, objects };
@@ -68,7 +68,9 @@ test('spoiled: no new pick once someone has tried; the kitchen is taken', () => 
 });
 
 test('spoiled with nobody on the way: the next pick walks there once, finds it spoiled, says triedLine, picks the kitchen', () => {
-    const o = office({ tom: { rec: { needs: coffee() } }, sue: { rec: { needs: coffee() }, pos: { x: 120, y: 500 } } });
+    // Two places at the kitchen machine: sue's claim must not leave tom without a next source
+    const o = office({ tom: { rec: { needs: coffee() } }, sue: { rec: { needs: coffee() }, pos: { x: 120, y: 500 } } },
+        { objects: [officeMachine(), kitchenMachine(2)] });
     o.set(true);
     assert.deepEqual(o.emitted('object_spoiled:').map(e => e.data), [{ objectId: 'office_coffee', by: 'script' }]);
     o.want('tom');
@@ -95,7 +97,7 @@ test('no triedLine: the need picture shows instead', () => {
     assert.equal(o.sys.getState('tom').talking?.picture, 'caffeine');
 });
 
-test('a walker on the way finishes the walk; a user stops at once with no npc_used', () => {
+test('a walker on the way finishes the walk; a user stops at once with no npc_used, reacts, and that is the one try', () => {
     const o = office({ tom: { rec: { needs: coffee() } } });
     o.want('tom');
     o.ticks(1);
@@ -112,11 +114,14 @@ test('a walker on the way finishes the walk; a user stops at once with no npc_us
     u.ticks(1);
     assert.equal(u.sys.getState('tom').job.phase, 'using');
     u.set(true);
-    assert.equal(u.sys.getState('tom').job?.phase === 'using', false, 'stopped');
+    assert.equal(u.sys.getState('tom').job?.targetId, 'kitchen_coffee', 'stopped, and chooses again');
     assert.equal(u.evs('use_spoiled').length, 1);
+    assert.equal(u.sys.getState('tom').talking?.line, "Ugh, the coffee's ruined.", 'the reaction');
+    assert.deepEqual(u.emitted('object_spoil_tried:').map(e => e.data), [{ objectId: 'office_coffee', npcId: 'tom' }]);
+    assert.equal(u.emitted('npc_used:office_coffee').length, 0, 'no npc_used for the spoiled machine');
+    u.want('tom');
     u.ticks(Math.ceil(20000 / NEEDS_TICK_MS));
-    assert.equal(u.emitted('npc_used:').length, 0, 'no npc_used');
-    assert.equal(u.evs('spoil_tried').length, 0, 'a user does not make the try');
+    assert.equal(u.evs('spoil_tried').length, 1, 'the reaction was the one try: no second walk to it');
 });
 
 test('the mender walks there after afterSeconds, emits object_mending, mends; parked needs wake', () => {
