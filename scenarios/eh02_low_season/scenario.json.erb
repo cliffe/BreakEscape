@@ -47,9 +47,15 @@ v_storm_dim = v_night + [{ 'condition' => 'globalVars.doom_threshold_squall === 
 # lantern art (prefix), never a lantern's id: an id named here would mark the lantern "referenced" and keep it a tap
 # target, and a live lantern swallows taps meant for the door above it. The ids passed in are only a record.
 # storm: false keeps a staff room (the laundry) at full light while the storm rises.
-v_lit_doors = ->(*_ids, storm: true) do
+# lamp: one lamp that fails with the storm (slow pulse once the rain is on, out at the squall). The id is the room, the
+# art and the Tiled id, so a re-save of the room map can change it.
+v_failing_lamp = [{ 'condition' => 'globalVars.doom_threshold_squall === true', 'intensity' => 0 },
+                  { 'condition' => 'globalVars.doom_threshold_rain === true', 'effect' => 'pulse' }]
+v_lit_doors = ->(*_ids, storm: true, lamp: nil) do
   glow = [{ 'prefix' => 'eh_lodge_storm_lantern', 'color' => '#ffc46b', 'radius' => 28, 'intensity' => 0.5, 'effect' => 'fire', 'offsetY' => 2 }]
-  { 'mode' => 'on', 'variants' => storm ? v_storm_dim : v_night, 'glow' => glow }.to_json
+  light = { 'mode' => 'on', 'variants' => storm ? v_storm_dim : v_night, 'glow' => glow }
+  light['emitters'] = { lamp => v_failing_lamp } if lamp
+  light.to_json
 end
 # Kits: v_fight_hold keeps every guest calm until the opening chat (v_handler_here) closes, and again from the last bell (KITS_PLAN_V3 5).
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100,
@@ -88,6 +94,34 @@ v_shot_bark = lambda do |g|
   ",\n        " + { 'eventPattern' => "npc_shot:v_#{shot}", 'onceOnly' => true, 'condition' => "globalVars.v_down_#{g} !== true",
                      'bark' => line, 'barkInRoomOnly' => true }.to_json
 end
+# The storm said aloud in the two public rooms. Weather only, true for any owner. Lorna in the lobby; Samira in the
+# lounge, Colin if Samira is down. Each line has a twin on entering the room, for a mark crossed elsewhere.
+v_storm_lines = {
+  'lorna' => ['lobby', nil, "That's the rain on. The lights always play up when it rains like this.",
+              "Hear that wind? I'll be lucky if the power lasts the night."],
+  'samira' => ['lounge', 'globalVars.v_down_samira !== true', "That's the rain started. Nobody's going out in that.",
+               'Listen to that wind. You can feel it through the windows.'],
+  'colin' => ['lounge', 'globalVars.v_down_samira === true', "That's the rain started. Nobody's going out in that.",
+              'Listen to that wind. You can feel it through the windows.']
+}
+v_storm_bark = lambda do |g|
+  room, speaks, rain, squall = v_storm_lines[g]
+  next '' unless room
+
+  [['rain', rain], ['squall', squall]].flat_map do |stage, line|
+    said = "v_#{room}_#{stage}_said"
+    condition = ["globalVars.doom_threshold_#{stage} === true",
+                 (stage == 'rain' ? 'globalVars.doom_threshold_squall !== true' : nil),
+                 "globalVars.#{said} !== true", speaks].compact
+    # At the crossing only if the player is in the room (v_in_<room>, set by the Handler's rows): a bark that sets its
+    # flag when shown can't also be barkInRoomOnly. On entry the engine drops the line if the player has left again.
+    [["global_variable_changed:doom_threshold_#{stage}", ["globalVars.v_in_#{room} === true"]],
+     ["room_entered:#{room}", []]].map do |event, here|
+      ",\n        " + { 'eventPattern' => event, 'onceOnly' => true, 'condition' => (condition + here).join(' && '),
+                         'delayMs' => 1500, 'bark' => line, 'applyOnShow' => true, 'setGlobal' => { said => true } }.to_json
+    end
+  end.join
+end
 v_guest = lambda do |g, name, sprite, x, y, held = []|
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
@@ -95,7 +129,7 @@ v_guest = lambda do |g, name, sprite, x, y, held = []|
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
       "behavior": #{v_fight},
       "eventMappings": [
-        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}
+        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}#{v_storm_bark.call(g)}
       ] }
   J
 end
@@ -262,6 +296,12 @@ v_rewards = {
     "v_zadok_rain_said": false,
     "v_hk_rain_said": false,
     "v_hk_squall_said": false,
+    "v_lobby_rain_said": false,
+    "v_lobby_squall_said": false,
+    "v_lounge_rain_said": false,
+    "v_lounge_squall_said": false,
+    "v_in_lobby": true,
+    "v_in_lounge": false,
     "v_lorna_rain_said": false,
     "v_lorna_squall_said": false,
     "v_nar_lobby": false,
@@ -961,7 +1001,7 @@ v_objs = {
 %>
   "rooms": {
     "lobby": {
-      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit_doors.call('lantern_lobby_w', 'lantern_lobby_e') %>,
+      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit_doors.call('lantern_lobby_w', 'lantern_lobby_e', lamp: 'lobby_office-misc-lamp4_28') %>,
       "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
       "npcs": [
         <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4, v_rewards['lorna']) %>,
@@ -1019,7 +1059,12 @@ v_objs = {
               "sendTimedMessage": { "delay": 15000, "message": "If it reaches the shore, the night starts early. Catch a cultist you can prove and it backs off." } },
             <%# Urgent: a question asked inside a chat can cross the mark, and more questions there bring the storm closer. %>
             { "eventPattern": "v_storm_bells", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } }
+              "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } },
+            <%# Where the player is, for the storm remarks in the lobby and lounge (v_storm_bark). A reload starts in the lobby. %>
+            <%= (%w[lobby lounge].flat_map { |room|
+              [{ 'eventPattern' => "room_entered:#{room}", 'cooldown' => 0, 'setGlobal' => { "v_in_#{room}" => true } },
+               { 'eventPattern' => 'room_exited', 'condition' => "data.roomId === '#{room}'", 'cooldown' => 0, 'setGlobal' => { "v_in_#{room}" => false } }]
+            } + [{ 'eventPattern' => 'game_loaded', 'setGlobal' => { 'v_in_lobby' => true, 'v_in_lounge' => false } }]).map(&:to_json).join(",\n            ") %>
           ] },
         <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
         <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>
@@ -1056,7 +1101,7 @@ v_objs = {
       "objects": <%= v_objs['back_office'].to_json %>
     },
     "lounge": {
-      "type": "room_eh02_lounge", "door_sign": "Guest Lounge", "lighting": <%= v_lit_doors.call('lantern_lounge_w', 'lantern_lounge_e') %>,
+      "type": "room_eh02_lounge", "door_sign": "Guest Lounge", "lighting": <%= v_lit_doors.call('lantern_lounge_w', 'lantern_lounge_e', lamp: 'lounge_lamp-stand1_7') %>,
       "connections": { "east": "lobby", "west": "kitchen" },
       "npcs": [
         <%= v_guest.call('samira', 'Samira Haddad', 'samira_haddad', 4, 4, v_rewards['samira']) %>,
