@@ -1192,6 +1192,7 @@ export function preload() {
     this.load.image('chart', 'objects/chart.png');
     this.load.image('chart2', 'objects/chart2.png');
     this.load.image('bed_empty', 'objects/bed_empty.png');
+    this.load.image('hotel_bed1', 'objects/hotel_bed1.png'); // eh02 room 12: a wooden hotel bed (static, no rotation frames)
 
     // SIS02 Energy scenario assets
     this.load.image('emergency-button',    'objects/emergency-button.png');
