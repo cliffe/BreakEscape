@@ -1061,11 +1061,12 @@ v_objs = {
             <%# Urgent: a question asked inside a chat can cross the mark, and more questions there bring the storm closer. %>
             { "eventPattern": "v_storm_bells", "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "urgent": true, "message": "The town's coming out. A bit more noise and the night starts." } },
-            <%# Where the player is, for the storm remarks in the lobby and lounge (v_storm_bark). A reload starts in the lobby. %>
-            <%= (%w[lobby lounge].flat_map { |room|
-              [{ 'eventPattern' => "room_entered:#{room}", 'cooldown' => 0, 'setGlobal' => { "v_in_#{room}" => true } },
+            <%# Where the player is, for the storm remarks in the lobby and lounge (v_storm_bark). A reload starts in the %>
+            <%# lobby, so entering the lobby also clears the lounge. %>
+            <%= { 'lobby' => { 'v_in_lobby' => true, 'v_in_lounge' => false }, 'lounge' => { 'v_in_lounge' => true } }.flat_map { |room, entered|
+              [{ 'eventPattern' => "room_entered:#{room}", 'cooldown' => 0, 'setGlobal' => entered },
                { 'eventPattern' => 'room_exited', 'condition' => "data.roomId === '#{room}'", 'cooldown' => 0, 'setGlobal' => { "v_in_#{room}" => false } }]
-            } + [{ 'eventPattern' => 'game_loaded', 'setGlobal' => { 'v_in_lobby' => true, 'v_in_lounge' => false } }]).map(&:to_json).join(",\n            ") %>
+            }.map(&:to_json).join(",\n            ") %>
           ] },
         <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
         <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>
