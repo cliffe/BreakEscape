@@ -1356,6 +1356,12 @@ export function handleObjectInteraction(sprite) {
                 window.gameAlert?.(notNow, 'info', '', hintToastMs(notNow), { whole: true });
                 return;
             }
+            // affordance.busyBlocksFitting: not while somebody is using it. Nothing fires or is consumed.
+            const busy = window.npcNeedsSystem?.refuseFitting?.(sprite.scenarioData.id || sprite.objectId, sprite.scenarioData);
+            if (busy) {
+                window.gameAlert?.(busy, 'info', '', hintToastMs(busy), { whole: true });
+                return;
+            }
             console.log('[Interaction] triggerOnInteract (requiresItem ok) firing for:', sprite.scenarioData.name || sprite.objectId);
             // A gated plant (the policy refuses this item without admin): the server judges the
             // remove, so it is sent first and awaited (below); every other plant is as before.

@@ -1672,7 +1672,9 @@ module ValidateNpcNeeds
       # Access slice 9.2 (ACCESS_MODEL_SLICE_9_2_PLAN.md 5.2): a judged need never uses another
       # NPC's desk, so those are not its targets
       if BreakEscape::AccessWork.judged?(json, npc, name)
-        targets = targets.reject { |o| o.id != npc['needsHome'] && BreakEscape::AccessWork.desk?(json, o.data) }
+        targets = targets.reject do |o|
+          o.id != npc['needsHome'] && o.data['affordance']['shared'] != true && BreakEscape::AccessWork.desk?(json, o.data)
+        end
       end
       # Sub-slice C (plan 8.1): the own workstation is a social_media source whatever its affordance
       if name == 'social_media' && BreakEscape::AccessWork.social_station?(json, npc, name)
