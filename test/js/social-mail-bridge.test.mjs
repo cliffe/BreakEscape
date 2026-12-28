@@ -221,7 +221,7 @@ test('a landed send: Sent record, text job, metrics, attempts global, checklist,
     assert.equal(rec.thread, 'hampshire:guest');
     assert.equal(rec.subject, 'Application');
     assert.equal(rec.landed, true);
-    assert.deepEqual(rec.attachment, { kitId: 'kit_cv', kind: 'document' });
+    assert.deepEqual(rec.attachment, { kitId: 'kit_cv', kind: 'document', label: 'CV.docx' });
     assert.match(rec.body, /I'm applying for the open role\./);
     assert.deepEqual(rec.from, { name: 'Operator', address: 'guest@workstation.example' });
 
