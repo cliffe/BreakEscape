@@ -7385,6 +7385,14 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_ko_bark": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "guard_left",
+    "guard_right"
+   ]
+  },
   "test_ko_calls": {
    "fightDifficulty": "standard",
    "hostile": {
