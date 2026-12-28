@@ -262,7 +262,7 @@ Three: any three of the quay steps, drowned bells, drowned towns and a wave tatt
     I've seen the tide gauge. Tonight, I'm taking him seriously.
 + [What does that change? #kind:ask]
     Up here, not much. Below, everything.
-- Offer the members a hand if you like. Run an errand for the cult and you've helped the rite. Beat one of them and the water drops.
+- Help the members if you like, but an errand for the cult helps the rite. Beat one of them and the water drops.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
 -> gun_lines ->
 -> last_bell_line ->
