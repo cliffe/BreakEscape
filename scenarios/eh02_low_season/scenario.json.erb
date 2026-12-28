@@ -697,12 +697,14 @@ v_clue_objs = {
                             'A club newsletter, a few pages.', 'A club newsletter for people into %s.', nil, "Colin's newsletter, in the office filing tray"],
   'ot_lorna_newsletter' => ['lorna', 'interests_1', 'filing_tray', 'Newsletter for Lorna', 'A society newsletter addressed to Lorna at the hotel.',
                             'A society newsletter, a few pages.', 'A society newsletter on %s, for the manager.', nil, "Lorna's newsletter, in the office filing tray"],
-  'ot_samira_snap' => ['samira', 'belongings_1', 'desk_samira', "Samira's holiday snap", 'A holiday snap of Samira, in her desk drawer.',
-                       'A holiday snap, a bit creased.', 'A recent snapshot shows the owner with %s.', nil, "Samira's holiday snap, in room 15"],
+  # AX6: Samira's and Grace's photos sit on their own machines in the lounge, not in their rooms: the room door also
+  # gated their break-in's key or code, so one shut door cost them both belongings 1 routes.
+  'ot_samira_snap' => ['samira', 'belongings_1', 'samira_mail', "Samira's holiday photo", 'A holiday photo of Samira, in her tour inbox.',
+                       'A holiday photo, sent to her inbox.', 'A recent snapshot shows the owner with %s.', nil, "Samira's holiday photo, on the guest PC"],
   'ot_rhys_case' => ['rhys', 'belongings_1', 'room_16', "Rhys's open suitcase", "Rhys's suitcase, open on the floor.",
                      'An open suitcase. A snapshot is tucked in the lid.', 'Tucked in the lid, a snapshot of the owner with %s.', nil, "Rhys's suitcase, in room 16"],
-  'ot_grace_snap' => ['grace', 'belongings_1', 'desk_grace', "Grace's photo", 'A photo of Grace, in her desk drawer.',
-                      'A photo, a bit creased.', 'A recent snapshot shows the owner with %s.', nil, "Grace's photo, in room 17"],
+  'ot_grace_snap' => ['grace', 'belongings_1', 'grace_laptop', "Grace's photo", 'A photo of Grace, saved on her laptop.',
+                      'A photo, saved on the desktop.', 'A recent snapshot shows the owner with %s.', nil, "Grace's photo, on her laptop in the lounge"],
   'ot_colin_case' => ['colin', 'belongings_1', 'room_18', "Colin's open suitcase", "Colin's suitcase, open on the floor.",
                       'An open suitcase. A snapshot is tucked in the lid.', 'Tucked in the lid, a snapshot of the owner with %s.', nil, "Colin's suitcase, in room 18"],
   'ot_lorna_bag' => ['lorna', 'belongings_1', 'staff_room', "Lorna's work bag", "Lorna's work bag, hung up in the staff room.",

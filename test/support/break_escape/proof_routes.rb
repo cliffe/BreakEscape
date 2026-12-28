@@ -11,12 +11,21 @@ module BreakEscape
   # topic, giving the lowest cell of it not held). Hearsay, favours and errands are not sources.
   #
   # Gates: rooms from the start room through connections; a room or object lock opens with a key item that names it
-  # (opens_lock, key_id or id), a pick for a pickable key lock, a code lock with a reachable codeFoundIn note (or print
-  # powder on a dustable one), a login lock with a reachable Wi-Fi box on its network. Keys and tools come from rooms,
-  # open containers and NPCs' itemsHeld (an NPC's help). Player kits are not counted: every role must manage.
+  # (opens_lock, key_id or id), a pick for a pickable key lock, a code lock with a reachable codeFoundIn note, a login
+  # lock with a reachable Wi-Fi box on its network (and its codeFoundIn note seen, when it names one). Keys and tools
+  # come from rooms, open containers and the itemsHeld of NPCs who are not suspects (an NPC's help). Player kits are
+  # not counted: every role must manage.
   #
   # Closures, one at a time: each locked door, each key item, each object lock, each NPC's help, each suspect's
   # break-in spent on the wrong topic, each reader. Every closure also runs with the location pick spent elsewhere.
+  #
+  # The model plays as a careful, unlucky player (AX6, STRICT): a suspect's itemsHeld come only through their errand,
+  # which may mean handing a relic to a cultist, so they never count (:suspect_gifts); a login lock's codeFoundIn
+  # note must be seen (:login_note); print powder never opens a code lock by itself, since a guess can lock it out
+  # (:no_dust); innocents are checked under every closure, not only with nothing shut (:innocents_all). Pass a smaller
+  # set to measure one alone. STRICTER adds :breakin_spent (every closure also runs with the break-ins spent early for
+  # no gain): eh02 is NOT held to it. A guest's belongings 1 has two routes, their own-space object and their break-in,
+  # so a shut door plus a wasted break-in leaves none (AX6: 227 of 240 deals; reported, not in the suite).
   #
   # Failure lines name a seed, a closure number and kind, a suspect slot and a route count: never a name, clue, role,
   # code or cultist count.
@@ -29,6 +38,8 @@ module BreakEscape
     NONE = Closure.new('none', nil)
     PICK_TOOLS = %w[lockpick].freeze
     DUST_TOOLS = %w[fingerprint_kit].freeze
+    STRICT = %i[suspect_gifts login_note no_dust innocents_all].freeze
+    STRICTER = (STRICT + %i[breakin_spent]).freeze
 
     module_function
 
@@ -86,18 +97,24 @@ module BreakEscape
     end
 
     # { rooms: Set, seen: Set of object ids that can be looked at, open: Set of object ids that open }
-    def reach(data, closure)
+    def reach(data, closure, strict = STRICT)
       all = things(data)
       by_id = all.group_by { |t| t['obj']['id'] }
+      suspects = strict.include?(:suspect_gifts) ? Array(data.dig('social', 'deduction', 'suspects')) : []
       rooms = Set[data['startRoom']]
       seen = Set.new
       open = Set.new
       loop do
         before = [rooms.size, seen.size, open.size]
-        held = all.select { |t| seen.include?(t['obj']['id']) && t['obj']['takeable'] != false && !closed_item?(t, closure) }
+        held = all.select do |t|
+          seen.include?(t['obj']['id']) && t['obj']['takeable'] != false && !closed_item?(t, closure) &&
+            !suspects.include?(t['npc'])
+        end
         keys = Set.new(held.flat_map { |t| key_names(t['obj']) })
         types = Set.new(held.map { |t| t['obj']['type'] })
-        ctx = { keys: keys, pick: PICK_TOOLS.any? { |x| types.include?(x) }, dust: DUST_TOOLS.any? { |x| types.include?(x) },
+        ctx = { keys: keys, pick: PICK_TOOLS.any? { |x| types.include?(x) },
+                dust: !strict.include?(:no_dust) && DUST_TOOLS.any? { |x| types.include?(x) },
+                login_note: strict.include?(:login_note),
                 seen: seen, aps: all.select { |t| seen.include?(t['obj']['id']) && t['obj']['wifiAp'] == true }
                                     .map { |t| t['obj']['network'] } }
         data['rooms'].each do |rid, room|
@@ -139,7 +156,9 @@ module BreakEscape
       when 'key' then ctx[:keys].include?(h['requires']) || (h['pickable'] != false && ctx[:pick])
       when 'pin', 'password'
         Array(h['codeFoundIn']).any? { |n| ctx[:seen].include?(n) } || (h['dustable'] == true && ctx[:dust])
-      when 'login' then ctx[:aps].include?(h['network'])
+      when 'login'
+        ctx[:aps].include?(h['network']) &&
+          (!ctx[:login_note] || h['codeFoundIn'].nil? || Array(h['codeFoundIn']).any? { |n| ctx[:seen].include?(n) })
       else false
       end
     end
@@ -147,7 +166,7 @@ module BreakEscape
     # ---------------------------------------------------------------- cells
 
     # { suspect => [[cell, route label], ...] } found without the break-in, and { suspect => break-in usable? }.
-    def found_routes(data, world, closure, pick_spent:)
+    def found_routes(data, world, closure, pick_spent:, breakin_spent: false)
       tc = TopicClues.config(data)
       suspects = Array(data.dig('social', 'deduction', 'suspects'))
       routes = suspects.to_h { |s| [s, []] }
@@ -174,7 +193,8 @@ module BreakEscape
       end
       breakins = suspects.to_h do |s|
         b = tc.dig('breakIns', s, 'object')
-        usable = b && world[:open].include?(b) && !(closure.kind == 'break-in on the wrong topic' && closure.id == s)
+        usable = !breakin_spent && b && world[:open].include?(b) &&
+                 !(closure.kind == 'break-in on the wrong topic' && closure.id == s)
         [s, usable ? true : false]
       end
       [routes, breakins]
@@ -226,41 +246,50 @@ module BreakEscape
     def deal_failures(data, deal, worlds)
       suspects = Array(data.dig('social', 'deduction', 'suspects'))
       out = []
-      worlds.each do |(index, closure, pick_spent), (routes, breakins)|
+      worlds.each do |(index, closure, pick_spent, breakin_spent), (routes, breakins)|
         deal['guilty'].each do |s|
           next if options(data, deal, s, routes, breakins[s]).any? { |cells| proved?(data, deal, s, cells) }
 
-          spent = pick_spent ? ', location pick spent elsewhere' : ''
-          out << "seed #{deal['seed']}, #{closure.label(index)}#{spent}: suspect slot #{suspects.index(s)} " \
-                 "has #{routes[s].size} routes and no proof"
+          out << "seed #{deal['seed']}, #{closure.label(index)}#{world_note(pick_spent, breakin_spent)}: " \
+                 "suspect slot #{suspects.index(s)} has #{routes[s].size} routes and no proof"
         end
       end
       out
     end
 
-    # [[index, closure, pick_spent] => [routes, breakins]] for the closures (NONE first), each with the pick on and spent.
-    def worlds(data)
+    def world_note(pick_spent, breakin_spent)
+      [(', location pick spent elsewhere' if pick_spent), (', break-ins spent early' if breakin_spent)].join
+    end
+
+    # [[index, closure, pick_spent, breakin_spent] => [routes, breakins]] for the closures (NONE first), each with
+    # the pick on and spent, and (strict :breakin_spent) with the break-ins free and spent early.
+    def worlds(data, strict = STRICT)
       list = [NONE] + closures(data)
+      breakin_states = strict.include?(:breakin_spent) ? [false, true] : [false]
       list.each_with_index.flat_map do |c, i|
-        world = reach(data, c)
-        [false, true].map { |spent| [[i, c, spent], found_routes(data, world, c, pick_spent: spent)] }
+        world = reach(data, c, strict)
+        [false, true].product(breakin_states).map do |spent, early|
+          [[i, c, spent, early], found_routes(data, world, c, pick_spent: spent, breakin_spent: early)]
+        end
       end.to_h
     end
 
-    # Innocents: with nothing shut and the pick spent elsewhere, every cell a rule tests is found, the break-in
-    # covering at most one. Returns failure lines.
-    def innocent_failures(data, deal, worlds)
+    # Innocents: every cell a rule tests is found, the break-in covering at most one. Checked with nothing shut and
+    # the pick spent elsewhere, or (strict :innocents_all) in every world. Returns failure lines.
+    def innocent_failures(data, deal, worlds, strict = STRICT)
       suspects = Array(data.dig('social', 'deduction', 'suspects'))
-      routes, breakins = worlds[[0, NONE, true]]
+      checked = strict.include?(:innocents_all) ? worlds : worlds.select { |k, _| k[0].zero? && k[2] && !k[3] }
       tested = tested_topics(data)
-      (suspects - deal['guilty']).filter_map do |s|
-        want = tested.flat_map do |t|
-          Array(deal.dig('tiles', s, t)).each_index.map { |i| TopicClues.cell_id(s, t, i) }
-        end
-        next if options(data, deal, s, routes, breakins[s]).any? { |cells| (want - cells.to_a).empty? }
+      checked.flat_map do |(index, closure, pick_spent, breakin_spent), (routes, breakins)|
+        (suspects - deal['guilty']).filter_map do |s|
+          want = tested.flat_map do |t|
+            Array(deal.dig('tiles', s, t)).each_index.map { |i| TopicClues.cell_id(s, t, i) }
+          end
+          next if options(data, deal, s, routes, breakins[s]).any? { |cells| (want - cells.to_a).empty? }
 
-        "seed #{deal['seed']}: innocent suspect slot #{suspects.index(s)} cannot reach every tested cell " \
-          "(#{routes[s].size} routes)"
+          "seed #{deal['seed']}, #{closure.label(index)}#{world_note(pick_spent, breakin_spent)}: innocent " \
+            "suspect slot #{suspects.index(s)} cannot reach every tested cell (#{routes[s].size} routes)"
+        end
       end
     end
 

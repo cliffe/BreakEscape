@@ -6,6 +6,9 @@ require_relative '../../support/break_escape/proof_routes'
 module BreakEscape
   # AX1: in every deal, every cultist can be proved from clues the player finds, with any one way in shut, and with the
   # door-log pick spent on someone else. The mission-independent part is test/support/break_escape/proof_routes.rb.
+  # AX6: the model plays a careful, unlucky player (ProofRoutes::STRICT): no gifts from suspects, a login needs its
+  # note, print powder opens nothing alone, innocents under every closure. Not held to: a wasted early break-in on
+  # top of a closure (ProofRoutes::STRICTER, 227 of 240 deals fail; see the header there).
   # Failures print seeds, closure numbers, suspect slots and route counts only.
   class Eh02ProofRoutesTest < ActiveSupport::TestCase
     MISSION = 'eh02_low_season'
@@ -43,7 +46,7 @@ module BreakEscape
       assert lines.empty?, "#{bad.size} of #{SEEDS.size} deals fail; first lines:\n#{lines.first(12).join("\n")}"
     end
 
-    test 'every innocent can be cleared from found clues with the door-log pick spent elsewhere' do
+    test 'every innocent can be cleared from found clues under every closure' do
       worlds = ProofRoutes.worlds(data)
       lines = deals(data).flat_map { |d| ProofRoutes.innocent_failures(data, d, worlds) }
       assert lines.empty?, "#{lines.size} innocents short; first lines:\n#{lines.first(12).join("\n")}"
