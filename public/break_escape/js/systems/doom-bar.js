@@ -170,7 +170,7 @@ export function installDoomBar({
     // under it: once that screen opens, the message is dropped.
     const riteUp = () => typeof document !== 'undefined' && !!document.querySelector?.('.rite-overlay');
     async function showFallWhenFree(falls) {
-        if (await idleWait({ capMs: fallCapMs, drop: riteUp })) foldRises(falls, { keep: true });
+        if (await idleWait({ capMs: fallCapMs, drop: riteUp })) foldRises(falls, { keep: true, staleIf: riteUp });
     }
     // A warning shows at once, even over an open chat, while the cause's info toast waits for the panel to close
     // (notifications.js HOLDABLE_TYPES). Just after a cause toast the mark asks to queue behind whatever is held

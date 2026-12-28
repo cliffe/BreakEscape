@@ -1216,3 +1216,18 @@ test('R4: the wait is capped, and a chat still open at the cap does not hide the
     assert.deepEqual(alerts.map((a) => [a.text, a.options?.keep]), [['Dara was stopped on proof.', true]]);
     h.uninstall();
 });
+
+test('R5: a message raised at the cap under an open chat goes stale once the rite screen is up', async () => {
+    reset();
+    let riteUp = false;
+    globalThis.document = { hidden: false, querySelector: (sel) => (sel === '.rite-overlay' && riteUp ? {} : null) };
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 20, idlePollMs: 5, fallCapMs: 60 } });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    h.applyAnswer(catchAnswer(), 2);
+    await sleep(140);
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].options?.staleIf?.(), false, 'still wanted after the chat');
+    riteUp = true;
+    assert.equal(alerts[0].options.staleIf(), true, 'dropped by the queue under the rite screen');
+    h.uninstall();
+});
