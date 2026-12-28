@@ -110,7 +110,8 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "key_bells" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the bell from a drowned chapel. #kind:show]
     Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {pq_beatrix_handed:
+    {
+    - pq_beatrix_handed:
         Beatrix Lund: Oh, the chapel bell, that's very kind.
         {s_role_examiner:
             Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
@@ -120,13 +121,16 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         {pq_beatrix_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
+    - else:
+        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "key_towns" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the map of the drowned villages. #kind:show]
     Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {pq_beatrix_handed:
+    {
+    - pq_beatrix_handed:
         Beatrix Lund: How kind of you to find the village map.
         {s_role_examiner:
             Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
@@ -136,13 +140,16 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         {pq_beatrix_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
+    - else:
+        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_diving" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the old brass diving helmet. #kind:show]
     Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {pq_beatrix_handed:
+    {
+    - pq_beatrix_handed:
         Beatrix Lund: Oh, the diving helmet, that's very kind.
         {s_role_examiner:
             Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
@@ -152,13 +159,16 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         {pq_beatrix_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
+    - else:
+        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_finds" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the clay pot off the seabed. #kind:show]
     Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {pq_beatrix_handed:
+    {
+    - pq_beatrix_handed:
         Beatrix Lund: How kind of you to find the seabed pot.
         {s_role_examiner:
             Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
@@ -168,13 +178,16 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         {pq_beatrix_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
+    - else:
+        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_songs" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the old concertina. #kind:show]
     Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {pq_beatrix_handed:
+    {
+    - pq_beatrix_handed:
         Beatrix Lund: Oh, the concertina, that's very kind.
         {s_role_examiner:
             Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
@@ -184,13 +197,16 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         {pq_beatrix_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
+    - else:
+        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_bottles" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the ship in a bottle. #kind:show]
     Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {pq_beatrix_handed:
+    {
+    - pq_beatrix_handed:
         Beatrix Lund: How kind of you to find the ship in a bottle.
         {s_role_examiner:
             Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
@@ -200,13 +216,16 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         {pq_beatrix_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
+    - else:
+        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_lighthouses" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the brass lamp from an old lighthouse. #kind:show]
     Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {pq_beatrix_handed:
+    {
+    - pq_beatrix_handed:
         Beatrix Lund: Oh, the lighthouse lamp, that's very kind.
         {s_role_examiner:
             Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
@@ -216,13 +235,16 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         {pq_beatrix_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
+    - else:
+        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_charts" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the old chart of the approaches. #kind:show]
     Beatrix Lund: Oh, is that the one? #quest:beatrix
-    {pq_beatrix_handed:
+    {
+    - pq_beatrix_handed:
         Beatrix Lund: How kind of you to find the old chart.
         {s_role_examiner:
             Beatrix Lund: Have this, dear, I've no use for it. #give_item:keylogger:gift_logger_beatrix
@@ -232,8 +254,10 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         {pq_beatrix_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
+    - else:
+        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 * {not beatrix_done()} [{tc_mark_beatrix: About your posts|About something you found} #kind:show #needs:tc_mark_beatrix] -> mark_talk

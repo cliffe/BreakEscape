@@ -108,98 +108,122 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     -> topics
 + {pq_dev_ready && pq_dev_wants == "key_bells" && dev_relic_open()} [Here's the bell from a drowned chapel. #kind:show]
     Dev Raman: May I see? #quest:dev
-    { pq_dev_handed:
+    {
+    - pq_dev_handed:
         Dev Raman: I'm very grateful for the chapel bell.
         Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
         { pq_dev_revealed:
             -> errand_done
         }
-    - else:
+    - pq_dev_refused == "kept":
         Dev Raman: Of course, hold on to it if you'd rather.
+    - else:
+        Dev Raman: One moment. Offer it again, would you?
     }
     -> topics
 + {pq_dev_ready && pq_dev_wants == "key_towns" && dev_relic_open()} [Here's the map of the drowned villages. #kind:show]
     Dev Raman: May I see? #quest:dev
-    { pq_dev_handed:
+    {
+    - pq_dev_handed:
         Dev Raman: Thank you, that's the village map I was after.
         Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
         { pq_dev_revealed:
             -> errand_done
         }
-    - else:
+    - pq_dev_refused == "kept":
         Dev Raman: Of course, hold on to it if you'd rather.
+    - else:
+        Dev Raman: One moment. Offer it again, would you?
     }
     -> topics
 + {pq_dev_ready && pq_dev_wants == "int_diving" && dev_relic_open()} [Here's the old brass diving helmet. #kind:show]
     Dev Raman: May I see? #quest:dev
-    { pq_dev_handed:
+    {
+    - pq_dev_handed:
         Dev Raman: I'm very grateful for the diving helmet.
         Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
         { pq_dev_revealed:
             -> errand_done
         }
-    - else:
+    - pq_dev_refused == "kept":
         Dev Raman: Of course, hold on to it if you'd rather.
+    - else:
+        Dev Raman: One moment. Offer it again, would you?
     }
     -> topics
 + {pq_dev_ready && pq_dev_wants == "int_finds" && dev_relic_open()} [Here's the clay pot off the seabed. #kind:show]
     Dev Raman: May I see? #quest:dev
-    { pq_dev_handed:
+    {
+    - pq_dev_handed:
         Dev Raman: Thank you, that's the seabed pot I was after.
         Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
         { pq_dev_revealed:
             -> errand_done
         }
-    - else:
+    - pq_dev_refused == "kept":
         Dev Raman: Of course, hold on to it if you'd rather.
+    - else:
+        Dev Raman: One moment. Offer it again, would you?
     }
     -> topics
 + {pq_dev_ready && pq_dev_wants == "int_songs" && dev_relic_open()} [Here's the old concertina. #kind:show]
     Dev Raman: May I see? #quest:dev
-    { pq_dev_handed:
+    {
+    - pq_dev_handed:
         Dev Raman: I'm very grateful for the concertina.
         Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
         { pq_dev_revealed:
             -> errand_done
         }
-    - else:
+    - pq_dev_refused == "kept":
         Dev Raman: Of course, hold on to it if you'd rather.
+    - else:
+        Dev Raman: One moment. Offer it again, would you?
     }
     -> topics
 + {pq_dev_ready && pq_dev_wants == "int_bottles" && dev_relic_open()} [Here's the ship in a bottle. #kind:show]
     Dev Raman: May I see? #quest:dev
-    { pq_dev_handed:
+    {
+    - pq_dev_handed:
         Dev Raman: Thank you, that's the ship in a bottle I was after.
         Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
         { pq_dev_revealed:
             -> errand_done
         }
-    - else:
+    - pq_dev_refused == "kept":
         Dev Raman: Of course, hold on to it if you'd rather.
+    - else:
+        Dev Raman: One moment. Offer it again, would you?
     }
     -> topics
 + {pq_dev_ready && pq_dev_wants == "int_lighthouses" && dev_relic_open()} [Here's the brass lamp from an old lighthouse. #kind:show]
     Dev Raman: May I see? #quest:dev
-    { pq_dev_handed:
+    {
+    - pq_dev_handed:
         Dev Raman: I'm very grateful for the lighthouse lamp.
         Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
         { pq_dev_revealed:
             -> errand_done
         }
-    - else:
+    - pq_dev_refused == "kept":
         Dev Raman: Of course, hold on to it if you'd rather.
+    - else:
+        Dev Raman: One moment. Offer it again, would you?
     }
     -> topics
 + {pq_dev_ready && pq_dev_wants == "int_charts" && dev_relic_open()} [Here's the old chart of the approaches. #kind:show]
     Dev Raman: May I see? #quest:dev
-    { pq_dev_handed:
+    {
+    - pq_dev_handed:
         Dev Raman: Thank you, that's the old chart I was after.
         Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
         { pq_dev_revealed:
             -> errand_done
         }
-    - else:
+    - pq_dev_refused == "kept":
         Dev Raman: Of course, hold on to it if you'd rather.
+    - else:
+        Dev Raman: One moment. Offer it again, would you?
     }
     -> topics
 * {not dev_done()} [{tc_mark_dev: About your phone|About something you found} #kind:show #needs:tc_mark_dev] -> mark_talk

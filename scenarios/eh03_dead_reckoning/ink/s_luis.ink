@@ -103,98 +103,122 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     -> topics
 + {pq_luis_ready && pq_luis_wants == "key_bells" && not luis_done() && not luis_fought() && not pq_finale} [Here's the bell from a drowned chapel. #kind:show]
     Luis Ferreira: You found it, my friend? #quest:luis
-    {pq_luis_handed:
+    {
+    - pq_luis_handed:
         Luis Ferreira: The chapel bell, thank you, my friend!
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_luis_refused == "kept":
         Luis Ferreira: No matter, my friend, it stays with you.
+    - else:
+        Luis Ferreira: Wait, my hands are wet. Try again, my friend.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "key_towns" && not luis_done() && not luis_fought() && not pq_finale} [Here's the map of the drowned villages. #kind:show]
     Luis Ferreira: You found it, my friend? #quest:luis
-    {pq_luis_handed:
+    {
+    - pq_luis_handed:
         Luis Ferreira: My friend, thank you for the village map.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_luis_refused == "kept":
         Luis Ferreira: No matter, my friend, it stays with you.
+    - else:
+        Luis Ferreira: Wait, my hands are wet. Try again, my friend.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_diving" && not luis_done() && not luis_fought() && not pq_finale} [Here's the old brass diving helmet. #kind:show]
     Luis Ferreira: You found it, my friend? #quest:luis
-    {pq_luis_handed:
+    {
+    - pq_luis_handed:
         Luis Ferreira: The diving helmet, thank you, my friend!
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_luis_refused == "kept":
         Luis Ferreira: No matter, my friend, it stays with you.
+    - else:
+        Luis Ferreira: Wait, my hands are wet. Try again, my friend.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_finds" && not luis_done() && not luis_fought() && not pq_finale} [Here's the clay pot off the seabed. #kind:show]
     Luis Ferreira: You found it, my friend? #quest:luis
-    {pq_luis_handed:
+    {
+    - pq_luis_handed:
         Luis Ferreira: My friend, thank you for the seabed pot.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_luis_refused == "kept":
         Luis Ferreira: No matter, my friend, it stays with you.
+    - else:
+        Luis Ferreira: Wait, my hands are wet. Try again, my friend.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_songs" && not luis_done() && not luis_fought() && not pq_finale} [Here's the old concertina. #kind:show]
     Luis Ferreira: You found it, my friend? #quest:luis
-    {pq_luis_handed:
+    {
+    - pq_luis_handed:
         Luis Ferreira: The concertina, thank you, my friend!
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_luis_refused == "kept":
         Luis Ferreira: No matter, my friend, it stays with you.
+    - else:
+        Luis Ferreira: Wait, my hands are wet. Try again, my friend.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_bottles" && not luis_done() && not luis_fought() && not pq_finale} [Here's the ship in a bottle. #kind:show]
     Luis Ferreira: You found it, my friend? #quest:luis
-    {pq_luis_handed:
+    {
+    - pq_luis_handed:
         Luis Ferreira: My friend, thank you for the ship in a bottle.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_luis_refused == "kept":
         Luis Ferreira: No matter, my friend, it stays with you.
+    - else:
+        Luis Ferreira: Wait, my hands are wet. Try again, my friend.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_lighthouses" && not luis_done() && not luis_fought() && not pq_finale} [Here's the brass lamp from an old lighthouse. #kind:show]
     Luis Ferreira: You found it, my friend? #quest:luis
-    {pq_luis_handed:
+    {
+    - pq_luis_handed:
         Luis Ferreira: The lighthouse lamp, thank you, my friend!
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_luis_refused == "kept":
         Luis Ferreira: No matter, my friend, it stays with you.
+    - else:
+        Luis Ferreira: Wait, my hands are wet. Try again, my friend.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_charts" && not luis_done() && not luis_fought() && not pq_finale} [Here's the old chart of the approaches. #kind:show]
     Luis Ferreira: You found it, my friend? #quest:luis
-    {pq_luis_handed:
+    {
+    - pq_luis_handed:
         Luis Ferreira: My friend, thank you for the old chart.
         Luis Ferreira: Take my spare pass card, with my thanks. #give_item:keycard:gift_steward_card
         {pq_luis_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_luis_refused == "kept":
         Luis Ferreira: No matter, my friend, it stays with you.
+    - else:
+        Luis Ferreira: Wait, my hands are wet. Try again, my friend.
     }
     -> topics
 * {not luis_done()} [{tc_mark_luis: About the galley tablet|About something you found} #kind:show #needs:tc_mark_luis] -> mark_talk

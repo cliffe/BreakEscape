@@ -107,7 +107,8 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     -> topics
 + {pq_conor_ready && pq_conor_wants == "key_bells" && not conor_done() && not conor_fought() && not pq_finale} [Here's the bell from a drowned chapel. #kind:show]
     Conor Devlin: Ah, is that it? #quest:conor
-    {pq_conor_handed:
+    {
+    - pq_conor_handed:
         Conor Devlin: Ah, the chapel bell, you're a star!
         {s_role_examiner or s_role_private_eye:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
@@ -117,13 +118,16 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         {pq_conor_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_conor_refused == "kept":
         Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
     }
     -> topics
 + {pq_conor_ready && pq_conor_wants == "key_towns" && not conor_done() && not conor_fought() && not pq_finale} [Here's the map of the drowned villages. #kind:show]
     Conor Devlin: Ah, is that it? #quest:conor
-    {pq_conor_handed:
+    {
+    - pq_conor_handed:
         Conor Devlin: You found the village map, you absolute star.
         {s_role_examiner or s_role_private_eye:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
@@ -133,13 +137,16 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         {pq_conor_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_conor_refused == "kept":
         Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
     }
     -> topics
 + {pq_conor_ready && pq_conor_wants == "int_diving" && not conor_done() && not conor_fought() && not pq_finale} [Here's the old brass diving helmet. #kind:show]
     Conor Devlin: Ah, is that it? #quest:conor
-    {pq_conor_handed:
+    {
+    - pq_conor_handed:
         Conor Devlin: Ah, the diving helmet, you're a star!
         {s_role_examiner or s_role_private_eye:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
@@ -149,13 +156,16 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         {pq_conor_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_conor_refused == "kept":
         Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
     }
     -> topics
 + {pq_conor_ready && pq_conor_wants == "int_finds" && not conor_done() && not conor_fought() && not pq_finale} [Here's the clay pot off the seabed. #kind:show]
     Conor Devlin: Ah, is that it? #quest:conor
-    {pq_conor_handed:
+    {
+    - pq_conor_handed:
         Conor Devlin: You found the seabed pot, you absolute star.
         {s_role_examiner or s_role_private_eye:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
@@ -165,13 +175,16 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         {pq_conor_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_conor_refused == "kept":
         Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
     }
     -> topics
 + {pq_conor_ready && pq_conor_wants == "int_songs" && not conor_done() && not conor_fought() && not pq_finale} [Here's the old concertina. #kind:show]
     Conor Devlin: Ah, is that it? #quest:conor
-    {pq_conor_handed:
+    {
+    - pq_conor_handed:
         Conor Devlin: Ah, the concertina, you're a star!
         {s_role_examiner or s_role_private_eye:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
@@ -181,13 +194,16 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         {pq_conor_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_conor_refused == "kept":
         Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
     }
     -> topics
 + {pq_conor_ready && pq_conor_wants == "int_bottles" && not conor_done() && not conor_fought() && not pq_finale} [Here's the ship in a bottle. #kind:show]
     Conor Devlin: Ah, is that it? #quest:conor
-    {pq_conor_handed:
+    {
+    - pq_conor_handed:
         Conor Devlin: You found the ship in a bottle, you absolute star.
         {s_role_examiner or s_role_private_eye:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
@@ -197,13 +213,16 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         {pq_conor_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_conor_refused == "kept":
         Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
     }
     -> topics
 + {pq_conor_ready && pq_conor_wants == "int_lighthouses" && not conor_done() && not conor_fought() && not pq_finale} [Here's the brass lamp from an old lighthouse. #kind:show]
     Conor Devlin: Ah, is that it? #quest:conor
-    {pq_conor_handed:
+    {
+    - pq_conor_handed:
         Conor Devlin: Ah, the lighthouse lamp, you're a star!
         {s_role_examiner or s_role_private_eye:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
@@ -213,13 +232,16 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         {pq_conor_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_conor_refused == "kept":
         Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
     }
     -> topics
 + {pq_conor_ready && pq_conor_wants == "int_charts" && not conor_done() && not conor_fought() && not pq_finale} [Here's the old chart of the approaches. #kind:show]
     Conor Devlin: Ah, is that it? #quest:conor
-    {pq_conor_handed:
+    {
+    - pq_conor_handed:
         Conor Devlin: You found the old chart, you absolute star.
         {s_role_examiner or s_role_private_eye:
             Conor Devlin: Here, have this, it's more use to you than me. #give_item:keylogger:gift_logger_conor
@@ -229,8 +251,10 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         {pq_conor_revealed:
             -> reveal ->
         }
-    - else:
+    - pq_conor_refused == "kept":
         Conor Devlin: Ah, hang on to it, no bother.
+    - else:
+        Conor Devlin: Ah, I fumbled that. Go on, try me again.
     }
     -> topics
 * {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor] -> mark_talk

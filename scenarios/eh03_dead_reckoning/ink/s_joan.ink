@@ -108,98 +108,122 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     -> topics
 + {pq_joan_ready && pq_joan_wants == "key_bells" && joan_relic_open()} [Here's the bell from a drowned chapel. #kind:show]
     Joan Kettering: Let's have a look. #quest:joan
-    { pq_joan_handed:
+    {
+    - pq_joan_handed:
         Joan Kettering: Good, that's the chapel bell, ta.
         Joan Kettering: Have this. I pulled it off my engine PC, and it isn't mine. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
-    - else:
+    - pq_joan_refused == "kept":
         Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
     }
     -> topics
 + {pq_joan_ready && pq_joan_wants == "key_towns" && joan_relic_open()} [Here's the map of the drowned villages. #kind:show]
     Joan Kettering: Let's have a look. #quest:joan
-    { pq_joan_handed:
+    {
+    - pq_joan_handed:
         Joan Kettering: The village map, ta very much.
         Joan Kettering: Have this. I pulled it off my engine PC, and it isn't mine. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
-    - else:
+    - pq_joan_refused == "kept":
         Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
     }
     -> topics
 + {pq_joan_ready && pq_joan_wants == "int_diving" && joan_relic_open()} [Here's the old brass diving helmet. #kind:show]
     Joan Kettering: Let's have a look. #quest:joan
-    { pq_joan_handed:
+    {
+    - pq_joan_handed:
         Joan Kettering: Good, that's the diving helmet, ta.
         Joan Kettering: Have this. I pulled it off my engine PC, and it isn't mine. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
-    - else:
+    - pq_joan_refused == "kept":
         Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
     }
     -> topics
 + {pq_joan_ready && pq_joan_wants == "int_finds" && joan_relic_open()} [Here's the clay pot off the seabed. #kind:show]
     Joan Kettering: Let's have a look. #quest:joan
-    { pq_joan_handed:
+    {
+    - pq_joan_handed:
         Joan Kettering: The seabed pot, ta very much.
         Joan Kettering: Have this. I pulled it off my engine PC, and it isn't mine. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
-    - else:
+    - pq_joan_refused == "kept":
         Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
     }
     -> topics
 + {pq_joan_ready && pq_joan_wants == "int_songs" && joan_relic_open()} [Here's the old concertina. #kind:show]
     Joan Kettering: Let's have a look. #quest:joan
-    { pq_joan_handed:
+    {
+    - pq_joan_handed:
         Joan Kettering: Good, that's the concertina, ta.
         Joan Kettering: Have this. I pulled it off my engine PC, and it isn't mine. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
-    - else:
+    - pq_joan_refused == "kept":
         Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
     }
     -> topics
 + {pq_joan_ready && pq_joan_wants == "int_bottles" && joan_relic_open()} [Here's the ship in a bottle. #kind:show]
     Joan Kettering: Let's have a look. #quest:joan
-    { pq_joan_handed:
+    {
+    - pq_joan_handed:
         Joan Kettering: The ship in a bottle, ta very much.
         Joan Kettering: Have this. I pulled it off my engine PC, and it isn't mine. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
-    - else:
+    - pq_joan_refused == "kept":
         Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
     }
     -> topics
 + {pq_joan_ready && pq_joan_wants == "int_lighthouses" && joan_relic_open()} [Here's the brass lamp from an old lighthouse. #kind:show]
     Joan Kettering: Let's have a look. #quest:joan
-    { pq_joan_handed:
+    {
+    - pq_joan_handed:
         Joan Kettering: Good, that's the lighthouse lamp, ta.
         Joan Kettering: Have this. I pulled it off my engine PC, and it isn't mine. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
-    - else:
+    - pq_joan_refused == "kept":
         Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
     }
     -> topics
 + {pq_joan_ready && pq_joan_wants == "int_charts" && joan_relic_open()} [Here's the old chart of the approaches. #kind:show]
     Joan Kettering: Let's have a look. #quest:joan
-    { pq_joan_handed:
+    {
+    - pq_joan_handed:
         Joan Kettering: The old chart, ta very much.
         Joan Kettering: Have this. I pulled it off my engine PC, and it isn't mine. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
-    - else:
+    - pq_joan_refused == "kept":
         Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
     }
     -> topics
 * {not joan_done()} [{tc_mark_joan: About the laptop on the Wi-Fi|About something you found} #kind:show #needs:tc_mark_joan] -> mark_talk
