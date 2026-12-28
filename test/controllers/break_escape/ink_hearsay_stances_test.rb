@@ -1,4 +1,5 @@
 require 'test_helper'
+require_relative '../../support/hearsay_stance_scenario'
 
 module BreakEscape
   # Hearsay deal R1 (MAJOR fix, HEARSAY_DEAL.md Session 4): a dealt hearsay card's stance is an ink VAR of its source
@@ -8,11 +9,10 @@ module BreakEscape
   class InkHearsayStancesTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
-    SCENARIO_PATH = File.expand_path('../../../scenarios/eh_lodge/scenario.json.erb', __dir__)
-    START = 'lodge_foyer'.freeze
+    START = HearsayStanceScenario::START
 
     def build_game(state = {}, fixture: 'A', seed: 1, strip_says_global: false)
-      data = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+      data = HearsayStanceScenario.scenario
       game = Game.new(
         mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario_data: data,
         player_state: { 'currentRoom' => START, 'unlockedRooms' => [START], 'inventory' => [] }.merge(state)
@@ -55,7 +55,7 @@ module BreakEscape
     test 'every dealt card has exactly one source NPC whose story holds its grant tag' do
       game = build_game
       by_card = sources(game).flat_map { |npc, ids| ids.map { |id| [id, npc] } }.group_by(&:first)
-      assert_equal 10, by_card.size
+      assert_equal 6, by_card.size
       by_card.each { |id, pairs| assert_equal 1, pairs.size, "#{id} is told by #{pairs.map(&:last).inspect}" }
     end
 
@@ -86,7 +86,7 @@ module BreakEscape
       end
     end
 
-    test 'the talk GET that meets a start-room NPC answers with that NPC stances (Gwen and the foyer)' do
+    test 'the talk GET that meets a start-room NPC answers with that NPC stances (the hall)' do
       game = build_game
       npc_id = sources(game).keys.find { |id| in_start_room?(game, id) }
       assert npc_id, 'a source NPC in the start room'
