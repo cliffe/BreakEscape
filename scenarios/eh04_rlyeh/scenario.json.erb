@@ -289,7 +289,7 @@ v_roles = [
 <%# Topic clues: the two readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
   "gameClock": { "start": "Mon 09:00" },
   "logSources": {
-    "door_log": { "title": "Door log", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Door", "maxRows": 100 },
+    "door_log": { "title": "Door log", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Door", "maxRows": 120 },
     "camera_stills": { "title": "Camera stills", "events": ["camera"], "seedRows": [], "noteLabel": "On show" }
   },
 
@@ -352,7 +352,8 @@ v_credit = {
 
 # Clues by topic (README "Topic clues"; CLUE_PLAN_eh04_V3). 25 cells, five per person, dealt by the server at creation.
 # Location 0 is read by the door log, belongings 0 by the camera stills, interests 0 by the person's crew page
-# (the web search below), interests 1 by a favour. Belongings 1 has no route of its own.
+# (the web search below), interests 1 by a favour. RA1: location 0, interests 1 and belongings 1 also have a thing
+# lying about (objectTexts, after v_tc); the deal adds its object route.
 v_facts = {}
 v_s.each do |s|
   v_facts["tc_#{s}_location_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'location', 'routes' => [
@@ -532,6 +533,39 @@ v_tc = {
     end
   }
 }
+# RA1: ordinary things lying about (topicClues.objectTexts), so every cell has a found route besides the door log, the
+# stills and the break-in (eh04_proof_routes_test). Location 0 and interests 1 lie in sight at each person's spot;
+# belongings 1 is a photo inside their padlocked kit bag in the brig, the only cell that can hold the hidden clue.
+# Each person's things have their own wording, so no two objects read alike. The objects are placed in v_objs.
+v_ot_topic = lambda do |id|
+  if id == 'key_tide' || id.start_with?('loc_') then 'location'
+  elsif %w[key_bells key_towns].include?(id) || id.start_with?('int_') then 'interests'
+  else 'belongings'
+  end
+end
+v_ot_rows = {
+  'ot_loc_solheim' => ['solheim', 'location', "Ingrid's watch notes", 'Off watch from six to seven, {x}.'],
+  'ot_loc_brooks' => ['brooks', 'location', "Aaliyah's job card", 'Before the engine check: {x}, then breakfast.'],
+  'ot_loc_bell' => ['bell', 'location', "Marcus's field notebook", 'Survey day. First thing, {x}.'],
+  'ot_loc_ito' => ['ito', 'location', "Jun's radio log sheet", 'Away from the set at first light, {x}.'],
+  'ot_loc_karimi' => ['karimi', 'location', "Hamid's lookout tally", 'First hour of light, spent {x}.'],
+  'ot_int_solheim' => ['solheim', 'interests', "Ingrid's library book", 'A library book, bookmarked halfway, on {x}.'],
+  'ot_int_brooks' => ['brooks', 'interests', "Aaliyah's magazine", 'A magazine, folded open at a piece on {x}.'],
+  'ot_int_bell' => ['bell', 'interests', "Marcus's cuttings file", 'Cuttings and notes, all of them about {x}.'],
+  'ot_int_ito' => ['ito', 'interests', "Jun's notepad", 'A to-do list. Top of it: more time for {x}.'],
+  'ot_int_karimi' => ['karimi', 'interests', "Hamid's pocket book", 'A worn pocket book of jottings on {x}.'],
+  'kit_photo_solheim' => ['solheim', 'belongings', 'Photo', 'In the side pocket, a photo of her with {x}.'],
+  'kit_photo_brooks' => ['brooks', 'belongings', 'Photo', 'Tucked in a work glove, a snapshot of her with {x}.'],
+  'kit_photo_bell' => ['bell', 'belongings', 'Photo', 'In a sleeve of the field book, a photo of him with {x}.'],
+  'kit_photo_ito' => ['ito', 'belongings', 'Photo', 'Under the spare shirts, a photo of him with {x}.'],
+  'kit_photo_karimi' => ['karimi', 'belongings', 'Photo', 'Wrapped in oilskin, a photo of him with {x}.']
+}
+v_tc['objectTexts'] = v_ot_rows.to_h do |id, (s, topic, name, frame)|
+  in_bag = topic == 'belongings'
+  texts = v_tc_text.select { |c, _| v_ot_topic.call(c) == topic }.to_h { |c, row| [c, frame.sub('{x}', row[3])] }
+  [id, { 'cell' => "tc_#{s}_#{topic}_#{topic == 'location' ? 0 : 1}", 'field' => 'text',
+         'place' => in_bag ? "#{v_first[s]}'s kit bag" : name, 'inSight' => !in_bag, 'texts' => texts }]
+end
 
 # The laptop's web search: the ship's page, one page per crew member and a public forum (CLUE_PLAN_eh04_V3 3b).
 # The crew pages share one layout. The maker in the ship's photo caption is the camera recorder's (CR3B builds it).
@@ -839,6 +873,17 @@ end
 v_relic = lambda do |id, name, obs|
   { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true, 'observations' => obs }
 end
+# RA1: the in-sight objectTexts things (v_ot_rows), placed by each person's spot. Their own words show until the look.
+# Every position is a guess from the map's furniture boxes: needs a render check.
+v_ot_obj = lambda do |id, x, y, elevation = nil|
+  name = v_ot_rows.fetch(id)[2]
+  own = v_ot_rows.fetch(id)[1] == 'location' ? 'Notes from this morning.' : 'Something to read.'
+  v_at.call(v_paper.call(id, name, own, "#{name}, left out.").merge('sprite' => 'notes1'), x, y)
+      .tap { |h| h['position']['elevation'] = elevation if elevation }
+end
+v_kit_photo = lambda do |s|
+  v_paper.call("kit_photo_#{s}", 'Photo', 'A photo.', "A photo, kept in #{v_first[s]}'s kit bag.")
+end
 v_objs = {
   'bridge' => [
     # The PC and feed viewer sit on their consoles' ledges: the elevation draws each over its console (render-checked).
@@ -933,13 +978,21 @@ v_objs = {
                 'observations' => "The ship's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 7.5, 1.25),
     # CR6A break-ins (topicClues.breakIns). Ingrid's locker: beside the camera recorder, below the west door's lane, with
     # open floor under it. Keep its foot above y 8: the mess is drawn over anything lower. Dust it for the keys; the PIN is year-shaped, so two orders are left.
+    # RA1: the captain's incident card also lists it, so her break-in has a way in that needs no kit or guess.
     v_box.call('safe', 'solheim_locker', "Ingrid's watch locker", 'eh_locker_closed', 2.85, 3.35,
                "Ingrid's watch locker. It has a four-digit code lock.", [],
-               v_pin.call(v_locker_pin).merge('dustable' => true, 'lockedHint' => 'A four-digit code. The kind people set to a year.')),
+               v_pin.call(v_locker_pin).merge('dustable' => true, 'codeFoundIn' => %w[incident_card],
+                                              'lockedHint' => 'A four-digit code. The kind people set to a year.')),
     # Jun's tablet: on the wall band under the left window, right of the clock. Reached only over the ship's Wi-Fi.
     v_box.call('pc', 'ito_tablet', "Jun's radio tablet", 'tablet', 2.15, 1.15,
                "Jun's radio tablet, on charge in its wall bracket. It has no keyboard.", [],
-               v_ito_tablet_lock.merge('headless' => true)).merge('wallMounted' => true)
+               v_ito_tablet_lock.merge('headless' => true)).merge('wallMounted' => true),
+    # RA1: Ingrid's notes on the console ledge between the feed viewer and the PC, her book at the chart table's east
+    # end; Jun's sheet and notepad on the deck by his spot. Needs a render check.
+    v_ot_obj.call('ot_loc_solheim', 4.6, 2.2, 8),
+    v_ot_obj.call('ot_int_solheim', 4.1, 5.85, 16),
+    v_ot_obj.call('ot_loc_ito', 9.0, 3.1),
+    v_ot_obj.call('ot_int_ito', 9.0, 4.5)
   ],
   'captain_cabin' => [
     v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 8.0, 6.5, "The captain's safe, with a four-digit PIN pad.",
@@ -959,7 +1012,8 @@ v_objs = {
     # Kits: warded (Pilar's key only), so the pick skips no one; out of requiredLocks for that reason (KITS_PATTERN s4).
     v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 6.86, 1.12, "Key lock. The captain's spare records are filed here.",
                [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
-                  'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}", 'observations' => 'A card from the incident locker.' },
+                  'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}\nWatch locker: #{v_locker_pin}",
+                  'observations' => 'A card from the incident locker.' },
                 v_prints.merge('id' => 'r_found_prints', 'onePerType' => true,
                                'observations' => 'A fingerprint kit, kept for thefts aboard. Dust a keypad and it shows which keys have been pressed.')],
                v_key_lock.call('incident_key', v_incident_pins)
@@ -980,7 +1034,13 @@ v_objs = {
     # No item supplies its key: picks only.
     v_box.call('safe', 'brooks_satchel', "Aaliyah's tool satchel", 'eh_satchel_closed', 12.05, 6.1,
                "Aaliyah's tool satchel, left by the bench. A small padlock holds the flap.", [],
-               v_key_lock.call('brooks_satchel_key', v_satchel_pins))
+               v_key_lock.call('brooks_satchel_key', v_satchel_pins)),
+    # RA1: Aaliyah's things on the right-hand table near her end of it, Marcus's on the left-hand table near his spot.
+    # Needs a render check.
+    v_ot_obj.call('ot_loc_brooks', 12.4, 5.0, 16),
+    v_ot_obj.call('ot_int_brooks', 10.2, 5.0, 16),
+    v_ot_obj.call('ot_loc_bell', 4.3, 5.0, 16),
+    v_ot_obj.call('ot_int_bell', 6.4, 5.0, 16)
   ],
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9,
@@ -994,7 +1054,7 @@ v_objs = {
   'brig' => v_s.each_with_index.map do |s, i|
     v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", *[[2.95, 3.0], [4.95, 3.0], [6.85, 3.3], [7.2, 5.0], [7.2, 7.7]][i],
                "A kit bag with a name tag: #{v_full[s]}. It has a small padlock.",
-               [] +
+               [v_kit_photo.call(s)] +
                  (s == 'bell' ? [v_paper.call('luggage_label', 'Luggage label', "Survey laptop: #{v_bell_password}", 'A luggage label tied to the strap.')] : []),
                v_key_lock.call('bag_key_ring', v_bag_pins))
   end,
@@ -1009,7 +1069,10 @@ v_objs = {
     # bollard and well east of the gangway door. No item supplies its key: picks only.
     v_box.call('safe', 'karimi_sea_chest', "Hamid's sea chest", 'eh_sea_chest_closed', 3.0, 5.3,
                "Hamid's sea chest. A small padlock on the hasp.", [],
-               v_key_lock.call('karimi_sea_chest_key', v_sea_chest_pins))
+               v_key_lock.call('karimi_sea_chest_key', v_sea_chest_pins)),
+    # RA1: Hamid's tally and pocket book on the deck either side of his post. Needs a render check.
+    v_ot_obj.call('ot_loc_karimi', 2.2, 3.8),
+    v_ot_obj.call('ot_int_karimi', 5.3, 5.2)
   ],
   'square' => [
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
