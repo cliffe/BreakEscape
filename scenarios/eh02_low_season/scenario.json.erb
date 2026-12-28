@@ -271,16 +271,15 @@ v_rewards = {
     "v_standing_n": 0
   },
   "exportGlobals": ["village_grade", "village_lost_ids", "lore_f_deep_ones"],
-<%# Readers for the topic clues: the dealer appends one row per guest to each at creation. The camera sources use
-    badge_swipe as the README does, since the ops log has no camera event yet. The rows are last night (Mon); the
-    game is the next evening, and the knock at the door is at 2 a.m. %>
+<%# Readers for the topic clues: the dealer appends one row per guest to each at creation (the door log shows only
+    the guest the player picks). The camera stills use badge_swipe as the README does, since the ops log has no camera
+    event yet. The rows are last night (Mon); the game is the next evening, and the knock at the door is at 2 a.m. %>
   "gameClock": {
     "start": "Tue 20:30",
     "anchors": [ { "condition": "globalVars.pq_finale === true", "time": "Wed 02:00" } ]
   },
   "logSources": {
     "door_log":      { "title": "Door log", "events": ["badge_swipe"], "noteLabel": "Door", "seedRows": [] },
-    "back_camera":   { "title": "Back-door camera", "events": ["badge_swipe"], "noteLabel": "Seen", "seedRows": [] },
     "camera_stills": { "title": "Camera stills", "events": ["badge_swipe"], "noteLabel": "On show", "seedRows": [] }
   },
 
@@ -421,13 +420,12 @@ v_osint = {
       end }
   ]
 }
-# Location index 0 is read by the door log and the back camera; belongings index 0 by the camera stills.
-# Belongings index 1 has no route of its own: the break-in (part two), the KO search or an answer finds it.
+# Location index 0 is read by the door log (one pick a game; the break-in is its second route); belongings index 0 by
+# the camera stills. Belongings index 1 has no route of its own: the break-in (part two), the KO search or an answer finds it.
 v_g.each do |g|
   s = "v_#{g}"
   v_facts["tc_#{s}_location_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'location', 'routes' => [
-    { 'via' => 'ops', 'id' => 'door_log', 'place' => 'The door log' },
-    { 'via' => 'ops', 'id' => 'back_camera', 'place' => 'The back-door camera' }] } }
+    { 'via' => 'ops', 'id' => 'door_log', 'place' => 'The door log' }] } }
   v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'source' => "v_cp_#{g}", 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
     { 'via' => 'osint', 'id' => "v_cp_#{g}", 'place' => v_cp_title[g], 'room' => 'lobby' }] } }
   v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
@@ -473,21 +471,14 @@ v_tc = {
   'tiles' => { 'location' => 1, 'interests' => 2, 'belongings' => 2 },
   'clues' => v_tc_clues,
   'readers' => {
-    # The way down to the slipway is a push-bar fire door with no card reader: the door log never shows it.
+    # Every door has a card reader, the slipway door too, so a pick always names the door. One pick a game.
     'door_log' => { 'topic' => 'location', 'index' => 0, 'place' => 'The door log',
                     'row' => { 'at' => 'Mon {time}', 'event' => 'badge_swipe', 'as' => '{suspect}', 'result' => 'ok', 'note' => '{words}' },
                     'rowVars' => { 'v_samira' => { 'time' => '22:10' }, 'v_rhys' => { 'time' => '22:25' }, 'v_grace' => { 'time' => '22:40' },
                                    'v_colin' => { 'time' => '23:05' }, 'v_lorna' => { 'time' => '23:30' } },
-                    'words' => { 'key_tide' => nil, 'loc_below' => 'Cellar door', 'loc_high' => 'Roof door',
+                    'words' => { 'key_tide' => 'Slipway door', 'loc_below' => 'Cellar door', 'loc_high' => 'Roof door',
                                  'loc_hall' => 'Lounge door', 'loc_quarters' => 'Own room door' },
                     'notSeen' => 'No card used' },
-    # A second way to the slipway, not new information: a careful door-log reader can work it out.
-    'back_camera' => { 'topic' => 'location', 'index' => 0, 'place' => 'The back-door camera',
-                       'row' => { 'at' => 'Mon {time}', 'event' => 'badge_swipe', 'as' => '{suspect}', 'result' => 'ok', 'note' => '{words}' },
-                       'rowVars' => { 'v_samira' => { 'time' => '22:15' }, 'v_rhys' => { 'time' => '22:30' }, 'v_grace' => { 'time' => '22:45' },
-                                      'v_colin' => { 'time' => '23:10' }, 'v_lorna' => { 'time' => '23:35' } },
-                       'words' => v_loc_ids.to_h { |id| [id, id == 'key_tide' ? 'Out the back, down to the slipway' : nil] },
-                       'notSeen' => 'Not seen going out' },
     'camera_stills' => { 'topic' => 'belongings', 'index' => 0, 'place' => 'The camera stills',
                          'row' => { 'at' => 'Mon 21:00', 'event' => 'badge_swipe', 'as' => '{suspect}', 'result' => 'ok', 'note' => '{words}' },
                          'words' => { 'key_pendant' => nil, 'key_medal' => 'Lifeboat medal in hand', 'key_tattoo' => 'Wave tattoo on the wrist',
@@ -718,9 +709,7 @@ v_objs = {
     v_box.call('pc', 'booking_pc', 'Booking computer', 'laptop6', 2.6, 2.6, 'The bookings laptop. Nobody has logged it out.', [])
       .merge('emptyText' => 'Bookings for the spring. Nothing on here is any use to you.'),
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
-               [{ 'type' => 'ops_log_terminal', 'id' => 'v_back_camera_view', 'name' => 'Back-door camera', 'takeable' => false,
-                  'minigameData' => { 'logSource' => 'back_camera' } },
-                { 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
+               [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' } }], v_password.call(v_stills_pc)),
     v_box.call('safe', 'desk_drawer', 'Desk drawer', 'exec_desk_drawer1', 8.2, 4, 'A drawer beside the office PC. It is not locked.',
                [{ 'type' => 'notes', 'id' => 'camera_manual', 'name' => 'Door system manual', 'takeable' => false, 'readable' => true,
