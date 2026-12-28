@@ -892,7 +892,40 @@ v_objs = {
     { 'type' => 'notes', 'id' => 'guest_register', 'name' => 'Guest register', 'sprite' => 'notes1', 'takeable' => false,
       'readable' => true, 'noticeStyle' => 'paper', 'position' => 'as-type:notes',
       'observations' => 'The guest register, open on the desk.',
-      'text' => "GUEST REGISTER\n12  New guest, one night\n15  Samira Haddad, tour leader\n16  Rhys Morgan\n17  Grace Adeyemi\n18  Colin Thwaite\nSpare keys: ask the housekeeper." }
+      'text' => "GUEST REGISTER\n12  New guest, one night\n15  Samira Haddad, tour leader\n16  Rhys Morgan\n17  Grace Adeyemi\n18  Colin Thwaite\nSpare keys: ask the housekeeper." },
+    # Office life (OB2): Lorna's front-desk PC claims the map's PC on the reception desk. Same password as the office PC.
+    # No owner or workstation yet (they come with her needs, next slice); no keylogger parts (slice 2).
+    v_box.call('pc', 'reception_pc', 'Reception computer', 'pc10', 0, 0,
+               'The front-desk computer. It wants a password.',
+               [{ 'type' => 'notes', 'id' => 'reception_screen', 'name' => 'Front desk notes', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note pinned open on the front-desk computer.',
+                  'text' => "FRONT DESK, TONIGHT\nBar shuts at eleven. Breakfast seven till nine.\nRing the laundry firm about the towels.\nMilk order: twelve pints." }],
+               v_password.call(v_desk_pc).merge('codeFoundIn' => ['camera_manual']))
+      .merge('position' => 'as-type:pc',
+             'affordance' => { 'satisfies' => ['desk'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
+                               'useFrom' => { 'dx' => 0.9, 'dy' => 2.0 }, 'seat' => 'stand' }),
+    # The guests' shared computer, on a small table at the end of the waiting chairs, with a third waiting chair facing it.
+    # Each guest who uses it signs in with their own account. The engine shows a PC's own files to every account (a
+    # profile would also show on that guest's other machines), so the three guests' files sit on the shared desktop.
+    v_at.call({ 'type' => 'eh_lodge_side_table', 'id' => 'lobby_pc_table', 'name' => 'Small table', 'takeable' => false,
+                'interactable' => false, 'sprite' => 'eh_lodge_side_table' }, 3.85, 8.0),
+    v_at.call({ 'type' => 'chair-waiting-left-1', 'id' => 'lobby_pc_chair', 'name' => 'Chair', 'takeable' => false,
+                'interactable' => false, 'sprite' => 'chair-waiting-left-1' }, 4.95, 7.9),
+    v_box.call('pc', 'guest_pc', 'Lobby computer', 'pc6', 3.85, 8.0,
+               'The lobby computer, for guests. Each guest signs in with their own account.',
+               [{ 'type' => 'notes', 'id' => 'guest_pc_pitch', 'name' => 'Draft: Innsmouth out of season', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A draft email on the lobby computer.',
+                  'text' => "To the picture desk:\nInnsmouth out of season. Empty seafront, boarded windows, gulls.\nThe light goes early here. I may need another day." },
+                { 'type' => 'notes', 'id' => 'guest_pc_tides', 'name' => 'Tides and weather page', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A page left open on the lobby computer.',
+                  'text' => "Tide tables in one tab, the shipping forecast in another.\nTyped at the bottom: the cod get smaller every year." },
+                { 'type' => 'notes', 'id' => 'guest_pc_letter', 'name' => 'Letter waiting to print', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A letter in the print queue on the lobby computer.',
+                  'text' => "Dear all,\nThank you for joining the coast tour. The coach leaves after breakfast, and the museum visit moves to the afternoon.\nWarm wishes,\nYour tour leader" }],
+               { 'lockType' => 'login', 'access' => { 'people' => %w[v_rhys v_colin v_samira] } })
+      .merge('position' => { 'x' => 3.85, 'y' => 8.0, 'elevation' => 16 },
+             'affordance' => { 'shared' => true, 'satisfies' => ['online'], 'restores' => 60,
+                               'useSeconds' => 45, 'capacity' => 1, 'useFrom' => { 'dx' => 1.35, 'dy' => 0 }, 'seat' => 'stay' })
   ],
   'back_office' => [
     v_box.call('pc', 'desk_pc', 'Office PC', 'pc6', 6.6, 2.1, 'The office PC. The door lock software is on it, behind a password.',
@@ -903,7 +936,9 @@ v_objs = {
                   'text' => "MAINTENANCE\nBoiler serviced in March.\nStore cabinet keypad: #{v_store_code}\nRoof door hinge to oil." }],
                v_password.call(v_desk_pc).merge('codeFoundIn' => ['camera_manual'])),
     v_box.call('pc', 'booking_pc', 'Booking computer', 'laptop6', 2.6, 2.6, 'The bookings laptop. Nobody has logged it out.', [])
-      .merge('emptyText' => 'Bookings for the spring. Nothing on here is any use to you.'),
+      .merge('emptyText' => 'Bookings for the spring. Nothing on here is any use to you.',
+             'affordance' => { 'satisfies' => ['bookings'], 'restores' => 60, 'useSeconds' => 45, 'capacity' => 1,
+                               'useFrom' => { 'dx' => 0, 'dy' => 0.8 }, 'seat' => 'fetch' }),
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' } }],
@@ -1172,16 +1207,16 @@ v_furn = ->(room, piece, name, art, x, y) do
 end
 {
   'room_15' => [['chair', 'eh_lodge_snug_chair_e', 1.75, 1.75], ['bedside', 'eh_lodge_side_table', 3.95, 1.6],
-                ['bed', nil, 5.0, 1.85], ['drawers', 'eh_lodge_filing_cabinet_oak', 7.4, 1.25]],
+                ['bed', nil, 5.0, 1.85], ['drawers', 'eh_lodge_filing_cabinet_oak', 7.4, 1.25], ['coats', 'eh_lodge_coat_rack', 6.6, 1.0]],
   'room_16' => [['chair', 'eh_lodge_snug_chair_e', 2.2, 1.75], ['bed', nil, 3.1, 1.85],
                 ['bedside', 'eh_lodge_side_table', 4.25, 1.6], ['drawers', 'eh_lodge_filing_cabinet_oak', 7.4, 1.25]],
   'room_17' => [['drawers', 'eh_lodge_filing_cabinet_oak', 1.25, 1.25], ['chair', 'eh_lodge_snug_chair_w', 3.85, 1.85],
-                ['bed', nil, 4.6, 1.85], ['bedside', 'eh_lodge_side_table', 5.75, 1.6]],
+                ['bed', nil, 4.6, 1.85], ['bedside', 'eh_lodge_side_table', 5.75, 1.6], ['coats', 'eh_lodge_coat_rack', 7.2, 1.0]],
   'room_18' => [['drawers', 'eh_lodge_filing_cabinet_oak', 2.75, 1.25], ['chair', 'eh_lodge_snug_chair_e', 3.7, 1.85],
                 ['bedside', 'eh_lodge_side_table', 4.3, 1.6], ['bed', nil, 5.4, 1.85]]
 }.each do |room, pieces|
   pieces.each do |piece, art, x, y|
-    names = { 'chair' => 'Chair', 'bedside' => 'Bedside table', 'drawers' => 'Chest of drawers' }
+    names = { 'chair' => 'Chair', 'bedside' => 'Bedside table', 'drawers' => 'Chest of drawers', 'coats' => 'Coat stand' }
     v_objs[room] << (piece == 'bed' ? v_furn_bed.call(room, x, y) : v_furn.call(room, piece, names[piece], art, x, y))
   end
 end
