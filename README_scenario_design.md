@@ -5387,7 +5387,7 @@ A doom source named by `askCost` or `breakInCost` needs a `repeat` high enough t
     "tc_eve_interests_1": { "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "interests",  "routes": [ { "via": "favour", "id": "eve",           "place": "A favour for Eve" } ] } },
     "tc_eve_belongings_0":{ "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [ { "via": "ops",    "id": "camera_stills", "place": "The camera stills" } ] } },
     "tc_eve_belongings_1":{ "subject": "eve",  "deduction": { "suspect": "eve",  "topic": "belongings", "routes": [] } },
-    <%# ---- A story mark: an ordinary fact (never a cell, never in a profile) that opens the "About the ... you found" talk. %>
+    <%# ---- A story mark: an ordinary fact (never a cell, never in a profile) that opens the "About the ... you found" talk. It needs a source the server sees: here the reply in Ash's locker carries "revealsFacts": ["ash_mark"]. %>
     "ash_mark": { "subject": "ash", "text": "Answered the fake harbour-master email." }
   },
   "deduction": {
