@@ -23,6 +23,7 @@ const runtimeSrc = read('systems/deduction-runtime.js')
 export function riteView(args) { return { ...args }; }
 export const triggerHasX = (t) => ['seal', 'last_bell', 'wrong_ko'].includes(t);
 export function openRiteScreen(opts) {
+  if (globalThis.__riteThrow) throw new Error('no screen');
   const h = { open: true, isOpen: () => h.open, hasX: () => h.open, dropX: () => false,
     close: () => { if (!h.open) return; h.open = false; opts.onClose?.(); } };
   globalThis.__riteOpens.push({ opts, h, hostileAtOpen: globalThis.__hostileNow ? globalThis.__hostileNow() : [] });
@@ -636,6 +637,63 @@ for (const [name, start, stop] of [
         t.rt.uninstall();
     });
 }
+
+// CF6: the guards on a put-off turn, and the two ways the rite screen lets go of it
+test('away on reload: a member settled while away is not turned on return', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    const w = awayWorld({ hidden: ['ded_t'] });
+    await t.load();
+    await settle(20);
+    assert.equal((await t.rt.searchBody('ded_t', { auto: true })).ok, true);
+    w.hidden.delete('ded_t');
+    window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
+    await settle();
+    assert.deepEqual(t.turned, []);
+    assert.deepEqual(warned(t), []);
+    t.rt.uninstall();
+});
+
+test('away on reload: a member knocked out while away is not turned on return', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    const w = awayWorld({ hidden: ['ded_t'] });
+    await t.load();
+    await settle(20);
+    window.npcHostileSystem.isNPCKO = (id) => id === 'ded_t';
+    w.hidden.delete('ded_t');
+    window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
+    await settle();
+    assert.deepEqual(t.turned, []);
+    assert.deepEqual(warned(t), [], 'no reload turn at all'); // turnOnPlayer alone would still skip the knocked-out
+    t.rt.uninstall();
+});
+
+test('away on reload: back while the rite screen is up, turned when its X closes it', async () => {
+    const t = riteSetup({ fighting: ['ded_t'] });
+    const w = awayWorld({ hidden: ['ded_t'] });
+    await t.load();
+    await settle(20);
+    const h = await t.rt.openRite({ trigger: 'wrong_ko' });
+    w.hidden.delete('ded_t');
+    window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
+    assert.deepEqual(t.turned, [], 'not behind the screen');
+    h.close();
+    assert.deepEqual(t.turned, ['ded_t']);
+    t.rt.uninstall();
+});
+
+test('a rite screen that throws while opening holds nothing: the next shot lands as usual', async () => {
+    const t = riteSetup();
+    await t.load();
+    const warn = console.warn;
+    console.warn = () => {};
+    globalThis.__riteThrow = true;
+    try { assert.equal(await t.rt.openRite({ trigger: 'wrong_ko' }), null); }
+    finally { globalThis.__riteThrow = false; console.warn = warn; }
+    const out = await t.rt.shot(BODY);
+    assert.equal(out.dropped, undefined, 'the gun fires');
+    assert.deepEqual(t.turned, ['ded_m']);
+    t.rt.uninstall();
+});
 
 test('tide full by the meter (CF5, minor 6): the reload turns nobody, as with the named mark', async () => {
     const t = riteSetup({ fighting: ['ded_t', 'ded_m'], globals: { doom_level: 100 } });
