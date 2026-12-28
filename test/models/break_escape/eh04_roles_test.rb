@@ -301,6 +301,10 @@ module BreakEscape
 
       maps = npcs.flat_map { |n| n['eventMappings'].to_a.map { |m| [n['id'], m] } }
                  .select { |_, m| m['eventPattern'] == closed }
+      # The handler's phone also notes that the meter has been shown: a global only, no chat, text or minigame.
+      silent = { 'eventPattern' => closed, 'onceOnly' => true, 'setGlobal' => { 's_door_shown' => true } }
+      shown, maps = maps.partition { |_, m| m == silent }
+      assert_equal ['handler'], shown.map(&:first)
       assert_equal ['handler_here'], maps.map(&:first)
       map = maps.first.last
       assert_equal true, map['onceOnly']
@@ -351,13 +355,18 @@ module BreakEscape
       end
       # New handler rows go last: saved onceOnly rows are keyed by their place in the list. CR3C added three rows
       # (the camera recorder's warning, then the bridge PC's two) after the knock-out rows; CR6A added Jun's tablet's
-      # two after those.
+      # two after those, then the threat meter's rows.
+      meter = %w[doom_shown] * 4 +
+              %w[doom_threshold:ajar doom_threshold:opening doom_threshold:gaping].flat_map { |p| [p, p] } +
+              %w[conversation_closed:handler_here]
+      assert_equal meter, handler_maps.last(meter.size).map { |m| m['eventPattern'] }
+      older = handler_maps[0...-meter.size]
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +
              %w[network_technique_refused:bridge_pc.remote.shared_login] * 2 +
              %w[network_technique_refused:ito_tablet.screen.open_screen] * 2
-      assert_equal cr3c, handler_maps.last(cr3c.size).map { |m| m['eventPattern'] }
+      assert_equal cr3c, older.last(cr3c.size).map { |m| m['eventPattern'] }
       assert_equal WITNESSES.keys.map { |id| "npc_ko:#{id}" }.sort,
-                   handler_maps[0...-cr3c.size].last(WITNESSES.size).map { |m| m['eventPattern'] }.sort
+                   older[0...-cr3c.size].last(WITNESSES.size).map { |m| m['eventPattern'] }.sort
     end
 
     test 'the handler texts the verdict on every knock-out, the later-wrong row before the first-wrong row' do
