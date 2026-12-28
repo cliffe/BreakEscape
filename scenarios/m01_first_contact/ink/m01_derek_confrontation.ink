@@ -137,12 +137,12 @@ We're past talking. #delivery: hard, impatient #hostile #exit_conversation
 }
 I'm kind of busy. Maybe check back later?
 
-+ [I need to look at your systems]
+* [I need to look at your systems]
     Feel free to look around the office. But I don't have time for an interview right now.
     Come back when you've actually found something worth discussing.
     #exit_conversation
     -> start
-+ [We should talk about some irregularities I've found]
+* [We should talk about some irregularities I've found]
     Irregularities? Like what exactly?
     If you don't have specifics, I've got work to do. Come back when you have real evidence, not speculation.
     #exit_conversation

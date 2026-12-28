@@ -15,6 +15,8 @@ Standing rules:
 - Never send images to the PixelLab MCP as base64; the scripts below upload over REST.
 - Don't commit unless asked. Keep assumptions in the user's assumptions-log format.
 
+Shared side walls (11/16/21-wide sheets, sloped `sd2` doors, `sideWallDoorway`), outdoor open sides (and the pale wall cap baked into a sheet), weather, shadows and room sound are covered in the `mission-atmosphere` skill (`references/features.md`).
+
 ## 0. Scope the mission
 
 ```bash

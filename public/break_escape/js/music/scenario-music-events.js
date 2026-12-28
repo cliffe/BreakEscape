@@ -16,6 +16,7 @@
  * Optional per-event fields:
  *   condition  — JS expression string evaluated against event data (e.g. "isHostile === true")
  *   fade       — boolean, defaults to true
+ *   restoreOnReload — true: a global_variable_changed cue is replayed after a reload (reloadCueEntry)
  */
 
 import MusicController from './music-controller.js';
@@ -591,6 +592,27 @@ async function concludeMission() {
  */
 let _cleanupFns = [];
 
+/**
+ * The global-change entry a reload should restore: of those marked restoreOnReload, the last one in
+ * list order whose global is set (truthy, so a cue on a global going false never fires on a fresh
+ * game) and whose condition holds with its saved value. Plain playlist cues only (no track, credits,
+ * closing card or stop). Null when none applies. Exported for tests.
+ */
+export function reloadCueEntry(events, globals) {
+    let found = null;
+    for (const entry of events || []) {
+        if (entry?.restoreOnReload !== true) continue;
+        const m = /^global_variable_changed:(.+)$/.exec(entry.trigger || '');
+        if (!m || !entry.playlist || entry.track || entry.credits?.length || entry.closingCard) continue;
+        if (entry.autoStop || entry.stopAfterTrack) continue;
+        const value = globals?.[m[1]];
+        if (!value) continue;
+        const data = { name: m[1], value };
+        if (evaluateCondition(entry.condition, data)) found = { entry, data };
+    }
+    return found;
+}
+
 export function initScenarioMusicEvents(scenario) {
     // Remove any previously registered listeners from a prior call
     _cleanupFns.forEach(fn => fn());
@@ -659,6 +681,19 @@ export function initScenarioMusicEvents(scenario) {
             console.log(`${TAG} Registered '${trigger}' → '${entry.track || entry.playlist}'`);
         }
     }
+
+    // A reload replays only game_loaded entries, so a mood set by a global's change (threat while a
+    // crisis runs) was lost. On game_loaded, after the entries above, play the last plain playlist
+    // entry marked restoreOnReload (list order) whose global is set and whose condition holds now. Endings and one-track
+    // cues are left out, and nothing changes while an ending owns the music.
+    const onLoaded = () => {
+        if (_endingOwnsMusic) return;
+        const g = reloadCueEntry(musicConfig.events, window.gameState?.globalVariables);
+        // Straight to the controller: playEntry would clear a held ending and its refused-retry timer
+        if (g) MusicController.switchPlaylist(g.entry.playlist, false);
+    };
+    window.eventDispatcher.on('game_loaded', onLoaded);
+    _cleanupFns.push(() => window.eventDispatcher.off('game_loaded', onLoaded));
 
     // If no game_loaded trigger was registered, nothing will start music at load time.
     // Fall back to the default playlist so background music still plays.

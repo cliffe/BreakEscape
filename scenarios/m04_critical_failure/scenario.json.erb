@@ -667,6 +667,20 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     emitters, keyed on the real globals (crew_warned, hydrogen_alarm, racks_vented,
     attack_prevented...), so each glow follows its own cause on every route. %>
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
+<%# Atmosphere pass (tmp/handover/be0-atmosphere-m04/PLAN.md): soft contact shadows. Tables, benches,
+    carts, barriers, the reception counter and the SCADA console stand on legs or sit on a pale floor,
+    so they get none (an oval would float under them). Nor does the turnstile, and the lockers' oval
+    spilled onto the side wall. "aes_l" covers the lockers, the ladder and the reception logo sign. %>
+  "atmosphere": {
+    "dropShadows": {
+      "alpha": 0.3,
+      "skip": [
+        "desk", "smalldesk2", "zds_desk", "aes_security_desk1",
+        "glass_coffee_table1", "aes_trestle1", "electronics_bench2", "it_workbench2", "kvm_cart1",
+        "tool-trolley-rotate1", "aes_pallet_truck1", "aes_barrier1", "aes_l", "aes_speed_gate", "cylinder_rack1", "screens"
+      ]
+    }
+  },
 <%# Office life (office_life/PLAN.md): reception cooler, ops-office kettle and the two off-roster office staff. %>
   "officePresets": true,
 <%# m04 office delta 3.2: machine-room bed for the SCADA room and the plant room only. The halls set their own loop; the office rooms stay unmapped at 04:05. %>
@@ -2047,10 +2061,16 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "lighting": {
         "ambient": "#aeb6c8",
         "panels": false,
+        "atmosphere": { "roomGrade": { "saturation": -0.12, "contrast": 0.06 } },
         "lights": [ { "x": 7.2, "y": 3.6, "color": "#e8f0ff", "radius": 80, "intensity": 0.5 } ],
         "emitters": {
           "screens": { "radius": 140, "intensity": 0.7, "offsetY": 40, "floorTint": 0.35 },
-          "aes_mimic_board": { "color": "#a8e0ff", "radius": 48, "intensity": 0.4 },
+          <%# Atmosphere pass: the grid board turns a steady, stronger green once the bank is shut down,
+              so the player walking back through sees the plant is safe. Pale blue before then. %>
+          "aes_mimic_board": [
+            { "condition": "globalVars.attack_prevented === true", "color": "#5dff8a", "radius": 64, "intensity": 0.6, "above": true },
+            { "color": "#a8e0ff", "radius": 48, "intensity": 0.4 }
+          ],
           "aes_ups": { "color": "#7dffa0", "radius": 10, "intensity": 0.5, "offsetY": -8, "above": true },
           "alarm_panel": [
             { "condition": "globalVars.attack_prevented === true", "color": "#5dff8a", "radius": 18, "intensity": 0.6, "above": true },
@@ -2397,10 +2417,11 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "chatBackground": "assets/backgrounds/rooms/m04_battery_hall_1_blended.png",
       "lighting": {
         "ambient": "#b0b8c8",
+        "atmosphere": { "dust": { "count": 10 } },
         "emitters": {
           "rack_status_panel": { "color": "#5dff8a", "radius": 20, "intensity": 0.8, "above": true },
           "hydrogen_detector": [
-            { "condition": "globalVars.attack_prevented === true", "color": "#ffb347", "radius": 12, "intensity": 0.5, "above": true },
+            { "condition": "globalVars.attack_prevented === true", "color": "#5dff8a", "radius": 18, "intensity": 0.6, "above": true },
             { "color": "#ff7a10", "radius": 22, "intensity": 0.75, "above": true }
           ],
           "aes_round_terminal": { "color": "#9fd4ff", "radius": 12, "intensity": 0.5, "effect": "screen", "above": true },
@@ -2762,6 +2783,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       ],
       "lighting": {
         "ambient": "#b0b8c8",
+        "atmosphere": { "dust": { "count": 10 } },
         "emitters": {
           "batrack": [
             { "condition": "globalVars.attack_prevented === true && globalVars.racks_vented === true", "ledColor": "#ffb02e", "ledAlpha": 0.8, "color": "#ffb02e", "radius": 30, "intensity": 0.15, "effect": null },
@@ -2772,7 +2794,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "ledColor": "#4dff7a" }
           ],
           "aes_gas_detector": [
-            { "condition": "globalVars.attack_prevented === true", "color": "#ffb347", "radius": 12, "intensity": 0.5, "above": true },
+            { "condition": "globalVars.attack_prevented === true", "color": "#5dff8a", "radius": 18, "intensity": 0.6, "above": true },
             { "condition": "globalVars.racks_vented === true", "color": "#ff2a1a", "radius": 26, "intensity": 1.0, "effect": "pulse", "above": true },
             { "condition": "globalVars.hydrogen_alarm === true", "color": "#ff2a1a", "radius": 26, "intensity": 1.0, "effect": "pulse", "above": true },
             { "color": "#ff7a10", "radius": 22, "intensity": 0.75, "above": true }

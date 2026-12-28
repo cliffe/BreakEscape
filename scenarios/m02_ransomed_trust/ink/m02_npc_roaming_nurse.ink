@@ -68,13 +68,13 @@ Nurse Raval: Can't stop. Manual obs on all six, every fifteen minutes, no monito
     #exit_conversation
     -> DONE
 
-+ [Anything you need?]
+* [Anything you need?]
     Nurse Raval: Their charts back on a screen, so I can see six people at once.
     Nurse Raval: That's the whole list. Go and do it.
     #exit_conversation
     -> DONE
 
-+ [Fifteen minutes is a long gap on an ECMO bed.]
+* [Fifteen minutes is a long gap on an ECMO bed.]
     Narrator: She stops, just for a second.
 
     Nurse Raval: It is. That's why Sister hasn't left Bed 2 since quarter to three.
@@ -123,7 +123,7 @@ Nurse Raval: He's fighting the vent. The bag's on the frame and I need both hand
     #exit_conversation
     -> DONE
 
-* [I can't stay. Shout if it gets worse.]
++ [I can't stay. Shout if it gets worse.]
     Nurse Raval: It's already worse. Go on, then.
     #exit_conversation
     -> DONE

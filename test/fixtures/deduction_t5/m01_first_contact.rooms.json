@@ -3520,10 +3520,37 @@
             "mode": "motion",
             "ambient": "#a0b0c0",
             "emitters": {
-              "server": {
-                "radius": 56,
-                "floorTint": 0.6,
-                "intensity": 0.7
+              "server": [
+                {
+                  "color": "#ff3a3a",
+                  "effect": "breathe",
+                  "radius": 64,
+                  "condition": "globalVars.player_launched_attack === true",
+                  "floorTint": 0.85,
+                  "intensity": 0.95
+                },
+                {
+                  "color": "#5cff7a",
+                  "effect": null,
+                  "radius": 72,
+                  "condition": "globalVars.player_aborted_attack === true",
+                  "floorTint": 1.0,
+                  "intensity": 1.0
+                },
+                {
+                  "radius": 56,
+                  "floorTint": 0.6,
+                  "intensity": 0.7
+                }
+              ]
+            },
+            "atmosphere": {
+              "vignette": {
+                "strength": 0.2
+              },
+              "roomGrade": {
+                "contrast": 0.08,
+                "saturation": -0.15
               }
             },
             "darkAmbient": "#0a0f1c"
@@ -3583,6 +3610,11 @@
           ],
           "lighting": {
             "mode": "motion",
+            "atmosphere": {
+              "dust": {
+                "count": 8
+              }
+            },
             "darkAmbient": "#1c2234"
           },
           "door_sign": "Storage",

@@ -29,7 +29,22 @@
         {
           "fade": true,
           "trigger": "all_hostiles_ko",
-          "playlist": "noir"
+          "playlist": "noir",
+          "condition": "!(globalVars.m01_derek_code_in === true && !globalVars.ready_for_debrief)"
+        },
+        {
+          "fade": true,
+          "trigger": "global_variable_changed:m01_derek_code_in",
+          "playlist": "threat",
+          "condition": "value === true && !globalVars.ready_for_debrief",
+          "restoreOnReload": true
+        },
+        {
+          "fade": true,
+          "trigger": "global_variable_changed:player_aborted_attack",
+          "playlist": "noir",
+          "condition": "value === true",
+          "restoreOnReload": true
         },
         {
           "fade": true,
@@ -543,10 +558,37 @@
           "mode": "motion",
           "ambient": "#a0b0c0",
           "emitters": {
-            "server": {
-              "radius": 56,
-              "floorTint": 0.6,
-              "intensity": 0.7
+            "server": [
+              {
+                "color": "#ff3a3a",
+                "effect": "breathe",
+                "radius": 64,
+                "condition": "globalVars.player_launched_attack === true",
+                "floorTint": 0.85,
+                "intensity": 0.95
+              },
+              {
+                "color": "#5cff7a",
+                "effect": null,
+                "radius": 72,
+                "condition": "globalVars.player_aborted_attack === true",
+                "floorTint": 1.0,
+                "intensity": 1.0
+              },
+              {
+                "radius": 56,
+                "floorTint": 0.6,
+                "intensity": 0.7
+              }
+            ]
+          },
+          "atmosphere": {
+            "vignette": {
+              "strength": 0.2
+            },
+            "roomGrade": {
+              "contrast": 0.08,
+              "saturation": -0.15
             }
           },
           "darkAmbient": "#0a0f1c"
@@ -774,6 +816,11 @@
         "chatBackground": "assets/backgrounds/rooms/m01_storage_closet_blended.png",
         "lighting": {
           "mode": "motion",
+          "atmosphere": {
+            "dust": {
+              "count": 8
+            }
+          },
           "darkAmbient": "#1c2234"
         }
       },
@@ -958,6 +1005,15 @@
     },
     "roomTone": true,
     "startRoom": "reception_area",
+    "atmosphere": {
+      "dropShadows": {
+        "skip": [
+          "m01_desk",
+          "m01_exec_desk"
+        ],
+        "alpha": 0.3
+      }
+    },
     "objectives": [
       {
         "aimId": "establish_access",
@@ -1382,6 +1438,7 @@
     "formatVersion": 3,
     "roomToneTypes": {
       "room_m01_office": "it",
+      "room_m01_maya_art": "quiet_office",
       "room_m01_break_art": "quiet_office",
       "room_m01_conference": "meeting",
       "room_m01_reception_art": "quiet_office"
