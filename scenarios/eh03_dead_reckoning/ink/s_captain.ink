@@ -10,7 +10,6 @@ VAR back = 0
 #set_global:cap_range_told:true
 ~ cap_range_told = true
 Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's down to you.
-Captain: There can't be more than three cultists, or they'd have the ship already.
 -> hub
 
 === hub ===
@@ -45,5 +44,5 @@ Captain: There can't be more than three cultists, or they'd have the ship alread
 #give_item:keycard:master_card
 #give_item:notes:captain_login
 Captain: Take my master card. It opens engine control.
-Captain: The ship login's on this note. It works on the bridge, engine, mess and sat-link PCs.
+Captain: The ship login's on this note. It works on the bridge and engine PCs.
 -> hub

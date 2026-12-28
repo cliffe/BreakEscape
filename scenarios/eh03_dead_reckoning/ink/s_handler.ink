@@ -31,16 +31,16 @@ Text me if you get stuck. You'll get a nudge first, then the method if you ask a
 -> hub
 
 === hub ===
-+ {pq_last_bell and not pq_finale} [Go below. #kind:say] -> go_below_now
++ {pq_last_bell and not pq_finale} [The log's signed. #kind:say] -> go_below_now
 + {not s_briefing_done and not pq_finale and not hx_key_told} [What am I looking for? #kind:ask] -> key_again
 + {s_on_foredeck and not s_debrief_go and not hx_debrief_warned} [I'm ready for the debrief. #kind:say] -> debrief_warning
 + {s_on_foredeck and not s_debrief_go and hx_debrief_warned} [Run the debrief. #kind:say] -> run_debrief
 + {not pq_finale and not cap_range_told and hx_start_n < 2} [Where do I start? #kind:ask] -> start_hint
 + {not pq_finale and hx_logins_n < 2} [How do I get into the ship's computers? #kind:ask] -> logins_hint
 + {not pq_finale and hx_scanner_n < 2} [How do I get into the radio scanner? #kind:ask] -> scanner_hint
-+ {not pq_finale and hx_locks_n < 2} [How do I open the locked cabinets and footlockers? #kind:ask] -> locks_hint
++ {not pq_finale and hx_locks_n < 2} [How do I open the locked cabinets? #kind:ask] -> locks_hint
 + {not pq_finale and hx_phone_n < 2} [How do I get into Dev's phone? #kind:ask] -> phone_hint
-+ {not pq_finale and hx_errand_n < 2} [How do I check what someone is really after? #kind:ask] -> errand_hint
++ {not pq_finale and hx_errand_n < 2} [How do I know who to trust? #kind:ask] -> errand_hint
 + {not pq_finale and hx_calls_n < 2} [How sure do I need to be before I act? #kind:ask] -> calls_hint
 + {not pq_finale and hx_end_n < 2} [How does the night end? #kind:ask] -> end_hint
 + {pq_finale and not s_on_foredeck} [Where do I go now? #kind:ask] -> deck_hint
@@ -49,7 +49,7 @@ Text me if you get stuck. You'll get a nudge first, then the method if you ask a
     -> hub
 
 === go_below_now ===
-All right. The log's signed. This is where the night ends.
+Good. Go out on the foredeck and tell me what you see.
 #exit_conversation
 ~ rite_call += 1
 -> hub
@@ -68,7 +68,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 === start_hint ===
 ~ hx_start_n += 1
 { hx_start_n:
-- 1: The captain. She asked for you, so start with her.
+- 1: Look up Beatrix's booking on your laptop, then see the captain. She asked for you.
 - else: Her cabin's the door on the west side of the bridge. Ask her about the computers while you're there.
 }
 -> hub
@@ -76,8 +76,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 === logins_hint ===
 ~ hx_logins_n += 1
 { hx_logins_n:
-- 1: The bridge, engine, mess and sat-link PCs share one login. The captain has it.
-    Two of them you can also reach from your laptop. The crew Wi-Fi box is in the radio room.
+- 1: The bridge and engine PCs share one login, and the captain has it. Your laptop reaches anything on the crew Wi-Fi. The box is in the radio room.
 - else: Ask the captain for access. If you'd rather not, her spare master card is in her key cabinet, and the login's printed on the sleeve.
 }
 -> hub
@@ -94,7 +93,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 ~ hx_locks_n += 1
 { hx_locks_n:
 - 1: Kit's the bosun. He deals with every lock on this ship, so ask him.
-- else: Kit keeps a pick set in the bosun's locker in the mess. Once you've seen the captain, ask him about his cabin reports and he'll lend you a key.
+- else: The captain's key cabinet takes Kit's key. See the captain first, then ask Kit about the cabins.
 }
 -> hub
 
@@ -109,16 +108,16 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 === errand_hint ===
 ~ hx_errand_n += 1
 { hx_errand_n:
-- 1: Everyone has a reason to be up tonight. Find what would prove it: a phone, a log, a toolbox, a footlocker.
-- else: Check their errand and their footlocker before you hand anything over. If you're still not sure, keep it.
+- 1: Everyone has a reason to be up tonight. Each has something you can break into: a phone, a laptop, a toolbox, a cash tin, a bag.
+- else: Check what you've found on someone before you hand anything over. If you're still not sure, keep it.
 }
 -> hub
 
 === calls_hint ===
 ~ hx_calls_n += 1
 { hx_calls_n:
-- 1: One mark on its own proves nothing. Two marks you've found yourself, not heard as gossip, means they're one of them.
-- else: Check the casebook for two marks. When you're sure, punch them, and you'll be asked to confirm first. Leave the rest alone.
+- 1: Hearsay proves nothing. Count only what you've found yourself, and check it against the three ways to tell in your casebook.
+- else: When what you've found fits one of the three ways, punch them. Leave the rest alone.
 }
 -> hub
 
@@ -136,14 +135,15 @@ Through the mess, out of the east door and across the open deck to the foredeck.
 
 === foredeck_call ===
 // lint: call-knot
-{ ship_grade == "best" or ship_grade == "middle":
-    Narrator: The sea floor is coming up under the keel, and it has streets on it.
+{ ship_grade:
+- "best": Narrator: The swell drops away. Under the keel there's only deep water again.
+- "middle": Narrator: The sea floor is coming up under the keel, and it has streets on it.
 }
 { ship_grade:
 - "best": Handler: You stopped every cultist aboard, and nobody innocent paid for it.
-- "middle": Handler: Not a clean night. You got one or two of the five wrong, or never decided.
-- "full": Handler: You got three or four of the five wrong, or never decided. The ship will pay for it.
-- "fed": Handler: All five calls went the cultists' way. The ship is theirs now. Get to the lifeboat.
+- "middle": Handler: Not a clean night. One or two of your five calls were wrong or never made.
+- "full": Handler: Three or four of your five calls were wrong or never made. The ship will pay for it.
+- "fed": Handler: Not one of your calls went right. The ship is theirs now. Get to the lifeboat.
 - else: Handler: You're on deck. Stay where I can reach you.
 }
 -> debrief_warning

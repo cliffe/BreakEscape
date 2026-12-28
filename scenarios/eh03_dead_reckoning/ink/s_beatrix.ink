@@ -124,7 +124,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
     - else:
-        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
+        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "key_towns" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the map of the drowned villages. #kind:show]
@@ -143,7 +143,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
     - else:
-        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
+        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_diving" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the old brass diving helmet. #kind:show]
@@ -162,7 +162,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
     - else:
-        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
+        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_finds" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the clay pot off the seabed. #kind:show]
@@ -181,7 +181,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
     - else:
-        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
+        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_songs" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the old concertina. #kind:show]
@@ -200,7 +200,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
     - else:
-        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
+        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_bottles" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the ship in a bottle. #kind:show]
@@ -219,7 +219,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
     - else:
-        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
+        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_lighthouses" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the brass lamp from an old lighthouse. #kind:show]
@@ -238,7 +238,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
     - else:
-        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
+        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 + {pq_beatrix_ready && pq_beatrix_wants == "int_charts" && not beatrix_done() && not beatrix_fought() && not pq_finale} [Here's the old chart of the approaches. #kind:show]
@@ -257,7 +257,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     - pq_beatrix_refused == "kept":
         Beatrix Lund: Keep it, then.
     - else:
-        Beatrix Lund: Oh dear, I wasn't ready. Try again, would you, dear?
+        Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
     }
     -> topics
 * {not beatrix_done()} [{tc_mark_beatrix: About your posts|About something you found} #kind:show #needs:tc_mark_beatrix] -> mark_talk
@@ -282,7 +282,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 // The reveal after a hand-in that gives her away (a tunnel; no choices).
 = reveal
 ~ beatrix_found_seen = true
-Beatrix Lund: After every change of watch I send our position ashore. They're following us to the spot, minute by minute.
+Beatrix Lund: My little posts were for the grandchildren, dear. The others get our position privately, after every watch.
 Beatrix Lund: I've waited my whole life to see it come up. I'll be standing at the bow.
 ->->
 
@@ -343,7 +343,7 @@ Beatrix Lund: I only wanted a quiet crossing. I hope you're pleased with yoursel
 
 // Her speech once she is put down as one of them (LORE_LINES_EH03 4.5).
 === caught_speech ===
-Beatrix Lund: Every watch, I've sent our position ashore. They know exactly where we are.
+Beatrix Lund: Too late, dear. They already know exactly where we are.
 Beatrix Lund: I won't see it come up now. The others will, and that's enough.
 ->->
 

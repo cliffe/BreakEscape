@@ -88,7 +88,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 = topics
 + {not luis_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {not luis_done() and not luis_fought() and not pq_finale and pq_luis_wants == "" and not pq_luis_handed} [Anything I can find for you? #kind:help]
-    Luis Ferreira: Since you ask, my friend. #quest_ask:luis
+    Luis Ferreira: Ah, since you ask. #quest_ask:luis
     {
     - pq_luis_wants == "key_bells": Luis Ferreira: My friend, I would love the bell from a drowned chapel, if you find it.
     - pq_luis_wants == "key_towns": Luis Ferreira: If you find the map of the drowned villages, please bring it to me.
@@ -102,7 +102,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "key_bells" && not luis_done() && not luis_fought() && not pq_finale} [Here's the bell from a drowned chapel. #kind:show]
-    Luis Ferreira: You found it, my friend? #quest:luis
+    Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
         Luis Ferreira: The chapel bell, thank you, my friend!
@@ -117,7 +117,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "key_towns" && not luis_done() && not luis_fought() && not pq_finale} [Here's the map of the drowned villages. #kind:show]
-    Luis Ferreira: You found it, my friend? #quest:luis
+    Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
         Luis Ferreira: My friend, thank you for the village map.
@@ -132,7 +132,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_diving" && not luis_done() && not luis_fought() && not pq_finale} [Here's the old brass diving helmet. #kind:show]
-    Luis Ferreira: You found it, my friend? #quest:luis
+    Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
         Luis Ferreira: The diving helmet, thank you, my friend!
@@ -147,7 +147,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_finds" && not luis_done() && not luis_fought() && not pq_finale} [Here's the clay pot off the seabed. #kind:show]
-    Luis Ferreira: You found it, my friend? #quest:luis
+    Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
         Luis Ferreira: My friend, thank you for the seabed pot.
@@ -162,7 +162,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_songs" && not luis_done() && not luis_fought() && not pq_finale} [Here's the old concertina. #kind:show]
-    Luis Ferreira: You found it, my friend? #quest:luis
+    Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
         Luis Ferreira: The concertina, thank you, my friend!
@@ -177,7 +177,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_bottles" && not luis_done() && not luis_fought() && not pq_finale} [Here's the ship in a bottle. #kind:show]
-    Luis Ferreira: You found it, my friend? #quest:luis
+    Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
         Luis Ferreira: My friend, thank you for the ship in a bottle.
@@ -192,7 +192,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_lighthouses" && not luis_done() && not luis_fought() && not pq_finale} [Here's the brass lamp from an old lighthouse. #kind:show]
-    Luis Ferreira: You found it, my friend? #quest:luis
+    Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
         Luis Ferreira: The lighthouse lamp, thank you, my friend!
@@ -207,7 +207,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     -> topics
 + {pq_luis_ready && pq_luis_wants == "int_charts" && not luis_done() && not luis_fought() && not pq_finale} [Here's the old chart of the approaches. #kind:show]
-    Luis Ferreira: You found it, my friend? #quest:luis
+    Luis Ferreira: You found it? #quest:luis
     {
     - pq_luis_handed:
         Luis Ferreira: My friend, thank you for the old chart.
@@ -296,7 +296,7 @@ Luis Ferreira: I fed you. I fed all of you. And this is what I get.
 
 // His speech once he is put down as one of them (LORE_LINES_EH03 4.4).
 === caught_speech ===
-Luis Ferreira: I've kept a door open to the ones from the sea every night. They know the way through.
+Luis Ferreira: Lock me in, then. They know the way through without me now.
 Luis Ferreira: They've eaten well on this ship. They'll be strong when they come aboard.
 ->->
 

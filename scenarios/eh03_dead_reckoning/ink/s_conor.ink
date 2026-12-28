@@ -73,7 +73,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     - pq_conor_wronged:
         Conor Devlin: Don't. Just don't.
     - else:
-        Conor Devlin: I'm off the clock. Go and pay for your Wi-Fi somewhere else.
+        Conor Devlin: I'm off the clock, mate. Go on.
     }
 - conor_fought() and not conor_lost_seen:
     ~ conor_lost_seen = true
@@ -279,9 +279,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
 = reveal
 ~ conor_found_seen = true
 Conor Devlin: The crew Wi-Fi runs straight into the autopilot, and I was the only one who knew.
-Conor Devlin: We'll be over the spot on time, whatever the captain orders.
-Conor Devlin: Enjoy the free Wi-Fi.
-->->
+Conor Devlin: We'll be over the spot on time, whatever the captain orders.->->
 
 // The story mark (an open admin page). The same words whatever his role; two replies, each with its own answer.
 = mark_talk
@@ -341,7 +339,7 @@ Conor Devlin: She gets there on time with or without me.
 === won_speech ===
 ~ back = 0
 { conor_won_seen:
-    Conor Devlin: Wi-Fi's still free, by the way.
+    Conor Devlin: Your laptop's still on my Wi-Fi, by the way.
 - else:
     ~ conor_won_seen = true
     Conor Devlin: Right on time. I said I'd get her here.

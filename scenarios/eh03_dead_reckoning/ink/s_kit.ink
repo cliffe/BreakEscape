@@ -26,8 +26,8 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
     ~ back = 2
 }
 * {not kit_asked_cabins} [Do you keep an eye on the cabins? #kind:ask] -> cabins
-* {kit_asked_cabins and not kit_key_given and cap_range_told} [Can I read your cabin reports? #kind:ask] -> key
-+ {kit_asked_cabins and not cap_range_told} [Can I read your cabin reports? #kind:ask]
+* {kit_asked_cabins and not kit_key_given and cap_range_told} [Can I look in the key cabinet? #kind:ask] -> key
++ {kit_asked_cabins and not cap_range_told} [Can I look in the key cabinet? #kind:ask]
     Kit: Not without the captain's say-so. Have a word with her first. She's in her cabin.
     -> hub
 + {s_has_copier and not kit_card_copied} [Can I see your key card a second? #kind:tech] -> copy_card
@@ -47,13 +47,13 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
 === cabins ===
 #set_global:kit_asked_cabins:true
 ~ kit_asked_cabins = true
-Kit: I go through every cabin each morning and write it up. The captain files my reports in her key cabinet.
+Kit: I go through every cabin each morning. Anything that shouldn't be aboard goes in the captain's key cabinet.
 -> hub
 
 === key ===
 ~ kit_key_given = true
 #give_item:key:cabinet_key
-Kit: Here's my key to her cabinet. Read what you like, then lock it again.
+Kit: Here's my key to it. Look all you like, then lock it again.
 -> hub
 
 // Kits: the card copier's use (con artist, or anyone who found one). Kit's card opens the engine room only.
