@@ -56,7 +56,7 @@ export const OVERRIDABLE_KEYS = [
     // KO4: a search of a cultist whose cells the player already holds
     'searchKnown',
     // topic clues (plan B 5.3): the Ask about menu, greyed choices and the break-in picker
-    'askNoOpener', 'askCap', 'askKnown', 'needsClue', 'breakinKnown', 'askOutOfReach', 'askTalkClosed', 'askClosed',
+    'askNoOpener', 'askHeardOnly', 'askCap', 'askKnown', 'needsClue', 'breakinKnown', 'askOutOfReach', 'askTalkClosed', 'askClosed',
     'askYourself', 'askBack', 'breakinHeading', 'breakinLeave', 'breakinNotOpen', 'breakinNothingNew', 'breakinFound', 'breakinFoundLine', 'askFailed',
     // the door log that opens one name (RULES_V63_SPEC.md section 1): its lead line, rows, confirm, result and refusals
     'logPickIntro', 'logPickSealed', 'logPickSealedAfter', 'logPickOpen', 'logPickConfirm', 'logPickYes', 'logPickNo',
@@ -446,6 +446,7 @@ const TABLE = {
     closeHint: "Everyone has a verdict. Close the case when you're ready.",
     // topic clues (plan B 5.3): reasons on greyed choices, the server's refusals, menu and picker words
     askNoOpener: 'Find out something about <name> first.',
+    askHeardOnly: 'You\'ve only heard talk about <name>. Find something yourself first.', // hearsay held, nothing found
     askCap: '<name> has nothing more to tell you.',
     askKnown: 'You already know that for certain.',
     needsClue: 'Not yet. Find what this needs first.',

@@ -809,6 +809,39 @@ test('a scenario with no open_rite raises no DB22', { skip }, () => {
   assert.deepEqual(only(lint(good), 22), []);
 });
 
+test('DB1: doom.riteStrings takes the six keys as strings within their limits, and nothing else', { skip }, () => {
+  const own = { title: 'THE STORM', tide: 'Storm <readout>', why: 'Why it broke', noCauses: 'It came anyway.', go: 'PUT TO SEA', below: 'They are still out there.', _note: 1 };
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([own, ['x'], { sentence: 'No' }, { title: 5 }, { why: ' ' }, { go: 'x'.repeat(25) }, { go: 'x'.repeat(24) }].map(withStrings));
+  const counts = results.map((r) => errs(r, 1).length);
+  assert.deepEqual(counts, [0, 1, 1, 1, 1, 1, 0], JSON.stringify(results.map((r) => only(r, 1))));
+  assert.match(errs(results[2], 1)[0], /unknown key 'sentence'/);
+});
+
+test('DB1: doom.riteStrings takes start, at most 80 characters', { skip }, () => {
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([{ start: 'x'.repeat(80) }, { start: 'x'.repeat(81) }].map(withStrings));
+  assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1], JSON.stringify(results.map((r) => only(r, 1))));
+});
+
+test('DB1: doom.riteStrings takes early, at most 120 characters', { skip }, () => {
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([{ early: 'x'.repeat(120) }, { early: 'x'.repeat(121) }].map(withStrings));
+  assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1], JSON.stringify(results.map((r) => only(r, 1))));
+});
+
+test('DB1: doom.riteStrings refuses outer spaces and unknown <placeholders> in the tide line', { skip }, () => {
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([
+    { tide: '<level> <max> <readout> <reading>', go: `${'x'.repeat(23)}\u{1F30A}` },
+    { go: ' PUT TO SEA' }, { title: 'THE STORM ' }, { why: 'Why it broke\u00a0' },
+    { tide: 'Storm <levle>' }, { why: 'A <b>bold</b> word' },
+  ].map(withStrings));
+  assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1, 1, 1, 1, 0], JSON.stringify(results.map((r) => only(r, 1))));
+  assert.match(errs(results[1], 1)[0], /must not start or end with spaces/);
+  assert.match(errs(results[4], 1)[0], /<levle>/);
+});
+
 // ---- DB23: doom.witness (a fight or shot a bystander saw) ----
 const witnessCase = () => {
   const j = clone();
