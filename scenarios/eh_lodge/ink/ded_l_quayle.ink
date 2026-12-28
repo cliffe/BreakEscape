@@ -2,7 +2,7 @@
 // Topic-clue chat (lodge B1): small talk one topic at a time, Ask about (the engine builds the menu), the relic
 // (ask, then hand in), the story mark (her phone password reset), show-me (earns the right to ask, nothing more),
 // leave. Six choices at most. Cool/Cold/Burned bands, the catch, the thaw and the settle lines are unchanged.
-// Resting point: hub.topics, which diverts to quayle_hub_t.
+// Resting point: hub.topics. The choices stay inside hub: a revisit re-enters the knot that owns them.
 EXTERNAL se_influence(delta, reason)
 // Relic quest: the server answers through pq_ded_l_quayle_handed / _revealed / _beaten / _wronged and sets
 // pq_ded_l_quayle_ready while the relic is held; the client writes pq_ded_l_quayle_refused. The #quest tag sits on a
@@ -188,7 +188,18 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 -> topics
 
 = topics
--> quayle_hub_t
+* {not quayle_done() and not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How was the lecture? #kind:ask] -> quayle_talk_lecture
+* {not quayle_done() and not quayle_society_heard and quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair? #kind:ask] -> quayle_talk_society
+* {not quayle_done() and not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea? #kind:ask] -> quayle_talk_sea
+* {not quayle_done() and not quayle_bag and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag? #kind:ask] -> quayle_bag
++ {not quayle_done() and not ded_l_quayle_cold and not quayle_went_cold} [Ask about... #kind:ask #ask_about] -> quayle_ask_t
++ {not quayle_done() and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
++ {not quayle_done() and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed} [I've found what you asked for. #kind:show] -> quayle_relic_give
++ {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle] -> quayle_mark
++ {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
++ [I'll let you get back to your book. #kind:leave]
+    Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation
+    -> hub.topics
 
 // The settle lines (the hub's quayle_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
@@ -338,20 +349,6 @@ Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
 
 // ---- The hub. Six choices at most, the same shape for all five members: small talk (one at a time), Ask about,
 // the relic (ask, or hand in once held), the story mark, show-me, leave. Every knot returns -> hub.topics.
-=== quayle_hub_t ===
-* {not quayle_done() and not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How was the lecture? #kind:ask] -> quayle_talk_lecture
-* {not quayle_done() and not quayle_society_heard and quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair? #kind:ask] -> quayle_talk_society
-* {not quayle_done() and not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea? #kind:ask] -> quayle_talk_sea
-* {not quayle_done() and not quayle_bag and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag? #kind:ask] -> quayle_bag
-+ {not quayle_done() and not ded_l_quayle_cold and not quayle_went_cold} [Ask about... #kind:ask #ask_about] -> quayle_ask_t
-+ {not quayle_done() and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
-+ {not quayle_done() and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed} [I've found what you asked for. #kind:show] -> quayle_relic_give
-+ {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle] -> quayle_mark
-+ {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
-+ [I'll let you get back to your book. #kind:leave]
-    Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation
-    -> hub.topics
-
 // The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
 === quayle_ask_t ===
 Prof. Harriet Quayle: Who did you have in mind?

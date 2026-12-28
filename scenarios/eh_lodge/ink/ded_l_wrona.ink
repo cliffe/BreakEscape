@@ -189,7 +189,19 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 -> topics
 
 = topics
--> wrona_hub_t
+* {wrona_eddie_due()} [Eddie Tarrant turned into something, out on the terrace. #kind:say] -> wrona_eddie
+* {not wrona_done() and not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What does a harbour pilot actually do? #kind:ask] -> wrona_talk_job
+* {not wrona_done() and not wrona_night_heard and wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [Are you working tonight? #kind:ask] -> wrona_talk_night
+* {not wrona_done() and not wrona_pipe_heard and wrona_job_heard and wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [Is that a pipe in your pocket? #kind:ask] -> wrona_talk_pipe
+* {not wrona_done() and not wrona_bag_asked and wrona_job_heard and wrona_night_heard and wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What's in the duffel? #kind:ask] -> wrona_bag
++ {not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold} [Ask about... #kind:ask #ask_about] -> wrona_ask_t
++ {not wrona_done() and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
++ {not wrona_done() and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed} [I've found what you asked for. #kind:show] -> wrona_relic_give
++ {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona] -> wrona_mark
++ {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
++ [I'll let you get back to your drink. #kind:leave]
+    Tomasz Wrona: Go well, friend. Fair winds. #exit_conversation
+    -> hub.topics
 
 // The settle lines (the hub's wrona_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
@@ -352,21 +364,6 @@ Narrator: He takes what you brought him and goes. #set_global:pq_ded_l_wrona_see
 // ---- The hub. Six choices at most, the same shape for all five members: small talk (one at a time), Ask about,
 // the relic (ask, then hand in), the story mark, show-me, leave. Eddie's news, once due, takes the small-talk slot.
 // Every choice but leave is gated on not wrona_done(). Every knot returns -> hub.topics.
-=== wrona_hub_t ===
-* {wrona_eddie_due()} [Eddie Tarrant turned into something, out on the terrace. #kind:say] -> wrona_eddie
-* {not wrona_done() and not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What does a harbour pilot actually do? #kind:ask] -> wrona_talk_job
-* {not wrona_done() and not wrona_night_heard and wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [Are you working tonight? #kind:ask] -> wrona_talk_night
-* {not wrona_done() and not wrona_pipe_heard and wrona_job_heard and wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [Is that a pipe in your pocket? #kind:ask] -> wrona_talk_pipe
-* {not wrona_done() and not wrona_bag_asked and wrona_job_heard and wrona_night_heard and wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What's in the duffel? #kind:ask] -> wrona_bag
-+ {not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold} [Ask about... #kind:ask #ask_about] -> wrona_ask_t
-+ {not wrona_done() and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
-+ {not wrona_done() and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed} [I've found what you asked for. #kind:show] -> wrona_relic_give
-+ {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona] -> wrona_mark
-+ {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
-+ [I'll let you get back to your drink. #kind:leave]
-    Tomasz Wrona: Go well, friend. Fair winds. #exit_conversation
-    -> hub.topics
-
 === function wrona_eddie_due() ===
 ~ return lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()
 

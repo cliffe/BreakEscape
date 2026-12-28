@@ -6,7 +6,7 @@
 // (she picks up a dropped item of hers). ded_l_hargreaves_wary is the Cool band (set on crossing -20, never by a mapping).
 // Relic quest: the hand-in (#quest:ded_l_hargreaves) is role-neutral up to the tag; the reveal/refused branch is read
 // only after it lands. Accusing is engine-driven, and the settle writes pq_ded_l_hargreaves_beaten or _wronged.
-// hargreaves_reveal_replay is opened by a scenario eventMapping. Resting point: hub.topics, which diverts to hargreaves_hub_t.
+// hargreaves_reveal_replay is opened by a scenario eventMapping. Resting point: hub.topics. The choices stay inside hub: a revisit re-enters the knot that owns them.
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR hargreaves_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
@@ -168,7 +168,17 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 -> topics
 
 = topics
--> hargreaves_hub_t
+* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
+* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
+* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
+* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold} [What's in the tote? #kind:ask] -> hargreaves_bag
++ {not hargreaves_done() and not ded_l_hargreaves_cold} [Ask about... #kind:ask #ask_about] -> hargreaves_ask_t
++ {not hargreaves_done() and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
++ {not hargreaves_done() and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
++ {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: I could tell where your photo was taken, just from the picture.|About something you found} #kind:show #needs:tc_mark_ded_l_hargreaves] -> hargreaves_mark
++ [I'll let you get back to it. #kind:leave]
+    Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
+    -> hub.topics
 
 // The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
@@ -238,19 +248,6 @@ Narrator: She makes for the vestry stairs. #set_global:pq_ded_l_hargreaves_seen:
 
 // The topic hub. Five choices at most: small talk (one at a time, then the tote), Ask about, the relic (ask, then
 // hand in), the story mark, leave. Every knot returns -> hub.topics, which diverts back here.
-=== hargreaves_hub_t ===
-* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
-* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
-* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
-* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold} [What's in the tote? #kind:ask] -> hargreaves_bag
-+ {not hargreaves_done() and not ded_l_hargreaves_cold} [Ask about... #kind:ask #ask_about] -> hargreaves_ask_t
-+ {not hargreaves_done() and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
-+ {not hargreaves_done() and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
-+ {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: I could tell where your photo was taken, just from the picture.|About something you found} #kind:show #needs:tc_mark_ded_l_hargreaves] -> hargreaves_mark
-+ [I'll let you get back to it. #kind:leave]
-    Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
-    -> hub.topics
-
 // The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
 === hargreaves_ask_t ===
 Mei Lin Hargreaves: Ooh. Who are you curious about?

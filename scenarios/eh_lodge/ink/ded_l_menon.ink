@@ -3,7 +3,7 @@
 // (ask, then hand in), the story mark (the forum password he typed into a fake renewal page), leave. Five choices at
 // most: he has no show-me and no trick (Kwame's tab slip opens him). Cool/Cold/Burned bands, the catch, the thaw and
 // the settle lines are unchanged.
-// Resting point: hub.topics, which diverts to menon_hub_t.
+// Resting point: hub.topics. The choices stay inside hub: a revisit re-enters the knot that owns them.
 EXTERNAL se_influence(delta, reason)
 // Relic quest: the server answers through pq_ded_l_menon_handed / _revealed / _beaten / _wronged and sets
 // pq_ded_l_menon_ready while the relic is held; the client writes pq_ded_l_menon_refused. The #quest tag sits on a
@@ -175,7 +175,17 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 -> topics
 
 = topics
--> menon_hub_t
+* {not menon_done() and not menon_lecture_heard and not ded_l_menon_cold} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
+* {not menon_done() and not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
+* {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
+* {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold} [What's in the laptop bag? #kind:ask] -> menon_bag
++ {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
++ {not menon_done() and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
++ {not menon_done() and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed} [I've found what you asked for. #kind:show] -> menon_relic_give
++ {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon] -> menon_mark
++ [I'll let you get on. #kind:leave]
+    Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
+    -> hub.topics
 
 // The settle lines (the hub's menon_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
@@ -243,19 +253,6 @@ Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 
 // ---- The hub. Five choices at most: small talk (one at a time), Ask about, the relic (ask, or hand in once held),
 // the story mark, leave. Every knot returns -> hub.topics.
-=== menon_hub_t ===
-* {not menon_done() and not menon_lecture_heard and not ded_l_menon_cold} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
-* {not menon_done() and not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
-* {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
-* {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold} [What's in the laptop bag? #kind:ask] -> menon_bag
-+ {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
-+ {not menon_done() and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
-+ {not menon_done() and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed} [I've found what you asked for. #kind:show] -> menon_relic_give
-+ {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon] -> menon_mark
-+ [I'll let you get on. #kind:leave]
-    Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
-    -> hub.topics
-
 // The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
 === menon_ask_t ===
 Ravi Menon: Who are you thinking of?
