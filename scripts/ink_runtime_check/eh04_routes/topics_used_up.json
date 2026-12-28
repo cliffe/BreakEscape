@@ -8,7 +8,7 @@
   {"talk":"captain"},
   {"choiceCount":1},
   {"offered":["That's all for now."]},
-  {"says":["Knock out the ones you're sure of, vouch for the rest"]},
+  {"says":["Knock out the ones you're sure of, help the rest if you like"]},
   {"note":"kit"},
   {"talk":"kit","picks":["any tools","borrow your picks","What are you doing"]},
   {"choiceCount":1},
@@ -118,5 +118,5 @@
   {"set":{"pq_last_bell":true,"se_intel_solheim_p":false,"cap_login_given":false,"kit_pick_lent":false,"se_intel_solheim_c":false,"se_intel_brooks_c":false,"se_intel_bell_c":false,"se_intel_ito_c":false,"se_intel_karimi_c":false}},
   {"talk":"handler"},
   {"choiceCount":5},
-  {"offered":["I'm going below.","into the engine room","dock on the bridge","get into something","(Close.)"]}
+  {"offered":["I'm done here. What now?","into the engine room","dock on the bridge","get into something","(Close.)"]}
 ] }

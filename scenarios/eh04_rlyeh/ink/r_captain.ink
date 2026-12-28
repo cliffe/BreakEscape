@@ -18,7 +18,7 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
     -> hub
 }
 { back == 0 and cap_rules_told:
-    Captain Abena Owusu: Knock out the ones you're sure of. Vouch for the rest. Then the muster.
+    Captain Abena Owusu: Knock out the ones you're sure of. Help the rest if you like. Then the muster.
 }
 -> hub
 
@@ -30,7 +30,7 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 {
 - back == 2 and cap_spent():
     ~ back = 0
-    Captain Abena Owusu: Knock out the ones you're sure of, vouch for the rest, then call the muster from the bridge.
+    Captain Abena Owusu: Knock out the ones you're sure of, help the rest if you like, then call the muster from the bridge.
 - back == 2:
     ~ back = 0
     Captain Abena Owusu: {&Yes, what is it?|Keep it short. The leg's bad.|Sit if you like. What do you need?}
@@ -62,7 +62,7 @@ Captain Abena Owusu: When you've done what you can, call the muster from the bri
 === night ===
 #set_global:cap_asked_night:true
 ~ cap_asked_night = true
-Captain Abena Owusu: The sea floor came up under us in the dark. I went down the bridge ladder when she hit.
+Captain Abena Owusu: The sea floor came up under us in the dark. I fell down the bridge ladder when she hit.
 Captain Abena Owusu: I put my master card in the lifejacket locker, ready to abandon ship. It opens the engine room.
 -> hub
 

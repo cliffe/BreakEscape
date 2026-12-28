@@ -65,7 +65,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
     Narrator: After that fight, Jun won't take anything from you.
 - pq_ito_lost:
     ~ back = 0
-    Jun Ito: What do you want?
+    Jun Ito: Yes?
 - back == 2:
     ~ back = 0
     Jun Ito: {&Hello again. What's up?|Hi. One ear on the set, sorry. Yes?|Oh, hi. Go ahead.}
@@ -107,7 +107,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 
 // Relic quest: what they ask for. The server picks it on #quest_ask and writes pq_ito_wants.
 === ask_relic ===
-Jun Ito: Let me think. #quest_ask:ito
+Jun Ito: Um, let me think. #quest_ask:ito
 {
 - pq_ito_wants == "key_bells": Jun Ito: Could you look out for the bell from a drowned chapel, please?
 - pq_ito_wants == "key_towns": Jun Ito: If you see a print of a drowned town, I'd be grateful.
@@ -117,7 +117,7 @@ Jun Ito: Let me think. #quest_ask:ito
 - pq_ito_wants == "int_bottles": Jun Ito: I would like the ship in a bottle, please.
 - pq_ito_wants == "int_lighthouses": Jun Ito: If you find the little lighthouse model, may I have it?
 - pq_ito_wants == "int_charts": Jun Ito: Could you bring me the old chart of these waters, please?
-- else: Jun Ito: Not just now.
+- else: Jun Ito: No, I'm all right, thanks.
 }
 -> hub.topics
 
@@ -134,24 +134,24 @@ Jun Ito: Let me think. #quest_ask:ito
 
 === job ===
 ~ ito_job_heard = true
-Jun Ito: Ships, mostly. And my daughter, Hana. She's six.
+Jun Ito: The radios, mostly. And I ring my daughter, Hana, when I can. She's six.
 -> hub.topics
 
 // The story mark (auto-join). True whatever his role.
 === mark_talk ===
 Jun Ito: My handset? What's it done?
 + [It joined an open network ashore, all by itself. #kind:show]
-- Jun Ito: It does that. I call Hana on it, on my own channel, and I don't log those calls.
+- Jun Ito: It does that. I call Hana on it, my daughter.
 + [Whoever runs that network can see what your handset sends. #kind:say]
 - Jun Ito: I hadn't thought of that. I'm turning auto-join off now.
 -> hub.topics
 
 // The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
 === hand_in ===
-Jun Ito: Let me see. #quest:ito
+Jun Ito: Oh, can I see? #quest:ito
 {
 - pq_ito_refused == "finale":
-    Jun Ito: Too late for that now. The muster's been called.
+    Jun Ito: Sorry, the muster's already been called.
 - pq_ito_refused == "accused":
     Narrator: After that fight, Jun won't take anything from you.
 - pq_ito_handed:
@@ -176,7 +176,7 @@ Jun Ito: Let me see. #quest:ito
 === errand_done ===
 { pq_ito_helped:
     ~ ito_found_seen = true
-    Jun Ito: Thank you. I'll sound the horn for them, so they know you're coming.
+    Jun Ito: Thank you. I'll sound the foghorn for them the moment the Door opens.
     Jun Ito: And no call for help leaves this ship. Not while I'm on the set.
 - else:
     Jun Ito: Thanks again.

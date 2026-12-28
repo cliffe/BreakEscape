@@ -4,7 +4,7 @@
   {"talk": "handler_here", "knot": "opening", "cutAfter": 4},
   {"expect": {"r_briefing_done": false, "r_call_answered": true}},
   {"note": "closed on the last spoken line, before the closing tags: still not done"},
-  {"talk": "handler_here", "knot": "opening", "reload": "page", "cutAfter": 17},
+  {"talk": "handler_here", "knot": "opening", "reload": "page", "cutAfter": 18},
   {"says": ["The signs are in your casebook."]},
   {"expect": {"r_briefing_done": false}},
   {"talk": "handler_here", "knot": "opening", "reload": "page"},

@@ -71,7 +71,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
     Narrator: After that fight, Ingrid won't take anything from you.
 - pq_solheim_lost:
     ~ back = 0
-    Ingrid Solheim: What do you want?
+    Ingrid Solheim: What now?
 - back == 2:
     ~ back = 0
     Ingrid Solheim: {&Say what you need.|Quick. I'm steering.|You again. Talk while I steer.}
@@ -146,7 +146,7 @@ Ingrid Solheim: Let me think. #quest_ask:solheim
 - pq_solheim_wants == "int_bottles": Ingrid Solheim: Bring me the ship in a bottle when you see it.
 - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Keep an eye out for the little lighthouse model for me.
 - pq_solheim_wants == "int_charts": Ingrid Solheim: I am after the old chart of these waters.
-- else: Ingrid Solheim: Not just now.
+- else: Ingrid Solheim: Nothing. I'm steering.
 }
 -> hub.topics
 
@@ -155,7 +155,7 @@ Ingrid Solheim: Let me think. #quest_ask:solheim
 Ingrid Solheim: Let me see. #quest:solheim
 {
 - pq_solheim_refused == "finale":
-    Ingrid Solheim: Too late for that now. The muster's been called.
+    Ingrid Solheim: Too late. The muster's called.
 - pq_solheim_refused == "accused":
     Narrator: After that fight, Ingrid won't take anything from you.
 - pq_solheim_handed:
@@ -199,7 +199,7 @@ Ingrid Solheim: Let me see. #quest:solheim
 
 === wronged_speech ===
 ~ solheim_wronged_seen = true
-Ingrid Solheim: I missed an alarm. That's the only thing I did wrong.
+Ingrid Solheim: I didn't watch the screen once, on the Skerry. That's all I did wrong.
 Ingrid Solheim: Leave me be.
 ->->
 

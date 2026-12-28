@@ -66,7 +66,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
     Narrator: After that fight, Marcus won't take anything from you.
 - pq_bell_lost:
     ~ back = 0
-    Dr Marcus Bell: What do you want?
+    Dr Marcus Bell: Yes? What is it?
 - back == 2:
     ~ back = 0
     // Once a finding has been put to him, the warm first opener turns cool.
@@ -120,7 +120,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 
 === job ===
 ~ bell_job_heard = true
-Dr Marcus Bell: The seabed here, for the survey.
+Dr Marcus Bell: The seabed round the island. It came up overnight, so no chart of these waters is right.
 -> hub.topics
 
 // The story mark (data leak). True whatever his role.
@@ -135,7 +135,7 @@ Dr Marcus Bell: My survey plot? What about it?
 
 // Relic quest: what they ask for. The server picks it on #quest_ask and writes pq_bell_wants.
 === ask_relic ===
-Dr Marcus Bell: Let me think. #quest_ask:bell
+Dr Marcus Bell: Oh, now, let me think. #quest_ask:bell
 {
 - pq_bell_wants == "key_bells": Dr Marcus Bell: I'd dearly love the bell from a drowned chapel, if it turns up.
 - pq_bell_wants == "key_towns": Dr Marcus Bell: There's a print of a drowned town I'd very much like to have.
@@ -145,7 +145,7 @@ Dr Marcus Bell: Let me think. #quest_ask:bell
 - pq_bell_wants == "int_bottles": Dr Marcus Bell: I'd be thrilled if you found me the ship in a bottle.
 - pq_bell_wants == "int_lighthouses": Dr Marcus Bell: Do look out for the little lighthouse model for me, won't you?
 - pq_bell_wants == "int_charts": Dr Marcus Bell: I'd love the old chart of these waters, if you can lay hands on it.
-- else: Dr Marcus Bell: Not just now.
+- else: Dr Marcus Bell: Nothing comes to mind, I'm afraid.
 }
 -> hub.topics
 
@@ -154,7 +154,7 @@ Dr Marcus Bell: Let me think. #quest_ask:bell
 Dr Marcus Bell: Oh, let me have a look. #quest:bell
 {
 - pq_bell_refused == "finale":
-    Dr Marcus Bell: Too late for that now. The muster's been called.
+    Dr Marcus Bell: Oh dear, too late, I'm afraid. The muster's been called.
 - pq_bell_refused == "accused":
     Narrator: After that fight, Marcus won't take anything from you.
 - pq_bell_handed:

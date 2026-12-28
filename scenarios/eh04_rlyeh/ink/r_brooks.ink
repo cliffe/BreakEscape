@@ -67,7 +67,7 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
     Narrator: After that fight, Aaliyah won't take anything from you.
 - pq_brooks_lost:
     ~ back = 0
-    Aaliyah Brooks: What do you want?
+    Aaliyah Brooks: What d'you want?
 - back == 2:
     ~ back = 0
     Aaliyah Brooks: {&You again. What is it this time?|Don't touch the door. What's up?|Still on this door. Go on, then.}
@@ -107,8 +107,7 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 
 === job ===
 ~ brooks_job_heard = true
-Aaliyah Brooks: Someone's changed settings under the shared login. The whole ship had it by breakfast.
-Aaliyah Brooks: Seven people asked me for it. I complained twice. Nobody listens to the engineer.
+Aaliyah Brooks: Seven people asked me for that login. I complained twice. Nobody listens to the engineer.
 -> hub.topics
 
 // The story mark (phishing). True whatever her role.
@@ -116,13 +115,13 @@ Aaliyah Brooks: Seven people asked me for it. I complained twice. Nobody listens
 Aaliyah Brooks: The email. Right.
 + [It came from a look-alike charter address, and you answered it. #kind:show]
 - Aaliyah Brooks: It had the charter's logo and their sign-off. I answer my email. That's my job.
-+ [One letter off in the address. Whoever sent it has your reply. #kind:say]
++ [One letter off in the address. That check you ran was someone else's. #kind:say]
 - Aaliyah Brooks: Brilliant. Next time I ring the charter before I hit send.
 -> hub.topics
 
 // Relic quest: what they ask for. The server picks it on #quest_ask and writes pq_brooks_wants.
 === ask_relic ===
-Aaliyah Brooks: Let me think. #quest_ask:brooks
+Aaliyah Brooks: Ooh, let me think. #quest_ask:brooks
 {
 - pq_brooks_wants == "key_bells": Aaliyah Brooks: If you spot the bell from a drowned chapel, grab it for me.
 - pq_brooks_wants == "key_towns": Aaliyah Brooks: Find me the print of a drowned town, would you?
@@ -132,7 +131,7 @@ Aaliyah Brooks: Let me think. #quest_ask:brooks
 - pq_brooks_wants == "int_bottles": Aaliyah Brooks: I'm after the ship in a bottle, if you're passing it.
 - pq_brooks_wants == "int_lighthouses": Aaliyah Brooks: Grab me the little lighthouse model if you see it, would you?
 - pq_brooks_wants == "int_charts": Aaliyah Brooks: Find me the old chart of these waters and I owe you one.
-- else: Aaliyah Brooks: Not just now.
+- else: Aaliyah Brooks: Nah, I'm sorted, ta.
 }
 -> hub.topics
 
@@ -141,7 +140,7 @@ Aaliyah Brooks: Let me think. #quest_ask:brooks
 Aaliyah Brooks: Let's have a look. #quest:brooks
 {
 - pq_brooks_refused == "finale":
-    Aaliyah Brooks: Too late for that now. The muster's been called.
+    Aaliyah Brooks: Bit late, the muster's gone.
 - pq_brooks_refused == "accused":
     Narrator: After that fight, Aaliyah won't take anything from you.
 - pq_brooks_handed:

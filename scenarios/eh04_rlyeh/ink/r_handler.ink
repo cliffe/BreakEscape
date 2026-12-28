@@ -28,6 +28,11 @@ VAR pq_ito_wronged = false
 VAR pq_karimi_revealed = false
 VAR pq_karimi_beaten = false
 VAR pq_karimi_wronged = false
+VAR pq_solheim_handed = false
+VAR pq_brooks_handed = false
+VAR pq_bell_handed = false
+VAR pq_ito_handed = false
+VAR pq_karimi_handed = false
 VAR hx_left = false
 
 VAR hx_logins_n = 0
@@ -53,6 +58,11 @@ VAR hx_doorlog_n = 0
 // Someone has been knocked out or has shown their hand. Says nothing about who, or what they were.
 === function any_caught() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed or pq_brooks_beaten or pq_brooks_wronged or pq_brooks_revealed or pq_bell_beaten or pq_bell_wronged or pq_bell_revealed or pq_ito_beaten or pq_ito_wronged or pq_ito_revealed or pq_karimi_beaten or pq_karimi_wronged or pq_karimi_revealed
+
+// Every one of the five is knocked out, or vouched for (their errand done and no sign shown). A cultist shown
+// but still standing does not count: they would stay free at the muster.
+=== function all_settled() ===
+~ return (pq_solheim_beaten or pq_solheim_wronged or (pq_solheim_handed and not pq_solheim_revealed)) and (pq_brooks_beaten or pq_brooks_wronged or (pq_brooks_handed and not pq_brooks_revealed)) and (pq_bell_beaten or pq_bell_wronged or (pq_bell_handed and not pq_bell_revealed)) and (pq_ito_beaten or pq_ito_wronged or (pq_ito_handed and not pq_ito_revealed)) and (pq_karimi_beaten or pq_karimi_wronged or (pq_karimi_handed and not pq_karimi_revealed))
 
 === function under_way() ===
 ~ return cap_rules_told or cap_asked_night or cap_asked_engine or r_in_engine_room
@@ -97,7 +107,7 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 // At most six choices at once, the exit included. Hints for where the player is come first;
 // the rest sit in two sub-menus.
 = topics
-+ {pq_last_bell and not pq_finale} [I'm going below. #kind:say] -> go_below_now
++ {pq_last_bell and not pq_finale} [I'm done here. What now? #kind:say] -> go_below_now
 + {ask_key()} [What am I looking for? #kind:ask] -> key_again
 // Sticky: the answer follows what the player has done (start_hint), so asking again after new work moves it on.
 + {not pq_finale and not pq_last_bell} [Where do I start? #kind:ask] -> start_hint
@@ -130,7 +140,7 @@ Handler: I'm on this line if you need me. Ask once for a pointer, twice for the 
 + [Something else. #kind:say] -> hub.topics
 
 === go_below_now ===
-Handler: Right. Your calls stand now.
+Handler: Right. Your calls stand.
 #exit_conversation
 ~ rite_call += 1
 -> hub
@@ -154,10 +164,12 @@ Handler: The captain's on the run deck. Talk to her.
 // By what the player has done, latest step first. Never how many are left, never who is or isn't one.
 === start_hint ===
 {
+- all_settled():
+    Handler: That's all five. Sound the muster on the bridge.
 - any_caught():
     Handler: Before you go for anyone else, check them against the signs in your casebook.
 - tc_breakins > 0 and tc_asked > 0:
-    Handler: More of the same. Their pages, their answers, their things. Then check the casebook.
+    Handler: Keep going through their pages, answers and things, then check the casebook.
 - tc_breakins > 0:
     Handler: Now talk to them. Ask about what you've read.
 - tc_asked > 0:
@@ -176,14 +188,14 @@ Handler: The captain's on the run deck. Talk to her.
 ~ hx_logins_n += 1
 { hx_logins_n:
 - 1: Handler: The captain has the bridge login. Ask her about the engine first.
-- else: Handler: If you'd rather not ask her, the incident locker in her cabin has a card with her spare numbers.
+- else: Handler: If you'd rather not ask her, the incident locker in her cabin has a card with her logins on it.
 }
 -> hub
 
 === locks_hint ===
 ~ hx_locks_n += 1
 { hx_locks_n:
-- 1: Handler: Kit fixes things in the mess. Pilar watches the brig. The captain vouches for Pilar. Between them they can open most of this ship.
+- 1: Handler: Kit fixes things in the mess, and Pilar watches the brig. Between them they can open most of this ship.
 - else: Handler: Once the captain's given you the job, ask Kit about tools and he'll lend you his picks. Ask Pilar about the bags and she'll give you the keys.
 }
 -> hub

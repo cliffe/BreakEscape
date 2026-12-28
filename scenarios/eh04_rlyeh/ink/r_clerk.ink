@@ -36,7 +36,7 @@ VAR back = 0      // 0 nothing; 1 wordless goodbye just said; 2 next call opens 
     -> hub
 
 === who ===
-+ [This is the Patience Orme. #kind:say]
++ [This is the Orme. #kind:say]
     ~ back = 2
     Radio clerk: The Orme? We don't talk to the Orme. Out. #exit_conversation
     -> hub
@@ -59,7 +59,7 @@ VAR back = 0      // 0 nothing; 1 wordless goodbye just said; 2 next call opens 
 
 // One choice after the refusal, so it can be read before the call closes. The hang-up is wordless.
 === wrong_sign ===
-Radio clerk: Sorry, that's not the call sign I have for the Skerry. Check it and call me back. Out.
+Radio clerk: That's not the Skerry's call sign. Check it and try again. Out.
 + [(Hang up.) #kind:leave]
     ~ back = 1
     #exit_conversation

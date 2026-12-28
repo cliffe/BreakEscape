@@ -19,14 +19,15 @@ VAR r_call_answered = false
 Background[assets/art_holding/eh04c/room_eh04g_open_deck.png]:
 Narrator[none]: SAFETYNET had you aboard the Orme, a cargo ship, when she ran aground in the night.
 Background[assets/art_holding/eh04g/room_eh04g_basin.png]:
-Narrator[none]: Not on a reef. On a city, which the day before had been on the sea floor. I flew out to you at first light.
+Narrator[none]: Not on a reef. On a city, which the day before had been on the sea floor.
 Background[none]:
+handler_here: I flew out at first light.
 handler_here: This is R'lyeh.
 handler_here: Something called Cthulhu sleeps under it. Thousands of people have been typing the same word in their sleep. That's him, dreaming.
 Background[assets/art_holding/eh04e/rooms/room_eh04g_door_steps.png]:
 handler_here: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
 Background[none]:
-handler_here: In 1925 a steamer rammed him here and got away. The Orme has an ice bow.
+handler_here: In 1925 a steamer rammed him here and got away. The Orme has a bow built for breaking ice.
 handler_here: Survivors of another stranded ship, the Skerry, walked over the mud this morning. Five of them now crew the Orme, and at least one wants him awake.
 // THE KEY (K1, K2, K3): the three profile lines, word for word as in scenario_brief. r_handler.ink key_again repeats them; change all three places together.
 handler_here: Here's how you know a cultist. Anyone with a pale-gold pendant.

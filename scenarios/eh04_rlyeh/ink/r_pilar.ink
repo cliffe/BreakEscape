@@ -40,7 +40,7 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 * {pilar_asked_locker and not pilar_key_given} [Can I open the incident locker? #kind:ask] -> key
 * [What do you make of the five? #kind:ask]
     ~ pilar_asked_five = true
-    Pilar Ocampo: They're crew. I've eaten with all of them for a week. That's all I can tell you, and it's not much.
+    Pilar Ocampo: They're crew. I've eaten with all of them for a week. That's all I can tell you.
     -> hub
 + [Thanks. #kind:leave]
     ~ back = 2
@@ -63,7 +63,7 @@ Pilar Ocampo: All five are on that ring. Zip them up after.
 === locker ===
 #set_global:pilar_asked_locker:true
 ~ pilar_asked_locker = true
-Pilar Ocampo: Whatever the captain locks away. She keeps her spare numbers on a card in there.
+Pilar Ocampo: Whatever the captain locks away. She keeps a card with her logins in there.
 -> hub
 
 === key ===

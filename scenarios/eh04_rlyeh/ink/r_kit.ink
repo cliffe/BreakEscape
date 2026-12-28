@@ -52,7 +52,7 @@ VAR r_role_examiner = false
 { r_role_examiner:
     Kit Barlow: Only these spanners, and the pump needs them. You've brought your own kit, by the look of it.
 - else:
-    Kit Barlow: Half the lockers on this ship jam. I keep a set of picks for them. Don't tell the captain.
+    Kit Barlow: Half the lockers on this ship jam. I keep a set of picks for them.
 }
 -> hub
 

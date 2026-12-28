@@ -65,7 +65,7 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
     Narrator: After that fight, Hamid won't take anything from you.
 - pq_karimi_lost:
     ~ back = 0
-    Hamid Karimi: What do you want?
+    Hamid Karimi: What.
 - back == 2:
     ~ back = 0
     Hamid Karimi: {&Yes? I'm listening.|Mm. What is it?|Still at the bow, ask away.}
@@ -107,7 +107,7 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 
 // Relic quest: what they ask for. The server picks it on #quest_ask and writes pq_karimi_wants.
 === ask_relic ===
-Hamid Karimi: Let me think. #quest_ask:karimi
+Hamid Karimi: Maybe. #quest_ask:karimi
 {
 - pq_karimi_wants == "key_bells": Hamid Karimi: Find me the bell from a drowned chapel.
 - pq_karimi_wants == "key_towns": Hamid Karimi: Bring me the print of a drowned town.
@@ -117,7 +117,7 @@ Hamid Karimi: Let me think. #quest_ask:karimi
 - pq_karimi_wants == "int_bottles": Hamid Karimi: Bring me the ship in a bottle.
 - pq_karimi_wants == "int_lighthouses": Hamid Karimi: Find me the little lighthouse model.
 - pq_karimi_wants == "int_charts": Hamid Karimi: I want the old chart of these waters.
-- else: Hamid Karimi: Not just now.
+- else: Hamid Karimi: No.
 }
 -> hub.topics
 
@@ -135,24 +135,24 @@ Hamid Karimi: Let me think. #quest_ask:karimi
 === job ===
 ~ karimi_job_heard = true
 Hamid Karimi: Lookout, working my passage.
-Hamid Karimi: I carved the Orme's figurehead in the spring.
+Hamid Karimi: I carved the Skerry's figurehead in the spring.
 -> hub.topics
 
 // The story mark (oversharing). True whatever his role.
 === mark_talk ===
 Hamid Karimi: My post. Yes?
 + [You posted the ship's position on a public forum. #kind:show]
-- Hamid Karimi: People asked where we were. I told them.
+- Hamid Karimi: I wanted to know what the green stone was. They'd need to know where.
 + [Anyone reading it could find this ship. #kind:say]
-- Hamid Karimi: I was only thinking of the ones who asked. I'll not do it again.
+- Hamid Karimi: I only wanted to know about the stone. I'll leave the position out next time.
 -> hub.topics
 
 // The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
 === hand_in ===
-Hamid Karimi: Let me see. #quest:karimi
+Hamid Karimi: Show me. #quest:karimi
 {
 - pq_karimi_refused == "finale":
-    Hamid Karimi: Too late for that now. The muster's been called.
+    Hamid Karimi: Too late. Muster's called.
 - pq_karimi_refused == "accused":
     Narrator: After that fight, Hamid won't take anything from you.
 - pq_karimi_handed:
@@ -162,7 +162,7 @@ Hamid Karimi: Let me see. #quest:karimi
     - pq_karimi_wants == "int_diving": Hamid Karimi: Ta for the helmet.
     - pq_karimi_wants == "int_songs": Hamid Karimi: Ta for the concertina.
     - pq_karimi_wants == "int_finds": Hamid Karimi: Thanks for the jar.
-    - pq_karimi_wants == "int_bottles": Hamid Karimi: Thanks for the ship.
+    - pq_karimi_wants == "int_bottles": Hamid Karimi: Thanks for the bottle.
     - pq_karimi_wants == "int_lighthouses": Hamid Karimi: Ta for the lighthouse.
     - pq_karimi_wants == "int_charts": Hamid Karimi: Ta for the chart.
     }
@@ -177,7 +177,7 @@ Hamid Karimi: Let me see. #quest:karimi
 === errand_done ===
 { pq_karimi_helped:
     ~ karimi_found_seen = true
-    Hamid Karimi: Thank you. When the Door opens, I'll show them where to climb aboard.
+    Hamid Karimi: Thank you. I've told the ones from the sea where to climb aboard.
     Hamid Karimi: I'm going up the Door steps. I want to be in the city when he wakes.
 - else:
     Hamid Karimi: Good. Thanks.
