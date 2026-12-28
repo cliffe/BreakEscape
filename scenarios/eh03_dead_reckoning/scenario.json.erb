@@ -22,6 +22,10 @@ v_cabinet_pins  = v_pins.call  # key_cabinet, cabinet_key (Kit)
 v_drawer_pins   = v_pins.call  # joan_drawer, joan_drawer_key (hook board)
 v_toolbox_pins  = v_pins.call  # conor_toolbox, conor_toolbox_key (hook board)
 v_berth_pins    = v_pins.call  # footlocker_<s> x5, berth_ring (berth_key_ring in the key cabinet)
+# Clue slice 3 (relics): the captain's display case (its key in the key cabinet; pickable) and the radio spares
+# locker (PIN, written only on the autopilot PC's maintenance page, which the browser gets once that PC is opened).
+v_case_pins     = v_pins.call  # display_case, display_case_key (key cabinet)
+v_spares_pin    = v_digits.call(4) # spares_locker
 v_master_card   = 'SHIP-MASTER-01'
 v_kit_card      = 'SHIP-ENG-02' # Kits: Kit's own card, engine room only (con artist copies it)
 # The foredeck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
@@ -593,6 +597,11 @@ v_note = lambda do |id, name, text, obs, x, y, sprite = nil|
   v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true,
               'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }.merge(sprite ? { 'sprite' => sprite } : {}), x, y)
 end
+# A relic (README "Relic quests"; CLUE_PLAN_eh03_V3 step 1b): one id, one picture for the room and the bag. Never
+# notes, never used up, never loose, held or in a break-in object.
+v_relic = lambda do |id, name, obs|
+  { 'type' => 'relic', 'id' => id, 'name' => name, 'sprite' => id, 'takeable' => true, 'observations' => obs }
+end
 # Clue slice 2: a log viewer on a PC's desktop (topicClues.readers; root logSources).
 v_log_app = lambda do |id, name, source, obs|
   { 'type' => 'ops_log_terminal', 'id' => id, 'name' => name, 'takeable' => false,
@@ -604,14 +613,22 @@ v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certifica
 v_on = ->(h) { h.merge('position' => h['position'].merge('elevation' => 32)) }
 v_objs = {
   'bridge' => [
+    # Relics: the spares locker's code is written only here, so the browser gets it once this PC is opened.
     v_on.call(v_box.call('pc', 'autopilot_pc', 'Autopilot PC', 'pc3', 5.9, 1.8, 'The autopilot PC. It runs on the ship login.',
-               [], v_autopilot_lock)),
+               [{ 'type' => 'notes', 'id' => 'autopilot_maintenance', 'name' => 'Maintenance page', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => "The autopilot's maintenance page.",
+                  'text' => "Tidewell NavService maintenance.\nSpare parts for this unit are kept in the radio room spares locker.\n" \
+                            "Spares locker code: #{v_spares_pin}" }],
+               v_autopilot_lock)),
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 3.6, 3.3,
                "Dev's phone, face down by the wheel. It has a four-digit PIN. Its lock screen hint: Day and month I got my ticket.",
                [], { 'lockType' => 'pin', 'requires' => v_dev_pin, 'dustable' => true,
                  'lockedHint' => 'Lock screen hint: Day and month I got my ticket.' }),
     v_on.call(v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
                 "The chart table. Tonight's chart is pinned down.", 1.5, 5.0, 'chart')),
+    # Relics (decision 19a): the chart table stays a note; this open drawer beside it holds the old chart.
+    v_box.call('safe', 'chart_drawer', 'Chart drawer', 'exec_desk_drawer1', 4.1, 5.5, 'A wide chart drawer. It is not locked.',
+               [v_relic.call('relic_chart', 'Old chart of the approaches', 'An old hand-drawn chart of the approaches, the paper gone soft.')]),
     v_on.call(v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
                 'observations' => "The bridge log for the night. The captain's place to sign is at the foot of the page.",
                 'triggerOnInteract' => [{ 'type' => 'confirm_action',
@@ -628,6 +645,7 @@ v_objs = {
                 { 'type' => 'notes', 'id' => 'crew_list', 'name' => 'Crew list', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'text' => v_crew_list, 'observations' => 'The crew list, with certificate dates.' },
                 v_key.call('berth_ring', 'Crew footlocker keys', v_berth_pins, 'A key ring with a tag: Crew footlockers.'),
+                v_key.call('display_case_key', 'Display case key', v_case_pins, "A small brass key with a tag: Captain's display case."),
                 # Kits: finds (plan 2). The copier sets s_has_copier when picked up, so Kit's copy choice shows for any role.
                 v_prints.merge('id' => 's_found_prints', 'onePerType' => true),
                 { 'type' => 'rfid_cloner', 'id' => 's_found_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
@@ -636,7 +654,14 @@ v_objs = {
                 v_gun.merge('id' => 's_found_revolver', 'onePerType' => true)],
                # Kits: only Kit's key opens it (the captain's say-so comes first), so no pick and no requiredLocks entry.
                v_key_lock.call('cabinet_key', v_cabinet_pins).merge('pickable' => false,
-                 'wardedMessage' => 'This lock is too fine to pick. It takes its own key, and the crew look after the keys.'))
+                 'wardedMessage' => 'This lock is too fine to pick. It takes its own key, and the crew look after the keys.')),
+    # Relics: an open bookcase, and a display case with a key lock (its key in the key cabinet; a pick set opens it too).
+    v_box.call('safe', 'captain_bookcase', "Captain's bookcase", 'bookcase', 5.4, 5.0, "The captain's bookcase. It has no lock.",
+               [v_relic.call('relic_village', 'Map of the drowned villages', 'A folded map of a coast, with villages the sea has taken marked in red.')]),
+    v_box.call('safe', 'display_case', 'Display case', 'hce_display_case1', 3.4, 5.6, 'A glass display case with a small key lock.',
+               [v_relic.call('relic_bell', 'Bell from a drowned chapel', 'A small green bell. A label says it came up from a drowned chapel.'),
+                v_relic.call('relic_bottle_ship', 'Ship in a bottle', 'A tiny three-master in a bottle, rigging and all.')],
+               v_key_lock.call('display_case_key', v_case_pins).merge('pickable' => true))
   ],
   'radio_room' => [
     v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 5.95, 4.15, "Conor's toolbox, his name on the lid, with a hasp for a small padlock.",
@@ -653,7 +678,12 @@ v_objs = {
     v_at.call({ 'type' => 'pc', 'id' => 'crew_ap', 'name' => 'Crew Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'crew_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
                 'observations' => "The crew's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 3.8, 1.0),
-    v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 7.6, 3.6))
+    v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 7.6, 3.6)),
+    # Relics: its code is only on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login).
+    v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, 'A grey spares locker with a keypad on the door.',
+               [v_relic.call('relic_amphora', 'Clay pot off the seabed', 'A small clay pot, crusted with old shell. It came up from the seabed.'),
+                v_relic.call('relic_lighthouse', 'Brass lamp from an old lighthouse', 'A heavy brass lamp, taken out of an old lighthouse.')],
+               { 'lockType' => 'pin', 'requires' => v_spares_pin })
   ],
   'mess' => [
     v_on.call(v_box.call('safe', 'galley_counter', 'Galley counter', 'mugs_tray1', 4.0, 1.9, 'The galley counter. Breakfast trays are set out on it.',
@@ -696,7 +726,13 @@ v_objs = {
                 ] }, 8.2, 2.2),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
                [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true, 'onePerType' => true,
-                  'observations' => 'A pick set in a canvas roll, behind the spare gloves.' }])
+                  'observations' => 'A pick set in a canvas roll, behind the spare gloves.' },
+                v_relic.call('relic_concertina', 'Old concertina', 'An old concertina with cracked bellows. It still wheezes out a note.')])
+  ],
+  # Relics: a gear chest on the open deck, not locked.
+  'open_deck' => [
+    v_box.call('safe', 'deck_gear_chest', 'Deck gear chest', 'eh_lodge_crate', 7.0, 6.6, 'A wooden chest of deck gear. It is not locked.',
+               [v_relic.call('relic_helmet', 'Old brass diving helmet', 'An old brass diving helmet, dented, the glass still whole.')])
   ],
   'engine_control' => [
     v_on.call(v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer, with a small lock. Joan's name is on it.",
@@ -931,7 +967,7 @@ end
       "lighting": {"mode": "on", "ambient": "#6c7294", "darkAmbient": "#4a5274", "panels": false, "lights": [{"x": 5.94, "y": 2.06, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 1.44, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 14.56, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 3.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 11.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 8, "y": 6, "color": "#7f98c0", "radius": 190, "intensity": 0.22}], "fog": {"color": "#7890a8", "alpha": 0.2, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[0, 9.1, 16, 0.9], [3.9, 5.5, 1.6, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 0, "y": 9.1, "w": 16, "h": 0.9, "tint": "#4a5668"}]}, "rain": {"intensity": 0.7, "spray": true}}},
       "connections": { "west": "mess", "east": "foredeck" },
       "npcs": [],
-      "objects": []
+      "objects": <%= v_objs['open_deck'].to_json %>
     },
     "foredeck": {
       "type": "room_eh03d_foredeck", "door_sign": "Foredeck",
