@@ -669,6 +669,8 @@ v_case = {
     'strings' => {
       'callWaiting' => "You can go to bed whenever you like. Any cultist you haven't caught by then stays free.",
       'goBelowNote' => 'This ends the case.',
+      # Said once when the storm fills or the bed is used, so it fits both and says nothing about who is left.
+      'callOpen' => "Go to bed in room 12 when you're ready to finish the night.",
       'questInOrder' => '<name> is a cultist.',
       'questNotInOrder' => "<name> isn't a cultist, and trusts you now."
     },
@@ -1254,7 +1256,7 @@ v_objs = {
       { "from": 0, "label": "Far out" }, { "from": 35, "label": "Nearer" }, { "from": 55, "label": "The bay" },
       { "from": 80, "label": "Harbour" }, { "from": 100, "label": "Ashore" }
     ] },
-    "strings": { "riseTitle": "The storm comes in", "fallTitle": "The storm draws off", "cardNext": "Next: {threshold}" },
+    "strings": { "riseTitle": "The storm comes in", "fallTitle": "The storm draws off", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
     "riteStrings": { "tide": "The storm: <readout>", "why": "Why the storm is here", "noCauses": "Nothing you did brought it in.",
                      "early": "The storm has reached the shore. The night has started early." },
     "sources": {
