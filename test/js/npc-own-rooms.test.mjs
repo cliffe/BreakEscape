@@ -231,3 +231,81 @@ test('normaliseServes: presets, explicit needs, junk dropped', () => {
         { need: 'hunger', restores: 30, seconds: 5, officeType: null }
     ]);
 });
+
+// ---- Fail closed: an ownRoom door never reaches the server unlock (NPCGameBridge.unlockDoor) ----------
+globalThis.window = globalThis.window || {};
+const { createEngineWorld } = await import('../../public/break_escape/js/systems/npc-needs.js');
+
+function liveWin({ ownRooms = 'real', rooms = {}, npcs = ['ana'] } = {}) {
+    const calls = [];
+    const g = { key: 'k1', open: true, cx: 200, cy: 100, cfg: { ownRoom: true, openFor: npcs, serves: ['bed'] } };
+    const win = {
+        rooms,
+        gameScenario: { rooms: { bedroom: { locked: true } } },
+        doorGates: { groupAtPosition: () => g, open: () => true },
+        NPCGameBridge: { unlockDoor: (...a) => { calls.push(a); return Promise.resolve({ success: true }); } },
+        loadRoom: async () => { calls.push(['loadRoom']); },
+        pathfindingManager: { gridSeq: 1 }
+    };
+    if (ownRooms === 'real') {
+        const sprites = Object.fromEntries(npcs.map((id, i) => [id, sprite(200 + i * 40, 160)]));
+        win.npcOwnRooms = new OwnRooms({
+            now: () => 0, clock: () => 0, doorGates: () => win.doorGates, rooms: () => win.rooms, sprite: id => sprites[id],
+            player: () => ({ x: 900, y: 900 }), isKO: () => false, isHostile: () => false, inChat: () => false, minigameOpen: () => false,
+            hiddenByMapping: () => false, unseat() {}, placeBody() {}, tween: (sp, p, ms, done) => done(), jobNeed: () => 'rest',
+            needLevels: () => ({ rest: 10 }), urgentAt: () => 40, setNeeds() {}, emit() {}, otherNpcPositions: () => [], roomSpot: () => null
+        });
+    } else if (ownRooms === 'refusing') {
+        win.npcOwnRooms = { enterFor: () => null };
+    }
+    return { win, calls };
+}
+
+async function unlock(win, id, door = { roomId: 'bedroom', fromRoom: 'hall', x: 200, y: 96, gate: true, lockedRoom: true, ownRoom: true }) {
+    globalThis.window = win;
+    try {
+        const h = createEngineWorld().unlockRoomForNpc(door, id);
+        await new Promise(r => setTimeout(r, 20));
+        return h;
+    } finally { globalThis.window = {}; }
+}
+
+test('fail closed: own-rooms module missing -> refused, no server unlock', async () => {
+    const { win, calls } = liveWin({ ownRooms: 'missing' });
+    const h = await unlock(win, 'ana');
+    assert.equal(h.state, 'refused');
+    assert.equal(h.why, 'own_room_unavailable');
+    assert.deepEqual(calls, []);
+});
+
+test('fail closed: enterFor refusing (null) -> refused, no server unlock, even without door.ownRoom', async () => {
+    const { win, calls } = liveWin({ ownRooms: 'refusing' });
+    const h = await unlock(win, 'ana', { roomId: 'bedroom', fromRoom: 'hall', x: 200, y: 96, gate: true, lockedRoom: true });
+    assert.equal(h.state, 'refused');
+    assert.deepEqual(calls, []);
+});
+
+test('fail closed: room already loaded -> already_open, no server unlock', async () => {
+    const { win, calls } = liveWin({ rooms: { bedroom: {} } });
+    const h = await unlock(win, 'ana');
+    assert.equal(h.state, 'opened');
+    assert.equal(h.why, 'already_open');
+    assert.deepEqual(calls, []);
+});
+
+test('fail closed: two guests at once both go offstage, no server unlock', async () => {
+    const { win, calls } = liveWin({ npcs: ['ana', 'ben'] });
+    const a = await unlock(win, 'ana');
+    const b = await unlock(win, 'ben');
+    const again = await unlock(win, 'ana');
+    assert.deepEqual([a.why, b.why, again.why], ['offstage', 'offstage', 'busy']);
+    assert.deepEqual(win.npcOwnRooms.occupants('bedroom'), ['ana', 'ben']);
+    assert.deepEqual(calls, []);
+});
+
+test('control: a plain gated locked room still goes to the server (own-room hook does not swallow it)', async () => {
+    const { win, calls } = liveWin({ ownRooms: 'missing' });
+    win.doorGates.groupAtPosition = () => ({ cfg: { openFor: ['ana'], playerMayPassIf: 'x' } });
+    await unlock(win, 'ana', { roomId: 'bedroom', fromRoom: 'hall', x: 200, y: 96, gate: true, lockedRoom: true });
+    assert.equal(calls[0]?.[0], 'bedroom');
+});

@@ -6659,7 +6659,7 @@ export function createEngineWorld() {
                     if (!cell) continue;
                     const len = this.routeLength(pos, cell, { passGatesFor: id, ...(avoidRooms.length ? { avoidRooms } : {}) });
                     if (len == null) continue;
-                    if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y }, gate, lockedRoom } };
+                    if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y }, gate, lockedRoom, ...(gateCfg?.ownRoom ? { ownRoom: true, direction: p.direction } : {}) } };
                 }
             }
             return best ? best.d : null;
@@ -6740,8 +6740,15 @@ export function createEngineWorld() {
         // not yet encountered, so the server denies it) settles 'refused' with why 'open_refused',
         // which _advanceOpenRoom fails the job on.
         unlockRoomForNpc(door, id) {
+            // Own room: the guest goes offstage (npc-own-rooms.js). Fail closed: an ownRoom door never
+            // reaches the server unlock below, which would open the room for the player for good.
             const own = W().npcOwnRooms?.enterFor?.(door, id);
             if (own) return own;
+            if (door?.ownRoom || W().doorGates?.groupAtPosition?.(door?.x, door?.y)?.cfg?.ownRoom) {
+                const loaded = !!(door?.roomId && W().rooms?.[door.roomId]);
+                return { state: loaded ? 'opened' : 'refused', why: loaded ? 'already_open' : 'own_room_unavailable', npcId: id,
+                    openedAt: loaded ? (W().npcNeedsSystem?.clockMs ?? 0) : null, seqAtOpen: loaded ? this.gridSeq() : null };
+            }
             const h = { state: 'pending', why: null, seqAtOpen: null, openedAt: null, npcId: id };
             const clock = () => W().npcNeedsSystem?.clockMs ?? 0;
             let timer = null;
