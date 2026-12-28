@@ -416,7 +416,9 @@ module ValidateSocial
           end
           issues << err("fact '#{fid}' is granted by OSINT element '#{e[:id]}' and also by a #{hl.key?(fid) ? 'mail highlight' : 'pretext call'}; each fact has one award path") if outside
           issues << warn_("fact '#{fid}' is granted by OSINT element '#{e[:id]}' and also by a grant_fact action (#{actions[fid].first}); two award paths") if actions.key?(fid)
-        elsif !outside && !ask_about && !deduction_routed?(ctx, fid, f)
+        elsif !outside && !ask_about && !deduction_routed?(ctx, fid, f) &&
+              !(ValidateSocial::TopicClues.plain_listed?(f, false) && BreakEscape::TopicClues.listed_fact_ids(ctx.json).include?(fid))
+          # (a topic case's listed openers and story marks are TC9's to judge: it knows which routes the server sees)
           if actions.key?(fid)
             issues << warn_("fact '#{fid}' is granted only by a grant_fact action (#{actions[fid].first}), not by an OSINT element; fine for a stand-in, but the lab needs one OSINT element per fact")
           else
