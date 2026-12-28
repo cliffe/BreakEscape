@@ -6,6 +6,8 @@
 // sets the closing (r_closing).
 VAR rlyeh_grade = ""
 VAR rlyeh_lost_ids = ""
+// Stamped with the grade: true when no cultist was stopped.
+VAR r_none_stopped = false
 VAR pq_solheim_beaten = false
 VAR pq_brooks_beaten = false
 VAR pq_bell_beaten = false
@@ -34,6 +36,9 @@ VAR r_order_heard = false
     + [Leave her. #kind:leave]
         #exit_conversation
         -> start
+- rlyeh_grade == "full" and r_none_stopped:
+    Captain Abena Owusu: You didn't stop a single cultist. Stay by me.
+    -> lost
 - rlyeh_grade == "full":
     Captain Abena Owusu: Too few of the right people are at the posts. Stay by me.
     -> lost
