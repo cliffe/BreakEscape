@@ -91,7 +91,7 @@ end
 v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
 %>
 {
-  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is changing the course. Five people could be doing it, and at least one of them is a cultist who answers to something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold pendant. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. When you are done, sign off the night's log on the bridge.",
+  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course. Five people could be behind it, and at least one of them is a cultist who answers to something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold pendant. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. When you are done, sign off the night's log on the bridge.",
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -163,7 +163,7 @@ v_gifts = {
               'keyPins' => v_cabinet_pins, 'observations' => "Dev's spare key on a tag: CAPTAIN'S KEY CABINET." }],
   'joan' => [v_logger.merge('id' => 'gift_logger_joan', 'observations' => 'A keylogger Joan pulled off the engine PC keyboard. It records what is typed.')],
   'conor' => [v_prints.merge('id' => 'gift_prints'), v_logger.merge('id' => 'gift_logger_conor')],
-  'luis' => [{ 'type' => 'keycard', 'id' => 'gift_steward_card', 'name' => "Steward's pass card", 'card_id' => v_steward_card, 'takeable' => true,
+  'luis' => [{ 'type' => 'keycard', 'id' => 'gift_steward_card', 'name' => "Cook's pass card", 'card_id' => v_steward_card, 'takeable' => true,
                'observations' => "Luis's pass card. It opens the engine room." }],
   'beatrix' => [v_pick.merge('id' => 'gift_pick', 'name' => 'Small pick set', 'puzzle_graph_unlocks' => %w[display_case conor_toolbox]), v_logger.merge('id' => 'gift_logger_beatrix')]
 }.to_h { |s, items| [s, items.map { |i| i.merge('giveRequires' => { 'serverGlobal' => "pq_#{s}_handed" }) }] }
@@ -311,7 +311,7 @@ v_mark_text = {
   'conor' => 'Sells the crew Wi-Fi from a box with no admin password.',
   'luis' => 'Orders stores with a saved card on a tablet with its password stuck to it.',
   'dev' => "Uses the date of his officer's ticket as his phone PIN.",
-  'beatrix' => "Posts the ship's position and signs in on a shared PC."
+  'beatrix' => "Puts her whereabouts online and stays signed in on a shared PC."
 }
 v_s.each { |s| v_facts["s_mark_#{s}"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
 v_tc_text = {
@@ -424,7 +424,7 @@ v_tc = {
   'askCap' => { 'perSpeaker' => 3 },
   'chat' => {
     'questions' => {
-      'location' => { 'other' => 'Where was {name} last night?', 'self' => 'Where were you last night?' },
+      'location' => { 'other' => 'Where was {name} tonight?', 'self' => 'Where were you tonight?' },
       'interests' => { 'other' => "What's {name} into?", 'self' => 'What do you do with your time?' },
       'belongings' => { 'other' => 'What does {name} carry around?', 'self' => "What's that you've got on you?" }
     }
@@ -440,8 +440,8 @@ v_credit = {
     'handed_cultist' => 'Dev Raman got his keepsake and kept the ship on his course, a degree or two every watch.',
     'helped_innocent' => 'Dev Raman got his keepsake, and the crew trusted his star sights.',
     'standing' => 'Dev Raman was a cultist, and nobody caught him. He kept laying the course to the spot.',
-    'untouched' => 'Dev Raman stood his watches and trusted the stars over the screens.',
-    'errand_open' => 'Dev Raman never got the keepsake he was after.'
+    'untouched' => 'Dev Raman was never one of them. He stood his watches and trusted the stars over the screens.',
+    'errand_open' => 'Dev Raman was never one of them. He never got the keepsake he was after.'
   },
   'joan' => {
     'beaten' => "Joan Kettering was locked out of engine control. The crew put the engine back on the bridge's orders.",
@@ -449,8 +449,8 @@ v_credit = {
     'handed_cultist' => 'Joan Kettering got her keepsake and kept the engine at full speed to the spot.',
     'helped_innocent' => 'Joan Kettering got her keepsake, and kept the old engine software running herself, off the books.',
     'standing' => 'Joan Kettering was a cultist, and she was never found out. She kept the engine at full speed for the spot.',
-    'untouched' => 'Joan Kettering kept the engine turning and the lights on, as she has for twenty years.',
-    'errand_open' => 'Joan Kettering never got the keepsake she was after.'
+    'untouched' => 'Joan Kettering was never one of them. She kept the engine turning, as she has for twenty years.',
+    'errand_open' => 'Joan Kettering was never one of them. She never got the keepsake she was after.'
   },
   'conor' => {
     'beaten' => 'Conor Devlin was locked in the radio room, and his network was cut off from the autopilot.',
@@ -458,26 +458,26 @@ v_credit = {
     'handed_cultist' => 'Conor Devlin got his keepsake, and the autopilot kept taking orders from his network.',
     'helped_innocent' => 'You found Conor Devlin the keepsake he had been after.',
     'standing' => 'Conor Devlin was a cultist, and nobody stopped him. The autopilot kept taking orders from his network.',
-    'untouched' => 'Conor Devlin kept the radios working and charged far too much for the Wi-Fi.',
-    'errand_open' => 'Conor Devlin never got the keepsake he was after.'
+    'untouched' => 'Conor Devlin was never one of them. He kept the radios and the Wi-Fi going all night.',
+    'errand_open' => 'Conor Devlin was never one of them. He never got the keepsake he was after.'
   },
   'luis' => {
-    'beaten' => 'Luis Ferreira was locked in the galley store until the ship came in.',
+    'beaten' => 'Luis Ferreira was one of them. He spent the rest of the trip locked in the galley store.',
     'wronged' => 'Luis Ferreira was blamed for something he never did. The crew ate tinned soup for the rest of the trip.',
-    'handed_cultist' => 'Luis Ferreira got his keepsake, and the hold stayed open every night.',
+    'handed_cultist' => 'Luis Ferreira got his keepsake, and kept a door open every night for what came up from the sea.',
     'helped_innocent' => 'Luis Ferreira got the keepsake he asked for, thanks to you.',
-    'standing' => 'Luis Ferreira was a cultist, and he got away with it. He left the hold open every night for what came up from the sea.',
-    'untouched' => 'Luis Ferreira baked bread every morning and made soup when the sea got up.',
-    'errand_open' => 'Luis Ferreira never got the keepsake he was after.'
+    'standing' => 'Luis Ferreira was a cultist, and he got away with it. He kept a door open every night for what came up from the sea.',
+    'untouched' => 'Luis Ferreira was never one of them. He baked bread every morning and made soup when the sea got up.',
+    'errand_open' => 'Luis Ferreira was never one of them. He never got the keepsake he was after.'
   },
   'beatrix' => {
     'beaten' => 'Beatrix Lund was kept in her cabin, and her messages ashore stopped.',
     'wronged' => 'Beatrix Lund was kept in her cabin for something she never did. She went home at the next port.',
-    'handed_cultist' => "Beatrix Lund got her keepsake and sent the ship's position ashore after every watch.",
+    'handed_cultist' => "Beatrix Lund got her keepsake and kept passing the ship's position ashore after every watch.",
     'helped_innocent' => "You tracked down Beatrix Lund's keepsake and took it to her.",
-    'standing' => "Beatrix Lund was a cultist, and nobody found her out. She sent the ship's position ashore after every watch.",
-    'untouched' => 'Beatrix Lund had her night at sea and went home happy.',
-    'errand_open' => 'Beatrix Lund never got the keepsake she was after.'
+    'standing' => "Beatrix Lund was a cultist, and nobody found her out. She kept passing the ship's position ashore after every watch.",
+    'untouched' => 'Beatrix Lund was never one of them. She had her night at sea and went home happy.',
+    'errand_open' => 'Beatrix Lund was never one of them. She never got the keepsake she was after.'
   }
 }
 
@@ -514,7 +514,7 @@ v_case = {
     # Clues by topic: the server deals every cell at creation; author the solution empty.
     'solution' => {},
     'slots' => [
-      { 'id' => 'location', 'label' => 'Last night', 'perSuspect' => 'exactlyOne', 'icon' => 'relic-where' },
+      { 'id' => 'location', 'label' => 'Tonight', 'perSuspect' => 'exactlyOne', 'icon' => 'relic-where' },
       { 'id' => 'interests', 'label' => 'Interests', 'perSuspect' => 'oneOrMore', 'icon' => 'relic-want' },
       { 'id' => 'belongings', 'label' => 'Belongings', 'perSuspect' => 'oneOrMore', 'icon' => 'slot-carry' }
     ],
@@ -564,7 +564,8 @@ v_case = {
     'strings' => {
       'callWaiting' => "You can sign the log whenever you like. Any cultist you haven't caught by then stays free.",
       'questInOrder' => '<name> is a cultist.',
-      'questNotInOrder' => "<name> isn't a cultist, and trusts you now."
+      'questNotInOrder' => "<name> isn't a cultist, and trusts you now.",
+      'callOpen' => "When you've made your calls, sign the night's log at the chart table."
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -773,7 +774,7 @@ v_objs = {
                 v_mark_note.call('beatrix', 's_mark_note_beatrix', "Beatrix's posts",
                                  "Beatrix's page, open in the browser. She never signed out.",
                                  "Beatrix Lund, signed in.\n\"Day one at sea! Off the north coast, heading north at twelve knots. Map below.\"\n" \
-                                 "\"Midnight on deck. The officer says we turn east after the next buoy. Night night, my loves.\"")],
+                                 "\"Late on deck. The officer says we turn east after the next buoy. Night night, my loves.\"")],
                v_password.call(v_beatrix_login))),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
     # ink), the keylogger shows what she typed.
@@ -1110,7 +1111,7 @@ end
       "outdoor": { "openSides": ["north", "east", "south"] },
       "lighting": {"mode": "on", "ambient": "#8a92b4", "darkAmbient": "#58618a", "panels": false, "lights": [{"x": 2.1, "y": 3.6, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 17.4, "y": 2.4, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 7.7, "y": 15.9, "color": "#ffb45c", "radius": 90, "intensity": 0.7}, {"x": 10, "y": 9, "color": "#a8c0ff", "radius": 260, "intensity": 0.22}], "glow": [{"x": 1.53, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 2.62, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 17.0, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 18.06, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 7.75, "y": 15.9, "color": "#ffb45c", "radius": 14, "intensity": 0.7, "effect": "fire"}], "fog": {"color": "#9ab0cc", "alpha": 0.26, "speed": 9, "direction": 165, "rects": [[0, 0, 20, 2], [19, 0, 1, 18], [0, 17, 20, 1]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[1, 0, 19, 1], [19.3, 2, 0.7, 15], [0, 17.3, 20, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 1, "y": 0, "w": 19, "h": 1, "tint": "#4a5668"}, {"x": 19.2, "y": 2, "w": 0.8, "h": 15, "tint": "#4a5668"}, {"x": 0, "y": 17.2, "w": 20, "h": 0.8, "tint": "#4a5668"}]}}},
       "locked": true, "lockType": "password", "requires": <%= v_foredeck.to_json %>,
-      "lockedHint": "The foredeck door is shut until the log is signed and you go below.",
+      "lockedHint": "The foredeck door stays shut until the log is signed and your handler knows.",
       "connections": { "west": "open_deck" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
@@ -1182,10 +1183,11 @@ v_fore << v_cap
         "disableClose": true, "fade": true, "headerText": "DEAD RECKONING // DEBRIEF", "statusText": "CASE CLOSED",
         "closingCard": {
           "lines": [
-            { "text": "Morning at sea. The ship is back on her course. Far up at the bow, one figure still stands where it stood all night.", "condition": "globalVars.ship_grade === 'best'" },
+            { "text": "Morning at sea. The ship is back on her course, and the foredeck is empty.", "condition": "globalVars.ship_grade === 'best'" },
             { "text": "Morning at sea. The ship is still afloat. Two things came up over the bow in the night, and they are still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
             { "text": "Morning at sea. The ship is still afloat, and nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
             { "text": "Morning at sea. The ship has stopped over the spot. No bottom found.", "condition": "globalVars.ship_grade === 'fed'" },
+            { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %>" },
             { "text": "You hurt one innocent person.", "condition": "globalVars.s_wronged_n === 1" },
             { "text": "You hurt two innocent people.", "condition": "globalVars.s_wronged_n === 2" },
             { "text": "You hurt three or more innocent people.", "condition": "globalVars.s_wronged_n >= 3" },
@@ -1207,12 +1209,12 @@ v_fore << v_cap
   },
 
   "objectives": [
-    { "aimId": "s_watch", "title": "The night watch", "description": "Decide who is changing the course, then sign off the night.", "status": "active", "order": 1,
+    { "aimId": "s_watch", "title": "The night watch", "description": "Decide who answers to the sea, then sign off the night.", "status": "active", "order": 1,
       "tasks": [
         { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false },
-        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is changing the course", "type": "manual", "status": "active", "optional": true, "endingCheck": false },
+        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false },
         { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_go_below" } },
-        { "taskId": "s_go_below", "title": "Go below (your handler's messages)", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "s_go_below", "title": "Tell your handler the log is signed (your phone)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
