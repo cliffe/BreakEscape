@@ -681,12 +681,15 @@ v_objs = {
                   { 'type' => 'give_item', 'condition' => '!globalVars.s_mess_pc_log_taken',
                     'item' => { 'type' => 'safe', 'id' => 'mess_pc_log', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
                                 'takeable' => true, 'locked' => false, 'hasContents' => true,
+                                # Marked as taken only once it is in the bag, so a refused or failed give can be tried again.
+                                'onPickup' => { 'setVariable' => { 's_mess_pc_log_taken' => true } },
                                 'observations' => 'A copy of what your keylogger caught on the mess PC.',
                                 'contents' => [{ 'type' => 'notes', 'id' => 'mess_pc_catch', 'name' => 'Caught by your keylogger',
                                                  'takeable' => false, 'readable' => true,
                                                  'observations' => 'What your keylogger caught on the mess PC.',
                                                  'text' => "Typed on the mess PC.\nUser name: ormecrew\nPassword: #{v_ship_login}" }] } },
-                  { 'type' => 'set_global', 'key' => 's_mess_pc_log_taken', 'value' => true }
+                  { 'type' => 'hint', 'condition' => 'globalVars.s_mess_pc_log_taken === true', 'title' => 'Keylogger',
+                    'message' => 'You already have a copy of what it caught.' }
                 ] }, 8.2, 2.2),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
                [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true, 'onePerType' => true,
@@ -840,9 +843,9 @@ end
           "voice": <%= v_voice.fetch('abena_owusu').to_json %>,
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
-            { "type": "keycard", "id": "master_card", "name": "Master card", "card_id": <%= v_master_card.to_json %>, "takeable": true,
+            { "type": "keycard", "id": "master_card", "name": "Master card", "card_id": <%= v_master_card.to_json %>, "takeable": true, "withholdTextUntilGiven": true,
               "observations": <%= "The captain's master card. #{v_sleeve}".to_json %> },
-            { "type": "notes", "id": "captain_login", "name": "Ship login", "takeable": true, "readable": true,
+            { "type": "notes", "id": "captain_login", "name": "Ship login", "takeable": true, "readable": true, "withholdTextUntilGiven": true,
               "noticeStyle": "paper", "observations": "The login the captain gave you.",
               "text": <%= "Ship login, bridge, engine, mess and sat-link PCs: #{v_ship_login}".to_json %> }
           ] }
@@ -1074,8 +1077,6 @@ v_fore << v_cap
       "actions": [ { "type": "set_global", "key": "s_fight_hold", "value": false } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
-    { "id": "t_s_mess_pc_caught", "on": "global_variable_changed:s_mess_pc_captured", "where": { "value": true }, "once": true,
-      "actions": [ { "type": "hint", "title": "Keylogger", "message": "Your keylogger has caught a sign-in on the mess PC." } ] },
 <%# Route triggers: each fires when the record is read (non-takeable slips send item_picked_up with onRead); joan_logbook on pick-up. %>
 <%= v_slips.keys.map { |id| JSON.generate({ 'id' => "t_s_#{id}", 'on' => 'item_picked_up:notes', 'where' => { 'itemId' => id }, 'once' => true,
                                             'actions' => [{ 'type' => 'grant_fact', 'fact' => "#{v_slips[id][0]}_#{v_slips[id][1].downcase}" }] }) }.join(",\n    ") %>
