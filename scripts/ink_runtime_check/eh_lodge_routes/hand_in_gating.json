@@ -9,11 +9,12 @@
   },
   {
    "notSaid": [
-    "I got into your tablet"
+    "I've found what you asked for"
    ]
   },
   {
    "set": {
+    "pq_ded_l_wrona_wants": "key_bells",
     "pq_ded_l_wrona_ready": true
    }
   },
@@ -27,13 +28,13 @@
   {
    "talk": "wrona",
    "picks": [
-    "I got into your tablet"
+    "I've found what you asked for"
    ]
   },
   {
    "said": [
-    "You hold out the tide table",
-    "Keep it, then"
+    "You go to hand it over",
+    "Then hold on to it"
    ]
   },
   {

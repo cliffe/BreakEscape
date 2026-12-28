@@ -215,7 +215,8 @@ export function withScoreLine(credits, score, counts) {
     if (!Number.isFinite(score)) return lines;
     const added = endScoreShown() ? [{ text: scoreLabel(score), style: 'entry' }] : [];
     const made = scoreCountsLabel(counts);
-    if (made) added.push({ text: made, style: 'entry' });
+    // `counts` marks the line "How you did" replaces: ui/case-outcome.js sets `omit` on it when the list has rows
+    if (made) added.push({ text: made, style: 'entry', counts: true });
     const last = lines[lines.length - 1];
     // A teaser is the closing beat: the score goes before it.
     if (last && last.style === 'teaser') return [...lines.slice(0, -1), ...added, last];

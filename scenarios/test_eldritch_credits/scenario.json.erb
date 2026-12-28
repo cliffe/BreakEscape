@@ -1,0 +1,77 @@
+{
+  "scenario_brief": "TEST: Eldritch credits\n\nRead the Closing Note to roll the eldritch-theme credits. The night sea is drawn behind them in place of the visualiser.",
+  "endGoal": "Read the Closing Note.",
+  "startRoom": "test_room",
+  "creditsTheme": "eldritch",
+
+  "globalVariables": {
+    "note_read": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "close_case",
+      "title": "Close the Case",
+      "description": "Read the closing note.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "bond_visualiser" },
+      "tasks": [
+        { "taskId": "read_note", "title": "Read the closing note", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:note_read",
+        "condition": "value === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "fade": true,
+        "credits": [
+          { "text": "THE TIDE GOES OUT", "style": "title" },
+          { "text": "ELDRITCH CREDITS TEST", "style": "subtitle" },
+          { "section": "THE VILLAGE", "lines": [
+            { "text": "The harbour lamps were lit again by morning." },
+            { "text": "The ferry ran on time for the first week in a month." },
+            { "text": "Nobody has moved the chairs on the shore." }
+          ] },
+          { "section": "THE LODGE", "lines": [
+            { "text": "The minute books are with the county archive." },
+            { "text": "The side door now has a lock that works." },
+            { "text": "Two members have asked for their subscriptions back." }
+          ] },
+          { "section": "YOU", "lines": [
+            { "text": "Your report was filed and read." },
+            { "text": "You still check the tide tables." },
+            { "text": "A very long credit line, here so that wrapping over the sea can be checked on a narrow phone screen as well." }
+          ] }
+        ]
+      }
+    ]
+  },
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Closing Note",
+          "position": { "x": 3, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "text": "Case closed. Reading this note rolls the credits.",
+          "observations": "A handwritten note.",
+          "onRead": { "setVariable": { "note_read": true } }
+        }
+      ]
+    }
+  }
+}

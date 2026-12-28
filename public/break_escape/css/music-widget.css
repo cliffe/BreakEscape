@@ -166,6 +166,14 @@
   transition: border-color 0.15s, color 0.15s;
 }
 
+/* The two full-screen views, side by side under the transport buttons */
+.mw-views .mw-btn {
+  font-size: 16px;
+  line-height: 20px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 .mw-btn:hover {
   border-color: #00aaff;
   color: #00aaff;
@@ -326,6 +334,7 @@
   }
 
   .mw-vol-row { min-height: 44px; }
+  .mw-views .mw-btn { min-height: 44px; }
 
   .mw-vol-slider {
     height: 44px;

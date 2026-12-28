@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../support/network_model_scenario'
+require_relative '../../support/hearsay_stance_scenario'
 
 module BreakEscape
   # Hearsay deal, the sync side (HSFIX blocker): the engine-set stance ink VARs (each card's saysGlobal, and
@@ -12,12 +13,11 @@ module BreakEscape
     include Engine.routes.url_helpers
     include NetworkRequests
 
-    LODGE_PATH = File.expand_path('../../../scenarios/eh_lodge/scenario.json.erb', __dir__)
-    START = 'lodge_foyer'.freeze
+    START = HearsayStanceScenario::START
     MEMO = EarnedFacts::HEARSAY_STANCE_MEMO_KEY
 
-    def build_lodge
-      data = JSON.parse(ScenarioBinding.render(File.read(LODGE_PATH)))
+    def build_stance_game
+      data = HearsayStanceScenario.scenario
       game = Game.new(
         mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario_data: data,
         player_state: { 'currentRoom' => START, 'unlockedRooms' => [START], 'inventory' => [] }
@@ -51,23 +51,23 @@ module BreakEscape
       ActiveSupport::Notifications.unsubscribe(sub) if sub
     end
 
-    test 'a dealt lodge game: the memo is seeded at creation and holds every stance name' do
-      build_lodge
+    test 'a dealt hearsay game: the memo is seeded at creation and holds every stance name' do
+      build_stance_game
       names = stance_names
-      assert_operator names.size, :>, 1, 'the lodge cards carry saysGlobal'
+      assert_operator names.size, :>, 1, 'the hearsay cards carry saysGlobal'
       assert_includes names, 'hearsay_dealt'
       assert_equal names.sort, state[MEMO].sort
     end
 
-    test 'a dealt lodge game: a real sync saves ordinary globals, refuses stance names, loads no scenario_data' do
-      build_lodge
+    test 'a dealt hearsay game: a real sync saves ordinary globals, refuses stance names, loads no scenario_data' do
+      build_stance_game
       names = stance_names
-      sent = names.to_h { |n| [n, true] }.merge('lodge_nar_hs_heard' => true)
+      sent = names.to_h { |n| [n, true] }.merge('hs_ordinary_flag' => true)
       loads = count_scenario_loads { sync_globals(sent) }
       assert_response :success, response.body
       assert_equal 0, loads, 'an ordinary sync never loads scenario_data'
       stored = state['globalVariables'] || {}
-      assert_equal true, stored['lodge_nar_hs_heard'], 'an ordinary global is saved'
+      assert_equal true, stored['hs_ordinary_flag'], 'an ordinary global is saved'
       names.each { |n| refute stored.key?(n), "#{n} is never stored from a sync" }
       # a client-sent copy of the memo is ignored
       put game_path('sync_state'), params: { MEMO => [], globalVariables: {} }, as: :json
@@ -75,14 +75,14 @@ module BreakEscape
       assert_equal names.sort, state[MEMO].sort
     end
 
-    test 'a lodge game stored without the memo syncs (no 500), and its first load writes the memo' do
-      build_lodge
+    test 'a hearsay game stored without the memo syncs (no 500), and its first load writes the memo' do
+      build_stance_game
       names = stance_names
       @game.player_state.delete(MEMO)
       @game.save!
-      sync_globals('lodge_nar_hs_heard' => true)
+      sync_globals('hs_ordinary_flag' => true)
       assert_response :success, response.body
-      assert_equal true, state['globalVariables']['lodge_nar_hs_heard']
+      assert_equal true, state['globalVariables']['hs_ordinary_flag']
       refute state.key?(MEMO), 'the narrow row neither loads scenario_data nor writes the memo'
       get game_path('scenario'), as: :json
       assert_response :success
@@ -92,8 +92,8 @@ module BreakEscape
       names.each { |n| refute (state['globalVariables'] || {}).key?(n), "#{n} refused once memoised" }
     end
 
-    test 'a dealt lodge game: doom/tick on the narrow row does not fail' do
-      build_lodge
+    test 'a dealt hearsay game: doom/tick on the narrow row does not fail' do
+      build_stance_game
       post game_path('doom/tick'), params: {}, as: :json
       assert_includes [200, 204, 404], response.status, response.body
     end

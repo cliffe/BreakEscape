@@ -1118,6 +1118,8 @@ test('DL9: strict/ is clean; each strict-ending piece removed fires only its mes
     }),
     on((j) => { ded(j).stakes.scoreLine = true; }),
     { json: mut((j) => { ded(j).stakes.scoreLine = true; }, S), fixture: 'strict', inkEdit: missionScoring('completion') },
+    on((j) => { j.creditsOverlay.ticker = ['WELL PLAYED, AGENT']; j.creditsTheme = 'eldritch'; }),
+    on((j) => { j.creditsOverlay.ticker = ['WELL PLAYED, AGENT']; j.creditsTheme = 'bogus'; }),
   ];
   const r = lintAll(cases);
   const nine = (i) => r[i].filter((s) => rule(s) === 9).map((s) => s.replace(/^.*DL9: /, ''));
@@ -1127,13 +1129,15 @@ test('DL9: strict/ is clean; each strict-ending piece removed fires only its mes
   assert.deepEqual(nine(3), ['strict case: no music entry for a loss (condition on mission_failed)']);
   assert.deepEqual(nine(4), ['strict case: the loss music entry needs its own playlist and a headerText or credits title']);
   assert.deepEqual(nine(5), ["music entry on 'global_variable_changed:b_shift_over' needs a headerText without COMPLETE or SUCCESS"]);
-  assert.deepEqual(nine(6), ["the credits need a creditsOverlay.ticker without COMPLETE, SUCCESS or WELL PLAYED (or creditsTheme 'cyber')"]);
+  assert.deepEqual(nine(6), ["the credits need a creditsOverlay.ticker without COMPLETE, SUCCESS or WELL PLAYED (or creditsTheme 'cyber' or 'eldritch')"]);
   assert.deepEqual(nine(7), [], "creditsTheme 'cyber' is accepted");
   assert.deepEqual(nine(8), ['the bond_visualiser conclusion needs a headerText without COMPLETE or SUCCESS']);
   assert.deepEqual(nine(9), ["reveal 'now' with when 'final': nothing is graded before the close"]);
   assert.deepEqual(nine(10), ["cost global 'b_wrong_name' has no \"at\": \"verdict\" under reveal 'end': it runs only at Finish and gates nothing"]);
   assert.deepEqual(nine(11), [], 'scoreLine with a solved task under tasks scoring');
   assert.deepEqual(nine(12), ["stakes.scoreLine needs stakes.solvedTask and mission.json scoring 'tasks' (it is 'completion')"]);
+  assert.deepEqual(nine(13), [], "creditsTheme 'eldritch' shows no ticker, so it is accepted");
+  assert.equal(nine(14).length, 1, 'any other theme still needs the ticker');
 });
 
 test('DL9: briefText that mentions the score under completion scoring', { skip }, () => {

@@ -28,6 +28,13 @@ test('rise: tips, dome, full, under; three stills under reduced motion', () => {
     assert.deepEqual([0.1, 0.4, 0.7, 0.9].map((p) => riseShare(p, true)), [0.15, 0.6, 1, 0]);
 });
 
+test('rise that stays (the lost ram, SEA4): as before to 0.83, then held up to the end; reduced motion: the last still is full height', () => {
+    for (const p of [0, 0.1, 0.25, 0.4, 0.58, 0.7, 0.83]) assert.equal(riseShare(p, false, true), riseShare(p), `p ${p}`);
+    for (const p of [0.84, 0.9, 0.99, 1, 1.5]) assert.equal(riseShare(p, false, true), 1, `p ${p}`);
+    assert.deepEqual([0.1, 0.4, 0.7, 0.9, 1].map((p) => riseShare(p, true, true)), [0.15, 0.6, 1, 1, 1]);
+    assert.equal(riseShare(1), 0, 'the normal fight still sinks him');
+});
+
 function fakeScene(withArt) {
     const made = [];
     const node = () => {
@@ -62,6 +69,16 @@ for (const withArt of [true, false]) {
         assert.ok(sc.made.length > 0);
     });
 }
+
+test('rise(0, true) returns true once the picture is up; closing it returns nothing true', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false });
+    v.setVisible(true);
+    assert.equal(v.rise(0, true), true);
+    assert.notEqual(v.rise(null), true);
+    v.destroy();
+});
 
 test('camera: eases to the framing on the fight clock, adds the recoil look-up, puts the old offset back exactly', () => {
     globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
@@ -518,4 +535,343 @@ test('lighting: the painted sea and deck join the room\'s light while shown (sou
     assert.ok(calls.at(-1)[1], 'shown again: set again');
     v.destroy();
     assert.deepEqual(calls.at(-1), ['run_deck', null], 'destroyed: cleared');
+});
+
+// ---- LR4: the lost ram's wheel framing --------------------------------------------------------------------------
+
+test('wheel framing (lost ram): eased in, his eyes and the held player in view wherever the player stands, painted world covers the view, eased back, old offset back exactly', () => {
+    // heldY: the follow offset (y) with the player held at y 290 (98 px below the wheel), high (SEA4 M1; SEA5: the player's
+    // head and shoulders before his eyes when both cannot fit, so 844x390 and 667x375 sit lower). recoilUp: what the
+    // hit adds on top. Short views and 960x540 are too short for the at-the-wheel view plus the look-up; 1920x1080 is not.
+    const sizes = [['844x390', 844, 390, 58, true, 191, 0], ['667x375', 667, 375, 58, true, 183, 0], ['1920x1080 (zoom 1)', 1920, 1080, 90, false, 27, 60], ['1920x1080 (zoom 2)', 960, 540, 45, false, 230, 0]];
+    const F = { below: 168, eyeRow: 226 };
+    for (const [name, viewW, viewH, hudPx, touch, heldY, recoilUp] of sizes) {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+        const sc = fakeScene(true);
+        sc.cameras.main.width = viewW; sc.cameras.main.height = viewH;
+        let off = null;
+        sc.cameras.main.followOffset = { x: 3, y: -7 };
+        sc.cameras.main.setFollowOffset = (x, y) => { off = [x, y]; };
+        let t = 0;
+        const cfg = resolveFightConfig({ room: 'run_deck' });
+        const p = { x: 256, y: 192, body: { bottom: 228 } };
+        const v = createCthulhuView(sc, cfg, { reducedMotion: false, touch, now: () => t, viewMetrics: () => ({ viewH, hudPx }), player: () => p });
+        const step = (ms) => { t += ms; sc.handlers.update(); return { cx: p.x - off[0], cy: p.y - off[1] }; };   // the view's centre
+        v.setVisible(true); v.setState('high'); v.setHeight(310);
+        step(1000);
+        const wheel = step(16);   // the view with the player at the wheel
+        // Held aft and to starboard, where the live run had him.
+        p.x = 400; p.y = 290; p.body.bottom = 326;
+        const normal = step(16);
+        assert.equal(off[0], 3, `${name}: the normal framing never moves x`);
+        v.wheelFraming(true);
+        let last = normal, most = 0;
+        for (let e = 0; e < 600; e += 16) {
+            const c = step(16);
+            most = Math.max(most, Math.abs(c.cx - last.cx), Math.abs(c.cy - last.cy));
+            last = c;
+        }
+        const span = Math.max(Math.abs(wheel.cx - normal.cx), Math.abs(wheel.cy - normal.cy));
+        assert.ok(most <= Math.ceil(span * 0.07) + 1, `${name}: eased, no snap (${most} px a frame of ${span})`);
+        // x as at the wheel; y as at the wheel (plus the held look-up) only where his eyes and the player both stay in view.
+        const rest = { cx: wheel.cx, cy: p.y - heldY };
+        assert.deepEqual(last, rest, `${name}: framed`);
+        const py = viewH / 2 + heldY;   // the player's centre on screen
+        assert.ok(py - F.below - 98 - 310 + F.eyeRow >= 0, `${name}: his eyes in view`);
+        assert.ok(py - 40 <= viewH - 28, `${name}: at least the player's head and shoulders in view`);
+        const edges = worldEdges({ lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW, viewH });
+        const covered = (c) => c.cx - viewW / 2 >= edges.L && c.cx + viewW / 2 <= edges.R && c.cy - viewH / 2 >= edges.T && c.cy + viewH / 2 <= edges.B;
+        assert.ok(covered(last), `${name}: the painted world covers the view`);
+        v.setState('recoil'); v.recoil();
+        for (let e = 0; e < 3000; e += 100) { const c = step(100); assert.ok(covered(c), `${name}: covered in the recoil at ${e} ms`); }
+        assert.equal(step(100).cy, rest.cy, `${name}: the hit's look-up is over`);
+        v.setState('high'); step(16);
+        // In the recoil the look-up is not capped by the walk rule, only by his eyes and the player's head.
+        v.setState('recoil'); v.recoil(); const up = step(1500);
+        assert.equal(rest.cy - up.cy, recoilUp, `${name}: the recoil's look-up`);
+        v.setState('high'); step(16);
+        v.wheelFraming(false);
+        last = step(16); most = 0;
+        for (let e = 0; e < 600; e += 16) { const c = step(16); most = Math.max(most, Math.abs(c.cx - last.cx), Math.abs(c.cy - last.cy)); last = c; }
+        assert.ok(most <= Math.ceil(span * 0.07) + 1, `${name}: eased back (${most})`);
+        assert.deepEqual(last, normal, `${name}: back to the normal framing`);
+        v.wheelFraming(true); step(200);
+        v.setVisible(false);
+        assert.deepEqual(off, [3, -7], `${name}: leaving the room puts the old offset back`);
+        v.setVisible(true); step(500);
+        assert.equal(off[0], 3, `${name}: back in the room the normal framing until told again`);
+        v.destroy();
+        assert.deepEqual(off, [3, -7]);
+    }
+});
+
+test('wheel framing: reduced motion has no look-up there either', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const sc = fakeScene(true);
+    const offs = [];
+    sc.cameras.main.setFollowOffset = (x, y) => offs.push(y);
+    let t = 0;
+    const p = { x: 256, y: 192, body: { bottom: 228 } };
+    const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: true, touch: true, now: () => t,
+        viewMetrics: () => ({ viewH: 390, hudPx: 80 }), player: () => p });
+    v.setVisible(true); v.wheelFraming(true); t += 500; sc.handlers.update();
+    const rest = offs.at(-1);
+    v.setState('recoil'); v.recoil(); t += 1500; sc.handlers.update();
+    assert.equal(offs.at(-1), rest);
+    v.destroy();
+});
+
+test('wheel framing: a resize or rotation while framed is followed, and the old offset still comes back', () => {
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+    const LAND = { viewW: 844, viewH: 390, hudPx: 58 }, PORT = { viewW: 390, viewH: 844, hudPx: 90 };
+    // A view on a screen that can change size; the centre of what the camera shows.
+    const rig = (size, at) => {
+        const sc = fakeScene(true), p = { x: at.x, y: at.y, body: { bottom: at.y + 36 } };
+        let off = null, t = 0, now = size;
+        const resize = (s) => { now = s; sc.cameras.main.width = s.viewW; sc.cameras.main.height = s.viewH; };
+        resize(size);
+        sc.cameras.main.followOffset = { x: 3, y: -7 };
+        sc.cameras.main.setFollowOffset = (x, y) => { off = [x, y]; };
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }),
+            { reducedMotion: false, touch: true, now: () => t, viewMetrics: () => ({ viewH: now.viewH, hudPx: now.hudPx }), player: () => p });
+        const run = () => { for (let e = 0; e < 3000; e += 16) { t += 16; sc.handlers.update(); } return { cx: p.x - off[0], cy: p.y - off[1] }; };
+        v.setVisible(true); v.setState('high'); v.setHeight(310);
+        return { v, run, resize, off: () => off };
+    };
+    const atWheel = (size) => { const r = rig(size, { x: 256, y: 192 }); const c = r.run(); r.v.destroy(); return c; };
+    assert.notDeepEqual(atWheel(LAND), atWheel(PORT), 'the two sizes frame differently');
+    const r = rig(LAND, { x: 400, y: 290 });
+    r.v.wheelFraming(true);
+    const held = () => { const c = atWheel(LAND); return { cx: c.cx, cy: 290 - 191 }; };   // short: the player down to the shoulders 4 px off the bottom, his eyes at 36 (SEA5)
+    assert.deepEqual(r.run(), held(), 'framed');
+    r.resize(PORT);
+    assert.deepEqual(r.run(), atWheel(PORT), 'framed after rotating to portrait');
+    r.resize(LAND);
+    assert.deepEqual(r.run(), held(), 'and after rotating back');
+    r.resize(PORT); r.run();
+    r.v.setVisible(false);
+    assert.deepEqual(r.off(), [3, -7]);
+    r.v.destroy();
+});
+
+// ---- LR7: a short view holds the look-up for the whole lost ram ---------------------------------------------------
+// SEA4 M1: held only as far as the player's feet stay heldEdgePx off the bottom edge (50 px at 844x390, 36 at 667x375).
+
+for (const [name, viewW, viewH, held, normalHit] of [['844x390', 844, 390, 50, 14], ['667x375', 667, 375, 36, 0], ['1920x1080', 1920, 1080, 0, 60]]) {
+    test(`LR7 ${name}: ${held} px of look-up held through run-up and standing, the hit adds nothing on top of it, the normal fight is as before`, () => {
+        globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512 } } } };
+        const sc = fakeScene(true);
+        sc.cameras.main.width = viewW; sc.cameras.main.height = viewH;
+        let off = null, t = 0;
+        sc.cameras.main.setFollowOffset = (x, y) => { off = y; };
+        const v = createCthulhuView(sc, resolveFightConfig({ room: 'run_deck' }), { reducedMotion: false, touch: viewH < 500, now: () => t,
+            viewMetrics: () => ({ viewH, hudPx: 58 }), player: () => ({ x: 256, y: 192, body: { bottom: 228 } }) });
+        const step = (ms = 16) => { t += ms; sc.handlers.update(); return off; };
+        v.setVisible(true); v.setState('high'); v.setHeight(310);
+        const normal = step(1000);
+        v.setState('recoil'); v.recoil();
+        assert.equal(step(1500) - normal, normalHit, 'normal fight: the hit looks up as before (capped on a short view)');
+        v.setState('high');
+        assert.equal(step(), normal, 'normal fight: and back');
+        v.wheelFraming(true);
+        assert.equal(step(1000), normal + held, 'at the start');
+        v.runUp(true);
+        assert.equal(step(2000), normal + held, 'run-up');
+        v.runUp(false); v.setState('recoil'); v.recoil();
+        for (let e = 100; e < 3000; e += 100) {
+            const y = step(100) - normal;
+            assert.ok(y >= held && y <= 60, `recoil at ${e} ms: ${y}`);
+            if (held) assert.equal(y, held, `recoil at ${e} ms: nothing on top`);
+        }
+        v.setState('high');
+        assert.equal(step(4000), normal + held, 'standing');
+        v.wheelFraming(false);
+        let last = step(), most = 0;
+        for (let e = 0; e < 600; e += 16) { const y = step(); most = Math.max(most, Math.abs(y - last)); last = y; }
+        assert.ok(most <= Math.ceil(held * 0.07) + 1, `eased back (${most} px a frame)`);
+        assert.equal(last, normal);
+        v.destroy();
+    });
+}
+
+// ---- SEA2: the streaming sea ----------------------------------------------------------------------------------------
+
+/** A scene whose Graphics record draws, clears, position, alpha, visibility, depth and masks. */
+function flowScene() {
+    const nodes = [];
+    const node = () => {
+        const n = { fills: 0, clears: 0, x: 0, y: 0, alpha: 1, visible: true, depth: 0, mask: null, positions: [], destroyed: false };
+        const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
+            if (k === 'fillRect') t.fills++;
+            if (k === 'clear') t.clears++;
+            if (k === 'setPosition') { t.x = a[0]; t.y = a[1] ?? 0; t.positions.push([t.x, t.y]); }
+            if (k === 'setAlpha') t.alpha = a[0];
+            if (k === 'setVisible') t.visible = a[0];
+            if (k === 'setDepth') t.depth = a[0];
+            if (k === 'setMask') t.mask = a[0];
+            if (k === 'clearMask') t.mask = null;
+            if (k === 'destroy') t.destroyed = true;
+            return p;
+        }) });
+        nodes.push(n); return p;
+    };
+    const handlers = {};
+    return { nodes, handlers, textures: { exists: () => true }, add: { image: node, graphics: node, container: node }, make: { graphics: node },
+        events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } } };
+}
+async function flowView({ reduced = false } = {}) {
+    const { FLOW } = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    globalThis.window = { rooms: { run_deck: { position: { x: 0, y: 0 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320 } } } };
+    const sc = flowScene();
+    const clock = { t: 1000 };
+    const cfg = resolveFightConfig({ room: 'run_deck' });
+    const v = createCthulhuView(sc, cfg, { reducedMotion: reduced, touch: true, now: () => clock.t, viewMetrics: () => ({ viewH: 390, hudPx: 58 }) });
+    v.setVisible(true); v.setState('sinking'); v.setHeight(280);
+    const step = (ms) => { clock.t += ms; sc.handlers.update(); };
+    for (let i = 0; i < 3; i++) step(16);
+    const world = sc.nodes[PICTURE.layers.length + 1];
+    // Anything just over the world and under the gateway (d0 - 0.001): the streaming sea's layer used to be there.
+    const flow = sc.nodes.find((n) => n !== world && n.depth > world.depth && n.depth < world.depth + 0.001);
+    return { sc, v, clock, step, flow, world, cfg, FLOW };
+}
+
+test('streaming sea: still in every state with no run; rises through the run-up, fastest at the ram; drops after a hit and after a miss; runUp(false) alone stops it', async () => {
+    const { v, clock, step, FLOW, cfg } = await flowView();
+    for (const s of ['high', 'sinking', 'low', 'rising', 'recoil']) { v.setState(s); step(100); assert.equal(v.seaSpeed(), 0, s); }
+    const ms = cfg.ms.runUp;
+    v.runUp(true, { at: clock.t, ms });
+    let last = -1;
+    for (let e = 0; e < ms; e += 100) { step(100); assert.ok(v.seaSpeed() >= last, 'builds up'); last = v.seaSpeed(); }
+    assert.equal(v.seaSpeed(), FLOW.vmax, 'fastest at the ram');
+    step(300); assert.equal(v.seaSpeed(), FLOW.vmax, 'held at full while the ram waits for the low');
+    v.runUp(false); v.hit(1);
+    assert.equal(v.seaSpeed(), FLOW.vmax, 'the hit starts from the impact speed');
+    step(100); const mid = v.seaSpeed();
+    assert.ok(mid > 0 && mid < FLOW.vmax, `eases off (${mid})`);
+    step(FLOW.hitMs); assert.equal(v.seaSpeed(), 0, 'stopped by the hit');
+    v.runUp(true, { at: clock.t, ms }); step(ms);
+    v.runUp(false); v.miss();
+    step(FLOW.hitMs + 50); assert.ok(v.seaSpeed() > 0, 'a miss eases off longer');
+    step(FLOW.missMs); assert.equal(v.seaSpeed(), 0, 'stopped after the miss');
+    v.runUp(true, { at: clock.t, ms }); step(ms / 2);
+    assert.ok(v.seaSpeed() > 0 && v.seaSpeed() < FLOW.vmax, 'half way: under way');
+    v.runUp(false); assert.equal(v.seaSpeed(), 0, 'cut short (knock-out, suspend): stopped at once');
+    step(50); v.hit(1); assert.equal(v.seaSpeed(), 0, 'a later hit does not restart it');
+    v.destroy();
+});
+
+test('streaming sea: hidden or fresh (a reload mid-run) it is still; a frozen clock freezes it; reduced motion never streams', async () => {
+    const a = await flowView();
+    a.v.runUp(true, { at: a.clock.t, ms: a.cfg.ms.runUp }); a.step(1000);
+    assert.ok(a.v.seaSpeed() > 0);
+    a.v.setVisible(false); assert.equal(a.v.seaSpeed(), 0, 'hidden');
+    a.v.setVisible(true); a.step(100); assert.equal(a.v.seaSpeed(), 0, 'shown again: no run until told');
+    a.v.runUp(true, { at: a.clock.t, ms: a.cfg.ms.runUp }); a.step(800);
+    const sp = a.v.seaSpeed();
+    for (let i = 0; i < 10; i++) { a.sc.handlers.update(); }   // paused: the fight clock stands still
+    assert.equal(a.v.seaSpeed(), sp, 'frozen clock, frozen speed');
+    a.v.destroy();
+    const b = await flowView();
+    assert.equal(b.v.seaSpeed(), 0, 'a fresh view');
+    b.v.destroy();
+    const r = await flowView({ reduced: true });
+    r.v.runUp(true, { at: r.clock.t, ms: r.cfg.ms.runUp });
+    for (let i = 0; i < 40; i++) { r.step(50); assert.equal(r.v.seaSpeed(), 0); }
+    r.v.runUp(false); r.v.hit(1); r.step(50);
+    assert.equal(r.v.seaSpeed(), 0);
+    r.v.destroy();
+});
+
+test('no streaming sea is drawn (as on main): nothing over the painted sea, and the world is not redrawn during a run', async () => {
+    const { v, clock, step, flow, world, cfg, FLOW } = await flowView();
+    assert.equal(flow, undefined, 'no layer between the painted world and the gateway');
+    const wFills = world.fills, n = clock.t;
+    v.runUp(true, { at: clock.t, ms: cfg.ms.runUp });
+    for (let i = 0; i < 150; i++) { step(16); if (i === 30) v.runUp(false), v.hit(1); }
+    assert.equal(world.fills, wFills, 'the painted world is drawn once');
+    assert.ok(clock.t > n && FLOW.vmax > 0);
+    v.destroy();
+});
+
+// ---- SEA4: the wake picture (the room picture's own key + "_wake"), faded with the ship's speed ---------------------------
+
+function wakeScene(loaded) {
+    const nodes = [];
+    const node = (kind) => (...args) => {
+        const n = { kind, key: kind === 'image' ? args[2] : null, x: 0, y: 0, alpha: 1, alphas: 0, visible: true, depth: 0, destroyed: false, fills: 0 };
+        const p = new Proxy(n, { get: (t, k) => (k in t ? t[k] : (...a) => {
+            if (k === 'setPosition') { t.x = a[0]; t.y = a[1] ?? 0; }
+            if (k === 'setAlpha') { t.alpha = a[0]; t.alphas++; }
+            if (k === 'setVisible') t.visible = a[0];
+            if (k === 'setDepth') t.depth = a[0];
+            if (k === 'fillRect') t.fills++;
+            if (k === 'destroy') t.destroyed = true;
+            return p;
+        }) });
+        nodes.push(n); return p;
+    };
+    const handlers = {};
+    return { nodes, handlers, textures: { exists: (k) => k !== 'eh04k_run_deck_wake' || loaded }, add: { image: node('image'), graphics: node('graphics'), container: node('container') },
+        make: { graphics: node('shape') }, events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } } };
+}
+function wakeView({ loaded = true, reduced = false, tilesets = [{ name: 'eh04k_run_deck', columns: 16, image: { key: 'eh04k_run_deck' } }] } = {}) {
+    globalThis.window = { rooms: { run_deck: { position: { x: 64, y: 32 }, map: { width: 16, widthInPixels: 512, heightInPixels: 320, tilesets } } } };
+    const sc = wakeScene(loaded);
+    const clock = { t: 1000 };
+    const cfg = resolveFightConfig({ room: 'run_deck' });
+    const v = createCthulhuView(sc, cfg, { reducedMotion: reduced, touch: true, now: () => clock.t, viewMetrics: () => ({ viewH: 390, hudPx: 58 }) });
+    v.setVisible(true); v.setState('high'); v.setHeight(310);
+    const step = (ms) => { clock.t += ms; sc.handlers.update(); };
+    for (let i = 0; i < 3; i++) step(16);
+    const img = sc.nodes.find((n) => n.key === 'eh04k_run_deck_wake');
+    return { sc, v, clock, step, cfg, img };
+}
+
+test('wake picture: at the room origin, over the room picture and under him; hidden still, faded in with the run-up in 1/20 steps set only on change, out with the hit', async () => {
+    const { FLOW } = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    const { v, clock, step, cfg, img, sc } = wakeView();
+    assert.ok(img, 'made from the room picture\'s key');
+    assert.deepEqual([img.x, img.y], [64, 32]);
+    const world = sc.nodes[PICTURE.layers.length + 1], d0 = sc.nodes[0].depth;
+    assert.ok(img.depth > world.depth && img.depth < d0, 'over the painted world, under him');
+    const streaks = sc.nodes.find((n) => n.kind === 'graphics' && n !== world && n.fills > 0 && n.depth > world.depth && n.depth < img.depth);
+    assert.ok(streaks, 'the wake streaks on their own Graphics, under the picture');
+    assert.equal(img.visible, false, 'still: no wake');
+    assert.equal(streaks.visible, false);
+    v.runUp(true, { at: clock.t, ms: cfg.ms.runUp });
+    let sets = img.alphas, frames = 0, last = 0;
+    for (let e = 0; e < cfg.ms.runUp; e += 16) {
+        step(16); frames++;
+        const a = img.visible ? img.alpha : 0;
+        assert.equal(Math.round(a * 20), a * 20, 'in 1/20 steps');
+        assert.ok(a >= last, 'builds up'); last = a;
+        assert.deepEqual([streaks.visible, streaks.visible ? streaks.alpha : 0], [img.visible, a], 'the streaks follow');
+    }
+    assert.ok(img.alphas - sets <= 21 && img.alphas - sets < frames, `set only on change (${img.alphas - sets} of ${frames})`);
+    assert.equal(img.visible, true); assert.equal(img.alpha, 1, 'full at the ram');
+    assert.equal(v.seaSpeed(), FLOW.vmax);
+    v.runUp(false); v.hit(1); step(FLOW.hitMs + 50);
+    assert.deepEqual([img.visible, streaks.visible], [false, false], 'gone with the hit');
+    v.runUp(true, { at: clock.t, ms: cfg.ms.runUp }); step(1000);
+    v.setVisible(false);
+    assert.deepEqual([img.visible, streaks.visible], [false, false], 'hidden with the fight');
+    v.destroy();
+    assert.deepEqual([img.destroyed, streaks.destroyed], [true, true]);
+});
+
+test('wake picture: reduced motion keeps it still (hidden); not loaded, or no tileset, everything is made and drawn exactly as now', () => {
+    const r = wakeView({ reduced: true });
+    r.v.runUp(true, { at: r.clock.t, ms: r.cfg.ms.runUp }); r.step(r.cfg.ms.runUp);
+    assert.equal(r.img?.visible ?? false, false);
+    r.v.destroy();
+    const shape = (w) => w.sc.nodes.map((n) => [n.kind, n.key, n.depth, n.fills]);
+    const none = wakeView({ loaded: false }), bare = wakeView({ tilesets: null });
+    assert.equal(none.img, undefined);
+    assert.deepEqual(shape(none), shape(bare), 'not loaded: as with no wake at all');
+    const world = (w) => w.sc.nodes[PICTURE.layers.length + 1].fills;
+    const withWake = wakeView();
+    assert.ok(world(withWake) < world(none), 'with the picture the streaks leave the world Graphics');
+    for (const w of [none, bare, withWake]) w.v.destroy();
 });

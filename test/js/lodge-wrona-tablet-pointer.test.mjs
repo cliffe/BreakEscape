@@ -41,16 +41,25 @@ for (const seed of [1, 2, 3]) {
 
     test(`seed ${seed}: the case it points to exists on the terrace and holds the Bag find`, () => {
         assert.ok(caseObj, 'wrona_tablet_case on lodge_terrace');
-        assert.deepEqual(caseObj.routeFacts, ['lodge_wrona_b']);
+        const routes = sc.social.intelFacts.tc_ded_l_wrona_belongings_1.deduction.routes;
+        assert.ok(routes.some((r) => r.via === 'object' && r.id === 'lodge_item_55'));
         assert.ok(caseObj.contents.some((c) => c.id === 'lodge_item_55'));
     });
 }
 
-// Every innocent is clearable from a find: each of the 20 dealt cells has at least one route that is an object or
-// trigger, not only talk.
-test('every suspect cell has a route that is a find, not only talk', () => {
-    const facts = render(1).social.intelFacts || {};
-    const cells = Object.entries(facts).filter(([, f]) => f && f.deduction && Array.isArray(f.deduction.routes));
-    assert.equal(cells.length, 20);
-    for (const [id, f] of cells) assert.ok(f.deduction.routes.some((r) => r.via === 'trigger'), id);
+// Each member has five cells. Where, one interest and one belonging are read from something that is not talk; the
+// other interest is the member's errand, and the other belonging is what their coat shows.
+test('every member can be read from finds: door log or object, portal, pocket and coat', () => {
+    const sc = render(1);
+    const facts = sc.social.intelFacts;
+    const coats = sc.social.deduction.topicClues.objectTexts;
+    const vias = (id) => facts[id].deduction.routes.map((r) => r.via);
+    for (const m of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
+        for (const topic of ['location_0', 'interests_0', 'belongings_1']) {
+            const v = vias(`tc_ded_l_${m}_${topic}`);
+            assert.ok(v.some((x) => ['ops', 'object', 'osint'].includes(x)), `${m} ${topic}: ${v}`);
+        }
+        assert.ok(vias(`tc_ded_l_${m}_interests_1`).includes('favour'), `${m} errand`);
+        assert.equal(coats[`lodge_coat_${m}`]?.cell, `tc_ded_l_${m}_belongings_0`, `${m} coat`);
+    }
 });

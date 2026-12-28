@@ -219,7 +219,7 @@ test('showEndScore false leaves only the SCORE figure off the credits and the ST
     globalThis.window = win;
     win.breakEscapeConfig = { showEndScore: false, missionScore: 83, missionScoreCounts: { tasksDone: 7, tasksTotal: 8 } };
     assert.deepEqual(cm.withScoreLine(credits, 83, { tasksDone: 7, tasksTotal: 8 }),
-        [...credits, { text: 'Tasks 7 of 8', style: 'entry' }]);
+        [...credits, { text: 'Tasks 7 of 8', style: 'entry', counts: true }]);
     assert.deepEqual(cm.withScoreLine(credits, 83, null), credits);
     assert.equal(cm.scoreStatusNote(83), undefined);
     const opts = endingReplayOptions({ music: { events: [{ trigger: 'end_now', credits }] } }, {});

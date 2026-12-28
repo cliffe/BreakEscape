@@ -1,0 +1,9 @@
+{
+ "steps": [
+  { "note": "clue-topic mode: a burned Gwen offers no help opening anything" },
+  { "set": { "lodge_topic_mode": true, "ded_l_steward_influence": -65, "ded_l_steward_cold": true, "ded_l_steward_burned": true } },
+  { "talk": "steward", "knot": "hub", "picks": [] },
+  { "notSaid": ["help me open"] },
+  { "maxRun": 9 }
+ ]
+}

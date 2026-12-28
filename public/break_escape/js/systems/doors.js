@@ -1894,8 +1894,8 @@ async function handleDoorInteraction(doorSprite) {
 
     const props = doorSprite.doorProperties;
     console.log(`Interacting with door: ${props.roomId} -> ${props.connectedRoom}`);
-    // An ordinary door he tapped, in reach: when it opens for him (after the far room's pre-load, a key, PIN,
-    // lockpick or server check) he is walked on through it, as through a gate (core/game.js, door-walk-in.js).
+    // An ordinary door he tapped, in reach: it opens and he stays where he stands, whatever the lock. A tap
+    // past it into the next room (door-tap-through.js) walks him through once it opens (door-walk-in.js).
     // Begun here so its move-request count is the tap's; a gate takes its own path and drops it below.
     window.doorWalkBegin?.(doorSprite);
 
@@ -1980,31 +1980,36 @@ async function handleDoorInteraction(doorSprite) {
         }
     }
     if (props.gate || gateGroup) {
-        window.doorWalkCancel?.();   // a gate walks him through by its own rule (walkThroughOpenedGate)
+        // A gate has its own rule (only an open one walks him through), so the tap's walk-in entry is
+        // dropped, except for a way out below
         // Both rooms' sprites of the doorway take the same click: answer once
-        if (gateGroup && isRepeatInteraction(gateGroup)) return;
+        if (gateGroup && isRepeatInteraction(gateGroup)) { window.doorWalkCancel?.(); return; }
         // Asked once, before the credential test. A player inside the secured room gets
         // 'exit' (the gate opens for him to leave) or 'leave' (it is open: he walks out):
         // either ends the click, with no credential, request, toast or event. A player
         // outside gets 'pass' or 'denied', used below once the credential is answered.
         const outcome = window.doorGates?.clickOutcome?.(gateGroup, {
-            holdsCredential: false, connectedRoom: props.connectedRoom, untilArrival: preLoaded
+            holdsCredential: false, connectedRoom: props.connectedRoom
         }) || 'denied';
+        // He tapped a floor spot past a gate this click has only just registered (inside the secured
+        // room, outer room not loaded until now): keep the spot and carry on to it once it is open
+        if (outcome === 'exit' && preLoaded) {
+            window.doorWalkOpened?.(doorSprite);
+            return;
+        }
+        window.doorWalkCancel?.();
         if (outcome === 'inert_enter') {
             // Outside its live window the gate is an ordinary door from outside too. The room
             // behind it may never have loaded or been unlocked for him, so make it exist first
-            // and open the gate only then (a refusal leaves it shut: no walking into empty space)
-            // The gate is open for him only when the room now exists: walk him through it, as an
-            // exit tap does. A refusal leaves it shut and he stays where he is.
-            if (await enterThroughInertGate(gateGroup, gateHintSource(props, gateGroup))) {
-                window.walkThroughOpenedGate?.(doorSprite, walkToken);
-            }
+            // and open the gate only then (a refusal leaves it shut: no walking into empty space).
+            // Either way he stays where he is; a tap on the open gate walks him through.
+            await enterThroughInertGate(gateGroup, gateHintSource(props, gateGroup));
             return;
         }
-        if (outcome === 'exit' || outcome === 'leave') {
-            // One tap, one crossing: the gate is open for him now, so walk him on through it
-            // (core/game.js). Without this the tap only opened the door, the hold ran out while
-            // he stood there, and the next tap just opened it again (eh_lodge porch, 17 Dec).
+        // 'exit' opened the shut gate for one hold window: he stays where he is. 'leave': it was
+        // already open, so walk him on through it (core/game.js)
+        if (outcome === 'exit') return;
+        if (outcome === 'leave') {
             window.walkThroughOpenedGate?.(doorSprite, walkToken);
             return;
         }
@@ -2023,6 +2028,14 @@ async function handleDoorInteraction(doorSprite) {
         const hintSource = gateHintSource(props, gateGroup);
         const requires = props.requires || gateGroup?.requires || null;
         if (playerHoldsRfidCredentialFor(requires)) {
+            // Whether the gate was open, asked before anything is sent: an open one walks him through
+            const wasOpen = !!gateGroup?.open;
+            // His badge has already been accepted here and the gate lets him by: walk, with no second
+            // request or toast
+            if (outcome === 'pass' && gateGroup?.cloneAccepted) {
+                window.walkThroughOpenedGate?.(doorSprite, walkToken);
+                return;
+            }
             const connectedRoom = props.connectedRoom;
             let serverResponse;
             try {
@@ -2061,9 +2074,13 @@ async function handleDoorInteraction(doorSprite) {
             // Open the gate for the player and hold it; the gate shuts and relocks later.
             // The door release sounds from playerOpen (door-gates.js), once, for an RFID door
             if (window.doorGates?.playerOpen?.(connectedRoom)) {
+                if (gateGroup) gateGroup.cloneAccepted = true;
                 window.gameAlert?.('Access granted: cloned staff badge accepted.', 'success', 'Door', 3000);
-                // He has the badge and the gate is held open for him: walk him through
-                window.walkThroughOpenedGate?.(doorSprite, walkToken);
+                // A gate that was shut: he stays, and a tap on it open walks him through. One already open
+                // walks him through now, unless an in-reach tap has already taken him inside
+                if (wasOpen && window.currentPlayerRoom !== gateGroup.securedRoom) {
+                    window.walkThroughOpenedGate?.(doorSprite, walkToken);
+                }
             }
             return;
         }
@@ -2276,11 +2293,11 @@ window.unlockDoor = unlockDoor;
 // Function to open a door. opts.byNpc (openDoorForNpc): an NPC walking through. The far
 // room is not loaded (the walk has loaded it, or the NPC fades at the doorway), and the
 // event is door_opened_by_npc, never door_opened, which mappings read as a player action.
-// opts.byWorkaround (npc-workarounds openProppedDoor): an NPC's prop opens it, so no walk-through.
+// opts.byWorkaround (npc-workarounds openProppedDoor): an NPC's prop opens it, not the player.
 function openDoor(doorSprite, opts = {}) {
     const props = doorSprite.doorProperties;
     const byNpc = opts?.byNpc || null;
-    const byPlayer = !byNpc && !opts?.byWorkaround;   // only his own tap's open walks him on through
+    const byPlayer = !byNpc && !opts?.byWorkaround;   // only his own open carries a tap past the door on through
     console.log(`Opening door: ${props.roomId} -> ${props.connectedRoom}${byNpc ? ` (by NPC ${byNpc})` : ''}`);
     
     // Wait for game scene to be ready before proceeding
@@ -2295,7 +2312,7 @@ function openDoor(doorSprite, opts = {}) {
             console.warn(`openDoor ignored on gate sprite ${props.roomId} -> ${props.connectedRoom}; use window.doorGates.playerOpen`);
             return;
         }
-        // Opening for him: the far room may take a while (a slow server, a big room), so the walk waits for it
+        // Opening for him: the far room may take a while (a slow server, a big room), so a tap past it waits for it
         if (byPlayer) window.doorWalkOpening?.(doorSprite);
         // The far room cannot be built without its map (loadRoom gives up): load it before anything about the
         // door changes, so a failure leaves it shut and the next tap tries again
@@ -2459,7 +2476,7 @@ function openDoor(doorSprite, opts = {}) {
                     ...(doorSprite.proppedOpening ? { restored: true } : {})
                 });
             }
-            // His own tap opened it and the far room exists: walk him on through (a no-op for any other open)
+            // His own tap past it opened it and the far room exists: walk him on through (a no-op for any other open)
             if (byPlayer) window.doorWalkOpened?.(doorSprite);
         };
         

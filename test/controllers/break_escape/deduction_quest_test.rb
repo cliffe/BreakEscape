@@ -284,15 +284,32 @@ module BreakEscape
       assert game.quest_evidence_met?('held', step['id']), 'a plain game holds the phone under the step id'
     end
 
-    # eh_lodge's two feed_fact steps name plain facts, not deduction cells: the cell exclusion would never tick them.
-    test 'eh_lodge feed_fact step ids are not deduction cell ids' do
+    # A feed_fact step naming a deduction cell never ticks (quest_feed_fact?: cells are earned as cells). So a
+    # mission's feed_fact steps must name plain facts.
+    test 'a feed_fact step naming a deduction cell never ticks, served and read or not' do
+      game = feed_step_game
+      cell = game.deduction_cell_ids.first
+      assert cell, 'the case has cells'
+      game.define_singleton_method(:served_feed_fact_ids) { [cell, 'pq_feed_x'] }
+      [cell, 'pq_feed_x'].each { |f| game.player_state['globalVariables']["se_intel_#{f}"] = true }
+      assert game.send(:feed_fact_read?, cell), 'the cell post really was served and read'
+      assert_not game.deduction_quest_step_ticked?('kind' => 'feed_fact', 'id' => "se_intel_#{cell}")
+      assert_not game.deduction_quest_step_ticked?('kind' => 'feed_fact', 'id' => cell)
+      assert game.deduction_quest_step_ticked?('kind' => 'feed_fact', 'id' => 'se_intel_pq_feed_x')
+    end
+
+    # eh_lodge has no feed_fact step now. Its steps of every other kind but 'cell' read their own records, so none may
+    # name a cell id, and a feed_fact step added later may not either.
+    test 'eh_lodge quest step ids other than cell steps are not deduction cell ids' do
       sc = JSON.parse(ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
-      ids = sc.dig('social', 'deduction', 'quests').values.flat_map { |q| q['steps'] }
-               .select { |st| st['kind'] == 'feed_fact' }.map { |st| st['id'].delete_prefix('se_intel_') }
-      assert_equal 2, ids.size
+      steps = sc.dig('social', 'deduction', 'quests').values.flat_map { |q| q['steps'].to_a }
+      ids = steps.flat_map { |st| [st, st['or']] }.grep(Hash).reject { |ev| ev['kind'] == 'cell' }
+                 .map { |ev| ev['id'].to_s.delete_prefix('se_intel_') }
+      assert ids.any?, 'the lodge quests have steps'
       game = Game.new(scenario_data: sc, player_state: {})
       assert game.deduction_case?
-      assert_empty ids & game.deduction_cell_ids
+      assert game.deduction_cell_ids.any?, 'the lodge case has cells'
+      assert((ids & game.deduction_cell_ids).empty?, 'a quest step names a cell id')
     end
 
     # Through the real routes: the serve is server state (feedRevealed), the read arrives as the client's

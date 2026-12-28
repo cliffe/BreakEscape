@@ -2,7 +2,7 @@
  "influence": true,
  "steps": [
   {
-   "note": "steward: a push won at -35 grants its clue at -35 (the claim goes out before Cold), then charges -10 and goes Cold (PUSH-COLD)"
+   "note": "steward: a push won at -35 opens the questions at -35 (the claim goes out before Cold), then charges -10 and goes Cold (PUSH-COLD)"
   },
   {
    "set": {
@@ -23,7 +23,7 @@
   },
   {
    "factWith": {
-    "lodge_oduya_o": {
+    "lodge_ask_ded_l_hargreaves": {
      "ded_l_steward_influence": -35,
      "lodge_gwen_push_due": true
     }
