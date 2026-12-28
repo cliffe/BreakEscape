@@ -1102,14 +1102,22 @@ v_objs = {
       ],
       "objects": [
         <%= v_lantern.call('lantern_landing_2_w', 'back along the Landing', 1.1, 3.05).to_json %>,
-        <%= v_lantern.call('lantern_landing_2_e', 'to the Back Stairs', 8.15, 3.05).to_json %>
+        <%= v_lantern.call('lantern_landing_2_e', 'to the Back Stairs', 8.15, 3.05).to_json %>,
+        <%# The way to the back stairs is the east door: a hotel direction sign on the back wall at that end, clear of the north door. %>
+        { "type": "notes", "id": "sign_to_back_stairs", "name": "Back stairs, through the end door", "takeable": false, "sprite": "directory_sign1",
+          "position": { "x": 7.3, "y": 1.0 }, "wallMounted": true,
+          "observations": "A hotel sign: the back stairs are through the door at this end of the landing." }
       ]
     },
     "landing_3": {
       "type": "room_lw_hall", "door_sign": "Back Stairs", "lighting": <%= v_lit_doors.call('lantern_landing_3_w') %>,
       "connections": { "west": "landing_2", "north": "promenade", "south": "room_18" },
       "objects": [
-        <%= v_lantern.call('lantern_landing_3_w', 'to the Landing', 1.1, 3.05).to_json %>
+        <%= v_lantern.call('lantern_landing_3_w', 'to the Landing', 1.1, 3.05).to_json %>,
+        <%# The north door (top left) is the back stairs: a fire exit sign just right of it, its arrow pointing at the door, in view from the west door. %>
+        { "type": "notes", "id": "sign_back_stairs", "name": "Back stairs", "takeable": false, "sprite": "exit_sign1",
+          "position": { "x": 2.5, "y": 1.0 }, "wallMounted": true,
+          "observations": "Fire exit. The back stairs, down to the promenade." }
       ]
     },
     "room_12": {
