@@ -187,24 +187,33 @@ const signinIssues = (sc, ...more) => {
     return list;
 };
 
+// Where a test points desk_pc away from the jotter, the jotter is a password written down that the
+// PC does not name: require that one suggestion and return what else was said.
+function besidesJotter(list) {
+    const said = list.filter(l => l.startsWith('💡'));
+    assert.equal(said.length, 1, list.join('\n'));
+    assert.ok(said[0].includes("object 'jotter'") && said[0].includes("'desk_pc'"), said[0]);
+    return list.filter(l => l !== said[0]);
+}
+
 test('CP1: codeFoundIn on a sign-in PC is allowed when the note states an admitted account\'s password', { skip }, () => {
     assert.deepEqual(signinIssues(signin()), []);
-    assert.deepEqual(signinIssues(signin({ codeFoundIn: ['reset_slip'] })), [], 'the desk-issued password counts');
+    assert.deepEqual(besidesJotter(signinIssues(signin({ codeFoundIn: ['reset_slip'] }))), [], 'the desk-issued password counts');
     const open = signin();
     delete open.rooms.office.objects[0].access;
     assert.deepEqual(signinIssues(open), [], 'no access list admits every account');
 });
 
 test('CP1: a sign-in note that states no admitted account\'s password is an error', { skip }, () => {
-    assertError(signinIssues(signin({ codeFoundIn: ['other_slip'] })), 'password of an account this sign-in admits');
+    assertError(besidesJotter(signinIssues(signin({ codeFoundIn: ['other_slip'] }))), 'password of an account this sign-in admits');
     const other = signin();
     other.rooms.office.objects[1].text = 'Kit: Kit-Other-11';
     assertError(signinIssues(other), 'password of an account this sign-in admits');
 });
 
 test('CP1: a sign-in PC keeps the other codeFoundIn errors', { skip }, () => {
-    assertError(signinIssues(signin({ codeFoundIn: [] })), 'non-empty list');
-    assertError(signinIssues(signin({ codeFoundIn: ['nowhere'] })), "names 'nowhere'");
+    assertError(besidesJotter(signinIssues(signin({ codeFoundIn: [] }))), 'non-empty list');
+    assertError(besidesJotter(signinIssues(signin({ codeFoundIn: ['nowhere'] }))), "names 'nowhere'");
     assertError(signinIssues(signin({ access: { people: ['nobody'] } })), 'no account it admits has a password');
     const held = signin();
     held.rooms.office.npcs[0].itemsHeld = [held.rooms.office.objects.shift()];
@@ -235,16 +244,64 @@ test('CP2: a sign-in note holding another admitted password inside a longer word
 test('CP2: an unnamed note repeating a sign-in note line warns', { skip }, () => {
     const sc = signin({ codeFoundIn: ['reset_slip'] });
     sc.rooms.office.objects.push(note('scrap', `New one: ${ISSUED_PW}`));
-    assertWarning(signinIssues(sc), "'scrap' repeats a line of 'reset_slip'");
+    assertWarning(besidesJotter(signinIssues(sc)), "'scrap' repeats a line of 'reset_slip'");
 });
 
 test('CP2: a sign-in note kept inside the PC it opens warns', { skip }, () => {
     const sc = signin({ codeFoundIn: ['inside'], contents: [note('inside', `Sign-in: ${SIGNIN_PW}`)] });
-    assertWarning(signinIssues(sc), 'behind the lock');
+    assertWarning(besidesJotter(signinIssues(sc)), 'behind the lock');
 });
 
 test('CP2: a sign-in card read in place with the password outside its text warns', { skip }, () => {
     const sc = signin();
     Object.assign(sc.rooms.office.objects[1], { text: 'A jotter.', postitNote: SIGNIN_PW });
     assertWarning(signinIssues(sc), 'read in place');
+});
+
+// A password written on something fixed that the sign-in PC does not name: a SUGGESTION, ids only.
+const gap = extra => {
+    const sc = signin(extra);
+    delete sc.rooms.office.objects[0].codeFoundIn;
+    return sc;
+};
+const assertGap = (list, source, pc = "sign-in PC 'desk_pc'") => {
+    assertOne(list, '💡 SUGGESTION: found codes:', 'Is this meant to be listed');
+    assert.ok(list[0].includes(`${source} states a password that ${pc} accepts`), list[0]);
+};
+
+test('a fixed note stating an admitted password that the PC does not name is suggested', { skip }, () => {
+    assertGap(signinIssues(gap()), "object 'jotter'");
+    assert.deepEqual(besidesJotter(signinIssues(signin({ codeFoundIn: ['reset_slip'] }))), []); // names another note
+    const sticky = gap();
+    sticky.rooms.office.objects[1] = { id: 'screen', type: 'pc', postitNote: `r.hale / ${SIGNIN_PW}` };
+    assertGap(signinIssues(sticky), "object 'screen'");
+    const nameless = gap();
+    delete nameless.rooms.office.objects[1].id;
+    assertGap(signinIssues(nameless), 'an object with no id in room office');
+});
+
+test('no suggestion once codeFoundIn names the note', { skip }, () => {
+    assert.deepEqual(signinIssues(signin()), []);
+});
+
+test('no suggestion for a note that is carried, given, picked up or inside that PC', { skip }, () => {
+    const moved = move => {
+        const sc = gap();
+        const [jotter] = sc.rooms.office.objects.splice(1, 1);
+        move(sc, jotter);
+        return signinIssues(sc);
+    };
+    assert.deepEqual(moved((sc, j) => { sc.startItemsInInventory = [j]; }), []);
+    assert.deepEqual(moved((sc, j) => { sc.rooms.office.npcs[0].itemsHeld = [j]; }), []);
+    assert.deepEqual(moved((sc, j) => sc.rooms.office.objects.push({ ...j, takeable: true })), []);
+    assert.deepEqual(moved((sc, j) => { sc.rooms.office.objects[0].contents = [j]; }), []);
+});
+
+test('no suggestion for a password that is only part of a longer word, or a PC that refuses the account', { skip }, () => {
+    for (const text of [`x${SIGNIN_PW}`, `${SIGNIN_PW}9`, `${SIGNIN_PW}-old`, `old-${SIGNIN_PW}`]) {
+        const sc = gap();
+        sc.rooms.office.objects[1].text = text;
+        assert.deepEqual(signinIssues(sc), [], 'part of a longer word');
+    }
+    assert.deepEqual(signinIssues(gap({ access: { people: ['kit'] } })), []);
 });

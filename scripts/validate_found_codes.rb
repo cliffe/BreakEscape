@@ -9,6 +9,10 @@
 # (app/models/break_escape/found_wifi_keys.rb): rooms' objects and their contents, what people
 # hold, and start items; text, observations, postitNote and their *Variants copies.
 # Messages never quote a code.
+#
+# One SUGGESTION too: a fixed readable object states the password of an account a sign-in PC admits
+# and that PC's codeFoundIn does not name it. Whether the player is meant to work the password out
+# is not in the data, so it is worded as a question. It prints ids only.
 require 'json'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/credential_model'
@@ -177,7 +181,7 @@ def check_found_codes(json_data)
     warn.call("'#{other}' repeats a line of '#{source}' that states a code, and no codeFoundIn names it: " \
               "a note with that line will not list the code, only taking or holding '#{source}' will.")
   end
-  issues
+  issues.concat(found_code_unlisted_signins(json_data, objects))
 end
 
 # The passwords a sign-in PC's note may state: authored and desk-issued, of every account the PC
@@ -202,6 +206,53 @@ def found_code_buried_passwords(text, passwords)
     rest.gsub!(/(\A|\s)(\p{P}*)#{Regexp.escape(pw)}(?=\p{P}*(?:\s|\z))/, '\1\2 ')
   end
   unstated.select { |pw| text.include?(pw) }
+end
+
+# Something the player reads where it lies: a note or file, or a sticky note shown on an object.
+# Returns the fields a codeFoundIn source would be read from, or nil.
+def found_code_fixed_fields(obj)
+  return nil if obj['takeable'] == true
+  return %w[text] if found_code_in_view?(obj)
+  return FOUND_CODE_TEXT_FIELDS if obj['readable'] == true
+
+  note = obj['postitNote']
+  %w[postitNote] if note.is_a?(String) && !note.strip.empty? && obj['showPostit'] != false
+end
+
+# Whether `text` states `password` as its own word: after the start, whitespace or a separator, and
+# before the end, whitespace or a separator, with any punctuation between.
+def found_code_states_word?(text, password)
+  text.match?(%r{(?:\A|[\s:=/|])\p{P}*#{Regexp.escape(password)}(?=\p{P}*(?:\s|\z)|[=/|])})
+end
+
+def found_code_label(entry, noun)
+  id = entry[:obj]['id']
+  return "#{noun} '#{id}'" if id.is_a?(String) && !id.empty?
+
+  "#{noun == 'object' ? 'an object' : "a #{noun}"} with no id in room #{entry[:room]}"
+end
+
+# Sign-in PCs with a password written somewhere fixed that their codeFoundIn does not name. Left
+# out: what the player starts with, is given or picks up, and what is inside that same PC.
+def found_code_unlisted_signins(json_data, objects)
+  fixed = objects.reject { |e| e[:carried] || e[:held] }
+  readable = fixed.filter_map do |e|
+    fields = found_code_fixed_fields(e[:obj])
+    [e, found_code_texts(e[:obj], fields)] if fields
+  end
+  fixed.select { |e| BreakEscape::AccessIdentities.login_pc?(e[:obj]) }.flat_map do |pc|
+    passwords = found_code_login_passwords(json_data, pc[:obj])
+    named = Array(pc[:obj]['codeFoundIn'])
+    readable.filter_map do |source, text|
+      next if named.include?(source[:obj]['id']) || source[:containers].any? { |c| c.equal?(pc[:obj]) }
+      next unless passwords.any? { |pw| found_code_states_word?(text, pw) }
+
+      "💡 SUGGESTION: found codes: #{found_code_label(source, 'object')} states a password that " \
+        "#{found_code_label(pc, 'sign-in PC')} accepts, and no codeFoundIn there names it. Is this meant to " \
+        'be listed under Captured passwords? If so, add its id to codeFoundIn on that PC (the line must say ' \
+        'more than the password itself). Leave it if the player is meant to work the password out.'
+    end
+  end.uniq
 end
 
 # codeFoundIn on a sign-in PC: a list of object ids, each stating an admitted account's password.
