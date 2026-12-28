@@ -1,0 +1,142 @@
+require 'test_helper'
+require_relative '../../support/deduction_case_scenario'
+
+# A container lists a handed-over relic again and the server lets it be taken (left until after the release: once that
+# is refused, change the `again` step). This pins that the second copy is worth nothing.
+module BreakEscape
+  class LodgeRelicRetakeTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    PATH = Engine.root.join('scenarios/eh_lodge/scenario.json.erb')
+
+    setup do
+      @player = break_escape_demo_users(:test_user)
+      PlayerPreference.find_or_create_by!(player: @player) do |pref|
+        pref.selected_sprite = 'female_hacker_hood_v2'
+        pref.in_game_name    = 'TestAgent'
+      end
+    end
+
+    # [room id, holding object or nil, the item] for an item id
+    def locate(data, item_id)
+      walk = lambda do |list, room, holder|
+        Array(list).each do |o|
+          next unless o.is_a?(Hash)
+          return [room, holder, o] if o['id'] == item_id
+
+          hit = walk.call(o['contents'], room, o)
+          return hit if hit
+        end
+        nil
+      end
+      data['rooms'].each { |id, r| (hit = walk.call(r['objects'], id, nil)) && (return hit) }
+      nil
+    end
+
+    def ids_in(list, out = [])
+      Array(list).each { |o| (out << o['id'] if o['id']; ids_in(o['contents'], out)) if o.is_a?(Hash) }
+      out
+    end
+
+    def game_for(seed)
+      game = Game.new(scenario_data: JSON.parse(ScenarioBinding.render(File.read(PATH))))
+      assert game.deal_topic_clues!(seed: seed)
+      data = game.scenario_data
+      suspects = data.dig('social', 'deduction', 'quests').keys
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: data,
+                                   state: { 'encounteredNPCs' => suspects, 'unlockedRooms' => data['rooms'].keys,
+                                            'unlockedObjects' => data['rooms'].values.flat_map { |r| ids_in(r['objects']) } })
+    end
+
+    def json_post(path, params)
+      post path, params: params, as: :json
+      [response.status, response.parsed_body]
+    end
+
+    def take(game, item)
+      json_post(inventory_game_url(game), { action_type: 'add', item: { type: item['type'], id: item['id'], name: item['name'] } })
+    end
+
+    def diff_keys(a, b, path = '')
+      return [] if a == b
+      return (a.keys | b.keys).flat_map { |k| diff_keys(a[k], b[k], "#{path}/#{k}") } if a.is_a?(Hash) && b.is_a?(Hash)
+
+      [path]
+    end
+
+    # Everybody has asked and `who` has been handed their relic. With `again`, the relic is then taken a second time.
+    def handed_in(seed, who, again:)
+      game = game_for(seed)
+      suspects = game.send(:deduction_suspects)
+      suspects.each do |s|
+        game.player_state['currentRoom'] = game.scenario_data['rooms'].find { |_, r| Array(r['npcs']).any? { |n| n['id'] == s } }.first
+        game.save!
+        _, ans = json_post(deduction_quest_ask_game_url(game), { suspect: s })
+        assert ans['asked'], ans['reason']
+        game.reload
+      end
+      room, holder, item = locate(game.scenario_data, game.relic_wanted_items(who).first)
+      assert holder, 'the relic starts in a container'
+      game.player_state['currentRoom'] = room
+      game.save!
+      assert take(game, item).last['success']
+      status, body = json_post(deduction_quest_game_url(game), { suspect: who })
+      assert_equal 200, status, body['error']
+      # The hand-in answers with a remove_item effect and the browser sends the removal
+      json_post(inventory_game_url(game), { action_type: 'remove', item: { type: item['type'], id: item['id'], name: item['name'] } })
+      assert_not_includes held(game), item['id']
+      if again
+        assert take(game, item).last['success'], 'today the server lets it be taken again'
+        assert_includes held(game), item['id']
+      end
+      [game, suspects, item]
+    end
+
+    # Paths that differ, without the clock times two separate games always have
+    def timeless(paths)
+      paths.reject { |path| path == '/opsLogClockAt' || path.match?(%r{(/|_)(at|time|timestamp)\z}i) }
+    end
+
+    def held(game)
+      Array(game.reload.player_state['inventory']).map { |i| i['id'] }
+    end
+
+    def without_bag(game)
+      game.reload.player_state.except('inventory')
+    end
+
+    def ending(game)
+      game.reload
+      game.player_state['globalVariables'].merge!('pq_seal' => true, 'pq_last_bell' => true)
+      game.save!
+      status, = json_post(deduction_go_below_game_url(game), {})
+      assert_equal 200, status
+      assert game.reload.player_state.dig('deduction', 'finale').is_a?(Hash)
+      without_bag(game)
+    end
+
+    test 'a relic taken a second time is worth nothing: no second hand-in, nobody else takes it, same tide and ending' do
+      roles = []
+      [1].each do |seed| # one deal holds both kinds of member
+        game_for(seed).send(:deduction_suspects).each do |who|
+          game, suspects, = handed_in(seed, who, again: true)
+          roles << game.send(:deduction_guilty?, who)
+          before = without_bag(game).deep_dup
+
+          status, body = json_post(deduction_quest_game_url(game), { suspect: who })
+          assert_equal 200, status
+          assert_equal before, without_bag(game), 'a second hand-in to the same member changes nothing'
+          (suspects - [who]).each do |other|
+            status, body = json_post(deduction_quest_game_url(game), { suspect: other })
+            assert_equal [422, 'item not held'], [status, body['error']]
+          end
+          assert_equal before, without_bag(game), 'nobody else takes it'
+
+          plain, = handed_in(seed, who, again: false)
+          assert_empty timeless(diff_keys(ending(plain), ending(game))), 'the ending is the same with and without the second copy'
+        end
+      end
+      assert_equal [false, true], roles.uniq.sort_by(&:to_s), 'both kinds of member were tried'
+    end
+  end
+end
