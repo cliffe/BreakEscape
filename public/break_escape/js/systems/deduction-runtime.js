@@ -1550,7 +1550,12 @@ export function installDeductionRuntime({
      * They go back into openAccusations so the member's KO, or the player's, settles them as in the same session; one whose
      * KO already stands settles at once (a settle too early answers too_soon and is retried).
      */
+    let fightingSeeded = false;
+    /** searchBody: this member's body still has its search to come, including just after a reload (combat-input.js). */
+    const bodyPending = (s) => !!bodySearch && (openAccusations.has(s)
+        || (!fightingSeeded && kase.finale !== true && Array.isArray(kase.fighting) && kase.fighting.includes(s)));
     function seedFightingAccusations() {
+        fightingSeeded = true;
         if (!installed || kase.finale === true || !Array.isArray(kase.fighting)) return;
         for (const s of kase.fighting) {
             if (typeof s !== 'string' || !suspects.includes(s) || openAccusations.has(s)) continue;
@@ -2689,6 +2694,7 @@ export function installDeductionRuntime({
 
     const runtime = {
         openRite,
+        bodyPending,
         whenRiteMayOpen,
         reportIn,
         refreshQuestSteps,

@@ -97,7 +97,7 @@ const HELPERS = ['findObjectsAtPosition',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
     'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'actOnTappedNpc', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
     'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach',
-    'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget',
+    'downedUnderTap', 'bodyWalkStoppedShort', 'watchBodyWalks', 'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget',
     'openWaysNow', 'pastOpenWay', 'openWayTapNow', 'doorFitsTarget',
     'seatRoomObjects', 'seatRoomStations', 'seatRoomSeats', 'ownerPost', 'otherNeedsPosts', 'useObjectInReachOrWalk'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
@@ -136,10 +136,12 @@ const body = [
     'let overlapRetry = { stand: null, used: false };',
     stmtSource('const pendingOverlapWalk = createPendingTapUse({'),
     stmtSource('const pendingHandoverWalk = createPendingTapUse({'),
+    stmtSource('const pendingBodyLine = createPendingTapUse({'),
     'let punchReplan = { used: false, stepAt: 0, sawMove: false };',
     stmtSource('const pendingPunchReach = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
-    'return { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow: () => doorTapOnward, useTargetPastDoor, useBlockingTarget };'
+    src.match(/^ *window\.__clearPendingTapUse = .*$/m)[0],   // what the keys call (player.js)
+    'return { handler, watchBodyWalks, pendingBodyLine, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow: () => doorTapOnward, useTargetPastDoor, useBlockingTarget };'
 ].join('\n\n');
 // playerIsMoving is a live binding in game.js (imported from player.js); a destructured stub
 // would freeze it at false, so the cut text reads it from deps each time
@@ -190,6 +192,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         pcInUseBy: (o) => inUse[o.id] || null,
         showPcInUse: (o) => log.push(`inuse:${o.id}`),
         gameAlert: (m) => log.push(`alert:${m}`),
+        sayOutCold: (s) => log.push(`outcold:${s.npcId}`),
         MinigameFramework: { currentMinigame: null },
         pathfindingManager: null
     };
@@ -228,10 +231,10 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         cameras: { main: { scrollX: 0, scrollY: 0, ...camera } },
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
-    const { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow, useTargetPastDoor, useBlockingTarget } = factory.call(scene, deps);
+    const { handler, watchBodyWalks, pendingBodyLine, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow, useTargetPastDoor, useBlockingTarget } = factory.call(scene, deps);
     const tap = (x, y, pointer = {}) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {}, ...pointer });
     // cam: the scene camera, so a test can scroll it between taps (it follows the walking player)
-    return { onwardNow, useTargetPastDoor, useBlockingTarget, ovr,tap, log, state, cam: scene.cameras.main, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
+    return { watchBodyWalks, onwardNow, useTargetPastDoor, useBlockingTarget, ovr,tap, log, state, cam: scene.cameras.main, pendingBodyLine, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
@@ -4462,4 +4465,177 @@ test('handler m01 chair: a walk on open floor may roll a swivel chair (roll: tru
     w.state.moving = false;
     w.tap(215, 70);                                // the far chair: a walk to a thing
     assert.ok(!w.state.moveOpts?.roll, 'a walk to something to use stands the rider up');
+});
+
+// ── a knocked-out person with nothing else to offer: "Out cold." (combat-input.js sayOutCold) ──
+const outCold = (log) => log.filter(l => l.startsWith('outcold:'));
+const downedWorld = (px, extra = {}) => world({ player: { x: px, y: 100 }, npcs: [npc('ravi', 200, 100)], ko: ['ravi'], ...extra });
+test('handler out cold: a tap on a body in reach says it once, and the walk still happens', () => {
+    const w = downedWorld(185);
+    w.tap(200, 100);
+    assert.deepEqual(outCold(w.log), ['outcold:ravi']);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.equal(w.pendingBodyLine.get(), null, 'nothing left to say on arrival');
+});
+test('handler out cold: a tap on a far body walks there and says it on arrival', () => {
+    const w = downedWorld(20);
+    w.tap(200, 100);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.deepEqual(outCold(w.log), []);
+    w.deps.player.x = 185; w.state.moving = false;
+    w.pendingBodyLine.update(Date.now());
+    w.pendingBodyLine.update(Date.now());
+    assert.deepEqual(outCold(w.log), ['outcold:ravi']);
+});
+test('handler out cold: a later tap elsewhere drops the line owed', () => {
+    const w = downedWorld(20);
+    w.tap(200, 100);
+    w.tap(400, 300);
+    assert.equal(w.pendingBodyLine.get(), null);
+});
+test('handler out cold: a tap beside the body, or on a standing person, says nothing', () => {
+    const beside = downedWorld(185);
+    beside.tap(400, 300);
+    const standing = downedWorld(185, { ko: [] });
+    standing.tap(200, 100);
+    assert.deepEqual([...outCold(beside.log), ...outCold(standing.log)], []);
+});
+test('handler out cold: a drop on the body takes the tap, with no line', () => {
+    const w = downedWorld(185, { objects: [sprite('charger', 192, 92, 16, 16)] });
+    w.tap(200, 100);
+    assert.deepEqual(w.log, ['use:charger']);
+});
+
+// ── the far tap on a knocked-out person's body, away from their search spot ──
+function farBody({ px = 20 } = {}) {
+    const body = npc('ravi', 200, 100, { depth: 50 });                                         // figure: x 190-210, y 82-122
+    const spot = sprite('search_ravi', 172, 70, 32, 32, { originX: 0.5, originY: 0.5, depth: 4900,
+        data: { type: 'body_search', suspect: 'ravi' }, roomId: 'r1' });
+    const w = world({ player: { x: px, y: 100 }, objects: [spot], npcs: [body], ko: ['ravi'] });
+    w.win.bodySearch = { bodyOf: (o) => (o === spot ? body : null), has: (s) => s === 'ravi', spot: (s) => (s === 'ravi' ? spot : null) };
+    return w;
+}
+const arriveAt = (w, x, y) => {
+    w.deps.player.x = x; w.deps.player.y = y; w.state.moving = false;
+    const t = Date.now();
+    for (const at of [t, t + 100, t + 5000]) { w.pendingTapUse.update(at); w.pendingBodyLine.update(at); }
+};
+const said = (log) => log.filter(l => !l.startsWith('walk:'));
+
+test('far body 1+3: the tap walks over and searches on arrival, once, with no other line', () => {
+    const w = farBody();
+    w.tap(194, 118);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.deepEqual(said(w.log), []);
+    arriveAt(w, 172, 90);
+    assert.deepEqual(said(w.log), ['use:search_ravi']);
+});
+test('far body 2: dropped by a tap elsewhere, or a chat or minigame opening on the way', () => {
+    const elsewhere = farBody();
+    elsewhere.tap(194, 118);
+    elsewhere.tap(400, 300);
+    arriveAt(elsewhere, 172, 90);
+    const chat = farBody();
+    chat.tap(194, 118);
+    chat.win.MinigameFramework.currentMinigame = {};
+    arriveAt(chat, 172, 90);
+    assert.deepEqual([...said(elsewhere.log), ...said(chat.log)], []);
+});
+// player.js's real keydown handler over a bare document, wired to this world's window
+const playerSrc = readFileSync(join(js, 'core/player.js'), 'utf8');
+function keyboardFor(w) {
+    const cut = (re) => playerSrc.match(re)[0];
+    let onKeyDown = null;
+    const doc = { addEventListener: (type, fn) => { if (type === 'keydown') onKeyDown = fn; } };
+    new Function('openModalCount', 'window', 'document', `
+        let keyboardPaused = false; let isKeyboardMoving = false;
+        const keyboardInput = {};
+        ${cut(/function clearKeyboardMovement\(\) \{[\s\S]*?\n\}/)}
+        ${cut(/const FOCUSABLE_CONTROL = [^\n]*\n[\s\S]*?\nfunction keysBelongToUi\(event\) \{[\s\S]*?\n\}/)}
+        ${cut(/function setupKeyboardInput\(\) \{[\s\S]*?\n\}/)}
+        setupKeyboardInput();`)(() => 0, Object.assign(w.win, { addEventListener() {} }), doc);
+    return (key) => onKeyDown({ key, target: null, preventDefault() {} });
+}
+test('far body 2: pressing E on the way drops the search, and the line', () => {
+    const search = farBody();
+    search.tap(194, 118);
+    keyboardFor(search)('e');
+    arriveAt(search, 172, 90);
+    const line = downedWorld(20);
+    line.tap(200, 100);
+    keyboardFor(line)('e');
+    arriveAt(line, 185, 100);
+    assert.deepEqual([...said(search.log), ...said(line.log)], []);
+});
+// Two knocked-out people, both unsearched, both spots in reach from where the walk ends
+function twoBodies() {
+    const ravi = npc('ravi', 200, 100, { depth: 50 });                                         // figure: x 190-210, y 82-122
+    const ann = npc('ann', 240, 100, { depth: 50 });                                           // figure: x 230-250
+    const spotFor = (s, x) => sprite(`search_${s}`, x, 70, 32, 32, { originX: 0.5, originY: 0.5, depth: 4900,
+        data: { type: 'body_search', suspect: s } });
+    const spots = { ravi: spotFor('ravi', 172), ann: spotFor('ann', 212) };
+    const w = world({ player: { x: 20, y: 100 }, objects: Object.values(spots), npcs: [ravi, ann], ko: ['ravi', 'ann'] });
+    w.win.bodySearch = { bodyOf: (o) => ({ search_ravi: ravi, search_ann: ann })[o.id] || null, has: (s) => !!spots[s], spot: (s) => spots[s] || null };
+    return w;
+}
+test('far body 2: only the tapped body is searched, whichever it is', () => {
+    for (const [id, x] of [['ravi', 194], ['ann', 246]]) {
+        const w = twoBodies();
+        w.tap(x, 118);
+        arriveAt(w, 192, 72);
+        assert.deepEqual(said(w.log), [`use:search_${id}`]);
+    }
+});
+const bus = () => {
+    const on = {};
+    return { on: (name, fn) => { (on[name] ||= []).push(fn); }, emit: (name, data) => (on[name] || []).forEach(f => f(data)) };
+};
+// Tap a far body (unsearched, then searched), let `event` happen on the way, then arrive
+function midWalk(name, data) {
+    return [[farBody(), 194, 118, 172, 90], [downedWorld(20), 200, 100, 185, 100]].flatMap(([w, tx, ty, px, py]) => {
+        const events = bus();
+        w.watchBodyWalks(events);
+        w.tap(tx, ty);
+        events.emit(name, data);
+        arriveAt(w, px, py);
+        return said(w.log);
+    });
+}
+test('far body 2: a fight starting on the way drops the search and the line', () => {
+    assert.deepEqual(midWalk('npc_hostile_state_changed', { npcId: 'guard', isHostile: true }), []);
+    assert.deepEqual(midWalk('npc_hostile_state_changed', { npcId: 'guard', isHostile: false }), ['use:search_ravi', 'outcold:ravi'], 'calming down is no fight');
+});
+test('far body 2: a fight starting leaves a walk to anything else alone', () => {
+    const w = world({ player: { x: 20, y: 100 }, objects: [sprite('charger', 192, 92, 16, 16)] });
+    const events = bus();
+    w.watchBodyWalks(events);
+    w.tap(200, 100);
+    events.emit('npc_hostile_state_changed', { npcId: 'guard', isHostile: true });
+    arriveAt(w, 185, 100);
+    assert.deepEqual(said(w.log), ['use:charger']);
+});
+test('far body 2: the game listens for those events', () => {
+    assert.match(src, /^    watchBodyWalks\(window\.eventDispatcher\);$/m);
+});
+test('far body 2: leaving the body\'s room on the way drops the search and the line', () => {
+    assert.deepEqual(midWalk('room_exited', { roomId: 'r1' }), []);
+    assert.deepEqual(midWalk('room_exited', { roomId: 'r0' }), ['use:search_ravi', 'outcold:ravi'], 'walking in from the next room keeps it');
+});
+test('far body 4: a walk that stops short of the search says so', () => {
+    const w = farBody();
+    w.tap(194, 118);
+    arriveAt(w, 60, 100);
+    assert.deepEqual(said(w.log), ["alert:Can't reach it from here."]);
+});
+test('far body 4: a walk that stops short of a searched body says so', () => {
+    const w = downedWorld(20);
+    w.tap(200, 100);
+    arriveAt(w, 60, 100);
+    assert.deepEqual(said(w.log), ["alert:Can't reach ravi from here."]);
+});
+test('far body 3: a searched body says Out cold. once on arrival', () => {
+    const w = downedWorld(20);
+    w.tap(200, 100);
+    arriveAt(w, 185, 100);
+    assert.deepEqual(said(w.log), ['outcold:ravi']);
 });
