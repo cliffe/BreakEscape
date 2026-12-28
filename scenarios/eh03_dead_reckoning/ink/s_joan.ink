@@ -111,7 +111,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     {
     - pq_joan_handed:
         Joan Kettering: Good, that's the chapel bell, ta.
-        Joan Kettering: Have this. I found it in a drawer down here, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
@@ -126,7 +126,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     {
     - pq_joan_handed:
         Joan Kettering: The village map, ta very much.
-        Joan Kettering: Have this. I found it in a drawer down here, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
@@ -141,7 +141,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     {
     - pq_joan_handed:
         Joan Kettering: Good, that's the diving helmet, ta.
-        Joan Kettering: Have this. I found it in a drawer down here, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
@@ -156,7 +156,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     {
     - pq_joan_handed:
         Joan Kettering: The seabed pot, ta very much.
-        Joan Kettering: Have this. I found it in a drawer down here, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
@@ -171,7 +171,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     {
     - pq_joan_handed:
         Joan Kettering: Good, that's the concertina, ta.
-        Joan Kettering: Have this. I found it in a drawer down here, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
@@ -186,7 +186,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     {
     - pq_joan_handed:
         Joan Kettering: The ship in a bottle, ta very much.
-        Joan Kettering: Have this. I found it in a drawer down here, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
@@ -201,7 +201,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     {
     - pq_joan_handed:
         Joan Kettering: Good, that's the lighthouse lamp, ta.
-        Joan Kettering: Have this. I found it in a drawer down here, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
@@ -216,7 +216,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     {
     - pq_joan_handed:
         Joan Kettering: The old chart, ta very much.
-        Joan Kettering: Have this. I found it in a drawer down here, and I've no use for it. #give_item:keylogger:gift_logger_joan
+        Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
         { pq_joan_revealed:
             -> errand_done
         }
@@ -303,7 +303,7 @@ Joan Kettering: I've kept this engine running for twenty years, and that's the t
 
 // Her speech once she is put down as one of them (LORE_LINES_EH03 4.2).
 === caught_speech ===
-Joan Kettering: Lock me in, then. The engine's set, and nobody on that bridge can change it.->->
+Joan Kettering: Go on, then. My engine's set for the spot, and it doesn't need me any more.->->
 
 // For the foredeck at a loss, only if the player helped her (C4 places her). W1 first, W2 on a later talk.
 === won_speech ===

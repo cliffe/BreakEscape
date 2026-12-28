@@ -108,7 +108,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 === errand_hint ===
 ~ hx_errand_n += 1
 { hx_errand_n:
-- 1: Everyone has a reason to be up tonight. Each has something you can break into: a phone, a laptop, a toolbox, a cash tin, a bag.
+- 1: Don't go on anyone's word. Each of them has something you can break into: a phone, a laptop, a toolbox, a cash tin, a bag.
 - else: Check what you've found on someone before you hand anything over. If you're still not sure, keep it.
 }
 -> hub
@@ -116,8 +116,8 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 === calls_hint ===
 ~ hx_calls_n += 1
 { hx_calls_n:
-- 1: Hearsay proves nothing. Count only what you've found yourself, and check it against the three ways to tell in your casebook.
-- else: When what you've found fits one of the three ways, punch them. Leave the rest alone.
+- 1: What people tell you proves nothing, even about themselves. Count only what you've found, then check it against the casebook's three rules.
+- else: Punch only when one rule is met in full: the gold, the bells, or three signs. Leave the rest alone.
 }
 -> hub
 
@@ -143,7 +143,7 @@ Through the mess, out of the east door and across the open deck to the foredeck.
 - "best": Handler: You stopped every cultist aboard, and nobody innocent paid for it.
 - "middle": Handler: Not a clean night. One or two of your five calls were wrong or never made.
 - "full": Handler: Three or four of your five calls were wrong or never made. The ship will pay for it.
-- "fed": Handler: Not one of your calls went right. The ship is theirs now. Get to the lifeboat.
+- "fed": Handler: All five of your calls were wrong or never made. The ship is theirs now. Get to the lifeboat.
 - else: Handler: You're on deck. Stay where I can reach you.
 }
 -> debrief_warning

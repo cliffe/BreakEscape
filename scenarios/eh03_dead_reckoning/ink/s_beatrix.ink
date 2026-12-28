@@ -343,7 +343,7 @@ Beatrix Lund: I only wanted a quiet crossing. I hope you're pleased with yoursel
 
 // Her speech once she is put down as one of them (LORE_LINES_EH03 4.5).
 === caught_speech ===
-Beatrix Lund: Too late, dear. They already know exactly where we are.
+Beatrix Lund: It doesn't matter now, dear. They already know exactly where we are.
 Beatrix Lund: I won't see it come up now. The others will, and that's enough.
 ->->
 

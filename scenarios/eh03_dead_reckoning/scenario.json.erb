@@ -161,7 +161,7 @@ v_roles = [
 v_gifts = {
   'dev' => [{ 'type' => 'key', 'id' => 'gift_cabinet_key', 'opens_lock' => 'cabinet_key', 'name' => 'Spare key-cabinet key', 'takeable' => true,
               'keyPins' => v_cabinet_pins, 'observations' => "Dev's spare key on a tag: CAPTAIN'S KEY CABINET." }],
-  'joan' => [v_logger.merge('id' => 'gift_logger_joan', 'observations' => 'A keylogger Joan pulled off the engine PC keyboard. It records what is typed.')],
+  'joan' => [v_logger.merge('id' => 'gift_logger_joan', 'observations' => 'A keylogger that came aboard in a box of engine spares. It records what is typed.')],
   'conor' => [v_prints.merge('id' => 'gift_prints'), v_logger.merge('id' => 'gift_logger_conor')],
   'luis' => [{ 'type' => 'keycard', 'id' => 'gift_steward_card', 'name' => "Cook's pass card", 'card_id' => v_steward_card, 'takeable' => true,
                'observations' => "Luis's pass card. It opens the engine room." }],
@@ -441,7 +441,7 @@ v_credit = {
     'helped_innocent' => 'Dev Raman got his keepsake, and the crew trusted his star sights.',
     'standing' => 'Dev Raman was a cultist, and nobody caught him. He kept laying the course to the spot.',
     'untouched' => 'Dev Raman was never one of them. He stood his watches and trusted the stars over the screens.',
-    'errand_open' => 'Dev Raman was never one of them. He never got the keepsake he was after.'
+    'errand_open' => 'Dev Raman was never one of them. He asked you for a keepsake, and stood his last watch without it.'
   },
   'joan' => {
     'beaten' => "Joan Kettering was locked out of engine control. The crew put the engine back on the bridge's orders.",
@@ -450,34 +450,34 @@ v_credit = {
     'helped_innocent' => 'Joan Kettering got her keepsake, and kept the old engine software running herself, off the books.',
     'standing' => 'Joan Kettering was a cultist, and she was never found out. She kept the engine at full speed for the spot.',
     'untouched' => 'Joan Kettering was never one of them. She kept the engine turning, as she has for twenty years.',
-    'errand_open' => 'Joan Kettering was never one of them. She never got the keepsake she was after.'
+    'errand_open' => 'Joan Kettering was never one of them. She asked you for a keepsake, and went back to her engine without it.'
   },
   'conor' => {
     'beaten' => 'Conor Devlin was locked in the radio room, and his network was cut off from the autopilot.',
     'wronged' => 'Conor Devlin lost his job over something he never did. He left the ship at the next port.',
     'handed_cultist' => 'Conor Devlin got his keepsake, and the autopilot kept taking orders from his network.',
-    'helped_innocent' => 'You found Conor Devlin the keepsake he had been after.',
+    'helped_innocent' => "Conor Devlin was never one of them. You found him the keepsake he'd been after.",
     'standing' => 'Conor Devlin was a cultist, and nobody stopped him. The autopilot kept taking orders from his network.',
     'untouched' => 'Conor Devlin was never one of them. He kept the radios and the Wi-Fi going all night.',
-    'errand_open' => 'Conor Devlin was never one of them. He never got the keepsake he was after.'
+    'errand_open' => 'Conor Devlin was never one of them. He asked you for a keepsake, and went back to his radios without it.'
   },
   'luis' => {
     'beaten' => 'Luis Ferreira was one of them. He spent the rest of the trip locked in the galley store.',
     'wronged' => 'Luis Ferreira was blamed for something he never did. The crew ate tinned soup for the rest of the trip.',
-    'handed_cultist' => 'Luis Ferreira got his keepsake, and kept a door open every night for what came up from the sea.',
-    'helped_innocent' => 'Luis Ferreira got the keepsake he asked for, thanks to you.',
+    'handed_cultist' => 'Luis Ferreira got his keepsake and kept a door open every night for what came up from the sea.',
+    'helped_innocent' => 'Luis Ferreira was never one of them. You found him the keepsake he asked for.',
     'standing' => 'Luis Ferreira was a cultist, and he got away with it. He kept a door open every night for what came up from the sea.',
     'untouched' => 'Luis Ferreira was never one of them. He baked bread every morning and made soup when the sea got up.',
-    'errand_open' => 'Luis Ferreira was never one of them. He never got the keepsake he was after.'
+    'errand_open' => 'Luis Ferreira was never one of them. He asked you for a keepsake, and went back to his galley without it.'
   },
   'beatrix' => {
     'beaten' => 'Beatrix Lund was kept in her cabin, and her messages ashore stopped.',
     'wronged' => 'Beatrix Lund was kept in her cabin for something she never did. She went home at the next port.',
     'handed_cultist' => "Beatrix Lund got her keepsake and kept passing the ship's position ashore after every watch.",
-    'helped_innocent' => "You tracked down Beatrix Lund's keepsake and took it to her.",
+    'helped_innocent' => 'Beatrix Lund was never one of them. You tracked down her keepsake and took it to her.',
     'standing' => "Beatrix Lund was a cultist, and nobody found her out. She kept passing the ship's position ashore after every watch.",
     'untouched' => 'Beatrix Lund was never one of them. She had her night at sea and went home happy.',
-    'errand_open' => 'Beatrix Lund was never one of them. She never got the keepsake she was after.'
+    'errand_open' => 'Beatrix Lund was never one of them. She asked you for a keepsake, and went home without it.'
   }
 }
 
@@ -1128,7 +1128,7 @@ end
 v_sprite = { 'dev' => 'dev_raman', 'joan' => 'joan_kettering', 'conor' => 'conor_devlin', 'luis' => 'luis_ferreira', 'beatrix' => 'beatrix_lund' }
 v_b_gone = %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === true" }
 v_fore = [1, 2].map do |n|
-  cond = "globalVars.ship_grade !== ''" + (n == 2 ? " && globalVars.ship_grade !== 'best'" : '')
+  cond = "globalVars.ship_grade !== '' && globalVars.ship_grade !== 'best'" # best: nothing came up
   patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
                                      'waypoints' => [{ 'x' => 11.5, 'y' => 10.5, 'dwellTime' => 1500 }, { 'x' => 11.5, 'y' => 5.5, 'dwellTime' => 6000 }] } } : {}
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
@@ -1157,7 +1157,7 @@ v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_i
           .merge('itemsHeld' => v_gifts['beatrix'])
 v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 12.0, 4.4, v_b_gone[0])
 # One row per way Beatrix can be away from the bow (mapping conditions take && only).
-v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call(c) }
+v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call("#{c} && globalVars.ship_grade !== 'best'") }
 v_fore << v_cap
 %>
       "npcs": <%= JSON.pretty_generate(v_fore) %>,
@@ -1184,7 +1184,7 @@ v_fore << v_cap
         "closingCard": {
           "lines": [
             { "text": "Morning at sea. The ship is back on her course, and the foredeck is empty.", "condition": "globalVars.ship_grade === 'best'" },
-            { "text": "Morning at sea. The ship is still afloat. Two things came up over the bow in the night, and they are still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
+            { "text": "Morning at sea. The ship is still afloat. Something came up over the bow in the night, and it is still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
             { "text": "Morning at sea. The ship is still afloat, and nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
             { "text": "Morning at sea. The ship has stopped over the spot. No bottom found.", "condition": "globalVars.ship_grade === 'fed'" },
             { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %>" },
