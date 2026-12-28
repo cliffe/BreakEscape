@@ -652,6 +652,66 @@ v_tc = {
     }
   }
 }
+# Clue objects (AX1/AX2, topicClues.objectTexts): ordinary things that show one dealt cell when looked at, so every
+# guest can be proved without the door log or their one break-in. Never inSight, so the hidden clue may land on a
+# belongings one. The owner is in the object's name and place, never in a text (TO6). One form per object (TO5).
+v_ot_x = {
+  'location' => {
+    'diary' => { 'key_tide' => 'down on the slipway', 'loc_below' => 'down in the cellar', 'loc_high' => 'up on the roof',
+                 'loc_hall' => 'in the lounge with everyone', 'loc_quarters' => 'in my room with the door shut' },
+    'print' => { 'key_tide' => 'on the slipway', 'loc_below' => 'in the cellar', 'loc_high' => 'on the roof',
+                 'loc_hall' => 'in the lounge', 'loc_quarters' => 'in his own room' },
+    'round' => { 'key_tide' => 'on the slipway', 'loc_below' => 'in the cellar', 'loc_high' => 'on the roof',
+                 'loc_hall' => 'in the lounge', 'loc_quarters' => 'in her own room' },
+    'sample' => { 'key_tide' => 'at the slipway', 'loc_below' => 'in the cellar', 'loc_high' => 'on the roof',
+                  'loc_hall' => 'in the lounge', 'loc_quarters' => 'at my own sink' }
+  },
+  'interests' => { 'key_bells' => 'drowned-bell tales', 'key_towns' => 'drowned villages', 'int_diving' => 'wreck diving',
+                   'int_songs' => 'the Homecoming verses', 'int_finds' => 'pots off the seabed', 'int_bottles' => 'ships in bottles',
+                   'int_lighthouses' => 'lighthouse models', 'int_charts' => 'old sea charts' },
+  'belongings' => { 'key_pendant' => 'a pale-gold pendant', 'key_medal' => 'a lifeboat medal', 'key_tattoo' => 'a wave tattoo on one wrist',
+                    'bel_coin' => 'an old wreck coin', 'bel_badge' => "a museum volunteer's pass", 'bel_compass' => 'a brass pocket compass',
+                    'bel_spyglass' => 'a folding spyglass', 'bel_souwester' => "a yellow sou'wester", 'bel_whistle' => "a bosun's whistle on a cord" }
+}
+# id => [guest, cell, where (container id, or room id for a thing of its own), name, look text, words before the look,
+#        form of the text, phrase set, casebook place]
+v_clue_objs = {
+  'ot_samira_notebook' => ['samira', 'location_0', 'lost_property', "Samira's tour notebook", "Samira's tour notebook, handed in at the desk.",
+                           'A tour notebook, mostly coach times.', 'Monday night, last entry: %s.', 'diary', "Samira's notebook, in lost property"],
+  'ot_rhys_print' => ['rhys', 'location_0', 'lounge_bookcase', "Rhys's print", "A photo print with Rhys's stamp on the back.",
+                      'A photo print, dated Monday night.', 'His last print on Monday night was taken %s.', 'print', "Rhys's print, in the glass bookcase"],
+  'ot_grace_bottle' => ['grace', 'location_0', 'water_crates', "Grace's sample bottle", "A sample bottle with Grace's lab label on it.",
+                        'A small sample bottle with a label.', 'Labelled in pen: sampled %s, Monday night.', 'sample', "Grace's sample bottle, in the water crates"],
+  'ot_colin_log' => ['colin', 'location_0', 'gear_cupboard', "Colin's fishing log", "Colin's fishing log, his name inside the cover.",
+                     'A fishing log, mostly tides and weights.', 'Fishing log, Monday night: %s.', 'diary', "Colin's fishing log, in the gear cupboard"],
+  'ot_lorna_round' => ['lorna', 'location_0', 'hk_trolley', 'Night round sheet: Lorna', "The housekeeper's night round sheet, with a line for Lorna.",
+                       'A sheet of times and initials.', 'Night round, Monday: the manager was %s.', 'round', "The housekeeper's night round sheet"],
+  'ot_samira_parcel' => ['samira', 'interests_1', 'filing_tray', 'Parcel slip for Samira', "A parcel slip with Samira's name on it, waiting to be filed.",
+                         'A parcel slip from the post office.', 'A parcel slip. Inside: a book on %s.', nil, "Samira's parcel slip, in the office filing tray"],
+  'ot_rhys_magazine' => ['rhys', 'interests_1', 'lost_property', 'Magazine addressed to Rhys', "A hobby magazine with Rhys's address label.",
+                         'A hobby magazine, a page folded down.', 'A hobby magazine, folded open at a page on %s.', nil, "Rhys's magazine, in lost property"],
+  'ot_grace_book' => ['grace', 'interests_1', 'lounge_bookcase', 'Library book on loan to Grace', "A library book. The loan slip has Grace's name on it.",
+                      'A library book with a loan slip.', 'A library book on %s, due back next week.', nil, "Grace's library book, in the glass bookcase"],
+  'ot_colin_newsletter' => ['colin', 'interests_1', 'filing_tray', 'Club newsletter for Colin', 'A club newsletter posted to Colin, care of the hotel.',
+                            'A club newsletter, a few pages.', 'A club newsletter for people into %s.', nil, "Colin's newsletter, in the office filing tray"],
+  'ot_lorna_newsletter' => ['lorna', 'interests_1', 'filing_tray', 'Newsletter for Lorna', 'A society newsletter addressed to Lorna at the hotel.',
+                            'A society newsletter, a few pages.', 'A society newsletter on %s, for the manager.', nil, "Lorna's newsletter, in the office filing tray"],
+  'ot_samira_snap' => ['samira', 'belongings_1', 'desk_samira', "Samira's holiday snap", 'A holiday snap of Samira, in her desk drawer.',
+                       'A holiday snap, a bit creased.', 'A recent snapshot shows the owner with %s.', nil, "Samira's holiday snap, in room 15"],
+  'ot_rhys_case' => ['rhys', 'belongings_1', 'room_16', "Rhys's open suitcase", "Rhys's suitcase, open on the floor.",
+                     'An open suitcase. A snapshot is tucked in the lid.', 'Tucked in the lid, a snapshot of the owner with %s.', nil, "Rhys's suitcase, in room 16"],
+  'ot_grace_snap' => ['grace', 'belongings_1', 'desk_grace', "Grace's photo", 'A photo of Grace, in her desk drawer.',
+                      'A photo, a bit creased.', 'A recent snapshot shows the owner with %s.', nil, "Grace's photo, in room 17"],
+  'ot_colin_case' => ['colin', 'belongings_1', 'room_18', "Colin's open suitcase", "Colin's suitcase, open on the floor.",
+                      'An open suitcase. A snapshot is tucked in the lid.', 'Tucked in the lid, a snapshot of the owner with %s.', nil, "Colin's suitcase, in room 18"],
+  'ot_lorna_bag' => ['lorna', 'belongings_1', 'staff_room', "Lorna's work bag", "Lorna's work bag, hung up in the staff room.",
+                     'A work bag. A snapshot is tucked in the flap.', 'Tucked in the flap, a snapshot of the owner with %s.', nil, "Lorna's work bag, in the staff room"]
+}
+v_tc['objectTexts'] = v_clue_objs.to_h do |id, (g, cell, _where, _name, _obs, _authored, form, set, place)|
+  topic = cell.split('_').first
+  phrases = set ? v_ot_x[topic][set] : v_ot_x[topic]
+  [id, { 'cell' => "tc_v_#{g}_#{cell}", 'field' => 'text', 'place' => place, 'texts' => phrases.transform_values { |p| format(form, p) } }]
+end
 
 v_case = {
   'people' => v_g.map { |g| { 'id' => "v_#{g}", 'name' => v_full[g], 'role' => v_role[g] } },
@@ -1006,6 +1066,23 @@ v_objs = {
     v_small_key.call('tackle_key', 'Little padlock key', v_tackle_pins, 'A tiny key on a fishing swivel, the sort that fits a tackle box.', 6.6, 3)
   ]
 }
+# The clue objects (v_clue_objs): a note inside an open container, or a thing of its own in the room (art the mission
+# already loads). The objectTexts write the dealt text into `text` at the deal.
+v_trolley_notes = []
+v_own_spot = { 'room_16' => ['suitcase4', 4.6, 3.2], 'room_18' => ['suitcase4', 4.6, 3.2], 'staff_room' => ['eh_satchel_closed', 2.6, 2.6] }
+v_clue_objs.each do |id, (_g, _cell, where, name, obs, authored)|
+  note = { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true,
+           'noticeStyle' => 'paper', 'text' => authored, 'observations' => obs }
+  if where == 'hk_trolley' # written inline on landing_1
+    v_trolley_notes << note
+  elsif v_own_spot.key?(where)
+    sprite, x, y = v_own_spot[where]
+    v_objs[where] << v_at.call(note.merge('sprite' => sprite), x, y)
+  else
+    holder = v_objs.values.flatten.find { |o| o['id'] == where } or raise "no container #{where}"
+    holder['contents'] << note
+  end
+end
 %>
   "rooms": {
     "lobby": {
@@ -1161,7 +1238,8 @@ v_objs = {
           "observations": "The housekeeper's trolley. The drawer is not locked.",
           "contents": [
             { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
-              "text": "Rooms to do today: 12, 15, 16, 17, 18." }
+              "text": "Rooms to do today: 12, 15, 16, 17, 18." }<% v_trolley_notes.each do |n| %>,
+            <%= n.to_json %><% end %>
           ] },
         <%# Laptop slice: the open hotel Wi-Fi, on the back wall between the notice board and the right-hand door. %>
         { "type": "pc", "id": "hotel_ap", "name": "Hotel Wi-Fi box", "sprite": "lw_guest_ap", "position": { "x": 7.0, "y": 1.0 }, "wallMounted": true,
