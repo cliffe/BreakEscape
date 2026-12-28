@@ -690,6 +690,21 @@ v_case = {
 
 <%# ===== D2: objects, locks, keys and evidence (ROUGH_EH04 s5, s6, s8). ===== %>
 <%
+# The Door's lighting marks (METER_PLAN_eh04_V3 s4). Outdoor base #f2f8f4 / #8496aa: red and blue drop, green stays.
+# ajar R x0.86 B x0.90; opening x0.78 / x0.84 plus mist; gaping x0.70 / x0.78 plus thicker mist. First match wins.
+v_door_mist = ->(a) { { 'color' => '#9ad8a0', 'alpha' => a } }
+v_door_green = [
+  { 'condition' => 'globalVars.s_door_gaping', 'ambient' => '#a9f8be', 'darkAmbient' => '#5c9685', 'fog' => v_door_mist.call(0.16) },
+  { 'condition' => 'globalVars.s_door_opening', 'ambient' => '#bdf8cd', 'darkAmbient' => '#67968f', 'fog' => v_door_mist.call(0.12) },
+  { 'condition' => 'globalVars.s_door_ajar', 'ambient' => '#d0f8dc', 'darkAmbient' => '#729699' }
+].to_json
+# Captain's cabin from opening: base ambient #aec2ba x0.80 each channel = #8b9b95; one panel flickers.
+v_cabin_fail = { 'panels' => true, 'ambient' => '#8b9b95',
+                 'flicker' => { 'dips' => 3, 'dipMs' => [250, 400], 'gapMs' => [2500, 5000], 'depth' => 0.8 } }
+v_cabin_lamp = [
+  { 'condition' => 'globalVars.s_door_gaping' }.merge(v_cabin_fail),
+  { 'condition' => 'globalVars.s_door_opening' }.merge(v_cabin_fail)
+].to_json
 v_at = ->(h, x, y) { h.merge('position' => { 'x' => x, 'y' => y }) }
 v_box = lambda do |type, id, name, sprite, x, y, obs, contents, lock = {}|
   v_at.call({ 'type' => type, 'id' => id, 'name' => name, 'takeable' => false, 'sprite' => sprite,
@@ -1172,7 +1187,9 @@ end
     },
     "captain_cabin": {
       "type": "room_eh04g_captain_cabin", "door_sign": "Captain", "doorStyle": "eh_ship",
-      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 3.62, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 6.38, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 3.62, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 6.38, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]},
+<%# The Door (B3): from opening the cabin's lamp fails. Panels on so one can flicker; ambient x0.80 offsets the pools. %>
+        "variants": <%= v_cabin_lamp %>},
       "connections": { "west": "bridge" },
       "npcs": [
         { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 5 },
@@ -1254,7 +1271,8 @@ end
     },
     "open_deck": {
       "type": "room_eh04g_open_deck", "door_sign": "Open Deck", "doorStyle": "eh_ship",
-      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
+<%# The Door (B3): green light outside at each mark, mist from opening. Same in all four outdoor rooms; strongest first. %>
+      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
       "outdoor": { "openSides": ["south"] },
       "connections": { "east": "bridge", "west": "basin", "north": "run_deck" },
       "doors": [
@@ -1273,7 +1291,7 @@ end
     },
     "basin": {
       "type": "room_eh04g_basin", "door_sign": "Basin", "doorStyle": "eh_gap_basin",
-      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
+      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
       "outdoor": { "openSides": ["west"] },
       "connections": { "east": "open_deck", "north": "door_steps", "south": "square" },
       "npcs": [],
@@ -1287,7 +1305,7 @@ end
     },
     "square": {
       "type": "room_eh04j_square", "door_sign": "Square", "doorStyle": "eh_gap_j",
-      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
+      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
       "outdoor": { "openSides": ["west", "south"] },
       "connections": { "north": "basin", "east": "lab_hut" },
       "npcs": [],
@@ -1304,7 +1322,7 @@ end
     },
     "door_steps": {
       "type": "room_eh04g_door_steps", "door_sign": "Door Steps", "doorStyle": "eh_gap",
-      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
+      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
       "outdoor": { "openSides": ["north", "west"] },
       "connections": { "south": "basin" },
       "npcs": [
@@ -1484,10 +1502,10 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         "actions": [ { "type": "set_global", "key": "s_door_opening", "value": true } ] },
       { "id": "gaping", "at": 80, "label": "Gaping", "icon": "alarm", "toast": "The whole city shook.",
         "actions": [ { "type": "set_global", "key": "s_door_gaping", "value": true } ] },
-<%# Must sit at max (DB22), trigger "tide": the rite screen opens with no X; GO BELOW stamps the finale as the %>
+<%# Must sit at max (DB22). No trigger: open_rite defaults to the tide (the schema has no trigger key), so the rite screen opens with no X; GO BELOW stamps the finale as the %>
 <%# muster alarm and GO BELOW would. Dips and the tremor are delayed handler mappings (B4), not threshold actions. %>
       { "id": "rite", "at": 100, "label": "Open", "icon": "door", "toast": "The Door is open. Muster now.",
-        "actions": [ { "type": "set_global", "key": "s_door_full", "value": true }, { "type": "open_rite", "trigger": "tide" } ] }
+        "actions": [ { "type": "set_global", "key": "s_door_full", "value": true }, { "type": "open_rite" } ] }
     ]
   },
 
