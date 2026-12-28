@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Captured passwords button",
+  "description": "One office proving the Captured passwords button: a PIN safe with codeFoundIn on a desk card, a password cabinet with codeFoundIn on a takeable slip and an unnamed note repeating the code, a keyed Wi-Fi network with the key on a card, and a sign-in PC with one captured account and one crackable account.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "captured_passwords",
+  "test_objective": "Prove that the four password screens list only passwords the player holds, fill nothing without a pick, submit nothing on a pick, show AVAILABLE only with hints on, and never list a code from a source the mission does not name."
+}

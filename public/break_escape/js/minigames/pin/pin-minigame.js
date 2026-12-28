@@ -140,6 +140,9 @@ export class PinMinigame extends MinigameScene {
         this.attemptsLiveElement = null;
         this.infoLeakToggleElement = null;
         this.pinCrackerIconElement = null;
+        this.enterButtonElement = null;
+        this.captured = null;   // the Captured passwords button, where the mission has one
+        this.capturedAbort = null;
     }
         /** Test bridge state (see MinigameScene.getTestState). */
     getTestState() {
@@ -161,7 +164,9 @@ export class PinMinigame extends MinigameScene {
             // Dusting: whether the action is on offer, and the digits left lit (null: not dusted)
             dustAvailable: !!(this.hasFingerprintKit && this.dustable),
             dustDigits: this.dustSet ? [...this.dustSet].sort() : null,
-            greyedKeyDigits: this.greyedKeyDigits()
+            greyedKeyDigits: this.greyedKeyDigits(),
+            // No values in it; only where the pad has the button
+            ...(this.captured ? { capturedPasswords: this.captured.testState() } : {})
             // Drive this with clickText('1')..clickText('9') on the keypad,
             // exactly as a player taps it.
         };
@@ -256,6 +261,14 @@ export class PinMinigame extends MinigameScene {
         messageSlot.appendChild(this.messageLineElement);
         interfaceContainer.appendChild(messageSlot);
         this.messageSlotElement = messageSlot;
+
+        // The row for the Captured passwords button, held from the first draw so the keys don't move when it
+        // arrives. A mission where no PIN can be found gets no row at all.
+        if (window.gameScenario?.capturedPasswords?.pin === true) {
+            this.capturedRowElement = document.createElement('div');
+            this.capturedRowElement.className = 'pin-minigame-captured-row';
+            interfaceContainer.appendChild(this.capturedRowElement);
+        }
         
         // The Dust action (fingerprint kit): sits between the message line and the keys it greys
         if (this.dustable) {
@@ -345,6 +358,7 @@ export class PinMinigame extends MinigameScene {
         enterButton.textContent = 'ENTER';
         enterButton.addEventListener('click', () => this.handleEnter());
         this.keypadElement.appendChild(enterButton);
+        this.enterButtonElement = enterButton;
         
         interfaceContainer.appendChild(this.keypadElement);
         
@@ -423,11 +437,56 @@ export class PinMinigame extends MinigameScene {
         
         // Add keyboard support
         this.setupKeyboardSupport();
+
+        if (this.capturedRowElement) this.capturedReady = this.mountCaptured(this.capturedRowElement);
+    }
+
+    /** Loaded only where the mission has the button. */
+    async mountCaptured(row) {
+        this.capturedAbort = new AbortController();
+        const { signal } = this.capturedAbort;
+        try {
+            const { mountCapturedPasswordsButton } = await import('../../ui/captured-passwords.js');
+            this.captured = mountCapturedPasswordsButton(row, {
+                screen: 'pin',
+                target: this.getTargetId(),
+                type: this.getTargetType(),
+                pinLength: this.pinLength,
+                // The list is laid over the pad's frame (the plate). The plate scrolls, so the list
+                // hangs in the shell round it
+                panelHost: this.container,
+                over: this.gameContainer,
+                keepClear: () => this.keypadElement,
+                onPick: (value) => this.enterCapturedCode(value),
+                submitControl: () => this.enterButtonElement,
+                signal
+            });
+            if (this.isLocked || this.checkPending) this.captured?.setDisabled(true);
+        } catch (e) {
+            console.warn('[pin] captured passwords unavailable', e?.name);
+        }
+    }
+
+    /** A picked code goes on the display. The player presses ENTER: nothing here sends it. */
+    enterCapturedCode(value) {
+        if (this.isLocked || this.checkPending) return false;
+        // A timed submit still waiting from typed digits must not send the picked code
+        clearTimeout(this.autoSubmitTimer);
+        this.uncheckedEntry = false;
+        this.showPinMessage('');
+        this.currentInput = value;
+        this.updateDisplay();
+        return true;
+    }
+
+    /** Esc closes the list first, not the pad. */
+    handleEscapeKey() {
+        return !!this.captured?.handleEscapeKey();
     }
     
     setupKeyboardSupport() {
         const keyHandler = (e) => {
-            if (!this.gameState.isActive || this.isLocked) return;
+            if (!this.gameState.isActive || this.isLocked || this.captured?.isOpen()) return;
             
             const key = e.key;
 
@@ -508,7 +567,7 @@ export class PinMinigame extends MinigameScene {
         
         // Auto-submit if PIN length is reached
         if (this.currentInput.length === this.pinLength) {
-            setTimeout(() => this.handleEnter({ auto: true }), 300);
+            this.autoSubmitTimer = setTimeout(() => this.handleEnter({ auto: true }), 300);
         }
     }
     
@@ -565,10 +624,12 @@ export class PinMinigame extends MinigameScene {
             return;
         }
         this.checkPending = true;
+        this.captured?.setDisabled(true);
         try {
             await this._checkCurrentInput();
         } finally {
             this.checkPending = false;
+            this.captured?.setDisabled(this.isLocked);   // stays off once opened or locked out
         }
     }
 
@@ -610,6 +671,7 @@ export class PinMinigame extends MinigameScene {
             this.currentInput = '';
             this.updateDisplay();
             this.isLocked = true;
+            this.captured?.setDisabled(true);
             this.gameResult = { success: false, cancelled: true, refused: reason, attempts: this.attemptCount };
             this.showPinMessage(this.lastAttemptRefusalLine || PIN_SCOPE_REFUSAL_TEXT[reason], 'wrong', 2000);
             return;
@@ -795,7 +857,7 @@ export class PinMinigame extends MinigameScene {
                 return false;
             }
 
-            console.log('Validating PIN with server:', { targetType, targetId, attempt: enteredPin });
+            console.log('Validating PIN with server:', { targetType, targetId });
 
             // Call server API for validation, through the shared object-unlock retry so a correct
             // code on a route-room object is not refused during the pre-promotion window (§3.6).
@@ -990,6 +1052,7 @@ export class PinMinigame extends MinigameScene {
     
     handleSuccess() {
         this.isLocked = true;
+        this.captured?.setDisabled(true);
         this.displayElement.classList.add('success');
         this.displayElement.textContent = this.currentInput;
 
@@ -1096,6 +1159,7 @@ export class PinMinigame extends MinigameScene {
         if (window.playUISound) window.playUISound('reject');
         if (this.attemptCount >= this.maxAttempts) {
             this.isLocked = true;
+            this.captured?.setDisabled(true);
             this.displayElement.classList.add('locked');
             this.displayElement.textContent = 'LOCKED';
 
@@ -1139,13 +1203,15 @@ export class PinMinigame extends MinigameScene {
     cleanup() {
         this._moreBelow?.destroy();
         this._moreBelow = null;
+        this.capturedAbort?.abort();   // destroys the button and its list, or stops it being made
+        this.captured = null;
         super.cleanup();
     }
 }
 
 // Export helper function to start the PIN minigame
 export function startPinMinigame(correctPin = '1234', options = {}) {
-    console.log('Starting PIN minigame with:', { correctPin, options });
+    console.log('Starting PIN minigame');
     
     // Check if framework is available
     if (!window.MinigameFramework) {
@@ -1193,7 +1259,6 @@ export function startPinMinigame(correctPin = '1234', options = {}) {
         }
     };
     
-    console.log('Starting PIN minigame with params:', params);
     window.MinigameFramework.startMinigame('pin', null, params);
 }
 

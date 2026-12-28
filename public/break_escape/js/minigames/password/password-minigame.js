@@ -20,8 +20,7 @@ import {
     remoteTypedLine, remoteHeadlessLine, remoteAccountsFailedLine, remoteBothFailedLine,
     notRespondingMessage, unreachableMessage, remoteOffMessage, remoteNotPermittedMessage, remoteLockedOutMessage,
     KEYRING_FAILED_TEXT, KEYBOARD_BOTH_FAILED_TEXT, FOUND_PASSWORD_LEAD_TEXT, CONNECT_WITH_TEXT, lockedSlabText,
-    kindRefusedMessage, kindRefusedShort, credentialRefusalLine, teachLine, chosenAccountLine, tokenExpiredMessage,
-    WIFI_TILES_HEADING, WIFI_TILES_GROUP_LABEL, wifiTileAriaLabel
+    kindRefusedMessage, kindRefusedShort, credentialRefusalLine, teachLine, chosenAccountLine, tokenExpiredMessage
 } from '../../utils/remote-host-text.js';
 // The portrait crop helpers live with the headshots (UX slice 2c R1 m8: the desktop bar
 // falls back the same way as a tile); exported here too for the tests and callers that
@@ -379,13 +378,14 @@ export function mergeRemoteTiles({ picker, headless = false, remoteScreen, tiles
         if (byUser.has(t.username)) continue;
         const tile = { username: t.username, displayName: t.displayName || t.username,
             portrait: t.portrait ?? null, avatar: t.avatar ?? null, kinds: [], capture: null, targetId: null,
-            credentials: [], found: [], keyPassword: null };
+            credentials: [], found: [] };
         out.push(tile); byUser.set(t.username, tile);
     }
     // Drop an unlisted captured account only where the PC enumerates its own accounts
     const dropUnlisted = picker === 'accounts' && !headless && !typed;
-    for (const c of caps) {
-        if (!c || typeof c.username !== 'string' || !c.username) continue;
+    for (const capture of caps) {
+        if (!capture || typeof capture.username !== 'string' || !capture.username) continue;
+        const { password, ...c } = capture;   // no tile holds a password
         const existing = byUser.get(c.username);
         if (existing) {
             if (!existing.kinds.includes('captured')) existing.kinds.push('captured');
@@ -396,7 +396,7 @@ export function mergeRemoteTiles({ picker, headless = false, remoteScreen, tiles
         if (dropUnlisted) continue;
         const tile = { username: c.username, displayName: c.label || c.username,
             portrait: null, avatar: null, kinds: ['captured'], capture: c, targetId: c.targetId ?? null,
-            credentials: [], found: [], keyPassword: null };
+            credentials: [], found: [] };
         out.push(tile); byUser.set(c.username, tile);
     }
     // Keyring K3a (8.1): the screen's usable keyring entries, by account username, one tile per
@@ -411,17 +411,13 @@ export function mergeRemoteTiles({ picker, headless = false, remoteScreen, tiles
             if (dropUnlisted) continue;
             tile = { username, displayName: e.account.displayName || username,
                 portrait: null, avatar: null, kinds: [], capture: null, targetId: e.account.npcId ?? null,
-                credentials: [], found: [], keyPassword: null };
+                credentials: [], found: [] };
             out.push(tile); byUser.set(username, tile);
         }
         if (!tile.kinds.includes(kind)) tile.kinds.push(kind);
         if (!tile.targetId && e.account.npcId) tile.targetId = e.account.npcId;
-        if (kind === 'cracked') {
-            // S7-1: the player's own work fills like any held password. No file line, no credential
-            // button. A captured value wins, whichever entry comes first.
-            if (typeof e.password === 'string' && e.password && !tile.keyPassword) tile.keyPassword = e.password;
-        } else if (kind === 'captured' || kind === 'reset') {
-            if (typeof e.password === 'string' && e.password) tile.keyPassword = e.password;
+        if (kind === 'cracked' || kind === 'captured' || kind === 'reset') {
+            // A password the player holds: the tag only. The Captured passwords button lists the value
         } else if (kind === 'in_file') {
             if (!tile.found.some(f => f.id === e.id)) tile.found.push({ id: e.id, label: String(e.label || e.foundIn || '') });
         } else if (!tile.credentials.some(c => c.id === e.id)) {
@@ -476,8 +472,8 @@ export function credentialButtonTitle(cred, { displayName } = {}) {
 /**
  * The remote sign-in screen's Captured sign-ins (slice 9.3a, 4.4): the player's captures
  * (`se_captures`, as captures.js readCaptures returns it) whose target is in `accounts` of
- * GET /capture_secrets ({ targetId: username }), oldest first. Each fills the username;
- * the password only when `secrets` ({ targetId: secret }) has it. A landing-page capture
+ * GET /capture_secrets ({ targetId: username }), oldest first. Each carries the username, and
+ * the password when `secrets` ({ targetId: secret }) has it; no tile or field is filled from it. A landing-page capture
  * that is no account is never in `accounts`, so it is never offered.
  */
 export function capturedSignIns(captures, accounts, secrets) {
@@ -624,9 +620,8 @@ export class PasswordMinigame extends MinigameScene {
             return {
                 ...super.getTestState(),
                 join: { apId: this.join.apId, message: this.joinMessage || null },
-                // The found-key tiles under the field: where each was found (never the key)
-                wifiTiles: [...(this.gameContainer?.querySelectorAll?.('.wifi-key-tile') || [])]
-                    .map(b => ({ id: b.dataset.keyId, where: b.dataset.where })),
+                // The Captured passwords button: its rows' ids and places, never a value
+                capturedPasswords: this.captured?.testState() ?? null,
                 hasPasswordField: !!document.getElementById('password-field'),
                 entryHint: 'type(0, "<key>", { submit: true })'
             };
@@ -638,7 +633,7 @@ export class PasswordMinigame extends MinigameScene {
                 signIn: {
                     pcId: this.signIn.pcId,
                     picker: this.signIn.picker,
-                    tiles: st.tiles.map(t => ({ username: t.username, displayName: t.displayName, kinds: Array.isArray(t.kinds) ? t.kinds : [], fillsPassword: !!t.password,
+                    tiles: st.tiles.map(t => ({ username: t.username, displayName: t.displayName, kinds: Array.isArray(t.kinds) ? t.kinds : [],
                         // Keyring K3a: the chosen line's ways in for this account
                         credentials: (t.credentials || []).map(c => ({ id: c.id, kind: c.kind, label: c.label, accepted: c.accepted, expired: c.expired === true })),
                         found: (t.found || []).map(f => f.label) })),
@@ -647,6 +642,8 @@ export class PasswordMinigame extends MinigameScene {
                     otherUser: st.other,
                     current: this.signIn.current ? { username: this.signIn.current.username, displayName: this.signIn.current.displayName } : null,
                     message: st.message || null,
+                    // The Captured passwords button: its rows' ids and places, never a value
+                    capturedPasswords: this.captured?.testState() ?? null,
                     // A remote screen: its foothold, the server picker/headless/screen it read, the
                     // captured sign-ins merged into the row, and the state line keyed off the host
                     ...(this.signIn.remote ? {
@@ -656,7 +653,7 @@ export class PasswordMinigame extends MinigameScene {
                         headless: !!this.signIn.headless,
                         remoteScreen: this.signIn.remoteScreen ?? null,
                         host: this.signInHost(),
-                        captured: (this.signIn.captured || []).map(c => ({ targetId: c.targetId, label: c.label, username: c.username, fillsPassword: !!c.password })),
+                        captured: (this.signIn.captured || []).map(c => ({ targetId: c.targetId, label: c.label, username: c.username })),
                         capturedLoading: !!this.signIn.capturedLoading,
                         stillChecking: !!this.signIn.stillChecking,
                         accountsFailed: !!this.signIn.accountsFailed,
@@ -674,6 +671,7 @@ export class PasswordMinigame extends MinigameScene {
             // A PC's screen has no counter (R2 M1): the count comes from the game data
             attemptsText: (this.attemptsDisplay?.innerText || '').trim() || (this.pcMonitor && !this.join ? String(this.gameData.attempts) : null),
             hasPasswordField: !!document.getElementById('password-field'),
+            capturedPasswords: this.captured?.testState() ?? null,
             // Type into field 0 then clickText('Submit'), or type(0, pw, {submit:true}).
             entryHint: 'type(0, "<password>", { submit: true })'
         };
@@ -711,7 +709,6 @@ export class PasswordMinigame extends MinigameScene {
             `;
             this.setupPasswordInterface();
             this.setupEventListeners();
-            this.loadWifiTiles();
             return;
         }
 
@@ -1000,6 +997,9 @@ export class PasswordMinigame extends MinigameScene {
         const observations = routeInfo ? '' : (imageData?.observations || '');
         // The PC's OS has one button look (R2 M1): the theme's thin skin (css/pc-monitor.css)
         const osBtn = inMonitor ? ' pc-os-btn' : '';
+        // The Captured passwords button's row, only where the mission can list something here,
+        // so a mission without the button draws exactly the markup it always did
+        const capturedScreen = this.capturedScreen();
         const keyboardToggle = this.gameData.showKeyboard ? `
                         <button type="button" class="keyboard-toggle-btn${inMonitor ? ' pc-os-btn pc-os-icon-btn' : ''}" id="keyboard-toggle">
                             <img class="icon-keyboard" src="/break_escape/assets/objects/keyboard1.png" alt="Toggle keyboard">
@@ -1034,7 +1034,8 @@ export class PasswordMinigame extends MinigameScene {
                                 <button type="button" class="toggle-password-btn${inMonitor ? ' pc-os-btn pc-os-icon-btn' : ''}" id="toggle-password">
                                     <img class="icon-small" src="/break_escape/assets/icons/${this.gameData.showPassword ? 'visible.png' : 'hidden.png'}" alt="Toggle password visibility">
                                 </button>${inMonitor ? keyboardToggle : ''}
-                            </div>
+                            </div>${capturedScreen ? `
+                            <div class="captured-pw-host"></div>` : ''}
                         </div>
 
                         <div class="hint-controls">
@@ -1162,6 +1163,8 @@ export class PasswordMinigame extends MinigameScene {
             }
         }
 
+        this.mountCapturedButton();
+
         // Focus the password field
         if (this.passwordField) {
             this.passwordField.focus();
@@ -1230,13 +1233,18 @@ export class PasswordMinigame extends MinigameScene {
         // Call parent start
         super.start();
         const left = this.lockKey ? passwordLockStatus(this.lockKey).lockedLeftSeconds : 0;
-        if (left > 0) this.showScreenMessage(passwordLockedMessage(left));
+        if (left > 0) {
+            this.showScreenMessage(passwordLockedMessage(left));
+            if (this.capturedScreen()) this.holdCapturedForLockout(left);
+        }
 
         console.log("Password minigame started");
     }
     
     handleKeyPress(event) {
         if (!this.gameState.isActive) return;
+        // The Captured passwords list is open: Esc closes it, not the screen; other keys do nothing
+        if (this.capturedKeyHeld(event)) return;
         
         switch(event.key) {
             case 'Enter':
@@ -1295,7 +1303,7 @@ export class PasswordMinigame extends MinigameScene {
     }
     
     handleKeyboardClick(event) {
-        if (!this.gameState.isActive) return;
+        if (!this.gameState.isActive || this.captured?.isOpen()) return;
         
         const key = event.target;
         if (!key.classList.contains('key')) return;
@@ -1347,12 +1355,14 @@ export class PasswordMinigame extends MinigameScene {
         // the PIN minigame's checkPending).
         if (this.checkPending) return;
         this.checkPending = true;
+        this.holdCaptured('check', true);
         try {
             if (this.join) await this._submitJoinOnce();
             else if (this.signIn) await this._submitSignInOnce();
             else await this._submitPasswordOnce();
         } finally {
             this.checkPending = false;
+            this.holdCaptured('check', false);
         }
     }
 
@@ -1360,7 +1370,6 @@ export class PasswordMinigame extends MinigameScene {
         const gameId = window.breakEscapeConfig?.gameId;
         console.log('submitPassword called', {
             isActive: this.gameState.isActive,
-            correctPassword: this.correctPassword,
             hasApiClient: !!window.ApiClient,
             hasAPIClient: !!window.APIClient,
             gameId: gameId
@@ -1386,7 +1395,6 @@ export class PasswordMinigame extends MinigameScene {
         }
 
         const enteredPassword = this.passwordField.value.trim();
-        console.log('Entered password:', enteredPassword);
 
         if (!enteredPassword) {
             this.showScreenMessage('Please enter a password');
@@ -1432,6 +1440,7 @@ export class PasswordMinigame extends MinigameScene {
         const result = (links && typeof links.join === 'function') ? await links.join(this.join.apId, key) : { action: 'error' };
         if (result.action === 'joined' || result.action === 'already') {
             this.cleanup();
+            this.holdCaptured('done', true);
             if (window.playUISound) window.playUISound('confirm');
             this.showSuccess('Connected.', true, 900);
             this.gameResult = { success: true, join: result };
@@ -1446,70 +1455,187 @@ export class PasswordMinigame extends MinigameScene {
         }
     }
 
-    /**
-     * The Join screen's found keys (the BRIEF's fill-in): GET /capture_secrets `wifiKeys` through
-     * capture-rows.js (a dynamic import, so the harnesses that copy this file need nothing more),
-     * drawn as tiles under the field, labelled by where each key was found. A tap fills the field
-     * and moves focus to Submit; the player still joins. Every found key is offered, fitting or
-     * not, and none is marked. No keys (or no answer): no block. The keys stay in the tiles'
-     * handlers, never on the scene or in the markup.
-     */
-    async loadWifiTiles(deps = {}) {
-        let list = null;
-        try {
-            const { loadWifiKeys } = await import('../capture-log/capture-rows.js');
-            list = await loadWifiKeys(deps);
-        } catch (e) { return; }
-        if (!Array.isArray(list) || !list.length || !this.gameState?.isActive || this._ending) return;
-        this.showWifiTiles(list);
+    // ── Captured passwords button (ui/captured-passwords.js) ─────────────────
+
+    /** Which list this screen shows ('wifi' | 'signin' | 'password'), or null for no button. */
+    capturedScreen() {
+        if (window.gameScenario?.capturedPasswords?.text !== true) return null;
+        if (this.signIn) return 'signin';
+        if (this.join) return 'wifi';
+        // A PC that only answers Submit with a line (submitText) checks nothing, so lists nothing;
+        // nor does a lock the server can't name
+        if (this.gameData.submitText || !this.lockTarget().id) return null;
+        return 'password';
     }
 
-    /** Draw the found-key tiles (see loadWifiTiles); all text is set as textContent. */
-    showWifiTiles(list) {
-        const holder = this.gameContainer?.querySelector?.('.password-input-container');
-        if (!holder) return;
-        this.gameContainer.querySelector('#wifi-key-tiles')?.remove();
-        const box = document.createElement('div');
-        box.className = 'wifi-key-tiles';
-        box.id = 'wifi-key-tiles';
-        box.setAttribute('role', 'group');
-        box.setAttribute('aria-label', WIFI_TILES_GROUP_LABEL);
-        const heading = document.createElement('div');
-        heading.className = 'wifi-key-tiles-heading';
-        heading.textContent = WIFI_TILES_HEADING;
-        heading.setAttribute('aria-hidden', 'true');
-        box.appendChild(heading);
-        const row = document.createElement('div');
-        row.className = 'wifi-key-tiles-row';
-        const used = new Map();
-        for (const w of list) {
-            if (!w || typeof w.secret !== 'string' || !w.secret || typeof w.where !== 'string' || !w.where) continue;
-            // Two keys found in one place read "Desk note" and "Desk note (2)"
-            const n = (used.get(w.where) || 0) + 1;
-            used.set(w.where, n);
-            const label = n > 1 ? `${w.where} (${n})` : w.where;
-            const tile = document.createElement('button');
-            tile.type = 'button';
-            tile.className = 'wifi-key-tile';
-            tile.dataset.keyId = String(w.id || '');
-            tile.dataset.where = label;
-            tile.textContent = label;
-            tile.title = wifiTileAriaLabel(label);
-            tile.setAttribute('aria-label', wifiTileAriaLabel(label));
-            const secret = w.secret;
-            this.addEventListener(tile, 'click', (e) => {
-                e?.preventDefault?.();
-                if (!this.gameState?.isActive || !this.passwordField) return;
-                this.passwordField.value = secret;
-                this.gameData.password = secret;
-                this.showScreenMessage?.('');
-                (this.submitBtn || this.passwordField).focus?.();
-            });
-            row.appendChild(tile);
+    /** The lock as the server knows it: { type, id } (a door: the room behind it). */
+    lockTarget() {
+        const lockable = this.params.lockable || this.params.sprite;
+        const type = this.params.type || 'object';
+        const id = type === 'door'
+            ? (lockable?.doorProperties?.connectedRoom || lockable?.doorProperties?.roomId || null)
+            : (lockable?.scenarioData?.id || lockable?.scenarioData?.name || lockable?.objectId || null);
+        return { type, id };
+    }
+
+    /** What the list is for: the screen's target and, for a remote sign-in, the route to it. */
+    capturedOptions(screen) {
+        if (screen === 'wifi') return { target: this.join.apId };
+        if (screen === 'password') {
+            const { type, id } = this.lockTarget();
+            return { target: id, type };
         }
-        if (!row.children.length) return;
-        box.appendChild(row);
-        holder.insertAdjacentElement('afterend', box);
+        const s = this.signIn;
+        const foothold = s.remote?.footholdId || null;
+        const route = s.remote ? {
+            foothold: foothold || undefined,
+            from: !foothold ? (s.remote.fromPcId || undefined) : undefined,
+            relay: s.remote.relay === true ? true : undefined
+        } : undefined;
+        return {
+            target: s.pcId, ...(route ? { route } : {}),
+            account: () => this.capturedAccount(),
+            first: (row) => this.capturedRowFirst(row)
+        };
+    }
+
+    /**
+     * Mount the button in the row the markup holds for it (.captured-pw-host). Loaded only where
+     * the mission has the button, so the harnesses that copy this file need nothing more. A
+     * redraw (initSignIn again) destroys the old one first. this.capturedReady settles once done.
+     */
+    mountCapturedButton() {
+        this.capturedAbort?.abort();
+        this.capturedAbort = null;
+        this.captured = null;
+        // A lockout's wait outlasts a remount; the other reasons belong to the old form
+        this.capturedHolds = new Set(this.capturedHolds?.has('lockout') ? ['lockout'] : []);
+        const screen = this.capturedScreen();
+        const host = screen ? this.gameContainer?.querySelector?.('.captured-pw-host') : null;
+        if (!host) {
+            this.capturedReady = Promise.resolve(null);
+            return this.capturedReady;
+        }
+        const abort = new AbortController();
+        this.capturedAbort = abort;
+        const options = {
+            screen,
+            ...this.capturedOptions(screen),
+            // The panel covers a box that doesn't scroll: the monitor's screen, else the frame
+            panelHost: this.pcMonitor?.screen || this.frameElement || host,
+            onPick: (value, row) => this.pickCaptured(value, row),
+            submitControl: () => this.submitBtn,
+            ...(this.pcMonitor ? { buttonClass: 'pc-os-btn' } : {}),
+            signal: abort.signal
+        };
+        this.capturedReady = import('../../ui/captured-passwords.js').then(({ mountCapturedPasswordsButton }) => {
+            if (abort.signal.aborted) return null;
+            this.captured = mountCapturedPasswordsButton(host, options);
+            if (this.capturedHolds.size) this.captured?.setDisabled(true);   // held while it loaded
+            this.fitCapturedButton(host, abort.signal);
+            return this.captured;
+        }).catch((e) => {
+            console.warn('[password] captured passwords unavailable', e?.name);
+            return null;
+        });
+        return this.capturedReady;
+    }
+
+    /**
+     * The button is off while any reason holds it: 'check' (a password is being checked), 'done'
+     * (the screen has its answer: accepted, locked out or refused) or 'lockout' (a timed wait).
+     */
+    holdCaptured(reason, on) {
+        this.capturedHolds ??= new Set();
+        if (on) this.capturedHolds.add(reason);
+        else this.capturedHolds.delete(reason);
+        this.captured?.setDisabled(this.capturedHolds.size > 0);
+    }
+
+    /** Off for the rest of a lockout met on opening; asked again at its end, in case it moved. */
+    holdCapturedForLockout(seconds) {
+        clearTimeout(this.capturedLockTimer);
+        this.holdCaptured('lockout', true);
+        this.capturedLockTimer = setTimeout(() => {
+            const left = passwordLockStatus(this.lockKey).lockedLeftSeconds;
+            if (left > 0) this.holdCapturedForLockout(left);
+            else this.holdCaptured('lockout', false);
+        }, seconds * 1000);
+    }
+
+    /** A narrow row: the short label once the full one would overflow (PLAN 2.3). */
+    fitCapturedButton(host, signal) {
+        const button = this.captured?.element;
+        if (!button || typeof ResizeObserver !== 'function') return;
+        const observer = new ResizeObserver(() => {
+            const c = this.captured;
+            if (!c || c.element !== button) return;
+            c.setCompact(false);
+            if (button.scrollWidth > button.clientWidth || button.offsetWidth > host.clientWidth) c.setCompact(true);
+        });
+        observer.observe(host);
+        signal.addEventListener('abort', () => observer.disconnect());
+    }
+
+    /**
+     * A picked row's value goes in the field. Nothing is sent: the player presses Submit, Join or
+     * Sign in. The list puts focus on that button, never on a field (a phone's keyboard).
+     */
+    pickCaptured(value, row) {
+        if (!this.gameState?.isActive || !this.passwordField || this.passwordField.disabled) return false;
+        if (this.signIn) this.chooseCapturedOwner(row);
+        this.passwordField.value = value;
+        this.gameData.password = value;
+        if (this.signIn) this.setSignInMessage('');
+        else this.showScreenMessage('');
+        return true;
+    }
+
+    /**
+     * Sign-in: a pick made on the "Other user" form with no username typed chooses its owner's
+     * account, when exactly one tile is that person. Quietly: focus stays off the fields.
+     */
+    chooseCapturedOwner(row) {
+        const st = this.signInState;
+        const owner = row?.owner;
+        if (!st?.other || !owner || this.usernameField?.value) return;
+        const matches = (st.tiles || []).filter(t => t.displayName === owner || t.username === owner);
+        if (matches.length !== 1) return;
+        st.selected = matches[0].username;
+        st.other = false;
+        st.otherPicked = false;
+        if (this.usernameField) this.usernameField.value = '';
+        this.renderSignInForm({ quiet: true });
+    }
+
+    /** Sign-in: the username of the account chosen on the screen; undefined on Other user or none. */
+    capturedAccount() {
+        const st = this.signInState;
+        return st && !st.other && st.selected !== null ? st.selected : undefined;
+    }
+
+    /** Sign-in: the chosen account's rows are listed first. */
+    capturedRowFirst(row) {
+        const st = this.signInState;
+        if (!st || st.selected === null || st.selected === undefined) return false;
+        const tile = (st.tiles || []).find(t => t.username === st.selected);
+        return !!tile && !!row?.owner && (row.owner === tile.displayName || row.owner === tile.username);
+    }
+
+    /** The list is open: Esc closes it (and not the screen); every other key is ignored. */
+    capturedKeyHeld(event) {
+        if (!this.captured?.isOpen()) return false;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            this.captured.close();
+        }
+        return true;
+    }
+
+    /** Esc (the document-level close) closes the list first, not the screen. */
+    handleEscapeKey() {
+        return !!this.captured?.handleEscapeKey();
     }
 
     async validatePasswordWithServer(enteredPassword) {
@@ -1531,8 +1657,6 @@ export class PasswordMinigame extends MinigameScene {
                 this.passwordIncorrect();
                 return;
             }
-
-            console.log('Validating password with server:', { targetType, targetId, attempt: enteredPassword });
 
             // Call server API for validation, through the shared object-unlock retry so a correct
             // password on a route-room object is not refused during the pre-promotion window (§3.6).
@@ -1561,6 +1685,7 @@ export class PasswordMinigame extends MinigameScene {
                 this._saveLock();
                 if (this.attemptsDisplay) this.attemptsDisplay.textContent = this.gameData.attempts;
                 this.cleanup();
+                this.holdCaptured('done', true);
                 this.showScreenMessage(lockScopeRefusalLine(error), { closeAfterMs: 2000 });
                 this.gameResult = { success: false, reason: 'cancelled', cancelled: true, refused: refusal,
                                     attempts: this.gameData.attempts };
@@ -1584,6 +1709,7 @@ export class PasswordMinigame extends MinigameScene {
     passwordCorrect() {
         if (this.lockKey) notePasswordAttempts(this.lockKey, 0, this.gameData.maxAttempts, this.lockoutSeconds);
         this.cleanup();
+        this.holdCaptured('done', true);
         if (window.playUISound) window.playUISound('confirm');
         this.showSuccess("Password accepted! Access granted.", true, 1000);
 
@@ -1647,6 +1773,7 @@ export class PasswordMinigame extends MinigameScene {
 
     passwordFailed({ caseMismatch = false } = {}) {
         this.cleanup();
+        this.holdCaptured('done', true);   // no picks into a finished screen
         if (window.playUISound) window.playUISound('reject');
         const wait = this.lockKey ? ` Locked for ${this.lockoutSeconds} second${this.lockoutSeconds === 1 ? '' : 's'}.` : '';
         this.showScreenMessage(
@@ -1726,6 +1853,15 @@ export class PasswordMinigame extends MinigameScene {
         // game really ends (endMinigame sets _ending, then calls cleanup(); the X goes the same
         // way). Mid-flow cleanup() calls (lockout, accepted, wrong password) leave the screen up
         // with a message, so the snap and pc-view stay; both releases are idempotent
+        // The Captured passwords list: gone at a real end; a mid-flow cleanup only closes it
+        if (this._ending) {
+            this.capturedAbort?.abort();
+            this.capturedAbort = null;
+            this.captured = null;
+            clearTimeout(this.capturedLockTimer);
+        } else {
+            this.captured?.close();
+        }
         if (this._ending) {
             this.stopSignInTaps?.();
             this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch (a mid-flow cleanup keeps the screen, and re-binds)
@@ -1807,7 +1943,8 @@ export class PasswordMinigame extends MinigameScene {
                                         <img class="icon-small" src="/break_escape/assets/icons/hidden.png" alt="Toggle password visibility">
                                     </button>
                                 </div>
-                            </div>
+                            </div>${this.capturedScreen() ? `
+                            <div class="captured-pw-host"></div>` : ''}
                             <div class="hint-controls">
                                 <button type="button" class="submit-btn${inMonitor ? ' pc-os-btn' : ''}" id="submit-password">Sign in</button>
                             </div>
@@ -1864,6 +2001,8 @@ export class PasswordMinigame extends MinigameScene {
 
         const onKey = (event) => {
             if (!this.gameState.isActive) return;
+            // The Captured passwords list is open: Esc closes it, not the screen
+            if (this.capturedKeyHeld(event)) return;
             // The same close as the X, wherever the focus is (UX slice 2a R2 m1)
             if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.closeByPlayer(); return; }
             if (event.key !== 'Enter') return;
@@ -1903,6 +2042,7 @@ export class PasswordMinigame extends MinigameScene {
             if (this.gameContainer?.isConnected) this.fitSignInUsernames();
         }, () => {});
         this.bindKeyboardReveal([this.usernameField, this.passwordField]);
+        this.mountCapturedButton();
         this.renderSignInForm();
         this.resumeSecondStep();
     }
@@ -2002,6 +2142,9 @@ export class PasswordMinigame extends MinigameScene {
         // A browser that resizes the layout for the keyboard: innerHeight itself has dropped
         const layoutShrunk = () => vv.scale === 1 && (tallest.get(window.innerWidth) || 0) > 0 && (tallest.get(window.innerWidth) - window.innerHeight) > 100;
         const focused = () => list.includes(document.activeElement);
+        // With the keyboard up the Captured passwords row goes, as other rows do, so Sign in stays in
+        // reach. It comes back on the resize as the keyboard goes down, not on blur (a tap on Sign in).
+        const hideCapturedRow = (hide) => panel.querySelector('.captured-pw-host')?.classList.toggle('keyboard-up', hide);
         const clear = () => {
             if (applied) {
                 panel.style.paddingBottom = saved.pad;
@@ -2040,6 +2183,7 @@ export class PasswordMinigame extends MinigameScene {
         const reveal = (errorWins) => {
             if (dead || !focused()) return;
             errorWins = errorWins === true;
+            if (keyboardUp() || layoutShrunk()) hideCapturedRow(true);   // before anything is measured
             if (!keyboardUp()) {
                 errorHeld = false;
                 if (layoutShrunk()) {
@@ -2071,7 +2215,7 @@ export class PasswordMinigame extends MinigameScene {
             if (vv.scale !== 1) return; // a pinch-zoom is not a keyboard
             if (focusW) syncOrientation(); // rotated while focused, or the layout grew taller
             // No keyboard: the padding always goes; a layout that is still shrunk then gets its reveal
-            if (!keyboardUp()) { errorHeld = false; raf(() => { clear(); if (layoutShrunk()) reveal(); }); return; }
+            if (!keyboardUp()) { errorHeld = false; raf(() => { clear(); if (layoutShrunk()) reveal(); else hideCapturedRow(false); }); return; }
             raf(() => reveal(errorHeld));
         };
         for (const f of list) {
@@ -2089,7 +2233,7 @@ export class PasswordMinigame extends MinigameScene {
         this.addEventListener(vv, 'resize', onViewport);
         this._keyboardReveal = (errorWins) => { if (!dead && focused()) raf(() => reveal(errorWins === true)); };
         this._keyboardRevealState = () => ({ tallest: tallest.size, focusW, errorHeld }); // read by tests
-        this._clearKeyboardReveal = () => { dead = true; errorHeld = false; clear(); tallest.clear(); focusW = 0; this._keyboardReveal = null; };
+        this._clearKeyboardReveal = () => { dead = true; errorHeld = false; hideCapturedRow(false); clear(); tallest.clear(); focusW = 0; this._keyboardReveal = null; };
     }
 
     /**
@@ -2248,10 +2392,9 @@ export class PasswordMinigame extends MinigameScene {
             st.other = false;
             st.otherPicked = false;
             if (this.usernameField) this.usernameField.value = '';
-            // A captured sign-in fills the password the server served; the server still checks it (4.4)
-            const pw = tile.password || '';
-            if (this.passwordField) this.passwordField.value = pw;
-            this.gameData.password = pw;
+            // Nothing is filled for the player: a known password is a pick from Captured passwords
+            if (this.passwordField) this.passwordField.value = '';
+            this.gameData.password = '';
         }
         this.setSignInMessage('');
         this.renderSignInForm();
@@ -2331,7 +2474,6 @@ export class PasswordMinigame extends MinigameScene {
                 portrait: t.portrait,
                 avatar: t.avatar,
                 kinds: t.kinds,
-                password: (Array.isArray(t.kinds) && t.kinds.includes('reset') ? t.keyPassword : null) || t.capture?.password || t.keyPassword || null,
                 credentials: t.credentials || [],
                 found: t.found || [],
                 targetId: t.targetId,
@@ -2462,10 +2604,9 @@ export class PasswordMinigame extends MinigameScene {
         st.other = false;
         st.otherPicked = false;
         if (this.usernameField) this.usernameField.value = '';
-        // The password the keyring already shows on this tile fills the field, as the tile click does (R5a)
-        const pw = tile.password || '';
-        if (this.passwordField) this.passwordField.value = pw;
-        this.gameData.password = pw;
+        // The field starts empty, as after a tile click: a known password is a pick from Captured passwords
+        if (this.passwordField) this.passwordField.value = '';
+        this.gameData.password = '';
         return tile;
     }
 
@@ -2514,6 +2655,7 @@ export class PasswordMinigame extends MinigameScene {
     }
 
     renderSignInForm({ quiet = false } = {}) {
+        this.captured?.accountChanged();   // every change of choice redraws through here
         // A second-step pane owns the screen: a late account answer must not redraw the password form over it
         if (this.signInPane && this.signInPane !== 'password') return;
         const st = this.signInState;
@@ -2584,12 +2726,11 @@ export class PasswordMinigame extends MinigameScene {
         const own = s.picker === false ? [] : (Array.isArray(s.tiles) ? s.tiles : []);
         const hasKeyring = Array.isArray(s.keyring) && s.keyring.length > 0;
         const hasCaptured = Array.isArray(s.captured) && s.captured.length > 0;
-        if ((!hasKeyring && !hasCaptured) || s.picker === false) return own;
-        // The player's proven captures (GET /capture_secrets) tag and fill a tile as they do on a
-        // remote screen; a captured value wins over a keyring one, as in remoteTiles()
+        if ((!hasKeyring && !hasCaptured) || s.picker === false) return own.map(({ password, ...t }) => t);
+        // The player's proven captures (GET /capture_secrets) tag a tile as they do on a remote
+        // screen. No tile carries a password: the Captured passwords button lists them
         return mergeKeyboardTiles({ picker: s.picker, tiles: own, keyring: s.keyring, captured: s.captured })
-            .map(t => ({ ...t, password: t.capture?.password || t.keyPassword || t.password || null,
-                label: t.capture?.label || t.label || null }));
+            .map(({ password, ...t }) => ({ ...t, label: t.capture?.label || t.label || null }));
     }
 
     /** The keyboard screen's base line (K3a 8.1): the failed lines, else "Choose an account." */
@@ -2789,11 +2930,13 @@ export class PasswordMinigame extends MinigameScene {
         // K4: a screen reached from another desktop signs in by that desktop
         const from = !foothold ? (this.signIn.remote?.fromPcId || null) : null;
         this._signingIn = true;
+        this.holdCaptured('check', true);
         let result;
         try {
             result = await sessions.signInWithCredential(this.signIn.pcId, cred.id, foothold ? { foothold } : (from ? { from } : {}));
         } finally {
             this._signingIn = false;
+            this.holdCaptured('check', false);
         }
         if (result.ok) {
             this.teachAfter(cred.kind, result.session);
@@ -3496,6 +3639,7 @@ export class PasswordMinigame extends MinigameScene {
 
     signInAccepted(session) {
         this.cleanup();
+        this.holdCaptured('done', true);
         if (window.playUISound) window.playUISound('confirm');
         this.setSignInMessage(`Signed in as ${session?.displayName || session?.username}.`, 'success');
         this.gameResult = { success: true, signIn: session };
@@ -3511,6 +3655,7 @@ export class PasswordMinigame extends MinigameScene {
      */
     signInLockedOut(result, { line = null } = {}) {
         this.cleanup();
+        this.holdCaptured('done', true);   // locked out: no picks into a dead form
         if (window.playUISound) window.playUISound('reject');
         const message = line || signInRefusalMessage(result, this.signIn?.remote ? { remote: true, host: this.signInHost() } : undefined);
         this.setSignInMessage(message, 'error');
