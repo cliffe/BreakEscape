@@ -25,6 +25,8 @@ VAR hx_phone_n = 0
 VAR hx_errand_n = 0
 VAR hx_calls_n = 0
 VAR hx_debrief_warned = false
+// Synced scenario global: the foredeck call was taken (CS19A); a reload rings again until it is
+VAR s_fore_heard = false
 
 === start ===
 Text me if you get stuck. You'll get a nudge first, then the method if you ask again.
@@ -135,10 +137,8 @@ Through the mess, out of the east door and across the open deck to the foredeck.
 
 === foredeck_call ===
 // lint: call-knot
-{ ship_grade:
-- "best": Narrator: The swell drops away. Under the keel there's only deep water again.
-- "middle": Narrator: The sea floor is coming up under the keel, and it has streets on it.
-}
+// CS19A: the narrator's words about the ship moved to the toast on entering the foredeck (t_s_foredeck), so they are not told twice.
+~ s_fore_heard = true
 { ship_grade:
 - "best": Handler: You stopped every cultist aboard, and nobody innocent paid for it.
 - "middle": Handler: Not a clean night. One or two of your five calls were wrong or never made.

@@ -223,6 +223,7 @@ v_gifts = {
     "s_on_foredeck": false,
     "s_fore_seen": false,
     "s_fore_called": false,
+    "s_fore_heard": false,
     "s_cap_forward": false,
     "s_beatrix_forward": false,
     "s_dev_forward": false,
@@ -933,7 +934,15 @@ end
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "eventMappings": [
-            { "eventPattern": "room_entered:foredeck", "condition": "globalVars.ship_grade !== '' && !globalVars.s_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "foredeck_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.s_debrief_go" } },
+<%# CS19A: the foredeck call comes after the bow lines (s_fore_seen, rows at the end of this list). This row is the fallback
+    for a deck where no line could be shown. s_fore_called keeps it to one ring per session; s_fore_heard (set in the call's
+    knot) lets a reload ring again if the call was never taken. %>
+<% v_fore_call = { 'conversationMode' => 'phone-chat', 'targetKnot' => 'foredeck_call', 'setGlobal' => { 's_fore_called' => true },
+                   'ring' => { 'untilAnswered' => true, 'onMissed' => 'callback', 'ringWhile' => '!globalVars.s_debrief_go' } }
+   v_fore_base = "globalVars.ship_grade !== '' && !globalVars.s_debrief_go && globalVars.s_fore_called !== true"
+   # After a reload s_fore_called may be left over from a ring that was never answered, so the reload rows read s_fore_heard.
+   v_fore_reload = "globalVars.ship_grade !== '' && !globalVars.s_debrief_go && globalVars.s_fore_heard !== true" %>
+            <%= { 'eventPattern' => 'room_entered:foredeck', 'condition' => v_fore_base, 'onceOnly' => true, 'delayMs' => 25000 }.merge(v_fore_call).to_json %>,
 <%# One sign-off reminder, the first time a crew member is dealt with. %>
             <%= v_s.flat_map { |s|
               %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true'] } }.map { |g, condition|
@@ -1025,7 +1034,15 @@ end
               "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "The captain says we're well off our line now. Keep the noise down, or the rite starts early." } },
 <%# The evening starts when the quay chat closes, by its last line or by the X (every close emits conversation_closed).
     Until s_evening_started is true the Off Course bar stays hidden (doom.showWhen). Kept last in the list. %>
-            { "eventPattern": "conversation_closed:handler_quay", "onceOnly": true, "setGlobal": { "s_evening_started": true } }
+            { "eventPattern": "conversation_closed:handler_quay", "onceOnly": true, "setGlobal": { "s_evening_started": true } },
+<%# CS19A, appended last (check_mapping_index_drift): when the foredeck call rings. After the first bow line is seen, with time
+    for the rest; on an empty deck, soon after coming out; after a reload, with the deck already seen or not, if the call was
+    never taken (no onceOnly on game_loaded: a later reload may need it again). Every row is held by s_fore_called. %>
+            <%= [{ 'eventPattern' => 'global_variable_changed:s_fore_seen', 'condition' => "value === true && #{v_fore_base}", 'onceOnly' => true, 'delayMs' => 14000 },
+                 { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{v_fore_base} && globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0", 'onceOnly' => true, 'delayMs' => 5000 },
+                 { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_reload} && globalVars.s_fore_seen === true", 'delayMs' => 4000 },
+                 { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_reload} && globalVars.s_on_foredeck === true && globalVars.s_fore_seen !== true", 'delayMs' => 30000 }
+                ].map { |m| m.merge(v_fore_call).to_json }.join(",\n            ") %>
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
@@ -1389,6 +1406,16 @@ end
     { "id": "t_s_foredeck", "on": "room_entered:foredeck", "once": true,
       "actions": [ { "type": "set_global", "key": "s_on_foredeck", "value": true },
         { "type": "complete_task", "taskId": "s_go_below" },
+<%# CS19A: the ship's fate as a toast on the way out, once (the trigger is once). These are the only narrator words about the
+    ship: the handler's foredeck_call no longer has them. The empty-deck line comes when no cultist is left standing or at the altar. %>
+<% { 'best' => "The swell drops away. Under the keel there's only deep water again.",
+     'middle' => 'The sea floor is coming up under the keel, and it has streets on it. Something has climbed over the bow.',
+     'full' => 'The sea floor is right under the keel, and it has streets on it. Two things have climbed over the bow.',
+     'fed' => 'The engines have stopped. The ship sits dead over the spot, and two things have climbed over the bow.' }.each do |grade, text| %>
+        { "type": "hint", "title": "", "message": <%= text.to_json %>, "condition": "globalVars.ship_grade === '<%= grade %>'" },
+<% end %>
+        { "type": "hint", "title": "", "message": "No cultist made it out here. Every one of them was stopped.",
+          "condition": "globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0" },
 <%# Beatrix leaves the mess only through the relay of whichever foredeck figure of hers shows (v_bow): an innocent Beatrix the player never helped stays put. %>
 <% %w[dev joan conor luis].each do |s| %>
         { "type": "set_global", "key": "s_<%= s %>_forward", "value": true, "condition": "globalVars.pq_<%= s %>_helped === true" },
