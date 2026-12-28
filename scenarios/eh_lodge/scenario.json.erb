@@ -6258,6 +6258,96 @@ CREDITS
               ]
             }
           ]
+        },
+        {
+          "id": "lodge_members_portal",
+          "name": "Members' portal",
+          "url": "members.athenaeum-maritime.example",
+          "type": "social",
+          "logo": false,
+          "profiles": [
+            {
+              "person": "ded_l_menon",
+              "name": "Ravi Menon",
+              "handle": "@rmenon_av",
+              "bio": "Webmaster. Ask me about the projector.",
+              "blocks": [
+                {
+                  "id": "lodge_portal_menon",
+                  "kind": "post",
+                  "author": "ded_l_menon",
+                  "text": "",
+                  "fact": "tc_ded_l_menon_interests_0",
+                  "claimOnOpen": true
+                }
+              ],
+              "posts": []
+            },
+            {
+              "person": "ded_l_quayle",
+              "name": "Prof. Harriet Quayle",
+              "handle": "@hquayle",
+              "bio": "Chair of the Athenaeum.",
+              "blocks": [
+                {
+                  "id": "lodge_portal_quayle",
+                  "kind": "post",
+                  "author": "ded_l_quayle",
+                  "text": "",
+                  "fact": "tc_ded_l_quayle_interests_0"
+                }
+              ],
+              "posts": []
+            },
+            {
+              "person": "ded_l_oduya",
+              "name": "Delphine Oduya",
+              "handle": "@oduyabooks",
+              "bio": "Antiquarian books, bought and sold.",
+              "blocks": [
+                {
+                  "id": "lodge_portal_oduya",
+                  "kind": "post",
+                  "author": "ded_l_oduya",
+                  "text": "",
+                  "fact": "tc_ded_l_oduya_interests_0"
+                }
+              ],
+              "posts": []
+            },
+            {
+              "person": "ded_l_wrona",
+              "name": "Tomasz Wrona",
+              "handle": "@tw_pilot",
+              "bio": "Harbour pilot.",
+              "blocks": [
+                {
+                  "id": "lodge_portal_wrona",
+                  "kind": "post",
+                  "author": "ded_l_wrona",
+                  "text": "",
+                  "fact": "tc_ded_l_wrona_interests_0"
+                }
+              ],
+              "posts": []
+            },
+            {
+              "person": "ded_l_hargreaves",
+              "name": "Mei Lin Hargreaves",
+              "handle": "@meilin_folk",
+              "bio": "New member. Say hello.",
+              "blocks": [
+                {
+                  "id": "lodge_portal_hargreaves",
+                  "kind": "post",
+                  "author": "ded_l_hargreaves",
+                  "text": "",
+                  "fact": "tc_ded_l_hargreaves_interests_0"
+                }
+              ],
+              "posts": []
+            }
+          ]
         }
       ]
     },
@@ -6404,27 +6494,27 @@ CREDITS
     "intelFacts": {
       <%# Topic-clue cells (slice 4): the dealer writes each clue. The coats, the device and cupboard notes and the bag notes add their own object routes at the deal (topicClues.objectTexts). %>
       "tc_ded_l_quayle_location_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
-      "tc_ded_l_quayle_interests_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_quayle", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_quayle_interests_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_quayle", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_quayle" },
       "tc_ded_l_quayle_interests_1": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_quayle", "place": "A favour for Prof. Quayle" } ] } },
       "tc_ded_l_quayle_belongings_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "belongings", "routes": [] } },
       "tc_ded_l_quayle_belongings_1": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "belongings", "routes": [] } },
       "tc_ded_l_menon_location_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
-      "tc_ded_l_menon_interests_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_menon", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_menon_interests_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_menon", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_menon" },
       "tc_ded_l_menon_interests_1": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_menon", "place": "A favour for Ravi Menon" } ] } },
       "tc_ded_l_menon_belongings_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "belongings", "routes": [] } },
       "tc_ded_l_menon_belongings_1": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "belongings", "routes": [] } },
       "tc_ded_l_oduya_location_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
-      "tc_ded_l_oduya_interests_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_oduya", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_oduya_interests_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_oduya", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_oduya" },
       "tc_ded_l_oduya_interests_1": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_oduya", "place": "A favour for Delphine Oduya" } ] } },
       "tc_ded_l_oduya_belongings_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "belongings", "routes": [] } },
       "tc_ded_l_oduya_belongings_1": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "belongings", "routes": [] } },
       "tc_ded_l_wrona_location_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
-      "tc_ded_l_wrona_interests_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_wrona", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_wrona_interests_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_wrona", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_wrona" },
       "tc_ded_l_wrona_interests_1": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_wrona", "place": "A favour for Tomasz Wrona" } ] } },
       "tc_ded_l_wrona_belongings_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "belongings", "routes": [] } },
       "tc_ded_l_wrona_belongings_1": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "belongings", "routes": [] } },
       "tc_ded_l_hargreaves_location_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
-      "tc_ded_l_hargreaves_interests_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_hargreaves", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_hargreaves_interests_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_hargreaves", "place": "The members' portal", "room": "lodge_foyer" } ] }, "source": "lodge_portal_hargreaves" },
       "tc_ded_l_hargreaves_interests_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_hargreaves", "place": "A favour for Mei Lin Hargreaves" } ] } },
       "tc_ded_l_hargreaves_belongings_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [] } },
       "tc_ded_l_hargreaves_belongings_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [] } },
@@ -7303,6 +7393,14 @@ CREDITS
             "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} },
           "lodge_coat_hargreaves": { "cell": "tc_ded_l_hargreaves_belongings_0", "field": "text", "place": "Mei Lin Hargreaves's coat on the rail", "inSight": true,
             "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} }
+        },
+        <%# Members' portal posts: one per member, the dealt interest in the member's own words. Menon's is the opening cell. %>
+        "postTexts": {
+          "lodge_portal_menon": { "texts": {"key_bells": "Found three more old reports of bells heard ringing under the sea, all going on my list.", "key_towns": "Up far too late again reading about the villages along this coast that the sea has taken.", "int_diving": "Dived the wreck off the point this morning, and my hands still haven't warmed up.", "int_songs": "Recorded the old coast songs at the pub singalong, and ended up joining in on the chorus.", "int_finds": "Photographed and numbered another box of pots raised from the seabed for the archive.", "int_bottles": "Ship in a bottle number six is finished, and the masts went up first time for once.", "int_lighthouses": "Photographed the lighthouse on the north point at sunrise, the best shot I've taken.", "int_charts": "New old sea chart for the office wall: the bay as the surveyors drew it in 1840."} },
+          "lodge_portal_quayle": { "texts": {"key_bells": "Another account of bells heard ringing under the bay, this one from 1860, filed with the rest.", "key_towns": "Reading up on Dunwich again tonight, and on the other villages the sea has taken.", "int_diving": "Back from a dive on the old wreck off the point, cold to the bone and worth it.", "int_songs": "Sang the old coast songs at the harbour pub last night, and I'm hoarse today.", "int_finds": "Spent the afternoon cataloguing pots raised from the seabed, forty-two so far.", "int_bottles": "Finished another ship in a bottle, a brig this time, and the masts stood first go.", "int_lighthouses": "Photographed the old lighthouse at Hale Head in the evening light, very pleased.", "int_charts": "Bought an old sea chart of the bay at auction, nearly two hundred years old."} },
+          "lodge_portal_oduya": { "texts": {"key_bells": "A pamphlet of tales about bells ringing under the sea came into the shop, and I'm keeping it.", "key_towns": "Spent the evening with a history of the coast villages the sea has taken, one by one.", "int_diving": "Weekend dive on the old wreck by the harbour mouth, and the water was beautifully clear.", "int_songs": "Sang the old coast songs at the folk night, and for once nobody tried to stop me.", "int_finds": "Catalogued another tray of pots raised from the seabed for the town museum.", "int_bottles": "Glued the last mast on my latest ship in a bottle, a little two-masted schooner.", "int_lighthouses": "Drove out to photograph the old lighthouse on the north point before the rain came.", "int_charts": "Bought a sea chart at an estate sale and couldn't bring myself to put it in the shop."} },
+          "lodge_portal_wrona": { "texts": {"key_bells": "Heard another old skipper's tale of bells ringing under the sea, and wrote it down.", "key_towns": "Read about the villages the sea took along this coast, sobering stuff for a pilot.", "int_diving": "Good dive on the old wreck at slack water, and I saw her boiler at last.", "int_songs": "Sang the old coast songs with the boat crew after the shift, badly but loudly.", "int_finds": "Logged another lot of pots the dredger brought up off the seabed this week.", "int_bottles": "Another ship in a bottle finished, and it only took me the whole winter.", "int_lighthouses": "Photographed the old lighthouse from the pilot boat on the way back in.", "int_charts": "Picked up an old sea chart of the harbour approaches, better drawn than the new ones."} },
+          "lodge_portal_hargreaves": { "texts": {"key_bells": "Collecting stories of bells ringing under the sea, and tonight's was the best one yet.", "key_towns": "Can't stop reading about the villages the sea has taken, so sad and so fascinating.", "int_diving": "First wreck dive of the year, and a conger eel looked out of the hull at me.", "int_songs": "Learned two more of the old coast songs this week, and Biscuit hated every verse.", "int_finds": "Spent all day cataloguing pots raised from the seabed, and loved every minute of it.", "int_bottles": "Finished my ship in a bottle at last, and Biscuit only knocked it over once.", "int_lighthouses": "Out at dawn photographing the old lighthouse on the north point, worth the early start.", "int_charts": "My first old sea chart arrived in the post today, and it's going straight on the wall."} }
         }
       },
       "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
