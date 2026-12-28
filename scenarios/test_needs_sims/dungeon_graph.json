@@ -3,6 +3,12 @@
   "start_room": "office",
   "nodes": [
     {
+      "id": "lock_staff_shared_pc",
+      "label": "Shared Staff PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "office",
       "label": "Office",
       "kind": "room",
@@ -40,6 +46,11 @@
     }
   ],
   "edges": [
+    {
+      "from": "staff_room",
+      "to": "lock_staff_shared_pc",
+      "soft": false
+    },
     {
       "from": "office",
       "to": "kitchen",

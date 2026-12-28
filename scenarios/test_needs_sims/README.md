@@ -74,6 +74,10 @@ Each row is one beat of office life and the lever that starts it. Most beats als
 - Task titles written as instructions ("read the Kitchen Rota and..."): write them as in-world objectives.
 - The Activity Board: it is a demo readout that starts beats; a mission starts them from in-world levers.
 
+## Shared staff PC and keylogger
+
+Keith and Jodie share the PC in the staff room (`affordance.shared`), each signing in for their own social media, one at a time. Fit the Hardware Keylogger from your kit on the **Shared PC keyboard**. While either of them is at the PC the fitting is refused (`affordance.busyBlocksFitting` with `of`), and you keep the keylogger. Once fitted, each person's next sign-in gives its own capture. Stay more than a minute after a refused try and they leave the PC alone for a minute after finishing. Engine notes: `docs/NPC_NEEDS_SYSTEM.md` 5.14.
+
 ## How to watch it
 
 Times are needs-clock time from the start, which runs at wall-clock speed.

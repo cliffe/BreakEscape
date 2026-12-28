@@ -28,4 +28,17 @@ class ValidateNeedsSharedPcTest < ActiveSupport::TestCase
   test 'shared with owner is an error' do
     assert(check({ 'shared' => true }, { 'owner' => 'ann' }).any? { |i| i.include?('ERROR') })
   end
+
+  test 'a shared desk is a place for anyone, unless its policy blocks social media' do
+    pc = { 'type' => 'pc', 'id' => 'pc1', 'workstation' => true,
+           'affordance' => { 'satisfies' => ['social_media'], 'shared' => true } }
+    npc = { 'id' => 'ann', 'needs' => { 'social_media' => {} } }
+    data = { 'rooms' => { 'hall' => { 'objects' => [pc], 'npcs' => [npc] } } }
+    places = ->(d) { BreakEscape::AccessWork.places(d, npc, 'social_media') }
+    assert_equal ['pc1'], places.call(data)
+    blocked = data.merge('defaultPolicy' => 'strict', 'policies' => { 'strict' => { 'social' => 'blocked' } })
+    assert_empty places.call(blocked)
+    pc['affordance'].delete('shared')
+    assert_empty places.call(data)
+  end
 end
