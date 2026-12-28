@@ -5231,7 +5231,8 @@ module ValidateSocial
     # DL52 (PQ S7a): the finale config under `accusation`. `finaleGlobals` values are known kinds; every `onGoBelow` list
     # holds only the allowed action types, a `set_global` carries no condition (its value comes from `finaleGlobals`), a
     # `lose_ally` carries no `text` (a replay would speak it twice), and `byTier` names real tiers.
-    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids rite_stopped].freeze
+    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed grade lost_ids rite_stopped
+                      none_stopped].freeze
     GO_BELOW_TYPES = %w[unlock_door set_global lose_ally reveal_hostiles hint lighting_dip complete_task].freeze
     FINALE_ROLE_KEYS = %w[riteMembers altarObjects].freeze
     CREDIT_MEMBER_KEYS = %w[beaten wronged handed_cultist helped_innocent standing standing_downed untouched errand_open].freeze
@@ -5313,7 +5314,8 @@ module ValidateSocial
     end
 
     # DL52, graded endings: `fedAt` and `grades`, and both behind a `grade` finaleGlobals kind. The last grade must
-    # reach fedAt - 1, or a count short of fed would have no grade of its own.
+    # reach fedAt - 1, or a count short of fed would have no grade of its own. `noneStoppedGrade` (NG1) names one of
+    # the grades: a night not fed with no cultist beaten takes it.
     def self.dl52_grades(acc, members = 0)
       issues = []
       fed_at = acc['fedAt']
@@ -5329,6 +5331,9 @@ module ValidateSocial
       issues << err("DL52: a grade id may not be 'fed'; that is the grade of a fed night") if ids.include?('fed')
       issues << err('DL52: accusation.grades repeats an id') if ids.uniq.length != ids.length
       issues << err('DL52: a grade max may not be negative') if rows.any? { |g| g['max'].is_a?(Integer) && g['max'].negative? }
+      if acc.key?('noneStoppedGrade') && !(acc['noneStoppedGrade'].is_a?(String) && grades_ok && ids.include?(acc['noneStoppedGrade']))
+        issues << err("DL52: accusation.noneStoppedGrade must name one of accusation.grades (#{ids.join(', ')})")
+      end
       if fed_ok && members.positive? && fed_at > members
         issues << warn_("DL52: accusation.fedAt (#{fed_at}) is above the number of suspects (#{members}); no night can be fed")
       end

@@ -69,6 +69,23 @@ class ValidateFinaleGradesTest < ActiveSupport::TestCase
     assert_empty issues({ 'fedAt' => 3 })
   end
 
+  # ---- noneStoppedGrade and the kind none_stopped (NG1) --------------------------------------------------------------
+
+  test 'none_stopped is a known kind and needs no other key' do
+    assert_empty issues({ 'finaleGlobals' => { 'n' => 'none_stopped' } }, drop: %w[fedAt grades])
+  end
+
+  test 'noneStoppedGrade naming one of the grades passes' do
+    assert_empty issues({ 'noneStoppedGrade' => 'grim' })
+  end
+
+  test 'noneStoppedGrade must name one of the mission\'s own grades' do
+    ['lost', 'fed', '', 3, nil].each do |bad|
+      assert(issues({ 'noneStoppedGrade' => bad }).any? { |m| m.include?('noneStoppedGrade must name one of accusation.grades') }, bad.inspect)
+    end
+    assert(issues({ 'noneStoppedGrade' => 'grim' }, drop: %w[grades]).any? { |m| m.include?('noneStoppedGrade must name one of') })
+  end
+
   # ---- the ending's line per person ----------------------------------------------------------------------------------
 
   def credit_issues(credits)
