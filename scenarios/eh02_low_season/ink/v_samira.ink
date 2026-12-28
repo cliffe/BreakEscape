@@ -120,7 +120,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 + [Ask about... #kind:ask #ask_about]
     -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_samira_handed and not samira_reward_got} [Oh? What is it? #kind:ask]
++ {pq_v_samira_handed and not samira_reward_got} [What was it you had for me? #kind:ask]
     -> samira_gift ->
     -> hub.topics
 + {pq_v_samira_wants == "" and not pq_v_samira_handed} [Anything I can find for you? #kind:help]

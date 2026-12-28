@@ -10,17 +10,17 @@
   {"talk":"grace"},
   {"visits":{"reward_again":1}},
   {"tags":{"give_item:fingerprint_kit:v_reward_prints":0}},
-  {"offered":["Thank you. What is it?"]},
+  {"offered":["You said you had something for me?"]},
   {"note":"reopened again without taking it: no second lead line, the choice is still there"},
   {"talk":"grace"},
   {"visits":{"reward_again":1}},
-  {"offered":["Thank you. What is it?"]},
+  {"offered":["You said you had something for me?"]},
   {"note":"taken: the gift once, then the choice is gone"},
-  {"talk":"grace","picks":["Thank you. What is it?"]},
+  {"talk":"grace","picks":["You said you had something for me?"]},
   {"tags":{"give_item:fingerprint_kit:v_reward_prints":1}},
-  {"notOffered":["Thank you. What is it?"]},
+  {"notOffered":["You said you had something for me?"]},
   {"talk":"grace"},
   {"visits":{"reward_again":1}},
   {"tags":{"give_item:fingerprint_kit:v_reward_prints":1}},
-  {"notOffered":["Thank you. What is it?","I found your","Anything I can find"]}
+  {"notOffered":["You said you had something for me?","I found your","Anything I can find"]}
 ] }

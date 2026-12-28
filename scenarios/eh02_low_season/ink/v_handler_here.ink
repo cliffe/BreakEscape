@@ -40,6 +40,6 @@ Handler: Or anyone with three of these: the slipway, the drowned bells, drowned 
 // then closes, and v_handler_here's conversation_closed mapping opens the casebook with its key showing. No trigger tag:
 // one reopened the chat on close.
 Handler: Knock out the cultists before you go to bed in room twelve.
-Handler: Start with the case pack on your laptop. What you find goes in your casebook.
+Handler: Start with the case pack on your laptop. Guests leave things lying about. Check lost property, the trolley, the shelves. What you find goes in your casebook.
 # set_global:v_briefing_done:true # exit_conversation
 -> DONE

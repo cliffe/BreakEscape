@@ -342,10 +342,13 @@ module BreakEscape
     end
 
     test 'the PIN pads a hint points at say where to look, never the code' do
-      %w[rhys_phone].each do |id|
+      # Room numbers are fine ("Rhys is in 16"); a run of three or more digits, or the pad's own code, is not.
+      # Failure messages name the object only, never the hint or the code.
+      %w[rhys_phone grace_chest].each do |id|
         hint = object(id)['lockedHint']
         assert hint.is_a?(String) && !hint.empty?, id
-        assert_no_match(/\d/, hint, id)
+        assert hint !~ /\d{3,}/, id
+        assert !hint.include?(object(id)['requires'].to_s), id
       end
     end
 
@@ -361,7 +364,9 @@ module BreakEscape
 
     test 'the guest doors refuse a pick in their own words, and the revolver is one per player' do
       GUEST_ROOMS.each do |id|
-        assert_match(/every room/, data['rooms'][id]['wardedMessage'].to_s, id)
+        assert data['rooms'][id]['wardedMessage'].to_s.match?(/picks won't work/i), id
+        hint = data['rooms'][id]['lockedHint']
+        assert hint.is_a?(String) && !hint.empty?, id
       end
       assert_equal true, object('v_found_revolver')['onePerType']
     end

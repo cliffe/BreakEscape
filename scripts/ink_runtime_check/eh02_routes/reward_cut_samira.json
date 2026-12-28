@@ -10,17 +10,17 @@
   {"talk":"samira"},
   {"visits":{"reward_again":1}},
   {"tags":{"give_item:keylogger:v_reward_logger":0}},
-  {"offered":["Oh? What is it?"]},
+  {"offered":["What was it you had for me?"]},
   {"note":"reopened again without taking it: no second lead line, the choice is still there"},
   {"talk":"samira"},
   {"visits":{"reward_again":1}},
-  {"offered":["Oh? What is it?"]},
+  {"offered":["What was it you had for me?"]},
   {"note":"taken: the gift once, then the choice is gone"},
-  {"talk":"samira","picks":["Oh? What is it?"]},
+  {"talk":"samira","picks":["What was it you had for me?"]},
   {"tags":{"give_item:keylogger:v_reward_logger":1}},
-  {"notOffered":["Oh? What is it?"]},
+  {"notOffered":["What was it you had for me?"]},
   {"talk":"samira"},
   {"visits":{"reward_again":1}},
   {"tags":{"give_item:keylogger:v_reward_logger":1}},
-  {"notOffered":["Oh? What is it?","I found your","Anything I can find"]}
+  {"notOffered":["What was it you had for me?","I found your","Anything I can find"]}
 ] }

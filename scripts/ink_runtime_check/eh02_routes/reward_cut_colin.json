@@ -10,17 +10,17 @@
   {"talk":"colin"},
   {"visits":{"reward_again":1}},
   {"tags":{"give_item:lockpick:v_reward_pick":0}},
-  {"offered":["Go on, then."]},
+  {"offered":["What was it you wanted to give me?"]},
   {"note":"reopened again without taking it: no second lead line, the choice is still there"},
   {"talk":"colin"},
   {"visits":{"reward_again":1}},
-  {"offered":["Go on, then."]},
+  {"offered":["What was it you wanted to give me?"]},
   {"note":"taken: the gift once, then the choice is gone"},
-  {"talk":"colin","picks":["Go on, then."]},
+  {"talk":"colin","picks":["What was it you wanted to give me?"]},
   {"tags":{"give_item:lockpick:v_reward_pick":1}},
-  {"notOffered":["Go on, then."]},
+  {"notOffered":["What was it you wanted to give me?"]},
   {"talk":"colin"},
   {"visits":{"reward_again":1,"after_cleared":1}},
   {"tags":{"give_item:lockpick:v_reward_pick":1}},
-  {"notOffered":["Go on, then.","I found your","Anything I can find"]}
+  {"notOffered":["What was it you wanted to give me?","I found your","Anything I can find"]}
 ] }

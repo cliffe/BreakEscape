@@ -10,17 +10,17 @@
   {"talk":"lorna"},
   {"visits":{"reward_again":1}},
   {"tags":{"give_item:key:v_reward_master_key":0}},
-  {"offered":["Oh?"]},
+  {"offered":["You said you owed me something?"]},
   {"note":"reopened again without taking it: no second lead line, the choice is still there"},
   {"talk":"lorna"},
   {"visits":{"reward_again":1}},
-  {"offered":["Oh?"]},
+  {"offered":["You said you owed me something?"]},
   {"note":"taken: the gift once, then the choice is gone"},
-  {"talk":"lorna","picks":["Oh?"]},
+  {"talk":"lorna","picks":["You said you owed me something?"]},
   {"tags":{"give_item:key:v_reward_master_key":1}},
-  {"notOffered":["Oh?"]},
+  {"notOffered":["You said you owed me something?"]},
   {"talk":"lorna"},
   {"visits":{"reward_again":1,"after_cleared":1}},
   {"tags":{"give_item:key:v_reward_master_key":1}},
-  {"notOffered":["Oh?","I found your","Anything I can find"]}
+  {"notOffered":["You said you owed me something?","I found your","Anything I can find"]}
 ] }

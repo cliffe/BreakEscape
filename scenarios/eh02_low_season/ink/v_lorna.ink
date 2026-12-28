@@ -138,7 +138,7 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 // Ask about, the relic slot, the story mark, her one guest choice, the exit.
 + {not lorna_done()} [Ask about... #kind:ask #ask_about] -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_lorna_handed and not lorna_done() and not lorna_reward_got} [Oh? #kind:ask]
++ {pq_v_lorna_handed and not lorna_done() and not lorna_reward_got} [You said you owed me something? #kind:ask]
     -> lorna_gift ->
     -> hub.topics
 + {not lorna_done() and pq_v_lorna_wants == "" and not pq_v_lorna_handed} [Anything I can find for you? #kind:help] -> relic_ask
@@ -205,10 +205,10 @@ Lorna Petrie: Since you ask. #quest_ask:v_lorna
 // Where the thing she asked for was last seen (the relics never move).
 === relic_where ===
 {
-- pq_v_lorna_wants == "key_bells" or pq_v_lorna_wants == "key_towns": Lorna Petrie: It's in the glass case here in the lobby.
+- pq_v_lorna_wants == "key_bells" or pq_v_lorna_wants == "key_towns": Lorna Petrie: It's in the glass case here. I can't leave the desk.
 - pq_v_lorna_wants == "int_charts" or pq_v_lorna_wants == "int_finds": Lorna Petrie: It's in the bookcase in the lounge.
 - pq_v_lorna_wants == "int_lighthouses" or pq_v_lorna_wants == "int_diving": Lorna Petrie: It went in the old cupboard in the laundry.
-- pq_v_lorna_wants == "int_bottles" or pq_v_lorna_wants == "int_songs": Lorna Petrie: It's locked in the cabinet in my back office.
+- pq_v_lorna_wants == "int_bottles" or pq_v_lorna_wants == "int_songs": Lorna Petrie: It's in the cabinet in my back office. It's locked, and I can't leave the desk.
 }
 ->->
 

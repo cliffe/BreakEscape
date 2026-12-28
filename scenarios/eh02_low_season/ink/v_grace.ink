@@ -121,7 +121,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 + [Ask about... #kind:ask #ask_about]
     -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_grace_handed and not grace_reward_got} [Thank you. What is it? #kind:ask]
++ {pq_v_grace_handed and not grace_reward_got} [You said you had something for me? #kind:ask]
     -> grace_gift ->
     -> hub.topics
 + {pq_v_grace_wants == "" and not pq_v_grace_handed} [Anything I can find for you? #kind:help]

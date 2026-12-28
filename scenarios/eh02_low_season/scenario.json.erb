@@ -137,7 +137,7 @@ v_door = lambda do |sign, south_of|
     "type": "hall_1x2gu", "door_sign": #{sign.to_json}, "locked": true, "lockType": "key",
     "requires": "master_key", "keyPins": #{v_master_pins.to_json}, "pickable": false, "lighting": #{v_lit.call},
     "wardedMessage": "A good lock. Picks won't work on it.",
-    "lockedHint": "The housekeeper's master key opens it. She's on the landing.",
+    "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
     "connections": { #{south_of} }
   J
 end
@@ -684,17 +684,17 @@ v_clue_objs = {
   'ot_grace_bottle' => ['grace', 'location_0', 'water_crates', "Grace's sample bottle", "A sample bottle with Grace's lab label on it.",
                         'A small sample bottle with a label.', 'Labelled in pen: sampled %s, Monday night.', 'sample', "Grace's sample bottle, in the water crates"],
   'ot_colin_log' => ['colin', 'location_0', 'gear_cupboard', "Colin's fishing log", "Colin's fishing log, his name inside the cover.",
-                     'A fishing log, mostly tides and weights.', 'Fishing log, Monday night: %s.', 'diary', "Colin's fishing log, in the gear cupboard"],
+                     'A fishing log, mostly tides and weights.', 'Fishing log, Monday night: no fishing. I was %s.', 'diary', "Colin's fishing log, in the gear cupboard"],
   'ot_lorna_round' => ['lorna', 'location_0', 'hk_trolley', 'Night round sheet: Lorna', "The housekeeper's night round sheet, with a line for Lorna.",
                        'A sheet of times and initials.', 'Night round, Monday: the manager was %s.', 'round', "The housekeeper's night round sheet"],
   'ot_samira_parcel' => ['samira', 'interests_1', 'filing_tray', 'Parcel slip for Samira', "A parcel slip with Samira's name on it, waiting to be filed.",
-                         'A parcel slip from the post office.', 'A parcel slip. Inside: a book on %s.', nil, "Samira's parcel slip, in the office filing tray"],
+                         'A parcel slip from the post office.', 'A parcel slip. Contents: a book on %s.', nil, "Samira's parcel slip, in the office filing tray"],
   'ot_rhys_magazine' => ['rhys', 'interests_1', 'lost_property', 'Magazine addressed to Rhys', "A hobby magazine with Rhys's address label.",
                          'A hobby magazine, a page folded down.', 'A hobby magazine, folded open at a page on %s.', nil, "Rhys's magazine, in lost property"],
   'ot_grace_book' => ['grace', 'interests_1', 'lounge_bookcase', 'Library book on loan to Grace', "A library book. The loan slip has Grace's name on it.",
                       'A library book with a loan slip.', 'A library book on %s, due back next week.', nil, "Grace's library book, in the glass bookcase"],
   'ot_colin_newsletter' => ['colin', 'interests_1', 'filing_tray', 'Club newsletter for Colin', 'A club newsletter posted to Colin, care of the hotel.',
-                            'A club newsletter, a few pages.', 'A club newsletter for people into %s.', nil, "Colin's newsletter, in the office filing tray"],
+                            'A club newsletter, a few pages.', 'A club newsletter on %s.', nil, "Colin's newsletter, in the office filing tray"],
   'ot_lorna_newsletter' => ['lorna', 'interests_1', 'filing_tray', 'Newsletter for Lorna', 'A society newsletter addressed to Lorna at the hotel.',
                             'A society newsletter, a few pages.', 'A society newsletter on %s, for the manager.', nil, "Lorna's newsletter, in the office filing tray"],
   # AX6: Samira's and Grace's photos sit on their own machines in the lounge, not in their rooms: the room door also
@@ -934,7 +934,7 @@ v_objs = {
     # "as-type:" claims the map's staff-room sign, so a seascape hangs there instead.
     { 'type' => 'eh_lodge_painting_sea', 'id' => 'lounge_seascape', 'name' => 'Painting of the sea', 'sprite' => 'eh_lodge_painting_sea',
       'takeable' => false, 'observations' => 'A grey sea and a low reef, in a heavy frame.', 'position' => 'as-type:uni_sign_staff' },
-    v_box.call('pc', 'samira_mail', 'Guest PC', 'pc6', 4.2, 3.1, "The guest PC. Samira's tour inbox is on it, behind her password. Your laptop can reach it once you join the hotel Wi-Fi at the box on the landing.",
+    v_box.call('pc', 'samira_mail', 'Guest PC', 'pc6', 4.2, 3.1, "The guest PC. Samira's tour inbox is on it, behind her password. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.",
                [v_mark_note.call('samira', "Samira's tour inbox")],
                v_target.call('samira', 'lounge-guest-pc', [
                  { 'name' => 'remote_support', 'label' => 'Remote support', 'port' => 5900, 'product' => 'Tidewater Assist', 'version' => '2.0',
@@ -982,7 +982,7 @@ v_objs = {
                   { 'type' => 'hint', 'condition' => 'globalVars.v_samira_mail_log_taken === true', 'title' => 'Keylogger',
                     'message' => 'You already have a copy of what it caught.' }
                 ] }, 6.4, 3.6),
-    v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left open in the lounge. It wants her password. Your laptop can reach it once you join the hotel Wi-Fi at the box on the landing.",
+    v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left on in the lounge. It wants her password. Over the hotel Wi-Fi, your own laptop could try it too.",
                [v_mark_note.call('grace', "Grace's lab account")],
                v_target.call('grace', 'lounge-laptop-2', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Kelpwork Screen', 'version' => '4.2',
@@ -998,7 +998,7 @@ v_objs = {
                 v_relic.call('relic_amphora', 'Clay pot from the seabed', 'A clay pot with barnacles still on it, raised from the seabed.')]),
     # Break-in (Rhys): his camera on its tripod, still on the hotel Wi-Fi. Reached from the laptop only.
     v_box.call('pc', 'rhys_camera', "Rhys's camera", 'hq_camera_tripod1', 10.4, 6.4,
-               "Rhys's camera on its tripod. Your laptop can reach it once you join the hotel Wi-Fi at the box on the landing.", [],
+               "Rhys's camera on its tripod. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.", [],
                v_target.call('rhys', 'lounge-camera', [
                  { 'name' => 'camera_web', 'label' => 'Camera web page', 'port' => 80, 'product' => 'Shoreline CamLink', 'version' => '1.4',
                    'weaknesses' => [v_weak.call('rhys', 'cam_login', 'default_creds', 'maker_account',
@@ -1010,7 +1010,7 @@ v_objs = {
     v_break_in.call('grace_chest', "Grace's sample chest", 'eh_sea_chest', 14.4, 4.4,
                     "A heavy chest of sample kit under Grace's table, shut with a four-digit lock.",
                     { 'lockType' => 'pin', 'requires' => v_grace_chest, 'dustable' => true, 'codeFoundIn' => ['grace_chest_note'],
-                      'lockedHint' => 'A four-digit lock. People write their codes down near where they sleep. Grace is in 17.' }),
+                      'lockedHint' => 'A four-digit lock. People often keep a note of their codes in their room. Grace is in 17.' }),
     # Colin's box stands by his seat, so fetching its key from room 18 is not a walk to the far end of the hotel.
     v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 17.0, 5.0, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
                [v_mark_note.call('colin', "Under the tray of Colin's tackle box")], v_key_lock.call('tackle_key', v_tackle_pins))
@@ -1040,7 +1040,7 @@ v_objs = {
                 v_relic.call('relic_helmet', 'Old brass diving helmet', 'A brass diving helmet with a dented faceplate.')]),
     # Break-in (Colin): his fish-finder on charge on the shelf, still on the hotel Wi-Fi. Reached from the laptop only.
     v_box.call('pc', 'colin_finder', "Colin's fish-finder", 'tablet', 5.4, 2.2,
-               "Colin's fish-finder, on charge on the shelf. It is on the hotel Wi-Fi. Join that from the landing and your laptop can get at it.", [],
+               "Colin's fish-finder, on charge on the shelf. It is on the hotel Wi-Fi. Join that at the box on the Landing, by room 15, and your laptop can get at it.", [],
                v_target.call('colin', 'laundry-fishfinder', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Shoal Mirror', 'version' => '3.0',
                    'weaknesses' => [v_weak.call('colin', 'finder_screen', 'misconfig', 'open_screens',
@@ -1246,7 +1246,7 @@ end
           "observations": "The housekeeper's trolley. The drawer is not locked.",
           "contents": [
             { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
-              "text": "Rooms to do today: 12 (new guest), 15 Haddad, 16 Morgan, 17 Adeyemi, 18 Thwaite.\nMaster key stays with me." }<% v_trolley_notes.each do |n| %>,
+              "text": "Rooms to do today: 12 (new guest), 15 Haddad, 16 Morgan, 17 Adeyemi, 18 Thwaite.\nMaster key: ask me if you need a room." }<% v_trolley_notes.each do |n| %>,
             <%= n.to_json %><% end %>
           ] },
         <%# Laptop slice: the open hotel Wi-Fi, on the back wall between the notice board and the right-hand door. %>

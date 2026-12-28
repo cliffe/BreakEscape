@@ -117,7 +117,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 + [Ask about... #kind:ask #ask_about]
     -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_rhys_handed and not rhys_reward_got} [Go on, then. #kind:ask]
++ {pq_v_rhys_handed and not rhys_reward_got} [You mentioned something for me? #kind:ask]
     -> rhys_gift ->
     -> hub.topics
 + {pq_v_rhys_wants == "" and not pq_v_rhys_handed} [Anything I can find for you? #kind:help]

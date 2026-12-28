@@ -111,7 +111,7 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 // Ask about, then the relic slot (ask, then hand-in once held, then gone), the story mark, his once-only choice, the exit.
 + {not colin_done()} [Ask about... #kind:ask #ask_about] -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_colin_handed and not colin_done() and not colin_reward_got} [Go on, then. #kind:ask]
++ {pq_v_colin_handed and not colin_done() and not colin_reward_got} [What was it you wanted to give me? #kind:ask]
     -> colin_gift ->
     -> hub.topics
 + {not colin_done() and pq_v_colin_wants == "" and not pq_v_colin_handed} [Anything I can find for you? #kind:help] -> relic_ask
@@ -211,7 +211,7 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 === colin_gift ===
 ~ colin_reward_got = true
 {
-- v_role_examiner: Colin Thwaite: Have this. Somebody left it plugged in down here, and it's not mine. #give_item:keylogger:v_reward_logger_colin
+- v_role_examiner: Colin Thwaite: Have this. Somebody left it plugged in to the guest PC. It's not mine. #give_item:keylogger:v_reward_logger_colin
 - else: Colin Thwaite: Take these picks; I'm forever locking the keys in the van. #give_item:lockpick:v_reward_pick
 }
 ->->

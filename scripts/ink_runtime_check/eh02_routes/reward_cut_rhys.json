@@ -10,17 +10,17 @@
   {"talk":"rhys"},
   {"visits":{"reward_again":1}},
   {"tags":{"give_item:key:v_reward_locker_key":0}},
-  {"offered":["Go on, then."]},
+  {"offered":["You mentioned something for me?"]},
   {"note":"reopened again without taking it: no second lead line, the choice is still there"},
   {"talk":"rhys"},
   {"visits":{"reward_again":1}},
-  {"offered":["Go on, then."]},
+  {"offered":["You mentioned something for me?"]},
   {"note":"taken: the gift once, then the choice is gone"},
-  {"talk":"rhys","picks":["Go on, then."]},
+  {"talk":"rhys","picks":["You mentioned something for me?"]},
   {"tags":{"give_item:key:v_reward_locker_key":1}},
-  {"notOffered":["Go on, then."]},
+  {"notOffered":["You mentioned something for me?"]},
   {"talk":"rhys"},
   {"visits":{"reward_again":1}},
   {"tags":{"give_item:key:v_reward_locker_key":1}},
-  {"notOffered":["Go on, then.","I found your","Anything I can find"]}
+  {"notOffered":["You mentioned something for me?","I found your","Anything I can find"]}
 ] }
