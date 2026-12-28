@@ -10,7 +10,7 @@
   { "set": { "pq_karimi_lost": true } },
   { "talk": "karimi" },
   { "lines": { "Narrator": 1 } },
-  { "notOffered": ["Is there anything you need?"] },
+  { "notOffered": ["Anything I can find for you?"] },
 
   { "note": "lost while holding the item: no errand choice at all" },
   { "set": { "pq_brooks_taken": true, "pq_brooks_ready": true, "pq_brooks_lost": true } },

@@ -1,6 +1,6 @@
 // Hamid Karimi: sculptor working his passage, on lookout on the open deck. Quiet, few words, eyes on the water.
 // Same words whoever is dealt.
-// Quest: the signal lamp from the bridge distress locker (item karimi_lamp; steps karimi_p, karimi_k).
+// Quest: a relic the server picks (pq_karimi_wants); handing it in gets the freeze spray.
 // Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
 
 // Server and engine globals
@@ -32,11 +32,16 @@ VAR karimi_wronged_seen = false
 VAR karimi_found_seen = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR karimi_lost_seen = false
-VAR karimi_errand_heard = false
 VAR pq_finale = false
+// Relic quest: the clue id they ask for (server). The engine sets pq_karimi_ready while the player holds it.
+VAR pq_karimi_wants = ""
 
 === function karimi_done() ===
 ~ return pq_karimi_beaten or pq_karimi_wronged or pq_karimi_revealed
+
+// The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
+=== function relic_open() ===
+~ return not karimi_done() and not pq_karimi_lost and not pq_finale and not pq_karimi_handed
 
 === start ===
 { karimi_met or karimi_done(): -> hub }
@@ -76,15 +81,19 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 }
 -> topics
 
-// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the locker key, the job, the
-// marks (a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// At most six on show: the relic slot (ask or hand-over; one at a time), the locker key, the job, the
+// marks (a short sub-menu), and the exit. The relic slot stays sticky while it is open.
 // The key request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
-+ {not pq_karimi_taken and not pq_karimi_lost and not karimi_errand_heard} [Is there anything you need? #kind:help] -> errand
-+ {not pq_karimi_taken and not pq_karimi_lost and karimi_errand_heard} [About the lamp. #kind:help] -> errand
-+ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_early and not pq_karimi_handed and not pq_finale} [I've got the lamp. #kind:show] -> early
-+ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and pq_karimi_ready and not pq_karimi_handed and not pq_finale} [Here's your lamp. #kind:show] -> give
-+ {not karimi_done() and not pq_karimi_lost and pq_karimi_taken and not pq_karimi_handed and not pq_karimi_ready and not pq_karimi_early} [What was it you wanted? #kind:help] -> reminder
++ {relic_open() and pq_karimi_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
++ {pq_karimi_ready and pq_karimi_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
++ {pq_karimi_ready and pq_karimi_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
++ {pq_karimi_ready and pq_karimi_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
++ {pq_karimi_ready and pq_karimi_wants == "int_songs" and relic_open()} [Here's the old concertina. #kind:show] -> hand_in
++ {pq_karimi_ready and pq_karimi_wants == "int_finds" and relic_open()} [Here's the clay jar off the seabed. #kind:show] -> hand_in
++ {pq_karimi_ready and pq_karimi_wants == "int_bottles" and relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
++ {pq_karimi_ready and pq_karimi_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
++ {pq_karimi_ready and pq_karimi_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 * {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key? #kind:ask] -> key
 * {not karimi_done() and not karimi_job_heard} [What brought you out here? #kind:ask] -> job
 + {not karimi_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
@@ -115,27 +124,21 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 === function marks_open() ===
 ~ return (se_intel_karimi_e and not karimi_asked_e) or (se_intel_karimi_c and not karimi_asked_c) or (se_intel_karimi_p and not karimi_asked_p) or (se_intel_karimi_k and not karimi_asked_k)
 
-// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the lamp.
-=== errand ===
-{ pq_karimi_early or pq_karimi_ready:
-    #set_global:pq_karimi_taken:true
-    ~ pq_karimi_taken = true
-    Hamid Karimi: That's the signal lamp. I'd like it here at the rail.
-    -> hub.topics
+// Relic quest: what they ask for. The server picks it on #quest_ask and writes pq_karimi_wants.
+=== ask_relic ===
+Hamid Karimi: Let me think. #quest_ask:karimi
+{
+- pq_karimi_wants == "key_bells": Hamid Karimi: Find me the bell from a drowned chapel.
+- pq_karimi_wants == "key_towns": Hamid Karimi: Bring me the print of a drowned town.
+- pq_karimi_wants == "int_diving": Hamid Karimi: I want the old brass diving helmet.
+- pq_karimi_wants == "int_songs": Hamid Karimi: Get me the old concertina.
+- pq_karimi_wants == "int_finds": Hamid Karimi: Bring me the clay jar off the seabed.
+- pq_karimi_wants == "int_bottles": Hamid Karimi: Bring me the ship in a bottle.
+- pq_karimi_wants == "int_lighthouses": Hamid Karimi: Find me the little lighthouse model.
+- pq_karimi_wants == "int_charts": Hamid Karimi: I want the old chart of these waters.
+- else: Hamid Karimi: Not just now.
 }
-{ karimi_errand_heard:
-    Hamid Karimi: The signal lamp. Distress locker, on the bridge.
-- else:
-    ~ karimi_errand_heard = true
-    Hamid Karimi: The lookout can't leave the rail. There's a signal lamp in the distress locker on the bridge. With it I could light the water.
-}
-+ [I'll bring it. #kind:help]
-    #set_global:pq_karimi_taken:true
-    ~ pq_karimi_taken = true
-    Hamid Karimi: Good. I'll be at the rail.
-    -> hub.topics
-+ [Maybe later. #kind:say]
-    -> hub.topics
+-> hub.topics
 
 === key ===
 #set_global:karimi_key_given:true
@@ -194,61 +197,41 @@ Hamid Karimi: You've been in my bag.
     Hamid Karimi: There's nothing in there worth taking.
     -> hub.topics
 
-=== reminder ===
-Hamid Karimi: The signal lamp. Distress locker, on the bridge.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You keep hold of it for now. You haven't finished checking up on Hamid.
+// The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
+=== hand_in ===
+Hamid Karimi: Let me see. #quest:karimi
 {
-- not se_intel_karimi_p and not se_intel_karimi_k:
-    Narrator: Still to look at: Hamid's posts on the bridge feed viewer, and Hamid's kit bag in the brig.
-- not se_intel_karimi_p:
-    Narrator: Still to look at: Hamid's posts on the bridge feed viewer.
-- else:
-    Narrator: Still to look at: Hamid's kit bag in the brig.
-}
--> hub
-
-=== give ===
-Narrator: You hold out the lamp. #quest:karimi
-{ pq_karimi_refused == "kept":
-    Hamid Karimi: That's all right. My eyes are good enough.
-    -> hub.topics
-}
-{ pq_karimi_refused == "finale":
+- pq_karimi_refused == "finale":
     Hamid Karimi: Too late for that now. The muster's been called.
-    -> hub.topics
-}
-{ pq_karimi_refused == "accused":
+- pq_karimi_refused == "accused":
     Narrator: After that fight, Hamid won't take anything from you.
-    -> hub.topics
-}
-{ pq_karimi_refused != "":
-    -> refused
-}
-{ pq_karimi_beaten:
-    -> after_beaten
-}
-{ pq_karimi_helped:
+- pq_karimi_handed:
+    {
+    - pq_karimi_wants == "key_bells": Hamid Karimi: Thanks for the bell.
+    - pq_karimi_wants == "key_towns": Hamid Karimi: Thanks for the print.
+    - pq_karimi_wants == "int_diving": Hamid Karimi: Ta for the helmet.
+    - pq_karimi_wants == "int_songs": Hamid Karimi: Ta for the concertina.
+    - pq_karimi_wants == "int_finds": Hamid Karimi: Thanks for the jar.
+    - pq_karimi_wants == "int_bottles": Hamid Karimi: Thanks for the ship.
+    - pq_karimi_wants == "int_lighthouses": Hamid Karimi: Ta for the lighthouse.
+    - pq_karimi_wants == "int_charts": Hamid Karimi: Ta for the chart.
+    }
+    Hamid Karimi: Here. Freeze spray. #give_item:key:freeze_spray_spare
     -> errand_done
+- else:
+    Hamid Karimi: Keep it for now.
 }
-{ pq_karimi_handed:
-    Hamid Karimi: Thank you. I'll hang it at the lookout. I came here to make the dream stop, and I want to see it stop.
-    -> hub.topics
-}
--> refused
-
-=== errand_done ===
-~ karimi_found_seen = true
-Hamid Karimi: Thank you. Three flashes from the rail, and they'll know where to climb aboard.
-Hamid Karimi: I'm going up the Door steps. I want to be in the city when he wakes.
 -> hub.topics
 
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
+// After the hand-in (from hand_in, or from hub on the next talk if helped and not yet played).
+=== errand_done ===
+{ pq_karimi_helped:
+    ~ karimi_found_seen = true
+    Hamid Karimi: Thank you. When the Door opens, I'll show them where to climb aboard.
+    Hamid Karimi: I'm going up the Door steps. I want to be in the city when he wakes.
+- else:
+    Hamid Karimi: Good. Thanks.
+}
 -> hub.topics
 
 === after_beaten ===
