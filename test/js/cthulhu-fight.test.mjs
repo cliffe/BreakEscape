@@ -1335,6 +1335,13 @@ test('lost: under the rise picture the held player is stood at the wheel, once; 
     const q = lostWorld();
     q.start(); q.fight.tick(); q.run(3000); q.room('elsewhere'); q.run(100); q.room(ROOM); q.run(LOST_REPLAY + 200);
     assert.equal(q.calls.place.length, 1, 'only the rise\'s move');
+    // SEA13 (FSR minor): a page that loads in another room and then walks into the deck mid lost ram is not a reload
+    // in the room: they walked in, so they stay where they are.
+    const e = lostWorld({ globals: { v_lost_started: true, v_turned: true } });
+    e.room('elsewhere'); e.fight.tick(); e.run(500);
+    e.room(ROOM); e.run(LOST_REPLAY + 200);
+    assert.deepEqual(e.calls.place, [], 'walked in from another room: never moved');
+    assert.deepEqual(e.calls.emit, ['cthulhu_lost'], 'and the lost ram still plays');
     // The normal fight never moves the player.
     const f = lostWorld({ noLost: true, globals: { v_turned: true } });
     f.fight.tick(); f.run(20000);

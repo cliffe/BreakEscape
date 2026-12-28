@@ -67,10 +67,10 @@ export const SCENERY = Object.freeze({
         starDim: 0x3c4a4e, cloud: Object.freeze([0x0b1317, 0x0e181c, 0x121f24]) }),
     stone: Object.freeze({ face: 0x22282a, faceAlt: 0x283032, faceDark: 0x1a1f21, shade: 0x131719, top: 0x343d3f, mortar: 0x0b0d0e,
         lit: 0x7d968c, litDim: 0x415048, moss: 0x26331f, wet: 0x6f8a86, dark: 0x030505 }),
-    pillar: Object.freeze({ inner: 64, width: 136, height: 440 }),
+    pillar: Object.freeze({ inner: 64, width: 136, height: 440 }),   // inner: picture x the pillar covers to
     // The night city on the horizon (SEA10): room key + '_city', 1281x184, its top-left at (cx + dx, waterline - h),
     // so its last row sits just above the waterline. Over the sky, under the sea, wake, hull, gateway, stone and him.
-    city: Object.freeze({ dx: -284, w: 1281, h: 184, depth: -0.00398 }),   // inner: picture x the pillar covers to
+    city: Object.freeze({ dx: -284, w: 1281, h: 184, depth: -0.00398 }),
     // Broken lintel stubs reaching inward from both pillars over his wings' flat top edge (picture row 0, x 39-176 and
     // 506-641) at every fight height (low 250 to recoil 330): rows above the waterline, reach from the inner edge.
     // They stop at picture x 188 / 500; his head is never left of x 212 or right of 474.

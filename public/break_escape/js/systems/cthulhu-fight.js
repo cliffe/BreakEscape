@@ -416,7 +416,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let lostSteps = LOST_STEPS;   // LOST_STEPS_RISEN straight after the lost ram's own rise
     let lostEnded = false;
     let lostDoneAt = -1;    // when the lost ram ended on this page (the HUD hold, LOST_HUD_HOLD_MS)
-    let lostPlaced = false; // the lost ram has started on this page (a reload's first start stands the player at the wheel)
+    let lostPlaced = false; // the lost ram has started on this page, or the page was seen out of the room (a reload's first start in the room stands the player at the wheel)
 
     const say = (key, extra, from = cfg.callouts) => {
         const c = from[key];
@@ -791,6 +791,9 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const t0 = now();
         const inRoom = env.room() === cfg.room;
         if (!inRoom) {
+            // A page that starts in another room: whoever walks in later is never moved (only a page that starts in
+            // the room, a reload there, stands the player at the wheel).
+            lostPlaced = true;
             pendingWheel = null;
             try { ui.hideCallout?.(); } catch (e) { /* none */ }   // no line lies over what opens next
             if (state !== S.IDLE && state !== S.DOWN) suspend();
