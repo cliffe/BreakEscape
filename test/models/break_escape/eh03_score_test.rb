@@ -314,6 +314,15 @@ module BreakEscape
       assert_includes File.read(File.join(DIR, 'ink', 's_handler.json')), "Show me #{button}."
     end
 
+    test 'things that never hold anything are a look, not an empty container' do
+      objects = @sc['rooms'].values.flat_map { |room| Array(room['objects']) }.index_by { |o| o['id'] }
+      ids = %w[joan_drawer engine_clipboard] + %w[dev joan conor luis beatrix].map { |s| "footlocker_#{s}" }
+      ids.each do |id|
+        assert_equal ['notes', false], objects.fetch(id).values_at('type', 'takeable'), id
+        refute objects.fetch(id).key?('contents'), id
+      end
+    end
+
     test 'every person gets a closing line, knocked out and unsearched too' do
       seeds.product([true, false]).each do |seed, searched|
         game = create_game(seed)

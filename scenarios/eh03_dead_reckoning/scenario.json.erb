@@ -711,6 +711,8 @@ v_log_app = lambda do |id, name, source, obs|
 end
 v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certificate dated #{v_dev_pin[0, 2]}/#{v_dev_pin[2, 2]}/2019.\n" \
               "J. Kettering, chief engineer.\nC. Devlin, electrical officer.\nL. Ferreira, cook.\nK. Barlow, bosun."
+# A thing that never holds anything: one look, no empty container to open.
+v_look = ->(id, name, sprite, x, y, obs) { v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => false, 'observations' => obs }, x, y) }
 # Draw a thing on top of the furniture it stands on (rooms.js position.elevation).
 v_on = ->(h) { h.merge('position' => h['position'].merge('elevation' => 32)) }
 v_objs = {
@@ -883,12 +885,10 @@ v_objs = {
                [v_relic.call('relic_helmet', 'Old brass diving helmet', 'An old brass diving helmet, dented, the glass still whole.')])
   ],
   'engine_control' => [
-    v_on.call(v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer. Joan's name is on it.",
-               [])),
+    v_on.call(v_look.call('joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer. Joan's name is on it. Nothing you need in it.")),
     v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6.3, 1.95, 'Keys on hooks, each with a paper tag.',
                [v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
-    v_on.call(v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet on a clipboard.',
-               [])),
+    v_on.call(v_look.call('engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet. Nothing on it you need.')),
     v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
                [v_log_app.call('engine_door_log', 'Door log', 'door_log', "The ship's door log for tonight. It opens one person's row.")],
                v_password.call(v_ship_login))),
@@ -904,8 +904,8 @@ v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 
 %w[dev joan conor luis beatrix].each do |s|
   x, y = v_locker_at.fetch(s)
   v_objs["cabin_#{s}"] = [
-    v_box.call('safe', "footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_gb_crate1', x, y,
-               "A footlocker. The name card says #{v_full[s]}.", [])
+    v_look.call("footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_gb_crate1', x, y,
+                "A footlocker. The name card says #{v_full[s]}. Nothing you need in it.")
   ]
 end
 %>
