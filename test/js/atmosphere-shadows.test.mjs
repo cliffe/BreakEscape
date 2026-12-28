@@ -12,7 +12,7 @@ import {
     SHAPED_SIDE, SHAPED_UP, LEAN_MAX, LIGHT_WEAKEN, LIGHT_SHORTEN, LIT_STRENGTH, DARK_FLOOR_BOOST,
     lampOn, lightsForProp, darkFloorBoost, floorLuma, fitLean, baseWidth,
     LEAN_DOWN_MAX, TALL_BASE_WIDTH, PERSON_LEAN_X, PERSON_LEAN_Y, DARK_ROOM_K, LIT_ALPHA_MAX,
-    PERSON_LEAN_GAIN, TELEPORT_PX, baseTilt,
+    PERSON_LEAN_GAIN, TELEPORT_PX, baseTilt, FEET_LIFT, LARGE_FEET_LIFT, LEGACY_FEET_DROP, PERSON_FLOOR_NUDGE, personRow,
 } from '../../public/break_escape/js/systems/atmosphere/shadows.js';
 import { LIGHT_DEPTH } from '../../public/break_escape/js/utils/constants.js';
 
@@ -99,13 +99,13 @@ test('propFootprint centres under the drawn rectangle and charFootprint sits on 
     assert.deepEqual(f, { cx: 80, cy: 143, w: 32 });
     const c = charFootprint({ x: 100.4, y: 200, displayHeight: 80, originY: 0.5, isAtlas: true });
     assert.equal(c.cx, 100);
-    assert.equal(c.cy, 200 + 40 - 6 - 5 + 1);
+    assert.equal(c.cy, 200 + 40 - 6 - 5 - FEET_LIFT);
     assert.equal(c.w, 32);
     // The live player: no isAtlas, no _paddingBottom, an 18x10 body at (31, 66) on its 80px frame (player.js).
     // The legacy fallback put its shadow 2px low; the body puts it on the atlas feet row like an atlas NPC's.
     const livePlayer = { x: 100, y: 200, height: 80, displayHeight: 80, originY: 0.5, body: { offset: { x: 31, y: 66 }, height: 10 } };
     assert.equal(charPaddingBottom(livePlayer), 6);
-    assert.equal(charFootprint(livePlayer).cy, 200 + 40 - 6 - 5 + 1);
+    assert.equal(charFootprint(livePlayer).cy, 200 + 40 - 6 - 5 - FEET_LIFT);
     // Mounting a seat shrinks the body about its centre (seating.js): the shadow must not move
     assert.equal(charPaddingBottom({ ...livePlayer, body: { offset: { x: 34, y: 68 }, height: 6 } }), 6);
     // NPCs keep their own values: a legacy 64px one (isAtlas false, body at (23, 50)) stays at 4, a snug atlas at its padding
@@ -303,6 +303,19 @@ test('config: props false builds no prop shadows, alpha clamps to 0.6 and defaul
     assert.equal(s3.alpha, DEFAULT_ALPHA);
 });
 
+test('config: skip drops props whose texture key starts with a listed prefix, and only those', () => {
+    const desk = prop({ texture: { key: 'reception_table1' } });
+    assert.equal(propWantsShadow(desk, false, ['reception_table']), false);
+    assert.equal(propWantsShadow(prop({ texture: { key: 'smalldesk2' } }), false, ['reception_table', 'smalldesk']), false);
+    assert.equal(propWantsShadow(desk, false, ['table']), true);          // a prefix, not a substring
+    assert.equal(propWantsShadow(desk, false, ['', 7, null]), true);      // junk entries skip nothing
+    assert.equal(propWantsShadow(desk, false, 'reception_table'), true);  // not a list: ignored
+    const w1 = world({ objects: { a: desk, b: prop({ x: 200 }) } });
+    w1.reg.registerEffect('dropShadows', dropShadowsEffect);
+    const st = dropShadowsEffect.build('a', { skip: ['reception_table'] }, { scene: w1.scene, track: () => true, trackTexture: (k) => k });
+    assert.deepEqual(st.props.map(p => p.owner.texture.key), ['crate']);
+});
+
 test('styles: dither is the default; smooth alpha is a continuous soft oval as dark overall as the dither', () => {
     assert.equal(styleOf(undefined), 'dither');
     assert.equal(styleOf({ style: 'lit' }), 'lit');
@@ -455,17 +468,17 @@ test('lit: people\'s shadows follow the lights (weaker, shorter, leaning), and l
     const img = st.chars[0].img;
     const base = DEFAULT_ALPHA * LIT_STRENGTH;
     assert.ok(img.alpha < base * 0.7, `alpha ${img.alpha}`);
-    assert.ok(Math.abs(img.y - 226) <= PERSON_LEAN_Y, `stays on the boots: ${img.y}`);
+    assert.ok(Math.abs(img.y - 227) <= PERSON_LEAN_Y, `stays on the boots: ${img.y}`);
     assert.ok(img.scaleY < 0.75, `scaleY ${img.scaleY}`);
     ls.on = false; ls.level = 0; ls.panels[0].level = 0;
     runUpdate(st, w1, 1034);
     assert.ok(Math.abs(img.alpha - base * DARK_ROOM_K) < 1e-9);
     runUpdate(st, w1, 1068);                                         // the lean eases back 1 px a tick
-    assert.equal(img.y, 226);
+    assert.equal(img.y, 227);
     assert.equal(img.scaleY, 1);
 });
 
-test('the default style never reads the lights: same alpha, place and scale with lighting present', () => {
+test('the default style: lights lean people only; alpha, length and props are unchanged', () => {
     const npc = npcOf('n1');
     const crate = prop();
     const w1 = world({ objects: { crate }, npcSprites: [npc] });
@@ -476,12 +489,62 @@ test('the default style never reads the lights: same alpha, place and scale with
     const st = dropShadowsEffect.build('a', {}, litCtx(w1));
     runUpdate(st, w1, 1000);
     runUpdate(st, w1, 1034);
-    assert.equal(reads, 0);
     assert.equal(st.props[0].k, 1);
     assert.deepEqual([st.props[0].img.x, st.props[0].img.y, st.props[0].img.scaleY], [80, 143, undefined]);
     const img = st.chars[0].img;
     assert.ok(Math.abs(img.alpha - DEFAULT_ALPHA) < 1e-9);
-    assert.deepEqual([img.x, img.y, img.scaleY], [100, 230, undefined]);
+    assert.equal(img.scaleY, undefined);
+    assert.ok(img.x !== 100 || img.y !== 227, `leans: ${img.x},${img.y}`);
+    assert.ok(Math.abs(img.x - 100) <= PERSON_LEAN_X && Math.abs(img.y - 227) <= PERSON_LEAN_Y);
+    // the signature is compared each tick; the light list is rebuilt only when it changes
+    const list = st.lights;
+    runUpdate(st, w1, 1068);
+    assert.equal(st.lights, list);
+    assert.ok(reads > 0);
+});
+
+for (const [name, ls] of [['no lighting state', null], ['a room with no lights', { on: true, level: 1, panels: [], extraLights: [] }]]) {
+    test(`dither: ${name} leaves a person's shadow straight under them`, () => {
+        const w1 = world({ npcSprites: [npcOf('n1')] });
+        if (ls) globalThis.window.lightingSystem = { rooms: new Map([['a', ls]]) };
+        const st = dropShadowsEffect.build('a', {}, litCtx(w1));
+        runUpdate(st, w1, 1000);
+        assert.deepEqual([st.chars[0].img.x, st.chars[0].img.y], [100, 227]);
+    });
+}
+
+test('dither: walking past a lamp the shadow leans away, 1 px a tick, and eases back when the lights go off', () => {
+    const npc = npcOf('n1', { x: 120, y: 250 });
+    const w1 = world({ npcSprites: [npc] });
+    w1.rooms.a.map = { widthInPixels: 1280, heightInPixels: 640 };
+    w1.scene.cameras.main.worldView = { x: 0, y: 0, right: 1280, bottom: 640 };
+    const ls = { on: true, level: 1, panels: [{ x: 300, y: 276, radius: 128, level: 1, strikeAt: null }], extraLights: [] };
+    globalThis.window.lightingSystem = { rooms: new Map([['a', ls]]) };
+    const st = dropShadowsEffect.build('a', { props: false }, litCtx(w1));
+    let t = 1000;
+    const step = () => { runUpdate(st, w1, t += 34); return st.chars[0].img.x - npc.x; };
+    const seen = [step()];
+    for (; npc.x < 500;) { npc.x += 5; seen.push(step()); }
+    for (let i = 1; i < seen.length; i++) assert.ok(Math.abs(seen[i] - seen[i - 1]) <= 1, seen.join());
+    assert.ok(Math.min(...seen) <= -3 && Math.max(...seen) >= 3, seen.join());
+    npc.x = 364; step(); step();                                   // a teleport goes straight to the lean
+    assert.equal(step(), PERSON_LEAN_X);
+    ls.on = false; ls.level = 0; ls.panels[0].level = 0;
+    assert.deepEqual([step(), step()], [4, 3]);
+});
+
+test('the rule, every style: boots by frame height and sheet kind', () => {
+    const feet = 200 + 40 - 6 - 5;
+    const s = { x: 100, y: 200, displayHeight: 80, originY: 0.5, isAtlas: true };
+    assert.equal(charFootprint(s).cy, feet - FEET_LIFT);
+    assert.equal(charFootprint({ ...s, displayHeight: 96, _paddingBottom: 6 }).cy, 200 + 48 - 6 - 5 - LARGE_FEET_LIFT);
+    assert.equal(charFootprint({ x: 100, y: 200, displayHeight: 64, originY: 0.5, isAtlas: false }).cy, 200 + 32 - 4 - 5 + LEGACY_FEET_DROP);
+    for (const style of ['dither', 'smooth', 'shaped', 'lit']) {
+        const w1 = world({ npcSprites: [npcOf('n1')] });
+        const st = dropShadowsEffect.build('a', { style }, litCtx(w1));
+        runUpdate(st, w1, 1000);
+        assert.equal(st.chars[0].img.y, 227, style);
+    }
 });
 
 test('lit M2: a lamp that is on weakens and leans a nearby chair; switching it off and on re-places it', () => {
@@ -543,7 +606,7 @@ test('lampOn: only lit, shown lamps with a steady effect; indicators and screens
 
 test('lit m1: a prop or person close to the back wall never leans up onto it', () => {
     const crate = prop({ x: 40, y: 32, displayHeight: 40 });       // base row 71, oval top 65: one px of floor to spare
-    const npc = npcOf('n1', { x: 56, y: 42 });                     // feet row 72, oval top 66: two px to spare
+    const npc = npcOf('n1', { x: 56, y: 42 });                     // feet row 71, oval centre 69: no floor to spare
     const w1 = world({ objects: { crate }, npcSprites: [npc] });
     const ls = { on: true, level: 1, panels: [{ x: 56, y: 140, radius: 128, level: 1, strikeAt: null }], extraLights: [] };
     globalThis.window.lightingSystem = { rooms: new Map([['a', ls]]) };
@@ -552,7 +615,7 @@ test('lit m1: a prop or person close to the back wall never leans up onto it', (
     assert.equal(p.img.y, 70, 'only the spare px');          // no raise either: there is no floor above it
     assert.ok(p.k < 1);
     runUpdate(st, w1, 1000);
-    assert.equal(st.chars[0].img.y, 68, 'a person with no spare floor never leans up');
+    assert.equal(st.chars[0].img.y, 70, 'brought down 1 px onto the floor, and never leans up from there');
     assert.equal(fitLean({ kind: 'oval', w: 32, cy: 60 }, { dx: 2, dy: -5 }, 1, 0).dy, 0, 'already on the wall: none');
 });
 
@@ -701,9 +764,8 @@ test("lit: standing boots sit in the middle of a person's shadow, at build and o
     const step = (t) => dropShadowsEffect.update(t, TICK_MS, new Map([['a', { state: st, ctx }]]));
     step(1000);
     const img = st.chars[0].img;
-    for (const [from, to] of boots) assert.ok(Math.abs(img.y - top - (from + to) / 2) <= 1, `centre row ${img.y - top}, boots ${from}..${to}`);
-    assert.equal(img.y, charFootprint(npc, 'lit').cy, 'build and update agree');
-    assert.equal(charFootprint(npc).cy, 230, 'other styles stay where they were');
+    for (const [from, to] of boots) assert.ok(Math.abs(img.y - top - (from + to) / 2) <= 2, `centre row ${img.y - top}, boots ${from}..${to}`);
+    assert.equal(img.y, charFootprint(npc).cy, 'build and update agree');
     for (const sy of [1 - LIGHT_SHORTEN, 1]) {
         for (const dy of [-LEAN_MAX, LEAN_MAX]) {
             const got = fitLean({ kind: 'person', ...charFootprint(npc, 'lit') }, { dx: LEAN_MAX, dy }, sy, 0);
@@ -912,10 +974,39 @@ for (const [name, panels] of [['one pool', [panel(300)]], ['two overlapping pool
     });
 }
 
-test('lit FIX8: one full light leans a person 5 px half-way out, none right under it, 2 px up or down', () => {
+test("a person's lean clamps each axis by itself: the vertical part never eats the sideways one", () => {
+    const l = { x: 0, y: 0, radius: 128, strength: 1 };
+    const lights = [l, l, l];                                       // strong enough for the combined cap to bite
+    const fit = (lean) => fitLean({ kind: 'person', w: 32, cy: 500 }, lean, 1, 0);
+    assert.equal(fit(lightLean(45, 45, lights, PERSON_LEAN_GAIN)).dx, 4, 'the combined cap (props) shortens both');
+    assert.deepEqual(fit(lightLean(45, 45, lights, PERSON_LEAN_GAIN, {}, Infinity)), { dx: PERSON_LEAN_X, dy: PERSON_LEAN_Y });
+    assert.equal(PERSON_LEAN_Y, 1);
+});
+
+test("at the top of a room a person's oval comes down onto the floor, 3 px at most, placed and between ticks", () => {
+    assert.equal(PERSON_FLOOR_NUDGE, 3);
+    assert.deepEqual([57, 67, 69, 70, 90].map(r => personRow(r, 0)), [60, 70, 70, 70, 90]);
+    assert.equal(personRow(167, 100), 170);
+    const npc = npcOf('n1', { x: 56, y: 40 });                      // feet row 69, oval row 67
+    const w1 = world({ npcSprites: [npc] });
+    const ls = { on: true, level: 1, panels: [{ x: 56, y: 140, radius: 128, level: 1, strikeAt: null }], extraLights: [] };
+    globalThis.window.lightingSystem = { rooms: new Map([['a', ls]]) };
+    const st = dropShadowsEffect.build('a', { props: false }, litCtx(w1));
+    runUpdate(st, w1, 1000);
+    const img = st.chars[0].img;
+    assert.equal(img.y, 70);
+    for (const dy of [1, 1, 1, 1, -2]) {                            // walking across the limit: the frame agrees with the tick
+        npc.y += dy;
+        w1.scene.events.emit('postupdate');
+        assert.equal(img.y, Math.round(personRow(npc.y + 27, 0)), `frame at ${npc.y}`);
+    }
+    delete window.lightingSystem;
+});
+
+test('lit FIX8: one full light leans a person 5 px at 1/4, 1/2 and 3/4 of its radius, none under it, 1 px up or down', () => {
     const lights = [{ x: 0, y: 0, radius: 128, strength: 1 }];
     const at = (x, y) => fitLean({ kind: 'person', w: 32, cy: 500 }, lightLean(x, y, lights, PERSON_LEAN_GAIN), 1, 0);
-    assert.deepEqual([at(0, 0).dx, at(32, 0).dx, at(64, 0).dx, at(96, 0).dx, at(-64, 0).dx], [0, 4, 5, 3, -5]);
+    assert.deepEqual([at(0, 0).dx, at(32, 0).dx, at(64, 0).dx, at(96, 0).dx, at(-64, 0).dx], [0, 5, 5, 5, -5]);
     assert.deepEqual([at(0, 64).dy, at(0, -64).dy], [PERSON_LEAN_Y, -PERSON_LEAN_Y]);
 });
 
