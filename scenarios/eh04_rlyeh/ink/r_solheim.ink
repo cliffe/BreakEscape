@@ -30,6 +30,9 @@ VAR solheim_found_seen = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR solheim_lost_seen = false
 VAR pq_finale = false
+// A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
+VAR solheim_reward_told = false
+VAR solheim_gift_taken = false
 // Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
 VAR cap_rules_told = false
 VAR r_bridge_pc_bugged = false
@@ -85,6 +88,9 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 // #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
 + {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {solheim_reward_told and not solheim_gift_taken and not pq_solheim_beaten and not pq_solheim_wronged} [You had something to give me? #kind:help]
+    -> solheim_gift ->
+    -> topics
 + {relic_open() and pq_solheim_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 + {pq_solheim_ready and pq_solheim_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
@@ -159,6 +165,7 @@ Ingrid Solheim: Let me see. #quest:solheim
 - pq_solheim_refused == "accused":
     Narrator: After that fight, Ingrid won't take anything from you.
 - pq_solheim_handed:
+    ~ solheim_reward_told = true
     {
     - pq_solheim_wants == "key_bells": Ingrid Solheim: Thank you for the chapel bell, that is kind.
     - pq_solheim_wants == "key_towns": Ingrid Solheim: Thank you for the print, I will keep it safe.
@@ -169,8 +176,7 @@ Ingrid Solheim: Let me see. #quest:solheim
     - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Thank you for the lighthouse model.
     - pq_solheim_wants == "int_charts": Ingrid Solheim: The old chart, thank you, I am grateful.
     }
-    Ingrid Solheim: Here's my watch login. #give_item:notes:solheim_watch_login
-    Ingrid Solheim: Don't make a habit of it.
+    -> solheim_gift ->
     -> errand_done
 - else:
     Ingrid Solheim: Very well, keep it for now.
@@ -187,6 +193,12 @@ Ingrid Solheim: Let me see. #quest:solheim
     Ingrid Solheim: I'll keep it by the wheel.
 }
 -> hub.topics
+
+=== solheim_gift ===
+~ solheim_gift_taken = true
+Ingrid Solheim: Here's my watch login. #give_item:notes:solheim_watch_login
+Ingrid Solheim: Don't make a habit of it.
+->->
 
 === after_beaten ===
 ~ solheim_beaten_seen = true

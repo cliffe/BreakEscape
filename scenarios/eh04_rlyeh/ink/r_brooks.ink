@@ -30,6 +30,9 @@ VAR brooks_found_seen = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR brooks_lost_seen = false
 VAR pq_finale = false
+// A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
+VAR brooks_reward_told = false
+VAR brooks_gift_taken = false
 
 === function brooks_done() ===
 ~ return pq_brooks_beaten or pq_brooks_wronged or pq_brooks_revealed
@@ -80,6 +83,9 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 // the story mark (greyed until found), the job (once), the exit.
 = topics
 + {not brooks_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {brooks_reward_told and not brooks_gift_taken and not pq_brooks_beaten and not pq_brooks_wronged} [Weren't you giving me something? #kind:help]
+    -> brooks_gift ->
+    -> topics
 + {relic_open() and pq_brooks_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 + {pq_brooks_ready and pq_brooks_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_brooks_ready and pq_brooks_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
@@ -144,6 +150,7 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
 - pq_brooks_refused == "accused":
     Narrator: After that fight, Aaliyah won't take anything from you.
 - pq_brooks_handed:
+    ~ brooks_reward_told = true
     {
     - pq_brooks_wants == "key_bells": Aaliyah Brooks: The chapel bell, brilliant, cheers!
     - pq_brooks_wants == "key_towns": Aaliyah Brooks: The drowned-town print, you're a star!
@@ -154,7 +161,7 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
     - pq_brooks_wants == "int_lighthouses": Aaliyah Brooks: The lighthouse model, aw, cheers!
     - pq_brooks_wants == "int_charts": Aaliyah Brooks: The old chart, brilliant, I owe you!
     }
-    Aaliyah Brooks: Here, have my engine room card. #give_item:keycard:brooks_engine_card
+    -> brooks_gift ->
     -> errand_done
 - else:
     Aaliyah Brooks: Hang on to it for now.
@@ -171,6 +178,11 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
     Aaliyah Brooks: Right, back to my door.
 }
 -> hub.topics
+
+=== brooks_gift ===
+~ brooks_gift_taken = true
+Aaliyah Brooks: Here, have my engine room card. #give_item:keycard:brooks_engine_card
+->->
 
 === after_beaten ===
 ~ brooks_beaten_seen = true

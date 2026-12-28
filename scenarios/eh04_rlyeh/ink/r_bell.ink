@@ -29,6 +29,9 @@ VAR bell_found_seen = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR bell_lost_seen = false
 VAR pq_finale = false
+// A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
+VAR bell_reward_told = false
+VAR bell_gift_taken = false
 
 === function bell_done() ===
 ~ return pq_bell_beaten or pq_bell_wronged or pq_bell_revealed
@@ -81,6 +84,9 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 // The laptop request is once-only (*): the password note goes into the inventory and the ask cannot fail.
 = topics
 + {not bell_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {bell_reward_told and not bell_gift_taken and not pq_bell_beaten and not pq_bell_wronged} [What was I meant to take? #kind:help]
+    -> bell_gift ->
+    -> topics
 + {relic_open() and pq_bell_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 + {pq_bell_ready and pq_bell_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_bell_ready and pq_bell_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
@@ -158,6 +164,7 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
 - pq_bell_refused == "accused":
     Narrator: After that fight, Marcus won't take anything from you.
 - pq_bell_handed:
+    ~ bell_reward_told = true
     {
     - pq_bell_wants == "key_bells": Dr Marcus Bell: The chapel bell, how marvellous, thank you!
     - pq_bell_wants == "key_towns": Dr Marcus Bell: The drowned-town print, oh, that's wonderful, thank you.
@@ -168,7 +175,7 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
     - pq_bell_wants == "int_lighthouses": Dr Marcus Bell: The lighthouse model, how lovely, thank you.
     - pq_bell_wants == "int_charts": Dr Marcus Bell: The old chart, what a treasure, thank you.
     }
-    Dr Marcus Bell: Do take my sample brush and powder. #give_item:fingerprint_kit:bell_prints
+    -> bell_gift ->
     -> errand_done
 - else:
     Dr Marcus Bell: Do hang on to it for me, just for now.
@@ -185,6 +192,11 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
     Dr Marcus Bell: Well, back to my soundings.
 }
 -> hub.topics
+
+=== bell_gift ===
+~ bell_gift_taken = true
+Dr Marcus Bell: Do take my sample brush and powder. #give_item:fingerprint_kit:bell_prints
+->->
 
 === after_beaten ===
 ~ bell_beaten_seen = true

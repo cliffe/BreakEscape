@@ -26,6 +26,9 @@ VAR ito_found_seen = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR ito_lost_seen = false
 VAR pq_finale = false
+// A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
+VAR ito_reward_told = false
+VAR ito_gift_taken = false
 // Relic quest: the clue id they ask for (server). The engine sets pq_ito_ready while the player holds it.
 VAR pq_ito_wants = ""
 
@@ -79,6 +82,9 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 // The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
 + {not ito_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {ito_reward_told and not ito_gift_taken and not pq_ito_beaten and not pq_ito_wronged} [Was there something for me? #kind:help]
+    -> ito_gift ->
+    -> topics
 + {relic_open() and pq_ito_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 + {pq_ito_ready and pq_ito_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_ito_ready and pq_ito_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
@@ -155,6 +161,7 @@ Jun Ito: Oh, can I see? #quest:ito
 - pq_ito_refused == "accused":
     Narrator: After that fight, Jun won't take anything from you.
 - pq_ito_handed:
+    ~ ito_reward_told = true
     {
     - pq_ito_wants == "key_bells": Jun Ito: Thank you very much for the chapel bell.
     - pq_ito_wants == "key_towns": Jun Ito: Thank you for the print, it means a lot.
@@ -165,7 +172,7 @@ Jun Ito: Oh, can I see? #quest:ito
     - pq_ito_wants == "int_lighthouses": Jun Ito: The lighthouse model is perfect, thank you.
     - pq_ito_wants == "int_charts": Jun Ito: Thank you very much for the old chart.
     }
-    Jun Ito: Please take this keylogger from the radio spares. #give_item:keylogger:ito_logger
+    -> ito_gift ->
     -> errand_done
 - else:
     Jun Ito: That's all right, keep it for now.
@@ -182,6 +189,11 @@ Jun Ito: Oh, can I see? #quest:ito
     Jun Ito: Thanks again.
 }
 -> hub.topics
+
+=== ito_gift ===
+~ ito_gift_taken = true
+Jun Ito: Please take this keylogger from the radio spares. #give_item:keylogger:ito_logger
+->->
 
 === after_beaten ===
 ~ ito_beaten_seen = true

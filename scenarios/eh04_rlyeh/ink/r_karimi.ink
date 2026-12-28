@@ -26,6 +26,9 @@ VAR karimi_found_seen = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR karimi_lost_seen = false
 VAR pq_finale = false
+// A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
+VAR karimi_reward_told = false
+VAR karimi_gift_taken = false
 // Relic quest: the clue id they ask for (server). The engine sets pq_karimi_ready while the player holds it.
 VAR pq_karimi_wants = ""
 
@@ -79,6 +82,9 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 // The key request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
 + {not karimi_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {karimi_reward_told and not karimi_gift_taken and not pq_karimi_beaten and not pq_karimi_wronged} [Still got that for me? #kind:help]
+    -> karimi_gift ->
+    -> topics
 + {relic_open() and pq_karimi_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 + {pq_karimi_ready and pq_karimi_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_karimi_ready and pq_karimi_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
@@ -156,6 +162,7 @@ Hamid Karimi: Show me. #quest:karimi
 - pq_karimi_refused == "accused":
     Narrator: After that fight, Hamid won't take anything from you.
 - pq_karimi_handed:
+    ~ karimi_reward_told = true
     {
     - pq_karimi_wants == "key_bells": Hamid Karimi: Thanks for the bell.
     - pq_karimi_wants == "key_towns": Hamid Karimi: Thanks for the print.
@@ -166,7 +173,7 @@ Hamid Karimi: Show me. #quest:karimi
     - pq_karimi_wants == "int_lighthouses": Hamid Karimi: Ta for the lighthouse.
     - pq_karimi_wants == "int_charts": Hamid Karimi: Ta for the chart.
     }
-    Hamid Karimi: Here. Freeze spray. #give_item:key:freeze_spray_spare
+    -> karimi_gift ->
     -> errand_done
 - else:
     Hamid Karimi: Keep it for now.
@@ -183,6 +190,11 @@ Hamid Karimi: Show me. #quest:karimi
     Hamid Karimi: Good. Thanks.
 }
 -> hub.topics
+
+=== karimi_gift ===
+~ karimi_gift_taken = true
+Hamid Karimi: Here. Freeze spray. #give_item:key:freeze_spray_spare
+->->
 
 === after_beaten ===
 ~ karimi_beaten_seen = true
