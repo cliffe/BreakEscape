@@ -8460,6 +8460,11 @@
     "quay_walker"
    ]
   },
+  "test_outdoor_surround": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_pc_desktop_observations": {
    "fightDifficulty": "story",
    "hostile": {},

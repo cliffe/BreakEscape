@@ -7193,6 +7193,22 @@
             "openSides": { "type": "array", "items": { "type": "string", "enum": ["north", "south", "east", "west"] }, "uniqueItems": true },
             "backdrop": { "type": "string", "minLength": 1 },
             "joinFeatherPx": { "type": "number", "minimum": 0 },
+            "surround": {
+              "type": "array",
+              "description": "At most 8 layers are drawn (the validator warns beyond that). Painted scenery beyond the open sides (systems/outdoor-surround.js), drawn behind every room at native size, listed back to front. x and y are tiles from the room's top-left (negative or fractional allowed). parallax 0 (default, fixed to the ground) to 0.3 (furthest): the layer shifts up to 48 px each way on whole pixels (a big room scales all its parallax values down to stay within that), so moving art needs 48 px spare on each edge. image is a preloaded texture key or an image() in an art set. Needs at least one open side.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "image": { "type": "string", "minLength": 1 },
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "parallax": { "type": "number", "minimum": 0, "maximum": 0.3 },
+                  "_comment": { "type": "string" }
+                },
+                "required": ["image", "x", "y"],
+                "additionalProperties": false
+              }
+            },
             "_comment": { "type": "string" }
           },
           "additionalProperties": false
