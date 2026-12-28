@@ -27,7 +27,7 @@ test('(a) ink: the option is gated on the setup, the hook and its own closers; t
     const line = o.split('\n').find((l) => l.startsWith('+') && l.endsWith('-> oduya_trick'));
     assert.ok(line, 'the option line');
     for (const c of ['se_intel_lodge_oduya_trade', 'se_intel_lodge_oduya_online', 'oduya_trade_heard', 'not se_intel_lodge_oduya_o', 'not oduya_trick_done', 'not oduya_trick_won', 'not ded_l_oduya_cold', 'not oduya_went_cold', 'not pq_ded_l_oduya_revealed', 'not pq_ded_l_oduya_beaten', 'not pq_ded_l_oduya_wronged']) assert.ok(line.includes(c), c);
-    assert.ok(line.includes('[I collect sea charts. Is there a name I can message you under?]'));
+    assert.ok(line.includes('[I collect sea charts. Is there a name I can message you under? #kind:trick]'));
     assert.ok(!/^\s*~\s*se_intel_lodge_oduya_o\b/m.test(o), 'the grant tag sets se_intel_lodge_oduya_o, never a pre-write');
     assert.ok(/#grant_fact:lodge_oduya_o/.test(o) && /#set_global:oduya_trick_done:true/.test(o) && /#set_global:oduya_trick_won:true/.test(o));
     assert.ok(/My best sales are private\. A collector gets in touch and I deal with them direct\./.test(o), 'the hook line');
