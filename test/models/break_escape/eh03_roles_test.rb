@@ -187,10 +187,20 @@ module BreakEscape
       assert_nil spot['lockType']
       capture = object('mess_pc_capture')
       assert_equal 's_mess_pc_captured', capture['revealOnGlobal']
-      assert_equal true, capture['readable']
-      assert_includes capture['textVariants'].to_json, 's_mess_pc_captured'
-      lines = capture['textVariants'].first['value'].split("\n")
-      assert_equal ['Caught on the mess PC.', 'User name', 'Password'], lines.map { |l| l.split(':').first }
+      # What it caught sits in the given item's contents, never on the object, whose text ships with the room.
+      %w[text textVariants contents].each { |f| refute capture.key?(f), "mess_pc_capture carries #{f}" }
+      give = capture['triggerOnInteract'].find { |a| a['type'] == 'give_item' }
+      assert_equal '!globalVars.s_mess_pc_log_taken', give['condition']
+      assert_not_equal 'keylogger', give['item']['type']
+      lines = give['item']['contents'].sole['text'].split("\n")
+      shape = lines.map { |l| l.split(':').first } == ['Typed on the mess PC.', 'User name', 'Password']
+      assert shape, 'the caught note is not laid out as a heading, a user name and a password'
+      assert_equal false, data['globalVariables']['s_mess_pc_log_taken']
+      # Marked as taken by the item itself once it is in the bag, so a failed give can be tried again.
+      assert_equal({ 's_mess_pc_log_taken' => true }, give['item'].dig('onPickup', 'setVariable'))
+      refute(capture['triggerOnInteract'].any? { |a| a['type'] == 'set_global' }, 'the tap itself marks the capture as taken')
+      again = capture['triggerOnInteract'].find { |a| a['type'] == 'hint' }
+      assert_equal 'globalVars.s_mess_pc_log_taken === true', again['condition']
       assert_ink(/\{s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done\(\) and not beatrix_fought\(\)\} \[[^\]]+\] -> check_posts/,
                  ink('s_beatrix'))
       assert_ink(/=== check_posts ===\n~ s_mess_pc_captured = true/, ink('s_beatrix'))

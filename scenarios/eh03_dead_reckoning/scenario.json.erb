@@ -183,6 +183,7 @@ v_roles = [
     "s_handler_first_wrong": false,
     "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
+    "s_mess_pc_log_taken": false,
     "s_down_beatrix": false,
     "s_down_luis": false,
     "pq_last_bell": false,
@@ -669,14 +670,27 @@ v_objs = {
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 's_mess_pc_bugged', 'value' => true },
                                         { 'type' => 'hint', 'title' => 'Keylogger', 'message' => 'It will catch the next password typed on this PC.' }] }, 7.0, 1.9),
-    v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_capture', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
-                'revealOnGlobal' => 's_mess_pc_captured', 'readable' => true,
-                # The capture sits in a variant on the same global: the validator's opening walk reads `text` and
-                # `observations` but not revealOnGlobal, so a plain text here counted the ship login as free at the start.
-                'observations' => 'Your keylogger, off the mess PC lead, with the sign-in it caught.',
-                'text' => 'Nothing caught yet.',
-                'textVariants' => [{ 'condition' => 'globalVars.s_mess_pc_captured === true',
-                                     'value' => "Caught on the mess PC.\nUser name: ormecrew\nPassword: #{v_ship_login}" }] }, 8.2, 2.2),
+    # What it caught is given as an item with the note in its contents, never written on this object: the server sends
+    # an object's text, variants and unlocked contents with the room, but a given item's contents only once it is held.
+    v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_capture', 'name' => 'Your keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
+                'revealOnGlobal' => 's_mess_pc_captured',
+                'observations' => 'Your keylogger, on the mess PC lead. It has caught a sign-in.',
+                'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_log_taken === true',
+                                            'value' => 'Your keylogger, still on the lead. You have a copy of what it caught.' }],
+                'triggerOnInteract' => [
+                  { 'type' => 'give_item', 'condition' => '!globalVars.s_mess_pc_log_taken',
+                    'item' => { 'type' => 'safe', 'id' => 'mess_pc_log', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
+                                'takeable' => true, 'locked' => false, 'hasContents' => true,
+                                # Marked as taken only once it is in the bag, so a refused or failed give can be tried again.
+                                'onPickup' => { 'setVariable' => { 's_mess_pc_log_taken' => true } },
+                                'observations' => 'A copy of what your keylogger caught on the mess PC.',
+                                'contents' => [{ 'type' => 'notes', 'id' => 'mess_pc_catch', 'name' => 'Caught by your keylogger',
+                                                 'takeable' => false, 'readable' => true,
+                                                 'observations' => 'What your keylogger caught on the mess PC.',
+                                                 'text' => "Typed on the mess PC.\nUser name: ormecrew\nPassword: #{v_ship_login}" }] } },
+                  { 'type' => 'hint', 'condition' => 'globalVars.s_mess_pc_log_taken === true', 'title' => 'Keylogger',
+                    'message' => 'You already have a copy of what it caught.' }
+                ] }, 8.2, 2.2),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
                [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true, 'onePerType' => true,
                   'observations' => 'A pick set in a canvas roll, behind the spare gloves.' }])
@@ -829,9 +843,9 @@ end
           "voice": <%= v_voice.fetch('abena_owusu').to_json %>,
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
           "itemsHeld": [
-            { "type": "keycard", "id": "master_card", "name": "Master card", "card_id": <%= v_master_card.to_json %>, "takeable": true,
+            { "type": "keycard", "id": "master_card", "name": "Master card", "card_id": <%= v_master_card.to_json %>, "takeable": true, "withholdTextUntilGiven": true,
               "observations": <%= "The captain's master card. #{v_sleeve}".to_json %> },
-            { "type": "notes", "id": "captain_login", "name": "Ship login", "takeable": true, "readable": true,
+            { "type": "notes", "id": "captain_login", "name": "Ship login", "takeable": true, "readable": true, "withholdTextUntilGiven": true,
               "noticeStyle": "paper", "observations": "The login the captain gave you.",
               "text": <%= "Ship login, bridge, engine, mess and sat-link PCs: #{v_ship_login}".to_json %> }
           ] }

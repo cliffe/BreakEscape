@@ -1894,6 +1894,7 @@
     "ded_l_handler",
     "ded_l_manifest_fed",
     "ded_l_netmender",
+    "ded_l_opening_handler",
     "ded_l_rite_hargreaves",
     "ded_l_rite_menon",
     "ded_l_rite_oduya",
@@ -6339,6 +6340,24 @@
     "ded_b_tomas"
    ]
   },
+  "test_casebook_book": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ok_host",
+    "ok_marlow",
+    "ok_sethi"
+   ]
+  },
+  "test_casebook_tutorial": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ctk_host",
+    "ctk_marlow",
+    "ctk_sethi"
+   ]
+  },
   "test_chat_close": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6871,6 +6890,7 @@
     "t_ded_l_menon",
     "t_ded_l_netmender",
     "t_ded_l_oduya",
+    "t_ded_l_opening_handler",
     "t_ded_l_quayle",
     "t_ded_l_rite_hargreaves",
     "t_ded_l_rite_menon",
@@ -9577,6 +9597,68 @@
     "mara",
     "rhea",
     "tess"
+   ]
+  },
+  "test_seen_fight": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "sf_yard_brawler": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 200,
+     "currentHP": 200,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "sf_shed_brawler": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "sf_clerk"
    ]
   },
   "test_shared_desk": {

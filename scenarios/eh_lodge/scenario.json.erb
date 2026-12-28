@@ -163,7 +163,7 @@
   "noticeStyle": "aged",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
+  "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Talk to people, look around, and check what you find on each member against the four signs in your casebook.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
   "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine" },
   "narrator": {
@@ -435,6 +435,8 @@
           "displayName": "Handler",
           "npcType": "phone",
           "avatar": "assets/characters/pieter_vos_headshot.png",
+          "spriteTalk": "assets/characters/pieter_vos_talk.png",
+          "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
           "phoneId": "player_phone",
           "itemsHeld": [
             { "type": "technique_card", "id": "card_fake_page", "name": "Technique: Fake sign-in page", "technique_card": "fake_page", "sprite": "page-builder", "takeable": true, "observations": "A familiar page can belong to someone else. Read the address before you sign in." }
@@ -446,14 +448,8 @@
             "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
             "language": "en-US"
           },
-          "timedConversation": {
-            "delay": 1500,
-            "waitForEvent": "game_loaded",
-            "targetKnot": "brief_call",
-            "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.eh_briefing_done<% if cp_fed %> && !globalVars.lodge_fed<% end %>" },
-            "callLabel": "Field desk, secure",
-            "skipIfGlobal": "eh_briefing_done"
-          },
+          <%# In-person opening (27 Dec): the briefing call no longer rings. ded_l_opening_handler briefs the player in person on the quay and
+              sets eh_briefing_done and lodge_evening_started on its last line. brief_call stays in the ink for games made before this. %>
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:lodge_taught_bags",
@@ -773,7 +769,7 @@
               {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite !== true", "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call > 0", "completeTask": "lodge_ready_below"},
               {"eventPattern": "game_loaded", "condition": "globalVars.lodge_gone_below === true && globalVars.rite_call < 1 && globalVars.doom_threshold_rite !== true", "completeTask": "lodge_ready_below"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fed_chat_open === true && globalVars.lodge_lost === false", "setGlobal": {"lodge_fed_resumed": true}},
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_fed_below === true && globalVars.lodge_lost !== true", "setGlobal": {"lodge_fed_resumed": true}},
               {
                 "eventPattern": "global_variable_changed:lodge_wrona_case_opened",
                 "condition": "globalVars.lodge_wrona_case_opened === true && !globalVars.lodge_eddie_met && !globalVars.lodge_gone_below",
@@ -898,7 +894,8 @@
               {"_why": "pq_all_revealed is only written during a report call, which then asks to start the rite, so its live row no longer unlocks the go-below task. A call that ends without starting unlocks it here. Appended last.", "eventPattern": "conversation_closed:ded_l_handler", "condition": "globalVars.pq_all_revealed === true && globalVars.rite_call < 1 && globalVars.pq_finale !== true", "onceOnly": false, "cooldown": 0, "unlockTask": "lodge_ready_below"},
               {"_why": "The turn call (OPENING_BUILD): Father Dagon is told here, once the first call has been heard and the player is in the foyer. This row: entering the foyer after the first call. The next row: the first call heard late, already inside. The game_loaded twin re-arms a reload inside the delay. lodge_turn_rung (written at the offer, put back if ringWhile drops it) keeps it to one ring; a miss or a hang-up leaves Call back. Appended last.", "eventPattern": "global_variable_changed:lodge_inside", "condition": "value === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
               {"eventPattern": "global_variable_changed:eh_briefing_done", "condition": "value === true && globalVars.lodge_inside === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
-              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_inside === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}}
+              {"eventPattern": "game_loaded", "condition": "globalVars.lodge_inside === true && globalVars.eh_briefing_done === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_turn_rung !== true && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "onceOnly": true, "delayMs": 2500, "conversationMode": "phone-chat", "targetKnot": "turn_call", "ring": {"onMissed": "callback", "untilAnswered": true, "callbackWhen": "!globalVars.lodge_turn_heard && !globalVars.pq_finale", "ringWhile": "!globalVars.lodge_turn_heard && !globalVars.pq_finale"}, "callLabel": "Field desk, secure", "setGlobal": {"lodge_turn_rung": true}},
+              {"_why": "The lost evening's closing scene, reloaded before its chat opened: the rise timer is spent by then (lodge_fed_resumed), so walking back in holds the same 6 s look at the creature before the scene speaks. Appended last.", "eventPattern": "room_entered:lodge_undercroft", "condition": "globalVars.lodge_fed_resumed === true && globalVars.lodge_fed_speaks !== true && globalVars.lodge_lost !== true", "delayMs": 6000, "cooldown": 0, "setGlobal": {"lodge_fed_speaks": true}}
           ]
         },
         {
@@ -937,9 +934,9 @@
               "bark": "I mend nets, mate. I'm not one of your lodge lot."
             },
             {
-              "_comment": "Opening step 5: the narrator's one line, a few seconds after the first handler call (the ENTROPY brief) closes. waitUntilIdle: it never closes, jumps or covers what the player has open; dropped past maxWaitMs, or once the player is inside or has heard the turn call. The net-mender only hosts it (Narrator[none], no portrait); his own talk is unchanged. Appended last.",
+              "_comment": "Opening step 5: the narrator's one line, a few seconds after the first handler call (the ENTROPY brief) closes. waitUntilIdle: it never closes, jumps or covers what the player has open; dropped past maxWaitMs, or once the player is inside or has heard the turn call. The net-mender only hosts it (Narrator[none], no portrait); his own talk is unchanged. Appended last. Off where the in-person opening runs (lodge_inperson_on): its narration already covers this.",
               "eventPattern": "global_variable_changed:eh_briefing_done",
-              "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true",
+              "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true && globalVars.lodge_inperson_on !== true",
               "onceOnly": true,
               "fireOnlyWhenLoaded": true,
               "delayMs": 3500,
@@ -962,6 +959,46 @@
               "loop": true
             }
           }
+        },
+        <%# In-person opening (owner, 27 Dec; tmp/handover/eh1/inperson/PLAN.md). The handler, in person: narration over two pictures, then him on
+            the quay. Plays once on load (skipIfGlobal); a reload during it replays it, a reload after it plays nothing (hiddenIf + setVisible).
+            The casebook opens on its key when the chat closes (first row, once); then he is gone and the phone handler takes over. %>
+        {
+          "id": "ded_l_opening_handler",
+          "displayName": "Handler",
+          "npcType": "person",
+          "position": { "x": 5.2, "y": 6.2 },
+          "spriteSheet": "pieter_vos",
+          "spriteTalk": "assets/characters/pieter_vos_talk.png",
+          "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_opening.json",
+          "currentKnot": "opening",
+          "koImmune": true,
+          "unlockableAvatar": false,
+          "hiddenIf": "globalVars.ded_l_opening_done === true",
+          "behavior": { "facePlayer": true },
+          "voice": {
+            "name": "Charon",
+            "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
+            "language": "en-US"
+          },
+          "timedConversation": {
+            "delay": 0,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "opening",
+            "skipIfGlobal": "ded_l_opening_done",
+            "disableClose": true
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "conversation_closed:ded_l_opening_handler",
+              "onceOnly": true,
+              "condition": "globalVars.ded_l_opening_done === true && !globalVars.ded_l_opening_key_shown",
+              "setGlobal": { "ded_l_opening_key_shown": true },
+              "setVisible": false,
+              "openMinigame": { "type": "case-file", "minigameData": { "mode": "deduction", "openKey": true } }
+            }
+          ]
         }
       ],
       "objects": [
@@ -5841,6 +5878,17 @@
               "targetKnot": "fed",
               "disableClose": true,
               "endingCheck": false
+            },
+            {
+              "_why": "A reload puts the player back in the vestry with lodge_fed_speaks already true, so the row above never comes round again. Walking back in plays the scene from the top, every time, until its last line sets lodge_lost.",
+              "eventPattern": "room_entered:lodge_undercroft",
+              "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_speaks === true && globalVars.lodge_lost !== true",
+              "delayMs": 3000,
+              "cooldown": 0,
+              "conversationMode": "person-chat",
+              "targetKnot": "fed",
+              "disableClose": true,
+              "endingCheck": false
             }
           ]
         }<% end %>
@@ -6007,15 +6055,22 @@ CREDITS
   "catchConfirm": true,
   "music": {
     "events": [
-      {"trigger": "game_loaded", "playlist": "eh"},
-      {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"},
-      {"trigger": "doom_threshold:rite", "playlist": "eh_threat", "condition": "window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_all_revealed", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_seal", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_last_bell", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "global_variable_changed:pq_wrong_ko_finale", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "npc_hostile_state_changed", "playlist": "eh_threat", "condition": "isHostile === true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "all_hostiles_ko", "playlist": "eh", "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist !== 'eh'"},
+      {"trigger": "game_loaded", "playlist": "eh_sea", "condition": "globalVars.lodge_inside !== true && globalVars.lodge_gone_below !== true"},
+      {"trigger": "game_loaded", "playlist": "eh", "condition": "globalVars.lodge_inside === true && (globalVars.lodge_dreamer_down === true || (globalVars.lodge_gone_below !== true && (globalVars.deduction_closed === true || !(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true))))"},
+      {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "globalVars.lodge_inside === true && globalVars.lodge_gone_below !== true && (globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"},
+      {"trigger": "game_loaded", "playlist": "eh_rite", "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed_speaks !== true"},
+      {"trigger": "game_loaded", "playlist": "silence", "condition": "globalVars.lodge_fed_speaks === true && globalVars.lodge_dreamer_down !== true"},
+      {"trigger": "global_variable_changed:lodge_inside", "playlist": "eh", "condition": "value === true && window.MusicController.getState().playlist === 'eh_sea'"},
+      {"trigger": "doom_threshold:rite", "playlist": "eh_threat", "condition": "globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_all_revealed", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_seal", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_last_bell", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_wrong_ko_finale", "playlist": "eh_threat", "condition": "value === true && globalVars.lodge_gone_below !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:lodge_gone_below", "playlist": "eh_rite", "condition": "value === true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_rite'"},
+      {"trigger": "room_entered:lodge_undercroft", "playlist": "eh_threat", "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:lodge_fed_speaks", "playlist": "silence", "condition": "value === true && window.MusicController.getState().playlist !== 'silence'"},
+      {"trigger": "npc_hostile_state_changed", "playlist": "eh_threat", "condition": "isHostile === true && globalVars.lodge_fed !== true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "all_hostiles_ko", "playlist": "eh", "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist === 'eh_threat'"},
       {"trigger": "global_variable_changed:lodge_dreamer_down", "playlist": "eh", "condition": "value === true && window.MusicController.getState().playlist !== 'eh'"},
       {
         "trigger": "global_variable_changed:lodge_ending",
@@ -9547,8 +9602,10 @@ CREDITS
         "repeat": 6,
         "reason": "A gunshot carries over the water"
       },
-      "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 }
+      "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 },
+      "seen_fight": { "amount": 3, "repeat": 3, "reason": "Someone saw you fight or shoot", "toast": false }
     },
+    "witness": { "source": "seen_fight", "line": "Someone saw that. Word will get around." },
     "thresholds": [
       {
         "id": "stirs", "at": 50, "label": "Wave: trouble on the stairs", "icon": "wave",
@@ -9878,6 +9935,9 @@ CREDITS
     "lodge_gone_below": false,
     "lodge_inside": false,
     "lodge_turn_on": true,
+    "lodge_inperson_on": true,
+    "ded_l_opening_done": false,
+    "ded_l_opening_key_shown": false,
     "lodge_turn_heard": false,
     "lodge_turn_rung": false,
     "lodge_porch_never": false,
@@ -10392,7 +10452,7 @@ CREDITS
       "tasks": [
         {
           "taskId": "lodge_answer_handler",
-          "title": "Answer your handler",
+          "title": "Hear your handler out",
           "type": "manual",
           "status": "active"
         },
@@ -11824,6 +11884,14 @@ CREDITS
       "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
     },
     {
+      "id": "t_lodge_board_shown",
+      "_why": "The in-person opening opens the casebook itself (ded_l_opening_handler's conversation_closed mapping), which is no object_interacted: the task ticks here.",
+      "on": "global_variable_changed:ded_l_opening_key_shown",
+      "where": { "value": true },
+      "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
+    },
+    {
       "id": "t_lodge_taught_bags_lodge_lv_quayle_2",
       "on": "item_picked_up:checklist",
       "where": { "itemId": "lodge_lv_quayle_2" },
@@ -12341,7 +12409,7 @@ CREDITS
     { "id": "t_lodge_coat_hargreaves", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_hargreaves" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_b" } ] }<% if cp_fed %>,
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.
-        Once only by its condition, so a reload before lodge_fed_below reached the server replays the scene on the next descent.
+        On every arrival until lodge_lost, so after a reload the lights drop and he rises again before the scene replays (his own room_entered row).
         TODO(LODGE_REDRESS_PLAN section 5): a trigger zone about 3 tiles into the room as a second writer of lodge_fed_speaks (fed-only, once only:
         condition lodge_fed_below === true && lodge_fed_speaks !== true). T0 checked: no zone or proximity engine key exists yet (no `zone_entered`
         event, no zone in any trigger), so it stays a TODO for the CP engine packet. Dagon stands 9 tiles from either arrival, off screen from the
@@ -12350,7 +12418,7 @@ CREDITS
       "id": "t_lodge_fed_scene",
       "on": "room_entered:lodge_undercroft",
       "once": false,
-      "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_below !== true",
+      "condition": "globalVars.lodge_fed === true && globalVars.lodge_lost !== true",
       "actions": [
         { "type": "lighting_dip", "level": 0.3, "ms": 3000 },
         { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_fed"] },
@@ -12492,12 +12560,13 @@ CREDITS
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
         line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open
         (LODGE_REDRESS_PLAN section 5; 120 s is the placeholder until S0e times the longest chat and adds 30 s) and catches a chat that opened and never
-        closed. It is cancelled by lodge_lost (and conditioned on it) so it never re-emits lodge_lost over the credits. A reload mid-chat does not replay
-        the chat (onceOnly): the backstop resumes from its saved run time and ends the scene. %>
-    { "id": "lodge_fed_rise_t", "startOnGlobal": "lodge_fed_below", "delayMs": 6000, "setGlobal": { "lodge_fed_speaks": true } },
-    { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "cancelOnGlobal": "lodge_fed_chat_open", "condition": "globalVars.lodge_fed_chat_open !== true", "setGlobal": { "lodge_lost": true } },
-    { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_chat_open", "delayMs": 120000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
-    { "id": "lodge_fed_resume_t", "startOnGlobal": "lodge_fed_resumed", "delayMs": 3000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
+        closed. It is cancelled by lodge_lost (and conditioned on it) so it never re-emits lodge_lost over the credits. After a reload
+        (lodge_fed_resumed) the rise waits for the player to walk back in (the handler's last mapping), and neither of those two ends the scene: it replays when the player walks back in, and lodge_fed_resume_t ends the
+        evening only if they have not been back in a chat 180 s after loading, so the game always finishes. %>
+    { "id": "lodge_fed_rise_t", "startOnGlobal": "lodge_fed_below", "delayMs": 6000, "condition": "globalVars.lodge_fed_resumed !== true", "setGlobal": { "lodge_fed_speaks": true } },
+    { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "cancelOnGlobal": "lodge_fed_chat_open", "condition": "globalVars.lodge_fed_chat_open !== true && globalVars.lodge_fed_resumed !== true", "setGlobal": { "lodge_lost": true } },
+    { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_chat_open", "delayMs": 120000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true && globalVars.lodge_fed_resumed !== true", "setGlobal": { "lodge_lost": true } },
+    { "id": "lodge_fed_resume_t", "startOnGlobal": "lodge_fed_resumed", "delayMs": 180000, "waitUntilIdle": true, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } },
     {"id": "lodge_eddie_out_catchup_t", "startOnGlobal": "lodge_eddie_left_bar", "delayMs": 25000, "condition": "!globalVars.lodge_eddie_out && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_out": true}},
     {"id": "lodge_deep_a_entry_t", "startOnGlobal": "lodge_deep_a_entry", "delayMs": 3000, "holdWhileGlobal": "tide_sleeper_beast_up", "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_armed": true}},
     {"id": "lodge_deep_a_armed_t", "startOnGlobal": "lodge_deep_a_armed", "delayMs": 400, "holdWhileGlobal": ["tide_guest_on_terrace", "tide_sleeper_beast_up"],"waitUntilIdle": true, "waitForScreens": true, "settleMs": 600, "quietMs": 5700, "holdCardsUntil": {"global": "lodge_ko_deep_a", "maxMs": 60000}, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_line": true}},

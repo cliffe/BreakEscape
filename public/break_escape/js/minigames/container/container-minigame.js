@@ -2545,7 +2545,8 @@ export class ContainerMinigame extends MinigameScene {
             // A mapped share (4.5) opens as a folder fetched from the server, never through
             // handleObjectInteraction or POST /unlock
             if (this.laptopDesktop && window.laptopApps?.isApp?.(item)) {
-                // A laptop app (laptop-apps.js): opens its screen, and its X comes back here
+                // A laptop app (laptop-apps.js): opens its screen, and its X comes back here.
+                // data-laptop-app is also the tutorial's highlight hook (tutorial-casebook.js targetFor)
                 icon.dataset.laptopApp = item.laptopApp.kind;
                 icon.addEventListener('click', () => this.openLaptopApp(item));
             } else if (item.type === 'network_share') {

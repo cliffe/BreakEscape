@@ -54,6 +54,7 @@ require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
 require_relative 'validate_room_preload'
 require_relative 'validate_progress_bar'
+require_relative 'validate_casebook_tutorial' # check_casebook_tutorial
 require_relative '../lib/break_escape/scenario_schema'
 require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
@@ -13674,6 +13675,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_vm_flags_load_bearing') { check_vm_flags_load_bearing(json_data) }
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }
+  run.call('check_casebook_tutorial') { check_casebook_tutorial(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }

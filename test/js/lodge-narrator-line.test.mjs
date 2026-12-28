@@ -216,3 +216,11 @@ test('lodge: skipped inside the lodge, or once the turn call is heard', () => {
   walkedIn.tick(3000);
   assert.equal(walkedIn.lines('narrator_entropy'), 0);
 });
+
+test('lodge: off where the in-person opening runs (its narration already covers it)', () => {
+  assert.equal(scenario.globalVariables.lodge_inperson_on, true);
+  const w = world(mender, { ...LODGE, lodge_inperson_on: true });
+  w.set('eh_briefing_done', true);
+  w.tick(6000);
+  assert.equal(w.lines('narrator_entropy'), 0);
+});

@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Seen fight",
+  "description": "A yard with a clerk and a brawler, and a shed with a second brawler. The threat level rises when someone sees you fight, three times at most.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "seen_fight",
+  "test_objective": "Verify a seen fight raises the threat level once per fight and three times at most, a closed door hides a fight, an open door shows it, and the line shows only the first time, also after a reload"
+}

@@ -20,6 +20,7 @@
 // snapshot taken at close: a route that closed after the call reads as closed (plan §6.2).
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
 
+import { factOrigin, factTold, originLine, factText } from './casebook-entries.js';
 import * as D from '../../systems/social-deduction.js';
 import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive, QUESTS_STRINGS, belowNowView, questStampIds, questActCounts, builtBoardView, iconKeyLines, iconTerm, altSentence } from '../../systems/deduction-strings.js';
 export { iconAlts } from '../../systems/deduction-strings.js';
@@ -182,7 +183,10 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
     const cellList = D.cellsOf(ded, intel);
-    const hearsayBy = hearsayView(ded, intel, S, peopleOf(social), held, D.buildContext(held, ded, intel));
+    // the book: a clue only someone told you backs or strikes no hearsay (the solver, fits and counts keep the full held)
+    const bookMode = ded.casebook === 'book';
+    const provedBy = bookMode ? new Set([...held].filter((f) => !factTold(intel[f]))) : held;
+    const hearsayBy = hearsayView(ded, intel, S, peopleOf(social), held, D.buildContext(provedBy, ded, intel));
     const heldCells = cellList.filter((c) => held.has(c.fact));
 
     const recovered = cellList.filter((c) => held.has(c.fact) && isFaded(g, c.fact)).map((c) => c.fact);
@@ -384,6 +388,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         notesMode,
         // a quests board draws no mark controls, so its line only says how a call is made
         notesLine: !notesMode ? null : iconBoard?.quests ? (String(notesHow || '').trim() || null) : fillString(S.notesLine, { how: notesHow }).trim(),
+        notesFinal: !!notesMode && notesHow === S.notesHowFinal,
         notesMarkedLine: notesMode && anyMarked && !anyVerdict ? fillString(S.notesMarked, { how: notesHow }).trim() : null,
         knockoutLine: allowed.includes('ko') ? S.firstPunchAttacksOn : null,
         progress,
@@ -572,7 +577,7 @@ function renderLeaf(ctx, rctx, s, leaf, truthy) {
             const heldClue = box.revealed[0];
             return { text: clueClause(ctx, heldClue), labels: [ctx.clues[heldClue].label || ''] };
         }
-        return { text: fillString(S.whyNoClue, { label: def.label || '' }), labels: [] };
+        return { text: noClue(ctx, def), labels: [] };
     }
     if (k === 'markedAtLeast') return thresholdText(leaf.markedAtLeast, true, !truthy);
     if (k === 'not') {
@@ -580,12 +585,26 @@ function renderLeaf(ctx, rctx, s, leaf, truthy) {
         if (ik === 'has') {
             const c = leaf.not.has;
             // `notClause` (optional): how the clue reads negated, when "no <label>" would not
-            if (truthy) return { text: (ctx.clues[c] && ctx.clues[c].notClause) || fillString(S.whyNoClue, { label: ctx.clues[c].label || '' }), labels: [] };
+            if (truthy) return { text: (ctx.clues[c] && ctx.clues[c].notClause) || noClue(ctx, ctx.clues[c] || {}), labels: [] };
             return { text: clueClause(ctx, c), labels: [ctx.clues[c].label || ''] };
         }
         if (ik === 'markedAtLeast') return thresholdText(leaf.not.markedAtLeast, false, false);
     }
     return { text: '', labels: [] };
+}
+
+/** A clue the person did not have, in the why line. The book: the clue's notClause, else bookWhyNoClue ("Nothing links them
+ *  to the store-room key"); other boards keep whyNoClue ("no Store-room key"). */
+function noClue(ctx, def) {
+    if (!ctx.book) return fillString(ctx.S.whyNoClue, { label: def.label || '' });
+    return def.notClause || fillString(ctx.S.bookWhyNoClue, { label: inSentence(def.label || '') });
+}
+
+/** A label inside a sentence: "Store-room key" reads "store-room key"; a name ("Mercy Hall", "SAFETYNET") keeps its capitals. */
+function inSentence(label) {
+    const words = label.split(' ');
+    if (words.length < 2 || words.slice(1).some((w) => /^\p{Lu}/u.test(w)) || /^\p{Lu}{2}/u.test(words[0])) return label;
+    return label.charAt(0).toLowerCase() + label.slice(1);
 }
 
 function whyEntries(ctx, s, status, allHeld, rctx) {
@@ -595,7 +614,10 @@ function whyEntries(ctx, s, status, allHeld, rctx) {
         const clause = parts.map((p) => p.text).join('; ');
         const labels = [...new Set(parts.flatMap((p) => p.labels))];
         const profLabel = ctx.profileLabel[profileId] || '';
-        return { profileLabel: profLabel, met, clause, labels, line: fillString(met ? S.whyYes : S.whyNo, { profile: profLabel, clause }) };
+        // the book: "Refer: no. Nothing links them to the store-room key." (one sentence, its first letter a capital)
+        const bookNo = ctx.book && !met;
+        const said = bookNo ? clause.replace(/[.\s]+$/, '').replace(/^\p{Ll}/u, (ch) => ch.toUpperCase()) : clause;
+        return { profileLabel: profLabel, met, clause, labels, line: fillString(bookNo ? S.bookWhyNo : (met ? S.whyYes : S.whyNo), { profile: profLabel, clause: said }) };
     };
     if (status === D.STATUS.GUILTY) {
         const m = D.matchedClause(s, allHeld, ctx.ded, ctx.intel);
@@ -653,7 +675,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
     const rs = isObj(reveal.suspects) ? reveal.suspects : {};
     const clues = ded.clues || {};
     const profileLabel = Object.fromEntries((ded.profiles || []).map((p) => [p.id, p.label]));
-    const ctx = { ded, intel, S, people, info, globals: g, clues, slots: ded.slots || [], profileLabel };
+    const ctx = { ded, intel, S, people, info, globals: g, clues, slots: ded.slots || [], profileLabel, book: ded.casebook === 'book' };
 
     const cellList = D.cellsOf(ded, intel);
     const allHeld = cellList.map((c) => c.fact);
@@ -675,7 +697,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         // a verdict stored before that has none, and the line names the full truth's profile as it always did
         const heldProfiles = Array.isArray(rvS.profiles) ? rvS.profiles.filter((id) => profileLabel[id]) : null;
         let truthLine;
-        if (t.status !== D.STATUS.GUILTY) truthLine = fillString(S.truthClear, { noun: nouns.clear });
+        if (t.status !== D.STATUS.GUILTY) truthLine = fillString(ded.casebook === 'book' ? S.bookTruthClear : S.truthClear, { noun: nouns.clear });
         else if (heldProfiles === null) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': truthLabel });
         else if (heldProfiles.length === 0) truthLine = fillString(S.truthGuiltyCount, { noun: nouns.guilty });
         else if (heldProfiles.length === 1) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': profileLabel[heldProfiles[0]] });
@@ -711,7 +733,11 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 
         const why = whyEntries(ctx, s, t.status, allHeld, rctx);
         const whyClause = why.map((w) => w.line).join(' ');
-        const held = cellList.filter((c) => c.suspect === s && heldNow.has(c.fact)).map((c) => labelOfFact(ctx, c.fact));
+        const heldCells = cellList.filter((c) => c.suspect === s && heldNow.has(c.fact));
+        // the book: hearsay is not something the player held, so it goes under "What you were told" (bookHeadingTold)
+        const isTold = (c) => ctx.book && !!factTold(intel[c.fact]);
+        const held = heldCells.filter((c) => !isTold(c)).map((c) => labelOfFact(ctx, c.fact));
+        const told = heldCells.filter(isTold).map((c) => labelOfFact(ctx, c.fact));
 
         const decided = rvS.decided === true;
         const early = verdictRaw !== null && verdictRaw.kind !== 'none' && rvS.decided === false;
@@ -784,7 +810,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             id: s, name, role: info[s].role,
             truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, heldProfiles, line: truthLine },
             verdict, mark, outcome, outcomeWord, outcomeGood: good, outcomeIcon: good ? 'mark-tick' : 'mark-cross', deduced,
-            held, heldNone: held.length ? null : fillString(S.heldNone, { name }), outOfReachLine, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
+            held, told, heldNone: held.length ? null : fillString(S.heldNone, { name }), outOfReachLine, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
             _decided: decided, _none: none
         };
     });
@@ -807,7 +833,11 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         reasonedClears: cards.filter((c) => c.outcome === 'right_clear' && c.mark && c.mark.mark === 'clear' && c.mark.because.length > 0).length,
         rightGuilty, guiltyTotal: rightGuilty + missed, wrongGuilty: count('wrong_guilty'), rightClear: count('right_clear')
     };
-    summary.line = fillString(S.summary, { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear })
+    const counts = { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear };
+    // the book: plain words, and no "0 of 0" (a count shows only when there is someone it counts)
+    const bookParts = [summary.guiltyTotal > 0 ? fillString(S.bookSummaryNamed, counts) : null, summary.wrongGuilty > 0 ? fillString(S.bookSummaryWrong, counts) : null,
+        summary.rightClear + summary.wrongGuilty > 0 ? fillString(S.bookSummaryClear, counts) : null].filter(Boolean);
+    summary.line = (ded.casebook === 'book' ? bookParts.join('. ') : fillString(S.summary, counts))
         + (summary.reasonedClears > 0 ? fillString(S.summaryReasoned, { reasoned: summary.reasonedClears }) : '')
         + (summary.early > 0 ? fillString(S.summaryEarly, { early: summary.early }) : '') + '.';
 
@@ -843,7 +873,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 
     return {
         heading: (isObj(ded.debrief) && ded.debrief.heading) || S.debriefHeading,
-        headings: { hearsay: S.hearsayHeading, held: S.headingHeld, why: S.headingWhy, note: S.headingNote, alreadyHeld: S.headingAlreadyHeld, settling: S.headingSettling, finish: S.finish, from: S.fromWord },
+        headings: { hearsay: S.hearsayHeading, held: S.headingHeld, told: S.bookHeadingTold, why: S.headingWhy, note: S.headingNote, alreadyHeld: S.headingAlreadyHeld, settling: S.headingSettling, finish: S.finish, from: S.fromWord },
         cards: cards.map(({ _decided, _none, ...card }) => card),
         favoursBackfired, destroyed, saved, lies,
         closingLine: typeof reveal.closingLine === 'string' && reveal.closingLine ? reveal.closingLine : null,
@@ -1057,7 +1087,10 @@ function buildIconBoard(a) {
                     let aria = c.aria;
                     if (c.isNew) aria += S.cellNewSuffix;
                     if (c.marked) aria += fillString(S.cellMarkedSuffix, { 'marked label': ded.markedLabel || S.markedWord });
-                    tiles.push({ slot: y.id, state: 'found', fact: c.fact, clue: c.clue, icon: def.icon, alt: c.label, short: (typeof def.short === 'string' && def.short) || c.label, aria, badges });
+                    // the book's hover text (casebook-entries.js): the fact's sentence and its origin line (the record, else one agreed route)
+                    const fx = intel[c.fact];
+                    tiles.push({ slot: y.id, state: 'found', fact: c.fact, clue: c.clue, icon: def.icon, alt: c.label, short: (typeof def.short === 'string' && def.short) || c.label, aria, badges,
+                        text: factText(fx, c.label), origin: factOrigin(S, fx, peopleOf(a.social)), ...(ded.casebook === 'book' && factTold(fx) ? { told: factTold(fx) } : {}) });
                 } else {
                     const destroyed = c.state === 'destroyed';
                     const out = !destroyed && c.outOfReach === true;
@@ -1078,7 +1111,7 @@ function buildIconBoard(a) {
             stamps: questsOn ? questStampsFor(s, g, cv).map((id) => ({ id, word: { circle: QUESTS_STRINGS.stampCircle, helped: QUESTS_STRINGS.stampHelped, beaten: QUESTS_STRINGS.stampBeaten, wronged: QUESTS_STRINGS.stampWronged }[id] })) : [],
             suspect: s, tiles, full, newlyFull, fullText: full ? fillString(S.rowFull, { k: tiles.length }) : null,
             fits: null, result: null,
-            hearsay: (sx.hearsay || []).map((x) => ({ ...x, icon: (clues[x.clue] || {}).icon, short: (clues[x.clue] && clues[x.clue].short) || x.label }))
+            hearsay: (sx.hearsay || []).map((x) => ({ ...x, icon: (clues[x.clue] || {}).icon, short: (clues[x.clue] && clues[x.clue].short) || x.label, origin: originLine(S, intel[x.fact] && intel[x.fact].origin, peopleOf(a.social)) }))
         };
         // the Sherlock click: a mark with a picked line, still open, and the line holds on found tiles alone
         const picked = sx.mark === 'guilty' && !sx.locked && !closed && sx.profile && profileById[sx.profile] ? profileById[sx.profile] : null;
@@ -1119,6 +1152,7 @@ function buildIconBoard(a) {
         keyLines,
         quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, questItemIn: a.questItemIn, itemsHeld: a.itemsHeld, doomView: dv, closed, S }) : null,
         legend: legendOf(S, heads),
+        canSearch: cv.searchBody === true,
         heads,
         rows,
         full: fullRows,
@@ -1126,7 +1160,7 @@ function buildIconBoard(a) {
         tip,
         tideChip: dv ? { shown: dv.shown === true, readout: dv.readout === undefined ? null : dv.readout, labels: dv.labels === undefined ? null : dv.labels, level: typeof dv.level === 'number' ? dv.level : null } : null,
         labels: {
-            keyGuilty: k === null ? null : fillString(S.keyGuilty, { k }), readyChip: ready === null ? null : fillString(S.readyChip, { n: ready }),
+            keyGuilty: k === null ? null : fillString(S.keyGuilty, { k }), bookKeyGuilty: k === null ? null : fillString(S.bookKeyGuilty, { k }), readyChip: ready === null ? null : fillString(S.readyChip, { n: ready }),
             wordsToggle: S.wordsToggle, fitsStamp: S.fitsStamp, deducedStamp: S.deducedStamp, byCount: S.byCount, noneFit: S.noneFit, holdNow: S.holdNow, allFound: S.allFound,
             countTip: S.countTip, readyLive: S.readyLive, guiltyNoun: nouns.guilty, clearNoun: nouns.clear
         },
