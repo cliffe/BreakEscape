@@ -483,6 +483,8 @@ export function installDoomBar({
     const handle = {
         applyAnswer,
         addSource,
+        /** Set a global the way doom_sent is saved (written and synced, so it survives a reload). */
+        saveGlobal: writeState,
         runEffects,
         replayLost,
         /** Call fn(answer) after each doom/add answer for `source` is delivered; returns the remover. */

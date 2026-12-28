@@ -340,20 +340,27 @@ module BreakEscape
       end
     end
 
-    test 'seen fight: applies with its count, capped by repeat; other sources answer as before' do
+    test 'seen fight: applies, capped by repeat; a re-send answers done' do
       game = game_for(DoomScenario.scenario(doom_block: witness_doom))
       assert_equal 'seen_fight', stored(game).dig('serverDoom', 'witness')
       first = add(game, 'seen_fight', 1)
       assert_equal true, first['applied']
-      assert_equal 1, first['count']
       assert_equal 13, first.dig('doom', 'level')
-      assert_equal 2, add(game, 'seen_fight', 2)['count']
-      assert_equal 3, add(game, 'seen_fight', 3)['count']
+      assert_equal({ 'applied' => false, 'reason' => 'done' }, add(game, 'seen_fight', 1).slice('applied', 'reason'))
+      assert_equal true, add(game, 'seen_fight', 2)['applied']
+      assert_equal true, add(game, 'seen_fight', 3)['applied']
       capped = add(game, 'seen_fight', 4)
       assert_equal({ 'applied' => false, 'reason' => 'used' }, capped.slice('applied', 'reason'))
-      assert_not capped.key?('count')
       assert_equal 19, stored(game).dig('globalVariables', 'doom_level')
-      assert_not add(game, 'bell', 1).key?('count'), 'only the witness source carries a count'
+    end
+
+    test 'seen fight: the doom_witness_told global is stored by the sync and comes back on load' do
+      game = game_for(DoomScenario.scenario(doom_block: witness_doom))
+      put sync_state_game_url(game), params: { globalVariables: { doom_witness_told: true } }, as: :json
+      assert_response :success
+      assert_equal true, stored(game).dig('globalVariables', 'doom_witness_told')
+      get scenario_game_url(game), as: :json
+      assert_equal true, response.parsed_body.dig('savedGlobalVariables', 'doom_witness_told')
     end
 
     test 'seen fight: refused once the finale record exists, nothing applied' do
@@ -361,7 +368,6 @@ module BreakEscape
       stamp_finale(game)
       body = add(game, 'seen_fight', 1)
       assert_equal({ 'applied' => false, 'reason' => 'finale' }, body.slice('applied', 'reason'))
-      assert_not body.key?('count')
       assert_nil stored(game).dig('doom', 'applied', 'seen_fight')
       assert_equal true, add(game, 'bell', 1)['applied'], 'other sources still apply after the finale'
     end

@@ -17,7 +17,7 @@ for (const f of ['systems/fight-witness.js', 'systems/npc-sight-occlusion.js', '
     writeFileSync(join(dir, f), readFileSync(join(root, f), 'utf8'));
 }
 globalThis.window = {};
-const { WitnessTracker, watchers, installFightWitness, FIGHT_GAP_MS } = await import(join(dir, 'systems/fight-witness.js'));
+const { WitnessTracker, watchers, installFightWitness, FIGHT_GAP_MS, WITNESS_RANGE } = await import(join(dir, 'systems/fight-witness.js'));
 const { SightOcclusion } = await import(join(dir, 'systems/npc-sight-occlusion.js'));
 
 // ---- the tracker (pure) ------------------------------------------------------------------------------------
@@ -100,7 +100,7 @@ const room = (x, holes, extra = {}) => ({ position: { x, y: 0 }, map: { width: 1
     wallsLayers: [wallLayer(holes)], objects: {}, doorSprites: [], collisionBodies: [], npcSprites: [], ...extra });
 const npc = (npcId, x, y, roomId) => ({ npcId, x, y, roomId, visible: true, active: true, body: { center: { x, y } } });
 
-function world({ witness = { source: 'seen_fight', line: 'Someone saw that.' }, bar = true } = {}) {
+function world({ witness = { source: 'seen_fight', line: 'Someone saw that.' }, bar = true, told = false } = {}) {
     const door = { texture: { key: 'door_side' }, x: 288, y: 96, width: 32, height: 32, displayWidth: 32, displayHeight: 32,
         originX: 0, originY: 0, active: true, body: { enable: true, x: 288, y: 96, width: 32, height: 32 } };
     const yard = room(0, [[9, 3]], { doorSprites: [door] });
@@ -120,10 +120,15 @@ function world({ witness = { source: 'seen_fight', line: 'Someone saw that.' }, 
     };
     window.npcManager = { getNPC: (id) => s.records[id] || { id }, isHiddenByMapping: () => false };
     window.deductionRuntime = { inFinale: () => s.finale };
+    window.gameState = { globalVariables: told ? { doom_witness_told: true } : {} };
+    delete window.playerInFight;
+    delete window.playerIsKnockedOut;
+    delete window.roomDormancy;
     window.gameScenario = { doom: witness ? { witness } : {}, social: { deduction: { suspects: ['suspect'] } } };
     window.doomBar = bar ? {
         addSource: (src) => { s.sent.push(src); return true; },
-        onSourceAnswer: (src, fn) => { s.hook = [src, fn]; return () => { s.hook = null; }; }
+        onSourceAnswer: (src, fn) => { s.hook = [src, fn]; return () => { s.hook = null; }; },
+        saveGlobal: (name, value) => { window.gameState.globalVariables[name] = value; }
     } : undefined;
     delete window.fightWitness;
     const h = installFightWitness({
@@ -228,18 +233,165 @@ test('nothing runs once the finale has begun', () => {
     assert.deepEqual(s.sent, []);
 });
 
-test('the line shows only when the server applied the first charge (count 1); never again, after a reload too', () => {
+test('the line shows on the first applied answer, once, and is recorded; refusals never show it', () => {
     const { s } = world();
     const [src, fn] = s.hook;
     assert.equal(src, 'seen_fight');
-    fn({ applied: false, reason: 'finale' });
-    fn({ applied: true });
+    for (const reason of ['finale', 'used', 'unknown']) fn({ applied: false, reason });
     assert.deepEqual(s.alerts, []);
-    fn({ applied: true, count: 1 });
+    assert.equal(window.gameState.globalVariables.doom_witness_told, undefined);
+    fn({ applied: true });
     assert.deepEqual(s.alerts, ['Someone saw that.']);
-    fn({ applied: true, count: 2 });
+    assert.equal(window.gameState.globalVariables.doom_witness_told, true);
+    fn({ applied: true });
+    fn({ applied: false, reason: 'done' });
     assert.equal(s.alerts.length, 1);
-    const reloaded = world();
-    reloaded.s.hook[1]({ applied: true, count: 2 });
-    assert.deepEqual(reloaded.s.alerts, []);
+});
+
+test('first answer dropped then re-sent: done shows the line', () => {
+    const { s } = world();
+    s.hook[1]({ applied: false, reason: 'done' });
+    assert.deepEqual(s.alerts, ['Someone saw that.']);
+});
+
+test('reload with the global set: no line again', () => {
+    const { s } = world({ told: true });
+    s.hook[1]({ applied: true });
+    s.hook[1]({ applied: false, reason: 'done' });
+    assert.deepEqual(s.alerts, []);
+});
+
+test('first answer lost for good: the line shows when the second charge is answered', () => {
+    const { s, h, yard } = world();
+    h.shot(yard.npcSprites[0]); // the answer never arrives
+    const reloaded = world(); // nothing to re-send, the global unset
+    reloaded.s.clock += FIGHT_GAP_MS + 1;
+    assert.equal(reloaded.h.shot(reloaded.yard.npcSprites[0]), true);
+    reloaded.s.hook[1]({ applied: true });
+    assert.deepEqual(reloaded.s.alerts, ['Someone saw that.']);
+});
+
+test('a knocked-out or asleep hostile alone is not a fight', () => {
+    for (const down of ['ko', 'held']) {
+        const { s, h } = world();
+        s.hostile.add('brawler');
+        s[down].add('brawler');
+        assert.ok(h.witnessIds().includes('clerk'), 'someone is there to see');
+        h.poll();
+        assert.equal(h.tracker.episode, null, down);
+        assert.deepEqual(s.sent, [], down);
+    }
+});
+
+test('a hidden or invisible bystander is not a witness', () => {
+    const { s, h, yard } = world();
+    s.hostile.add('brawler');
+    window.npcManager.isHiddenByMapping = (id) => id === 'clerk';
+    assert.deepEqual(h.witnessIds(), []);
+    window.npcManager.isHiddenByMapping = () => false;
+    yard.npcSprites[1].visible = false;
+    assert.deepEqual(h.witnessIds(), []);
+    h.poll();
+    assert.deepEqual(s.sent, []);
+});
+
+test('people in a dormant preview room are not witnesses', () => {
+    const { s, h } = world();
+    s.ko.add('clerk');
+    s.hostile.add('brawler');
+    doorOpen(s, true);
+    window.roomDormancy = { isAwake: (r) => r !== 'shed' };
+    assert.deepEqual(h.witnessIds(), []);
+    h.poll();
+    assert.deepEqual(s.sent, []);
+    window.roomDormancy = { isAwake: () => true };
+    assert.deepEqual(h.witnessIds(), ['watcher']);
+});
+
+test('a witness must be within WITNESS_RANGE of the player', () => {
+    assert.equal(WITNESS_RANGE, 320);
+    const { s, h, yard } = world();
+    s.hostile.add('brawler');
+    const clerk = yard.npcSprites[1];
+    window.npcSightOcclusion = { isClearBetween: () => true };
+    clerk.body.center = { x: 100 + WITNESS_RANGE, y: 112 };
+    assert.ok(h.witnessIds().includes('clerk'));
+    clerk.body.center = { x: 101 + WITNESS_RANGE, y: 112 };
+    assert.ok(!h.witnessIds().includes('clerk'));
+});
+
+test('an idle hostile is no fight; without playerInFight the hostile alone is one', () => {
+    const { s, h } = world();
+    s.hostile.add('brawler');
+    window.playerInFight = () => false;
+    h.poll();
+    assert.equal(h.tracker.episode, null);
+    assert.deepEqual(s.sent, []);
+    delete window.playerInFight;
+    h.poll();
+    assert.deepEqual(s.sent, ['seen_fight']);
+});
+
+test('chased out of range: the fight does not end before the gap', () => {
+    const { s, h } = world();
+    s.hostile.add('brawler');
+    let fighting = true;
+    window.playerInFight = () => fighting;
+    h.poll();
+    fighting = false;
+    for (let i = 0; i < 10; i++) { s.clock += 500; h.poll(); }
+    fighting = true;
+    s.clock = FIGHT_GAP_MS;
+    h.poll();
+    assert.deepEqual(s.sent, ['seen_fight']);
+});
+
+test('no polls while the player is knocked out', () => {
+    const { s, h } = world();
+    s.hostile.add('brawler');
+    window.playerIsKnockedOut = () => true;
+    h.poll();
+    assert.equal(h.tracker.episode, null);
+    assert.deepEqual(s.sent, []);
+});
+
+test('reload mid-fight: told, a fight begun within the gap is already charged; a later one charges', () => {
+    const { s, h } = world({ told: true });
+    s.hostile.add('brawler');
+    s.clock = FIGHT_GAP_MS;
+    h.poll();
+    s.clock += 500;
+    h.poll();
+    assert.deepEqual(s.sent, []);
+    s.clock += FIGHT_GAP_MS + 1;
+    h.poll();
+    assert.deepEqual(s.sent, ['seen_fight']);
+});
+
+test('not told: a fight just after a load charges', () => {
+    const { s, h } = world();
+    s.hostile.add('brawler');
+    h.poll();
+    assert.deepEqual(s.sent, ['seen_fight']);
+});
+
+test('witnesses are not worked out again once the fight is charged, and the search stops at the first', () => {
+    const { s, h } = world();
+    s.hostile.add('brawler');
+    let looks = 0;
+    window.npcSightOcclusion = { isClearBetween: () => { looks += 1; return true; } };
+    h.poll();
+    assert.equal(looks, 1, 'two could see; one look is enough');
+    h.poll();
+    h.shot(window.rooms.yard.npcSprites[0]);
+    assert.equal(looks, 1);
+});
+
+// R1 m7: the engine drops an old watcher before the opt-in test, so it cannot outlive its scenario
+test('game.js uninstalls any old watcher, then installs only for a doom bar with doom.witness', () => {
+    const game = readFileSync(join(root, 'core/game.js'), 'utf8');
+    const off = game.indexOf('window.fightWitness?.uninstall?.()');
+    const gate = game.indexOf('if (doomBar && gameScenario?.doom?.witness)');
+    assert.ok(off > 0 && gate > off);
+    assert.match(game.slice(gate, gate + 250), /import\('\.\.\/systems\/fight-witness\.js'\)\.then\(\(m\) => m\.installFightWitness\(\)\)/);
 });

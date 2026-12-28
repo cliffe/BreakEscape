@@ -514,6 +514,24 @@ test('staff who see an accepted shot cool one step each, once; a refused shot co
     delete window.applyActions;
 });
 
+test('the seen-fight watcher hears of each accepted shot once, and of no refused one', async () => {
+    let refuse = true;
+    const { handle, globals } = live({ hostile: ['h'], sprites: [sprite('h', 200)],
+        answer: () => { if (refuse) throw refusal('busy'); globals.bs_rounds -= 1; return { ok: true, rounds: globals.bs_rounds }; } });
+    const calls = [];
+    window.fightWitness = { shot: (n) => calls.push(n.npcId) };
+    handle.draw();
+    handle.fireKey();
+    await settle();
+    assert.deepEqual(calls, []);
+    refuse = false;
+    handle.draw();
+    handle.fireKey();
+    await settle();
+    delete window.fightWitness;
+    assert.deepEqual(calls, ['h']);
+});
+
 test('shotRecently: true for two seconds after an accepted shot, never after a refused one', async () => {
     const sprites = [sprite('h', 200)];
     let t = 1000;

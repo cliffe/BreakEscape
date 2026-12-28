@@ -7,27 +7,34 @@
  * the finale record exists; the browser's report is trusted only to raise the player's own tide.
  *
  * Rules:
- * - A fight is an episode: it starts when a standing, visible, non-creature hostile person is in the player's room
- *   and ends after FIGHT_GAP_MS with none (so a retreat and return within the gap is the same fight). An accepted
- *   shot also opens or continues the episode, so a shot that starts a fight is that fight.
+ * - A fight is an episode: a poll counts as fighting while a standing, visible, non-creature hostile person is in the
+ *   player's room and window.playerInFight() is not false (without that function, the hostile alone). It ends after
+ *   FIGHT_GAP_MS with no such poll (so a retreat and return within the gap is the same fight). Polls are skipped while
+ *   the player is knocked out. An accepted shot also opens or continues the episode, so a shot that starts a fight is
+ *   that fight.
  * - One charge per episode, at the first moment a witness sees it (start or later).
- * - A witness: a person in any loaded room, visible, not a tide creature, not hostile, not knocked out, not held
- *   asleep, not a case member, not the shot's target, with a clear line to the player (walls and closed doors block,
- *   open doors do not). Without the sight helper, the player's room only.
+ * - A witness: a person in any loaded, awake room, visible, not a tide creature, not hostile, not knocked out, not
+ *   held asleep, not a case member, not the shot's target, within WITNESS_RANGE of the player, with a clear line to
+ *   the player (walls and closed doors block, open doors do not; darkness and facing are ignored). Without the sight
+ *   helper, the player's room only.
  * - Nothing runs once the finale has begun; a tide-creature shot or fight never counts.
- * - The scenario's line shows once per game, only when the server applied the charge and its count is 1.
+ * - The scenario's line shows once per game: on the first answer for the source that applied, or that the server had
+ *   already applied ('done', a re-send). The global `doom_witness_told` then records it across reloads. With it set
+ *   at install, a fight beginning within FIGHT_GAP_MS is the one already charged (a reload mid-fight adds nothing).
  *
  * Leaf module: no imports (player-gun.js uses `watchers`).
  */
 
 export const FIGHT_GAP_MS = 10000;
 export const POLL_MS = 500;
+export const WITNESS_RANGE = 320; // px (10 tiles): how far away a witness can be
+export const TOLD_GLOBAL = 'doom_witness_told';
 
 /**
  * NPC ids among `sprites` with a clear line to `from`: deduped, `exclude(sprite)` skipped. A sprite with no feet or no
- * sight helper counts (the caller's room filter is the only test then).
+ * sight helper counts (the caller's room filter is the only test then). Stops once `limit` ids are found.
  */
-export function watchers(sprites, { from, sight, feet, exclude = () => false } = {}) {
+export function watchers(sprites, { from, sight, feet, exclude = () => false, limit = Infinity } = {}) {
     const out = [];
     for (const n of sprites || []) {
         const id = n?.npcId;
@@ -35,19 +42,25 @@ export function watchers(sprites, { from, sight, feet, exclude = () => false } =
         const at = typeof feet === 'function' ? feet(n) : null;
         if (from && at && typeof sight?.isClearBetween === 'function' && !sight.isClearBetween(at, from)) continue;
         out.push(id);
+        if (out.length >= limit) break;
     }
     return out;
 }
 
 /** Pure fight bookkeeping: one charge per episode, the first moment it is seen. */
 export class WitnessTracker {
-    constructor({ gapMs = FIGHT_GAP_MS, charge = () => {} } = {}) {
+    /** `chargedBefore`: an episode that starts at or before this time was charged already (a reload mid-fight). */
+    constructor({ gapMs = FIGHT_GAP_MS, charge = () => {}, chargedBefore = -Infinity } = {}) {
         this.gapMs = gapMs;
+        this.chargedBefore = chargedBefore;
         this.charge = charge;
         this.episode = null; // { charged, lastAt }
     }
 
-    /** A poll: `engaged` = a hostile person standing in the player's room; `witnesses` = how many see the player. */
+    /**
+     * A poll: `engaged` = the player is fighting; `witnesses` = how many see the player, or a function returning
+     * that, called only while the episode is not yet charged.
+     */
     tick(now, { engaged = false, witnesses = 0 } = {}) {
         if (!engaged) return false;
         return this.#engage(now, witnesses);
@@ -60,9 +73,12 @@ export class WitnessTracker {
     }
 
     #engage(now, witnesses) {
-        if (!this.episode || now - this.episode.lastAt > this.gapMs) this.episode = { charged: false, lastAt: now };
+        if (!this.episode || now - this.episode.lastAt > this.gapMs) {
+            this.episode = { charged: now <= this.chargedBefore, lastAt: now };
+        }
         this.episode.lastAt = now;
-        if (this.episode.charged || !(witnesses > 0)) return false;
+        if (this.episode.charged) return false;
+        if (!((typeof witnesses === 'function' ? witnesses() : witnesses) > 0)) return false;
         this.episode.charged = true;
         try { this.charge(); } catch (e) { /* the bar logs its own faults */ }
         return true;
@@ -115,9 +131,10 @@ export function installFightWitness(deps = {}) {
     const shown = (n) => n && n.visible !== false && n.active !== false && !w.npcManager?.isHiddenByMapping?.(n.npcId);
     const finale = () => w.deductionRuntime?.inFinale?.() === true;
 
+    const dormant = (roomId) => w.roomDormancy?.isAwake?.(roomId) === false; // previewed: its people are not drawn
     function spritesIn(roomIds) {
         const out = [];
-        for (const r of roomIds) for (const n of w.rooms?.[r]?.npcSprites || []) if (shown(n)) out.push(n);
+        for (const r of roomIds) if (!dormant(r)) for (const n of w.rooms?.[r]?.npcSprites || []) if (shown(n)) out.push(n);
         return out;
     }
     /** A hostile, standing, non-creature person in the player's room. */
@@ -127,37 +144,47 @@ export function installFightWitness(deps = {}) {
         return spritesIn([room]).some(n => n?.npcId && npcRoom(w, n) === room && hostile(n.npcId) && !ko(n.npcId)
             && !asleep(n.npcId) && !creature(n.npcId));
     }
-    /** Who sees the player now (ids), never the shot's target. */
-    function witnessIds(targetId = null) {
+    /** Who sees the player now (ids, at most `limit`), never the shot's target. */
+    function witnessIds(targetId = null, limit = Infinity) {
         const room = w.currentPlayerRoom;
         if (!room) return [];
         const sight = w.npcSightOcclusion;
         const canSeeOtherRooms = typeof sight?.isClearBetween === 'function';
         const rooms = canSeeOtherRooms ? Object.keys(w.rooms || {}) : [room];
+        const from = playerFrom(w);
+        const tooFar = (n) => {
+            const at = feetOf(n);
+            return !!(from && at) && Math.hypot(at.x - from.x, at.y - from.y) > WITNESS_RANGE;
+        };
         return watchers(spritesIn(rooms), {
-            from: playerFrom(w), sight, feet: feetOf,
+            from, sight, feet: feetOf, limit,
             exclude: (n) => {
                 const id = n.npcId;
                 return id === targetId || creature(id) || hostile(id) || ko(id) || asleep(id) || member(id)
-                    || (!canSeeOtherRooms && npcRoom(w, n) !== room);
+                    || (!canSeeOtherRooms && npcRoom(w, n) !== room) || tooFar(n);
             }
         });
     }
 
+    const told = () => w.gameState?.globalVariables?.[TOLD_GLOBAL] === true;
     function onAnswer(answer) {
-        if (answer?.applied === true && answer.count === 1 && line) {
-            const alert = deps.alert || ((text) => w.gameAlert?.(text, 'info', '', 4000, { plainText: true }));
-            try { alert(line); } catch (e) { /* cosmetic */ }
-        }
+        if (!(answer?.applied === true || answer?.reason === 'done') || !line || told()) return;
+        const alert = deps.alert || ((text) => w.gameAlert?.(text, 'info', '', 4000, { plainText: true }));
+        try { alert(line); } catch (e) { /* cosmetic */ }
+        bar.saveGlobal?.(TOLD_GLOBAL, true);
     }
     const offAnswer = typeof bar.onSourceAnswer === 'function' ? bar.onSourceAnswer(source, onAnswer) : null;
 
-    const tracker = new WitnessTracker({ charge: () => bar.addSource(source) });
+    const tracker = new WitnessTracker({
+        charge: () => bar.addSource(source),
+        chargedBefore: told() ? now() + FIGHT_GAP_MS : -Infinity
+    });
+    const seen = (targetId) => () => witnessIds(targetId, 1).length;
     const poll = () => {
         try {
-            if (finale()) return;
-            if (!engaged()) return;
-            tracker.tick(now(), { engaged: true, witnesses: witnessIds().length });
+            if (finale() || w.playerIsKnockedOut?.() === true) return;
+            if (w.playerInFight?.() === false || !engaged()) return;
+            tracker.tick(now(), { engaged: true, witnesses: seen(null) });
         } catch (e) { /* a missing system this frame: the next poll tries again */ }
     };
     const setI = deps.setInterval || setInterval;
@@ -174,7 +201,7 @@ export function installFightWitness(deps = {}) {
             try {
                 const id = npc?.npcId || null;
                 if (finale()) return false;
-                return tracker.shot(now(), { witnesses: witnessIds(id).length, creature: !!id && creature(id) });
+                return tracker.shot(now(), { witnesses: seen(id), creature: !!id && creature(id) });
             } catch (e) { return false; }
         },
         uninstall() {

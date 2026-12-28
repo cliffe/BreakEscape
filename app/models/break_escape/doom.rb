@@ -328,8 +328,6 @@ module BreakEscape
       save!
       body = { applied: result[:applied] }
       body[:reason] = result[:reason] if result[:reason]
-      # The witness source only: its applied count, so the browser shows the first-time line once per game exactly.
-      body[:count] = doom_record['applied'][source].to_i if witness && result[:applied]
       { status: :ok, body: body }
     end
 

@@ -664,12 +664,14 @@ Rules (validator, §6):
   matching the lodge's condition 16, `EH_LODGE_PLAN.md:635`). DB9.
 
 **Seen fight (`witness`).** Optional, `{ "source", "line" }`. The browser
-(`systems/fight-witness.js`) reports the source once per fight, or per shot outside a fight, when a bystander has a
-clear line to the player: walls and closed doors block, open doors do not. A fight ends after 10 seconds with no
-standing hostile person in the player's room. The hostile, knocked out, held asleep, tide creatures, case members
-and the shot's target are not witnesses. The source's `repeat` caps the total; the server refuses the source once
-the deduction finale record exists and answers `count`, and `line` shows only when `count` is 1. `source` is fired
-by nothing else (DB23).
+(`systems/fight-witness.js`) reports the source once per fight, or per shot outside a fight, when a bystander within
+10 tiles (320 px) has a clear line to the player: walls and closed doors block, open doors do not, darkness and facing
+are ignored. A fight is a standing hostile person in the player's room while `playerInFight` holds; it ends after 10
+seconds without that. Nothing is polled while the player is knocked out. The hostile, knocked out, held asleep, tide
+creatures, case members, people in dormant rooms and the shot's target are not witnesses. The source's `repeat` caps
+the total; the server refuses the source once the deduction finale record exists. `line` shows once, on the first
+answer that applied (or says it was already applied), and the browser saves `doom_witness_told`. With that set at
+load, a fight beginning within 10 seconds counts as already charged. `source` is fired by nothing else (DB23).
 
 **Why `sources` and not an inline amount.** A rise from a client-run list reaches the server as a request,
 and the server must not take an amount from the browser. With named sources the browser says only which
