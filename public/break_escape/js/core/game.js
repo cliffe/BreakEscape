@@ -2881,6 +2881,7 @@ export async function create() {
         pendingNpcTalk.clear();  // ...and a far tap on a person
         pendingPunchReach.clear();  // ...and a far tap on a boss
         pendingDoorUse.clear();  // ...and a far tap on a door
+        pendingBodyLine.clear();  // ...and the line owed for a far tap on a body
         window.seating?.cancelPendingSit?.();   // ...and a far tap on a seat (an in-reach cup tap left it armed: m01 touch)
         window.doorWalkDropOnward?.();   // ...and the onward part of a tap past a shut door (door-walk-in.js)
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
@@ -3325,6 +3326,10 @@ export async function create() {
 
         // A downed body with a scenario koLine (a tide creature) says it when tapped; the walk below still happens
         window.sayDownedLine?.(window.rooms?.[window.currentPlayerRoom]?.npcSprites, (n) => !isGone(n) && npcOnFigure(n));
+        // Anyone else knocked out gets "Out cold." (combat-input.js): now if in talk reach, else when the walk gets there
+        const downed = downedUnderTap(npcOnFigure);
+        if (downed && tappedInRange(downed)) window.sayOutCold?.(downed);
+        else if (downed) pendingBodyLine.arm(downed, Date.now());
 
         // No interactable objects found or player out of range - allow movement.
         // Begin hold-to-walk tracking: if the button stays held, the player will
@@ -3550,6 +3555,7 @@ export function update(time, delta) {
     // A far tap on an object: used once the walk there ends in reach
     pendingTapUse.update(Date.now());
     pendingHandoverWalk.update(Date.now());
+    pendingBodyLine.update(Date.now());   // a far tap on a knocked-out person
     // A far tap on a person: she is talked to once the walk there ends in reach
     pendingNpcTalk.update(Date.now());
     // A far tap on a boss: faced once the walk ends where a punch lands
@@ -3851,6 +3857,11 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
 }
 
 // Every NPC sprite in every loaded room (the walking-away tracker's samples)
+// The knocked-out person whose figure the tap is on, if any
+function downedUnderTap(onFigure) {
+    return allNpcSprites().find(s => s.visible !== false && window.npcHostileSystem?.isNPCKO?.(s.npcId) && onFigure(s)) || null;
+}
+
 function allNpcSprites() {
     const out = [];
     for (const room of Object.values(window.rooms || {})) {
@@ -4025,6 +4036,16 @@ const pendingTapUse = createPendingTapUse({
 });
 // The overlap hand-over's walk to one object (overlapStoppedShort): nothing is used on arrival, but a walk
 // that ends out of reach says so (it was silent: the m09 rubber stamp under the hatch counter)
+// A far tap on a knocked-out person: their line waits for the walk to end in reach; a walk cut short says nothing
+const pendingBodyLine = createPendingTapUse({
+    inReach: (body) => tappedInRange(body),
+    isMoving: () => playerIsMoving,
+    use: (body) => window.sayOutCold?.(body),
+    alive: (body) => !!body && !isGone(body) && body.active !== false && body.visible !== false,
+    feet: () => window.player ? playerFeet(window.player) : null,
+    busy: () => tapWalkBusy()
+});
+
 const pendingHandoverWalk = createPendingTapUse({
     inReach: (obj) => isObjectInInteractionRange(obj),
     isMoving: () => playerIsMoving,
@@ -4404,7 +4425,7 @@ if (typeof window !== 'undefined') {
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     window.__pendingHandoverWalk = () => pendingHandoverWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); pendingBodyLine.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 

@@ -176,6 +176,23 @@ export function sayDownedLine(sprites, onFigure, deps = {}) {
 if (typeof window !== 'undefined') window.sayDownedLine = sayDownedLine; // game.js tap handler
 
 /**
+ * A tap or E on a knocked-out person with nothing else to offer. Silent for a body with its own koLine or a "Search"
+ * spot, in a fight, and behind a minigame or confirm. An identical toast restarts its countdown, so it never stacks.
+ * @param {object} sprite  the body's sprite
+ * @returns {boolean} true if the line was shown
+ */
+export function sayOutCold(sprite) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const id = sprite?.npcId;
+  if (!id || sprite.visible === false || sprite.active === false || !w.npcHostileSystem?.isNPCKO?.(id)) return false;
+  if (String(w.npcManager?.getNPC?.(id)?.koLine ?? '').trim() || w.bodySearch?.has?.(id)) return false;
+  if (w.roomHasActiveHostile?.() || w.playerInCombat?.() || w.MinigameFramework?.currentMinigame || w.gameConfirmOpen?.()) return false;
+  w.gameAlert?.('Out cold.', 'info', '', 2500, { low: true });
+  return true;
+}
+if (typeof window !== 'undefined') window.sayOutCold = sayOutCold; // game.js tap handler, interactions.js E
+
+/**
  * When an NPC turns hostile (ink #hostile tag, reveal_hostiles, social influence: 'npc_became_hostile';
  * every real turn, including startHostile, a restored fight on reload and lateFight:
  * 'npc_hostile_state_changed'), show a player who is owed the combat hint how to fight, once, in the

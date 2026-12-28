@@ -2847,7 +2847,11 @@ export function tryInteractWithNearest() {
     const best = pickInteractable(player, { rooms, range: INTERACTION_RANGE, rangeSq: INTERACTION_RANGE_SQ, npcReachDistSq, lineClear: interactionLineClear });
 
     if (!best) {
-        if (window.seating?.currentSeat?.()) window.seating.standUp(); // nothing else in reach: E stands up
+        if (window.seating?.currentSeat?.()) { window.seating.standUp(); return; } // nothing else in reach: E stands up
+        // A knocked-out person in talk reach: her koLine if she has one, else "Out cold." (combat-input.js)
+        const downed = Object.values(rooms).flatMap(r => r?.npcSprites || [])
+            .find(s => window.npcHostileSystem?.isNPCKO?.(s.npcId) && isObjectInInteractionRange(s, undefined, undefined, { chosen: true }));
+        if (downed && !window.sayDownedLine?.([downed], () => true)) window.sayOutCold?.(downed);
         return;
     }
 
