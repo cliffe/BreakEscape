@@ -20,7 +20,7 @@
 
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
-import { pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
+import { pic, glyph, okIcon, keyLineEl, leaveKeyMark, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
 import { bookRows, clueText, cluesText, joinNames, proofLine } from './casebook-entries.js';
 
 const UI = '/break_escape/assets/ui/';
@@ -508,8 +508,8 @@ function keepPlus(el) {
 /** Does this case draw its key as lines of clue pictures (a quests case without topicClues has its rules as text)? */
 const drawsKeyLines = (ctx) => (!ctx.ib.quests || ctx.topic) && ctx.ib.keyLines.length > 0;
 
-/** The clue picture's own name in a key line's element, as addCopies reads it. */
-const keyIconOf = (b) => b.dataset.clueIcon || ((b.querySelector('.ded-glyph-img') || { getAttribute: () => '' }).getAttribute('src') || '').split('/').pop().replace(/\.png$/, '');
+/** The clue picture a key button shows, by its full id: "x" and "x/none" share a file but are different clues. */
+const keyIconOf = (b) => b.querySelector('.ded-glyph')?.dataset.icon || null;
 
 /** Open the key from a clue on a person's page. Only the clue's own picture is matched to the lines: nothing about the person. */
 function openKeyFor(ctx, mark) {
@@ -536,15 +536,10 @@ function keyMarkEl(ctx, lines) {
         line.setAttribute('aria-current', 'true');
         for (const b of hits) b.classList.add('is-marked');
     }
-    const back = h('button', { type: 'button', class: 'ded-book-keybackbtn', 'data-control': 'key-back', text: fillString(S.bookKeyBack, { name: m.name }) });
-    back.addEventListener('click', () => {
-        bs.keyMark = null; bs.person = m.suspect; bs.page = 'person'; bs.phone = 'person';
-        st.keyOpen = false; st.clueTip = null;
-        st.focusSel = `[data-control="${m.control}"]`;
-        ctx.rerender();
-    });
+    const back = h('button', { type: 'button', class: 'ded-book-keybackbtn', 'data-control': 'key-back', 'aria-describedby': 'ded-book-keymark', text: fillString(S.bookKeyBack, { name: m.name }) });
+    back.addEventListener('click', () => { leaveKeyMark(st); ctx.rerender(); });
     return h('div', { class: 'ded-book-keyback' }, back,
-        h('p', { class: 'ded-line ded-book-keymark', text: fillString(n > 1 ? S.bookKeyOnLines : n ? S.bookKeyOnLine : S.bookKeyOnNone, { clue: m.label }) }));
+        h('p', { class: 'ded-line ded-book-keymark', id: 'ded-book-keymark', text: fillString(n > 1 ? S.bookKeyOnLines : n ? S.bookKeyOnLine : S.bookKeyOnNone, { clue: m.label }) }));
 }
 
 function keyPage(ctx) {
@@ -668,7 +663,7 @@ function personPage(book, ctx, msgs) {
                 n === null || !showCount(copies, n) || (!n && topicCase) ? null : topicCase ? peopleTag(n, S) : h('span', { class: 'ded-copies', 'data-copies': String(n), text: !n ? '-' : fillString(S.bookCopies, { n }) }));
             if (toKey) {
                 row.classList.add('is-tokey');
-                row.addEventListener('click', () => openKeyFor(ctx, { icon: base, label: name.replace(/\.$/, ''), suspect: s, name: sx.name, control: toKey.dataset.control }));
+                row.addEventListener('click', () => openKeyFor(ctx, { icon: x.icon, label: name.replace(/\.$/, ''), suspect: s, name: sx.name, control: toKey.dataset.control }));
             }
             li.appendChild(row);
             list.appendChild(li);
@@ -904,8 +899,14 @@ export function renderBookBoard(root, model, handlers, st) {
     }
     if (st.refocus) { const el = root.querySelector(`[data-tip="${st.refocus}"]`); st.refocus = null; if (el) el.focus({ preventScroll: true }); }
     if (st.focusHead) { st.focusHead = false; const el = root.querySelector('[data-control="person-head"]'); if (el) el.focus({ preventScroll: true }); }
-    if (st.focusSel) { const el = root.querySelector(st.focusSel); st.focusSel = null; if (el) el.focus({ preventScroll: true }); }
-    if (st.scrollMark) { st.scrollMark = false; root.querySelector('.ded-book-keyline.is-marked')?.scrollIntoView?.({ block: 'nearest' }); }
+    if (st.focusSel) { const el = root.querySelector(st.focusSel) || root.querySelector('[data-control="person-head"]'); st.focusSel = null; if (el) el.focus({ preventScroll: true }); }
+    if (st.scrollMark) {
+        st.scrollMark = false;
+        const line = root.querySelector('.ded-book-keyline.is-marked');
+        // a line cut off by the fold goes right under the way back; one already in view stays where it is
+        const cut = line && line.getBoundingClientRect().bottom > line.closest('.ded-book-page').getBoundingClientRect().bottom;
+        line?.scrollIntoView?.({ block: cut ? 'start' : 'nearest' });
+    }
     watch(root, st, rerender);
     st.rendered = true;
     return msgs;

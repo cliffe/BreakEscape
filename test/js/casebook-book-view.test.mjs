@@ -965,6 +965,44 @@ test('a tap anywhere on a found clue opens the key; a clue not found yet is no b
     assert.ok(ctl(scene, 'key-back'));
 });
 
+test('two clues that share a picture ("x" and "x/none") mark only their own lines', async () => {
+    const plain = await openBook(['a_okafor_pass']);
+    openKeyTab(plain.scene);
+    const icons = [...new Set([...plain.scene.container.querySelectorAll('.ded-book-key .ded-glyph')].map((g) => g.dataset.icon))];
+    click(ctl(plain.scene, 'book-person'));
+    click(ctl(plain.scene, `person-${A}okafor`) || rowOf(plain.scene, 'okafor').querySelector('[data-control^="person-"]'));
+    const own = clueLinks(plain.scene)[0].closest('.ded-book-clue').querySelector('.ded-glyph').dataset.icon;
+    const other = icons.find((i) => i !== own);
+    assert.ok(own && other, 'the key uses the clue and another one');
+    const fx = bookFx();
+    for (const c of Object.values(fx.clues || fx.deduction.clues)) if (c.icon === other) c.icon = `${own}/none`;
+    const { social, globals } = pub(['a_okafor_pass'], null, fx);
+    const { scene } = await open({ social, globals });
+    click(ctl(scene, `person-${A}okafor`) || rowOf(scene, 'okafor').querySelector('[data-control^="person-"]'));
+    click(clueLinks(scene)[0]);
+    const using = (id) => [...scene.container.querySelectorAll('.ded-book-key .ded-glyph')].filter((g) => g.dataset.icon === id);
+    assert.ok(using(`${own}/none`).length > 0, 'the key shows the slashed clue too');
+    assert.ok(using(`${own}/none`).every((g) => !g.closest('.ded-book-keybtn.is-marked')), 'the slashed clue is not marked');
+    assert.ok(using(own).every((g) => g.closest('.ded-book-keybtn.is-marked')), 'the clue itself is');
+});
+
+test('Escape on a key opened from a clue goes back to the clue; the next Escape closes the casebook', async () => {
+    const { scene } = await openBook(['a_okafor_pass']);
+    click(ctl(scene, `person-${A}okafor`) || rowOf(scene, 'okafor').querySelector('[data-control^="person-"]'));
+    const { control } = clueLinks(scene)[0].dataset;
+    click(clueLinks(scene)[0]);
+    const back = ctl(scene, 'key-back');
+    assert.equal(document.getElementById(back.getAttribute('aria-describedby')), scene.container.querySelector('.ded-book-keymark'), 'the way back is read with what the marks mean');
+    let ended = 0;
+    window.MinigameFramework.endMinigame = () => { ended += 1; };
+    scene.requestClose();
+    assert.equal(ended, 0);
+    assert.ok(scene.container.querySelector('.ded-book-person'), 'back on the person page');
+    assert.equal(document.activeElement.dataset.control, control);
+    scene.requestClose();
+    assert.ok(ended > 0 || !scene.container.querySelector('.ded-book'), 'the second Escape closes the casebook');
+});
+
 test('pressing a tab drops the mark; coming back to the key shows it plain', async () => {
     const { scene } = await openBook(['a_okafor_pass']);
     click(clueLinks(scene)[0]);

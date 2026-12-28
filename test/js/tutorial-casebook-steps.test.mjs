@@ -570,6 +570,14 @@ test('the book has its key behind the Key tab at every size: it counts once open
     assert.equal(cb.targetFor('key', win), null);
 });
 
+test("a scenario's own key-step objective is kept on the book, unless it gives one for the book", () => {
+    const key = (step) => cb.casebookConfig({ tutorial: { casebook: { steps: { key: step } } } }).words.key;
+    assert.equal(key({}).objectiveBook, cb.DEFAULT_WORDS.key.objectiveBook);
+    assert.equal(key({ title: 'The signs' }).objectiveBook, cb.DEFAULT_WORDS.key.objectiveBook);
+    assert.equal(key({ objective: 'Read the signs.' }).objectiveBook, undefined);
+    assert.equal(key({ objective: 'Read the signs.', objectiveBook: 'Open the tab.' }).objectiveBook, 'Open the tab.');
+});
+
 test('a key sheet counts as it opens, however soon it is shut; not once the steps are settled', () => {
     reset();
     cb.noteKeyShown(win);

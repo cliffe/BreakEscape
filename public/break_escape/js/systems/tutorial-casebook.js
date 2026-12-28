@@ -113,7 +113,8 @@ function mergeWords(base, over, keys) {
 /**
  * The scenario's casebook tutorial, filled with defaults, or null when it has none (or turns it off).
  * `tutorial.casebook` is `true` or `{ clueFacts?, culprit?, prompt?, steps?: { <id>: { title?, text?, objective?,
- * objectiveTouch?, objectiveCompact? } } }`.
+ * objectiveTouch?, objectiveCompact?, objectiveBook? } } }`. A step with its own `objective` or `objectiveTouch` keeps it on the
+ * book too, unless it gives an `objectiveBook`.
  */
 export function casebookConfig(scenario) {
     const raw = scenario?.tutorial?.casebook;
@@ -135,7 +136,12 @@ export function casebookConfig(scenario) {
         return out;
     };
     const words = {};
-    for (const id of STEP_IDS) words[id] = fill(mergeWords(DEFAULT_WORDS[id], cfg.steps?.[id], WORD_KEYS));
+    for (const id of STEP_IDS) {
+        const own = cfg.steps?.[id];
+        const base = { ...DEFAULT_WORDS[id] };
+        if (str(own?.objective) || str(own?.objectiveTouch)) delete base.objectiveBook;
+        words[id] = fill(mergeWords(base, own, WORD_KEYS));
+    }
     return {
         // Only the named ones: the page never holds an unearned fact, so it cannot pick one itself
         // (the validator makes an empty list an error)
@@ -393,7 +399,7 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
         if (tap && words.objectiveTouch) objective = words.objectiveTouch;
         const ded = w?.gameScenario?.social?.deduction;
         if (compact && words.objectiveCompact) objective = words.objectiveCompact;
-        else if (words.objectiveBook && ded?.boardView === 'icons' && ded.casebook === 'book') objective = words.objectiveBook;
+        else if (words.objectiveBook && ded?.casebook === 'book' && ded.boardView === 'icons') objective = words.objectiveBook;
         // The words for what is on screen now: the laptop over the casebook button, or the casebook
         // open on the clue (review)
         const live = () => {
