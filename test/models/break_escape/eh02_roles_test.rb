@@ -205,6 +205,18 @@ module BreakEscape
       assert(data['rooms']['staff_room']['keyPins'] == key['keyPins'], 'master key pins differ from the staff room')
     end
 
+    # Only a declared global syncs into an ink. An undeclared pq_<s>_wants leaves the guest saying "nothing comes to mind"
+    # after the request is stored, and the hand-in choice never shows.
+    test 'every errand value a guest ink reads is a declared global' do
+      SUSPECTS.each do |id|
+        names = ink(id).scan(/^VAR ((?:pq|tc)_\w+)/).flatten
+        assert_includes names, "pq_#{id}_wants"
+        own = BreakEscape::TopicClues.ink_var_names(data)
+        missing = names.reject { |g| data['globalVariables'].key?(g) || own.include?(g) }
+        assert_empty missing, "#{id}: read by the ink, not declared"
+      end
+    end
+
     test 'the master key can be had when Lorna is out before the player ever talks to her' do
       lorna = ink('v_lorna')
       hk = ink('v_housekeeper')

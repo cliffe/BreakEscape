@@ -291,6 +291,8 @@ v_rewards = {
     "pq_v_<%= g %>_lost": false,
 <%# _ready: the engine sets it while the player holds the relic this guest asked for (no mission row sets it). %>
     "pq_v_<%= g %>_ready": false,
+<%# _wants: the clue id of the relic asked for, written by the server's quest_ask. Undeclared, it never reaches the ink. %>
+    "pq_v_<%= g %>_wants": "",
     "pq_v_<%= g %>_refused": "",
     "v_seen_<%= g %>_p": false,
 <% end %>
