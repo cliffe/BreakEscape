@@ -3,6 +3,9 @@
 // Quest: a relic from the deal (pq_conor_wants, set by #quest_ask:conor). His thank-you is the print kit, or a
 // keylogger for the two roles that start with a print kit (examiner, private eye).
 
+// Topic clues: story mark, written by the server
+VAR tc_mark_conor = false
+
 // Relic quest: the clue id he asks for. The engine sets pq_conor_ready while the player holds it.
 VAR pq_conor_wants = ""
 VAR pq_conor_ready = false
@@ -230,6 +233,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         Conor Devlin: Ah, hang on to it, no bother.
     }
     -> topics
+* {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor] -> mark_talk
 * {not conor_done() and not conor_job_heard} [What does an electrical officer do out here? #kind:ask] -> job
 + [See you later. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
@@ -254,6 +258,16 @@ Conor Devlin: The crew Wi-Fi runs straight into the autopilot, and I was the onl
 Conor Devlin: We'll be over the spot on time, whatever the captain orders.
 Conor Devlin: Enjoy the free Wi-Fi.
 ->->
+
+// The story mark (an open admin page). The same words whatever his role; two replies, each with its own answer.
+= mark_talk
+Conor Devlin: All right, the Wi-Fi's mine. A little earner on the side, and the captain doesn't need the details.
++ [Anyone can open its settings page. #kind:say]
+    Conor Devlin: Who'd go looking? Ah. You did. Right, it gets a password tonight.
+    -> topics
++ [Who looks after the box? #kind:ask]
+    Conor Devlin: Me, when I remember. It came out of the packet working, so I left it as it was.
+    -> topics
 
 === job ===
 ~ conor_job_heard = true
