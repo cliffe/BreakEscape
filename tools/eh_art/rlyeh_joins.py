@@ -218,7 +218,39 @@ def basin_deck():
                 mask.putpixel((x, y), (r, g, b, a))
     for xy in ((2, top + 2), (12, bottom - 16), (28, top + 40)):
         east.alpha_composite(mask, xy)
+    broken_gangway(rng, west, basin.crop((372, 62, 396, 76)), mud)
     return {BASIN: west, DECK: east}
+
+
+def broken_gangway(rng, img, planks, mud):
+    """The gangway's lower span is gone, so it no longer offers a way up: the way east is the flat floor."""
+    span = Image.new('1', img.size)
+    ImageDraw.Draw(span).polygon(((334, 56), (369, 32), (424, 62), (376, 118), (352, 118), (336, 90)), fill=1)
+    end = ragged(rng, 330, 430, 0, 9, 4)                    # splintered boards along the break
+    for y in range(20, 122):
+        for x in range(330, 430):
+            if not span.getpixel((x, min(y, 121))) or (y < 64 and not span.getpixel((x, y - end[x - 330]))):
+                continue
+            r, g, b, a = img.getpixel((x, y))
+            if g > r + 8 and g > b + 8:                     # the weed stays
+                continue
+            if y >= 64:
+                img.putpixel((x, y), mud.getpixel((x % mud.width, y % mud.height)))
+            else:
+                img.putpixel((x, y), (13, 20, 19, 255) if y > 34 + end[x - 330] else (22, 30, 29, 255))
+    for x in range(336, 446):                               # the foot of the wall carries on under the hole
+        for y in (62, 63):
+            img.putpixel((x, y), (10, 14, 14, 255)) if img.getpixel((x, y))[:3] == (13, 20, 19) else None
+    for box, turn, xy in (((0, 0, 20, 5), None, (352, 82)), ((2, 5, 16, 10), Image.ROTATE_90, (384, 96)),
+                          ((6, 2, 24, 7), None, (372, 108))):
+        board = planks.crop(box)
+        board = board.transpose(turn) if turn else board
+        for x in range(board.width):
+            shade(img, xy[0] + x, xy[1] + board.height, 0.55)
+        img.paste(board, xy)
+    draw = ImageDraw.Draw(img)                              # the rope rails hang loose over the drop
+    for line in (((364, 37), (362, 44), (362, 53), (364, 59)), ((390, 50), (389, 57), (391, 63))):
+        draw.line(line, fill=(104, 96, 78, 255))
 
 
 def square_hut():
