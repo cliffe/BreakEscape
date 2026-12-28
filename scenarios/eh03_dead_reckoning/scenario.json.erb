@@ -1094,6 +1094,11 @@ end
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
 <%# Kits: the con artist's use. Kit's own card opens only the engine room; a copier copies it in talk (s_kit.ink). %>
           "creds": { "card": { "card_id": <%= v_kit_card.to_json %>, "name": "Engine room card" } }, "staff": false,
+<%# Off Course (CS16): Kit remarks on the haze once, heard only by a player in the mess (barkInRoomOnly drops it elsewhere). %>
+          "eventMappings": [
+            { "eventPattern": "doom_threshold:haze", "onceOnly": true, "barkInRoomOnly": true,
+              "bark": "There's haze coming in. She's drifting more than she should." }
+          ],
           "itemsHeld": [
             { "type": "key", "id": "cabinet_key", "opens_lock": "cabinet_key", "name": "Key cabinet key", "takeable": true,
               "keyPins": <%= v_cabinet_pins.to_json %>, "observations": "A small key on a tag: CAPTAIN'S KEY CABINET." }
