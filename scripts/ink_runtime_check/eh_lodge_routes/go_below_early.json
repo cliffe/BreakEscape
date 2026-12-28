@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "Go below with no way open: saying yes rings the last bell early and does not call the rite directly"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "pq_ded_l_barman_handed": true
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "go_below",
+   "picks": [
+    "Yes"
+   ]
+  },
+  {
+   "said": [
+    "I'll ring the desk as the coastguard"
+   ]
+  },
+  {
+   "expect": {
+    "pq_last_bell": true,
+    "rite_call": 0
+   }
+  }
+ ]
+}

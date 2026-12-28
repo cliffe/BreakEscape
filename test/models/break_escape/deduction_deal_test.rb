@@ -2,6 +2,7 @@
 
 require 'test_helper'
 require_relative '../../support/pq_deal_scan'
+require_relative '../../support/hearsay_stance_scenario'
 
 # Personal quests slice 3 (plan 3.4, 4.6 and 10 row 3): the deal at game creation (BreakEscape::DeductionDeal).
 # test_pq_deal is the only scenario with roleSets; every other scenario is a no-op.
@@ -42,14 +43,13 @@ module BreakEscape
       assert_nil game.deal_deduction_case!(seed: 5)
       assert_equal before, game.scenario_data
 
+      # eh_lodge deals by social.deduction.topicClues, so this dealer leaves it alone too. No assert_equal on its
+      # data: a failure would print the mission.
       lodge = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
-      # PQ slice 7: the live lodge is dealt now, per game, from its own roleSets.
+      lodge_before = lodge.deep_dup
       lodge_game = Game.new(scenario_data: lodge)
-      record = lodge_game.deal_deduction_case!(seed: 5)
-      assert record.is_a?(Hash), 'the lodge is dealt'
-      assert_equal 5, record['seed']
-      assert_equal 2, Array(record['guilty']).size, 'two cultists'
-      assert_equal record, lodge_game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt')
+      assert lodge_game.deal_deduction_case!(seed: 5).nil?, 'eh_lodge is dealt nothing by roleSets'
+      assert lodge_game.scenario_data == lodge_before, 'eh_lodge is left exactly as it was'
     end
 
     test 'the same seed gives the same deal and two seeds can differ in solution with the same skeleton' do
@@ -74,11 +74,11 @@ module BreakEscape
       FIXTURES.each { |f| assert_equal f, deduction_of(guilty[f]).dig('roleSets', 'dealt', 'fixture') }
     end
 
-    test 'eh_lodge passes every dealer rule over its enumerated deals' do
-      scenario = JSON.parse(ERB.new(Engine.root.join('scenarios/eh_lodge/scenario.json.erb').read).result)
+    test 'test_pq_deal passes every dealer rule over its enumerated deals' do
+      scenario = JSON.parse(ERB.new(PATH.read).result)
       r = DeductionDealer.run(scenario, locks: {})
       assert_empty(r[:failures].map { |f| "#{f.rule}: #{f.message}" }, 'the dealer rules hold over every enumerated deal')
-      assert_operator r[:deals], :>, 1000
+      assert_operator r[:deals], :>=, 360
     end
 
     test 'a range outside maxRangeProven is refused' do
@@ -257,33 +257,36 @@ module BreakEscape
       other_game = Game.create!(mission: other, player: break_escape_demo_users(:test_user))
       assert_nil other_game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt'), 'test_simple_success is dealt nothing'
 
-      # PQ slice 7: eh_lodge is dealt too, at creation.
+      # eh_lodge has no roleSets: it is dealt at creation by the topic-clue dealer instead. The deal is never printed.
       lodge = Mission.create!(name: 'eh_lodge', display_name: 'eh_lodge', published: true, difficulty_level: 1)
       lodge_game = Game.create!(mission: lodge, player: break_escape_demo_users(:test_user))
-      lodge_record = deduction_of(lodge_game).dig('roleSets', 'dealt')
+      assert deduction_of(lodge_game).dig('roleSets').nil?, 'eh_lodge is dealt nothing by roleSets'
+      lodge_record = deduction_of(lodge_game).dig('topicClues', 'dealt')
       assert lodge_record.is_a?(Hash), 'eh_lodge is dealt at creation'
+      assert lodge_record['seed'].is_a?(Integer)
+      assert deduction_of(lodge_game)['solution'].present?, 'the deal writes a solution'
       # eh_lodge deals cultists min 1, max 2: the count is drawn per game, so assert the range, not one value
-      assert_includes 1..2, Array(lodge_record['guilty']).size
+      assert((1..2).cover?(Array(lodge_record['guilty']).size), 'the drawn count is inside the range')
     end
 
-    # Hearsay deal (eh1/hearsay-deal): the lodge's dealt stance reaches the intel fact; the card's saysGlobal names the
+    # Hearsay deal (eh1/hearsay-deal): the dealt stance reaches the intel fact; the card's saysGlobal names the
     # ink VAR its source NPC branches on, which is never a scenario global (GET /ink sets it once the NPC is met:
     # ink_hearsay_stances_test.rb). The clue, label and mark clue depend on the stance alone, so nothing shipped tells a
     # true card from a false one. The card texts themselves are not compared with the ink here (see HEARSAY_DEAL.md).
-    def lodge_games
-      lodge = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
-      fixtures = D.fixtures(lodge).map { |f| f['id'] }
-      fixtures.map { |f| Game.new(scenario_data: lodge.deep_dup).tap { |g| g.deal_deduction_case!(seed: 1, fixture: f) } } +
-        (1..24).map { |s| Game.new(scenario_data: lodge.deep_dup).tap { |g| g.deal_deduction_case!(seed: s) } }
+    def hearsay_games
+      data = HearsayStanceScenario.scenario
+      fixtures = D.fixtures(data).map { |f| f['id'] }
+      fixtures.map { |f| Game.new(scenario_data: data.deep_dup).tap { |g| g.deal_deduction_case!(seed: 1, fixture: f) } } +
+        (1..24).map { |s| Game.new(scenario_data: data.deep_dup).tap { |g| g.deal_deduction_case!(seed: s) } }
     end
 
-    test 'lodge: every card writes its stance to its fact, never to a global; clue, label and markClue follow the stance only' do
+    test 'every card writes its stance to its fact, never to a global; clue, label and markClue follow the stance only' do
       by_card = Hash.new { |h, k| h[k] = Hash.new { |hh, kk| hh[kk] = [] } }
       truths = Hash.new { |h, k| h[k] = [] }
-      lodge_games.each do |game|
+      hearsay_games.each do |game|
         data = game.scenario_data
         cards = D.render_hearsay(data, deduction_of(game).dig('roleSets', 'dealt'))
-        assert_equal 10, cards.size
+        assert_equal 6, cards.size
         cards.each do |id, card|
           assert_includes %w[mark clean], card['says']
           name = card['saysGlobal']
@@ -306,8 +309,8 @@ module BreakEscape
       assert(truths.values.flatten.include?(false) && truths.values.flatten.include?(true), 'true and false cards are dealt')
     end
 
-    test 'lodge: an earned card ships its stance but never its truth or debrief line' do
-      game = lodge_games.find { |g| D.render_hearsay(g.scenario_data, deduction_of(g).dig('roleSets', 'dealt')).values.any? { |c| !c['truth'] } }
+    test 'an earned card ships its stance but never its truth or debrief line' do
+      game = hearsay_games.find { |g| D.render_hearsay(g.scenario_data, deduction_of(g).dig('roleSets', 'dealt')).values.any? { |c| !c['truth'] } }
       assert game, 'a deal with a false card'
       ids = deduction_of(game).dig('roleSets', 'hearsay').map { |c| c['id'] }
       game.player_state['earnedFacts'] = ids

@@ -1,0 +1,15 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"hargreaves, topic mode: ask what they want, find it, hand it in; innocent, thanks and the tote key, no reveal"},
+ {"set":{"pq_ded_l_hargreaves_wants":"int_bottles"}},
+ {"talk":"hargreaves","knot":"hargreaves_relic_ask","picks":[]},
+ {"said":["ship in a green bottle"],"notSaid":["[choice] I've found what you asked for."]},
+ {"set":{"pq_ded_l_hargreaves_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_hargreaves_handed":true}}},
+ {"talk":"hargreaves","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","That's the one from my postcard","take my tote key"],"notSaid":["It's really happening tonight","Father Dagon"]},
+ {"expect":{"pq_ded_l_hargreaves_handed":true,"pq_ded_l_hargreaves_seen":false}},
+ {"talk":"hargreaves","knot":"hub","picks":[]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"maxRun":9}
+]}

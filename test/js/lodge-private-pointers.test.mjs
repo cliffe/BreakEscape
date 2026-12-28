@@ -17,7 +17,7 @@ assert.equal(rendered.status, 0, 'the scenario renders');
 const scenario = JSON.parse(rendered.stdout);
 
 const PUBLIC = ['lodge_public_mail', 'lodge_public_prints', 'lodge_public_coats'];
-const EARNED_BY = { lodge_public_mail: 'lodge_wrona_m', lodge_public_prints: 'lodge_wrona_o', lodge_public_coats: 'lodge_oduya_b' };
+const EARNED_BY = { lodge_public_mail: 'tc_ded_l_quayle_interests_0', lodge_public_prints: 'tc_ded_l_wrona_interests_0', lodge_public_coats: 'tc_ded_l_oduya_belongings_0' };
 const handler = Object.values(scenario.rooms).flatMap((r) => r.npcs || []).concat(scenario.startItemsInInventory || [])
     .find((n) => n.id === 'ded_l_handler');
 const mappings = handler.eventMappings.filter((m) => m.setGlobal && 'lodge_public_told' in m.setGlobal);
@@ -75,6 +75,9 @@ test('the server marks each public source when a cell only that source gives is 
     for (const [key, cell] of Object.entries(EARNED_BY)) {
         const setters = Object.keys(onEarn).filter((c) => onEarn[c].some((a) => a.type === 'set_global' && a.key === key && a.value === true));
         assert.deepEqual(setters, [cell], key);
+        // A public source can be read without opening anybody's bag: a route of its own, or a text the rail shows on sight.
+        const onSight = Object.values(scenario.social.deduction.topicClues.objectTexts).some((t) => t.cell === cell && t.inSight === true);
+        assert.ok(onSight || scenario.social.intelFacts[cell].deduction.routes.length > 0, `${key}: ${cell} has no route`);
     }
 });
 
@@ -90,14 +93,8 @@ function profiles(node, path, out) {
     return out;
 }
 
-// The deal swaps a profile's text for a dealt one: only the forum name may differ, or the page would
-// show who is in the circle.
-test('all five profiles carry one line beyond forum name and subscription, the same in every dealt copy', () => {
-    const bare = (text) => text.replace(/^Forum name: .*$/m, 'Forum name: *');
-    const all = profiles(scenario, '', []);
-    const first = new Map(all.filter((p) => p.path.startsWith('.accountProfiles')).map((p) => [p.who, p.text]));
+test('all five profiles carry one line beyond forum name and subscription', () => {
+    const first = new Map(profiles(scenario, '', []).filter((p) => p.path.startsWith('.accountProfiles')).map((p) => [p.who, p.text]));
     assert.equal(first.size, 5);
-    assert.ok(all.length > 5, 'the dealt copies were found');
     for (const [who, text] of first) assert.equal(text.split('\n').length, 5, who);
-    assert.deepEqual(all.filter((p) => bare(first.get(p.who)) !== bare(p.text)).map((p) => p.path), []);
 });

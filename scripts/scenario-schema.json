@@ -288,8 +288,8 @@
     },
     "creditsTheme": {
       "type": "string",
-      "enum": ["safetynet", "cyber"],
-      "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. Each theme sets which visualiser modes are enabled."
+      "enum": ["safetynet", "cyber", "eldritch"],
+      "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. 'eldritch' (Eldritch Hacker) rolls the credits over a pixel-art night sea that ebbs with the music, headed by the mission name (or the credits entry's headerText), with no panels, stamps, map, ticker, matrix rain or logo. Each theme sets which visualiser modes are enabled."
     },
     "creditsOverlay": {
       "type": "object",
@@ -3296,6 +3296,7 @@
           "description": "Personal quests slice 5, server-side only (never in the public view). Accusation by fight for a `quests` case: wrongKoTriggersFinale is the owner's open call Q3 (default false: one wrong KO does not end the evening); minFightMs is the wait between the fight-start record and a settle; onLost the list a lost fight runs; finaleRoom the room go below unlocks.",
           "properties": {
             "wrongKoTriggersFinale": {"type": "boolean"},
+            "reportIn": {"type": "boolean", "description": "Default true. false: the mission has no Report in, so a report_in call is refused the same way every time and all_revealed is never the finale trigger."},
             "searchBody": {"type": "boolean", "description": "KO rule: a member's KO settles nothing until the player searches the body (a Search spot on the torso; the settle carries search: true). Only a beaten cultist's search earns their cells; an innocent's gives none. Needs a quests case; checked by DL11."},
             "minFightMs": {"type": "integer", "minimum": 0},
             "onLost": {"$ref": "#/definitions/socialDeductionActions"},
@@ -7151,7 +7152,8 @@
         },
         "lockType": {
           "type": "string",
-          "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble"]
+          "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble", "story"],
+          "description": "story: a door the story keeps shut (SK1). No key, code or tool opens it; the server refuses every unlock method. The tap shows only the door's lockedHint (required). Opened by an NPC with permission (unlockable, an unlockDoor mapping, an unlock_door tag), a flag reward or a deduction effect. Doors only."
         },
         "pickable": {
           "type": "boolean",
@@ -7220,6 +7222,22 @@
             "openSides": { "type": "array", "items": { "type": "string", "enum": ["north", "south", "east", "west"] }, "uniqueItems": true },
             "backdrop": { "type": "string", "minLength": 1 },
             "joinFeatherPx": { "type": "number", "minimum": 0 },
+            "surround": {
+              "type": "array",
+              "description": "At most 8 layers are drawn (the validator warns beyond that). Painted scenery beyond the open sides (systems/outdoor-surround.js), drawn behind every room at native size, listed back to front. x and y are tiles from the room's top-left (negative or fractional allowed). parallax 0 (default, fixed to the ground) to 0.3 (furthest): the layer shifts up to 48 px each way on whole pixels (a big room scales all its parallax values down to stay within that), so moving art needs 48 px spare on each edge. image is a preloaded texture key or an image() in an art set. Needs at least one open side.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "image": { "type": "string", "minLength": 1 },
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "parallax": { "type": "number", "minimum": 0, "maximum": 0.3 },
+                  "_comment": { "type": "string" }
+                },
+                "required": ["image", "x", "y"],
+                "additionalProperties": false
+              }
+            },
             "_comment": { "type": "string" }
           },
           "additionalProperties": false

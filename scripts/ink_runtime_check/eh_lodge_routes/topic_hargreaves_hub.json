@@ -1,0 +1,18 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"hargreaves, topic mode: greeting only, then the new hub (five choices, none of the old ones)"},
+ {"talk":"hargreaves","picks":["What are you studying"]},
+ {"said":["I'm Mei Lin","(5 options)","[choice] Ask about...","[choice] Can I look out for anything for you tonight?","[choice] About something you found","[choice-tag] needs:tc_mark_ded_l_hargreaves","[choice] I'll let you get back to it.","Sea brides, and things that knock"],
+  "notSaid":["locked myself out of my phone","date that matters","folder","restricted volume","Seen anyone with the Codex","other members","Drowned bells","I've found your phone"]},
+ {"talk":"hargreaves","knot":"hub","picks":[]},
+ {"said":["[choice] Why did you join the Athenaeum?"],"notSaid":["[choice] What are you studying?","folder","restricted volume"]},
+ {"talk":"hargreaves","knot":"hub","picks":["Why did you join","make of the lodge"]},
+ {"said":["My cat sits on my keyboard","I took a photo"]},
+ {"talk":"hargreaves","knot":"hub","picks":["tote","get back to it"]},
+ {"said":["it's a mess and it's private","breadcrumbs"]},
+ {"note":"the tide line: a knocking, not a bell"},
+ {"set":{"doom_threshold_stirs":true}},
+ {"talk":"hargreaves","knot":"hub","picks":[]},
+ {"said":["knocking under the floor"],"notSaid":["bell under the floor"]},
+ {"maxRun":9}
+]}

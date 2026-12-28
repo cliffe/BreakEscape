@@ -13,6 +13,14 @@
    "knot": "brief_call",
    "picks": [
     "Go on",
+    "Go on"
+   ]
+  },
+  {
+   "talk": "handler",
+   "knot": "turn_call",
+   "picks": [
+    "What does that change",
     "Talk me through"
    ]
   },
@@ -39,7 +47,7 @@
    ],
    "notSaid": [
     "Tomasz Wrona's",
-    "Does it show the sign?"
+    "Does their row match"
    ]
   },
   {

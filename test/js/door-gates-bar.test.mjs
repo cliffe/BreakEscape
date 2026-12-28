@@ -138,13 +138,13 @@ test('overlap exception: a clone hold that runs out on the strip keeps the body 
     gates.playerOpen('vault', { now: 1000 });
     assert.equal(a.body.enable, false);
     stand(ON_STRIP);
-    gates.update(1000 + 2600);                      // the hold is over, he is on the strip
+    gates.update(1000 + 6100);                      // the hold is over, he is on the strip
     assert.equal(g.open, true, 'held open: he holds the doorway');
     assert.equal(a.body.enable, false, 'not switched on under him');
-    gates.update(1000 + 2700);
+    gates.update(1000 + 6200);
     assert.equal(a.body.enable, false);
     stand(NEAR);                                    // steps back off the strip, still near
-    gates.update(1000 + 2800);
+    gates.update(1000 + 6300);
     assert.equal(a.body.enable, true, 'on once he is off');
     assert.equal(g.open, false, 'and the barred player shuts it');
     assert.ok(names(events).includes('door_gate_closed'));
@@ -280,7 +280,7 @@ test('clickOutcome: exit and leave for a player inside, pass and denied outside'
     const { gates, g, events, sounds } = setup({ player: { x: 100, y: 60 }, room: 'vault' });
     assert.equal(gates.clickOutcome(g, { connectedRoom: 'vault', now: 1000 }), 'exit');
     assert.equal(g.open, true);
-    assert.equal(g.exitHoldUntil, 1000 + 2500);
+    assert.equal(g.exitHoldUntil, 1000 + 6000);
     assert.deepEqual(names(events), ['door_gate_exit_opened']);
     assert.deepEqual(sounds, ['rfid_unlock'], 'the release plays once');
     assert.equal(g.bodyOff, true, 'the body is off for him inside');
@@ -292,7 +292,7 @@ test('clickOutcome: exit and leave for a player inside, pass and denied outside'
     window.gameState.globalVariables.disguised = true;
     assert.equal(gates.clickOutcome(g, { connectedRoom: 'vault', now: 1200 }), 'pass');
     const st = gates.state('vault')[0];
-    assert.equal(st.exitHoldUntil, 3500);
+    assert.equal(st.exitHoldUntil, 7000);
 });
 
 test('an exit hold keeps the gate open, but solid for him once he is outside', () => {
@@ -302,7 +302,7 @@ test('an exit hold keeps the gate open, but solid for him once he is outside', (
     gates.update(1000);
     assert.equal(g.open, true, 'held open until exitHoldUntil');
     assert.equal(a.body.enable, true, 'and blocks him');
-    gates.update(2600);
+    gates.update(6100);
     assert.equal(g.open, false);
 });
 

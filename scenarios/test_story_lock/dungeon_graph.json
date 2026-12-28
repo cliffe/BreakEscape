@@ -1,0 +1,58 @@
+{
+  "scenario": "test_story_lock",
+  "start_room": "west_room",
+  "nodes": [
+    {
+      "id": "door_east_room",
+      "label": "East Room<br/>Lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "east_room",
+      "label": "East Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "west_room",
+      "label": "West Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_pick_kit",
+      "label": "Lock Pick Kit",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_log_box",
+      "label": "Log Box",
+      "kind": "lock",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_east_room",
+      "to": "east_room",
+      "soft": false
+    },
+    {
+      "from": "west_room",
+      "to": "lock_pick_kit",
+      "soft": false
+    },
+    {
+      "from": "lock_pick_kit",
+      "to": "lock_log_box",
+      "soft": false
+    },
+    {
+      "from": "west_room",
+      "to": "lock_log_box",
+      "soft": false
+    }
+  ]
+}
