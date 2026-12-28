@@ -339,7 +339,8 @@ v_s.each do |s|
   v_facts["tc_#{s}_belongings_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [] } }
 end
 # Story marks (plan section 6): one fixed Cyber Security slip per person, the same every game, never a cell or on the
-# key. Award paths come in a later slice. Holding one opens that person's "About ..." talk (tc_mark_<s>).
+# key. Hamid's is read on the sailors' forum; the other award paths come in a later slice. Holding one opens that
+# person's "About ..." talk (tc_mark_<s>).
 v_mark_text = {
   'solheim' => 'Left the bridge PC signed in when she went off watch.',
   'brooks' => 'Answered the 08:40 look-alike email.',
@@ -348,6 +349,7 @@ v_mark_text = {
   'karimi' => "Posted the ship's position on a public forum."
 }
 v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
+v_facts['r_karimi_mark']['source'] = 'forum_position'
 # CLUE_PLAN_eh04_V3 section 4; "the brig" location reads "the bunk room" (decision 16).
 v_tc_text = {
   # id => [text, said, saidSelf, x]
@@ -511,7 +513,7 @@ v_sites = [
         { 'id' => 'forum_knot', 'kind' => 'post', 'author' => 'kit',
           'text' => 'A bowline for me. It holds, and you can still undo it after a soaking.' },
         { 'id' => 'thread_rock', 'kind' => 'heading', 'text' => 'Anyone know this rock?' },
-        { 'id' => 'forum_position', 'kind' => 'post', 'author' => 'karimi',
+        { 'id' => 'forum_position', 'kind' => 'post', 'author' => 'karimi', 'fact' => 'r_karimi_mark',
           'text' => 'We are aground in the Orme at about 47 9 S, 126 43 W. Green stone everywhere. Has anyone seen the like?' },
         { 'id' => 'thread_weather', 'kind' => 'heading', 'text' => 'Weather repeats' },
         { 'id' => 'forum_weather', 'kind' => 'post', 'author' => 'clerk',
