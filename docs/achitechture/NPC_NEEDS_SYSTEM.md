@@ -1119,7 +1119,8 @@ elsewhere, and someone may mend it. The block sits inside `affordance`, so it su
 
 **State** is the global `<id>_spoiled`, declared `false` in `globalVariables`. A mapping may spoil or
 mend with `setGlobal` on it, and the state comes back after a reload. A reload is quiet: no event
-and no try.
+and no try. For an object in a room not loaded, the state stays in its global: the room's load picks
+it up (as quietly as a reload, so no `object_spoiled`) and the mender is sent from then.
 
 **While spoiled** the object is not picked, with one exception: if nobody was on the way when it was
 spoiled, the next NPC to pick walks there once and finds out. Walkers already on the way finish the
@@ -1132,7 +1133,8 @@ the next source or parks. Mending wakes parked needs.
 on a `mend` visit, and writes the global back to `false`. A mender who is away, knocked out or gone
 leaves it spoiled; the engine retries every 60 s of needs clock. A dropped visit (no route, room
 forbidden) passes to the next in `by`; when none is left to try, the list starts again after 5
-minutes. A mend by the player or a script cancels the mender's visit. A mender needs `needs` or
+minutes. A mender knocked out or hidden with a visit still to do does not hold up the next, whose
+sending cancels it. A mend by the player or a script cancels the mender's visit. A mender needs `needs` or
 `interests`, and their room rules (`needsRooms`, `needsAvoidRooms`, private rooms) still apply.
 There is no role form of `by`: NPC `role` is server-only, so list the ids.
 
@@ -1147,9 +1149,7 @@ The server does not check these globals against the block; the client writes the
 ```
 
 with `"office_coffee_spoiled": false` in `globalVariables`. Events: section 7. Tests:
-`test/js/npc-break-mend.test.mjs`, `test/unit/validate_needs_breakable_test.rb`,
-`test/models/break_escape/breakable_ids_bootstrap_test.rb` (the bootstrap's `breakableIds`, so a
-spoiling in a room not yet loaded is announced at the time).
+`test/js/npc-break-mend.test.mjs`, `test/unit/validate_needs_breakable_test.rb`.
 
 ## 6. General drop action (exists)
 

@@ -260,18 +260,18 @@ test('M2: when every mender has failed, the list waits 5 minutes before it start
     assert.equal(sent(o, 'dan'), 2);
 });
 
-test('m1: spoiled and mended in a room not loaded: each event once, at the time', () => {
-    const o = office({ dan: { rec: { needs: coffee(100) } } }, { objects: [] });
-    o.w.world.breakableIds = () => ['office_coffee'];
+test('a room not loaded: the global keeps the state; loading registers it quietly and sends the mender', () => {
+    const o = office({ dan: { rec: { needs: coffee(100) }, pos: { x: 600, y: 500 } } }, { objects: [] });
     o.set(true);
-    assert.equal(o.emitted('object_spoiled:').length, 1);
     o.ticks(secs(100));
     assert.equal(sent(o, 'dan'), 0);
-    o.set(false);
-    assert.equal(o.emitted('object_mended:').length, 1);
     o.w.objs.push({ roomId: 'office', ...officeMachine() });
     o.sys.scanMagnets();
-    assert.equal(o.emitted('object_mended:').length + o.emitted('object_spoiled:').length, 2);
+    o.ticks(secs(11));
+    assert.equal(o.sys.states.get('dan').job?.visit?.kind, 'mend');
+    assert.equal(o.emitted('object_spoiled:').length, 0);
+    o.set(false);
+    assert.equal(o.emitted('object_mended:').length, 1);
 });
 
 test('m2: a mend by someone else cancels the mender\'s visit, on the way or queued', () => {
@@ -318,4 +318,27 @@ test('m6: a spoiled producer or station is not working, though the one try is op
     o.sys._judged = () => true;
     o.sys._stationId = () => 'office_coffee';
     assert.equal(o.sys._deadStation(o.sys.states.get('tom'), 'caffeine'), 'office_coffee');
+});
+
+test('an unavailable mender does not hold up the next; on recovery only one mends', () => {
+    for (const phase of ['queued', 'under way']) {
+        const o = menders();
+        const reach = o.sys._reachable.bind(o.sys);
+        if (phase === 'queued') o.sys._reachable = (s, obj) => s.npcId !== 'dan' && reach(s, obj);
+        o.set(true);
+        o.ticks(secs(12));
+        const dan = o.sys.states.get('dan'), sue = o.sys.states.get('sue');
+        assert.equal(dan.visits.length, phase === 'queued' ? 1 : 0, phase);
+        o.unavailable.add('dan');
+        o.ticks(phase === 'queued' ? secs(62) : 2);   // queued: at the next retry
+        assert.equal(sue.job?.visit?.kind, 'mend', phase);
+        o.unavailable.delete('dan');
+        o.sys._reachable = reach;
+        o.ticks(2);
+        assert.equal(dan.visits.length, 0, phase);
+        assert.notEqual(dan.job?.visit?.kind, 'mend', phase);
+        o.arriveNow('sue');
+        o.ticks(secs(25));
+        assert.deepEqual(o.emitted('object_mended:').map(e => e.data.by), ['sue'], phase);
+    }
 });
