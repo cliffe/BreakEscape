@@ -944,12 +944,12 @@ test('leaving the deck takes the call-out down', () => {
 const LOST_AFTER_RISE = 13500;   // flat 1 + surfacing 1.5 + rising 2 + run-up 2 + recoil 3 + standing 4 s
 const SOUNDS = { roar: 'roar', hit: 'hit', groan: 'groan', shriek: 'shriek', slam: 'slam', drip: 'drip', splash: 'splash', masonry: 'masonry' };
 
-function lostWorld({ globals = {}, view = 'proxy', lost = {}, noLost = false } = {}) {
+function lostWorld({ globals = {}, view = 'proxy', lost = {}, noLost = false, reduced = false } = {}) {
     let now = 1000;
     let here = ROOM;
     let cover = null;
     const g = { ...globals };
-    const calls = { hold: [], emit: [], callout: [], view: [], sound: [], button: [], combatHidden: [], damage: [], knock: [], writes: [] };
+    const calls = { hold: [], emit: [], callout: [], view: [], sound: [], button: [], combatHidden: [], damage: [], knock: [], writes: [], shake: [], cancel: [] };
     const handlers = {};
     const cfg = resolveFightConfig({
         room: ROOM, sounds: SOUNDS, callouts: { hit1: 'One!' },
@@ -961,8 +961,8 @@ function lostWorld({ globals = {}, view = 'proxy', lost = {}, noLost = false } =
         readGlobal: (n) => g[n], writeGlobal: (n, v) => { g[n] = v; calls.writes.push(n); },
         on: (ev, cb) => { handlers[ev] = cb; }, off: (ev) => { delete handlers[ev]; }, emit: (ev) => calls.emit.push(ev),
         hp: () => 100, maxHP: () => 100, isKO: () => false, damage: (a) => calls.damage.push(a), knockback: (x, y) => calls.knock.push([x, y]),
-        hold: (on) => calls.hold.push(on), story: () => false, reducedMotion: () => false, playSound: (k) => calls.sound.push(k),
-        shake() {}, onScreen: () => true,
+        hold: (on) => calls.hold.push(on), story: () => false, reducedMotion: () => reduced, playSound: (k) => calls.sound.push(k),
+        shake: (...a) => calls.shake.push(a), cancelWalk: () => calls.cancel.push(now), onScreen: () => true,
         ui: {
             showButton: (b) => calls.button.push(b), hideButton() {}, callout: (l) => calls.callout.push(l.text),
             hideCombatButtons: (on) => calls.combatHidden.push(on), riseOverlay() {}
@@ -1203,4 +1203,72 @@ test('lost: configured but the fight is won with three rams: cthulhu_down once, 
     assert.equal(w.g.v_cthulhu_down, true);
     assert.deepEqual(w.calls.emit, ['cthulhu_down']);
     assert.ok(!w.calls.writes.includes('v_lost_started') && !w.calls.writes.includes('v_lost_done'));
+});
+
+// ---- LR4: the lost ram on a phone (wheel framing, the hit's jolt, no walk after the hold) ---------------------------
+
+test('lost: framed as at the wheel from the start to the end; the hit jolts at the hit; a held tap never walks after', () => {
+    const w = lostWorld();
+    w.start();
+    w.fight.tick();
+    const frames = () => w.calls.view.filter(([k]) => k === 'wheelFraming').map(([, on]) => on);
+    assert.deepEqual(frames(), [true], 'wheel framing from the start (the rise covers it)');
+    w.run(12000 + 6400);
+    assert.equal(w.steps().at(-1), 'runup');
+    assert.deepEqual(w.calls.shake, [[2, FIGHT_DEFAULTS.ms.runUp]], 'the run-up shake, as a winning ram');
+    w.run(200);
+    assert.equal(w.steps().at(-1), 'recoil');
+    const hitAt = w.at('lost').at(-1);
+    const iv = w.calls.view.findIndex(([k]) => k === 'hit');
+    assert.ok(iv >= 0 && w.calls.view.slice(iv).some(([k]) => k === 'recoil'), 'flash and recoil at the hit');
+    assert.deepEqual(w.calls.shake.at(-1), [3, 250, true], 'a jolt at the hit');
+    assert.equal(w.calls.cancel.length, 0, 'nothing cancelled while held');
+    w.run(8000);
+    assert.equal(w.fight.state(), S.LOST_DONE);
+    assert.deepEqual(frames(), [true, false], 'framing given back at the end');
+    assert.equal(w.calls.cancel.length, 1, 'the walk dropped once, as the hold ends');
+    assert.equal(w.calls.hold.lastIndexOf(true) < w.calls.hold.length - 1, true);
+    assert.equal(w.calls.hold.at(-1), false);
+    assert.ok(hitAt > 0);
+});
+
+test('lost: reduced motion has no shake at all; the framing is the same', () => {
+    const w = lostWorld({ reduced: true });
+    w.start(); w.fight.tick();
+    w.run(12000 + LOST_AFTER_RISE + 200);
+    assert.equal(w.fight.state(), S.LOST_DONE);
+    assert.deepEqual(w.calls.shake, []);
+    assert.deepEqual(w.calls.view.filter(([k]) => k === 'wheelFraming').map(([, on]) => on), [true, false]);
+});
+
+test('lost: leaving the room partway drops a held walk; the view puts the camera back', () => {
+    for (const leaveAt of [3000, 12000 + 5000]) {
+        const w = lostWorld();
+        w.start(); w.fight.tick();
+        w.run(leaveAt);
+        w.room('elsewhere'); w.run(100);
+        assert.equal(w.calls.cancel.length, 1, `left at ${leaveAt}`);
+        assert.equal(w.calls.view.filter(([k]) => k === 'setVisible').at(-1)[1], false);
+        w.room(ROOM); w.run(LOST_AFTER_RISE + 200);
+        assert.deepEqual(w.calls.view.filter(([k]) => k === 'wheelFraming').map(([, on]) => on), [true, true, false], 'framed again on return');
+        assert.equal(w.calls.cancel.length, 2);
+    }
+});
+
+test('LR4: with no lost block, and in a win with it configured, no wheel framing, no walk cancel, the same shakes', () => {
+    for (const noLost of [true, false]) {
+        const w = lostWorld({ noLost, globals: { v_turned: true, v_rise_seen: true } });
+        const until = (state) => { for (let i = 0; i < 1200 && w.fight.state() !== state; i++) w.run(50); assert.equal(w.fight.state(), state); };
+        w.fight.tick();
+        until(S.HIGH);
+        w.wheel();
+        for (let i = 0; i < 3; i++) { until(S.SINKING); assert.equal(w.fight.onFullAhead(), true); w.run(2050); }
+        until(S.DOWN);
+        w.run(5000);
+        assert.ok(!w.calls.view.some(([k]) => k === 'wheelFraming'), `noLost ${noLost}: no wheel framing`);
+        assert.deepEqual(w.calls.cancel, [], `noLost ${noLost}: no walk cancelled`);
+        assert.deepEqual(w.calls.shake, [0, 1, 2].map(() => [2, FIGHT_DEFAULTS.ms.runUp]), `noLost ${noLost}: one run-up shake a ram, two arguments`);
+        w.fight.destroy();
+        assert.deepEqual(w.calls.cancel, []);
+    }
 });

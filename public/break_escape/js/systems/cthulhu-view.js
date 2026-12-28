@@ -6,6 +6,7 @@
  *   rise(progress 0..1 | null to close)   recoil()   hit(n)   miss()   runUp(bool)
  *   slamWarn(slam)   slam(slam)   slamCancel(slam)   horn(slam)          slam: { x, y, side } world px
  *   beat(1|2|3|4: calm at once)   destroy()          reducedMotion (read-only)
+ *   wheelFraming(bool): the lost ram's camera, framed as at the wheel wherever the held player stands (eased)
  *
  * Now: ART1's close picture (688x384, five layers: base, tentacle_left, tentacle_right, eye_left, eye_right), cropped
  * at a moving waterline behind the bow; the night sky and sea round the deck (cthulhu-scenery.js), broken foam, the
@@ -261,13 +262,24 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     const lift = () => (state === 'recoil' && !reduced
         ? recoilLift(now() - recoilAt, cfg.ms?.recoil ?? 3000, cfg.camera?.recoilLookUpPx ?? 60, cfg.camera?.recoilEaseMs ?? 600) : 0);
     const setOffset = (x, y) => { try { cam()?.setFollowOffset?.(x, y); } catch (e) { /* none */ } };
-    /** The player (opts.player): y from the wheel and feet below y (world px), or null (no player: no clamp). */
+    /** The player (opts.player): x and y from the wheel and feet below y (world px), or null (no player: no clamp). */
     const walker = () => {
         let p = null;
         try { p = opts.player?.(); } catch (e) { /* none */ }
         if (!p || !Number.isFinite(p.y)) return null;
         const feet = Number.isFinite(p.body?.bottom) ? p.body.bottom - p.y : F.feetBelowPx;
-        return { dy: p.y - (origin().y + F.wheelPlayerY), feet };
+        const dx = Number.isFinite(p.x) ? p.x - (origin().x + (cfg.pictureX ?? 256)) : 0;   // the wheel is on his centre line
+        return { dx, dy: p.y - (origin().y + F.wheelPlayerY), feet };
+    };
+    // The wheel framing (wheelFraming(true), the lost ram only): the view as it is with the player at the wheel,
+    // wherever the held player stands, x included; the walk rule does not follow them down and the recoil's look-up
+    // is not capped (they are held, so nothing to keep clear of the HUD: they may be partly off the bottom). Eased in and out over easeMs as a blend with the normal framing, so neither end snaps. Off, the blend
+    // is 0 and the framing is exactly the normal one.
+    let lockOn = false, lockAt = 0, lockFrom = 0;
+    const lockK = () => lockFrom + ((lockOn ? 1 : 0) - lockFrom) * (F.easeMs > 0 ? smooth((now() - lockAt) / F.easeMs) : 1);
+    const setLock = (on) => {
+        if (!!on === lockOn) return;
+        lockFrom = saved ? lockK() : 0; lockAt = now(); lockOn = !!on;
     };
     /**
      * Called every frame while shown: eases to a new resting offset (the framing at the wheel), adds the recoil's
@@ -293,26 +305,35 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         camBase = Math.round(camFrom + (camTo - camFrom) * k);
         let y = camBase + lift();
         const m = w ? metrics() : null;
+        let cap = Infinity;
         if (w && mode === 'fight') {
             const bottom = isShortView(m.viewH) ? F.shortFeetBottomPx : m.hudPx + F.feetClearPx;
-            const cap = Math.floor(m.viewH / 2 - bottom - w.feet);
+            cap = Math.floor(m.viewH / 2 - bottom - w.feet);
             y = Math.min(Math.min(camBase, cap) + w.dy + lift(), cap);   // + dy: the view itself stays put
         } else if (w && mode === 'end') {
             y = Math.min(camBase + w.dy, Math.floor(m.viewH / 2 - F.endPlayerBottomPx));
         }
-        if (y !== camLast) { camLast = y; setOffset(saved.x, y); }
+        let x = saved.x;
+        const lk = w && mode === 'fight' ? lockK() : 0;
+        if (lk > 0) {
+            x = Math.round(saved.x + w.dx * lk);
+            y = Math.round(y + (Math.min(camBase, cap) + w.dy + lift() - y) * lk);   // the look-up is not capped here
+        }
+        if (y !== camLast || x !== camLastX) { camLast = y; camLastX = x; setOffset(x, y); }
     };
+    let camLastX = null;
     const frameOn = () => {
         if (saved) return;
         const fo = cam()?.followOffset;
         saved = { x: fo?.x ?? 0, y: fo?.y ?? 0 };
-        camTo = null; camBase = null; camLast = null; camModeLast = null;
+        camTo = null; camBase = null; camLast = null; camLastX = null; camModeLast = null;
         frame();
     };
     const frameOff = () => {
+        lockOn = false; lockFrom = 0;   // back in the room the normal framing, unless told again
         if (!saved) return;
         setOffset(saved.x, saved.y);
-        saved = null; camTo = null; camBase = null; camLast = null; camModeLast = null;
+        saved = null; camTo = null; camBase = null; camLast = null; camLastX = null; camModeLast = null;
     };
 
     /** The gate pillars' inner edges (world px): they cover his picture's cut edges. */
@@ -907,6 +928,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             draw();
         },
         setState(s) { state = s; },
+        wheelFraming(on) { setLock(on); },
         setHeight(r) { rows = r; },
         damage(n) { dmg = Math.max(0, Math.min(2, n | 0)); },
         recoil() { recoilAt = now(); },
