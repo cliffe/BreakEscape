@@ -165,6 +165,16 @@ The code in `validateDoorsByRoomOverlap()` (lines 3236-3323) shows that:
 2. If a door connects to a locked room, the door inherits the lock properties (lines 3296-3303)
 3. Doors that don't connect exactly two rooms are removed (lines 3281-3291)
 
+#### Moving a north or south door (`doors[].tile`)
+
+A single north or south door stands on the second wall tile from the left or right, and the engine picks the side. If the player can't walk there (a ship's deck with sea at both ends), pin the door to another tile:
+
+```json
+"doors": [{ "connectedRoom": "run_deck", "direction": "north", "tile": 5 }]
+```
+
+`tile` counts from this room's left edge: 0 is the corner, so the first usable tile is 1. It must fall inside the wall both rooms share, with a wall tile on each side of it. Put it on one of the two rooms; both doors move together. Each room must list only the other in that direction. Check that the floor on both sides of the new spot is clear of furniture and map colliders.
+
 #### Gate doors (`doors[].gate`)
 
 A door entry in a room's `doors` array can carry a `gate`: it opens for listed NPCs as they near, holds open for a while, then shuts and relocks. Put it on the entry that leads **into** the locked room (the validator refuses one on the entry leading out of it): that entry's `connectedRoom` is the gate's secured room. The player can't open it by clicking from outside; they follow the NPC in (tailgating) when `playerMayPassIf` lets them, or present a credential that satisfies the door's `requires` (a saved clone on an `rfid_cloner` counts), which opens it for one `holdMs` window.

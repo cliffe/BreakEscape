@@ -1906,6 +1906,19 @@ export class LightingSystem {
     this.redrawNow();
   }
 
+  /**
+   * A room's lit extension, used only by the Cthulhu fight's view (systems/cthulhu-view.js): `rects` (world px) are
+   * filled in the room's ambient wherever no room's own rect is, and `open` sides lose their wall bands. null clears it.
+   * Never set, lighting is exactly as without it.
+   */
+  setRoomExtension(roomId, ext) {
+    if (!this.roomExt) this.roomExt = new Map();
+    if (ext) this.roomExt.set(roomId, { rects: (ext.rects || []).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })), open: new Set(ext.open || []) });
+    else if (!this.roomExt.delete(roomId)) return;
+    this.surfCacheOf = null;
+    this.lastDraw = undefined;
+  }
+
   /** Skip the redraw throttle once: a room that has just come into view would show fully lit until the next redraw. */
   redrawNow() {
     this.lastDraw = undefined;
@@ -2664,6 +2677,18 @@ export class LightingSystem {
     const centre = this.tmpCentre || (this.tmpCentre = new Phaser.Math.Vector2());
     const filledJoin = new Set();
     const joinMate = (st) => this.openJoinMate(st.roomId, visible);
+    // Rooms' lit extensions (setRoomExtension) first, outside every room's rect, so no room's fill or light is wiped.
+    if (this.roomExt?.size) {
+      const own = Object.values(window.rooms || {}).filter(r => r?.position && r?.map?.widthInPixels > 0)
+        .map(r => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels || 0 }));
+      for (const st of visible) {
+        const ext = this.roomExt.get(st.roomId);
+        if (!ext) continue;
+        let pieces = ext.rects;
+        for (const o of own) pieces = pieces.flatMap(p => subtractRect(p, o));
+        for (const r of pieces) fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, ambientOf(st));
+      }
+    }
     for (const state of visible) {
       // Ceiling light, ambient and extra lights run off the mains (and sag in a dip);
       // screens and racks are on UPS and hold.
@@ -3559,6 +3584,8 @@ export class LightingSystem {
 
     const openOf = (id) => {
       const sides = window.gameScenario?.rooms?.[id]?.outdoor?.openSides;
+      const ext = this.roomExt?.get(id)?.open;
+      if (ext?.size) return new Set([...(Array.isArray(sides) ? sides : []), ...ext]);
       return Array.isArray(sides) && sides.length ? new Set(sides) : null;
     };
     const fill = this.drawnAreas(roomId, liveIds, doorCells);

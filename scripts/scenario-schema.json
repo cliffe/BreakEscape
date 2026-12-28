@@ -7057,6 +7057,7 @@
               "connectedRoom": { "type": "string" },
               "doorStyle": { "$ref": "#/definitions/doorStyle" },
               "direction": { "type": "string", "enum": ["north", "south", "east", "west"] },
+              "tile": { "type": "integer", "minimum": 1, "description": "North and south doors only: the wall tile the door stands on, counted from this room's left edge (0 is the corner). Without it the engine puts the door on the second tile from the left or right. Use it when that spot can't be walked, for example a ship's deck with sea at both ends. Set it on one of the two rooms; both sides follow it. Each room must list only the other in that direction." },
               "gate": {
                 "type": "object",
                 "description": "Gate door (systems/door-gates.js): opens for the listed NPCs as they near, holds open for holdMs, then shuts and relocks. Put it on the door entry that leads into the locked room. The player cannot open it by clicking from outside; a credential satisfying the door's requires opens it for one holdMs window, and a player inside opens it to leave. Works on north, south, east and west doors. See README_scenario_design.md, 'Gate doors'.",
