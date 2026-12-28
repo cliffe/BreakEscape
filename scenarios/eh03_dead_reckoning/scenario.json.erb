@@ -28,6 +28,7 @@ v_case_pins     = v_pins.call  # display_case, display_case_key (key cabinet)
 v_spares_pin    = v_digits.call(4) # spares_locker
 v_master_card   = 'SHIP-MASTER-01'
 v_kit_card      = 'SHIP-ENG-02' # Kits: Kit's own card, engine room only (con artist copies it)
+v_steward_card  = 'SHIP-STW-03' # Clue slice 3: Luis's thank-you card, engine room only (the door has three other ways)
 # The foredeck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
 v_foredeck      = SecureRandom.hex(8)
 
@@ -61,7 +62,8 @@ v_shot_barks = {
   'beatrix' => ['luis', "Luis! Oh my word, somebody help him!"],
   'luis' => ['beatrix', "She's a passenger! What is wrong with you?"]
 }
-v_crew = lambda do |s, name, sprite, x, y|
+# held: the thank-you tools (v_gifts), room records only.
+v_crew = lambda do |s, name, sprite, x, y, held = nil|
   # A member's bow figure sets s_<s>_forward when it shows (foredeck v_bow), and only then: a member's record may not
   # read how their story went (DL51), hence one relay global each.
   gone = v_gone.call("s_#{s}_forward", "globalVars.s_#{s}_forward === true")
@@ -77,7 +79,7 @@ v_crew = lambda do |s, name, sprite, x, y|
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
       "voice": #{v_voice.fetch(sprite).to_json},
       "hiddenIf": #{gone['hiddenIf'].to_json}, "eventMappings": #{gone['eventMappings'].to_json},
-      "behavior": #{v_fight} }
+      "behavior": #{v_fight}#{held ? %(, "itemsHeld": #{held.to_json}) : ''} }
   J
 end
 v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
@@ -146,6 +148,19 @@ v_roles = [
   ['private_eye', 'Private eye', 'A six-shot revolver that puts someone down from across a room, and a print kit.',
    [v_gun.merge('id' => 's_role_revolver'), v_prints.merge('id' => 's_role_prints_pe')]]
 ]
+# Clue slice 3: the thank-you tools (CLUE_PLAN_eh03_V3 "Tool hand-over"). Each sits in the giver's itemsHeld and is
+# refused until the hand-in sets pq_<s>_handed (cultist or not). A tool that a starting kit already holds has a keylogger
+# beside it, as Innsmouth's Colin and Grace do: the ink gives the print kit or picks to the other roles and the keylogger
+# to the examiner (Conor and Beatrix) and the private eye (Conor). Dev's spare shares opens_lock with Kit's key.
+v_gifts = {
+  'dev' => [{ 'type' => 'key', 'id' => 'gift_cabinet_key', 'opens_lock' => 'cabinet_key', 'name' => 'Spare key-cabinet key', 'takeable' => true,
+              'keyPins' => v_cabinet_pins, 'observations' => "Dev's spare key on a tag: CAPTAIN'S KEY CABINET." }],
+  'joan' => [v_logger.merge('id' => 'gift_logger_joan', 'observations' => 'A keylogger Joan pulled off the engine PC keyboard. It records what is typed.')],
+  'conor' => [v_prints.merge('id' => 'gift_prints'), v_logger.merge('id' => 'gift_logger_conor')],
+  'luis' => [{ 'type' => 'keycard', 'id' => 'gift_steward_card', 'name' => "Steward's pass card", 'card_id' => v_steward_card, 'takeable' => true,
+               'observations' => "Luis's pass card. It opens the engine room." }],
+  'beatrix' => [v_pick.merge('id' => 'gift_pick', 'name' => 'Small pick set', 'puzzle_graph_unlocks' => %w[display_case conor_toolbox]), v_logger.merge('id' => 'gift_logger_beatrix')]
+}.to_h { |s, items| [s, items.map { |i| i.merge('giveRequires' => { 'serverGlobal' => "pq_#{s}_handed" }) }] }
 %>
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "s_role_#{id}" => true }
@@ -735,9 +750,7 @@ v_objs = {
                     'message' => 'You already have a copy of what it caught.' }
                 ] }, 8.2, 2.2),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
-               [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true, 'onePerType' => true,
-                  'observations' => 'A pick set in a canvas roll, behind the spare gloves.' },
-                v_relic.call('relic_concertina', 'Old concertina', 'An old concertina with cracked bellows. It still wheezes out a note.')])
+               [v_relic.call('relic_concertina', 'Old concertina', 'An old concertina with cracked bellows. It still wheezes out a note.')])
   ],
   # Relics: a gear chest on the open deck, not locked.
   'open_deck' => [
@@ -788,7 +801,7 @@ end
       "connections": { "west": "captain_cabin", "east": "radio_room", "south": "mess" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#6c7294", "darkAmbient": "#424a6c", "lights": [{"x": 4.53, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 1.7, "y": 4.95, "color": "#ffd9a0", "radius": 85, "intensity": 0.7}, {"x": 2.2, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 7.8, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 5.2, "y": 7.6, "color": "#8ca4d8", "radius": 140, "intensity": 0.3, "switched": true}, {"x": 3.5, "y": 6.6, "color": "#8ca4d8", "radius": 60, "intensity": 0.4, "switched": true}, {"x": 8.5, "y": 5.3, "color": "#a0a898", "radius": 64, "intensity": 0.4, "switched": true}], "glow": [{"x": 3.56, "y": 1.75, "color": "#5cff9a", "radius": 18, "intensity": 0.6, "effect": "breathe"}, {"x": 6.4, "y": 1.75, "color": "#ffb060", "radius": 16, "intensity": 0.45}, {"x": 4.53, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 1.75, "y": 5.05, "color": "#ffd9a0", "radius": 30, "intensity": 0.25}, {"x": 3.0, "y": 1.7, "color": "#e8a860", "radius": 20, "intensity": 0.3}], "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[1.45, 0.68, 7.1, 0.65]]}},
       "npcs": [
-        <%= v_ko.call(v_crew.call('dev', 'Dev Raman', 'dev_raman', 5.5, 5.6)) %>,
+        <%= v_ko.call(v_crew.call('dev', 'Dev Raman', 'dev_raman', 5.5, 5.6, v_gifts['dev'])) %>,
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
@@ -907,7 +920,7 @@ end
       "connections": { "west": "bridge" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62707e", "darkAmbient": "#424a62", "lights": [{"x": 3.2, "y": 2.6, "color": "#ffcf90", "radius": 100, "intensity": 0.8}, {"x": 6.7, "y": 2.3, "color": "#68d098", "radius": 70, "intensity": 0.45}, {"x": 8.2, "y": 4.2, "color": "#ffd9a0", "radius": 80, "intensity": 0.6, "switched": true}, {"x": 1.8, "y": 3.9, "color": "#ffb070", "radius": 70, "intensity": 0.4, "switched": true}, {"x": 5.0, "y": 4.6, "color": "#8ca4d8", "radius": 120, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.2, "y": 1.9, "color": "#d8b878", "radius": 34, "intensity": 0.26}, {"x": 6.65, "y": 2.0, "color": "#60c890", "radius": 26, "intensity": 0.3}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 5.0, 3.3)) %>,
+        <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 5.0, 3.3, v_gifts['conor'])) %>,
 <%# Laptop slice: the shared crew sign-in on the sat-link terminal (its own dealt word, clue slice 2), and the bridge watch
     sign-in on the autopilot PC (the ship login). No person; never sent to the browser. %>
         { "id": "ship_watch", "displayName": "Ship crew", "npcType": "person", "accountOnly": true, "staff": true,
@@ -922,8 +935,8 @@ end
       "connections": { "north": "bridge", "south": "crew_corridor", "east": "open_deck" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#4c506c", "lights": [{"x": 5.5, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 11.19, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 4.69, "y": 2.06, "color": "#ffe0b4", "radius": 90, "intensity": 0.55}, {"x": 5.88, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 13.44, "y": 7.25, "color": "#e8a868", "radius": 90, "intensity": 0.4, "switched": true}, {"x": 4.06, "y": 7.0, "color": "#8ca4d8", "radius": 100, "intensity": 0.35, "switched": true}, {"x": 9.38, "y": 7.38, "color": "#8ca4d8", "radius": 110, "intensity": 0.32, "switched": true}], "glow": [{"x": 5.88, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 3.4)) %>,
-        <%= v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6)) %>,
+        <%= v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 3.4, v_gifts['luis'])) %>,
+        <%= v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6, v_gifts['beatrix'])) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
@@ -939,11 +952,11 @@ end
     },
     "engine_control": {
       "type": "room_eh03c_engine", "door_sign": "Engine Control",
-      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>],
+      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>, <%= v_steward_card.to_json %>],
       "connections": { "east": "crew_corridor" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#484c66", "lights": [{"x": 5.0, "y": 3.0, "color": "#ffbc70", "radius": 130, "intensity": 0.75, "switched": true}, {"x": 5.0, "y": 6.38, "color": "#e8b080", "radius": 125, "intensity": 0.75, "switched": true}, {"x": 8.25, "y": 1.25, "color": "#ff5a48", "radius": 80, "intensity": 0.4}, {"x": 1.75, "y": 8.19, "color": "#ffbc70", "radius": 80, "intensity": 0.45, "switched": true}, {"x": 5.0, "y": 9.06, "color": "#8ca4d8", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 1.81, "y": 4.38, "color": "#8ca4d8", "radius": 70, "intensity": 0.25, "switched": true}, {"x": 4.6, "y": 2.0, "color": "#a8d8a0", "radius": 75, "intensity": 0.4}], "glow": [{"x": 3.25, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.6}, {"x": 3.88, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.5}, {"x": 4.81, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.7}, {"x": 5.25, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.6}, {"x": 5.75, "y": 1.94, "color": "#ff6850", "radius": 8, "intensity": 0.7}, {"x": 8.0, "y": 0.94, "color": "#e06050", "radius": 24, "intensity": 0.2}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 3.5, 4.0)) %>
+        <%= v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 3.5, 4.0, v_gifts['joan'])) %>
       ],
       "objects": <%= v_objs['engine_control'].to_json %>
     },
