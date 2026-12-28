@@ -1304,7 +1304,9 @@ end
     three, so every cultist was put down and nobody else. One row per mix, each true only for its own mix. The member
     credits name who got a keepsake, so the card no longer lists them one by one. %>
             { "text": "You put down every cultist and nobody else.", "condition": "globalVars.ship_grade === 'best'" },
-<% v_why = { 's_wronged_n' => ['put down somebody who had done nothing', 'put down people who had done nothing'],
+<%# CS22: with no cultist stopped that is the reason, whatever else went wrong. The worst ending keeps its own rows. %>
+            { "text": "You fell short because you didn't stop a single cultist.", "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'" },
+<% v_why ={ 's_wronged_n' => ['put down somebody who had done nothing', 'put down people who had done nothing'],
              's_standing_n' => ['left a cultist free', 'left more than one cultist free'],
              's_altar_n' => ['gave a cultist the keepsake they were after', 'gave cultists the keepsakes they were after'] }
    v_why_rows = [0, 1, 2].product([0, 1, 2], [0, 1, 2]).reject { |mix| mix.sum.zero? }.map do |mix|
@@ -1312,10 +1314,10 @@ end
      words = parts.map { |k, n| v_why.fetch(k)[n - 1] }
      said = words.size == 1 ? words[0] : "#{words[0..-2].join(', ')} and #{words[-1]}"
      cond = v_why.keys.zip(mix).map { |k, n| n == 2 ? "globalVars.#{k} >= 2" : "globalVars.#{k} === #{n}" }.join(' && ')
-     { 'text' => "You fell short because you #{said}.", 'condition' => cond }.to_json
+     { 'text' => "You fell short because you #{said}.", 'condition' => "#{cond} && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" }.to_json
    end %>
             <%= v_why_rows.join(",\n            ") %>,
-            { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %>" },
+            { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %> && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" },
             { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." }
           ]
         },

@@ -6,6 +6,8 @@
 VAR ship_grade = ""
 // Synced scenario global: the ids of the calls lost, comma-joined, written at the finale (CS20)
 VAR ship_lost_ids = ""
+// Synced scenario global: no cultist was stopped, written at the finale (CS22). Read only after it.
+VAR s_none_stopped = false
 VAR s_on_foredeck = false
 VAR pq_finale = false
 // Synced scenario global: set on the opening's last line (s_handler_quay.ink)
@@ -154,10 +156,14 @@ Through the mess, out of the east door and across the open deck to the foredeck.
     - else: Handler: Not a clean night. One or two of your five calls were wrong or never made.
     }
 - "full":
-    { lost:
-    - 3: Handler: Three of your five calls were wrong or never made. The ship will pay for it.
-    - 4: Handler: Four of your five calls were wrong or never made. The ship will pay for it.
-    - else: Handler: Three or four of your five calls were wrong or never made. The ship will pay for it.
+    { s_none_stopped:
+        Handler: You didn't stop a single cultist. The ship will pay for it.
+    - else:
+        { lost:
+        - 3: Handler: Three of your five calls were wrong or never made. The ship will pay for it.
+        - 4: Handler: Four of your five calls were wrong or never made. The ship will pay for it.
+        - else: Handler: Three or four of your five calls were wrong or never made. The ship will pay for it.
+        }
     }
 - "fed": Handler: All five of your calls were wrong or never made. The ship is theirs now. Get to the lifeboat.
 - else: Handler: You're on deck. Stay where I can reach you.
