@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 const src = readFileSync(new URL('../../scenarios/eh_lodge/scenario.json.erb', import.meta.url), 'utf8');
 const EVENTS = src.split('\n')
-  .filter(l => /^\s*\{"trigger": .*"playlist": "eh/.test(l))
+  .filter(l => /^\s*\{"trigger": .*"playlist": "(eh|silence)/.test(l))
   .map(l => JSON.parse(l.trim().replace(/,$/, '')));
 
 function evening(globals = {}, playlist = null) {
@@ -53,12 +53,14 @@ test('a whole evening: sea, unease, dread, the rite, dread, unease, one switch e
   assert.deepEqual(e.s.switches, ['eh_sea', 'eh', 'eh_threat', 'eh_rite', 'eh_threat', 'eh']);
 });
 
-test('a lost evening keeps the chant through the last scene', () => {
+test('a lost evening: the chant on the way down, then silence once the scene speaks', () => {
   const e = evening({ lodge_inside: true, lodge_fed: true }, 'eh');
   e.set('lodge_gone_below', true);
   e.enter('lodge_vestry'); e.enter('lodge_undercroft');
   e.fire('npc_hostile_state_changed', { isHostile: true });
   assert.deepEqual(e.s.switches, ['eh_rite']);
+  e.set('lodge_fed_speaks', true);
+  assert.deepEqual(e.s.switches, ['eh_rite', 'silence']);
 });
 
 test('the last opponent falling only ends the threat music', () => {
@@ -74,6 +76,8 @@ test('a reload starts one list, the right one, in every state', () => {
   const starts = g => { const e = evening(g); e.load(); return e.s.switches; };
   assert.deepEqual(starts({}), ['eh_sea']);
   assert.deepEqual(starts({ lodge_inside: true }), ['eh']);
+  assert.deepEqual(starts({ lodge_inside: true, lodge_gone_below: true, lodge_fed: true }), ['eh_rite']);
+  assert.deepEqual(starts({ lodge_inside: true, lodge_gone_below: true, lodge_fed: true, lodge_fed_speaks: true, deduction_closed: true }), ['silence']);
   for (const r of RITE) {
     const g = { lodge_inside: true, [r]: true };
     assert.deepEqual(starts(g), ['eh_threat'], r);
