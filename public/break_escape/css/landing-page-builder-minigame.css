@@ -603,6 +603,42 @@
     .lpb-chip { width: 100%; }
 }
 
+.lpb-preview-toggle { display: none; }
+
+/* Opened from the attack laptop: its bar has the name and the X, and the scene fills what is left */
+.laptop-app-framed .lpb-game-container:not(.lpb-game-container--invalid) { height: 100%; max-height: 900px; }
+.laptop-app-framed .lpb-root:not(.lpb-captures):not(.lpb-invalid) > .lpb-head { display: none; }
+
+/* ── short screens (phones held sideways): one column, the choices first, the preview folded to a
+   row, Score pinned under the choices ── */
+@media (max-height: 500px) {
+    .lpb-game-container:not(.lpb-game-container--invalid) {
+        width: 100%; height: 100%; border: 2px solid var(--ui-line, #4c5b80); border-image: none;
+    }
+    .lpb-head { padding: 4px 10px; }
+    .lpb-steps { display: none; }
+    .lpb-preview-toggle {
+        display: block; flex: 0 0 auto; min-height: 40px; cursor: pointer;
+        font: 16px/20px var(--se-font-readable, 'Source Sans 3', Arial, sans-serif);
+        background: var(--ui-surface-raised, rgb(38, 48, 74)); color: var(--ui-text, #eef1f8);
+        border: 0; border-bottom: 2px solid var(--ui-line, #4c5b80); border-radius: 0;
+    }
+    .lpb-preview-toggle:focus-visible { outline: 2px solid var(--ui-accent, #ffcc44); outline-offset: -4px; }
+    .lpb-inspecting .lpb-preview-toggle { display: none; }
+    .lpb-root > .lpb-body { flex-direction: column; }
+    .lpb-root > .lpb-body > .lpb-preview-pane { display: none; }
+    .lpb-root.lpb-preview-open > .lpb-body > .lpb-preview-pane,
+    .lpb-root.lpb-inspecting > .lpb-body > .lpb-preview-pane {
+        display: block; flex: 0 0 auto; max-height: 45%; padding: 8px;
+        border-right: none; border-bottom: 3px solid var(--ui-line, #4c5b80);
+    }
+    .lpb-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .lpb-panel > * { flex-shrink: 0; }
+    .lpb-panel > .lpb-score { order: 1; }
+    .lpb-panel > .lpb-pretext { order: 2; margin: 14px 0 0; }
+    .lpb-panel > .lpb-actions { order: 3; margin-top: auto; }
+}
+
 /* ── reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
     .lpb-meter-fill { transition: none; }

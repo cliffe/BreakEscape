@@ -28,3 +28,8 @@
 .laptop-networks-name { overflow-wrap: anywhere; }
 .laptop-networks-state { color: var(--device-palette-dim); }
 .laptop-networks-empty { margin: 8px 0; }
+/* The row is the button; this says what pressing it does */
+.laptop-networks .laptop-networks-join {
+    flex: 0 0 auto; min-width: 64px; box-sizing: border-box; padding: 8px 12px; text-align: center;
+    color: var(--device-palette-accent); border: 2px solid var(--device-palette-accent);
+}

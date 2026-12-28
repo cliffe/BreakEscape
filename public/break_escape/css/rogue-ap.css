@@ -2,8 +2,12 @@
    .device-frame (css/device-frame.css); this file lays out the content inside it.
 
    W is the content width: the viewport less 32 (gutters), 32 (frame) and 16 (padding). The
-   breakpoint at 559px viewport is W 480. Below it: Press Start 2P 8px on tabs and template
-   buttons, VT323 16px, scan rows on two lines. From it: 16px buttons, VT323 20px, 2x icons. */
+   breakpoint at 559px viewport is W 480: below it 1x icons and headshots, from it 2x. Text is the
+   laptop home's: GNF 16px on a 20px line, Press Start 2P 16px for the title. Every tab and button
+   is at least 40px tall. The window is one height on every tab, so it never jumps.
+   Opened from the attack laptop (.laptop-app-framed, laptop-home.js frameApp) it wears the laptop's
+   frame instead of the device bezel, and the laptop's bar names it, so its own title goes. Opened
+   in the world on a short screen, the title and the tabs share one row. */
 
 .minigame-container[data-minigame="rogue-ap"] > .minigame-header {
     display: none;
@@ -22,11 +26,13 @@
 
 .rogue-ap.device-frame {
     width: min(calc(100vw - 32px), 760px);
+    /* one height on every tab (finding 42): the pane scrolls inside it */
+    height: min(calc(100dvh - 32px), 640px);
     /* the 9-slice bezel leaves 4px of face before the content: the frame gap keeps it clear */
     padding: var(--device-frame-gap);
-    font-family: 'VT323', monospace;
-    font-size: 20px;
-    line-height: 24px;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 20px;
 }
 
 .rogue-ap * {
@@ -57,10 +63,11 @@
     box-shadow: none;
     background: #283246;
     color: var(--device-frame-text);
-    font-family: 'Press Start 2P', monospace;
+    font-family: 'GNF', monospace;
     font-size: 16px;
-    line-height: 24px;
-    padding: 4px 8px;
+    line-height: 20px;
+    min-height: 40px;
+    padding: 8px;
     cursor: pointer;
     image-rendering: pixelated;
 }
@@ -85,8 +92,7 @@
     outline-offset: 0;
 }
 
-/* The chosen tab, SSID and template: a 2px inset line and the word, never colour alone */
-.rogue-ap .rogue-ap-button.is-active,
+/* The chosen SSID and template: a 2px inset line and the word, never colour alone */
 .rogue-ap .rogue-ap-button.is-chosen {
     box-shadow: inset 0 0 0 2px #ffd866;
 }
@@ -96,6 +102,32 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
     margin-bottom: 8px;
+}
+
+/* The current tab (finding 40): gold text and a 4px gold bar along its foot, drawn over the theme's
+   button skin (an inset line hides under a filled 9-slice); the others are dimmer */
+.rogue-ap .rogue-ap-tab {
+    position: relative;
+    min-height: 40px;
+    color: var(--device-palette-dim);
+}
+
+.rogue-ap .rogue-ap-tab.is-active {
+    color: #ffd866;
+}
+
+.rogue-ap .rogue-ap-tab.is-active::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 2px;
+    height: 4px;
+    background: #ffd866;
+}
+
+.rogue-ap .rogue-ap-tab.has-new {
+    color: #9ee6ff;
 }
 
 .rogue-ap .rogue-ap-pane {
@@ -137,10 +169,18 @@
 }
 
 .rogue-ap .rogue-ap-heading {
-    margin: 8px 0;
-    font-family: 'Press Start 2P', monospace;
+    margin: 4px 0;
+    font-family: 'GNF', monospace;
     font-size: 16px;
-    line-height: 24px;
+    line-height: 20px;
+    font-weight: normal;
+    color: #d2a94c;
+}
+
+/* One plain line on what a screen is for, or what to do meanwhile */
+.rogue-ap .rogue-ap-hint {
+    margin: 0 0 8px;
+    color: var(--device-palette-dim);
 }
 
 .rogue-ap p {
@@ -210,44 +250,43 @@
     display: none;
 }
 
-/* Clone */
-.rogue-ap .rogue-ap-ssid-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.rogue-ap .rogue-ap-ssid-pick {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    text-align: left;
-    font-family: 'VT323', monospace;
-    font-size: 20px;
-}
-
-.rogue-ap .rogue-ap-templates {
+/* Clone: the network and the page as two short lists, side by side where both fit 240px wide
+   (finding 38), stacked below that */
+.rogue-ap .rogue-ap-picks {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0 16px;
 }
 
-.rogue-ap .rogue-ap-template {
+.rogue-ap .rogue-ap-ssid-list,
+.rogue-ap .rogue-ap-templates {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 4px;
 }
 
-.rogue-ap .rogue-ap-chosen {
-    font-family: 'Press Start 2P', monospace;
-    font-size: 8px;
-    line-height: 16px;
-    color: #ffd866;
+.rogue-ap .rogue-ap-ssid-pick,
+.rogue-ap .rogue-ap-template {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
 }
 
-.rogue-ap .rogue-ap-ssid-pick .rogue-ap-chosen {
-    align-self: center;
+.rogue-ap .rogue-ap-ssid-pick-name,
+.rogue-ap .rogue-ap-template-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* The word beside the chosen row, at the body size (finding 43: it was 8px) */
+.rogue-ap .rogue-ap-chosen {
+    flex: 0 0 auto;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 20px;
+    color: #ffd866;
 }
 
 /* The fake page at 1x, never scaled; wider than W scrolls */
@@ -257,16 +296,86 @@
 }
 
 /* Start stays on screen: pinned to the bottom of the scroll pane on an opaque strip, so a
-   first-timer is never left looking at the page preview with Start out of sight below the fold. */
+   first-timer is never left looking at the page preview with Start out of sight below the fold.
+   The network and page it will copy are named beside it, and a refusal sits just above. */
 .rogue-ap .rogue-ap-start-row {
     display: flex;
-    justify-content: flex-end;
+    flex-direction: column;
     position: sticky;
     bottom: 0;
     margin-top: 8px;
     padding-top: 8px;
     background: var(--device-frame-face);
     border-top: 2px solid var(--device-frame-edge);
+}
+
+.rogue-ap .rogue-ap-start-line {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.rogue-ap .rogue-ap-start-summary {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rogue-ap .rogue-ap-start {
+    flex: 0 0 auto;
+    min-width: 96px;
+}
+
+.rogue-ap .rogue-ap-start-row .rogue-ap-status {
+    margin: 0 0 8px;
+}
+
+/* After Start (finding 39): what is copied, the waiting mark, what to do meanwhile. No Stop:
+   nothing in the game stops a copy from here. */
+.rogue-ap .rogue-ap-running .rogue-ap-status {
+    margin: 0 0 8px;
+    color: #ffd866;
+}
+
+.rogue-ap .rogue-ap-running-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* The waiting mark: three 8px squares lit one at a time, in whole steps (no easing) */
+.rogue-ap .rogue-ap-waiting {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+}
+
+.rogue-ap .rogue-ap-wait {
+    flex: 0 0 auto;
+    display: inline-flex;
+    gap: 4px;
+}
+
+.rogue-ap .rogue-ap-wait-dot {
+    width: 8px;
+    height: 8px;
+    background: #3a4458;
+    animation: rogue-ap-wait 1200ms steps(1, end) infinite;
+}
+
+.rogue-ap .rogue-ap-wait-dot:nth-child(2) { animation-delay: 400ms; }
+.rogue-ap .rogue-ap-wait-dot:nth-child(3) { animation-delay: 800ms; }
+
+@keyframes rogue-ap-wait {
+    0% { background: #9ee6ff; }
+    33.34% { background: #3a4458; }
+    100% { background: #3a4458; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rogue-ap .rogue-ap-wait-dot { animation: none; background: #9ee6ff; }
 }
 
 .rogue-ap .rogue-ap-status.is-refused {
@@ -276,19 +385,6 @@
 }
 
 @media (max-width: 559px) {
-    .rogue-ap.device-frame {
-        font-size: 16px;
-        line-height: 20px;
-    }
-    .rogue-ap .rogue-ap-button,
-    .rogue-ap .rogue-ap-heading {
-        font-size: 8px;
-        line-height: 16px;
-    }
-    .rogue-ap .rogue-ap-ssid-pick {
-        font-size: 16px;
-        line-height: 20px;
-    }
     .rogue-ap .rogue-ap-signal-icon {
         width: 11px;
         height: 8px;
@@ -300,5 +396,127 @@
     }
     .minigame-container[data-minigame="rogue-ap"] > .minigame-game-container {
         margin: 16px 0;
+    }
+}
+
+/* Short screens (landscape phones): smaller gutters, so more of the lists shows */
+@media (max-height: 500px) {
+    .minigame-container[data-minigame="rogue-ap"] > .minigame-game-container {
+        margin: 8px;
+    }
+    .rogue-ap.device-frame {
+        height: calc(100dvh - 16px);
+    }
+    .rogue-ap .rogue-ap-scan-row {
+        padding: 4px 8px;
+        margin-bottom: 4px;
+    }
+    /* headshots at 1x, and the theme's thick button skin without extra padding: rows stay 40-44px */
+    .rogue-ap .rogue-ap-headshot {
+        width: 32px;
+        height: 32px;
+        background-size: 32px 32px !important;
+    }
+    [data-ui-theme] .rogue-ap .rogue-ap-button {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+}
+
+/* In the world on a short screen: the title and the tabs in one row, the tabs stopping short of
+   the X at the frame's top right (finding 38) */
+@media (max-height: 500px) {
+    .minigame-container:not(.laptop-app-framed) .rogue-ap.device-frame {
+        display: grid;
+        /* the tabs get a set share; a long device name wraps in what is left */
+        grid-template-columns: minmax(0, 1fr) minmax(240px, 360px);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        column-gap: 16px;
+    }
+    .minigame-container:not(.laptop-app-framed) .rogue-ap.device-frame > .rogue-ap-title {
+        margin: 0 0 8px;
+        padding-right: 0;
+        align-self: center;
+    }
+    .minigame-container:not(.laptop-app-framed) .rogue-ap.device-frame > .rogue-ap-tabs {
+        margin-right: 48px;
+    }
+    .minigame-container:not(.laptop-app-framed) .rogue-ap.device-frame > .rogue-ap-pane,
+    .minigame-container:not(.laptop-app-framed) .rogue-ap.device-frame > .rogue-ap-more {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ── Opened from the attack laptop: the laptop's frame, colours and buttons (finding 43) ── */
+.laptop-app-framed .rogue-ap.device-frame {
+    height: min(calc(100dvh - 88px), 640px);
+    padding: 8px;
+    border: 2px solid #4d6b70;
+    border-image: none;
+    background: #0f1b20;
+    color: #e9eef0;
+}
+
+/* The laptop's bar already names the app and holds the X */
+.laptop-app-framed .rogue-ap .rogue-ap-title {
+    display: none;
+}
+
+.laptop-app-framed .rogue-ap .rogue-ap-button,
+[data-ui-theme] .laptop-app-framed .rogue-ap .rogue-ap-button {
+    border: 2px solid #4d6b70;
+    border-image: none;
+    background: #1f3239;
+    color: #e9eef0;
+}
+
+.laptop-app-framed .rogue-ap .rogue-ap-tab,
+[data-ui-theme] .laptop-app-framed .rogue-ap .rogue-ap-tab {
+    color: #a9bcc0;
+}
+
+.laptop-app-framed .rogue-ap .rogue-ap-tab.is-active,
+[data-ui-theme] .laptop-app-framed .rogue-ap .rogue-ap-tab.is-active {
+    background: #2b4a52;
+    color: #ffd866;
+}
+
+.laptop-app-framed .rogue-ap .rogue-ap-scan-row,
+.laptop-app-framed .rogue-ap .rogue-ap-headshot {
+    border-color: #4d6b70;
+}
+
+.laptop-app-framed .rogue-ap .rogue-ap-start-row,
+.laptop-app-framed .rogue-ap .rogue-ap-more {
+    background: #0f1b20;
+    border-top-color: #4d6b70;
+}
+
+@media (max-height: 500px) {
+    .laptop-app-framed .rogue-ap.device-frame {
+        height: calc(100dvh - 68px);
+    }
+}
+
+/* Large screens: the window drawn at a whole x2, the capture log's threshold (finding 37), from
+   the laptop and in the world. zoom scales vw and vh too, hence the halves. */
+@media (min-width: 1600px) and (min-height: 960px) {
+    .rogue-ap.device-frame {
+        zoom: 2;
+        width: min(calc(50vw - 16px), 760px);
+        height: min(calc(50dvh - 16px), 640px);
+    }
+    /* under the laptop's bar (56px) and a 16px gap, ending 16px off the foot of the screen (review b) */
+    .laptop-app-framed .rogue-ap.device-frame {
+        height: min(calc(50dvh - 44px), 640px);
+    }
+    /* Start keeps a gap above the More below strip (review b) */
+    .rogue-ap .rogue-ap-start-row {
+        padding-bottom: 8px;
+    }
+    /* In the world the X is fixed to the window, outside the zoom: drawn x2 from its top right */
+    .minigame-container[data-minigame="rogue-ap"]:not(.laptop-app-framed) > .minigame-close-button.minigame-close-in-frame {
+        transform: scale(2);
+        transform-origin: top right;
     }
 }

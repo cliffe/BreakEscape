@@ -869,3 +869,109 @@ test('R1-C15: a hash record has its own Hashes section, not the Sign-ins one', a
     assert.ok(headings().indexOf('Hashes') > headings().indexOf('Sign-ins'));
     while (MF.currentMinigame) MF.endMinigame(false, null);
 });
+
+test('fix3 32/31: a finding row carries New inside its card button; the log has a More below strip', async () => {
+    reset();
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    const li = device().root.querySelector('[data-key="item:cable_capture"]');
+    assert.ok(li.classList.contains('capture-log-new'));
+    assert.ok(li.querySelector(':scope > .capture-log-open > .capture-log-new-mark'), 'New is inside the card');
+    assert.equal(li.querySelector(':scope > .capture-log-new-mark'), null, 'not beside it');
+    const more = device().gameContainer.querySelector('.capture-log-more');
+    assert.ok(more, 'the strip is there');
+    assert.equal(more.textContent, 'More below');
+    assert.equal(more.hidden, true, 'hidden when nothing runs past the foot');
+});
+
+test('fix3 33: a text reader opened from a finding gets "< Capture log" and its X in one bar; Back returns to the log', async () => {
+    reset();
+    class TextReader extends MinigameScene {
+        init() { super.init(); this.textFileData = { fileName: 'f' };
+            this.gameContainer.innerHTML = '<div class="text-file-container"><div class="text-file-window-header"><div class="window-title">f</div><div></div></div></div>'; }
+    }
+    MF.registerScene('text-reader', TextReader);
+    window.handleObjectInteraction = () => MF.startMinigame('text-reader', null, {});
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    click('item:cable_capture');
+    const reader = MF.currentMinigame;
+    assert.ok(reader instanceof TextReader);
+    assert.ok(reader.container.classList.contains(log.FINDING_CLASS));
+    const head = reader.container.querySelector('.text-file-window-header');
+    const back = head.querySelector('.capture-log-back');
+    assert.equal(back?.textContent, log.FINDING_BACK_TEXT);
+    assert.ok(head.querySelector('#minigame-close'), 'the X is in the bar');
+    back.click();
+    await settle();
+    assert.ok(device(), 'back on the log');
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+});
+
+test('back from a finding: the same scroll position and row, with focus, also after a redraw', async () => {
+    reset();
+    window.handleObjectInteraction = () => MF.startMinigame('reader', null, {});
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    const row = () => device().root.querySelector('[data-key="item:cable_capture"] button');
+    device().root.scrollTop = 149;
+    row().click();
+    MF.endMinigame(false, null);
+    window.eventDispatcher.emit('minigame_completed', { minigameName: 'Reader' });
+    await until(() => device());
+    assert.equal(device().root.scrollTop, 149);
+    assert.equal(document.activeElement, row(), 'focus is on the row that was opened');
+    // jsdom keeps scrollTop when the list is emptied; a browser drops it to 0
+    const root = device().root;
+    let top = 149;
+    const text = Object.getOwnPropertyDescriptor(window.Node.prototype, 'textContent');
+    Object.defineProperty(root, 'scrollTop', { get: () => top, set: (v) => { top = v; }, configurable: true });
+    Object.defineProperty(root, 'textContent', { get: () => text.get.call(root), set: (v) => { top = 0; text.set.call(root, v); }, configurable: true });
+    device().redraw();
+    assert.equal(root.scrollTop, 149, 'a redraw keeps the scroll');
+    assert.equal(document.activeElement, row(), 'and the focused row');
+    // An ordinary open starts at the top
+    MF.endMinigame(false, null);
+    log.reopenCaptureLog('capture_log');
+    assert.equal(device().root.scrollTop || 0, 0);
+    assert.notEqual(document.activeElement, row());
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+});
+
+test('m3: a finding whose reader opens after a server check is still dressed', async () => {
+    reset();
+    class SlowReader extends MinigameScene {
+        init() { super.init(); this.textFileData = { fileName: 'f' };
+            this.gameContainer.innerHTML = '<div class="text-file-window-header"></div>'; }
+    }
+    MF.registerScene('slow-reader', SlowReader);
+    window.handleObjectInteraction = () => setTimeout(() => MF.startMinigame('slow-reader', null, {}), 200);
+    await add(HOLDER); await add(FINDING);
+    await openDevice();
+    click('item:cable_capture');
+    await new Promise((r) => setTimeout(r, 400));
+    const reader = MF.currentMinigame;
+    assert.ok(reader instanceof SlowReader);
+    assert.ok(reader.container.querySelector('.capture-log-back'));
+    while (MF.currentMinigame) MF.endMinigame(false, null);
+    log.disarmReturn();
+});
+
+test('fix3 33: a reader with no text file data is left alone', () => {
+    assert.equal(log.dressFinding({ container: document.createElement('div') }), false);
+});
+
+test('review d: a filed session row in the log drops "Open it from the capture log."', () => {
+    assert.equal(model.rowLine('A remote desktop through the drop box. Open it from the capture log.'), 'A remote desktop through the drop box.');
+    for (const keep of ['Open it in the terminal and read the last line.', 'Open it in the Networks app. Then wait.',
+        'Open it from the capture log and copy the hash.']) assert.equal(model.rowLine(keep), keep);
+    assert.equal(model.rowLine('Line one.\nOpen it from the capture log.'), 'Line one.');
+    assert.equal(model.rowLine(null), '');
+    const holder = { scenarioData: { id: 'lap', holds: { items: true } } };
+    const session = { scenarioData: { id: 's1', name: 'Remote session: drop box', storeIn: 'lap', contents: [],
+        observations: 'A remote desktop through the drop box. Open it from the capture log.' } };
+    const out = model.buildSections({ holder, items: [holder, session], globals: {} });
+    const row = [...out.sessions].find((r) => r.name === 'Remote session: drop box');
+    assert.ok(row, 'the session is listed');
+    assert.equal(row.line, 'A remote desktop through the drop box.');
+});

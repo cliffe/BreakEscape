@@ -129,7 +129,8 @@ export function arrivedAt(source, w = win()) {
 
 /** network_joined: the network's name as the client holds it; a repeat join is not news. */
 export function noteJoin(data, w = win()) {
-    if (!data || data.already) return;
+    // Joined from the laptop's own Networks screen: the player has seen it happen, so no card
+    if (!data || data.already || w.laptopHome?.seeingNetworks?.()) return;
     const name = w.networkLinks?.get?.(data.footholdId)?.network?.name;
     if (typeof name === 'string' && name) addNews('join', { name }, w);
 }
