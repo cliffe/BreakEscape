@@ -12,7 +12,7 @@
 // spacing, not for proving a route exists (the live proof does that).
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { NPCNeedsSystem, NEEDS_TICK_MS } from '../../../public/break_escape/js/systems/npc-needs.js';
+import { NPCNeedsSystem, NEEDS_TICK_MS, requiredGlobalsHold } from '../../../public/break_escape/js/systems/npc-needs.js';
 import { plainRubyEnv } from '../helpers/plain-ruby-env.mjs';
 
 const TILE = 32;
@@ -161,10 +161,10 @@ export function makeLodgeWorld(sc, opts = {}) {
         setGlobal: (name, v) => { globals[name] = v; },
         getGlobal: name => globals[name],
         globalValue: name => globals[name],
-        // offWhen's requireGlobal form: a name (truthy) or { name: value, ... } (every one equal). Without it the
-        // engine reads every offWhen as not holding, and the bar's empty snack dish counted as a hunger source.
-        globalHolds: cond => (typeof cond === 'string' ? !!globals[cond]
-            : (cond && typeof cond === 'object' ? Object.entries(cond).every(([k, v]) => globals[k] === v) : false)),
+        // offWhen's requireGlobal form, read by the game's own helper (as npc-needs.js's live world does).
+        // Without it the engine reads every offWhen as not holding, and the bar's empty snack dish
+        // counted as a hunger source.
+        globalHolds: cond => requiredGlobalsHold(cond, globals),
         playerHears: () => false,
         npcThoughtsOn: () => true
     };
@@ -204,14 +204,20 @@ export function makeLodgeWorld(sc, opts = {}) {
 /**
  * Run `minutes` and measure each walker: trips (real leaves), share of samples at post, stays at
  * home between trips (returned -> next left), the longest chain of jobs inside one leave, and the
- * most leaves started in any 20 s window across everyone.
+ * most leaves started in any 20 s window across everyone, and the most walkers (opts.suspects, else
+ * everyone) out on a hunger trip at once (a hunger job_start until that walker's return home).
+ * Stays: minStayS is the shortest stay at home per person, medianStayS the median.
  */
-export function simulate(sc, { seed, minutes = 20, walkers, globals, roomsOpen } = {}) {
+export function simulate(sc, opts = {}) {
+    const { seed, minutes = 20, walkers, globals, roomsOpen } = opts;
     const lw = makeLodgeWorld(sc, { walkers, globals, roomsOpen });
     const sys = lw.start(seed);
     const ids = lw.world.npcIds().filter(id => sys.has(id));
     const per = Object.fromEntries(ids.map(id => [id, { samples: 0, atPost: 0, jobsThisLeave: 0, chain: 0, jobs: 0 }]));
     let lastLog = 0;
+    const suspects = new Set(opts.suspects || []);
+    const onHunger = new Set();
+    let maxHungerOut = 0;
     lw.run(minutes * 60000, (s) => {
         for (const id of ids) {
             const st = s.getState(id);
@@ -221,6 +227,10 @@ export function simulate(sc, { seed, minutes = 20, walkers, globals, roomsOpen }
         const log = s.getLog();
         for (; lastLog < log.length; lastLog++) {
             const e = log[lastLog];
+            if (e.ev === 'job_start' && per[e.npc] && e.need === 'hunger' && (!suspects.size || suspects.has(e.npc))) {
+                onHunger.add(e.npc);
+                maxHungerOut = Math.max(maxHungerOut, onHunger.size);
+            }
             if (e.ev === 'job_start' && per[e.npc]) { per[e.npc].jobs++; per[e.npc].jobsThisLeave++; per[e.npc].chain = Math.max(per[e.npc].chain, per[e.npc].jobsThisLeave); }
         }
         for (const e of lw.emits.splice(0)) {
@@ -228,7 +238,7 @@ export function simulate(sc, { seed, minutes = 20, walkers, globals, roomsOpen }
             if (!m || !per[m[2]]) continue;
             const p = per[m[2]];
             (p.events || (p.events = [])).push({ kind: m[1], t: s.clockMs });
-            if (m[1] === 'returned') p.jobsThisLeave = 0;
+            if (m[1] === 'returned') { p.jobsThisLeave = 0; onHunger.delete(m[2]); }
         }
     });
     const out = {};
@@ -262,5 +272,5 @@ export function simulate(sc, { seed, minutes = 20, walkers, globals, roomsOpen }
         while (allLeaves[i].t - allLeaves[j].t >= 20000) j++;
         maxIn20 = Math.max(maxIn20, i - j + 1);
     }
-    return { per: out, maxIn20, log: sys.getLog() };
+    return { per: out, maxIn20, maxHungerOut, log: sys.getLog() };
 }
