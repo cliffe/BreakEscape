@@ -231,6 +231,39 @@ module BreakEscape
       end
     end
 
+    def grade_for(game, mistakes, fed: false)
+      game.send(:deduction_finale_grade, { 'fed' => fed, 'mistakes' => mistakes })
+    end
+
+    test 'nobody stopped takes the set grade at 0, 1 and 2 mistakes; one stopped keeps the old grade' do
+      set = @sc.dig('social', 'deduction', 'accusation', 'noneStoppedGrade')
+      assert set, 'a grade is set'
+      refute_includes score_cfg['wonGrades'], set, 'the set grade is not a won one'
+      seeds_by_count.each do |count, seed|
+        label = "#{count} cultist(s)"
+        game = create_game(seed)
+        assert_equal([set] * 3, [0, 1, 2].map { |n| grade_for(game, n) }, "#{label}: nobody stopped")
+        assert_equal 'fed', grade_for(game, 2, fed: true), "#{label}: the worst ending keeps its own grade"
+        catch_suspect(game, cultists(game).first)
+        assert_equal(%w[best middle middle], [0, 1, 2].map { |n| grade_for(game, n) }, "#{label}: one stopped")
+      end
+    end
+
+    test 'the muster writes the grade and the nobody-stopped flag the closing card reads' do
+      seeds_by_count.each do |count, seed|
+        game = create_game(seed)
+        sound_muster(game)
+        written = game.player_state['globalVariables']
+        assert_equal true, written['r_none_stopped'], "#{count} cultist(s): nobody stopped"
+        assert_equal @sc.dig('social', 'deduction', 'accusation', 'noneStoppedGrade'), written['rlyeh_grade'], "#{count} cultist(s)"
+
+        game = create_game(seed)
+        catch_suspect(game, cultists(game).first)
+        sound_muster(game)
+        assert_equal false, game.player_state['globalVariables']['r_none_stopped'], "#{count} cultist(s): one stopped"
+      end
+    end
+
     test 'nobody accused: neither aim, no verdict pays, and everyone still gets a line' do
       seeds_by_count.each do |count, seed|
         game = create_game(seed)
