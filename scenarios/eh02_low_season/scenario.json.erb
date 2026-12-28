@@ -289,6 +289,7 @@ v_rewards = {
     "pq_all_revealed": false,
     "pq_report_failed": false,
     "v_rite_stopped": false,
+    "v_none_stopped": false,
     "doom_level": 20,
     "doom_threshold_rain": false,
     "doom_threshold_squall": false,
@@ -737,6 +738,8 @@ v_case = {
     'accusation' => {
       'fedAt' => 5,
       'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
+      # A night that stopped no cultist and was not fed takes this grade, so the ending never reads as a win.
+      'noneStoppedGrade' => 'full',
       'finaleRoom' => 'promenade',
       # No "Report in" in this mission: going to bed ends the case.
       'reportIn' => false,
@@ -745,7 +748,7 @@ v_case = {
       # A lost fight brings the storm in, the same for any guest.
       'onLost' => [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
       'finaleGlobals' => { 'village_grade' => 'grade', 'village_lost_ids' => 'lost_ids', 'v_wronged_n' => 'wronged', 'v_standing_n' => 'standing',
-                           'v_rite_stopped' => 'rite_stopped' },
+                           'v_rite_stopped' => 'rite_stopped', 'v_none_stopped' => 'none_stopped' },
       'credits' => v_g.to_h { |g| ["v_#{g}", v_credit[g]] }
     }
   }
