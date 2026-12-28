@@ -14,7 +14,7 @@ const dir = mkdtempSync(join(tmpdir(), 'player-gun-'));
 mkdirSync(join(dir, 'systems'));
 mkdirSync(join(dir, 'utils'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
-for (const f of ['systems/player-gun.js', 'systems/path-avoid.js', 'systems/npc-sight-occlusion.js', 'utils/phaser-alive.js']) {
+for (const f of ['systems/player-gun.js', 'systems/fight-witness.js', 'systems/path-avoid.js', 'systems/npc-sight-occlusion.js', 'utils/phaser-alive.js']) {
     writeFileSync(join(dir, f), readFileSync(join(root, f), 'utf8'));
 }
 // The punch path, cut to what the gun uses of it
@@ -512,6 +512,24 @@ test('staff who see an accepted shot cool one step each, once; a refused shot co
     await settle();
     assert.deepEqual(acts, ['clerk', 'cook'].map(npc => ({ type: 'influence', npc, delta: -15, reason: 'shot_seen', oneStage: true, notPastCold: true })));
     delete window.applyActions;
+});
+
+test('the seen-fight watcher hears of each accepted shot once, and of no refused one', async () => {
+    let refuse = true;
+    const { handle, globals } = live({ hostile: ['h'], sprites: [sprite('h', 200)],
+        answer: () => { if (refuse) throw refusal('busy'); globals.bs_rounds -= 1; return { ok: true, rounds: globals.bs_rounds }; } });
+    const calls = [];
+    window.fightWitness = { shot: (n) => calls.push(n.npcId) };
+    handle.draw();
+    handle.fireKey();
+    await settle();
+    assert.deepEqual(calls, []);
+    refuse = false;
+    handle.draw();
+    handle.fireKey();
+    await settle();
+    delete window.fightWitness;
+    assert.deepEqual(calls, ['h']);
 });
 
 test('shotRecently: true for two seconds after an accepted shot, never after a refused one', async () => {

@@ -42,8 +42,9 @@ test('the fixed sentence is the same in every deal and every trigger (all_reveal
     const perTrigger = new Set();
     for (const atRite of [[], ['A'], ['A', 'B', 'C']]) {
       const v = riteView({ trigger, data, tiers, atRite });
-      perTrigger.add(v.sentence);
-      if (trigger !== 'all_revealed') sentences.add(v.sentence);
+      if (!atRite.length) perTrigger.add(v.sentence);
+      else if (trigger !== 'all_revealed') assert.equal(v.sentence, RITE_STRINGS.others);
+      if (trigger !== 'all_revealed' && !atRite.length) sentences.add(v.sentence);
       assert.ok(!/\b(of|out of|remaining|left|still)\b.*\b(cultists?|hidden|unrevealed|unmasked)\b/i.test(JSON.stringify(v).replace(RITE_STRINGS.unmasked, '')), JSON.stringify(v));
     }
     assert.equal(perTrigger.size, 1, `${trigger}: one sentence in every deal`);
@@ -53,8 +54,20 @@ test('the fixed sentence is the same in every deal and every trigger (all_reveal
   const handle = open('seal');
   const shown = text();
   handle.close();
-  assert.ok(shown.includes('Any cultist you haven\'t caught will be down there.'));
+  assert.ok(shown.includes(make('seal').atRite.length ? RITE_STRINGS.others : RITE_STRINGS.unmasked));
   assert.ok(!/\d+\s*(more|cultists?|hidden|unrevealed|left|remain)/i.test(shown.replace(/Tide \d+ of \d+/, '')), shown);
+});
+
+test('with names shown the sentence says anyone else is there too, unless everyone is unmasked; the go note is off unless set', () => {
+  assert.equal(riteView({ trigger: 'seal', data, tiers, atRite: ['A'] }).sentence, 'Anyone else you\'ve missed will be there too.');
+  assert.equal(riteView({ trigger: 'seal', data, tiers, atRite: ['A'], everyone: true }).sentence, RITE_STRINGS.unmasked);
+  assert.equal(riteView({ trigger: 'all_revealed', data, tiers, atRite: ['A'], everyone: true }).sentence, RITE_STRINGS.allUnmasked);
+  const plain = openRiteScreen({ doc, view: make('seal') });
+  assert.equal(doc.querySelector('.rite-go-note'), null);
+  plain.close();
+  const noted = openRiteScreen({ doc, view: make('seal', { goNote: 'This ends the case.' }) });
+  assert.equal(doc.querySelector('.rite-go .rite-go-note').textContent, 'This ends the case.');
+  noted.close();
 });
 
 test('only members the caller passes are named, and the names come in as text, not markup', () => {
@@ -385,6 +398,52 @@ test('a feet gauge puts the cause and drift lines in feet; a change that rounds 
   const plain = at(undefined);
   assert.deepEqual(plain.causes.map((c) => c.line), ['-16 (2 times) You helped', '+25 Wrong one', '+0.5 A nudge']);
   assert.equal(plain.driftLine, `+4 ${RITE_STRINGS.drift}`);
+});
+
+test('the starting amount is its own line, first in the why block, and only when the server sends one above 0', () => {
+  const at = (d, extra = {}) => riteView({ trigger: 'seal', data: { level: 30, max: 100, drift: 0, causes: [], ...d }, tiers, ...extra });
+  assert.equal(at({ start: 20 }).startLine, `+20 ${RITE_STRINGS.start}`);
+  assert.equal(RITE_STRINGS.start, 'It started here.');
+  for (const d of [{}, { start: 0 }, { start: null }, { start: -3 }]) assert.equal(at(d).startLine, '', JSON.stringify(d));
+  const feet = { format: 'unit', unit: 'ft', scale: 0.05, decimals: 1 };
+  assert.equal(at({ start: 20 }, { display: feet }).startLine, `+${readout(feet, 20, 100)} ${RITE_STRINGS.start}`);
+  const lines = () => [...doc.querySelectorAll('.rite-why .rite-line, .rite-why .rite-cause')].map((e) => e.textContent);
+  // nothing the player did: the start line stands above "Nothing you did pushed it."
+  let handle = openRiteScreen({ doc, view: at({ start: 20 }) });
+  assert.deepEqual(lines(), [`+20 ${RITE_STRINGS.start}`, RITE_STRINGS.noCauses]);
+  handle.close();
+  handle = openRiteScreen({ doc, view: at({ start: 20, causes: [{ amount: 10, reason: 'You rang the bell', count: 1 }] }) });
+  assert.deepEqual(lines(), [`+20 ${RITE_STRINGS.start}`, '+10 You rang the bell']);
+  handle.close();
+});
+
+test('a mission\'s early line shows under the title only when the `rite` mark forced the ending', () => {
+  const strings = { early: 'The night ran out before you were ready.' };
+  for (const trigger of ['seal', 'last_bell', 'wrong_ko', 'all_revealed']) assert.equal(make(trigger, { strings }).earlyLine, '', trigger);
+  assert.equal(make('tide', { strings }).earlyLine, strings.early);
+  assert.equal(make('tide').earlyLine, ''); // no wording, nothing changes
+  let handle = openRiteScreen({ doc, view: make('tide', { strings }) }); // a reload on this screen comes back as 'tide'
+  assert.equal(doc.querySelector('.rite-title').nextElementSibling.textContent, strings.early);
+  assert.equal(doc.querySelector('.rite-title').nextElementSibling.className, 'rite-line rite-early');
+  handle.close();
+  handle = openRiteScreen({ doc, view: make('tide') });
+  assert.equal(doc.querySelector('.rite-early'), null);
+  handle.close();
+});
+
+test('the tide arriving on an open screen adds the early line once', () => {
+  const strings = { early: 'The night ran out.' };
+  const handle = openRiteScreen({ doc, view: make('seal', { strings }) });
+  assert.equal(doc.querySelector('.rite-early'), null);
+  handle.dropX();
+  handle.dropX();
+  assert.equal(doc.querySelectorAll('.rite-early').length, 1);
+  assert.equal(doc.querySelector('.rite-title').nextElementSibling.textContent, strings.early);
+  handle.close();
+  const plain = openRiteScreen({ doc, view: make('seal') });
+  plain.dropX();
+  assert.equal(doc.querySelector('.rite-early'), null);
+  plain.close();
 });
 
 test('GO BELOW and its note stay pinned at the foot of the card', () => {

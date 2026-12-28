@@ -112,7 +112,9 @@ module BreakEscape
         src = source_parts(raw)
         causes << { 'amount' => src[:amount] * n, 'reason' => src[:reason].to_s, 'count' => n }
       end
-      { 'level' => level_of(config, state), 'max' => config['max'], 'drift' => drift_of(config, state), 'causes' => causes }
+      view = { 'level' => level_of(config, state), 'max' => config['max'], 'drift' => drift_of(config, state), 'causes' => causes }
+      view['start'] = config['start'] if config['start'].to_i.positive?
+      view
     end
 
     def refusal(reason)

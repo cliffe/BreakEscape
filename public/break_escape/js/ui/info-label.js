@@ -206,6 +206,7 @@ export function _resetForTests() {
     lastSeen = null;
     interactionSource = null;
     latch = null;
+    hushed = null;
     stopTouchLabel();
     cancelGrace();
     hover = null;
@@ -355,6 +356,7 @@ export function updateInfoLabel() {
 
     const player = window.player;
     const rooms  = window.rooms;
+    expireHush(player);
     const minigameOpen = !!(window.MinigameFramework && window.MinigameFramework.currentMinigame);
     if (minigameOpen) {
         if (!minigameWasOpen) {
@@ -492,6 +494,9 @@ function targetText(pick) {
         'observations',
         t.observations || t.scenarioData?.name || t.name || null
     );
+    // The tap just noted this clue object's fact: no "nothing here you don't already have" until the player moves
+    // about a tile away (topic clues only, `clueText`)
+    if (hushedFor(t)) return null;
     // An unlocked PC stops repeating its "password locked" line: its name instead
     if (worldObservations(t.scenarioData, text, window.pcSessions) === null) {
         text = t.scenarioData?.name || t.name || null;
@@ -501,6 +506,22 @@ function targetText(pick) {
     // A coffee machine, water cooler or fridge says what E gives (dispensers.js)
     if (window.dispensers?.label) text = window.dispensers.label(t, text);
     return text;
+}
+
+let hushed = null; // { id, x, y }
+
+export function hushHeldLine(id) {
+    const p = typeof window !== 'undefined' ? window.player : null;
+    hushed = id && p ? { id, x: p.x, y: p.y } : null;
+}
+if (typeof window !== 'undefined') window.hushHeldLine = hushHeldLine;
+
+function expireHush(p) {
+    if (hushed && p && (p.x - hushed.x) ** 2 + (p.y - hushed.y) ** 2 > LATCH_MOVE_SQ) hushed = null;
+}
+
+function hushedFor(sprite) {
+    return !!hushed && sprite.scenarioData?.clueText === true && sprite.scenarioData.id === hushed.id;
 }
 
 /** The object's display name, as the world shows it (doors and NPCs are not prefixed). */

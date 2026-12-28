@@ -171,8 +171,10 @@ test('with no evidence held, Send is disabled and the neutral line shows, naming
     assert.equal(s.gateReason, 'empty-blank');
     assert.equal(s.gateLine, PRE_SEND_GATE_LINE);
     // The line beside the empty blank names nothing about the missing fact or value
-    const gate = host.querySelector('.mail-blank-gate');
-    assert.equal(gate.textContent, PRE_SEND_GATE_LINE);
+    // The blank itself says "no evidence yet"; no second line until it is tapped. The gate sentence
+    // shows once, by Send.
+    assert.equal(host.querySelector('.mail-blank-gate'), null);
+    assert.match(host.querySelector('.mail-blank[data-empty="true"]').textContent, /no evidence yet$/);
     assert.doesNotMatch(s.gateLine, /pierce|melanie|balance|jed|friday|pattern/i);
     assert.equal(host.querySelector('.mail-compose-send').disabled, true);
 });
@@ -188,7 +190,7 @@ test('an empty blank shows the slot\'s "Stuck?" pointer when the template gives 
     ({ composer, host } = makeComposer({}, { contacts, templates: fx.templates }));
     composer.chooseTemplate('greeting', 'greet_named');
     const field = host.querySelector('.mail-blank-field[data-slot="name"]');
-    assert.equal(field.querySelector('.mail-blank-gate').textContent, PRE_SEND_GATE_LINE);
+    assert.equal(field.querySelector('.mail-blank-gate'), null, 'the neutral line waits for a tap');
     const stuck = field.querySelector('details.mail-blank-stuck');
     assert.ok(stuck, 'pointer shown under the empty blank');
     assert.equal(stuck.open, false, 'collapsed behind Stuck?');
@@ -570,7 +572,7 @@ test('a defaulted part with no authored urgency keeps the first option', () => {
 test('E1 P4-9: with nobody to send to, the To picker says so without claiming no one has been found', () => {
     const { host } = makeComposer({}, { contacts: [] });
     const to = host.querySelector('.mail-compose-to');
-    assert.equal(to.disabled, true);
+    assert.equal(host.querySelector('select.mail-compose-to'), null, 'plain text, not a drop-down (fix audit 3, 59)');
     assert.equal(to.textContent, 'Nobody to write to yet: find who to send it to first.');
     assert.doesNotMatch(to.textContent, /No contacts/);
 });
@@ -647,7 +649,7 @@ test('isAddressValue is true only for a value that is wholly an address', () => 
 });
 
 // ── CA engine 2b: the empty-Compose dead end ─────────────────────────────────
-test('2b: with no contacts and a callback, the composer shows Back to research and the gate says why', () => {
+test('2b: with no contacts and a callback, the composer shows Back to research and To says why (once, 59)', () => {
     let called = 0;
     const { composer, host } = makeComposer({}, { contacts: [], onBackToResearch: () => { called++; } });
     const btn = host.querySelector('.mail-compose-back-research');
@@ -655,7 +657,8 @@ test('2b: with no contacts and a callback, the composer shows Back to research a
     assert.equal(btn.textContent, 'Back to research');
     btn.click();
     assert.equal(called, 1);
-    assert.match(composer.evaluateGate().line, /research/);
+    assert.match(host.querySelector('.mail-compose-to').textContent, /research/);
+    assert.equal(composer.evaluateGate().line, '', 'the reason is said once, on the To row');
 });
 
 test('2b: the button stays with a recipient noted (ca06 M2), and is absent without the callback', () => {

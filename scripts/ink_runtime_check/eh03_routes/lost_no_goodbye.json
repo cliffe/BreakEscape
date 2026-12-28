@@ -1,0 +1,269 @@
+{
+ "steps": [
+  {
+   "note": "dev: met, then a friendly goodbye before any fight (the chat closes on the goodbye line, as the engine does)"
+  },
+  {
+   "talk": "dev"
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "leave you to it"
+   ],
+   "cutAfter": 1
+  },
+  {
+   "lines": {
+    "Dev Raman": 1
+   }
+  },
+  {
+   "note": "dev: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
+  },
+  {
+   "set": {
+    "pq_dev_lost": true
+   }
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "leave you to it"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Dev Raman": 1
+   }
+  },
+  {
+   "newLine": "Dev Raman"
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "leave you to it"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Dev Raman": 1
+   }
+  },
+  {
+   "note": "joan: met, then a friendly goodbye before any fight (the chat closes on the goodbye line, as the engine does)"
+  },
+  {
+   "talk": "joan"
+  },
+  {
+   "talk": "joan",
+   "picks": [
+    "let you get on"
+   ],
+   "cutAfter": 1
+  },
+  {
+   "lines": {
+    "Joan Kettering": 1
+   }
+  },
+  {
+   "note": "joan: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
+  },
+  {
+   "set": {
+    "pq_joan_lost": true
+   }
+  },
+  {
+   "talk": "joan",
+   "picks": [
+    "let you get on"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Joan Kettering": 1
+   }
+  },
+  {
+   "newLine": "Joan Kettering"
+  },
+  {
+   "talk": "joan",
+   "picks": [
+    "let you get on"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Joan Kettering": 1
+   }
+  },
+  {
+   "note": "conor: met, then a friendly goodbye before any fight (the chat closes on the goodbye line, as the engine does)"
+  },
+  {
+   "talk": "conor"
+  },
+  {
+   "talk": "conor",
+   "picks": [
+    "See you later"
+   ],
+   "cutAfter": 1
+  },
+  {
+   "lines": {
+    "Conor Devlin": 1
+   }
+  },
+  {
+   "note": "conor: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
+  },
+  {
+   "set": {
+    "pq_conor_lost": true
+   }
+  },
+  {
+   "talk": "conor",
+   "picks": [
+    "See you later"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Conor Devlin": 1
+   }
+  },
+  {
+   "newLine": "Conor Devlin"
+  },
+  {
+   "talk": "conor",
+   "picks": [
+    "See you later"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Conor Devlin": 1
+   }
+  },
+  {
+   "note": "luis: met, then a friendly goodbye before any fight (the chat closes on the goodbye line, as the engine does)"
+  },
+  {
+   "talk": "luis"
+  },
+  {
+   "talk": "luis",
+   "picks": [
+    "leave you to cook"
+   ],
+   "cutAfter": 1
+  },
+  {
+   "lines": {
+    "Luis Ferreira": 1
+   }
+  },
+  {
+   "note": "luis: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
+  },
+  {
+   "set": {
+    "pq_luis_lost": true
+   }
+  },
+  {
+   "talk": "luis",
+   "picks": [
+    "leave you to cook"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Luis Ferreira": 1
+   }
+  },
+  {
+   "newLine": "Luis Ferreira"
+  },
+  {
+   "talk": "luis",
+   "picks": [
+    "leave you to cook"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Luis Ferreira": 1
+   }
+  },
+  {
+   "note": "beatrix: met, then a friendly goodbye before any fight (the chat closes on the goodbye line, as the engine does)"
+  },
+  {
+   "talk": "beatrix"
+  },
+  {
+   "talk": "beatrix",
+   "picks": [
+    "see you later"
+   ],
+   "cutAfter": 1
+  },
+  {
+   "lines": {
+    "Beatrix Lund": 1
+   }
+  },
+  {
+   "note": "beatrix: after a lost fight the chat closes without a goodbye; the lost line once, then one cold line each visit: no friendly line from someone fought"
+  },
+  {
+   "set": {
+    "pq_beatrix_lost": true
+   }
+  },
+  {
+   "talk": "beatrix",
+   "picks": [
+    "see you later"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Beatrix Lund": 1
+   }
+  },
+  {
+   "newLine": "Beatrix Lund"
+  },
+  {
+   "talk": "beatrix",
+   "picks": [
+    "see you later"
+   ]
+  },
+  {
+   "lines": {
+    "Narrator": 0,
+    "Beatrix Lund": 1
+   }
+  }
+ ]
+}

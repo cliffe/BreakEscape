@@ -1,0 +1,13 @@
+{
+  "key": "b7c5836fe7ceca09866364d13494251c",
+  "npc": "luis",
+  "text": "Ah, you've got the ninth tray. I was about to come looking for it.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:10:11Z"
+}

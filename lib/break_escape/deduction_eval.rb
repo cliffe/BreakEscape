@@ -22,7 +22,9 @@ module BreakEscape
     GUILTY = 'guilty'
     CLEAR = 'clear'
     OPEN = 'undetermined'
-    RULE_KEYS = %w[has not all any markedAtLeast].freeze
+    RULE_KEYS = %w[has not all any markedAtLeast atLeast].freeze
+    # Leaf kinds: rules with no sub-rule.
+    LEAF_KEYS = %w[has markedAtLeast atLeast].freeze
 
     # Raised inside on a malformed rule; the public functions answer nil instead.
     class BadRule < StandardError; end
@@ -159,6 +161,8 @@ module BreakEscape
         errors << "#{path}: has names unknown clue '#{js_str(v)}'" unless v.is_a?(String) && known.include?(v)
       when 'markedAtLeast'
         errors << "#{path}: markedAtLeast must be an integer of at least 1" unless js_int?(v) && v >= 1
+      when 'atLeast'
+        errors << "#{path}: atLeast needs n (an integer of at least 1) and of (at least n distinct known clues)" unless at_least_ok?(v, known)
       when 'not'
         walk_rule(v, "#{path}.not", known, errors)
       else
@@ -168,6 +172,16 @@ module BreakEscape
           v.each_with_index { |c, i| walk_rule(c, "#{path}.#{k}[#{i}]", known, errors) }
         end
       end
+    end
+
+    # { n, of } with exactly those keys, n an integer >= 1, of an array of at least n distinct known clue ids.
+    def at_least_ok?(spec, known)
+      return false unless spec.is_a?(Hash) && spec.keys.sort == %w[n of]
+
+      n = spec['n']
+      of = spec['of']
+      js_int?(n) && n >= 1 && of.is_a?(Array) && of.all? { |c| c.is_a?(String) && known.include?(c) } &&
+        of.uniq.length == of.length && of.length >= n
     end
 
     def assert_profiles!(deduction)
@@ -253,6 +267,7 @@ module BreakEscape
         else 'U'
         end
       when 'markedAtLeast' then eval_marked(rule['markedAtLeast'], sid, ctx, counting, trace)
+      when 'atLeast' then eval_at_least(rule['atLeast'], sid, ctx, counting, trace)
       else raise BadRule, "bad rule #{rule.inspect}"
       end
     end
@@ -288,6 +303,30 @@ module BreakEscape
       return 'F' if m[:k] + m[:extra] < need
 
       'U'
+    end
+
+    # "Any n of these clues" (topic clues plan A 2.6): T once n are certain, F once even every open cell that could
+    # still hold one cannot reach n. An open cell holds one clue, so per slot the room is the suspect's hidden cells
+    # there (less those already forced to another listed clue by pigeonhole) capped by the listed clues still open.
+    # The trace comes from eval_has on the clues that decided it, so no new trace kind.
+    def eval_at_least(spec, sid, ctx, counting, trace)
+      n = spec['n']
+      of = spec['of']
+      vals = of.to_h { |c| [c, eval_has(c, sid, ctx, counting, nil)] }
+      t = vals.count { |_, v| v == 'T' }
+      room = ctx[:slots].sum do |y|
+        box = ctx[:cells][sid][y]
+        in_slot = of.select { |c| clue_def(ctx[:clues], c)['slot'] == y }
+        forced = in_slot.count { |c| vals[c] == 'T' && !box[:revealed].include?(c) }
+        open = in_slot.count { |c| vals[c] == 'U' }
+        [[hidden_of(ctx, sid, y) - forced, 0].max, open].min
+      end
+      result = if t >= n then 'T'
+      elsif t + room < n then 'F'
+      else 'U'
+      end
+      of.each { |c| eval_has(c, sid, ctx, counting, trace) if vals[c] == result } if trace && result != 'U'
+      result
     end
 
     def marked_counts(sid, ctx, counting)
@@ -341,9 +380,9 @@ module BreakEscape
       return [] unless eval_node(rule, sid, ctx, true, nil) == 'F'
 
       case key_of(rule)
-      when 'has', 'markedAtLeast' then [rule]
+      when *LEAF_KEYS then [rule]
       when 'not'
-        return [rule] if %w[has markedAtLeast].include?(key_of(rule['not']))
+        return [rule] if LEAF_KEYS.include?(key_of(rule['not']))
 
         true_leaves(rule['not'], sid, ctx).map { |l| negate_leaf(l) }
       when 'all'
@@ -357,9 +396,9 @@ module BreakEscape
       return [] unless eval_node(rule, sid, ctx, true, nil) == 'T'
 
       case key_of(rule)
-      when 'has', 'markedAtLeast' then [rule]
+      when *LEAF_KEYS then [rule]
       when 'not'
-        return [rule] if %w[has markedAtLeast].include?(key_of(rule['not']))
+        return [rule] if LEAF_KEYS.include?(key_of(rule['not']))
 
         fail_leaves(rule['not'], sid, ctx).map { |l| negate_leaf(l) }
       when 'all' then rule['all'].flat_map { |r| true_leaves(r, sid, ctx) }
@@ -588,6 +627,15 @@ module BreakEscape
       counted = []
       forced = []
       leaves.each do |l|
+        if key_of(l) == 'atLeast'
+          of = l['atLeast']['of']
+          ctx[:cell_list].each do |c|
+            if c['suspect'] == sid && ctx[:held].include?(c['fact']) && of.include?(c['clue']) && !counted.include?(c['fact'])
+              counted << c['fact']
+            end
+          end
+          next
+        end
         next unless key_of(l) == 'markedAtLeast'
 
         ctx[:slots].each do |y|
@@ -630,6 +678,8 @@ module BreakEscape
           held_cells.each { |c| out.add(c['fact']) if c['suspect'] == sid && c['clue'] == l['has'] }
         when 'markedAtLeast'
           held_cells.each { |c| out.add(c['fact']) if c['suspect'] == sid && c['marked'] }
+        when 'atLeast'
+          held_cells.each { |c| out.add(c['fact']) if c['suspect'] == sid && l['atLeast']['of'].include?(c['clue']) }
         end
       end
     end
@@ -646,6 +696,12 @@ module BreakEscape
             end
           elsif key_of(l) == 'not' && key_of(l['not']) == 'has'
             held_cells.each { |c| out.add(c['fact']) if c['suspect'] == sid && c['clue'] == l['not']['has'] }
+          elsif key_of(l) == 'atLeast'
+            # too few could still be listed clues: every held cell of the suspect in a slot that holds a listed clue
+            ys = l['atLeast']['of'].map { |c| clue_def(ctx[:clues], c)['slot'] }
+            held_cells.each { |c| out.add(c['fact']) if c['suspect'] == sid && ys.include?(c['slot']) }
+          elsif key_of(l) == 'not' && key_of(l['not']) == 'atLeast'
+            held_cells.each { |c| out.add(c['fact']) if c['suspect'] == sid && l['not']['atLeast']['of'].include?(c['clue']) }
           end
         end
       end
@@ -676,6 +732,7 @@ module BreakEscape
       k = key_of(rule)
       return [[{ has: rule['has'], neg: neg }]] if k == 'has'
       return [[{ marked: rule['markedAtLeast'], neg: neg }]] if k == 'markedAtLeast'
+      return [[{ at_least: rule['atLeast']['n'], of: rule['atLeast']['of'], neg: neg }]] if k == 'atLeast'
       return dnf(rule['not'], !neg) if k == 'not'
 
       conj = (k == 'all') != neg
@@ -701,7 +758,37 @@ module BreakEscape
       by_slot.each do |y, cs|
         return "needs #{cs.join(' and ')} in the exactlyOne slot '#{y}'" if per_slot[y] == 'exactlyOne' && cs.length > 1
       end
-      marked_problem(term, clues, per_suspect)
+      at_least_problem(term, deduction, per_slot, per_suspect) || marked_problem(term, clues, per_suspect)
+    end
+
+    # A positive atLeast literal needs a suspect with room for n of its clues: per slot, at most the suspect's cells there
+    # (topicClues.tiles when no cell is dealt yet; one in an exactlyOne slot) and at most the listed clues that exist.
+    def at_least_problem(term, deduction, per_slot, per_suspect)
+      clues = clues_of(deduction)
+      tc = deduction['topicClues']
+      tiles = tc.is_a?(Hash) && tc['tiles'].is_a?(Hash) ? tc['tiles'] : nil
+      term.each do |l|
+        next unless l[:at_least] && !l[:neg]
+
+        by_slot = Hash.new(0)
+        l[:of].each do |c|
+          count = clues[c].is_a?(Hash) ? clues[c]['count'] : nil
+          by_slot[clue_def(clues, c)['slot']] += 1 if count.is_a?(Numeric) && count >= 1
+        end
+        room_for = lambda do |cells_in|
+          by_slot.sum do |y, n|
+            cap = cells_in.call(y)
+            cap.nil? ? n : [cap, n].min
+          end
+        end
+        most = if per_suspect
+                 per_suspect.values.map { |cells| room_for.call(->(y) { cells[y] || 0 }) }.push(0).max
+        else
+                 room_for.call(->(y) { tiles ? tiles[y].to_i : (per_slot[y] == 'exactlyOne' ? 1 : nil) })
+        end
+        return "atLeast #{js_str(l[:at_least])} but no suspect has room for #{js_str(l[:at_least])} of them" if l[:at_least] > most
+      end
+      nil
     end
 
     def marked_problem(term, clues, per_suspect)

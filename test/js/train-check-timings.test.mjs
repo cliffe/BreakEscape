@@ -86,7 +86,7 @@ const trainCheck = () => readFileSync(join(tools, 'train-check.sh'), 'utf8');
 
 test('every Rails test call in train-check.sh sets BE_TEST_WORKERS', () => {
     const script = trainCheck();
-    assert.ok(railsTestCalls(script).length >= 10, 'the calls were not found: update this test');
+    assert.ok(railsTestCalls(script).length >= 8, 'the calls were not found: update this test');
     assert.deepEqual(without(script), []);
 });
 

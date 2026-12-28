@@ -56,6 +56,28 @@ export function stripOverlapPx(areaRect, stripRect) {
     return Math.max(0, Math.round(bottom - top));
 }
 
+/** The smallest thing worth a "More below": one line of the chat's smallest text, in px. */
+export const MORE_LINE_PX = 16;
+
+/**
+ * How much of what the caption box holds is under its bottom edge, in px. The scroll range also
+ * counts padding, which hides nothing, so this measures to the lowest thing drawn: a button, or an
+ * element with its own words or no children. With no layout to measure it is the scroll range.
+ */
+export function hiddenBelowPx(area) {
+    const range = area.scrollHeight - area.clientHeight - area.scrollTop;
+    if (!(range > 0) || typeof area.querySelectorAll !== 'function') return range;
+    let lowest = null;
+    for (const el of area.querySelectorAll('*')) {
+        const drawn = el.tagName === 'BUTTON' || !el.firstElementChild
+            || [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        if (!drawn) continue;
+        const r = el.getBoundingClientRect();
+        if (r.height > 0 && (lowest === null || r.bottom > lowest)) lowest = r.bottom;
+    }
+    return lowest === null ? range : Math.min(range, Math.round(lowest - area.getBoundingClientRect().bottom));
+}
+
 export function scrollCaptionOn(area, { coverPx = 0, reduced = false } = {}) {
     if (!area) return 0;
     const top = moreBelowStep({

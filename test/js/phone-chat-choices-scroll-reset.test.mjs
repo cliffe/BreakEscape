@@ -18,6 +18,7 @@ const noop = () => {};
 const portraitFor = () => ({}), npcDmFields = () => ({}), onAccentColour = noop;
 class TTSManager {} class MusicController {} class ChatInfluence {} class PhoneChatConversation {} class InkEngine {}
 const menuHasKinds = () => false, fillKindButton = () => {};
+const choicesNeedGate = () => false, gateContextFor = () => null, gateOf = () => null, applyGate = () => {}, showNudge = () => {};
 const hasHiddenChoicesBelow = (el) => el.scrollTop + el.clientHeight < el.scrollHeight - 2,
   numberedChoiceText = (t, i) => (i + 1) + '. ' + t, createBottomPin = () => ({ destroy: noop, pin: noop }),
   isPhoneCallMode = () => false, callLabelFor = noop, formatCallDuration = noop, callSubtitle = noop,
@@ -33,7 +34,7 @@ const UI = mod.PhoneChatUI || mod.default;
 function makeUi(callMode) {
     const children = [];
     const box = {
-        scrollTop: 123, clientHeight: 93, get scrollHeight() { return 216; },
+        dataset: {}, scrollTop: 123, clientHeight: 93, get scrollHeight() { return 216; },
         // Chromium keeps the old offset of an emptied scroller and restores it when content
         // comes back, so only a reset made after the append sticks (live run 2, 844x390)
         set innerHTML(v) { children.length = 0; box._restore = box.scrollTop; },

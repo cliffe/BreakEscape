@@ -1,0 +1,13 @@
+{
+  "key": "7824993a21f137e68526ecb417f7534b",
+  "npc": "kit",
+  "text": "I go through every cabin each morning and write it up. The captain files my reports in her key cabinet.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:16:19Z"
+}

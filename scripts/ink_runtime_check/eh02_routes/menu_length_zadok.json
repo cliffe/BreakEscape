@@ -1,0 +1,4 @@
+{ "globals": {}, "steps": [
+  {"note": "zadok: no menu longer than six, whatever the errand, fight and event order"},
+  {"explore": {"talk": "zadok", "events": [{"pq_last_bell": true}], "maxChoices": 6}}
+] }

@@ -1,0 +1,13 @@
+{
+  "key": "a005a6489c3cba8927d9cf0c2711e12c",
+  "npc": "dev",
+  "text": "Check away. I keep a log of where I am, if you need it.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:03:46Z"
+}

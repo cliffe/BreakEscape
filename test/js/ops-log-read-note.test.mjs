@@ -1,6 +1,6 @@
 // Personal quests slice 2 (R1 m8, m9, M1): the ops-log minigame's "rows were served" POST and the
 // helpdesk-client globals mirror. Run with: bin/test-js test/js/ops-log-read-note.test.mjs
-// Harness copy list: ops-log/ops-log-rows.js and ops-log/ops-log-minigame.js, base class and ApiClient stubbed.
+// Harness copy list: ops-log/ops-log-rows.js, ops-log/ops-log-minigame.js and systems/deduction-strings.js, base class and ApiClient stubbed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -20,11 +20,13 @@ globalThis.__api = {
 };
 const dir = mkdtempSync(join(tmpdir(), 'ops-log-read-note-'));
 writeFileSync(join(dir, 'ops-log-rows.js'), read('minigames/ops-log/ops-log-rows.js'));
+writeFileSync(join(dir, 'deduction-strings.js'), read('systems/deduction-strings.js'));
 writeFileSync(join(dir, 'base.mjs'), `export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } start() {} cleanup() {} }`);
 writeFileSync(join(dir, 'api.mjs'), `export const ApiClient = globalThis.__api;`);
 writeFileSync(join(dir, 'ops-log-minigame.js'), read('minigames/ops-log/ops-log-minigame.js')
     .split(`'../framework/base-minigame.js'`).join(`'./base.mjs'`)
-    .split(`'../../api-client.js'`).join(`'./api.mjs'`));
+    .split(`'../../api-client.js'`).join(`'./api.mjs'`)
+    .split(`'../../systems/deduction-strings.js'`).join(`'./deduction-strings.js'`));
 const { OpsLogMinigame } = await import(pathToFileURL(join(dir, 'ops-log-minigame.js')).href);
 
 const stub = (key = 'door_log||||', route = { foothold: 'jack_hall_port' }) => ({ _objectId: 'door_log', _cacheKey: key, _route: route });

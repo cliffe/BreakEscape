@@ -1,0 +1,13 @@
+{
+  "key": "f8e5f8d7b4bb40c3dcf8e6a86e91dd00",
+  "npc": "luis",
+  "text": "I fed you. I fed all of you. And this is what I get.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:12:34Z"
+}

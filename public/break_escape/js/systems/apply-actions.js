@@ -96,15 +96,27 @@ export function questLeaveHoldSize() { return questLeaveHold.size; }
 if (typeof window !== 'undefined') window.questLeaveHoldSize = questLeaveHoldSize;
 
 // open_rite triggers an action may name (PQ S7a). Anything missing or unknown means `tide`. `auto` picks the first that
-// holds from public globals, in the server's order (deduction_accusation.rb deduction_finale_trigger).
+// holds from public globals, in the server's order (deduction_accusation.rb deduction_finale_trigger). Twin of
+// deduction-strings.js RITE_AUTO_ORDER and riteTideFull (the casebook's call reads those); kept here so harnesses need
+// no extra file. test/fixtures/doom/rite_tide_cases.json runs the same cases through both twins and the server.
 const RITE_TRIGGERS = new Set(['tide', 'all_revealed', 'seal', 'last_bell', 'wrong_ko', 'auto']);
 const RITE_AUTO_ORDER = [['pq_all_revealed', 'all_revealed'], ['doom_threshold_rite', 'tide'], ['pq_seal', 'seal'], ['pq_last_bell', 'last_bell'], ['pq_wrong_ko_finale', 'wrong_ko']];
+const riteOn = (v) => v === true || v === 'true';
+/** The server's deduction_tide_full?: the threat at its max (`doomMax`, the public doom view's max) or the rite's mark crossed. */
+export function riteTideFull(globals, doomMax) {
+    const g = globals && typeof globals === 'object' ? globals : {};
+    if (riteOn(g.doom_threshold_rite)) return true;
+    const max = Number(doomMax);
+    const level = Number(g.doom_level);
+    return doomMax !== null && doomMax !== undefined && g.doom_level !== null && g.doom_level !== undefined && g.doom_level !== ''
+        && Number.isFinite(max) && Number.isFinite(level) && level >= max;
+}
 /** The trigger an open_rite action opens with, or null when `auto` finds nothing standing. */
-export function resolveRiteTrigger(raw, globals) {
+export function resolveRiteTrigger(raw, globals, doomMax) {
     const t = typeof raw === 'string' && RITE_TRIGGERS.has(raw) ? raw : 'tide';
     if (t !== 'auto') return t;
     const g = globals && typeof globals === 'object' ? globals : {};
-    const hit = RITE_AUTO_ORDER.find(([name]) => g[name] === true || g[name] === 'true');
+    const hit = RITE_AUTO_ORDER.find(([name, trigger]) => (trigger === 'tide' ? riteTideFull(g, doomMax) : riteOn(g[name])));
     return hit ? hit[1] : null;
 }
 // A lose_ally toast for a member whose reveal chat is still up waits here and shows when the hold is released
@@ -194,14 +206,19 @@ let warnedNoDeductionRuntime = false;
 export function resetDeductionRouteWarning() { warnedNoDeductionRuntime = false; }
 function claimDeductionRoute(options, route, type) {
     const rt = typeof window !== 'undefined' ? window.deductionRuntime : null;
+    // A tap waiting to read the claimed text (interactions.js readAfterClaim) is told how the claim ended
+    const settled = options?.onClaimSettled;
     if (!rt || typeof rt.claimRoute !== 'function') {
+        settled?.(null);
         if (!warnedNoDeductionRuntime) {
             warnedNoDeductionRuntime = true;
             console.warn(`[applyActions] ${type}: route ${route} needs the deduction runtime; not claimed`);
         }
         return;
     }
-    runtimeCall(() => rt.claimRoute(options, route), type);
+    if (!settled) { runtimeCall(() => rt.claimRoute(options, route), type); return; }
+    runtimeCall(() => new Promise(resolve => resolve(rt.claimRoute(options, route)))
+        .then(settled, e => { settled(null); throw e; }), type);
 }
 
 // A deduction runtime request: not waited for, and neither a throw nor a rejection stops the list
@@ -1171,7 +1188,7 @@ export function applyActions(actions, options = {}) {
             // action: { type: 'open_rite' } on the `rite` doom threshold of a quests case (DB22). The rite screen
             // reads its own data from the server; `trigger` 'tide' means no X (the tide stands).
             case 'open_rite': {
-                const riteTrigger = resolveRiteTrigger(action.trigger, window.gameState?.globalVariables);
+                const riteTrigger = resolveRiteTrigger(action.trigger, window.gameState?.globalVariables, window.gameScenario?.doom?.max);
                 if (riteTrigger) runtimeCall(() => window.deductionRuntime?.openRite?.({ trigger: riteTrigger, source, ...(action.ask !== undefined && { ask: action.ask }) }), 'open_rite');
                 break;
             }
@@ -1198,7 +1215,7 @@ export function applyActions(actions, options = {}) {
                         this.shown = true;
                         if (this.count > 0) {
                             const clues = this.count === 1 ? '1 clue' : `${this.count} clues`;
-                            window.gameAlert?.(place ? `Noted: ${clues} from ${place}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
+                            window.gameAlert?.(place ? `Noted: ${clues} from ${place.replace(/^The /, 'the ')}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
                         }
                         if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000, { hint: true });
                     },
@@ -1601,6 +1618,8 @@ export function showEndScreen(opts = {}) {
     if (body) overlay.appendChild(bodyEl);
     overlay.appendChild(btn);
     document.body.appendChild(overlay);
+    // A topic-clue case adds its list above the button (ui/case-outcome.js)
+    try { window.caseOutcome?.mount(overlay, btn)?.catch?.(() => {}); } catch (e) { /* the screen stands without it */ }
 }
 
 // Expose for objectives-manager.js (module boundary)

@@ -67,8 +67,22 @@ export function deltaText(cfg, net) {
   return `${sign}${Math.round((a * 100) / max)}%`;
 }
 
+function topicCase() {
+  const tc = globalThis.window?.gameScenario?.social?.deduction?.topicClues;
+  return !!tc && typeof tc === 'object';
+}
+
+/** A mark in the card and tooltip: "High water (100%)"; in a topic case, ahead of it, its line or the number alone. */
+export function markWords(cfg, m) {
+  const at = readout(cfg.display, m.at, Number(cfg.max) || 100);
+  if (!m.passed && topicCase()) return m.label || at;
+  return `${m.label} (${at})`;
+}
+
 /** A threshold's label as the bar shows it: "?" until near when hideLabelsUntilNear (a passed one is always shown). */
 export function markLabel(cfg, t, level, passed) {
+  // topic cases: a mark ahead is never named (it read as "now"): the mission's own line, or nothing
+  if (!passed && topicCase()) return cfg.strings?.markAhead?.[t.id] || '';
   if (!cfg.hideLabelsUntilNear || passed) return t.label || t.id;
   return level >= t.at - NEAR * cfg.max ? (t.label || t.id) : '?';
 }
@@ -88,6 +102,11 @@ export function markerModel(cfg, level, crossed) {
 /** The accessible text of the meter (health-ui.js:48-53 pattern), labels masked as on the bar. */
 export function meterText(cfg, level, strings, crossed) {
   const th = markerModel(cfg, level, crossed).map((m) => ({ id: m.id, at: m.at, label: m.label }));
+  if (topicCase()) {
+    const ahead = markerModel(cfg, level, crossed).find((m) => !m.passed && m.at > level);
+    const head = `${cfg.label}: ${readout(cfg.display, level, Number(cfg.max) || 100)}`;
+    return ahead?.label ? `${head}. ${ahead.label}` : head;
+  }
   return ariaValueText({ label: cfg.label, max: cfg.max, display: cfg.display, thresholds: th }, level, strings);
 }
 
@@ -275,7 +294,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   }
   function fillCard() {
     const marks = markerModel(cfg, snap.level, snap.crossed);
-    const rows = marks.map((m) => `<li>${esc(m.label)} (${esc(readout(cfg.display, m.at, max))})${m.passed ? ` <span class="doom-card-passed">${esc(S.cardPassed || SR_STRINGS.passed)}</span>` : ''}</li>`).join('');
+    const rows = marks.map((m) => `<li>${esc(markWords(cfg, m))}${m.passed ? ` <span class="doom-card-passed">${esc(S.cardPassed || SR_STRINGS.passed)}</span>` : ''}</li>`).join('');
     const recent = (snap.recent || []).slice(-3).reverse().map((e) => {
       const n = Number(e.amount) || 0;
       return `<li>${n >= 0 ? '+' : '−'}${esc(recentSize(n))}${e.reason ? ` ${esc(e.reason)}` : ''}</li>`;
@@ -347,13 +366,13 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     const m = markerModel(cfg, snap.level, snap.crossed).find((x) => !x.passed);
     if (!m) return;
     const g = channel.querySelector(`.doom-mark[data-id="${m.id}"] .doom-glyph`);
-    showTip(`${m.label} (${readout(cfg.display, m.at, max)})`, g);
+    showTip(markWords(cfg, m), g);
   }
   const onOver = (e) => {
     const g = e.target && e.target.closest ? e.target.closest('.doom-glyph') : null;
-    if (g && bar.contains(g)) showTip(`${g.dataset.label} (${readout(cfg.display, markerAt(g), max)})`, g);
+    const m = g && bar.contains(g) && markerModel(cfg, snap.level, snap.crossed).find((x) => x.id === g.parentNode.dataset.id);
+    if (m) showTip(markWords(cfg, m), g);
   };
-  const markerAt = (g) => { const t = (cfg.thresholds || []).find((x) => x.id === g.parentNode.dataset.id); return t ? t.at : 0; };
   const onOut = (e) => { if (e.target && e.target.closest && e.target.closest('.doom-glyph')) hideTip(); };
   bar.addEventListener('mouseover', onOver);
   bar.addEventListener('mouseout', onOut);

@@ -1,0 +1,13 @@
+{
+  "key": "b1d2e87ffff3effb8f36e211e2a20ce8",
+  "npc": "luis",
+  "text": "No more talk. They're still coming.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:10:20Z"
+}

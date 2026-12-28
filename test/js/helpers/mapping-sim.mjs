@@ -22,6 +22,35 @@ export function renderScenario(dir) {
     return { scenario: JSON.parse(r.stdout.trim().split('\n').pop()) };
 }
 
+/**
+ * A topicClues scenario rendered and dealt as the server deals it at game creation (lib/break_escape/topic_clues.rb with
+ * the seed): each dealt cell's intel fact gets its clue, text and label, as DeductionDeal#rewrite_dealt_cells! writes them.
+ * Returns { scenario, deal } or { error }. No database: the dealer is plain Ruby.
+ */
+export function dealtTopicScenario(dir, seed = 7) {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      require ${JSON.stringify(join(root, 'lib/break_escape/topic_clues.rb'))}
+      d, _ = render_erb_to_json(${JSON.stringify(join(root, 'scenarios', dir, 'scenario.json.erb'))}, {}, include_rendered: true)
+      deal = BreakEscape::TopicClues.deal(d, seed: ${Number(seed)})
+      texts = d.dig('social', 'deduction', 'topicClues', 'clues') || {}
+      clues = d.dig('social', 'deduction', 'clues') || {}
+      deal['tiles'].each do |s, by_topic|
+        by_topic.each do |t, list|
+          list.each_with_index do |c, i|
+            e = d.dig('social', 'intelFacts', BreakEscape::TopicClues.cell_id(s, t, i))
+            next unless e.is_a?(Hash) && e['deduction'].is_a?(Hash)
+            e['deduction']['clue'] = c
+            e['text'] = texts.dig(c, 'text')
+            e['label'] = clues.dig(c, 'label')
+          end
+        end
+      end
+      puts JSON.generate({ 'scenario' => d, 'deal' => deal })`;
+    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 1 << 28 });
+    if (r.status !== 0) return { error: r.stderr };
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
 export function npcsOf(scenario) {
     return Object.values(scenario.rooms || {}).flatMap((r) => r.npcs || []);
 }

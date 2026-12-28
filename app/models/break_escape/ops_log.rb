@@ -421,6 +421,9 @@ module BreakEscape
     # detail keys never leave. Seed rows (L2b) come first, with `at` for `elapsedMs`. Writes nothing.
     # A source with markOwnRows: true adds an eighth key, `own: true`, to a play row the player's own
     # sign-in wrote (the stored `me` mark); no other row and no other source ever carries it.
+    # A seed row with an authored `note` (plain text, cut to 40 characters) adds `note`; play rows never
+    # carry one. Only when some row has a note does the answer add `noteLabel` (the source's, default
+    # "Seen", cut to 20) for the note column, so a log without notes answers as it always did.
     def log_rows_for_client(source_id)
       entry = OpsLog.sources_for(scenario_data).find { |id, _source, _cap| id == source_id.to_s }
       return nil unless entry
@@ -431,12 +434,20 @@ module BreakEscape
       mark_own = source['markOwnRows'] == true
       # The authored seed rows come first (4.2), then the play rows. A seed row is built by its own
       # path and never reads `flagged`: it is authored, not stored, so no card holder rule applies.
-      rows = ops_log_seed_rows(source).map { |row| ops_log_client_seed_row(row) }
+      # A pick reader (RULES_V63_SPEC.md section 1) sends its picked row only: the other dealt rows go sealed, built
+      # from the person alone, so no time, door, words or note of theirs leaves the server.
+      picks = respond_to?(:topic_log_pick_rows) ? topic_log_pick_rows(source_id) : nil
+      rows = ops_log_seed_rows(source).map do |row|
+        pick = picks && picks[row['id']]
+        pick ? topic_log_pick_client_row(source_id, row, *pick) : ops_log_client_seed_row(row)
+      end
       rows += log_rows_for(source_id).map do |row|
         client = ops_log_client_row(source_id.to_s, row, hide_holder: !show_holder)
         mark_own && row['me'] == 1 ? client.merge(own: true) : client
       end
-      { rev: OpsLog.rows_rev(title, rows), title: title, rows: rows }
+      answer = { rev: OpsLog.rows_rev(title, rows), title: title, rows: rows }
+      answer[:noteLabel] = ops_log_note_label(source) if rows.any? { |row| row.key?(:note) }
+      answer
     end
 
     # A source's authored seed rows (4.2): the first 100 hashes of `seedRows` with an id and an event
@@ -500,7 +511,8 @@ module BreakEscape
     end
 
     # A seed row for the browser: the same seven keys as a play row, with `at` (the authored stamp, in
-    # the game clock's form) where a play row has `elapsedMs`. Its `id` is the authored one (`s1`).
+    # the game clock's form) where a play row has `elapsedMs`, and `note` when one is authored (an
+    # eighth key, text only). Its `id` is the authored one (`s1`).
     def ops_log_client_seed_row(row)
       definition = OpsLog.events[row['event'].to_s]
       {
@@ -511,7 +523,16 @@ module BreakEscape
         where: ops_log_client_where(row['where']),
         result: row['result'].upcase,
         detail: ops_log_client_detail(definition, row['detail'], row['where'])
-      }
+      }.tap do |client|
+        note = row['note']
+        client[:note] = note[0, 40] if note.is_a?(String) && !note.strip.empty?
+      end
+    end
+
+    # The note column's heading: the source's noteLabel (cut to 20 characters), else "Seen".
+    def ops_log_note_label(source)
+      label = source['noteLabel']
+      label.is_a?(String) && !label.strip.empty? ? label[0, 20] : 'Seen'
     end
 
     # An NPC id shows the NPC's name; any other text is a username, in the normalised form a typed

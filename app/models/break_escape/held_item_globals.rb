@@ -45,6 +45,7 @@ module BreakEscape
     # Bring the flags in step with the inventory. Writes only a changed value, so nothing is
     # reported to the client when nothing changed. Does not save: the caller does.
     def sync_held_item_globals!
+      sync_relic_ready_globals! # relic quests: pq_<s>_ready follows the same inventory changes
       return if !has_attribute?(:scenario_data) && record_global_memo(HELD_MEMO_KEY).empty?
 
       rules = held_item_global_rules

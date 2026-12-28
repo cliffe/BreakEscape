@@ -1,0 +1,13 @@
+{
+  "key": "d7a217f0fc67b70d8f140eb290fd3ab8",
+  "npc": "luis",
+  "text": "Count the tins if you like. They're all there.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:11:23Z"
+}

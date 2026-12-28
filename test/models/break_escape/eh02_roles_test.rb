@@ -1,0 +1,321 @@
+require 'test_helper'
+
+module BreakEscape
+  # Innsmouth kits (KITS_PLAN_V3 section 6, items 1-6): the four roles and their kits, the shot block and the one
+  # revolver, the finds, the locks only the master key opens, the keylogger spot, and the hold on fights around the
+  # opening call. Drives the real eh02_low_season scenario. Prints ids only, never a code.
+  class Eh02RolesTest < ActiveSupport::TestCase
+    DIR = File.expand_path('../../../scenarios/eh02_low_season', __dir__)
+    SCENARIO_PATH = File.join(DIR, 'scenario.json.erb')
+    SUSPECTS = %w[v_samira v_rhys v_grace v_colin v_lorna].freeze
+    GUEST_ROOMS = %w[room_15 room_16 room_17 room_18].freeze
+    ROLES = {
+      'examiner' => ['Forensic examiner', %w[lockpick fingerprint_kit]],
+      'technician' => ['Technician', %w[keylogger keylogger]],
+      'con_artist' => ['Con artist', %w[rfid_cloner]],
+      'private_eye' => ['Private eye', %w[revolver fingerprint_kit]]
+    }.freeze
+
+    def data
+      @data ||= JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+    end
+
+    def new_game
+      Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                   scenario_data: JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH))))
+    end
+
+    def ink(name)
+      File.read(File.join(DIR, 'ink', "#{name}.ink"))
+    end
+
+    # A failure names the pattern only; it never dumps the ink.
+    def assert_ink(pattern, src)
+      assert src.to_s.match?(pattern), "ink does not match #{pattern.source}"
+    end
+
+    def npcs
+      data['rooms'].values.flat_map { |room| room['npcs'] || [] }
+    end
+
+    def npc(id)
+      npcs.find { |n| n['id'] == id }
+    end
+
+    # Every object in the rooms, with container contents and NPC-held items, tagged with where it sits.
+    def placed
+      out = []
+      walk = lambda do |item, where|
+        out << [item, where]
+        (item['contents'] || []).each { |c| walk.call(c, item['id']) }
+      end
+      data['rooms'].each_value { |room| (room['objects'] || []).each { |o| walk.call(o, nil) } }
+      npcs.each { |n| (n['itemsHeld'] || []).each { |i| out << [i, n['id']] } }
+      out
+    end
+
+    def object(id)
+      placed.map(&:first).find { |o| o['id'] == id }
+    end
+
+    def handler_maps
+      npc('v_handler')['eventMappings']
+    end
+
+    def trigger(id)
+      data['triggers'].find { |t| t['id'] == id }
+    end
+
+    test 'four roles with the lodge ids and names, each kit its own items and its role global' do
+      roles = data['playerRoles']
+      assert_equal ROLES.keys, roles.map { |r| r['id'] }
+      roles.each do |role|
+        name, kit = ROLES.fetch(role['id'])
+        assert_equal name, role['name']
+        assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
+        expected = { "v_role_#{role['id']}" => true }
+        expected['v_has_copier'] = true if role['id'] == 'con_artist'
+        assert_equal expected, role['startGlobals'], role['id']
+        expected.each_key { |g| assert data['globalVariables'].key?(g), g }
+      end
+    end
+
+    test 'choosing a role adds exactly its kit to the shared items' do
+      shared = new_game.reload.player_state['inventory'].size
+      ROLES.each do |role, (_name, kit)|
+        game = new_game
+        assert_equal :ok, game.choose_player_role!(role)[:status], role
+        items = game.reload.player_state['inventory']
+        assert_equal shared + kit.size, items.size, role
+        assert_equal kit.sort, items.last(kit.size).map { |i| i['type'] }.sort, role
+        assert_equal true, game.player_state.dig('globalVariables', "v_role_#{role}"), role
+      end
+    end
+
+    test 'six rounds, and the one revolver in the world is in lost property' do
+      shot = data.dig('social', 'deduction', 'shot')
+      assert_equal 6, shot['rounds']
+      assert_not shot.key?('accuses')
+      assert_equal 6, data['globalVariables'][shot['roundsGlobal']]
+      assert_equal false, data['globalVariables'][shot['warnGlobal']]
+      guns = placed.select { |item, _| item['type'] == 'revolver' }
+      assert_equal [%w[v_found_revolver lost_property]], guns.map { |item, where| [item['id'], where] }
+    end
+
+    test 'each tool a role brings can also be found, and no suspect holds one' do
+      finds = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
+      assert_equal %w[lockpick hk_trolley], finds['hk_lockpick']
+      assert_equal %w[fingerprint_kit lost_property], finds['v_found_prints']
+      assert_equal %w[keylogger desk_drawer], finds['v_found_logger']
+      tools = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner]
+      SUSPECTS.each do |id|
+        held = (npc(id)['itemsHeld'] || []).map { |i| i['type'] }
+        assert_empty held & tools, id
+      end
+    end
+
+    test 'the guest rooms take only the master key and stay out of the required locks' do
+      required = data.dig('social', 'deduction', 'roleSets', 'requiredLocks')
+      GUEST_ROOMS.each do |id|
+        room = data['rooms'][id]
+        assert_equal false, room['pickable'], id
+        assert_equal 'master_key', room['requires'], id
+        assert_not required.key?(id), id
+      end
+      assert_equal %w[lockpick master_key], required['staff_room']
+      assert_not data['rooms']['staff_room'].key?('pickable')
+      assert_equal %w[lockpick tackle_key], required['tackle_box']
+      assert_equal %w[lockpick hatch_key], required['kitchen_hatch']
+      assert_equal true, object('rhys_phone')['dustable']
+    end
+
+    test 'the housekeeper holds the master key and can never be knocked out' do
+      hk = npc('v_housekeeper')
+      assert_equal true, hk['nonCombatant']
+      assert_nil hk.dig('behavior', 'hostile')
+      key = hk['itemsHeld'].find { |i| i['id'] == 'master_key' }
+      assert_equal 'master_key', key['opens_lock']
+      # Compared without printing: pins are a secret.
+      assert(GUEST_ROOMS.all? { |id| data['rooms'][id]['keyPins'] == key['keyPins'] }, 'master key pins differ from a guest door')
+      assert(data['rooms']['staff_room']['keyPins'] == key['keyPins'], 'master key pins differ from the staff room')
+    end
+
+    test 'the master key can be had when Lorna is out before the player ever talks to her' do
+      lorna = ink('v_lorna')
+      hk = ink('v_housekeeper')
+      # Lorna's start knot skips the bolt line once she is beaten, wronged or revealed.
+      gone = ->(src, fn) { src[/=== function #{fn}\(\) ===\n~ return ([^\n]+)/, 1].split(' or ').sort }
+      assert_equal gone.call(lorna, 'lorna_done'), gone.call(hk, 'lorna_gone')
+      assert_ink(/^\{ lorna_met or lorna_done\(\): -> hub \}/, lorna)
+      # The housekeeper reads the same globals, which are synced, so her choice shows on any order of play.
+      gone.call(hk, 'lorna_gone').each do |g|
+        assert_ink(/^VAR #{g} = false/, hk)
+        assert data['globalVariables'].key?(g), g
+      end
+      assert data['globalVariables'].key?('v_lorna_bolt_told')
+      key_ask = hk[/=== key_ask ===\n(.*?)\n=== /m, 1]
+      assert_ink(/^\+ \{not v_lorna_bolt_told and lorna_gone\(\)\} \[[^\]]+\]\n\s+-> key_lend/, key_ask)
+      assert_ink(/^\+ \{v_lorna_bolt_told\} \[[^\]]+\]\n\s+-> key_lend/, key_ask)
+      assert_ink(/^\+ \{v_role_con_artist and not v_lorna_bolt_told and not lorna_gone\(\)\}/, key_ask)
+      assert_ink(/=== key_lend ===\n[^\n]+\n-> key_give/, hk)
+      assert_ink(/=== key_give ===\n(?:[^=\n][^\n]*\n)*#give_item:key:master_key/, hk)
+      # The key ask itself is never gated: every player can reach key_ask from the hub.
+      assert_ink(/^\+ \{not hk_key_lent\} \[[^\]]+\] -> key_ask/, hk)
+    end
+
+    test 'the keylogger spot plants on the lead beside the guest PC, and the capture shows once Samira signs in' do
+      spot = object('samira_mail_bug')
+      assert_equal 'keylogger', spot['requiresItem']
+      assert_equal true, spot['consumesItem']
+      assert_includes spot['requiresItemCondition'], 'v_samira_mail_bugged'
+      sets = spot['triggerOnInteract'].select { |a| a['type'] == 'set_global' }
+      assert_equal [%w[v_samira_mail_bugged true]], sets.map { |a| [a['key'], a['value'].to_s] }
+      assert_equal 'login', object('samira_mail')['lockType']
+      assert_nil object('samira_mail_bug')['lockType']
+      assert_equal 'v_samira_mail_captured', object('samira_mail_capture')['revealOnGlobal']
+      samira = ink('v_samira')
+      assert_ink(/\{v_samira_mail_bugged and not v_samira_mail_captured[^}]*\} \[[^\]]+\]\n\s+-> check_mail/, samira)
+      assert_ink(/=== check_mail ===\n~ v_samira_mail_captured = true/, samira)
+      placed.each do |item, _|
+        next unless item['requiresItem'].to_s == 'keylogger' || Array(item['requiresItem']).include?('keylogger')
+
+        assert_not_equal 'login', item['lockType'], item['id']
+      end
+      placed.each do |item, _|
+        assert_not_includes item['requiresItemCondition'].to_s, '_owner_away', item['id']
+      end
+    end
+
+    test 'every suspect is held calm until the opening is heard, and again from the last bell' do
+      SUSPECTS.each do |id|
+        assert_equal 'v_fight_hold', npc(id).dig('behavior', 'hostile', 'wakeHoldGlobal'), id
+      end
+      assert_equal true, data['globalVariables']['v_fight_hold']
+      close = trigger('t_v_hold_on_close')
+      assert_equal 'conversation_closed:v_handler_here', close['on']
+      assert_equal false, close['once']
+      assert_includes close['condition'], 'v_call_answered'
+      assert_equal [{ 'type' => 'set_global', 'key' => 'v_fight_hold', 'value' => false }], close['actions']
+      assert_empty handler_maps.select { |m| m['eventPattern'] == 'game_loaded' }
+      loads = npc('v_handler_here')['eventMappings'].select { |m| m['eventPattern'] == 'game_loaded' }
+      assert_equal 2, loads.size
+      assert_equal [%w[v_call_answered], %w[v_briefing_done]], loads.map { |m| m['condition'].scan(/v_call_answered|v_briefing_done/) }
+      loads.each do |m|
+        assert_not m['onceOnly']
+        assert_equal({ 'v_fight_hold' => false }, m['setGlobal'])
+      end
+      assert_empty data['triggers'].select { |t| t['on'] == 'game_loaded' }
+      bell = trigger('t_pq_last_bell')
+      assert_equal({ 'type' => 'set_global', 'key' => 'v_fight_hold', 'value' => true }, bell['actions'].first)
+      assert_ink(/=== opening ===\n(?:\s*\/\/[^\n]*\n)*~ v_call_answered = true/, ink('v_handler_here'))
+      assert_not ink('v_handler').include?('=== opening_call ===')
+    end
+
+    test 'the opening is a hidden in-person Handler that opens by itself once and is never a suspect' do
+      here = npc('v_handler_here')
+      phone = npc('v_handler')
+      assert_equal 'person', here['npcType']
+      assert_equal true, here.dig('behavior', 'initiallyHidden')
+      assert_equal true, here['nonCombatant']
+      assert_equal phone['displayName'], here['displayName']
+      assert_equal phone['voice'], here['voice']
+      assert_equal phone['avatar'], here['avatar']
+      timed = here['timedConversation']
+      assert_equal 'game_loaded', timed['waitForEvent']
+      assert_equal 'opening', timed['targetKnot']
+      assert_equal 'v_briefing_done', timed['skipIfGlobal']
+      assert_nil timed['setGlobalOnStart']
+      # A reload part-way resumes past the Background tags, so the picture behind the chat comes from here.
+      assert_equal 'assets/backgrounds/rooms/eh_lodge_foyer.png', timed['background']
+      assert BreakEscape::Engine.root.join('public/break_escape', timed['background']).file?
+      assert_nil phone['timedConversation']
+      assert_not_includes SUSPECTS, here['id']
+      src = ink('v_handler_here')
+      # The last spoken line carries no tag; a tag-only line after it sets the "seen" global, then exits.
+      assert_ink(/\nHandler: [^\n#]*\n# set_global:v_briefing_done:true # exit_conversation\n-> DONE\n/, src)
+      assert_not src.include?('trigger_minigame'), 'a casebook tag reopens the chat when the board closes'
+      assert_not src.include?('~ v_briefing_done'), 'the seen global is set only once the last line is reached'
+      assert_not src.include?('journal')
+      assert_equal 'conversation_closed:v_handler_here', trigger('t_v_nar_lobby')['on']
+    end
+
+    test 'the opening ends on the casebook with its key showing, and nothing else opens on that close' do
+      assert_equal 'on_resume', data['show_scenario_brief']
+      assert_equal false, data['globalVariables']['v_briefing_done']
+      assert_equal false, data['globalVariables']['v_key_shown']
+      on_close = 'conversation_closed:v_handler_here'
+      board = npc('v_handler_here')['eventMappings'].find { |m| m['eventPattern'] == on_close }
+      assert board, 'the opening contact maps its own close'
+      assert_equal true, board['onceOnly']
+      assert_equal 'globalVars.v_briefing_done === true && !globalVars.v_key_shown', board['condition']
+      assert_equal({ 'v_key_shown' => true }, board['setGlobal'])
+      assert_equal({ 'type' => 'case-file', 'minigameData' => { 'mode' => 'deduction', 'openKey' => true } },
+                   board['openMinigame'])
+      opens = %w[conversationMode ring openMinigame targetKnot endingCheck sendTimedMessage bark actions]
+      openers = npcs.flat_map { |n| (n['eventMappings'] || []).map { |m| [n['id'], m] } }
+                    .select { |_id, m| m['eventPattern'] == on_close && opens.any? { |k| m.key?(k) } }
+      assert_equal [['v_handler_here', board]], openers, 'only the casebook mapping may open anything on the close'
+      data['triggers'].select { |t| t['on'] == on_close }.each do |t|
+        assert_equal %w[set_global], t['actions'].map { |a| a['type'] }.uniq, t['id']
+      end
+    end
+
+    test 'the PIN pads a hint points at say where to look, never the code' do
+      %w[rhys_phone key_safe].each do |id|
+        hint = object(id)['lockedHint']
+        assert hint.is_a?(String) && !hint.empty?, id
+        assert_no_match(/\d/, hint, id)
+      end
+    end
+
+    test 'going below is its own task, unlocked by going to bed, and out of the score' do
+      tasks = data['objectives'].flat_map { |aim| aim['tasks'] }.to_h { |t| [t['taskId'], t] }
+      assert_equal 'v_go_below', tasks.dig('v_go_to_bed', 'onComplete', 'unlockTask')
+      assert_equal 'locked', tasks.dig('v_go_below', 'status')
+      assert_equal false, tasks.dig('v_go_below', 'scored')
+      completes = ->(id) { trigger(id)['actions'].select { |a| a['type'] == 'complete_task' }.map { |a| a['taskId'] } }
+      assert_equal %w[v_go_to_bed], completes.call('t_pq_last_bell')
+      %w[t_v_bed_done t_v_promenade].each { |id| assert_includes completes.call(id), 'v_go_below', id }
+    end
+
+    test 'the guest doors refuse a pick in their own words, and each found tool is one per player' do
+      GUEST_ROOMS.each do |id|
+        assert_match(/every room/, data['rooms'][id]['wardedMessage'].to_s, id)
+      end
+      %w[v_found_prints v_found_revolver hk_lockpick].each { |id| assert_equal true, object(id)['onePerType'], id }
+    end
+
+    test 'the revolver warning comes early: on picking one up, or after the Private Eye opening' do
+      pickup = handler_maps.find { |m| m['eventPattern'] == 'item_picked_up:revolver' }
+      assert_includes pickup['condition'], 'v_found_revolver'
+      assert_equal({ 'v_gun_warned' => true }, pickup['setGlobal'])
+      call = trigger('t_v_pe_gun_warn')
+      assert_equal 'conversation_closed:v_handler_here', call['on']
+      assert_includes call['condition'], 'v_role_private_eye'
+      assert_includes call['condition'], 'v_call_answered'
+      assert_equal [{ 'type' => 'set_global', 'key' => 'v_gun_warned', 'value' => true }], call['actions']
+    end
+
+    test 'a shot at any suspect gets a reaction: a bark from another guest, or the handler for Lorna' do
+      shot_at = npcs.flat_map { |n| (n['eventMappings'] || []).map { |m| m['eventPattern'] } }
+                    .grep(/\Anpc_shot:/).map { |p| p.delete_prefix('npc_shot:') }
+      assert_equal SUSPECTS.sort, shot_at.sort
+    end
+
+    test 'a guest already knocked out says nothing when another is shot' do
+      barks = SUSPECTS.flat_map do |id|
+        (npc(id)['eventMappings'] || []).select { |m| m['eventPattern'].start_with?('npc_shot:') }.map { |m| [id, m] }
+      end
+      assert_equal 4, barks.size
+      barks.each do |id, m|
+        flag = "v_down_#{id.delete_prefix('v_')}"
+        assert_equal false, data['globalVariables'][flag], flag
+        assert_equal "globalVars.#{flag} !== true", m['condition'], id
+        row = handler_maps.find { |h| h['eventPattern'] == "npc_ko:#{id}" }
+        assert_equal true, row['onceOnly'], id
+        assert_equal({ flag => true }, row['setGlobal'], id)
+      end
+      assert_equal barks.map { |id, _| "npc_ko:#{id}" }.sort, handler_maps.last(4).map { |m| m['eventPattern'] }.sort
+    end
+  end
+end

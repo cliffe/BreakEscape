@@ -1,0 +1,13 @@
+{
+  "key": "2ce48b012a9926f74599fa555bfe2f3b",
+  "npc": "captain",
+  "text": "You're the one the handler sent. Good. I can't ask my own crew, so it's down to you.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:06:47Z"
+}

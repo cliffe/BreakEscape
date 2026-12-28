@@ -66,3 +66,28 @@ test('a speaker with no portrait at all is asked for once and then drawn from th
     assert.equal(requests.filter(r => r.endsWith('none_talk.png')).length, 1);
     assert.equal(requests.filter(r => r.endsWith('none_headshot.png')).length, 1);
 });
+
+test('a portrait that finishes loading after the speaker has changed is ignored', async () => {
+    const Original = globalThis.Image;
+    const loads = [];
+    globalThis.Image = class { set src(v) { this.url = v; loads.push(this); } };
+    try {
+        const p = new Portraits({}, { id: 'player', spriteTalk: 'assets/characters/me_talk.png' }, {}, null);
+        p.ctx = {}; p.canvas = { width: 400, height: 400 };
+        p.render = () => {}; p._setupVisemeSheet = () => {};
+        p.setupSpriteInfo();
+        p.renderSpriteTalkImage();
+        p.npc = { id: 'ash', spriteTalk: 'assets/characters/ash_talk.png' };
+        p.setupSpriteInfo();
+        p.renderSpriteTalkImage();
+        const [mine, ashs] = loads;
+        ashs.onload();
+        mine.onload();
+        assert.equal(p.spriteTalkImage, ashs, "Ash's name keeps Ash's face");
+        mine.onerror();
+        assert.equal(p.talkImageSrc, 'assets/characters/ash_talk.png', "a late failure does not move Ash to a fallback");
+        assert.equal(loads.length, 2);
+    } finally {
+        globalThis.Image = Original;
+    }
+});

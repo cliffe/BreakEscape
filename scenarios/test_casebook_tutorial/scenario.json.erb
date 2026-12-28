@@ -1,0 +1,459 @@
+{
+  "scenario_brief": "Nothing is at stake in this test. A short opening chat ends by opening the casebook with its key showing. The casebook tutorial then has you open your laptop, look up Jude Marlow in OSINT and see the clue on their row. Refer: Was in the back corridor and had the store-room key. Anyone you don't name is cleared.",
+  "show_scenario_brief": "on_resume",
+  "endGoal": "Nothing to solve. A test of the casebook tutorial steps.",
+  "startRoom": "desk_office",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Charon",
+      "style": "Plain, brisk.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "case-file",
+      "id": "ctk_casebook",
+      "name": "Casebook",
+      "sprite": "casebook",
+      "takeable": true,
+      "minigameData": {
+        "mode": "deduction"
+      },
+      "observations": "Your casebook. The key for the case is at the top."
+    },
+    {
+      "type": "laptop",
+      "id": "ctk_laptop",
+      "name": "Laptop",
+      "sprite": "laptop1",
+      "laptopDesktop": true,
+      "takeable": true,
+      "observations": "Your own laptop.",
+      "contents": [
+        {
+          "id": "ctk_osint",
+          "type": "notes",
+          "name": "OSINT",
+          "laptopApp": {
+            "kind": "osint-browser"
+          },
+          "minigameData": {
+            "siteIds": [
+              "ctk_stores"
+            ],
+            "start": "~tools"
+          }
+        }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "ctk_opening_done": false,
+    "ctk_key_shown": false,
+    "deduction_closed": false,
+    "se_intel_ctk_marlow_where": false,
+    "se_intel_ctk_sethi_where": false,
+    "se_intel_ctk_marlow_has": false,
+    "se_intel_ctk_sethi_has": false,
+    "deduction_verdict_ctk_marlow": "",
+    "deduction_outcome_ctk_marlow": "",
+    "deduction_decidable_ctk_marlow": false,
+    "deduction_verdict_ctk_sethi": "",
+    "deduction_outcome_ctk_sethi": "",
+    "deduction_decidable_ctk_sethi": false,
+    "se_osint_state": {}
+  },
+  "rooms": {
+    "desk_office": {
+      "type": "room_office",
+      "door_sign": "Desk office",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes",
+          "id": "ctk_rota",
+          "name": "Corridor rota",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "takeable": false,
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "ctk_sethi_where"
+              ]
+            },
+            {
+              "type": "hint",
+              "display": "panel",
+              "message": "Corridor rota. Front desk, hall, all evening: Ravi Sethi."
+            }
+          ],
+          "observations": "The corridor rota for last night."
+        },
+        {
+          "type": "notes",
+          "id": "ctk_key_log",
+          "name": "Key log",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "takeable": false,
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "ctk_marlow_has",
+                "ctk_sethi_has"
+              ]
+            },
+            {
+              "type": "hint",
+              "display": "panel",
+              "message": "Key log. Store-room key: signed out by Ravi Sethi. Jude Marlow: work phone only, nothing signed out."
+            }
+          ],
+          "observations": "The key log for last night."
+        },
+        {
+          "type": "case-file",
+          "id": "ctk_desk_file",
+          "name": "Case file",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "takeable": false,
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          },
+          "observations": "The case file. You can send the final call from here."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "ctk_host",
+          "displayName": "Ines Calder",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "abena_asante",
+          "storyPath": "scenarios/test_casebook_tutorial/ink/ctk_host.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff",
+          "timedConversation": {
+            "delay": 0,
+            "targetKnot": "start",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "ctk_opening_done"
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "conversation_closed:ctk_host",
+              "onceOnly": true,
+              "condition": "globalVars.ctk_opening_done === true && !globalVars.ctk_key_shown",
+              "setGlobal": {
+                "ctk_key_shown": true
+              },
+              "openMinigame": {
+                "type": "case-file",
+                "minigameData": {
+                  "mode": "deduction",
+                  "openKey": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "ctk_marlow",
+          "displayName": "Jude Marlow",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 7
+          },
+          "spriteSheet": "chidi_okeke",
+          "storyPath": "scenarios/test_casebook_tutorial/ink/ctk_staff.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff"
+        },
+        {
+          "id": "ctk_sethi",
+          "displayName": "Ravi Sethi",
+          "npcType": "person",
+          "position": {
+            "x": 9,
+            "y": 6
+          },
+          "spriteSheet": "beatrix_lund",
+          "storyPath": "scenarios/test_casebook_tutorial/ink/ctk_staff.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true
+          },
+          "role": "staff"
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "ctk_host",
+        "name": "Ines Calder",
+        "role": "Desk manager"
+      },
+      {
+        "id": "ctk_marlow",
+        "name": "Jude Marlow",
+        "role": "Porter"
+      },
+      {
+        "id": "ctk_sethi",
+        "name": "Ravi Sethi",
+        "role": "Clerk"
+      }
+    ],
+    "intelFacts": {
+      "ctk_marlow_where": {
+        "text": "Jude Marlow walked the back corridor at seven.",
+        "label": "Marlow: Back corridor",
+        "subject": "ctk_marlow",
+        "deduction": {
+          "suspect": "ctk_marlow",
+          "clue": "clue_corridor",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "ctk_marlow_post",
+              "place": "the staff group post"
+            }
+          ]
+        },
+        "source": "ctk_marlow_post"
+      },
+      "ctk_sethi_where": {
+        "text": "Ravi Sethi was on the front desk in the hall all evening.",
+        "label": "Sethi: Front hall",
+        "subject": "ctk_sethi",
+        "deduction": {
+          "suspect": "ctk_sethi",
+          "clue": "clue_hall",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ctk_rota",
+              "place": "the corridor rota"
+            }
+          ]
+        }
+      },
+      "ctk_marlow_has": {
+        "text": "Jude Marlow had only his work phone on him.",
+        "label": "Marlow: Work phone",
+        "subject": "ctk_marlow",
+        "deduction": {
+          "suspect": "ctk_marlow",
+          "clue": "clue_phone",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ctk_key_log",
+              "place": "the key log"
+            }
+          ]
+        }
+      },
+      "ctk_sethi_has": {
+        "text": "Ravi Sethi signed out the store-room key last night.",
+        "label": "Sethi: Store-room key",
+        "subject": "ctk_sethi",
+        "deduction": {
+          "suspect": "ctk_sethi",
+          "clue": "clue_key",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ctk_key_log",
+              "place": "the key log"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "The store room",
+      "verdictNoun": {
+        "guilty": "Refer",
+        "clear": "No action"
+      },
+      "suspects": [
+        "ctk_marlow",
+        "ctk_sethi"
+      ],
+      "boardView": "icons",
+      "slots": [
+        {
+          "id": "where",
+          "label": "Where they were",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-where",
+          "short": "Where"
+        },
+        {
+          "id": "has",
+          "label": "What they had",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-has",
+          "short": "Has"
+        }
+      ],
+      "clues": {
+        "clue_corridor": {
+          "slot": "where",
+          "label": "Back corridor",
+          "count": 1,
+          "icon": "corridor"
+        },
+        "clue_hall": {
+          "slot": "where",
+          "label": "Front hall",
+          "count": 1,
+          "icon": "hall"
+        },
+        "clue_key": {
+          "slot": "has",
+          "label": "Store-room key",
+          "count": 1,
+          "icon": "key"
+        },
+        "clue_phone": {
+          "slot": "has",
+          "label": "Work phone",
+          "count": 1,
+          "icon": "phone"
+        }
+      },
+      "profiles": [
+        {
+          "id": "refer",
+          "label": "Refer",
+          "text": "Was in the back corridor and had the store-room key.",
+          "rule": {
+            "all": [
+              {
+                "has": "clue_corridor"
+              },
+              {
+                "has": "clue_key"
+              }
+            ]
+          }
+        }
+      ],
+      "_why": "Test case: one room, so both suspects are decided early on purpose; the board only needs a key to show.",
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "closeRoute": "Send the final call from the case file on the desk.",
+      "solution": {
+        "ctk_marlow": null,
+        "ctk_sethi": null
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Nothing is at stake in this test.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": []
+      },
+      "allowEarly": [
+        "ctk_marlow",
+        "ctk_sethi"
+      ]
+    },
+    "osint": {
+      "sites": [
+        {
+          "id": "ctk_stores",
+          "name": "Harbour Stores",
+          "url": "harbour-stores.example",
+          "type": "company-site",
+          "pages": [
+            {
+              "id": "team",
+              "title": "Our Team",
+              "blocks": [
+                {
+                  "id": "ctk_team_marlow",
+                  "kind": "staff",
+                  "person": "ctk_marlow",
+                  "name": "Jude Marlow",
+                  "role": "Porter"
+                },
+                {
+                  "id": "ctk_team_sethi",
+                  "kind": "staff",
+                  "person": "ctk_sethi",
+                  "name": "Ravi Sethi",
+                  "role": "Clerk"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "id": "ctk_lookup_marlow",
+          "label": "Look up Jude Marlow",
+          "results": [
+            {
+              "id": "ctk_marlow_post",
+              "kind": "post",
+              "text": "Jude Marlow, seven o'clock: \"Back corridor again. Someone's left the lights on.\"",
+              "fact": "ctk_marlow_where"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "disableAttacks": true,
+  "tutorial": {
+    "casebook": {
+      "clueFacts": [
+        "ctk_marlow_where"
+      ]
+    }
+  }
+}

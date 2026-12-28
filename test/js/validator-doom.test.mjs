@@ -1,4 +1,4 @@
-// scripts/validate_social/doom.rb: the doom bar lints DB1 to DB21 (DOOM_BAR_DESIGN.md section 6). Each rule has a
+// scripts/validate_social/doom.rb: the doom bar lints DB1 to DB23 (DOOM_BAR_DESIGN.md section 6). Each rule has a
 // good scenario (the clean fixture below raises nothing) and one change that trips it. ValidateSocial.check runs
 // in-process in one Ruby process per call.
 // Run with: bin/test-js test/js/validator-doom.test.mjs
@@ -457,6 +457,16 @@ test('m5 DB18: a source in a deduction list and in an ink tag is an error', { sk
   assert.ok(errs(issues, 18).length >= 1, JSON.stringify(issues));
 });
 
+test('DB18: a topic-clue cost or early-catch source in an ink tag or client action is an error', { skip }, () => {
+  for (const key of ['askCost', 'breakInCost', 'earlyCatch']) {
+    const j = withNpc(clone(), 'story'); // the fixture ink carries #doom_add:bell_rung
+    j.rooms.hall.objects = [];
+    j.social = { deduction: { suspects: ['a'], topicClues: { [key]: { doomSource: 'bell_rung' } } } };
+    const found = errs(lint(j), 18);
+    assert.ok(found.some((s) => s.includes("'bell_rung'") && s.includes('two sources')), `${key}: ${JSON.stringify(found)}`);
+  }
+});
+
 test('m5 DB8: ink that assigns doom_level, importGlobals and a deduction doom_add check', { skip }, () => {
   const j = withNpc(clone(), 'story_assign');
   const issues = lint(j);
@@ -797,4 +807,67 @@ test('DB22 refuses a rite threshold with open_rite that is below the doom max (t
 });
 test('a scenario with no open_rite raises no DB22', { skip }, () => {
   assert.deepEqual(only(lint(good), 22), []);
+});
+
+test('DB1: doom.riteStrings takes the six keys as strings within their limits, and nothing else', { skip }, () => {
+  const own = { title: 'THE STORM', tide: 'Storm <readout>', why: 'Why it broke', noCauses: 'It came anyway.', go: 'PUT TO SEA', below: 'They are still out there.', _note: 1 };
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([own, ['x'], { sentence: 'No' }, { title: 5 }, { why: ' ' }, { go: 'x'.repeat(25) }, { go: 'x'.repeat(24) }].map(withStrings));
+  const counts = results.map((r) => errs(r, 1).length);
+  assert.deepEqual(counts, [0, 1, 1, 1, 1, 1, 0], JSON.stringify(results.map((r) => only(r, 1))));
+  assert.match(errs(results[2], 1)[0], /unknown key 'sentence'/);
+});
+
+test('DB1: doom.riteStrings takes start, at most 80 characters', { skip }, () => {
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([{ start: 'x'.repeat(80) }, { start: 'x'.repeat(81) }].map(withStrings));
+  assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1], JSON.stringify(results.map((r) => only(r, 1))));
+});
+
+test('DB1: doom.riteStrings takes early, at most 120 characters', { skip }, () => {
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([{ early: 'x'.repeat(120) }, { early: 'x'.repeat(121) }].map(withStrings));
+  assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1], JSON.stringify(results.map((r) => only(r, 1))));
+});
+
+test('DB1: doom.riteStrings refuses outer spaces and unknown <placeholders> in the tide line', { skip }, () => {
+  const withStrings = (riteStrings) => { const j = clone(); j.doom.riteStrings = riteStrings; return j; };
+  const results = lintAll([
+    { tide: '<level> <max> <readout> <reading>', go: `${'x'.repeat(23)}\u{1F30A}` },
+    { go: ' PUT TO SEA' }, { title: 'THE STORM ' }, { why: 'Why it broke\u00a0' },
+    { tide: 'Storm <levle>' }, { why: 'A <b>bold</b> word' },
+  ].map(withStrings));
+  assert.deepEqual(results.map((r) => errs(r, 1).length), [0, 1, 1, 1, 1, 0], JSON.stringify(results.map((r) => only(r, 1))));
+  assert.match(errs(results[1], 1)[0], /must not start or end with spaces/);
+  assert.match(errs(results[4], 1)[0], /<levle>/);
+});
+
+// ---- DB23: doom.witness (a fight or shot a bystander saw) ----
+const witnessCase = () => {
+  const j = clone();
+  j.doom.sources.seen_fight = { amount: 1, repeat: 1, reason: 'Seen fighting', toast: false }; // DB21: stays under 40
+  j.doom.witness = { source: 'seen_fight', line: 'Someone saw that. Word will get around.' };
+  return j;
+};
+test('DB23: a well-formed witness raises no doom issue (no DB12 for its source), and DB21 counts it as client-run', { skip }, () => {
+  assert.deepEqual(lint(witnessCase()).filter((s) => /DOOM:/.test(s)), []);
+  const big = witnessCase();
+  big.doom.sources.seen_fight.amount = 3;
+  big.doom.sources.seen_fight.repeat = 3;
+  assert.ok(errs(lint(big), 21).length >= 1, 'a seen fight is reported by the browser, so it can cross a mark');
+});
+test('DB23 refuses a bad witness block', { skip }, () => {
+  const cases = [
+    ['not an object', (j) => { j.doom.witness = 'seen_fight'; }, 'must be an object'],
+    ['undeclared source', (j) => { j.doom.witness.source = 'ghost'; }, 'is not a source'],
+    ['no repeat', (j) => { delete j.doom.sources.seen_fight.repeat; }, 'integer `repeat`'],
+    ['empty line', (j) => { j.doom.witness.line = ' '; }, 'non-empty string'],
+    ['long line', (j) => { j.doom.witness.line = 'x'.repeat(81); }, '80 or fewer'],
+    ['unknown key', (j) => { j.doom.witness.who = 'x'; }, 'unknown key'],
+    ['fired elsewhere', (j) => { j.rooms.hall.objects[0].triggerOnInteract.push({ type: 'doom_add', source: 'seen_fight' }); }, 'also fired by'],
+  ];
+  const out = lintAll(cases.map(([, m]) => { const j = witnessCase(); m(j); return j; }));
+  cases.forEach(([name, , frag], i) => {
+    assert.ok(errs(out[i], 23).some((s) => s.includes(frag)), `${name}: ${JSON.stringify(out[i])}`);
+  });
 });

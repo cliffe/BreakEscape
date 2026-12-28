@@ -1,0 +1,13 @@
+{
+  "key": "2a2d00c28b781db6d41ef24423bd33d0",
+  "npc": "luis",
+  "text": "Help me? My hands are in the dough. Bring me the ninth tray from the end of the counter, covered.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:10:16Z"
+}

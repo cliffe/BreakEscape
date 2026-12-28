@@ -4,7 +4,7 @@
   {"expect":{"pq_v_samira_taken":true}},
   {"offered":["What was it you needed again"]},
   {"notOffered":["find out the room numbers"]},
-  {"talk":"rhys","picks":["Lost something"]},
+  {"talk":"rhys","picks":["Lost something","get it for you"]},
   {"expect":{"pq_v_rhys_taken":true}},
   {"offered":["Where did you say your card was"]},
   {"notOffered":["Lost something"]},

@@ -47,6 +47,7 @@ import { installSaveNotice } from './systems/save-notice.js';
 // conclusionScreen type "success": sets window.showSuccessScreen for the objectives manager
 import './ui/popup-keys.js';              // window.displayPopupKeys (the read-only popup's Tab and Enter)
 import './ui/success-screen.js';
+import './ui/case-outcome.js';
 // The warning before an ending that leaves optional objectives open: sets window.endingCheck
 import './systems/ending-check.js';
 

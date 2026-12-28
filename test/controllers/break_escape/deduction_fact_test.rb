@@ -158,8 +158,9 @@ module BreakEscape
     end
 
     # A case game whose witness has served one post (`p1`) carrying a cell as its fact
-    def feed_cell_game(globals = {})
+    def feed_cell_game(globals = {}, topic = false)
       scenario = DeductionCaseScenario.scenario.deep_dup
+      scenario['social']['deduction']['topicClues'] = {} if topic
       witness = scenario['rooms']['lobby']['npcs'].find { |n| n['id'] == 'witness' }
       witness['feed'] = { 'site' => 'friendface', 'person' => 'W',
                           'posts' => [{ 'id' => 'p1', 'text' => 'hi', 'fact' => 'c_a_said' }] }
@@ -184,6 +185,16 @@ module BreakEscape
         game = feed_cell_game(read => true)
         assert_equal ['c_a_said'], game.earn_read_feed_cells!, read
         assert_equal ['c_a_said'], game.player_state.dig('deduction', 'earned')
+        assert_empty game.earn_read_feed_cells!, 'nothing twice'
+      end
+    end
+
+    test 'reading a feed later turns a told clue into research, in a topicClues case only (R4 minor 5)' do
+      [true, false].each do |topic|
+        game = feed_cell_game({ 'se_feed_read_c_a_said' => true }, topic)
+        game.earn_cells!(['c_a_said'], origin: { 'how' => 'talk', 'from' => 'witness', 'channel' => 'person' })
+        assert_equal (topic ? ['c_a_said'] : []), game.earn_read_feed_cells!
+        assert_equal (topic ? 'osint' : 'talk'), game.deduction_origin('c_a_said')['how']
         assert_empty game.earn_read_feed_cells!, 'nothing twice'
       end
     end

@@ -433,3 +433,23 @@ test('in the fight view (body.hud-fight) every walk-near caption is held: one al
         delete window.rooms.open_plan.doorSprites;
     }
 });
+
+test('a tap that noted a clue object\'s fact hushes its line until the player moves away (topic clues only)', () => {
+    const shelf = { x: 900, y: 900, active: true, interactable: true, visible: true, name: 'Bookshelf',
+        scenarioData: { id: 'dara_shelf', name: 'Bookshelf', clueText: true, observations: 'A shelf of old lighthouses.' } };
+    window.rooms.open_plan.objects.shelf = shelf;
+    tick(900, 930);
+    assert.match(shown(), /lighthouses/);
+    window.hushHeldLine('dara_shelf');    // the runtime, as the claim answers
+    shelf.scenarioData.observations = "Nothing here you don't already have.";
+    tick(900, 930);
+    assert.equal(shown(), null, 'only "Noted" is on screen');
+    tick(900, 1100);
+    tick(900, 930);
+    assert.match(shown(), /Nothing here/, 'a later visit, with nothing new, says so');
+    window.hushHeldLine('dara_shelf');
+    delete shelf.scenarioData.clueText;
+    tick(900, 930);
+    assert.match(shown(), /Nothing here/, 'outside topic-clue objects nothing changes');
+    delete window.rooms.open_plan.objects.shelf;
+});

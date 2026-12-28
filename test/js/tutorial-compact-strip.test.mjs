@@ -127,7 +127,7 @@ const rule = (sel) => {
 
 test('CSS: the strip sits at an edge, never scrolls, and hides the long text', () => {
     const p = rule('.tutorial-overlay.tutorial-compact .tutorial-panel');
-    assert.match(p, /top:\s*4px/);
+    assert.match(p, /top:\s*calc\(4px \+ var\(--tutorial-top-clear, 0px\)\)/);
     assert.match(p, /max-height:\s*none/);
     assert.match(p, /overflow:\s*visible/);
     // 426px wide on a 390px phone when the frame and padding were added to the width

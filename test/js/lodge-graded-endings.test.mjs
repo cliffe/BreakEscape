@@ -68,6 +68,6 @@ test('the fed-night fields', () => {
     const ink = (m) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${m}.ink`), 'utf8');
     assert.ok(ink('handler').includes("It's over down there. Get out of the lodge while you can."), 'after_finale fed line');
     for (const [id, name] of [['quayle', 'Professor Harriet Quayle'], ['menon', 'Ravi Menon'], ['oduya', 'Delphine Oduya'], ['wrona', 'Tomasz Wrona'], ['hargreaves', 'Mei Lin Hargreaves']]) {
-        assert.ok(ink('foes').includes(`lodge_lost_ids ? "ded_l_${id}":\n        Narrator: ${name}, one of the circle, never caught.`), `missed line ${id}`);
+        assert.ok(ink('foes').includes(`lodge_lost_ids ? "ded_l_${id}":\n        Narrator[none]: ${name}, one of the circle, never caught.`), `missed line ${id}`);
     }
 });

@@ -1,0 +1,25 @@
+{
+  "scenario": "test_seen_fight",
+  "start_room": "sf_yard",
+  "nodes": [
+    {
+      "id": "sf_yard",
+      "label": "Yard",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sf_shed",
+      "label": "Shed",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "sf_yard",
+      "to": "sf_shed",
+      "soft": false
+    }
+  ]
+}
