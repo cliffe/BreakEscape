@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../support/ops_log_assertions'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # Collected answers of a whole run, for the leak scanner unit (S8c unit 28) and for
@@ -456,8 +457,7 @@ module BreakEscape
       hold_priya_device
       code = device_req('priya_device')['code']
       assert_match(/\A\d{6}\z/, code)
-      wrong = code == '000000' ? '000001' : '000000'
-      bad = verify_req('object', 'priya_safe', wrong)
+      bad = verify_req('object', 'priya_safe', wrong_mfa_code(@game, 'priya_device'))
       assert_response :unprocessable_entity
       assert_equal true, bad['mfaIncorrect']
       assert_not_includes bad.keys, 'attemptsLeft'
@@ -729,6 +729,7 @@ module BreakEscape
   # routes, one test per PLAYTEST.md beat, time frozen, judged by the server record (the game's
   # state and the ops log rows). The browser half (panes, buttons, sounds, toasts) is PLAYTEST.md's.
   class OpsLockStepScenarioTest < ActionDispatch::IntegrationTest
+    include MfaWrongCode
     include Engine.routes.url_helpers
     include OpsLogAssertions
     include OpsLockStepRun

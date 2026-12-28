@@ -1,11 +1,13 @@
 require 'test_helper'
 require_relative '../../support/keyring_login_scenario'
 require_relative '../../support/helpdesk_answer_shapes'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # S8b unit 14: the sign-in second step once a helpdesk has re-enrolled an account onto the
   # player's own phone, at model level with time frozen.
   class MfaSignInReenrolTest < ActiveSupport::TestCase
+    include MfaWrongCode
     include HelpdeskAnswerShapes
 
     KS = KeyringLoginScenario
@@ -200,7 +202,7 @@ module BreakEscape
 
     test 'wrong own codes are counted and close the step exactly as for any code' do
       first_step
-      wrong = own_code == '000000' ? '000001' : '000000'
+      wrong = wrong_mfa_code(@game, 'own:sam')
       MfaModel::MAX_CODE_TRIES.times { @game.verify_sign_in_code!('sam_pc', wrong) }
       assert_nil @game.player_state['mfaPending']['sam_pc']
       assert_not session?
@@ -332,7 +334,7 @@ module BreakEscape
       game = build(reset: %w[mfa password])
       first_step(game)
       assert_nil game.account_resets['sam']['typed']
-      wrong = own_code(game) == '000000' ? '000001' : '000000'
+      wrong = wrong_mfa_code(game, 'own:sam')
       game.verify_sign_in_code!('sam_pc', wrong)
       assert_nil game.account_resets['sam']['typed']
       assert_equal :ok, game.verify_sign_in_code!('sam_pc', own_code(game))[:status]

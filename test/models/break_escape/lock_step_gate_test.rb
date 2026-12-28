@@ -1,10 +1,12 @@
 require 'test_helper'
 require 'minitest/mock'
 require_relative '../../support/ops_log_assertions'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # S8c unit 13: the gate and the lock callers of /mfa/*, at model level with time frozen.
   class LockStepGateTest < ActiveSupport::TestCase
+    include MfaWrongCode
     include OpsLogAssertions
 
     T0 = Time.zone.at(1_800_000_000)
@@ -403,7 +405,7 @@ module BreakEscape
       gate('cab')
       hold_device
       code = code_for('bob_dev')
-      wrong = code == '000000' ? '000001' : '000000'
+      wrong = wrong_mfa_code(@g, 'bob_dev')
       assert_equal [{ success: false, mfaIncorrect: true }, :unprocessable_entity], @g.verify_lock_code!('object', 'cab', wrong)
       assert_equal [{ success: false, mfaIncorrect: true }, :unprocessable_entity], @g.verify_lock_code!('object', 'cab', 'abc')
       assert_equal 1, record('object:cab')['tries']

@@ -1,5 +1,6 @@
 require 'test_helper'
 require_relative '../../support/lock_step_routes'
+require_relative '../../support/mfa_wrong_code'
 
 module BreakEscape
   # S8c unit 15, the answer proof: every entry of the shared fixture
@@ -9,6 +10,7 @@ module BreakEscape
   # the authority: a difference here means the fixture is corrected, never this test loosened.
   # The subjects are the fixture's own (moira_locker, priya_safe, records_room).
   class LockStepAnswerShapesTest < ActionDispatch::IntegrationTest
+    include MfaWrongCode
     include Engine.routes.url_helpers
     include LockStepRoutes
 
@@ -96,8 +98,7 @@ module BreakEscape
         build(locker_kind: 'code')
         hold!('moira_device')
         gate_locker
-        right = device_code('moira_device')
-        mfa('verify', 'object:moira_locker', code: right == '000000' ? '000001' : '000000')
+        mfa('verify', 'object:moira_locker', code: wrong_mfa_code(@game, 'moira_device'))
       },
       'verify_stale_used' => lambda {
         build(locker_kind: 'code')
@@ -125,7 +126,7 @@ module BreakEscape
         build(locker_kind: 'code')
         hold!('moira_device')
         right = device_code('moira_device')
-        wrong = right == '000000' ? '000001' : '000000'
+        wrong = wrong_mfa_code(@game, 'moira_device')
         6.times do
           gate_locker
           5.times { mfa('verify', 'object:moira_locker', code: wrong) }
