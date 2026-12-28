@@ -167,10 +167,13 @@ test('module: bodyOf gives the body a live spot lies on, and null for a removed 
     const body = world.npcs.ded_a._sprite || world.npcs.ded_a.sprite;
     assert.ok(body);
     assert.equal(h.bodyOf(a), body);
+    assert.equal(h.spot('ded_a'), a, 'a far tap on the body walks to this');
+    assert.equal(h.spot('ded_b'), null);
     assert.equal(h.bodyOf({ scenarioData: { type: 'body_search', suspect: 'ded_a' } }), null, 'a look-alike is not the spot');
     assert.equal(h.bodyOf(null), null);
     h.remove('ded_a');
     assert.equal(h.bodyOf(a), null);
+    assert.equal(h.spot('ded_a'), null);
     h.uninstall();
 });
 

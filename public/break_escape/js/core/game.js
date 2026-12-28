@@ -3324,10 +3324,18 @@ export async function create() {
             return;
         }
 
+        // A tap on an unsearched body from out of reach is a far tap on its "Search <name>" spot (body-search.js):
+        // walked to, then searched, with no line of its own
+        const downed = downedUnderTap(npcOnFigure);
+        const searchSpot = downed && window.bodySearch?.spot?.(downed.npcId);
+        if (searchSpot) {
+            if (!walkToObjectThenUse(searchSpot, { tap: { x: worldX, y: worldY } })) tapWalkStoppedShort(searchSpot);
+            return;
+        }
+
         // A downed body with a scenario koLine (a tide creature) says it when tapped; the walk below still happens
         window.sayDownedLine?.(window.rooms?.[window.currentPlayerRoom]?.npcSprites, (n) => !isGone(n) && npcOnFigure(n));
         // Anyone else knocked out gets "Out cold." (combat-input.js): now if in talk reach, else when the walk gets there
-        const downed = downedUnderTap(npcOnFigure);
         if (downed && tappedInRange(downed)) window.sayOutCold?.(downed);
         else if (downed) pendingBodyLine.arm(downed, Date.now());
 
@@ -4036,11 +4044,13 @@ const pendingTapUse = createPendingTapUse({
 });
 // The overlap hand-over's walk to one object (overlapStoppedShort): nothing is used on arrival, but a walk
 // that ends out of reach says so (it was silent: the m09 rubber stamp under the hatch counter)
-// A far tap on a knocked-out person: their line waits for the walk to end in reach; a walk cut short says nothing
+// A far tap on a searched (or never searchable) knocked-out person: their line waits for the walk to end in reach
 const pendingBodyLine = createPendingTapUse({
     inReach: (body) => tappedInRange(body),
     isMoving: () => playerIsMoving,
     use: (body) => window.sayOutCold?.(body),
+    onBlocked: () => tapWalkBlocked(),
+    onStoppedShort: (body) => bodyWalkStoppedShort(body),
     alive: (body) => !!body && !isGone(body) && body.active !== false && body.visible !== false,
     feet: () => window.player ? playerFeet(window.player) : null,
     busy: () => tapWalkBusy()
@@ -4592,6 +4602,12 @@ function npcWalkStoppedShort(npc) {
         }
     }
     window.gameAlert?.(`Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
+}
+
+// A walk to a knocked-out person that ended out of reach: the line a walk to them standing would get
+function bodyWalkStoppedShort(body) {
+    const name = window.npcManager?.getNPC?.(body.npcId)?.displayName || 'them';
+    window.gameAlert?.(npcBesidePlayer(body) ? "Someone's in the way." : `Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
 }
 
 // Something else took over on the way: a minigame, the pick-one menu or a confirm dialog;

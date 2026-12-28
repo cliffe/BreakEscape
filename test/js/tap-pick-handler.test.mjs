@@ -97,7 +97,7 @@ const HELPERS = ['findObjectsAtPosition',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
     'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'actOnTappedNpc', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
     'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach',
-    'downedUnderTap', 'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget',
+    'downedUnderTap', 'bodyWalkStoppedShort', 'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget',
     'openWaysNow', 'pastOpenWay', 'openWayTapNow', 'doorFitsTarget',
     'seatRoomObjects', 'seatRoomStations', 'seatRoomSeats', 'ownerPost', 'otherNeedsPosts', 'useObjectInReachOrWalk'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
@@ -4503,4 +4503,71 @@ test('handler out cold: a drop on the body takes the tap, with no line', () => {
     const w = downedWorld(185, { objects: [sprite('charger', 192, 92, 16, 16)] });
     w.tap(200, 100);
     assert.deepEqual(w.log, ['use:charger']);
+});
+
+// ── the far tap on a knocked-out person's body, away from their search spot ──
+function farBody({ px = 20 } = {}) {
+    const body = npc('ravi', 200, 100, { depth: 50 });                                         // figure: x 190-210, y 82-122
+    const spot = sprite('search_ravi', 172, 70, 32, 32, { originX: 0.5, originY: 0.5, depth: 4900,
+        data: { type: 'body_search', suspect: 'ravi' } });
+    const w = world({ player: { x: px, y: 100 }, objects: [spot], npcs: [body], ko: ['ravi'] });
+    w.win.bodySearch = { bodyOf: (o) => (o === spot ? body : null), has: (s) => s === 'ravi', spot: (s) => (s === 'ravi' ? spot : null) };
+    return w;
+}
+const arriveAt = (w, x, y) => {
+    w.deps.player.x = x; w.deps.player.y = y; w.state.moving = false;
+    const t = Date.now();
+    for (const at of [t, t + 100, t + 5000]) { w.pendingTapUse.update(at); w.pendingBodyLine.update(at); }
+};
+const said = (log) => log.filter(l => !l.startsWith('walk:'));
+
+test('far body 1+3: the tap walks over and searches on arrival, once, with no other line', () => {
+    const w = farBody();
+    w.tap(194, 118);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.deepEqual(said(w.log), []);
+    arriveAt(w, 172, 90);
+    assert.deepEqual(said(w.log), ['use:search_ravi']);
+});
+test('far body 2: dropped by a tap elsewhere, or a chat or minigame opening on the way', () => {
+    const elsewhere = farBody();
+    elsewhere.tap(194, 118);
+    elsewhere.tap(400, 300);
+    arriveAt(elsewhere, 172, 90);
+    const chat = farBody();
+    chat.tap(194, 118);
+    chat.win.MinigameFramework.currentMinigame = {};
+    arriveAt(chat, 172, 90);
+    assert.deepEqual([...said(elsewhere.log), ...said(chat.log)], []);
+});
+test('far body 2: the keys drop both far-body walks (player.js calls __clearPendingTapUse)', () => {
+    const line = src.match(/window\.__clearPendingTapUse = .*$/m)[0];
+    assert.match(line, /pendingTapUse\.clear\(\)/);
+    assert.match(line, /pendingBodyLine\.clear\(\)/);
+});
+test('far body 2: only the tapped body is searched', () => {
+    const w = farBody();
+    const other = sprite('search_ann', 40, 40, 32, 32, { originX: 0.5, originY: 0.5, data: { type: 'body_search', suspect: 'ann' } });
+    w.win.rooms.r1.objects.search_ann = other;
+    w.tap(194, 118);
+    arriveAt(w, 172, 90);
+    assert.deepEqual(said(w.log), ['use:search_ravi']);
+});
+test('far body 4: a walk that stops short of the search says so', () => {
+    const w = farBody();
+    w.tap(194, 118);
+    arriveAt(w, 60, 100);
+    assert.deepEqual(said(w.log), ["alert:Can't reach it from here."]);
+});
+test('far body 4: a walk that stops short of a searched body says so', () => {
+    const w = downedWorld(20);
+    w.tap(200, 100);
+    arriveAt(w, 60, 100);
+    assert.deepEqual(said(w.log), ["alert:Can't reach ravi from here."]);
+});
+test('far body 3: a searched body says Out cold. once on arrival', () => {
+    const w = downedWorld(20);
+    w.tap(200, 100);
+    arriveAt(w, 185, 100);
+    assert.deepEqual(said(w.log), ['outcold:ravi']);
 });
