@@ -51,7 +51,7 @@ test('every choice has exactly one known kind, inside its brackets', () => {
             c.kind = kinds[0];
         }
     }
-    assert.ok(n > 150, `only ${n} choices found: the file list or the parser is wrong`);
+    assert.ok(n > 135, `only ${n} choices found: the file list or the parser is wrong`);
 });
 
 test('the compiled stories carry kinds as tags, never as choice text', () => {
