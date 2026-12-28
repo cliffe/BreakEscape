@@ -85,7 +85,7 @@ async function shot(page, name) {
     await page.screenshot({ path: join(SHOTS, name) });
 }
 
-const SIZES = [[1280, 720], [667, 375]];
+const SIZES = [[1280, 720], [1366, 768], [667, 375]];
 
 for (const [w, h] of SIZES) {
     // a phone has no Counts tab (the fold shows All, Key and Quests)
@@ -98,7 +98,14 @@ for (const [w, h] of SIZES) {
                 intro: (sec.querySelector('.ded-book-countsintro') || {}).textContent || null,
                 lists: [...sec.querySelectorAll('.ded-book-countlist')].map((ul) => [...ul.querySelectorAll('.ded-book-countrow')].map((li) => ({
                     name: li.querySelector('.ded-book-countname').textContent,
-                    copies: (li.querySelector('.ded-copies') || {}).textContent || null
+                    copies: (li.querySelector('.ded-copies') || {}).textContent || null,
+                    words: li.querySelector('.ded-copies')?.getAttribute('aria-label') || null,
+                    // the number stays in its box and off the name (the sentence was drawn over it at 1366x768)
+                    clear: (() => {
+                        const c = li.querySelector('.ded-copies'); if (!c) return true;
+                        const [r, n, b] = [c, li.querySelector('.ded-book-countname'), li].map((e) => e.getBoundingClientRect());
+                        return r.right <= b.right && r.left >= n.right;
+                    })()
                 }))),
                 text: document.querySelector('.ded-root').textContent
             };
@@ -110,7 +117,11 @@ for (const [w, h] of SIZES) {
             const firstPlain = rows.findIndex((r) => !keyed.has(r.name));
             if (firstPlain >= 0) assert.ok(rows.slice(firstPlain).every((r) => !keyed.has(r.name)), `key clues first: ${rows.map((r) => r.name)}`);
             for (const r of rows) {
-                if (keyed.has(r.name)) assert.match(r.copies || '', /^(One person has|[A-Z][a-z]+ people have) one of these$/, `${r.name}: its number, in people`);
+                if (keyed.has(r.name)) {
+                    assert.match(r.copies || '', /^\d+$/, `${r.name}: its number, as on the key and the Person page`);
+                    assert.match(r.words || '', /^(One person has|[A-Z][a-z]+ people have) one of these$/, `${r.name}: said in words to a screen reader and on hover`);
+                    assert.ok(r.clear, `${r.name}: the number is clear of the name and inside its box`);
+                }
                 else assert.equal(r.copies, null, `${r.name}: no number for an ordinary clue`);
             }
         }
