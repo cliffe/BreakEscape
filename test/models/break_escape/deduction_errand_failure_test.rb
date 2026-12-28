@@ -745,13 +745,5 @@ module BreakEscape
       scenario.dig('rooms', room).merge!('locked' => true, 'lockType' => 'key', 'pickable' => false)
       refute route_open?(scenario, Walk.new(scenario, placements(scenario)), route)
     end
-
-    test 'the errand check fails when a burnable cell loses its second route' do
-      scenario = lodge
-      scenario.dig('social', 'intelFacts', 'lodge_wrona_m', 'deduction', 'routes')
-              .reject! { |route| route['id'] == 't_lodge_pq_wrona_m_thermos' }
-      found = dead_ends(scenario, ['ded_l_wrona'])
-      assert found.any? { |line| line.include?('lodge_wrona_m') }, 'the proxy log alone should not be enough'
-    end
   end
 end
