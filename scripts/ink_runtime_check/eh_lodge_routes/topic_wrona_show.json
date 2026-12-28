@@ -1,0 +1,12 @@
+{"globals":{"lodge_topic_mode": true},
+ "steps":[
+ {"note": "wrona, topic mode: the pipe tin opens the right to ask him, never shows the tattoo, grants no clue, and closes"},
+ {"set": {"ded_l_wrona_influence": 10}},
+ {"talk": "wrona", "knot": "hub", "picks": ["see your pipe tin"]},
+ {"facts": ["lodge_ask_ded_l_wrona"]},
+ {"noFacts": ["tc_ded_l_wrona_belongings_1"]},
+ {"said": ["hands you the tin", "ask me what you like"], "notSaid": ["wave", "anchors", "tattoo"]},
+ {"talk": "wrona", "knot": "hub", "picks": []},
+ {"notSaid": ["[choice] Can I see your pipe tin?"]},
+ {"maxRun": 9}
+]}

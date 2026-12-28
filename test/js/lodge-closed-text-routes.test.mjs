@@ -95,7 +95,7 @@ test('Kwame\'s card route closes once he has reported, as his ink hides the offe
 test('Menon\'s bag route closes after a fight that knocks him out, whichever way it is graded', () => {
     const r = npcRoute('lodge_menon_b', 'ded_l_menon');
     const src = ink('ded_l_menon');
-    assert.ok(/lodge_menon_qpq and not menon_qpq_seen and not ded_l_menon_cold and not ded_l_menon_burned and not pq_ded_l_menon_beaten and not pq_ded_l_menon_wronged and not menon_done\(\)/.test(src), 'the thanks greeting is hidden by a knockout either way');
+    assert.ok(/lodge_menon_qpq and not menon_qpq_seen and (?:not lodge_topic_mode and )?not ded_l_menon_cold and not ded_l_menon_burned and not pq_ded_l_menon_beaten and not pq_ded_l_menon_wronged and not menon_done\(\)/.test(src), 'the thanks greeting is hidden by a knockout either way');
     const done = src.slice(src.indexOf('=== function menon_done()'), src.indexOf('=== function menon_done()') + 300);
     for (const g of ['pq_ded_l_menon_beaten', 'pq_ded_l_menon_wronged']) {
         assert.ok(r.closedBy.includes(g), `menon route closedBy has ${g}`);

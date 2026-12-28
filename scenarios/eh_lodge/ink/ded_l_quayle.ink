@@ -96,6 +96,13 @@ VAR quayle_met = false
 VAR quayle_early_told = false // The open-step line is said once per game
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR quayle_caught = false
+// Topic-clue mode (lodge clue slices 1-3). Every new knot and choice sits behind lodge_topic_mode; the old ones stay
+// behind `not lodge_topic_mode`, so a game baked before the switch reads exactly as before.
+VAR lodge_topic_mode = false // Synced scenario global (set true by the new scenario; false in games baked before it)
+VAR pq_ded_l_quayle_wants = "" // engine-written by #quest_ask:ded_l_quayle: the interests clue id of the relic she asks for
+VAR tc_open_ded_l_quayle = false // Synced scenario global, server-owned: this member will take questions about the others
+VAR tc_mark_ded_l_quayle = false // Synced scenario global: the player has found the phone password reset (story mark)
+VAR quayle_mark_heard = false // NPC-local, saved with her variables: the story mark was talked through
 // Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
 VAR ded_l_quayle_heard = false // Synced scenario global (ask-about: set when another member's ask about this one failed; tone only)
 VAR quayle_heard_noted = false
@@ -155,8 +162,11 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
     ~ quayle_tide_said = true
 }
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'll be our prospective member. Do sit, if the chairs allow it.
-Prof. Harriet Quayle: While you're here, a favour? My slides are on the lectern laptop. Could you fetch them? #set_global:pq_ded_l_quayle_taken:true
-Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the phone, once I give her my staff number and line manager. I never remember either.
+// Topic mode: the greeting only. The slides favour and its lines are the old quest's.
+{ not lodge_topic_mode:
+    Prof. Harriet Quayle: While you're here, a favour? My slides are on the lectern laptop. Could you fetch them? #set_global:pq_ded_l_quayle_taken:true
+    Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the phone, once I give her my staff number and line manager. I never remember either.
+}
 { ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned: -> hub }
 { ded_l_quayle_heard and not quayle_heard_noted: -> hub }
 -> hub.topics
@@ -270,21 +280,51 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 -> topics
 
 = topics
-+ {not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How was the lecture?] -> quayle_talk_lecture
-+ {not quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair?] -> quayle_talk_society
-+ {not quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea?] -> quayle_talk_sea
-+ {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won} [What's in your cuff pocket?] -> quayle_show
-+ {hearsay_dealt and not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Did anyone open that "rite moved" link?] -> quayle_gossip
-+ {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
-+ {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
-+ {lodge_quayle_book_seen and quayle_society_heard and not se_intel_lodge_quayle_w and not quayle_trick_done and not quayle_trick_won and not quayle_show_won and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done()} [I read your book. The chapter on the drowned parishes stayed with me.] -> quayle_trick
-+ {not quayle_bag and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag?] -> quayle_bag
-+ {pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
-+ {pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_early
-+ [I'll let you get back to your book.] -> quayle_leave
+{ lodge_topic_mode: -> quayle_hub_t }
+* {not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold and quayle_core() < 6} [How was the lecture? #kind:ask] -> quayle_talk_lecture
+* {not quayle_society_heard and quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold and quayle_core() < 6} [How long have you been chair? #kind:ask] -> quayle_talk_society
+* {not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold and quayle_core() < 6} [Why does a learned society meet by the sea? #kind:ask] -> quayle_talk_sea
++ {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won} [What's in your cuff pocket? #kind:ask] -> quayle_show
++ {hearsay_dealt and not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Did anyone open that "rite moved" link? #kind:ask] -> quayle_gossip
++ {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members? #kind:ask] -> quayle_ask_about
+* {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop? #kind:ask] -> quayle_login
++ {lodge_quayle_book_seen and quayle_society_heard and not se_intel_lodge_quayle_w and not quayle_trick_done and not quayle_trick_won and not quayle_show_won and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done()} [I read your book. The chapter on the drowned parishes stayed with me. #kind:trick] -> quayle_trick
+* {not quayle_bag and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold and quayle_core() < 6} [What's in the handbag? #kind:ask] -> quayle_bag
++ {pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides. #kind:show] -> quayle_hand_over
+* {pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides. #kind:show] -> quayle_early
++ [I'll let you get back to your book. #kind:leave] -> quayle_leave
 
 // The settle lines (the hub's quayle_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+// Choice-list length (owner, 27 Dec): about six on show. The small talk (one topic at a time, then the bag) makes
+// way while the useful choices already fill the menu, and comes back as they retire. The same in all five members.
+// Keep in step with = topics: this counts every choice there but the small talk.
+=== function quayle_core() ===
+~ temp n = 0
+{ not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won:
+    ~ n = n + 1
+}
+{ hearsay_dealt and not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused:
+    ~ n = n + 1
+}
+{ ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open():
+    ~ n = n + 1
+}
+{ helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed:
+    ~ n = n + 1
+}
+{ lodge_quayle_book_seen and quayle_society_heard and not se_intel_lodge_quayle_w and not quayle_trick_done and not quayle_trick_won and not quayle_show_won and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done():
+    ~ n = n + 1
+}
+~ n = n + 1
+~ return n
+
 === quayle_beaten_line ===
 Prof. Harriet Quayle: You've cost us our reader tonight. Father Dagon will hear whose fault that was. #delivery: cold, even
 -> hub.topics
@@ -299,7 +339,11 @@ Prof. Harriet Quayle: You assaulted me, and you were wrong. Leave me be. #delive
 { not ded_l_quayle_cold and not quayle_went_cold:
     ~ se_influence(5, "talk")
 }
-Prof. Harriet Quayle: Drowned reefs, and one slide of the speaker's boat. The boat got the applause.
+{ lodge_topic_mode:
+    Prof. Harriet Quayle: Reef surveys, and one slide of the speaker's boat. The boat got the applause.
+- else:
+    Prof. Harriet Quayle: Drowned reefs, and one slide of the speaker's boat. The boat got the applause.
+}
 Prof. Harriet Quayle: I introduced him, then retired in here. My knees and the hall chairs are no longer on speaking terms.
 -> hub.topics
 
@@ -320,8 +364,12 @@ Prof. Harriet Quayle: Gwen has my cane in the cloakroom. I manage without it, at
 { not ded_l_quayle_cold and not quayle_went_cold:
     ~ se_influence(5, "talk")
 }
-Prof. Harriet Quayle: The sea keeps better records than we do. Wrecks, reefs, whole villages under the sand. We simply take notes.
-Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep looking at the water. #delivery: dry, faintly amused
+{ lodge_topic_mode:
+    Prof. Harriet Quayle: The sea keeps better records than we do. Wrecks, reefs, harbour walls. We simply take notes.
+- else:
+    Prof. Harriet Quayle: The sea keeps better records than we do. Wrecks, reefs, whole villages under the sand. We simply take notes.
+}
+Prof. Harriet Quayle: And this was a seamen's chapel, after all. #delivery: dry
 -> hub.topics
 
 === quayle_show ===
@@ -331,6 +379,8 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 -> quayle_show_grant
 
 === quayle_show_grant ===
+// Topic mode: no clue here. It earns the right to ask her about the others, and what she says is hearsay.
+{ lodge_topic_mode: -> quayle_show_open }
 Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b #set_global:quayle_show_won:true
 ~ se_intel_lodge_quayle_have_1 = true
 ~ quayle_show_won = true
@@ -341,10 +391,19 @@ Narrator: She turns out her cuff pocket for you. #grant_fact:lodge_quayle_b #set
 Prof. Harriet Quayle: There. Nothing more to see.
 -> quayle_push_close
 
+=== quayle_show_open ===
+Narrator: She turns out her cuff pocket: a handkerchief and a stub of pencil. #grant_fact:lodge_ask_ded_l_quayle #set_global:quayle_show_won:true
+~ quayle_show_won = true
+{ ded_l_quayle_questions > 0 and not quayle_push_owed:
+    ~ lodge_rapport_quayle = true
+}
+Prof. Harriet Quayle: There. Now, what did you want to ask me?
+-> quayle_push_close
+
 === quayle_show_price ===
 Prof. Harriet Quayle: That's a lot to ask of someone I met an hour ago. #delivery: dry
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> quayle_show_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> quayle_show_push
 
 === quayle_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -376,8 +435,8 @@ Narrator: She tells you where she has been tonight, and when, one place after an
 
 === quayle_trick_price ===
 Prof. Harriet Quayle: Most people who say that have read the cover. #delivery: dry
-+ [Not yet.] -> hub.topics
-+ [Try anyway (risk: refused for the night, and trust drops).] -> quayle_trick_push
++ [Not yet. #kind:say] -> hub.topics
++ [Try anyway (risk: refused for the night, and trust drops). #kind:trick] -> quayle_trick_push
 
 === quayle_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -419,8 +478,8 @@ Prof. Harriet Quayle: The committee has opinions about whoever sent it, none of 
 
 === quayle_gossip_price ===
 Prof. Harriet Quayle: I don't gossip about members to people I've just met. #delivery: dry
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> quayle_gossip_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> quayle_gossip_push
 
 === quayle_gossip_push ===
 { lodge_push_quayle_gossip <= push_odds(10 - ded_l_quayle_influence): -> quayle_gossip_push_ok }
@@ -543,8 +602,14 @@ Prof. Harriet Quayle: Watch the foyer desk. Gwen sees who goes down the vestry c
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === quayle_reveal ===
-Prof. Harriet Quayle: Thank you. The words of the rite are on those slides. The circle has waited a year for them.
-Prof. Harriet Quayle: The tide bell has rung. I read them aloud below tonight, and Father Dagon wakes to my voice.
+// Topic mode: the relic hand-in has already said thank you, and there are no slides.
+{ lodge_topic_mode:
+    Prof. Harriet Quayle: Well. Now we can begin.
+    Prof. Harriet Quayle: The tide bell has rung. I read the rite below, and Father Dagon wakes to my voice.
+- else:
+    Prof. Harriet Quayle: Thank you. The words of the rite are on those slides. The circle has waited a year for them.
+    Prof. Harriet Quayle: The tide bell has rung. I read them aloud below tonight, and Father Dagon wakes to my voice.
+}
 Prof. Harriet Quayle: Don't follow me down.
 Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
 -> END
@@ -561,6 +626,126 @@ Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
 
 === quayle_leave ===
 Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation
+-> hub.topics
+
+// ---- Topic mode (lodge clue slices 1-3): the new hub. Six choices at most, the same shape for all five members:
+// small talk (one at a time), Ask about, the relic (ask, then hand in), the story mark, show-me, leave.
+// Every knot here returns -> hub.topics, which diverts back to this hub while lodge_topic_mode is on.
+=== quayle_hub_t ===
+* {not quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How was the lecture? #kind:ask] -> quayle_talk_lecture
+* {not quayle_society_heard and quayle_lecture_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair? #kind:ask] -> quayle_talk_society
+* {not quayle_sea_heard and quayle_lecture_heard and quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea? #kind:ask] -> quayle_talk_sea
+* {not quayle_bag and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag? #kind:ask] -> quayle_bag
++ {not quayle_done() and not ded_l_quayle_cold and not quayle_went_cold} [Ask about... #kind:ask #ask_about] -> quayle_ask_t
++ {not quayle_done() and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
++ {not quayle_done() and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_handed} [I've found what you asked for. #kind:show] -> quayle_relic_give
++ {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle] -> quayle_mark
++ {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
++ [I'll let you get back to your book. #kind:leave] -> quayle_leave
+
+// The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
+=== quayle_ask_t ===
+Prof. Harriet Quayle: Who did you have in mind?
+-> hub.topics
+
+// The relic ask. #quest_ask is a line tag, awaited by the engine, so pq_ded_l_quayle_wants and _refused are
+// current on the next line. Asked once: a reopen skips the tag and says the same request again.
+=== quayle_relic_ask ===
+{ quayle_done(): -> hub }
+{ pq_ded_l_quayle_wants == "":
+    Prof. Harriet Quayle: Let me think. #quest_ask:ded_l_quayle
+}
+{ pq_ded_l_quayle_wants == "" and pq_ded_l_quayle_refused != "":
+    { pq_ded_l_quayle_refused == "request":
+        Narrator: That didn't go through. Try again in a moment.
+    - else:
+        Prof. Harriet Quayle: Nothing comes to mind just now. Ask me later.
+    }
+    -> hub.topics
+}
+-> quayle_relic_want ->
+-> hub.topics
+
+// One request per interest. Requests are always true, so the same lines serve every deal and both roles.
+=== quayle_relic_want ===
+{
+- pq_ded_l_quayle_wants == "key_bells":
+    Prof. Harriet Quayle: If you come across the hand bell from the Saltings chapel, bring it to me. I've wanted a proper look at it for years.
+- pq_ded_l_quayle_wants == "key_towns":
+    Prof. Harriet Quayle: There's a hand-drawn parish map of Old Ravensey in our collection. Find it for me and I'll owe you a sherry.
+- pq_ded_l_quayle_wants == "int_diving":
+    Prof. Harriet Quayle: We have the faceplate of a brass diving helmet somewhere. I'd like it for my talk next month, if you find it.
+- pq_ded_l_quayle_wants == "int_songs":
+    Prof. Harriet Quayle: If you find the lodge's old concertina, bring it to me. I'd like to hear those songs played properly.
+- pq_ded_l_quayle_wants == "int_finds":
+    Prof. Harriet Quayle: Somewhere here is a clay jar handle with a museum tag on it. Bring it to me if you see it. I suspect the tag is wrong.
+- pq_ded_l_quayle_wants == "int_bottles":
+    Prof. Harriet Quayle: There's a three-master in a green bottle about the place. Bring it to me if you see it. My grandfather built them.
+- pq_ded_l_quayle_wants == "int_lighthouses":
+    Prof. Harriet Quayle: The lodge has an album of photographs from the old lighthouses. Find it for me, would you? Nobody's opened it in years.
+- pq_ded_l_quayle_wants == "int_charts":
+    Prof. Harriet Quayle: There's a chart of the bay from 1801 in this building. If you find it, I'd very much like to see it.
+- else:
+    Prof. Harriet Quayle: There's something in the collection I'd like, but I can't think what it's called. Ask me later.
+}
+->->
+
+// The hand-in. The questConfirm popup asks before the #quest tag sends; the tag sits on a Narrator line, so the
+// branch below reads the server's answer. Gift, then the reveal branch, the same for both roles.
+=== quayle_relic_give ===
+{ quayle_done(): -> hub }
+{ pq_ded_l_quayle_handed:
+    Prof. Harriet Quayle: You've already brought it. Thank you again.
+    -> hub.topics
+}
+Narrator: You go to hand it over. #quest:ded_l_quayle
+{ pq_ded_l_quayle_refused != "":
+    -> quayle_relic_refused
+}
+{
+- pq_ded_l_quayle_wants == "key_bells":
+    Prof. Harriet Quayle: The Saltings bell. Thank you. It's heavier than I'd imagined.
+- pq_ded_l_quayle_wants == "key_towns":
+    Prof. Harriet Quayle: Old Ravensey! Thank you. I owe you that sherry.
+- pq_ded_l_quayle_wants == "int_diving":
+    Prof. Harriet Quayle: The faceplate. Thank you. That should keep my audience awake.
+- pq_ded_l_quayle_wants == "int_songs":
+    Prof. Harriet Quayle: Oh, the concertina. Thank you, that's my evening sorted.
+- pq_ded_l_quayle_wants == "int_finds":
+    Prof. Harriet Quayle: The jar handle, thank you. And yes, the tag is wrong.
+- pq_ded_l_quayle_wants == "int_bottles":
+    Prof. Harriet Quayle: Look at that rigging. My grandfather would have approved. Thank you.
+- pq_ded_l_quayle_wants == "int_lighthouses":
+    Prof. Harriet Quayle: The lighthouse album. Thank you. I'll find a quiet corner for this.
+- pq_ded_l_quayle_wants == "int_charts":
+    Prof. Harriet Quayle: The 1801 chart. Thank you. Foxed at the corners, but every sounding is there.
+- else:
+    Prof. Harriet Quayle: Thank you. That's just what I wanted.
+}
+// Her gift is a spoken tip (no item): a place to look, never a verdict.
+Prof. Harriet Quayle: One thing in return. The vestry door has a card reader, and it keeps a list of every card that goes through.
+{ pq_ded_l_quayle_revealed:
+    -> quayle_reveal
+}
+-> hub.topics
+
+=== quayle_relic_refused ===
+{
+- pq_ded_l_quayle_refused == "item not held":
+    Prof. Harriet Quayle: You don't seem to have it with you.
+    -> quayle_relic_want ->
+- pq_ded_l_quayle_refused == "kept":
+    Prof. Harriet Quayle: Hang on to it, then. There's no hurry.
+- else:
+    Narrator: That didn't go through. Try again in a moment.
+}
+-> hub.topics
+
+// The story mark: the phone password reset the player found. Same lines for both roles; the lesson in plain words.
+=== quayle_mark ===
+~ quayle_mark_heard = true
+Prof. Harriet Quayle: Did they indeed. Siobhan only asks for my staff number and my manager's name, and both are in the annual report.
+Prof. Harriet Quayle: So anyone could ring up as me. She ought to ring me back on the number she has on file.
 -> hub.topics
 
 === caught_bag ===
@@ -583,11 +768,11 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a com
     Prof. Harriet Quayle: So I may stop at the first name, and I'll be less willing with each one after. If I do stop, the person you asked about will hear of it.
 }
 Prof. Harriet Quayle: Which of them?
-+ [Never mind.] -> hub.topics
-+ {not quayle_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> quayle_ask_menon
-+ {not quayle_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> quayle_ask_oduya
-+ {not quayle_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona.] -> quayle_ask_wrona
-+ {not quayle_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> quayle_ask_hargreaves
++ [Never mind. #kind:say] -> hub.topics
+* {not quayle_asked_menon and menon_leads_left() > 0} [Ravi Menon. #kind:ask] -> quayle_ask_menon
+* {not quayle_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya. #kind:ask] -> quayle_ask_oduya
+* {not quayle_asked_wrona and wrona_leads_left() > 0} [Tomasz Wrona. #kind:ask] -> quayle_ask_wrona
+* {not quayle_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves. #kind:ask] -> quayle_ask_hargreaves
 
 === quayle_ask_menon ===
 ~ quayle_asked_menon = true

@@ -1,0 +1,23 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"menon, topic mode: the relic ask for two interests, a reopen, and no answer from the engine"},
+ {"note":"no engine (route runner): the tag sets nothing, so the unknown-wants line plays and the ask stays"},
+ {"talk":"menon","knot":"hub","picks":["look out for anything"]},
+ {"said":["go on then.","totally blanked on it","[choice] Can I look out for anything for you tonight?"],"notSaid":["I've found what you asked for"]},
+ {"note":"the engine answered the bottle ship (route runner cannot run #quest_ask, so the knot is entered with wants set)"},
+ {"set":{"pq_ded_l_menon_wants":"int_bottles"}},
+ {"talk":"menon","knot":"menon_relic_ask","picks":[]},
+ {"said":["three-master in a green bottle","[choice] I've found what you asked for."],"notSaid":["go on then.","[choice] Can I look out for anything for you tonight?"]},
+ {"note":"reopen: the hand-in waits, the ask does not come back"},
+ {"talk":"menon","knot":"hub","reload":"page","picks":[]},
+ {"said":["[choice] I've found what you asked for."],"notSaid":["[choice] Can I look out for anything"]},
+ {"note":"a second deal: the Saltings bell"},
+ {"set":{"pq_ded_l_menon_wants":"key_bells"}},
+ {"talk":"menon","knot":"menon_relic_ask","picks":[]},
+ {"said":["Saltings chapel"],"notSaid":["green bottle"]},
+ {"note":"an unknown wants value takes the safe line"},
+ {"set":{"pq_ded_l_menon_wants":"no_such_clue"}},
+ {"talk":"menon","knot":"menon_relic_ask","picks":[]},
+ {"said":["totally blanked on it"]},
+ {"maxRun":9}
+]}

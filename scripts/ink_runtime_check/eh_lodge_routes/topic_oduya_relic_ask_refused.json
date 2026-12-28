@@ -1,0 +1,11 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"oduya, topic mode: the ask refused (offline, then closed); the ask stays on the menu"},
+ {"set":{"pq_ded_l_oduya_refused":"request"}},
+ {"talk":"oduya","knot":"hub","picks":["look out for anything"]},
+ {"said":["Now there's an offer.","That didn't go through","[choice] Can I look out for anything"],"notSaid":["name's gone clean out"]},
+ {"set":{"pq_ded_l_oduya_refused":"closed"}},
+ {"talk":"oduya","knot":"hub","picks":["look out for anything"]},
+ {"said":["Not tonight, I think"]},
+ {"maxRun":9}
+]}

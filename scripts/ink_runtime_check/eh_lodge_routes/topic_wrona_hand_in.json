@@ -1,0 +1,18 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"wrona, topic mode: hand-in refused (item not held, kept), then accepted with the lamp; innocent, no reveal"},
+ {"set":{"pq_ded_l_wrona_wants":"int_charts"}},
+ {"answer":{"quest":{"pq_ded_l_wrona_refused":"item not held"}}},
+ {"talk":"wrona","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","do not have it on you","1801 chart of the bay","[choice] I've found what you asked for."],"notSaid":["harbour lamp"]},
+ {"answer":{"quest":{"pq_ded_l_wrona_refused":"kept"}}},
+ {"talk":"wrona","knot":"hub","picks":["found what you asked for"]},
+ {"said":["Then hold on to it"]},
+ {"answer":{"quest":{"pq_ded_l_wrona_handed":true}}},
+ {"talk":"wrona","knot":"hub","picks":["found what you asked for"]},
+ {"said":["a rock where there is none","old harbour lamp"],"notSaid":["Father Dagon","sea door","key"]},
+ {"expect":{"pq_ded_l_wrona_handed":true,"pq_ded_l_wrona_seen":false}},
+ {"talk":"wrona","knot":"hub","reload":"page","picks":[]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"maxRun":9}
+]}

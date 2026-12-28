@@ -86,6 +86,14 @@ VAR se_intel_lodge_wrona_have_1 = false
 VAR wrona_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR wrona_caught = false
+// Topic-clue mode (lodge clue slices 1-3). Every new knot and choice sits behind lodge_topic_mode; the old ones stay
+// behind `not lodge_topic_mode`, so a game baked before the switch reads exactly as before.
+VAR lodge_topic_mode = false // Synced scenario global (set true by the new scenario; false in games baked before it)
+VAR pq_ded_l_wrona_wants = "" // engine-written by #quest_ask:ded_l_wrona: the interests clue id of the relic he asks for
+VAR tc_open_ded_l_wrona = false // Synced scenario global, server-owned: this member will take questions about the others
+VAR wrona_tin_shown = false // Topic mode: he has shown the tin, so the choice is spent
+VAR tc_mark_ded_l_wrona = false // Synced scenario global: the player has found his tablet PIN came from his own dates (story mark)
+VAR wrona_mark_heard = false // NPC-local, saved with his variables: the story mark was talked through
 // Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
 VAR ded_l_wrona_heard = false // Synced scenario global (ask-about: set when another member's ask about this one failed; tone only)
 VAR wrona_heard_noted = false
@@ -144,9 +152,12 @@ VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written
     ~ wrona_tide_said = true
 }
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
-~ pq_ded_l_wrona_taken = true
-Tomasz Wrona: While you are here, a hand? My tablet has locked me out. Its case is on the terrace by the bench, with the code card inside.
-Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
+// Topic mode: the greeting only. The tablet favour and its lines are the old quest's.
+{ not lodge_topic_mode:
+    ~ pq_ded_l_wrona_taken = true
+    Tomasz Wrona: While you are here, a hand? My tablet has locked me out. Its case is on the terrace by the bench, with the code card inside.
+    Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
+}
 { ded_l_wrona_cascade_heard and not wrona_cascade_noted and not ded_l_wrona_burned: -> hub }
 { ded_l_wrona_heard and not wrona_heard_noted: -> hub }
 -> hub.topics
@@ -258,21 +269,51 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 -> topics
 
 = topics
-+ {not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold} [What does a harbour pilot actually do?] -> wrona_talk_job
-+ {not wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold} [Are you working tonight?] -> wrona_talk_night
-+ {not wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold} [Is that a pipe in your pocket?] -> wrona_talk_pipe
-+ {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea?] -> wrona_show
-+ {hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Did you get the "rite moved" email?] -> wrona_gossip
-+ {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
-+ {lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged} [Morwenna Treloar at the harbour office asked me to check your log for tonight.] -> wrona_trick
-+ {not wrona_bag_asked and not ded_l_wrona_cold and not wrona_went_cold} [What's in the duffel?] -> wrona_bag
-+ {lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()} [Eddie Tarrant turned into something, out by your bench.] -> wrona_eddie
-+ {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_hand_over
-+ {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
-+ [I'll let you get back to your drink.] -> wrona_leave
+{ lodge_topic_mode: -> wrona_hub_t }
+* {not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and wrona_core() < 6} [What does a harbour pilot actually do? #kind:ask] -> wrona_talk_job
+* {not wrona_night_heard and wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and wrona_core() < 6} [Are you working tonight? #kind:ask] -> wrona_talk_night
+* {not wrona_pipe_heard and wrona_job_heard and wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold and wrona_core() < 6} [Is that a pipe in your pocket? #kind:ask] -> wrona_talk_pipe
++ {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea? #kind:ask] -> wrona_show
++ {hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Did you get the "rite moved" email? #kind:ask] -> wrona_gossip
++ {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members? #kind:ask] -> wrona_ask_about
++ {lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged} [Morwenna Treloar at the harbour office asked me to check your log for tonight. #kind:trick] -> wrona_trick
+* {not wrona_bag_asked and wrona_job_heard and wrona_night_heard and wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold and wrona_core() < 6} [What's in the duffel? #kind:ask] -> wrona_bag
+* {lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()} [Eddie Tarrant turned into something, out by your bench. #kind:say] -> wrona_eddie
++ {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide. #kind:show] -> wrona_hand_over
+* {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide. #kind:show] -> wrona_early
++ [I'll let you get back to your drink. #kind:leave] -> wrona_leave
 
 // The settle lines (the hub's wrona_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
+// Choice-list length (owner, 27 Dec): about six on show. The small talk (one topic at a time, then the bag) makes
+// way while the useful choices already fill the menu, and comes back as they retire. The same in all five members.
+// Keep in step with = topics: this counts every choice there but the small talk.
+=== function wrona_core() ===
+~ temp n = 0
+{ not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused:
+    ~ n = n + 1
+}
+{ hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused:
+    ~ n = n + 1
+}
+{ ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open():
+    ~ n = n + 1
+}
+{ lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged:
+    ~ n = n + 1
+}
+{ lodge_deep_a_turned and not wrona_eddie_told and not wrona_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done():
+    ~ n = n + 1
+}
+{ pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done():
+    ~ n = n + 1
+}
+~ n = n + 1
+~ return n
+
 === wrona_beaten_line ===
 Tomasz Wrona: You took me down. With nobody on the steps he comes in slower. He still comes in. #delivery: flat, bitter
 -> hub.topics
@@ -289,7 +330,10 @@ Tomasz Wrona: You took me down, and you were wrong. Keep away from me. #delivery
 }
 Tomasz Wrona: A ship comes to the bar, I climb up a rope ladder, I tell the captain where the rocks are. Then I climb down.
 Tomasz Wrona: Thirty years I do this. The rocks have not moved. The captains still argue.
-Tomasz Wrona: The harbour office checks my tide log every season. I would not cross them.
+// Topic mode: the tide-log trick is not offered, so its hook goes too.
+{ not lodge_topic_mode:
+    Tomasz Wrona: The harbour office checks my tide log every season. I would not cross them.
+}
 -> hub.topics
 
 === wrona_talk_night ===
@@ -308,8 +352,14 @@ Tomasz Wrona: The sea is strange tonight. Flat as a plate, and the gulls won't s
 { not ded_l_wrona_cold and not wrona_went_cold:
     ~ se_influence(5, "talk")
 }
-Tomasz Wrona: My pipe, yes. Gwen won't have it indoors, so I smoke on the terrace by the old sea steps, like a criminal.
-Tomasz Wrona: My tin is in my coat pocket, and the coat stays on my back. Cloakrooms lose things.
+// Topic mode (PLAN C7, C3): no fixed spot by the water, and his coat is in the cloakroom. The tin stays on him (his show-me).
+{ lodge_topic_mode:
+    Tomasz Wrona: My pipe, yes. Gwen will not have it indoors, so out by the porch I go, like a criminal.
+    Tomasz Wrona: She hung my coat up before I could argue. The tin I kept.
+- else:
+    Tomasz Wrona: My pipe, yes. Gwen won't have it indoors, so I smoke on the terrace by the old sea steps, like a criminal.
+    Tomasz Wrona: My tin is in my coat pocket, and the coat stays on my back. Cloakrooms lose things.
+}
 -> hub.topics
 
 === wrona_show ===
@@ -320,15 +370,26 @@ Tomasz Wrona: My tin is in my coat pocket, and the coat stays on my back. Cloakr
 -> wrona_show_grant
 
 === wrona_show_grant ===
-Narrator: He pushes up a sleeve. Among the faded anchors curls a blue wave.
-~ se_intel_lodge_wrona_have_1 = true
-Tomasz Wrona: Every pilot on this coast has one. We had them done together, the night we qualified. Stupid and young.
+// Topic mode: no clue here. It earns the right to ask him about the others, and what he says is hearsay.
+{ lodge_topic_mode:
+    ~ wrona_tin_shown = true
+    Narrator: He hands you the tin. It's dented, and it smells of old tobacco. #grant_fact:lodge_ask_ded_l_wrona
+    Tomasz Wrona: My father had the same tin. It has outlived two boats. So, ask me what you like.
+- else:
+    Narrator: He pushes up a sleeve. Among the faded anchors curls a blue wave.
+    ~ se_intel_lodge_wrona_have_1 = true
+    Tomasz Wrona: Every pilot on this coast has one. We had them done together, the night we qualified. Stupid and young.
+}
 -> wrona_push_close
 
 === wrona_show_price ===
-Tomasz Wrona: That is a big thing to ask of a man I met an hour ago.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> wrona_show_push
+{ lodge_topic_mode:
+    Tomasz Wrona: A man's tin is his own business. Ask me when I know you better.
+- else:
+    Tomasz Wrona: That is a big thing to ask of a man I met an hour ago.
+}
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> wrona_show_push
 
 === wrona_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -364,8 +425,8 @@ Narrator: He opens his tide log at tonight's page and holds it out. #grant_fact:
 
 === wrona_trick_price ===
 Tomasz Wrona: Plenty of people use the office's name. I do not know you yet. #delivery: wary
-+ [Not yet.] -> hub.topics
-+ [Try anyway (risk: refused for the night, trust drops, and he warns Gwen).] -> wrona_trick_push
++ [Not yet. #kind:say] -> hub.topics
++ [Try anyway (risk: refused for the night, trust drops, and he warns Gwen). #kind:trick] -> wrona_trick_push
 
 === wrona_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -409,8 +470,8 @@ Tomasz Wrona: When a time changes, a pilot rings and asks. Habit.
 
 === wrona_gossip_price ===
 Tomasz Wrona: I do not gossip about people I have only just met.
-+ [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night, and trust drops).] -> wrona_gossip_push
++ [Not yet. #kind:say] -> hub.topics
++ [Ask anyway (risk: refused for the night, and trust drops). #kind:ask] -> wrona_gossip_push
 
 === wrona_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -481,7 +542,7 @@ Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
 === wrona_eddie ===
 ~ wrona_eddie_told = true
 Tomasz Wrona: Turned? Eddie mended my stove last winter. Have you been drinking with him?
-{ not pq_ded_l_wrona_handed:
+{ not lodge_topic_mode and not pq_ded_l_wrona_handed:
     Tomasz Wrona: Did you get my case?
 }
 -> hub.topics
@@ -532,10 +593,18 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === wrona_reveal ===
-Tomasz Wrona: Thank you. Now I will know the minute the water comes.
-Tomasz Wrona: Father Dagon comes in on that tide, and I will be on the sea steps to meet him.
-Tomasz Wrona: Stay ashore, if you are wise.
-Narrator: He pockets the tide table and goes. #set_global:pq_ded_l_wrona_seen:true
+// Topic mode: the relic hand-in has already said thank you, and there is no tide table.
+{ lodge_topic_mode:
+    Tomasz Wrona: That was the last piece. We are ready.
+    Tomasz Wrona: Father Dagon comes in on tonight's tide, and I will be on the sea steps to meet him.
+    Tomasz Wrona: Stay ashore, if you are wise.
+    Narrator: He takes what you brought him and goes. #set_global:pq_ded_l_wrona_seen:true
+- else:
+    Tomasz Wrona: Thank you. Now I will know the minute the water comes.
+    Tomasz Wrona: Father Dagon comes in on that tide, and I will be on the sea steps to meet him.
+    Tomasz Wrona: Stay ashore, if you are wise.
+    Narrator: He pockets the tide table and goes. #set_global:pq_ded_l_wrona_seen:true
+}
 -> END
 
 // A reload with the reveal still pending: the quest_reveal mapping opens a chat here.
@@ -550,6 +619,133 @@ Narrator: He pockets the tide table and goes. #set_global:pq_ded_l_wrona_seen:tr
 
 === wrona_leave ===
 Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
+-> hub.topics
+
+// ---- Topic mode (lodge clue slices 1-3): the new hub. Six choices at most, the same shape for all five members:
+// small talk (one at a time), Ask about, the relic (ask, then hand in), the story mark, show-me, leave.
+// Eddie's news, once due, takes the small-talk slot so the menu stays at six.
+// Every knot here returns -> hub.topics, which diverts back to this hub while lodge_topic_mode is on.
+=== wrona_hub_t ===
+* {wrona_eddie_due()} [Eddie Tarrant turned into something, out on the terrace. #kind:say] -> wrona_eddie
+* {not wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What does a harbour pilot actually do? #kind:ask] -> wrona_talk_job
+* {not wrona_night_heard and wrona_job_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [Are you working tonight? #kind:ask] -> wrona_talk_night
+* {not wrona_pipe_heard and wrona_job_heard and wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [Is that a pipe in your pocket? #kind:ask] -> wrona_talk_pipe
+* {not wrona_bag_asked and wrona_job_heard and wrona_night_heard and wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What's in the duffel? #kind:ask] -> wrona_bag
++ {not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold} [Ask about... #kind:ask #ask_about] -> wrona_ask_t
++ {not wrona_done() and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
++ {not wrona_done() and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed} [I've found what you asked for. #kind:show] -> wrona_relic_give
++ {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: Your tablet PIN was made from your own dates.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona] -> wrona_mark
++ {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
++ [I'll let you get back to your drink. #kind:leave] -> wrona_leave
+
+=== function wrona_eddie_due() ===
+~ return lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()
+
+// The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
+=== wrona_ask_t ===
+Tomasz Wrona: Which of them?
+-> hub.topics
+
+// The relic ask. #quest_ask is a line tag, awaited by the engine, so pq_ded_l_wrona_wants and _refused are
+// current on the next line. Asked once: a reopen skips the tag and says the same request again.
+=== wrona_relic_ask ===
+{ wrona_done(): -> hub }
+{ pq_ded_l_wrona_wants == "":
+    Tomasz Wrona: Hm. Let me see. #quest_ask:ded_l_wrona
+}
+{ pq_ded_l_wrona_wants == "" and pq_ded_l_wrona_refused != "":
+    { pq_ded_l_wrona_refused == "request":
+        Narrator: That didn't go through. Try again in a moment.
+    - else:
+        Tomasz Wrona: Nothing. Maybe later.
+    }
+    -> hub.topics
+}
+-> wrona_relic_want ->
+-> hub.topics
+
+// One request per interest. Requests are always true, so the same lines serve every deal and both roles.
+=== wrona_relic_want ===
+{
+- pq_ded_l_wrona_wants == "key_bells":
+    Tomasz Wrona: The hand bell from the Saltings chapel is somewhere in this building. My mother heard it rung as a girl. I would like to hold it.
+- pq_ded_l_wrona_wants == "key_towns":
+    Tomasz Wrona: Somewhere here is a hand-drawn map of Old Ravensey parish. I want to see where the streets ran.
+- pq_ded_l_wrona_wants == "int_diving":
+    Tomasz Wrona: There is a faceplate off an old brass diving helmet in this place. I went down in one like it, once. Fetch it for me?
+- pq_ded_l_wrona_wants == "int_songs":
+    Tomasz Wrona: Find me the concertina with sailcloth on the bellows, and I will play you something terrible.
+- pq_ded_l_wrona_wants == "int_finds":
+    Tomasz Wrona: A trawler friend of mine pulled up a clay jar handle. The lodge has it now, with a museum tag. I would like to see it again.
+- pq_ded_l_wrona_wants == "int_bottles":
+    Tomasz Wrona: A three-master in a green bottle is here somewhere. I broke two bottles trying to make one. Bring it, so I can see how it is done.
+- pq_ded_l_wrona_wants == "int_lighthouses":
+    Tomasz Wrona: They keep an album of photographs of the coast lights. I know every lamp from the sea. I would like to see them from the land.
+- pq_ded_l_wrona_wants == "int_charts":
+    Tomasz Wrona: The lodge keeps an 1801 chart of the bay. Find it, and we will see what the old pilots got wrong.
+- else:
+    Tomasz Wrona: There is a thing in the collection I want. The name has gone. Later.
+}
+->->
+
+// The hand-in. The questConfirm popup asks before the #quest tag sends; the tag sits on a Narrator line, so the
+// branch below reads the server's answer. Gift, then the reveal branch, the same for both roles.
+=== wrona_relic_give ===
+{ wrona_done(): -> hub }
+{ pq_ded_l_wrona_handed:
+    Tomasz Wrona: I have it already, friend. It is safe.
+    -> hub.topics
+}
+Narrator: You go to hand it over. #quest:ded_l_wrona
+{ pq_ded_l_wrona_refused != "":
+    -> wrona_relic_refused
+}
+{
+- pq_ded_l_wrona_wants == "key_bells":
+    Tomasz Wrona: So this is the Saltings bell. My mother would not believe it. Thank you.
+- pq_ded_l_wrona_wants == "key_towns":
+    Tomasz Wrona: Old Ravensey. So the church stood there, on the hill. Thank you, friend.
+- pq_ded_l_wrona_wants == "int_diving":
+    Tomasz Wrona: That is the faceplate. It takes me back. Cheers.
+- pq_ded_l_wrona_wants == "int_songs":
+    Tomasz Wrona: Now you must suffer the tune I promised. Thank you.
+- pq_ded_l_wrona_wants == "int_finds":
+    Tomasz Wrona: Barnacles and all. My friend will be pleased it is safe. Thank you.
+- pq_ded_l_wrona_wants == "int_bottles":
+    Tomasz Wrona: Three masts, and not one crooked. Thank you.
+- pq_ded_l_wrona_wants == "int_lighthouses":
+    Tomasz Wrona: Thank you. So that is how they look with the sun on them.
+- pq_ded_l_wrona_wants == "int_charts":
+    Tomasz Wrona: Good. And see, they put a rock where there is none. Thank you.
+- else:
+    Tomasz Wrona: Thank you. That is the one.
+}
+// His gift (given before the reveal branch, so a cultist gives it too). A keepsake: the line says it does nothing.
+{ pq_ded_l_wrona_handed:
+    Tomasz Wrona: Take my old harbour lamp. It does nothing clever, but it has never gone out on me. #give_item:lamp:lodge_harbour_lamp
+}
+{ pq_ded_l_wrona_revealed:
+    -> wrona_reveal
+}
+-> hub.topics
+
+=== wrona_relic_refused ===
+{
+- pq_ded_l_wrona_refused == "item not held":
+    Tomasz Wrona: You do not have it on you, friend.
+    -> wrona_relic_want ->
+- pq_ded_l_wrona_refused == "kept":
+    Tomasz Wrona: Then hold on to it. Bring it when you like.
+- else:
+    Narrator: That didn't go through. Try again in a moment.
+}
+-> hub.topics
+
+// The story mark: the guessable tablet PIN the player found. Same lines for both roles; the lesson in plain words.
+=== wrona_mark ===
+~ wrona_mark_heard = true
+Tomasz Wrona: My birthday and the day I got my licence. That way I would never forget it.
+Tomasz Wrona: But anyone who knows me can work it out. I will pick numbers with no story to them.
 -> hub.topics
 
 === caught_bag ===
@@ -572,11 +768,11 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
     Tomasz Wrona: Maybe I stop at the first name. Each name after, more likely. If I stop, the one you asked about hears.
 }
 Tomasz Wrona: Who?
-+ [Never mind.] -> hub.topics
-+ {not wrona_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle.] -> wrona_ask_quayle
-+ {not wrona_asked_menon and menon_leads_left() > 0} [Ravi Menon.] -> wrona_ask_menon
-+ {not wrona_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya.] -> wrona_ask_oduya
-+ {not wrona_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves.] -> wrona_ask_hargreaves
++ [Never mind. #kind:say] -> hub.topics
+* {not wrona_asked_quayle and quayle_leads_left() > 0} [Harriet Quayle. #kind:ask] -> wrona_ask_quayle
+* {not wrona_asked_menon and menon_leads_left() > 0} [Ravi Menon. #kind:ask] -> wrona_ask_menon
+* {not wrona_asked_oduya and oduya_leads_left() > 0} [Delphine Oduya. #kind:ask] -> wrona_ask_oduya
+* {not wrona_asked_hargreaves and hargreaves_leads_left() > 0} [Mei Lin Hargreaves. #kind:ask] -> wrona_ask_hargreaves
 
 === wrona_ask_quayle ===
 ~ wrona_asked_quayle = true

@@ -57,6 +57,7 @@ VAR siobhan_thaw_noted = false
 VAR siobhan_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR siobhan_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR siobhan_met = false
+VAR lodge_topic_mode = false // Scenario global (slice 4 sets it true): the clue-topic chats; the forum hearsay choices are not offered
 VAR siobhan_tide_noted = false
 VAR siobhan_print_noted = false
 VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
@@ -178,8 +179,8 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 
 = topics
 * {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Busy night for the office? #kind:ask] -> siobhan_talk_night
-+ {hearsay_dealt and not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum? #kind:ask] -> siobhan_menon
-+ {hearsay_dealt and not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login? #kind:ask] -> siobhan_oduya
++ {not lodge_topic_mode and hearsay_dealt and not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum? #kind:ask] -> siobhan_menon
++ {not lodge_topic_mode and hearsay_dealt and not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login? #kind:ask] -> siobhan_oduya
 + {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second? #kind:trick] -> siobhan_trick
 * {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Do people here reuse passwords? #kind:ask] -> siobhan_reuse
 + [Can you reset someone's password? #kind:ask] -> siobhan_reset
@@ -392,7 +393,12 @@ Siobhan Doyle: Changed your mind? Ask again if you like. #delivery: dry
 -> hub.topics
 
 === siobhan_doorctl ===
-Siobhan Doyle: It's under my desk. It only knows cards enrolled at the hall reader. Nobody's enrolled for the sea steps.
+// Clue-topic mode: the reader log has a sea steps row (PLAN 2.3), so she no longer says nobody is enrolled there.
+{ lodge_topic_mode:
+    Siobhan Doyle: It's under my desk. It only knows cards enrolled at the hall reader.
+- else:
+    Siobhan Doyle: It's under my desk. It only knows cards enrolled at the hall reader. Nobody's enrolled for the sea steps.
+}
 -> hub.topics
 
 === siobhan_leave ===
