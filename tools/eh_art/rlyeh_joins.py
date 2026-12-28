@@ -24,6 +24,8 @@ STEPS = f'{ART}/eh04e/rooms/room_eh04g_door_steps.png'
 SQUARE = f'{ART}/eh04j/room_eh04j_square.png'
 
 
+OVERLAP = 64    # a south room is drawn over the bottom 64 px of the room above, so that room shows down to here
+
 DONE = {}                                               # sheets already painted in this run
 
 
@@ -63,12 +65,12 @@ def quay_blocks(square):
 
 def quay_lip(rng, above, below, x0, x1, blocks):
     """The north room's floor runs over the line and ends in a broken wall top above the south room's wall."""
-    h = above.height
+    seam = above.height - OVERLAP
     edge = ragged(rng, x0, x1, 5, 15)
     for i, x in enumerate(range(x0, x1)):
         d = edge[i]
         for y in range(d):
-            below.putpixel((x, y), above.getpixel((x, h - 20 + y)))
+            below.putpixel((x, y), above.getpixel((x, seam - 20 + y)))
         for k, f in enumerate((0.35, 0.55, 0.75)):      # the broken lip throws a shadow down the drop
             shade(below, x, d + k, f)
     x = x0 - 2                                          # quay blocks: mostly standing, some dropped, some gone
@@ -109,10 +111,11 @@ def basin_square():
     flight = square.crop((30, 36, 74, 52))              # two treads with both cheek stones
     for y in (0, 16):
         below.paste(flight, (30, y))
-    for y in (h - 32, h - 16):
+    seam = h - OVERLAP
+    for y in (seam - 32, seam - 16):
         above.paste(flight, (30, y))
     cap = square.crop((30, 16, 74, 22))                 # the top stones, now at the basin end
-    above.alpha_composite(cap, (30, h - 36))
+    above.alpha_composite(cap, (30, seam - 36))
 
     return {BASIN: above, SQUARE: below}
 
