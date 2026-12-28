@@ -1,0 +1,244 @@
+<%# test_greyed_choices: layout check of greyed #needs: chat choices. The social.deduction block is the smallest case the validator takes: the reason strings can only live there. %>
+{
+  "scenario_brief": "TEST: Greyed choices\n\nTalk to Sam and Jo, then open the phone and message Pat. Each menu has seven choices; four are greyed with a reason. 'Can I help with anything?' opens one of them.\n\nCasebook (only there so the reason strings load): Anyone who was in the hall.\n\nNothing is at stake in this test.",
+  "endGoal": "Nothing to solve.",
+  "startRoom": "test_room",
+  "startPosition": {
+    "x": 5,
+    "y": 4
+  },
+  "globalVariables": {
+    "plain_1": false,
+    "plain_2": false,
+    "plain_3": false,
+    "plain_4": false,
+    "icons_1": false,
+    "icons_2": false,
+    "icons_3": false,
+    "icons_4": false,
+    "phone_1": false,
+    "phone_2": false,
+    "phone_3": false,
+    "phone_4": false,
+    "deduction_closed": false,
+    "deduction_verdict_greyed_plain": "",
+    "deduction_outcome_greyed_plain": "",
+    "se_intel_gc_sam_place": false
+  },
+  "objectives": [
+    {
+      "aimId": "try_menus",
+      "title": "Look at all three menus",
+      "description": "Sam, Jo and Pat.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "look_menus",
+          "title": "Look at the menus",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "greyed_phone"
+      ],
+      "observations": "Your phone."
+    }
+  ],
+  "social": {
+    "people": [
+      {
+        "id": "greyed_plain",
+        "name": "Sam",
+        "role": "Tester"
+      }
+    ],
+    "intelFacts": {
+      "gc_sam_place": {
+        "subject": "greyed_plain",
+        "text": "Sam was in the hall.",
+        "deduction": {
+          "suspect": "greyed_plain",
+          "clue": "in_hall",
+          "routes": [
+            {
+              "via": "object",
+              "id": "gc_note",
+              "place": "The note"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "Test case",
+      "verdictNoun": {
+        "guilty": "Guilty",
+        "clear": "Clear"
+      },
+      "suspects": [
+        "greyed_plain"
+      ],
+      "slots": [
+        {
+          "id": "place",
+          "label": "Place",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "in_hall": {
+          "slot": "place",
+          "label": "In the hall",
+          "count": 1
+        }
+      },
+      "profiles": [
+        {
+          "id": "line1",
+          "label": "The hall",
+          "text": "Anyone who was in the hall.",
+          "rule": {
+            "has": "in_hall"
+          }
+        }
+      ],
+      "solution": {
+        "greyed_plain": "line1"
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Nothing is at stake in this test."
+      },
+      "strings": {
+        "needs_short": "Check the front desk log.",
+        "needs_mid_a": "The night porter keeps a log at the desk in the hall.",
+        "needs_mid_b": "Read the note by the kettle, then come and ask again.",
+        "needs_long": "Ask at the front desk for the visitor book, then read the note pinned by the kettle and come back once you know the day."
+      },
+      "earlyCollapse": {
+        "maxGuilty": 1,
+        "minOpen": 0
+      }
+    }
+  },
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "greyed_phone",
+          "displayName": "Pat",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_greyed_choices/ink/greyed_phone.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "start",
+          "eventMappings": []
+        },
+        {
+          "id": "greyed_plain",
+          "displayName": "Sam",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "spriteSheet": "male_nerd_v2",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+          "storyPath": "scenarios/test_greyed_choices/ink/greyed_plain.json",
+          "currentKnot": "start",
+          "eventMappings": []
+        },
+        {
+          "id": "greyed_icons",
+          "displayName": "Jo",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 4
+          },
+          "spriteSheet": "female_blowse",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/test_greyed_choices/ink/greyed_icons.json",
+          "currentKnot": "start",
+          "eventMappings": []
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": {
+            "x": 2,
+            "y": 2
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: talk to Sam and Jo, then open the phone and message Pat. Each menu has seven choices, four of them greyed.",
+          "observations": "Test instructions."
+        },
+        {
+          "type": "notes",
+          "id": "gc_note",
+          "name": "Hall note",
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Sam was in the hall.",
+          "observations": "A note.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "gc_sam_place"
+            }
+          ]
+        },
+        {
+          "type": "case-file",
+          "id": "gc_casebook",
+          "name": "Casebook",
+          "sprite": "casebook",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "takeable": false,
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          },
+          "observations": "A test casebook."
+        }
+      ]
+    }
+  },
+  "disableAttacks": true
+}

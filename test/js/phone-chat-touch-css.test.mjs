@@ -71,7 +71,7 @@ const touchBlock = (query) => {
     return css.slice(at, css.indexOf('\n    }\n}', at));
 };
 // inset counts from inside the 2px border
-const reach = (scope) => Number(/inset: -(\d+)px 0;/.exec(rule(scope, `${PLAIN}::after`))[1]) - 2;
+const reach = (scope) => Number(/inset: -(\d+)px 0;/.exec(rule(scope, `${PLAIN}:where(:not([data-reason]))::after`))[1]) - 2;
 
 test('touch phones, sideways or upright: a reply takes a 44px tap and neighbours do not overlap', () => {
     const block = touchBlock(/@media \(max-height: 500px\), \(max-width: 600px\) \{\s*@media \(pointer: coarse\) \{\s*\.phone-messages-container/);
@@ -84,7 +84,7 @@ test('touch phones, sideways or upright: a reply takes a 44px tap and neighbours
 });
 
 test('the reply tap rules leave calls alone', () => {
-    for (const r of css.match(/[^{}]*choice-button::after[^{]*\{[^}]*inset[^}]*\}/g)) assert.match(r, /:not\(\.phone-call-mode\)/);
+    for (const r of css.match(/[^{}]*choice-button[^{},]*::after[^{]*\{[^}]*inset[^}]*\}/g)) assert.match(r, /:not\(\.phone-call-mode\)/);
 });
 
 test('the missed row\'s Call back button takes a 40px tap on touch, and draws no taller', () => {
