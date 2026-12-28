@@ -349,7 +349,7 @@ export function createInventoryBag(doc = document, win = window) {
         const swallow = (e) => { e.stopPropagation(); e.preventDefault(); };
         shade.addEventListener('pointerdown', swallow);
         shade.addEventListener('mousedown', swallow);
-        shade.addEventListener('click', (e) => { swallow(e); close(); });
+        shade.addEventListener('click', (e) => { swallow(e); close(); passToStrip(e.clientX, e.clientY); });
         doc.body.appendChild(shade);
 
         panel = doc.createElement('div');
@@ -391,6 +391,17 @@ export function createInventoryBag(doc = document, win = window) {
         panel.append(head, tabs, body, keys);
         panel.addEventListener('pointerdown', (e) => e.stopPropagation());
         doc.body.appendChild(panel);
+    }
+
+    /** A tap outside that lands on something in the bottom strip also does what it was for: the
+     *  shade has swallowed the real click, so it is sent once, to what lies under the point. */
+    function passToStrip(x, y) {
+        const at = doc.elementFromPoint?.(x, y);
+        const c = container();
+        if (!at || !c || at === c || !c.contains(at) || button.contains(at)) return;
+        const target = at.closest('.inventory-slot')?.querySelector('.inventory-item') || at;
+        const MouseEv = win.MouseEvent || globalThis.MouseEvent;
+        target.dispatchEvent(new MouseEv('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
     }
 
     const layoutNow = () => bagLayout(win.innerWidth || 0, win.innerHeight || 0);

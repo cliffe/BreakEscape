@@ -1032,3 +1032,28 @@ test('closing by B, Escape, X or the shade leaves no focus on the Bag button unl
     key('Escape');
     assert.equal(document.activeElement, document.body);
 });
+
+test('a tap outside that lands on the strip closes the bag and does that click, once', async () => {
+    const casebook = { type: 'case-file', id: 'book', name: 'Casebook', minigameData: { mode: 'deduction' } };
+    await fresh(['phone', 'book', 'shed'], { scenario: { book: casebook } });
+    const shade = () => document.getElementById('bag-panel-shade');
+    let under = null;
+    document.elementFromPoint = () => under;
+    for (const target of [held('book'), held('book').parentElement, held('phone')]) {
+        used.length = 0;
+        bag.open();
+        under = target;
+        shade().click();
+        assert.equal(bag.isOpen(), false);
+        assert.deepEqual(used, [held(target.scenarioData?.id || 'book')]);
+    }
+    for (const target of [document.body, button(), document.getElementById('inventory-container')]) {
+        used.length = 0;
+        bag.open();
+        under = target;
+        shade().click();
+        assert.equal(bag.isOpen(), false);
+        assert.deepEqual(used, []);
+    }
+    delete document.elementFromPoint;
+});
