@@ -48,7 +48,7 @@ let clock = 0;
 globalThis.performance = { now: () => clock };
 globalThis.window = {};
 const { pickInteractable } = await import(pathToFileURL(join(dir, 'reach.js')));
-const { createInfoLabel, updateInfoLabel, setHudLabel, clearHudLabel, noteInteractionSource, _resetForTests } = await import(pathToFileURL(join(dir, 'info-label.js')));
+const { createInfoLabel, updateInfoLabel, setHudLabel, clearHudLabel, noteInteractionSource, dismissCaptionFor, _resetForTests } = await import(pathToFileURL(join(dir, 'info-label.js')));
 createInfoLabel();
 
 let pcText = "Chris's PC. Your keylogger is clipped inline on the cable behind it.";
@@ -432,6 +432,18 @@ test('in the fight view (body.hud-fight) every walk-near caption is held: one al
         delete body.classList;
         delete window.rooms.open_plan.doorSprites;
     }
+});
+
+test('a refusal takes the receptacle’s own line down until the player moves off (inventory bag)', () => {
+    tick(600, 130);
+    assert.equal(shown(), 'The badge reader on the records door.');
+    dismissCaptionFor(reader);
+    assert.equal(shown(), null, 'the toast speaks alone');
+    tick(600, 132);
+    assert.equal(shown(), null, 'and the line stays off while they stand there');
+    tick(600, 420);
+    tick(600, 130);
+    assert.equal(shown(), 'The badge reader on the records door.', 'walking back shows it again');
 });
 
 test('a tap that noted a clue object\'s fact hushes its line until the player moves away (topic clues only)', () => {

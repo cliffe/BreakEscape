@@ -35,6 +35,14 @@ export function receptacleOf(obj) {
     return r;
 }
 
+/** True when receptacle field `r` takes an item with needsTag `tag` (no `accepts`: any item). */
+export function receptacleAccepts(r, tag) {
+    return !Array.isArray(r?.accepts) || r.accepts.includes(tag);
+}
+
+/** What the player is told when a receptacle refuses an item. UI text. */
+export const RECEPTACLE_REFUSAL_TEXT = "That doesn't go in here.";
+
 const shown = (obj) => {
     if (!obj || obj.active === false || obj.visible === false || isGone(obj)) return false;
     const d = obj.scenarioData || {};
@@ -53,15 +61,18 @@ const shown = (obj) => {
  *   show a little before "Put in" is offered); 0 for the menu itself
  * @param {number} [atLeastTiles] - every radius WITHOUT an explicit `radius` is at least this many tiles (the
  *   near-miss snap of a floor drop, item-drop.js); a receptacle that sets its own `radius` keeps exactly that
+ * @param {{anyTag?: boolean}} [opts] - anyTag: every receptacle in reach, whatever it accepts. "Put in" is
+ *   offered for all of them (inventory bag review 1 M3), so the menu never marks the item that fits; a wrong
+ *   one is refused when chosen (item-drop.js putInventoryItem).
  */
-export function receptaclesInRange(roomObjects, point, tag, extraTiles = 0, atLeastTiles = 0) {
+export function receptaclesInRange(roomObjects, point, tag, extraTiles = 0, atLeastTiles = 0, { anyTag = false } = {}) {
     if (!roomObjects || !point) return [];
     const list = Array.isArray(roomObjects) ? roomObjects : Object.values(roomObjects);
     const out = [];
     for (const obj of list) {
         const r = receptacleOf(obj);
         if (!r || !shown(obj)) continue;
-        if (Array.isArray(r.accepts) && !r.accepts.includes(tag)) continue;
+        if (!anyTag && !receptacleAccepts(r, tag)) continue;
         const explicit = Number.isFinite(r.radius) && r.radius > 0;
         const own = (explicit ? r.radius : DEFAULT_RECEPTACLE_RADIUS_TILES) + (extraTiles > 0 ? extraTiles : 0);
         // An explicit per-receptacle radius is authoritative: the near-miss snap never widens it, so a

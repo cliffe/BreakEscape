@@ -527,6 +527,7 @@ export class NotesMinigame extends MinigameScene {
 
     /** A note already read in this session, shown again without closing anything. */
     showPagerEntry(entry) {
+        window.heardTechniques?.mentioned(entry.item?.scenarioData || entry.item);
         let matched = false;
         const shownText = entry.shownText ?? entry.text;
         const prevBtn = this.container.querySelector('.notes-pager-prev');
@@ -780,6 +781,8 @@ export class NotesMinigame extends MinigameScene {
         // readOnOpen notes fire their deferred onRead the first time they are displayed (every
         // display path funnels here; fireNoteReadOnOpen clears the mark first, so later displays do nothing)
         fireNoteReadOnOpen(currentNote);
+        // Read again from the Notepad: what it names counts as heard again
+        window.heardTechniques?.mentioned(currentNote);
         // The notepad remembers what it showed, so it reopens on a note added since (UX R1)
         // Recorded against the full list: a search narrows collectedNotes (R1 m2)
         if (this.showsNotebook()) {
@@ -1102,6 +1105,7 @@ export class NotesMinigame extends MinigameScene {
     start() {
         super.start();
         console.log("Notes minigame started");
+        if (this.params.missionBrief !== true) window.heardTechniques?.mentioned(this.item?.scenarioData);
         
         // Always refresh collected notes to ensure we have the latest data
         this.collectedNotes = this.getCollectedNotes();
@@ -1264,14 +1268,23 @@ export function addReadNoteToNotepad(scenarioData, noteContent, observationText 
         console.log('Note already exists, not adding duplicate:', title);
         if (scenarioData?.noticeStyle && !existing.noticeStyle) existing.noticeStyle = scenarioData.noticeStyle;
         if (scenarioData?.noObservations === true) existing.noObservations = true;
+        keepMentions(existing, scenarioData);
         const parts = String(existing.text ?? '').split('\n\nObservation:');
         return { note: existing, observation: parts.length > 1 ? parts.slice(1).join('\n\nObservation:').trim() : null };
     }
     const text = noteContent + (observationText ? `\n\nObservation: ${observationText}` : '');
     const note = window.addNote(title, text, scenarioData?.important || false, scenarioData?.noticeStyle);
     if (note && scenarioData?.noObservations === true) note.noObservations = true;
+    keepMentions(note, scenarioData);
     return { note, observation: null };
 }
+
+/** A saved note keeps its object's `mentionsTechniques`, for reading it again from the Notepad. */
+export function keepMentions(note, scenarioData) {
+    const ids = scenarioData?.mentionsTechniques;
+    if (note && Array.isArray(ids) && ids.length) note.mentionsTechniques = [...ids];
+}
+if (typeof window !== 'undefined') window.keepNoteMentions = keepMentions;
 
 // Function to start the notes minigame
 export function startNotesMinigame(item, noteContent, observationText, navigateToNote = null, hideNavigation = false, autoAddToNotes = true, options = {}) {

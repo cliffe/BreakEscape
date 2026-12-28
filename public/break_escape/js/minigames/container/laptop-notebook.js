@@ -1,5 +1,5 @@
 /**
- * The laptop's Notebook app (EH1 laptop plan s3): the techniques held, each with its picture, its
+ * The laptop's Notebook app (EH1 laptop plan s3): the techniques held (and, by name only, those heard of), each held one with its picture, its
  * card's own line and how far it has got, and the questions still to be worked out from evidence
  * (GET /technique_deductions). It never says which machine a technique would fit.
  *
@@ -13,6 +13,7 @@ import { MinigameFramework } from '../framework/minigame-manager.js';
 import { ApiClient } from '../../api-client.js';
 import { objectIconUrl, onIconError } from './container-item-image.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
+import { classWord } from '../network-view/ops-model.js';
 
 const SCENE_TYPE = 'laptop-notebook';
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -24,6 +25,13 @@ const refusalLines = (body) => ({ said: text(body?.reply) || text(body?.error) |
 export const EMPTY_TEXT = 'Nothing in here yet. Techniques turn up in notes, on machines and from people.';
 export const KNACK_TEXT = 'You have the knack: a check now settles what this fits.';
 export const TALK_TEXT = 'For talking to people';
+/** The one line over the tree: its lines group, they do not chain. */
+export const TREE_NOTE = 'Lines only group the cards by what they work on. Nothing here unlocks anything else.';
+const MACHINES_SUB = 'Used from the laptop.';
+/** The key at the foot: what the star gives (NetworkOps ops_knack_settle!). */
+export const KNACK_KEY_TEXT = 'the knack: a check confirms what it fits, on its own';
+const PEOPLE_SUB = 'Offered in conversation.';
+export const HEARD_TEXT = "You've heard of this, but can't use it yet.";
 const FAILED_TEXT = "That didn't go through. Try again.";
 
 /** Technique cards held, one per technique, in the order they were picked up. */
@@ -83,6 +91,10 @@ export class LaptopNotebookMinigame extends MinigameScene {
 
     constructor(container, params) {
         super(container, { title: 'Notebook', cancelText: 'Close', ...params });
+        // 'hud' (the Techniques button) or the laptop desktop; either way it opens on Techniques.
+        // The notebook arms no way back itself: the laptop desktop does, before it starts it.
+        this.from = params?.from === 'hud' ? 'hud' : 'laptop';
+        this.tab = 'techniques';
         this.rows = {};
         this.questions = [];
         this.wrong = new Map();
@@ -114,6 +126,8 @@ export class LaptopNotebookMinigame extends MinigameScene {
         const d = win().eventDispatcher;
         this.onArrival = () => { this.seen(); this.redraw(); this.load(); };
         d?.on?.('inventory_changed', this.onArrival);
+        this.onHeard = () => this.redraw();
+        d?.on?.('techniques_heard', this.onHeard);
         this.seen();
         this.load();
     }
@@ -121,6 +135,7 @@ export class LaptopNotebookMinigame extends MinigameScene {
     cleanup() {
         this.closed = true;
         if (this.onArrival) win().eventDispatcher?.off?.('inventory_changed', this.onArrival);
+        if (this.onHeard) win().eventDispatcher?.off?.('techniques_heard', this.onHeard);
         this.seen();
         this.moreBelow?.destroy();
         super.cleanup();
@@ -212,24 +227,21 @@ export class LaptopNotebookMinigame extends MinigameScene {
 
         this.learned.forEach((l) => this.root.appendChild(this.learnedCard(l)));
         if (this.said) this.root.appendChild(el('p', 'nb-said', this.said));
-        const columns = el('div', `nb-columns${this.questions.length ? ' nb-two' : ''}`);
+        const asking = this.questions.length > 0;
+        if (!asking) this.tab = 'techniques';
+        if (asking) this.root.appendChild(this.tabs());
         const list = el('section', 'nb-techniques');
-        if (held.length) {
-            list.appendChild(el('h3', 'nb-heading', 'Techniques'));
-            const ul = el('ul', 'nb-list');
-            held.forEach((t) => ul.appendChild(this.technique(t)));
-            list.appendChild(ul);
-        } else {
-            list.appendChild(el('p', 'nb-empty', EMPTY_TEXT));
-        }
-        columns.appendChild(list);
-        if (this.questions.length) {
+        list.hidden = this.tab !== 'techniques';
+        const heard = win().heardTechniques?.list(held.map((t) => t.key)) || [];
+        if (held.length || heard.length) list.appendChild(this.tree(held, heard));
+        else list.appendChild(el('p', 'nb-empty', EMPTY_TEXT));
+        this.root.appendChild(list);
+        if (asking) {
             const work = el('section', 'nb-work');
-            work.appendChild(el('h3', 'nb-heading', 'Working it out'));
+            work.hidden = this.tab !== 'work';
             this.questions.forEach((q) => work.appendChild(this.question(q)));
-            columns.appendChild(work);
+            this.root.appendChild(work);
         }
-        this.root.appendChild(columns);
         // The redraw emptied the scroller, cue and all: put it back at the foot
         if (this.moreBelow?.cue) this.root.appendChild(this.moreBelow.cue);
         this.root.scrollTop = this.scrollToLearned ? 0 : top;
@@ -247,9 +259,131 @@ export class LaptopNotebookMinigame extends MinigameScene {
         }
     }
 
+    /** Techniques and Working it out, shown only while a question is open. */
+    tabs() {
+        const bar = el('div', 'nb-tabs');
+        bar.setAttribute('role', 'tablist');
+        [['techniques', 'Techniques'], ['work', `Working it out (${this.questions.length})`]].forEach(([id, label]) => {
+            const b = el('button', 'nb-tab', label);
+            b.type = 'button';
+            b.dataset.focus = `tab:${id}`;
+            b.setAttribute('role', 'tab');
+            b.setAttribute('aria-selected', String(this.tab === id));
+            b.addEventListener('click', () => {
+                if (this.tab === id) return;
+                this.tab = id;
+                this.root.scrollTop = 0;
+                this.redraw();
+            });
+            bar.appendChild(b);
+        });
+        return bar;
+    }
+
+    rowFor(key) {
+        return Object.prototype.hasOwnProperty.call(this.rows, key) ? this.rows[key] : null;
+    }
+
+    /**
+     * The held cards as a tree: "On machines" (by the class they work on) and "With people".
+     * A branch with nothing in it is not drawn; a lone branch hangs straight under the root,
+     * and a branch of one class lists its cards without the class twig. A card the server sent
+     * no row for hangs under the root on its own.
+     * Heard-of techniques ({ heard: true, name, worksOn }) join their branch, dashed and dim; the
+     * root, the key and the knack count the held cards only.
+     */
+    tree(held, heard = []) {
+        const machines = new Map();
+        const people = [];
+        const loose = [];
+        [...held, ...heard].forEach((t) => {
+            const cls = (t.heard ? t : this.rowFor(t.key))?.worksOn?.class;
+            if (cls === 'talk') people.push(t);
+            else if (typeof cls === 'string') {
+                if (!machines.has(cls)) machines.set(cls, []);
+                machines.get(cls).push(t);
+            } else loose.push(t);
+        });
+        const branches = [];
+        if (machines.size) {
+            const groups = Array.from(machines, ([cls, list]) => ({ name: classWord(cls), list }));
+            const knackAt = held.map((t) => this.rowFor(t.key)?.knackAt).filter(Number.isInteger);
+            const same = knackAt.length && knackAt.every((n) => n === knackAt[0]) ? knackAt[0] : null;
+            const more = same ? ` ${same} machines each for the knack.` : '';
+            branches.push({ id: 'machines', name: 'On machines', sub: MACHINES_SUB, more, groups: groups.length > 1 ? groups : null, list: groups.length > 1 ? null : groups[0].list });
+        }
+        if (people.length) branches.push({ id: 'people', name: 'With people', sub: PEOPLE_SUB, list: people });
+
+        const box = el('div', `nb-tree${branches.length === 1 && !loose.length ? ' nb-one-branch' : ''}`);
+        box.appendChild(el('p', 'nb-tree-note', TREE_NOTE));
+        const root = !held.length ? 'Techniques' : held.length === 1 ? 'Your technique' : `Your techniques (${held.length})`;
+        box.appendChild(el('div', 'nb-root', root));
+        box.appendChild(el('div', 'nb-stem'));
+        const cols = el('div', 'nb-branches');
+        cols.style.setProperty('--nb-n', String(branches.length + (loose.length ? 1 : 0)));
+        branches.forEach((b) => {
+            const col = el('div', `nb-branch nb-branch-${b.id}`);
+            col.appendChild(el('div', 'nb-branch-name', b.name));
+            const sub = el('div', 'nb-branch-sub', b.sub);
+            // Its own span: a landscape phone drops it, to keep the first line short
+            if (b.more) sub.appendChild(el('span', 'nb-sub-more', b.more));
+            col.appendChild(sub);
+            const kids = el('ul', 'nb-kids');
+            if (b.groups) {
+                b.groups.forEach((g) => {
+                    const li = el('li', 'nb-class');
+                    li.appendChild(el('div', 'nb-class-name', g.name));
+                    const ul = el('ul', 'nb-kids');
+                    g.list.forEach((t) => ul.appendChild(this.leaf(t)));
+                    li.appendChild(ul);
+                    kids.appendChild(li);
+                });
+            } else b.list.forEach((t) => kids.appendChild(this.leaf(t)));
+            col.appendChild(kids);
+            cols.appendChild(col);
+        });
+        if (loose.length) {
+            const col = el('div', 'nb-branch nb-branch-loose');
+            const kids = el('ul', 'nb-kids');
+            loose.forEach((t) => kids.appendChild(this.technique(t)));
+            col.appendChild(kids);
+            cols.appendChild(col);
+        }
+        box.appendChild(cols);
+        // The key explains only what the cards above are showing
+        if (cols.querySelector('.nb-pip')) {
+            const key = el('div', 'nb-key');
+            key.setAttribute('aria-hidden', 'true');
+            // the star is explained before it is earned: the branch line already names the knack
+            const knack = el('span', 'nb-key-knack');
+            knack.append(el('span', 'nb-star'), el('span', '', KNACK_KEY_TEXT));
+            key.append(el('span', 'nb-pip on'), el('span', 'nb-pip'), el('span', '', 'machines worked on'), knack);
+            box.appendChild(key);
+        }
+        return box;
+    }
+
+    leaf(t) {
+        return t.heard ? this.heardLeaf(t) : this.technique(t);
+    }
+
+    /** A name only: no picture, no sentence, nothing about where it is or who has it. */
+    heardLeaf({ name }) {
+        const li = el('li', 'nb-leaf');
+        const tech = el('div', 'nb-tech nb-heard');
+        const body = el('div', 'nb-tech-text');
+        body.append(el('span', 'nb-tech-name', name), el('span', 'nb-tech-line', HEARD_TEXT));
+        tech.setAttribute('role', 'group');
+        tech.setAttribute('aria-label', `${name}. ${HEARD_TEXT}`);
+        tech.appendChild(body);
+        li.appendChild(tech);
+        return li;
+    }
+
     technique({ key, card }) {
-        const row = Object.prototype.hasOwnProperty.call(this.rows, key) ? this.rows[key] : null;
-        const li = el('li', 'nb-tech');
+        const row = this.rowFor(key);
+        const li = el('li', 'nb-leaf');
+        const tech = el('div', 'nb-tech');
         const img = el('img', 'nb-tech-art');
         img.alt = '';
         img.src = objectIconUrl(card);
@@ -261,10 +395,28 @@ export class LaptopNotebookMinigame extends MinigameScene {
         // The registry's sentence first, so the notebook and the Network view describe a card alike
         const line = text(row?.summary) || text(card.observations);
         if (line) body.appendChild(el('span', 'nb-tech-line', line));
+        tech.append(img, body);
         const progress = progressText(row);
-        if (progress) body.appendChild(el('span', 'nb-tech-progress', progress));
-        li.append(img, body);
+        const pips = this.pips(row, progress);
+        if (pips) tech.appendChild(pips);
+        // The pips (or the branch, for talk) say it at a glance; then the words are for screen readers
+        const said = pips || row?.worksOn?.class === 'talk';
+        if (progress) body.appendChild(el('span', `nb-tech-progress${said ? ' nb-sr' : ''}`, progress));
+        li.appendChild(tech);
         return li;
+    }
+
+    /** One box per machine the knack needs, filled as worked; a star once it is had. Not for talk. */
+    pips(row, progress) {
+        if (!row || row.worksOn?.class === 'talk' || !Number.isInteger(row.knackAt) || row.knackAt < 1) return null;
+        const n = Array.isArray(row.machines) ? row.machines.length : 0;
+        const box = el('span', 'nb-pips');
+        box.setAttribute('role', 'img');
+        if (progress) box.setAttribute('aria-label', progress);
+        const shown = Math.min(row.knackAt, 6);
+        for (let i = 0; i < shown; i++) box.appendChild(el('span', `nb-pip${i < n || row.knack === true ? ' on' : ''}`));
+        if (row.knack === true) box.appendChild(el('span', 'nb-star'));
+        return box;
     }
 
     question(q) {
@@ -294,10 +446,13 @@ export class LaptopNotebookMinigame extends MinigameScene {
     }
 }
 
-export function openNotebook() {
+/** Open on the Techniques page. { from: 'hud' }: X goes back to the game, never to the laptop. */
+export function openNotebook(opts = {}) {
     const w = win();
     if (!MinigameFramework.mainGameScene && w.game) MinigameFramework.init(w.game);
-    MinigameFramework.startMinigame(SCENE_TYPE, null, { title: 'Notebook' });
+    const params = { title: 'Notebook' };
+    if (opts?.from === 'hud') params.from = 'hud';
+    MinigameFramework.startMinigame(SCENE_TYPE, null, params);
     return true;
 }
 

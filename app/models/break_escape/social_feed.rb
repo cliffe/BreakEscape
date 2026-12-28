@@ -467,6 +467,9 @@ module BreakEscape
       reply = AccessWork.reply_post?(raw)
       post = raw ? raw.slice(*(POST_KEYS - %w[replyTo])).select { |_k, v| v.is_a?(String) } : {}
       post.delete('fact') if reply
+      # Heard-of techniques: the one list field a post carries, strings only
+      mentions = raw && raw['mentionsTechniques']
+      post['mentionsTechniques'] = mentions.grep(String) if mentions.is_a?(Array)
       extra = {}
       if reply
         return nil unless to.is_a?(Hash)

@@ -183,6 +183,13 @@ module BreakEscape
       refute_includes response.body, AccessSocialScenario::POSTS[1]
     end
 
+    test 'a post keeps its mentionsTechniques, strings only' do
+      data = AccessSocialScenario.scenario
+      data['rooms']['office']['npcs'][0]['feed']['posts'][0]['mentionsTechniques'] = ['tailgate', 7, { 'a' => 'b' }]
+      build(scenario: data)
+      assert_equal ['tailgate'], ask('jake').dig('post', 'mentionsTechniques')
+    end
+
     test 'hostile post text is served verbatim as a JSON string, never altered' do
       data = AccessSocialScenario.scenario
       hostile = '<img src=x onerror=alert(1)> **bold** -- `tick` & "quote"'

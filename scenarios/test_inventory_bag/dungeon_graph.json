@@ -1,0 +1,71 @@
+{
+  "scenario": "test_inventory_bag",
+  "start_room": "pq_hall",
+  "nodes": [
+    {
+      "id": "door_bag_store",
+      "label": "Store<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "bag_store",
+      "label": "Store",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_pq_archive",
+      "label": "Archive<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "pq_archive",
+      "label": "Archive",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "pq_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_pq_door_log",
+      "label": "Door controller<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_pq_door_terminal",
+      "label": "Door log PC<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_bag_store",
+      "to": "bag_store",
+      "soft": false
+    },
+    {
+      "from": "door_pq_archive",
+      "to": "pq_archive",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "reader_pq_door_terminal",
+      "soft": false
+    },
+    {
+      "from": "log_pq_door_log",
+      "to": "reader_pq_door_terminal",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

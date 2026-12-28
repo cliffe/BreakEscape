@@ -235,6 +235,7 @@ export function closeInteractionMenu() {
         } catch (e) { /* no focus to drop */ }
         overlayEl.remove();
         overlayEl = null;
+        const closed = menuOpts?.onClose;
         menuEl = null;
         listEl = null;
         moreEl = null;
@@ -245,6 +246,7 @@ export function closeInteractionMenu() {
         const un = unregisterModal;
         unregisterModal = null;
         if (un) un();
+        closed?.();
     }
 }
 
@@ -486,12 +488,12 @@ export function menuPlacement(rect, view, avoid, margin = 8) {
  *   shorten: on touch, cut long descriptions to three lines when the entries do not fit
  */
 export function showInteractionMenu(candidates, clientX, clientY, titleText,
-    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null, focusFirst = true, onOutsideTap = null, shorten = false } = {}) {
+    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null, focusFirst = true, onOutsideTap = null, shorten = false, onClose = null } = {}) {
     if (!candidates || candidates.length === 0) return;
     injectStyles();
     closeInteractionMenu(); // never stack two menus
 
-    menuOpts = { numberKeys, keyboard, touch, holdKeys, shorten };
+    menuOpts = { numberKeys, keyboard, touch, holdKeys, shorten, onClose };
     const showHints = numberKeys && !touch;
 
     overlayEl = document.createElement('div');
