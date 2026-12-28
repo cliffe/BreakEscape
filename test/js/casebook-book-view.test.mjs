@@ -772,3 +772,129 @@ test('no room loaded: a met person\'s portrait has a picture from the bootstrap 
         assert.match(unmet.style.backgroundImage, /pc-user-silhouette/);
     } finally { globalThis.Image = Old; }
 });
+
+// ---------------------------------------------------------------- every source of a clue on hover, focus and tap
+// (the owner: hovering over or clicking on the clue shows the text version including where the player obtained it)
+const heardOf = (who, clue = 'wants_codex', text = 'Okafor wants the Codex, I hear.', extra = {}) => ({ about: `${A}okafor`, topic: 'want', clue, from: `${A}${who}`, text, ...extra });
+const numbered = (list) => list.map((e, i) => ({ n: i + 1, ...e }));
+const tipText = (scene) => tipOf(scene)?.querySelector('.ded-cluetip-text').textContent ?? null;
+const wantBoxes = (scene) => boxes(scene, 'okafor').filter((b) => b.dataset.slot === 'want');
+const count = (s, re) => (s.match(re) || []).length;
+
+test('two people say the same thing: one box, no "+n", and hover, focus and tap list both, the words once', async () => {
+    const heard = numbered([heardOf('venn'), heardOf('marsh', 'wants_codex', 'Okafor wants the Codex, I hear.', { channel: 'phone' })]);
+    const { scene } = await openBook(['a_okafor_pass'], { heard, seen: ['a_okafor_pass'] });
+    const [b] = wantBoxes(scene);
+    assert.ok(b.classList.contains('ded-book-hs'));
+    assert.equal(rowOf(scene, 'okafor').querySelector('.ded-book-moreheard'), null, 'one clue heard twice is not "+1"');
+    hover(b);
+    const words = tipText(scene);
+    assert.equal(count(words, /Okafor wants the Codex, I hear\./g), 1, `said once: ${words}`);
+    assert.match(words, /^Hearsay: /);
+    assert.match(words, /Helen Venn said so\./);
+    assert.match(words, /Imogen Marsh said so, by phone\./);
+    leave(b);
+    b.focus();
+    assert.equal(tipText(scene), words, 'focus shows the same');
+    b.blur();
+    click(b);
+    assert.ok(tipOf(scene).classList.contains('is-pinned'));
+    assert.equal(tipText(scene), words, 'a tap shows the same');
+    assert.match(scene.container.querySelector('.ded-book-total').textContent, /^2 of /, 'one clue, counted once');
+});
+
+test('a found clue and hearsay of the same answer: Certain, its source, and who told you the same', async () => {
+    const heard = numbered([heardOf('venn'), heardOf('marsh')]);
+    const { scene } = await openBook(['a_okafor_pass', 'a_okafor_want'], { heard, seen: ['a_okafor_pass', 'a_okafor_want'] });
+    const [b] = wantBoxes(scene);
+    assert.equal(b.dataset.state, 'shown');
+    hover(b);
+    const words = tipText(scene);
+    assert.match(words, /^Certain: Okafor: wants the Codex\./);
+    assert.match(words, /Helen Venn and Imogen Marsh told you the same\./);
+    assert.doesNotMatch(words, /Hearsay/);
+});
+
+test('a clue someone told you and someone else said too: one pencil box, both sources', async () => {
+    const f = bookFx();
+    f.intelFacts.a_okafor_want.origin = { how: 'talk', from: `${A}venn` };
+    const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want'], null, f);
+    globals['ded_seen:a_okafor_pass'] = true; globals['ded_seen:a_okafor_want'] = true;
+    const { scene } = await open({ social, globals, heard: numbered([heardOf('marsh')]) });
+    const want = wantBoxes(scene);
+    assert.equal(want.length, 1);
+    assert.equal(rowOf(scene, 'okafor').querySelector('.ded-book-moreheard'), null);
+    hover(want[0]);
+    const words = tipText(scene);
+    assert.match(words, /^Hearsay: Okafor: wants the Codex\./);
+    assert.match(words, /Helen Venn/);
+    assert.match(words, /Imogen Marsh said so\./);
+    const page = scene.container.querySelector('.ded-book-person');
+    const rows = [...page.querySelectorAll('.ded-book-clue')].filter((li) => /wants the Codex/.test(li.textContent));
+    assert.equal(rows.length, 1, 'one card on their page, with both people');
+    assert.match(rows[0].textContent, /Helen Venn/);
+    assert.match(rows[0].textContent, /Imogen Marsh/);
+});
+
+test('different answers with one box: "+1" sits on the box, and its words list every answer and every source', async () => {
+    const heard = numbered([heardOf('venn'), heardOf('ishikawa', 'wants_promotion', 'Okafor wants a promotion.'), heardOf('marsh')]);
+    const { scene } = await openBook(['a_okafor_pass'], { heard, seen: ['a_okafor_pass'] });
+    const [b] = wantBoxes(scene);
+    const more = rowOf(scene, 'okafor').querySelectorAll('.ded-book-moreheard');
+    assert.equal(more.length, 1);
+    assert.equal(more[0].textContent, '+1', 'one shown plus one more answer (the Codex heard twice is one)');
+    assert.equal(more[0].closest('button'), b, 'the count is on the box it belongs to');
+    hover(b);
+    const words = tipText(scene);
+    assert.match(words, /^Hearsay: Okafor wants the Codex, I hear\./, 'the answer heard first comes first');
+    assert.match(words, /Helen Venn said so\./);
+    assert.match(words, /Imogen Marsh said so\./);
+    assert.match(words, /Hearsay: Okafor wants a promotion\. Yuki Ishikawa said so\./);
+    assert.doesNotMatch(words, /Certain|Confirmed|Wrong|true|check/i, 'nothing says which is right');
+    assert.match(b.getAttribute('aria-label'), /1 more heard/);
+    click(b);
+    assert.equal(tipText(scene), words);
+});
+
+test('five sources and two answers: the words wrap in lines and the box stays inside a phone screen', async () => {
+    const heard = numbered([heardOf('venn'), heardOf('marsh', 'wants_codex', 'Okafor wants the Codex, I hear.', { channel: 'phone' }),
+        heardOf('ishikawa', 'wants_promotion', 'Okafor wants a promotion.'), heardOf('delacroix'), heardOf('barstaff', 'wants_codex', 'Okafor wants the Codex, I hear.', { place: 'the bar' })]);
+    const { scene } = await openBook(['a_okafor_pass'], { heard, seen: ['a_okafor_pass'] });
+    const [b] = wantBoxes(scene);
+    click(b);
+    const words = tipText(scene);
+    for (const name of ['Helen Venn', 'Imogen Marsh', 'Yuki Ishikawa', 'Luc Delacroix', 'Bar staff']) assert.match(words, new RegExp(name));
+    assert.equal(count(words, /Okafor wants the Codex, I hear\./g), 1);
+    assert.ok(words.split('\n').length >= 5, `a line per source: ${JSON.stringify(words)}`);
+    const tip = tipOf(scene);
+    assert.equal(tip.querySelector('.ded-cluetip-text').innerHTML.includes('<'), false, 'plain text');
+    // placeTip keeps a tall box on the screen
+    const w = window.innerWidth; const ht = window.innerHeight;
+    window.innerWidth = 390; window.innerHeight = 844;
+    try {
+        const fake = { offsetWidth: 360, offsetHeight: 300, style: {}, dataset: {} };
+        const anchor = { getBoundingClientRect: () => ({ left: 300, right: 352, top: 700, bottom: 752, width: 52, height: 52 }), querySelector: () => null };
+        placeTip(fake, anchor);
+        const x = parseInt(fake.style.left, 10); const y = parseInt(fake.style.top, 10);
+        assert.ok(x >= 0 && x + 360 <= 390 && y >= 0 && y + 300 <= 844, `on screen: ${x},${y}`);
+    } finally { window.innerWidth = w; window.innerHeight = ht; }
+});
+
+test('the clue words never hold what the casebook does not: an unheard answer is not named', async () => {
+    const { scene } = await openBook(['a_okafor_pass'], { heard: numbered([heardOf('venn')]), seen: ['a_okafor_pass'] });
+    hover(wantBoxes(scene)[0]);
+    assert.doesNotMatch(tipText(scene), /promotion|funding/);
+});
+
+test('ledgerPlaces: one box per clue, however many told it; a found clue keeps its tellers; "+n" counts other clues', () => {
+    const br = {
+        tiles: [{ slot: 'a', state: 'found', clue: 'x' }, { slot: 'a', state: 'unknown' }, { slot: 'b', state: 'unknown' }],
+        hearsay: [{ slot: 'a', clue: 'y', state: 'pencil' }, { slot: 'a', clue: 'y', state: 'pencil' }, { slot: 'a', clue: 'z', state: 'pencil' },
+            { slot: 'a', clue: 'x', state: 'inked' }, { slot: 'a', clue: 'z', state: 'pencil' }, { slot: 'b', clue: 'w', state: 'struck' }]
+    };
+    const out = ledgerPlaces(br);
+    assert.deepEqual([...out.entries()], [[1, 0]]);
+    assert.deepEqual([...out.also.entries()], [[1, [1]], [0, [3]]]);
+    assert.deepEqual(out.over, { a: [[2, 4]] });
+    assert.deepEqual(out.extra, { a: 1 });
+});
