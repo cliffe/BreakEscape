@@ -1640,7 +1640,11 @@ module ValidateNpcNeeds
       if has_on_use && t1 > T1_WARN_MIN
         issues << "⚠️ WARNING: #{where} need '#{name}' first fires after #{t1.round(1)} min (T1 > #{T1_WARN_MIN.round} min) and the NPC has an onUse hook; lower initial or raise decayPerMin, or a player may never see the beat."
       end
-      targets.each { |t| room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues, known_for?(npc, t.room, name)) }
+      targets.each do |t|
+        next if own_room_of?(json, t.room, nid)   # served offstage by the own-room gate; never walked to
+
+        room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues, known_for?(npc, t.room, name))
+      end
     end
 
     check_known_rooms(json, npc, where, home_room, needs, objs, npcs, issues) if npc.key?('needsKnownRooms')
@@ -1834,6 +1838,16 @@ module ValidateNpcNeeds
       end
     end
     walk.call(json, nil)
+  end
+
+  # True when a door into `room` has an ownRoom gate naming the NPC.
+  def self.own_room_of?(json, room, npc_id)
+    json['rooms'].is_a?(Hash) && json['rooms'].values.any? do |r|
+      r.is_a?(Hash) && Array(r['doors']).any? do |d|
+        d.is_a?(Hash) && d['connectedRoom'] == room && d['gate'].is_a?(Hash) && d['gate']['ownRoom'] == true &&
+          list(d['gate']['openFor']).include?(npc_id)
+      end
+    end
   end
 
   def self.known_for?(npc, room, need)

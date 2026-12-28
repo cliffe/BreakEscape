@@ -11311,10 +11311,11 @@ end
 
 # Own rooms (gate.ownRoom): a guest on openFor goes in offstage; the player earns the room only by
 # its own lock, and the server refuses every NPC unlock of it. Errors: an own room that is not a
-# locked room with a lockType; an empty or unknown openFor; bad serves; any NPC unlock route naming
-# an own room (unlockable, an unlockDoor mapping, an ink #unlock_door tag, a prop_door workaround);
-# and a locked room in anyone's needsKnownRooms whose doorway has no ownRoom gate (the trip would
-# open or serve the room for the player).
+# locked room with a lockType; an empty or unknown openFor; bad serves; playerMayPassIf, activeIf or
+# enabled: false on an own gate; a guest who lives inside its own room; any NPC unlock route naming
+# an own room (unlockable, an unlockDoor mapping, an ink #unlock_door tag, a prop_door workaround).
+# A locked room in anyone's needsKnownRooms whose doorway has no ownRoom gate is an ERROR in a
+# mission that uses own rooms, otherwise a WARNING (the visit unlocks it for the player).
 OWN_ROOM_SERVE_PRESETS = %w[bed sink].freeze
 
 def check_own_rooms(json_data, repo_root = nil)
@@ -11340,6 +11341,11 @@ def check_own_rooms(json_data, repo_root = nil)
       end
       next unless gate['ownRoom'] == true
 
+      { 'playerMayPassIf' => 'the player earns an own room by its own lock only',
+        'activeIf' => 'while the gate is inert its door cannot be earned' }.each do |key, why|
+        issues << "❌ ERROR: '#{at}' has both ownRoom and #{key}; #{why}." if gate.key?(key)
+      end
+      issues << "❌ ERROR: '#{at}' has both ownRoom and enabled: false; the server still treats the room as own but the page does not." if gate['enabled'] == false
       target_id = door['connectedRoom'].to_s
       (own[target_id] ||= []) << at
       target = rooms[target_id]
@@ -11353,6 +11359,10 @@ def check_own_rooms(json_data, repo_root = nil)
       else
         open_for.reject { |x| npc_ids.include?(x) }.each do |x|
           issues << "❌ ERROR: '#{at}/openFor' names '#{x}', which is not an NPC in this scenario."
+        end
+        inside = target.is_a?(Hash) ? Array(target['npcs']).grep(Hash).map { |n| n['id'] } : []
+        (open_for & inside).each do |x|
+          issues << "❌ ERROR: '#{at}/openFor' names '#{x}', who is placed inside '#{target_id}' and so never appears until the player earns it."
         end
       end
       next unless gate.key?('serves')
@@ -11403,13 +11413,13 @@ def check_own_rooms(json_data, repo_root = nil)
   walk.call(json_data, '') unless own.empty?
 
   story_dirs = Set.new
-  rooms.each do |room_id, room|
-    next unless room.is_a?(Hash)
-
-    Array(room['npcs']).each_with_index do |npc, i|
+  npc_lists = rooms.filter_map { |room_id, room| ["rooms/#{room_id}/npcs", room['npcs']] if room.is_a?(Hash) }
+  npc_lists << ['npcs', json_data['npcs']]
+  npc_lists.each do |list_path, list|
+    Array(list).each_with_index do |npc, i|
       next unless npc.is_a?(Hash)
 
-      at = "rooms/#{room_id}/npcs[#{i}] (#{npc['id']})"
+      at = "#{list_path}[#{i}] (#{npc['id']})"
       Array(npc['unlockable']).map(&:to_s).select { |t| own.key?(t) }.each do |t|
         issues << "❌ ERROR: #{at} lists own room '#{t}' in unlockable; the server refuses every NPC unlock of an own room " \
                   '(a guest needs no listing for its own trips). Give the player the key or code instead.'
@@ -11428,7 +11438,7 @@ def check_own_rooms(json_data, repo_root = nil)
     story_dirs.each do |dir|
       Dir.glob(File.join(dir, '*.ink')).sort.each do |ink|
         File.readlines(ink).each_with_index do |line, idx|
-          line.scan(/#\s*unlock_door:([A-Za-z0-9_\-]+)/).flatten.select { |t| own.key?(t) }.each do |t|
+          line.scan(/#\s*unlock_door\s*:\s*([A-Za-z0-9_\-]+)/).flatten.select { |t| own.key?(t) }.each do |t|
             issues << "❌ ERROR: #{ink.sub("#{repo_root}/", '')}:#{idx + 1} has #unlock_door:#{t}, an own room; the server refuses every NPC unlock of an own room."
           end
         end
@@ -11436,9 +11446,7 @@ def check_own_rooms(json_data, repo_root = nil)
     end
   end
 
-  # needsKnownRooms naming a locked room with no ownRoom gate on its doorway: the trip opens or
-  # serves the room for the player. No saved validator output changed with this rule (ops-unchanged
-  # and the needs-known-rooms tests), so it is an error everywhere.
+  # needsKnownRooms naming a locked room with no ownRoom gate on its doorway
   each_npc_with_known_rooms = []
   rooms.each_value do |room|
     next unless room.is_a?(Hash)
@@ -11452,8 +11460,13 @@ def check_own_rooms(json_data, repo_root = nil)
       next unless r.is_a?(Hash) && r['locked'] == true
       next if own.key?(room_id)
 
-      issues << "❌ ERROR: NPC '#{npc['id']}' lists locked room '#{room_id}' in needsKnownRooms, but no door into it has an " \
-                "ownRoom gate; her trip opens or serves the room for the player. Add gate.ownRoom: true (with openFor) on its door."
+      issues << if own.empty?
+                  "⚠️ WARNING: NPC '#{npc['id']}' lists locked room '#{room_id}' in needsKnownRooms; the visit unlocks it for the " \
+                    'player (unless a splitting gate covers it). For a private room, add gate.ownRoom: true (with openFor) on its door.'
+                else
+                  "❌ ERROR: NPC '#{npc['id']}' lists locked room '#{room_id}' in needsKnownRooms, but no door into it has an " \
+                    'ownRoom gate; the visit unlocks it for the player. Add gate.ownRoom: true (with openFor) on its door.'
+                end
     end
   end
   issues
@@ -11638,6 +11651,11 @@ def check_gated_door_credit(json_data)
     end
     walk_client_complete.call(json_data)
   end
+
+  # An own room has no split credit to defeat and is never served unearned: an authored opener
+  # (flag reward, deduction action) is a fair way to earn it, and its readable text cannot leak early.
+  # check_own_rooms holds the NPC unlock routes.
+  gates.each { |g| split_rooms.delete(g[:connected]) if g[:gate]['ownRoom'] == true }
 
   unless split_rooms.empty?
     # §12 / Chunk E to-do (a): a second unlock route into a split gated room would unlock it without

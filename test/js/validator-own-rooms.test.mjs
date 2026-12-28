@@ -78,10 +78,45 @@ test('errors: every NPC unlock route naming an own room', opts, () => {
     assert.ok(own(prop).some((x) => /props open own room 'guest_room'/.test(x)));
 });
 
-test('error: a locked room in needsKnownRooms with no ownRoom gate on its door', opts, () => {
+const known = /lists locked room 'guest_room' in needsKnownRooms/;
+
+test('a locked room in needsKnownRooms with no ownRoom gate: ERROR when the mission has an own room', opts, () => {
     const w = world({ gate: { ownRoom: undefined, serves: undefined } });
-    assert.ok(own(w).some((x) => /lists locked room 'guest_room' in needsKnownRooms, but no door into it has an ownRoom gate/.test(x)));
-    assert.ok(!own(world()).some((x) => /in needsKnownRooms, but/.test(x)), 'an own room is fine');
+    w.rooms.hall.connections.south = 'other';
+    w.rooms.hall.doors.push({ connectedRoom: 'other', direction: 'south', gate: { openFor: ['amira'], ownRoom: true } });
+    w.rooms.other = { type: 'room_office', connections: { north: 'hall' }, locked: true, lockType: 'key', requires: 'k', objects: [] };
+    assert.ok(own(w).some((x) => x.includes('ERROR') && known.test(x) && /unlocks it for the player/.test(x)));
+    assert.ok(!own(world()).some((x) => known.test(x)), 'an own room is fine');
+});
+
+test('the same with no ownRoom gate anywhere: WARNING naming the room, no error', opts, () => {
+    const out = own(world({ gate: { ownRoom: undefined, serves: undefined } }));
+    assert.ok(out.some((x) => x.includes('WARNING') && known.test(x) && /the visit unlocks it for the player/.test(x)));
+    assert.ok(!out.some((x) => x.includes('ERROR')), out.join('\n'));
+});
+
+test('errors: ownRoom with playerMayPassIf, activeIf or enabled false', opts, () => {
+    for (const [gate, key] of [[{ playerMayPassIf: 'x' }, 'playerMayPassIf'], [{ activeIf: 'x' }, 'activeIf'], [{ enabled: false }, 'enabled: false']]) {
+        assert.ok(own(world({ gate })).some((x) => x.includes('ERROR') && x.includes(`both ownRoom and ${key}`)), key);
+    }
+    assert.ok(!own(world({ gate: { enabled: true } })).some((x) => /both ownRoom/.test(x)));
+});
+
+test('errors: a top-level NPC unlock route; a guest placed inside its own room', opts, () => {
+    assert.ok(own(world({ extra: { npcs: [{ id: 'boss', unlockable: ['guest_room'] }] } })).some((x) => /lists own room 'guest_room'/.test(x)));
+    assert.ok(own(world({ room: { npcs: [{ id: 'amira' }] } })).some((x) => /placed inside 'guest_room'/.test(x)));
+});
+
+test('an authored unlock_door reward and a code in its readable text are fine for an own room', opts, () => {
+    const w = world({ room: { objects: [bed, { type: 'notes', readable: true, text: 'safe 4321' }] },
+        extra: { reward: { type: 'unlock_door', target_room: 'guest_room' }, safe: { lockType: 'pin', requires: '4321' } } });
+    assert.ok(!credit(w).some((x) => /defeats the split|server-enforced lock code/.test(x)), credit(w).join('\n'));
+});
+
+test("no 'cannot reach' warning for a bed inside the guest's own room; still one for a plain locked room", opts, () => {
+    const reach = (s) => run(s, 'ValidateNpcNeeds.check(j)').filter((x) => /cannot reach|may be unloaded/.test(x));
+    assert.deepEqual(reach(world({ npc: { needsKnownRooms: undefined } })), []);
+    assert.ok(reach(world({ npc: { needsKnownRooms: undefined }, gate: { ownRoom: undefined, serves: undefined } })).some((x) => /cannot reach/.test(x)));
 });
 
 test('without ownRoom nothing new is reported for an ordinary gate over an unlocked room', opts, () => {
