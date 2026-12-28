@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    FIGHT_DEFAULTS, LOST_DEFAULTS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
+    FIGHT_DEFAULTS, LOST_DEFAULTS, LOST_HUD_HOLD_MS, STATES as S, resolveFightConfig, createCthulhuFight, ramHits, highMsFor, slamWarnTimes,
     underShadow, slamOutcome, recoilLookUp, lampHelps, sideOf, isCovered, placeHeldPlayer, playerSolids, defaultEnv,
 } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 import { BEAT3, SCENERY } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
@@ -1050,13 +1050,41 @@ test('lost: rise, run-up, hit, recoil, still standing at full height; done once;
     assert.deepEqual([...new Set(w.calls.writes)].sort(), ['v_lost_done', 'v_lost_started'], 'score and ending globals untouched');
     assert.equal(w.g.v_rams, 0);
     assert.equal(w.calls.hold.at(-1), false);
-    assert.equal(w.calls.combatHidden.at(-1), false);
+    assert.equal(w.calls.combatHidden.at(-1), true, 'the combat buttons stay hidden under the ending\'s start');
     assert.deepEqual([w.calls.damage, w.calls.knock, w.calls.button], [[], [], []], 'no slams, damage or wheel button');
     assert.ok(!w.calls.view.some(([k]) => ['slamWarn', 'slam', 'beat'].includes(k)));
     assert.ok(w.calls.view.some(([k]) => k === 'recoil') && w.calls.view.some(([k]) => k === 'hit'));
     assert.equal(w.wheel(), false, 'no wheel');
     w.run(10000);
     assert.deepEqual(w.calls.emit, ['cthulhu_lost'], 'end event once');
+    assert.equal(w.calls.combatHidden.at(-1), false, 'and back once the hold is over');
+});
+
+// SEA10: the credits come about 0.3 s after the lost ram's end event; the fight HUD must not flash in between.
+test('lost: after the end event the combat buttons stay hidden and the HUD faded for LOST_HUD_HOLD_MS, then come back; leaving the room ends the hold', () => {
+    const w = lostWorld();
+    w.start(); w.fight.tick();
+    const steps = 12000 + LOST_AFTER_RISE;
+    for (let e = 0; e < steps + 50 && !w.at('lost_end').length; e += 16) w.run(16);
+    const endAt = w.at('lost_end')[0];
+    assert.ok(Number.isFinite(endAt), 'ended');
+    const last = () => { const o = w.calls.sync.at(-1); return { ending: o.ending, lost: o.lost }; };
+    for (let e = 0; e < LOST_HUD_HOLD_MS - 100; e += 16) {
+        w.run(16);
+        assert.equal(w.calls.combatHidden.at(-1), true, `hidden ${e} ms after the end`);
+        assert.deepEqual(last(), { ending: true, lost: true }, `HUD faded ${e} ms after the end`);
+    }
+    w.run(200);
+    assert.equal(w.calls.combatHidden.at(-1), false, 'back after the hold');
+    assert.deepEqual(last(), { ending: false, lost: false });
+    assert.deepEqual(w.calls.emit, ['cthulhu_lost']);
+    const b = lostWorld();
+    b.start(); b.fight.tick();
+    for (let e = 0; e < steps + 50 && !b.at('lost_end').length; e += 16) b.run(16);
+    b.run(300); assert.equal(b.calls.combatHidden.at(-1), true);
+    b.room('elsewhere'); b.run(16);
+    assert.equal(b.calls.combatHidden.at(-1), false, 'left the room: back at once');
+    assert.deepEqual({ ending: b.calls.sync.at(-1).ending, lost: b.calls.sync.at(-1).lost }, { ending: false, lost: false });
 });
 
 test('lost: the page parts hear it is the lost ram while it plays in the room (the objectives bar fades), not after', () => {
@@ -1070,6 +1098,7 @@ test('lost: the page parts hear it is the lost ram while it plays in the room (t
     assert.deepEqual(last(), { ending: false, lost: false }, 'left the room');
     w.room(ROOM); w.run(LOST_REPLAY + 200);
     assert.equal(w.fight.state(), S.LOST_DONE);
+    w.run(LOST_HUD_HOLD_MS);
     assert.deepEqual(last(), { ending: false, lost: false }, 'over');
 });
 
@@ -1293,11 +1322,19 @@ test('lost: under the rise picture the held player is stood at the wheel, once; 
     assert.deepEqual(b.fight.log().filter((e) => e.what === 'lost_place').map((e) => e.moved), [false]);
     b.run(12000 + LOST_AFTER_RISE + 200);
     assert.deepEqual(b.calls.emit, ['cthulhu_lost']);
-    // A reload partway: no picture covers the deck, so they stay where they are (the framing keeps them in view).
+    // SEA10: a reload partway stands them at the wheel as the deck first shows (held below it, a 1280x720 view kept
+    // only their head and shoulders); back in the room on the same page they walked in, so they are not moved.
     const r = lostWorld({ globals: { v_lost_started: true, v_turned: true } });
-    r.fight.tick(); r.run(LOST_REPLAY + 200);
-    assert.deepEqual(r.calls.place, []);
+    r.fight.tick();
+    assert.deepEqual(r.calls.place.map(([x, y]) => [x, y]), [wheelSpot], 'a reload: stood at the wheel, once');
+    assert.equal(r.calls.hold.at(-1), true, 'held while moved');
+    r.run(4000); r.room('elsewhere'); r.run(100); r.room(ROOM); r.run(LOST_REPLAY + 200);
+    assert.equal(r.calls.place.length, 1, 'back in the room: not moved again');
     assert.deepEqual(r.calls.emit, ['cthulhu_lost']);
+    // After a rise on this page, a return to the room never moves them either.
+    const q = lostWorld();
+    q.start(); q.fight.tick(); q.run(3000); q.room('elsewhere'); q.run(100); q.room(ROOM); q.run(LOST_REPLAY + 200);
+    assert.equal(q.calls.place.length, 1, 'only the rise\'s move');
     // The normal fight never moves the player.
     const f = lostWorld({ noLost: true, globals: { v_turned: true } });
     f.fight.tick(); f.run(20000);
