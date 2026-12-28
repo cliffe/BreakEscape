@@ -211,8 +211,21 @@ export function normaliseGate(raw) {
         deniedText: typeof raw.deniedText === 'string' && raw.deniedText.trim() ? raw.deniedText.trim() : null,
         // The open sound: undefined plays the door release when the door has an RFID lock,
         // a string plays that sound key, false silences the gate
-        sound: raw.sound === false ? false : (typeof raw.sound === 'string' && raw.sound ? raw.sound : undefined)
+        sound: raw.sound === false ? false : (typeof raw.sound === 'string' && raw.sound ? raw.sound : undefined),
+        // An own room (a bedroom, a private office): the openFor people pass to use it, the
+        // player never tailgates them; he earns it once by the room's own lock (key, pick,
+        // password, PIN, card) and may then come and go. serves: the needs the room meets
+        // for its guests (npc-own-rooms.js reads them), [] when none are named
+        ownRoom: raw.ownRoom === true,
+        serves: Array.isArray(raw.serves) ? raw.serves.filter(x => (typeof x === 'string' && x)
+            || (x && typeof x === 'object' && !Array.isArray(x))) : []
     };
+}
+
+/** Whether the scenario records the room as open to the player (unlocked by him, or never locked). */
+function roomUnlockedInScenario(roomId) {
+    const room = roomId && W().gameScenario?.rooms?.[roomId];
+    return !!room && room.locked === false;
 }
 
 // The door release a gate plays when it opens (section 2 of
@@ -382,7 +395,10 @@ export class DoorGates {
                 // The room the gate guards: the connectedRoom of the door entry carrying the
                 // config (the validator puts it on the entry into the locked room). Fixed here
                 // and never read from `locked`, so it means the same after a reload.
-                securedRoom: props.connectedRoom
+                securedRoom: props.connectedRoom,
+                // An own room the player has opened by its lock (doors.js markEarned), or one the
+                // scenario already records as unlocked (a reload after he earned it)
+                playerEarned: false
             };
             this.groups.set(key, g);
         } else if (cfg && !g.cfg) {
@@ -436,6 +452,7 @@ export class DoorGates {
         // And the locked room's door sign (a sprite's door_sign is the room it leads into),
         // which titles the refusal toast: taken from the sprite that carries the lock
         if (!g.doorSign && props.requires != null && typeof props.door_sign === 'string' && props.door_sign) g.doorSign = props.door_sign;
+        if (g.cfg?.ownRoom && !g.playerEarned && roomUnlockedInScenario(g.securedRoom)) g.playerEarned = true;
         g.sprites.add(sprite);
         props.gate = g.cfg;
         props.gateKey = key;
@@ -542,8 +559,48 @@ export class DoorGates {
             direction: g.direction, sprites: g.sprites.size, forcedUntil: g.forcedUntil,
             playerHoldUntil: g.playerHoldUntil || 0, requires: g.requires ?? null,
             securedRoom: g.securedRoom ?? null, exitHoldUntil: g.exitHoldUntil || 0, bodyOff: !!g.bodyOff,
-            lastGuards: [...(g.lastGuards || [])], careful: this.careful(g)
+            lastGuards: [...(g.lastGuards || [])], careful: this.careful(g),
+            ownRoom: !!g.cfg?.ownRoom, playerEarned: !!g.playerEarned
         }));
+    }
+
+    /**
+     * Whether `roomId` is the secured room of an own-room gate. Reads the registered gates,
+     * then (the doorway not built yet: the room is not loaded) the scenario's door entries.
+     */
+    isOwnRoom(roomId) {
+        if (!roomId) return false;
+        for (const g of this.groups.values()) {
+            if (g.securedRoom === roomId && g.cfg?.ownRoom) return true;
+        }
+        const rooms = W().gameScenario?.rooms;
+        if (!rooms || typeof rooms !== 'object') return false;
+        for (const room of Object.values(rooms)) {
+            const doors = Array.isArray(room?.doors) ? room.doors : [];
+            for (const d of doors) {
+                if (d && d.connectedRoom === roomId && d.gate && typeof d.gate === 'object'
+                    && d.gate.enabled !== false && d.gate.ownRoom === true) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the player has earned the own room `roomId` (always true for a room that is not one). */
+    isEarned(roomId) {
+        if (!this.isOwnRoom(roomId)) return true;
+        for (const g of this.groups.values()) {
+            if (g.securedRoom === roomId && g.cfg?.ownRoom && g.playerEarned) return true;
+        }
+        return roomUnlockedInScenario(roomId);
+    }
+
+    /** The player opened the own room `roomId` by its lock: he may come and go from now on. */
+    markEarned(roomId) {
+        let any = false;
+        for (const g of this.groups.values()) {
+            if (g.securedRoom === roomId && g.cfg?.ownRoom) { g.playerEarned = true; any = true; }
+        }
+        return any;
     }
 
     _prune(g) {
@@ -802,6 +859,8 @@ export class DoorGates {
         if (!g?.open) return false;
         if (this.isInert(g)) return true;   // outside its live window a gate is an ordinary door
         if (now < (g.playerHoldUntil || 0)) return true;
+        // An own room: a guest passing never lets the player in; once he has earned it, it is his too
+        if (g.cfg?.ownRoom && !g.cfg.playerMayPassIf) return !!g.playerEarned;
         const name = g.cfg?.playerMayPassIf;
         if (name) return !!W().gameState?.globalVariables?.[name];
         // A careful guard's open period (noHold) is not open to the player
