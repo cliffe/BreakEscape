@@ -267,7 +267,7 @@ module BreakEscape
       game.player_state['globalVariables'].values_at('ship_grade', 's_none_stopped')
     end
 
-    NOBODY_REASON = "You fell short because you didn't stop a single cultist."
+    NOBODY_REASON = "You didn't stop a single cultist."
 
     test 'a night with nobody stopped takes the mildest lost grade, and the card says why' do
       cfg = @sc.dig('social', 'deduction', 'accusation')

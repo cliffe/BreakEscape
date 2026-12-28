@@ -593,7 +593,8 @@ v_case = {
       'askCostLine' => 'Each question pushes us a little further off course.',
       'stayedNoProof' => 'You had no proof on <name>, so we stay off course.',
       'logPickFound' => 'Where <name> was: <found>.',
-      'askNoOpener' => 'You need a Certain clue about <name> first, or a search of their things.'
+      'askNoOpener' => "You need a Certain interest or belonging of <name>'s first, or a search of their things.",
+      'askHeardOnly' => "You've only heard talk about <name>. You need a Certain interest or belonging of <name>'s first, or a search of their things."
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -1309,7 +1310,7 @@ end
     credits name who got a keepsake, so the card no longer lists them one by one. %>
             { "text": "You put down every cultist and nobody else.", "condition": "globalVars.ship_grade === 'best'" },
 <%# CS22: with no cultist stopped that is the reason, whatever else went wrong. The worst ending keeps its own rows. %>
-            { "text": "You fell short because you didn't stop a single cultist.", "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'" },
+            { "text": "You didn't stop a single cultist.", "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'" },
 <% v_why ={ 's_wronged_n' => ['put down somebody who had done nothing', 'put down people who had done nothing'],
              's_standing_n' => ['left a cultist free', 'left more than one cultist free'],
              's_altar_n' => ['gave a cultist the keepsake they were after', 'gave cultists the keepsakes they were after'] }
