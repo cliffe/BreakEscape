@@ -117,9 +117,9 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         because: !below ? '' : fed ? (below.fedParts.length ? fill(R.lostBecause, { parts: below.fedParts.join(', ') }) : '') : below.because,
         causes,
         unavailable: unavailable === true,
-        // Why the night ended before the player chose to: the full meter's own trigger, which a reload gives again
+        // Why the night ended before the player chose to: the `rite` mark's own trigger, which a reload gives again
         earlyLine: trigger === 'tide' && own.early ? own.early : '',
-        // What the meter held before anything happened, so the lines add up to the level
+        // What the meter held before anything happened. The lines are not clamped: a bar at either end can show less than their sum
         startLine: Number.isFinite(d.start) && d.start > 0 ? `${sizeText(d.start)} ${R.start}` : '',
         driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `${sizeText(d.drift)} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),

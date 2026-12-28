@@ -1979,7 +1979,7 @@
             "go": { "type": "string", "minLength": 1, "maxLength": 24, "description": "The main button (default \"GO BELOW\")." },
             "below": { "type": "string", "minLength": 1, "maxLength": 200, "description": "The uncaught-cultists sentence (default \"Any cultist you haven't caught will be down there.\"), not the tier's \"Below: <tier>.\" line." },
             "start": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Follows the starting amount, the first line of the causes, shown when doom.start is above 0 (default \"It started here.\")." },
-            "early": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Shown under the title only when the full meter forced the ending, not the player's own choice. No default." }
+            "early": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Shown under the title only when reaching the `rite` mark forced the ending, not the player's own choice (nor when everyone is unmasked). No default." }
           }
         },
         "label": {

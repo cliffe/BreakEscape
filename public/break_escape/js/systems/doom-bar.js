@@ -26,6 +26,7 @@ export const TICK_MS = 60000;
 export const PAUSE_WATCH_MS = 1000;
 export const RISE_FOLD_MS = 1500;
 export const IDLE_MS = 1000; // a confirm_action effect waits for this much continuous idle (CONTRACT section 8, L6 R1 B1)
+export const FALL_WAIT_CAP_MS = 30000; // the held catch message is raised by then, busy or not (as the rite's own wait is capped)
 export const IDLE_POLL_MS = 250;
 export const RETRY_BASE_MS = 1000;
 export const RETRY_MAX_MS = 30000;
@@ -79,7 +80,7 @@ export function newEntries(prev, next) {
  */
 export function installDoomBar({
     scenario = null, dispatcher = null, api = null, tickMs = TICK_MS, pauseWatchMs = PAUSE_WATCH_MS, riseFoldMs = RISE_FOLD_MS,
-    retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, retryMaxTries = RETRY_MAX_TRIES, vmActive = null, currentMinigame = null, idleMs = IDLE_MS, idlePollMs = IDLE_POLL_MS
+    retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, retryMaxTries = RETRY_MAX_TRIES, vmActive = null, currentMinigame = null, idleMs = IDLE_MS, idlePollMs = IDLE_POLL_MS, fallCapMs = FALL_WAIT_CAP_MS
 } = {}) {
     const cfg = scenario?.doom;
     if (!isObj(cfg)) return null;
@@ -165,9 +166,11 @@ export function installDoomBar({
     }
     // The fall that says who was stopped arrives as the confession opens. Raised then, it was lost: folded into
     // "earlier updates" at the chat's close, or painted under the KNOCKED OUT card. Hold it until the player is
-    // free, then show it once, kept from the fold.
+    // free, then show it once, kept from the fold. The rite screen lists the catch among its causes, and a toast paints
+    // under it: once that screen opens, the message is dropped.
+    const riteUp = () => typeof document !== 'undefined' && !!document.querySelector?.('.rite-overlay');
     async function showFallWhenFree(falls) {
-        if (await idleWait()) foldRises(falls, { keep: true });
+        if (await idleWait({ capMs: fallCapMs, drop: riteUp })) foldRises(falls, { keep: true });
     }
     // A warning shows at once, even over an open chat, while the cause's info toast waits for the panel to close
     // (notifications.js HOLDABLE_TYPES). Just after a cause toast the mark asks to queue behind whatever is held
@@ -204,14 +207,15 @@ export function installDoomBar({
     const waitingTokens = new Set(); // effects holding for an idle player (not marked yet), so a replay never queues a second wait
     const hasConfirm = (actions) => actions.some((a) => isObj(a) && (a.type === 'confirm_action' || a.type === 'open_rite'));
     const playerIdle = () => !playerBusy({ minigame: framework(), confirms: true, fights: true, combat: true });
-    /** Resolves true after idleMs of continuous idle, false if the bar is uninstalled first. */
-    function idleWait() {
+    /** Resolves true after idleMs of continuous idle or at capMs, false if drop() turns true or the bar is uninstalled first. */
+    function idleWait({ capMs = Infinity, drop = () => false } = {}) {
+        const from = Date.now();
         return new Promise((resolve) => {
             let idleFor = 0;
             const tick = () => {
-                if (!installed) { resolve(false); return; }
+                if (!installed || drop()) { resolve(false); return; }
                 idleFor = playerIdle() ? idleFor + idlePollMs : 0;
-                if (idleFor >= idleMs) { resolve(true); return; }
+                if (idleFor >= idleMs || Date.now() - from >= capMs) { resolve(true); return; }
                 const t = setTimeout(tick, idlePollMs);
                 if (t && typeof t.unref === 'function') t.unref();
             };

@@ -1179,3 +1179,40 @@ test('the fall that says who was stopped waits for the open chat, then shows onc
     assert.equal(alerts.length, 2);
     h.uninstall();
 });
+
+// ---- review R4: the held catch message and the rite screen, and its cap -------------------------------------
+const catchAnswer = () => {
+    const answer = verdictAnswer(40, [], [{ source: 'c', amount: -10, reason: 'A member was stopped on proof.', level: 40 }]);
+    answer.doom.fallReason = 'Dara was stopped on proof.';
+    return answer;
+};
+
+test('R4: a rite screen that opens while the catch message waits drops it, then and after', async () => {
+    reset();
+    let riteUp = false;
+    globalThis.document = { hidden: false, querySelector: (sel) => (sel === '.rite-overlay' && riteUp ? {} : null) };
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 30, idlePollMs: 5 } });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    h.applyAnswer(catchAnswer(), 2);
+    await sleep(30);
+    riteUp = true;
+    window.MinigameFramework.currentMinigame = null;
+    await sleep(80);
+    assert.equal(alerts.length, 0, 'never under the rite screen');
+    riteUp = false;
+    await sleep(80);
+    assert.equal(alerts.length, 0, 'and not after it: the rite lists the catch');
+    h.uninstall();
+});
+
+test('R4: the wait is capped, and a chat still open at the cap does not hide the message', async () => {
+    reset();
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 20, idlePollMs: 5, fallCapMs: 60 } });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    h.applyAnswer(catchAnswer(), 2);
+    await sleep(20);
+    assert.equal(alerts.length, 0, 'not before the cap');
+    await sleep(120);
+    assert.deepEqual(alerts.map((a) => [a.text, a.options?.keep]), [['Dara was stopped on proof.', true]]);
+    h.uninstall();
+});

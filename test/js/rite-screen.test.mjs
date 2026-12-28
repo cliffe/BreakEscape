@@ -417,7 +417,7 @@ test('the starting amount is its own line, first in the why block, and only when
   handle.close();
 });
 
-test('a mission\'s early line shows under the title only when the full meter forced the ending', () => {
+test('a mission\'s early line shows under the title only when the `rite` mark forced the ending', () => {
   const strings = { early: 'The night ran out before you were ready.' };
   for (const trigger of ['seal', 'last_bell', 'wrong_ko', 'all_revealed']) assert.equal(make(trigger, { strings }).earlyLine, '', trigger);
   assert.equal(make('tide', { strings }).earlyLine, strings.early);
